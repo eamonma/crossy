@@ -79,6 +79,8 @@
 }
 
 .toast-action {
+  flex: none;
+  white-space: nowrap;
   position: relative;
   margin-left: var(--spacing-1);
   border-radius: var(--radius-2);

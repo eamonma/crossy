@@ -1,6 +1,6 @@
 // What stands under a finished room's story once its titles have played (PROTOCOL.md section 12d,
 // "Where an invitation shows"): the invitation that follows this finish, if somebody has asked, or else
-// the next puzzle for the same people. Nothing of it shows while the titles run.
+// a crew of the people who solved this one, and for a crew its next puzzle. Nothing of it shows while the titles run.
 import { useId, useState } from "react";
 import { crewTitle } from "@crossy/protocol";
 import type { CrewBrief } from "@crossy/protocol";
@@ -146,15 +146,14 @@ export function FinishOffer({
   return (
     <>
       <Offer
-        title={C.title}
-        body={C.body({
+        title={C.title({
           names: sayPeople(
             others.map((person) => person.userId),
             called,
             null,
           ),
-          count: others.length,
         })}
+        body={C.body}
         table={
           <CrewTable
             you={you}
@@ -166,11 +165,7 @@ export function FinishOffer({
         }
         refused={refused}
       >
-        <Button size="lg" onClick={() => onNext({ afterGameId: room.gameId })}>
-          {C.pick}
-        </Button>
         <Button
-          variant="secondary"
           size="lg"
           onClick={() => {
             setRefused(null);
@@ -178,6 +173,13 @@ export function FinishOffer({
           }}
         >
           {C.keep}
+        </Button>
+        <Button
+          variant="secondary"
+          size="lg"
+          onClick={() => onNext({ afterGameId: room.gameId })}
+        >
+          {C.pick}
         </Button>
       </Offer>
       <KeepTable

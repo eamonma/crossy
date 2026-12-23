@@ -62,14 +62,14 @@ messages:
     manifest: true
     note: The browser tab's title on the page behind a crew's link (crossy.party/crew/), before the page has loaded. Uses the middle dot separator matching share pages.
   site.crew.title:
-    text: There's a chair for you
+    text: You're invited to a crew on Crossy
     manifest: true
     note: The title in the link preview of a crew's link, and the heading of the page behind it. Sent by someone in the crew. Names nobody, not the crew and not how many are in it, since a preview is read by whole chats and kept by their servers. Previews cut titles past about 60 characters.
   site.crew.description:
-    text: Some friends solve crosswords together on Crossy. Open the link to see who, and take a chair.
+    text: Solve crosswords together. Open the link to see who's in the crew.
     manifest: true
     note: The description in the link preview of a crew's link. The same for every crew. Previews cut descriptions past about 150 characters.
   site.crew.image.alt:
-    text: A wall of white crossword squares, one of them black with two big eyes. Beside it, a gold square is pulled out of the wall toward you, like a chair from a table.
+    text: A wall of white crossword squares. One square is black with two big eyes, and a gold square is pulled out of the wall toward you.
     manifest: true
     note: The spoken description of the picture in the link preview of a crew's link (og-invite.jpg, the picture of a room's invite link) for a person using a screen reader. The picture has no words. The square with eyes is Crosstopher, the brand character, but the picture does not name him.

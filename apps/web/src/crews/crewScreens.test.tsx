@@ -102,7 +102,7 @@ describe("with the crews feature off", () => {
   it("says a crew's page is not here, and still asks nothing", async () => {
     const { calls } = stubApi({});
     open = await show(page(maya([])));
-    expect(open.text()).toContain("This crew isn’t here.");
+    expect(open.text()).toContain("Crew not found.");
     expect(calls).toEqual([]);
   });
 });
@@ -110,23 +110,23 @@ describe("with the crews feature off", () => {
 describe("the line under a crew's name", () => {
   it("leaves out who is in the room when nobody could find out: null is not nobody", () => {
     const line = crewPageLine(crew({ on: [puzzleOn({ here: null })] }), MAYA);
-    expect(line).toBe("Second Breakfast is on.");
+    expect(line).toBe("Second Breakfast is in progress.");
   });
 
   it("names who is there, and never the reader", () => {
     const on = (here: string[]) =>
       crewPageLine(crew({ on: [puzzleOn({ here })] }), MAYA);
-    expect(on([MAYA, "theo"])).toBe("Theo is in Second Breakfast.");
+    expect(on([MAYA, "theo"])).toBe("Theo is solving Second Breakfast.");
     expect(on(["theo", "priya"])).toBe(
-      "Theo and Priya are in Second Breakfast.",
+      "Theo and Priya are solving Second Breakfast.",
     );
-    expect(on([MAYA])).toBe("Second Breakfast is on.");
+    expect(on([MAYA])).toBe("Second Breakfast is in progress.");
   });
 
   it("says who has been asked, and not whether they have looked", () => {
     const asked = person("oskar", { asked: true, joinedAt: null });
     expect(crewPageLine(crew({ people: [person(MAYA), asked] }), MAYA)).toBe(
-      "Oskar has been asked.",
+      "Oskar has been invited.",
     );
   });
 });
@@ -139,13 +139,13 @@ describe("a crew's page", () => {
     );
     // Round from the reader at the foot.
     expect(chairs).toEqual(["back", "up", "back"]);
-    expect(screen.text()).toContain("here now");
+    expect(screen.text()).toContain("solving now");
   });
 
   it("draws every chair at rest when the server does not know who is there", async () => {
     const { screen } = await openCrew(crew({ on: [puzzleOn({ here: null })] }));
     expect(screen.host.querySelector('[data-chair="back"]')).toBeNull();
-    expect(screen.text()).not.toContain("here now");
+    expect(screen.text()).not.toContain("solving now");
   });
 
   it("puts the reader in the puzzle, and says so when it is over instead", async () => {
@@ -156,7 +156,7 @@ describe("a crew's page", () => {
       },
     });
     await screen.press("Join puzzle");
-    expect(screen.text()).toContain("That puzzle is already solved.");
+    expect(screen.text()).toContain("The puzzle is already solved.");
     expect(went.room).not.toHaveBeenCalled();
   });
 
@@ -170,7 +170,7 @@ describe("a crew's page", () => {
       },
     });
     expect(screen.host.querySelector("h1")?.textContent).toBe("Theo and Priya");
-    await screen.press("Name this crew");
+    await screen.press("Name crew");
     const field = screen.find("Crew name") as HTMLInputElement;
     expect(field.value).toBe("");
     await screen.press("Save name");
@@ -196,10 +196,10 @@ describe("a crew's page", () => {
       { "DELETE /crews/c1/people/oskar": { status: 204 } },
     );
     await screen.press("About Oskar");
-    await screen.press("Take back the question…");
-    expect(screen.text()).toContain("Take back the question to Oskar?");
+    await screen.press("Withdraw invitation…");
+    expect(screen.text()).toContain("Withdraw the invitation to Oskar?");
     expect(calls).not.toContain("DELETE /crews/c1/people/oskar");
-    await screen.press("Take back the question");
+    await screen.press("Withdraw invitation");
     expect(calls).toContain("DELETE /crews/c1/people/oskar");
   });
 
@@ -210,7 +210,7 @@ describe("a crew's page", () => {
     });
     const toggle = screen.host.querySelector<HTMLElement>('[role="switch"]')!;
     expect(toggle.getAttribute("aria-checked")).toBe("false");
-    expect(screen.text()).toContain("three in a row went by");
+    expect(screen.text()).toContain("you missed three puzzles in a row");
     await screen.press(toggle);
     expect(toggle.getAttribute("aria-checked")).toBe("false");
     expect(screen.text()).toContain("Couldn’t reach Crossy");
@@ -252,7 +252,7 @@ describe("a crew's page", () => {
       },
     });
     open = await show(page());
-    expect(open.text()).toContain("This crew isn’t here.");
+    expect(open.text()).toContain("Crew not found.");
   });
 });
 
@@ -303,6 +303,6 @@ describe("home and the sidebar", () => {
   it("say so to someone who was asked into a crew and cannot make one yet", async () => {
     open = await lists([crew()]).shown;
     await open.press("New crew");
-    expect(open.text()).toContain("Making a crew isn’t open to your account");
+    expect(open.text()).toContain("Your account can’t make crews yet");
   });
 });

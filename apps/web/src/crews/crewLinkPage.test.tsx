@@ -62,9 +62,11 @@ describe("a crew's link, opened", () => {
     const { page, calls } = await openLink(signedOut(), {
       [READ]: { json: VIEW },
     });
-    expect(page.text()).toContain("There’s a chair for you.");
+    expect(page.text()).toContain("You’re invited to a crew.");
     expect(page.text()).toContain("Sunday crew is Maya and Theo.");
-    expect(page.text()).toContain("Signing in does not join you yet.");
+    expect(page.text()).toContain(
+      "You choose whether to join on the next screen.",
+    );
     expect(page.find("Continue with Apple")).toBeDefined();
     // A guest seat is no use to a crew, so none is offered.
     expect(page.text()).not.toContain("Watch as a guest");
@@ -75,7 +77,7 @@ describe("a crew's link, opened", () => {
 
   it("as a guest: why an account is needed", async () => {
     const { page } = await openLink(GUEST, { [READ]: { json: VIEW } });
-    expect(page.text()).toContain("You are here as a guest.");
+    expect(page.text()).toContain("You’re using Crossy as a guest.");
     expect(page.find("Continue with Apple")).toBeDefined();
   });
 
@@ -125,15 +127,15 @@ describe("a crew's link, opened", () => {
       [READ]: { json: { ...VIEW, full: true } },
       "POST /crews/join": refused(422, "CREW_FULL"),
     });
-    expect(page.text()).toContain("Every chair is taken.");
+    expect(page.text()).toContain("This crew is full.");
     expect(page.host.querySelector('[data-chair="yours"]')).toBeNull();
-    await page.press("Go to the crew");
-    expect(page.text()).toContain("Every chair at this table is taken.");
+    await page.press("Open crew page");
+    expect(page.text()).toContain("This crew is full.");
   });
 
   it.each([
-    [410, "CREW_LINK_REPLACED", "This link has been replaced."],
-    [404, "CREW_LINK_NOT_FOUND", "No crew has this link."],
+    [410, "CREW_LINK_REPLACED", "This link no longer works."],
+    [404, "CREW_LINK_NOT_FOUND", "This crew link doesn’t work."],
   ])("answered %i %s: says so, with one way on", async (status, code, says) => {
     const { page } = await openLink(signedOut(), {
       [READ]: refused(status, code),
@@ -149,7 +151,7 @@ describe("a crew's link, opened", () => {
       "POST /crews/join": refused(403, "DENIED"),
     });
     await page.press("Join crew");
-    expect(page.text()).toContain("This crew’s link isn’t open to you.");
+    expect(page.text()).toContain("You can’t join this crew.");
   });
 
   it("refused to someone in twenty crews, where they pressed", async () => {
@@ -158,7 +160,7 @@ describe("a crew's link, opened", () => {
       "POST /crews/join": refused(422, "CREW_LIMIT"),
     });
     await page.press("Join crew");
-    expect(page.text()).toContain("You are in twenty crews");
+    expect(page.text()).toContain("You’re in 20 crews");
     expect(page.find("Join crew")).toBeDefined();
   });
 
@@ -167,15 +169,15 @@ describe("a crew's link, opened", () => {
     const { page } = await openLink(signedOut(), {
       [READ]: () => (up ? { json: VIEW } : { status: 503, json: {} }),
     });
-    expect(page.text()).toContain("This link didn’t load.");
+    expect(page.text()).toContain("The crew link didn’t load.");
     up = true;
     await page.press("Try again");
-    expect(page.text()).toContain("There’s a chair for you.");
+    expect(page.text()).toContain("You’re invited to a crew.");
   });
 
   it("does not send an address that could not be a link", async () => {
     const { page, calls } = await openLink(signedOut(), {}, "half-a-tok");
-    expect(page.text()).toContain("No crew has this link.");
+    expect(page.text()).toContain("This crew link doesn’t work.");
     expect(calls).toEqual([]);
   });
 

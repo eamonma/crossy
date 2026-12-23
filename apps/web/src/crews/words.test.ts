@@ -103,7 +103,7 @@ describe("a puzzle", () => {
 describe("a refusal", () => {
   it("says how a puzzle ended, and never that it was opened", () => {
     expect(sayWhyNot({ why: "GAME_ENDED", body: { how: "solved" } })).toBe(
-      "That puzzle is already solved.",
+      "The puzzle is already solved.",
     );
     expect(sayWhyNot({ why: "GAME_ENDED", body: { how: "closed" } })).toMatch(
       /closed/,
