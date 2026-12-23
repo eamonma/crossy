@@ -34,6 +34,16 @@ describe("a clue as it is printed", () => {
     expect(tidyClue('"Well, well..."')).toBe('"Well, well..."');
     expect(tidyClue("And then...")).toBe("And then...");
   });
+  it("has double quotation marks round what is said, and leaves an apostrophe alone", () => {
+    expect(tidyClue("'Gross!'")).toBe('"Gross!"');
+    expect(tidyClue("Bugs Bunny's 'What's up' addressee")).toBe(
+      `Bugs Bunny's "What's up" addressee`,
+    );
+    expect(tidyClue("Rock 'n' roll legend of the '50s")).toBe(
+      "Rock 'n' roll legend of the '50s",
+    );
+    expect(tidyClue(`"Don't" or 'won't'`)).toBe(`"Don't" or 'won't'`);
+  });
   it("has one length of blank", () => {
     expect(tidyClue("____ door (never shut)")).toBe("___ door (never shut)");
     expect(tidyClue("Red _ (paint)")).toBe("Red ___ (paint)");

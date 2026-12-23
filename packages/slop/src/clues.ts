@@ -15,9 +15,17 @@ const LONGEST = 90;
 const SHORT_FORM =
   /\b(abbr|agcy|assn|co|corp|dept|e\.g|etc|govt|inc|jr|org|sr|st|U\.S|yr|hr|wk)\.$/i;
 
+/** Single quotation marks round more than a letter, which is what sets them apart from an apostrophe. */
+const QUOTED = /(^|[\s(])'([^'\d](?:.*?[^\s])?)'(?=$|[\s),.;:?!])/g;
+
 /** A clue as it is printed: one line, a capital first, no full stop, one length of blank. */
 export function tidyClue(text: string): string {
-  const line = text.trim().replace(/\s+/g, " ").replace(/_+/g, "___");
+  const quoted = text.includes('"')
+    ? text
+    : text.replace(QUOTED, (all, before: string, said: string) =>
+        said.length > 1 ? `${before}"${said}"` : all,
+      );
+  const line = quoted.trim().replace(/\s+/g, " ").replace(/_+/g, "___");
   const stopped =
     /[^.]\.$/.test(line) && !SHORT_FORM.test(line)
       ? line.slice(0, -1).trim()

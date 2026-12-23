@@ -116,7 +116,7 @@ export function gridValue(
     mean -
     weak * 0.03 -
     blocks * 0.03 -
-    bitten * 0.1 -
+    bitten * 0.2 -
     short * 0.15 -
     (black / rows.join("").length) * 0.6 -
     Math.max(0, answers.length - MOST_WORDS) * 0.05 +

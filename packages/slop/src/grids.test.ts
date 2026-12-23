@@ -54,6 +54,14 @@ describe("what a grid is worth", () => {
       gridValue(GOOD, new Set(), () => 1),
     );
   });
+  it("a side half eaten by black squares costs more than an ordinary corner", () => {
+    const square = (first: string) => [
+      first,
+      ...Array.from({ length: 8 }, () => "ABCDEFGHI"),
+    ];
+    const at = (first: string) => gridValue(square(first), new Set(), () => 1);
+    expect(at("ABC##DEFG") - at("AB####CDE")).toBeGreaterThan(0.3);
+  });
   it("INV-6: a grid with an ordinary answer that a shown line gives is known", () => {
     expect(
       putsInWords(["OVEN#A", "######"], ["The Oven Door"], new Set()),
