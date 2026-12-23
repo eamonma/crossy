@@ -45,24 +45,31 @@ export function useNotices(): NoticeLine {
 
 export function Notice({
   notices: { shown, done },
+  standing = null,
   under = "page",
   waits = false,
+  low = false,
   style,
 }: {
   notices: NoticeLine;
+  /** What is so for now, and stays until it is not: said whenever there is no news. */
+  standing?: NoticeMessage | null;
   /** What it stands at the foot of: the grid, a phone's row of tabs, or a page without a grid. */
   under?: "page" | "grid" | "tabs";
   /** Something else has the place for now. */
   waits?: boolean;
+  /** There is no room kept for it under the grid. */
+  low?: boolean;
   style?: CSSProperties | undefined;
 }) {
-  const message = shown[0] ?? null;
+  const news = shown[0] ?? null;
+  const message = news ?? standing;
   const [held, setHeld] = useState(false);
   useEffect(() => {
-    if (message === null || held || waits) return;
+    if (news === null || held || waits) return;
     const timer = setTimeout(done, STAYS_MS);
     return () => clearTimeout(timer);
-  }, [message, held, waits, done]);
+  }, [news, held, waits, done]);
   const button =
     message?.action ??
     (message?.undo === undefined
@@ -70,7 +77,7 @@ export function Notice({
       : { label: Copy.studio.actions.undo, run: message.undo });
   const go = (): void => {
     setHeld(false);
-    done();
+    if (news !== null) done();
   };
   return (
     // The region is always there, so a screen reader hears what arrives in it.
@@ -79,6 +86,8 @@ export function Notice({
       role="status"
       data-under={under}
       data-waits={waits || undefined}
+      data-low={low || undefined}
+      data-standing={(news === null && standing !== null) || undefined}
       style={style}
     >
       {message !== null && (
@@ -88,12 +97,14 @@ export function Notice({
           onPointerLeave={() => setHeld(false)}
           onFocus={() => setHeld(true)}
           onBlur={() => setHeld(false)}
+          // A press here leaves the keyboard where it was, and the caret in a clue.
+          onMouseDown={(e) => e.preventDefault()}
         >
           <span className="min-w-0 flex-1">{message.text}</span>
           {button !== null && (
             <Button
               variant="secondary"
-              size={under === "tabs" ? "lg" : "default"}
+              size="lg"
               onClick={() => {
                 button.run();
                 go();
@@ -102,14 +113,16 @@ export function Notice({
               {button.label}
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            aria-label={Copy.studioMotion.bar.close}
-            onClick={go}
-          >
-            <Cross2Icon />
-          </Button>
+          {news !== null && (
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              aria-label={Copy.studioMotion.bar.close}
+              onClick={go}
+            >
+              <Cross2Icon />
+            </Button>
+          )}
         </div>
       )}
     </div>

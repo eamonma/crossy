@@ -8,6 +8,7 @@ import { drawn, fakePreferences, fakeStudio } from "../contracts/fakes";
 import type { PreferenceStore } from "../contracts";
 import { buildDefinition } from "@crossy/definitions";
 import type { DefinitionSource } from "@crossy/definitions";
+import { entryAsk } from "../board";
 import { createClueBook, type ClueBook } from "./clueBook";
 import { ClueEditor } from "./ClueEditor";
 
@@ -380,5 +381,130 @@ describe("words to use before a change", () => {
       "STAR has a clue. The clue is kept, and comes back if STAR does.",
     );
     expect(keptText([])).toBeNull();
+  });
+});
+
+describe("naming an entry from the grid", () => {
+  const ask = () => entryAsk(studio);
+  /** Type and leave the caret after what was typed, as a person does. */
+  const write = async (value: string): Promise<void> => {
+    await type(value);
+    await act(async () => {
+      const range = document.createRange();
+      range.selectNodeContents(field());
+      range.collapse(false);
+      getSelection()!.removeAllRanges();
+      getSelection()!.addRange(range);
+      field().dispatchEvent(new InputEvent("input", { bubbles: true }));
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+  };
+  const pressGrid = (square: number) => act(async () => ask().press(square));
+
+  it("listens by itself once the clue can only go on with a name, and only then", async () => {
+    await open();
+    await write("See");
+    expect(ask().now.read()).toBeNull();
+    await write("See ");
+    expect(ask().now.read()).toMatchObject({ keys: false });
+    await write("See the");
+    expect(ask().now.read()).toBeNull();
+    await write("With ");
+    await pressGrid(4);
+    expect(field().textContent).toBe("With 5-Across");
+    expect(ask().now.read()).toBeNull();
+    expect(answer("STAR")?.clues[0]?.parts).toEqual([
+      { t: "With " },
+      { ref: { dir: "across", row: 1, col: 0 }, was: "TOES", short: true },
+      { t: "-Across" },
+    ]);
+  });
+
+  it("does not ask again for words it was called off for", async () => {
+    await open();
+    await write("See ");
+    await key({ key: "Escape" });
+    expect(ask().now.read()).toBeNull();
+    await act(async () => {
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+    expect(ask().now.read()).toBeNull();
+  });
+
+  it("listens for the button, puts the name apart from the words, and is one step to undo", async () => {
+    await open();
+    await write("Like");
+    await press(/^Add entry name/);
+    expect(button(/^Add entry name/)!.getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    await pressGrid(5);
+    expect(field().textContent).toBe("Like 5-Across");
+    await act(async () => ask().named.read()!.swap());
+    expect(field().textContent).toBe("Like 2-Down");
+    await act(async () => studio.undo());
+    expect(field().textContent).toBe("Like");
+  });
+
+  it("is chosen by the keys alone, the cursor staying on its entry", async () => {
+    await open();
+    await write("Like");
+    await press(/^Add entry name/);
+    for (const name of ["ArrowDown", "ArrowDown", "ArrowRight", "Enter"])
+      await key({ key: name });
+    expect(field().textContent).toBe("Like 5-Across");
+    expect(studio.session.read()).toMatchObject({ cursor: 0 });
+  });
+
+  it("stops when the maker types, or goes to another clue", async () => {
+    await open();
+    await write("Like");
+    await press(/^Add entry name/);
+    await write("Like a");
+    expect(ask().now.read()).toBeNull();
+    await press(/^Add entry name/);
+    await act(async () => studio.session.set({ cursor: 4 }));
+    expect(ask().now.read()).toBeNull();
+  });
+});
+
+describe("the rest of an answer", () => {
+  it("offers to say See where there is no clue, and leaves one that is there", async () => {
+    await open();
+    await type("With 5- and 6-Across, a long answer");
+    expect(text()).toContain(
+      "The answer goes on in 5 Across and 6 Across, which have no clues.",
+    );
+    await press("Write “See 1-Across” for 2 entries");
+    expect(answer("TOES")?.clues[0]?.parts[0]).toEqual({ t: "See " });
+    expect(text()).not.toContain("The answer goes on");
+    await act(async () => studio.undo());
+    expect(answer("TOES")).toBeUndefined();
+    expect(answer("ODDS")).toBeUndefined();
+    expect(answer("STAR")?.clues).toHaveLength(1);
+  });
+});
+
+describe("the revealer's page", () => {
+  it("stars the theme clues, and takes the stars off", async () => {
+    studio.run({ type: "addThemeEntry", answer: "toes" });
+    studio.run({
+      type: "addClue",
+      letters: "TOES",
+      clue: { id: "t", parts: [{ t: "Digits" }], source: "maker" },
+    });
+    studio.run({
+      type: "setAnswer",
+      letters: "STAR",
+      fields: { revealer: true },
+    });
+    await open();
+    await type("What the starred clues have");
+    expect(text()).toContain("but 1 theme clue has no star");
+    await press("Star theme clues");
+    expect(answer("TOES")?.clues[0]?.parts).toEqual([{ t: "*Digits" }]);
+    expect(text()).not.toContain("has no star");
+    await press("Take off the stars");
+    expect(answer("TOES")?.clues[0]?.parts).toEqual([{ t: "Digits" }]);
   });
 });

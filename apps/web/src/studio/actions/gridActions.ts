@@ -3,9 +3,14 @@
 // entry's commands and a square's step aside while an area is selected, so two that share a key are
 // never both offered.
 import { squaresAround } from "../autofill";
-import { boardInput, locksInTheWay } from "../board";
+import { clueText } from "@crossy/studio";
+import { boardInput, entryAsk, locksInTheWay } from "../board";
 import { DEFAULT_NAV_PREFS } from "../../input/prefs";
+import { recordOf, restOf, seeClue, shownClue, starsIn } from "@crossy/clues";
+import { writeSee } from "../clues/splits";
+import { setStars } from "../clues/stars";
 import { writeClue } from "../clues/view";
+import { joinList } from "../../ui/listJoin";
 import type {
   ActionContext,
   Command,
@@ -205,6 +210,25 @@ export function gridActions({
   const markCount = (context: ActionContext): { count: number } => ({
     count: markable(whereIs(context)).length,
   });
+
+  const stars = ({ studio }: ActionContext) => {
+    const { view, document } = studio.read();
+    return starsIn(view.entries, document.answers);
+  };
+  const clueOf = (context: ActionContext) => {
+    const { entry } = whereIs(context);
+    const { answers } = context.studio.read().document;
+    return entry === null ? null : shownClue(recordOf(answers, entry));
+  };
+  /** The rest of the answer here that has no clue. */
+  const withoutSee = (context: ActionContext): readonly EntryView[] => {
+    const { entry, view } = whereIs(context);
+    const { answers } = context.studio.read().document;
+    const clue = clueOf(context);
+    return entry === null || clue === null || !onEntry(context)
+      ? []
+      : restOf(view.entries, answers, entry, clue.parts).noClue;
+  };
 
   return [
     // ---- autofill
@@ -601,6 +625,68 @@ export function gridActions({
         writeClue(studio);
         layout.show("clues", "field");
       },
+    },
+    {
+      id: "clues.nameEntry",
+      title: words.nameEntry,
+      group: "clues",
+      target: "entry",
+      keywords: ["reference", "refer", "cross-reference", "point"],
+      keys: [{ key: "g", alt: true, code: "KeyG" }],
+      applies: onEntry,
+      enabled: editable((_, where) =>
+        word(where) === null ? words.not.filled : true,
+      ),
+      run: ({ studio, layout }) => {
+        writeClue(studio);
+        layout.show("clues");
+        entryAsk(studio).wanted.set(true);
+      },
+    },
+    {
+      id: "clues.see",
+      title(context) {
+        const { entry } = whereIs(context);
+        return words.writeSee({
+          clue:
+            entry === null ? "" : clueText(seeClue(entry), () => entry.number),
+          entries: joinList(withoutSee(context).map(entryName)),
+        });
+      },
+      group: "clues",
+      target: "entry",
+      keywords: ["split", "with", "two entries"],
+      applies: (context) => withoutSee(context).length > 0,
+      enabled: editable(),
+      run(context) {
+        const { entry } = whereIs(context);
+        const clue = clueOf(context);
+        if (entry !== null && clue !== null)
+          writeSee(context.studio, entry, clue.parts);
+      },
+    },
+    {
+      id: "clues.star",
+      title: words.star,
+      group: "clues",
+      target: "grid",
+      keywords: ["asterisk", "starred", "revealer"],
+      enabled: editable((context) => {
+        const { without, starred } = stars(context);
+        if (without.length > 0) return true;
+        return starred.length > 0 ? words.not.unstarred : words.not.themeClues;
+      }),
+      run: ({ studio }) => setStars(studio, true),
+    },
+    {
+      id: "clues.unstar",
+      title: words.unstar,
+      group: "clues",
+      target: "grid",
+      keywords: ["asterisk", "starred", "remove"],
+      applies: (context) => stars(context).starred.length > 0,
+      enabled: editable(),
+      run: ({ studio }) => setStars(studio, false),
     },
     {
       id: "words.lookUp",
