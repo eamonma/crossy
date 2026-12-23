@@ -64,7 +64,11 @@ one puzzle may use of the model, looked at before every call: past it the ask fa
 `slopmaking`, which stops new puzzles within a minute with no deploy and lets the ones being made finish.
 
 **The model is a setting,** `SLOP_MODEL`, pinned to one exact version, since the level of a board is
-measured against how one model writes.
+measured against how one model writes. The small one that measures is `SLOP_SMALL_MODEL`. Neither has a
+default in code.
+
+**The steps are `packages/slop`,** which is handed the model, the threads, the words, a clock and a seed.
+`pnpm slop:make` runs all of them on one machine and prints what each took.
 
 ## 2. The steps
 

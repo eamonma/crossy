@@ -92,13 +92,14 @@ module.exports = {
     {
       name: "fill-only-in-the-studio",
       comment:
-        "Only the Studio's autofill folder imports packages/fill, so a page a person solves on " +
-        "never loads the filler or its word list. The rest of the Studio asks through FillPort, " +
+        "In an app only the Studio's autofill folder imports packages/fill, so a page a person " +
+        "solves on never loads the filler or its word list. packages/slop builds with it, off any " +
+        "page (slop-only-in-its-service). The rest of the Studio asks through FillPort, " +
         "whose types come from the package (contracts/fill.ts).",
       severity: "error",
       from: {
         pathNot:
-          "^(packages/fill/|apps/web/src/studio/(fill/|contracts/fill\\.ts$))",
+          "^(packages/(fill|slop)/|apps/web/src/studio/(fill/|contracts/fill\\.ts$))",
       },
       to: { path: "^(packages/fill/|@crossy/fill(/|$))" },
     },
@@ -178,6 +179,37 @@ module.exports = {
       },
     },
     {
+      name: "slop-is-pure",
+      comment:
+        "packages/slop makes a puzzle from a few typed words (design/slop/ARCHITECTURE.md section 2). " +
+        "The model, the threads, the words, the clock and the seed are handed to its steps, so a " +
+        "service can save after each and a test can run the whole with no model. Only src/node, which " +
+        "opens files and threads, may use node builtins, and no step imports it. Test files and the " +
+        "command in scripts may import more.",
+      severity: "error",
+      from: {
+        path: "^packages/slop/src",
+        pathNot: "^packages/slop/src/node/|\\.test\\.ts$",
+      },
+      to: {
+        pathNot:
+          "^(packages/slop/src/(?!node/)|packages/(clues|definitions|fill|protocol|studio)/src/(?!pack\\.|local\\.)|@crossy/(clues|definitions|fill|protocol(/studio)?|studio)$)",
+      },
+    },
+    {
+      name: "slop-only-in-its-service",
+      comment:
+        "INV-6: packages/slop holds the answers and the clues of a puzzle nobody has solved. Its own " +
+        "service, apps/slop, is the one app that may import it. No other app and no other package " +
+        "does, so nothing a browser loads and nothing that answers a solver can reach it.",
+      severity: "error",
+      from: {
+        path: "^(packages|apps)/",
+        pathNot: "^(packages|apps)/slop/",
+      },
+      to: { path: "^(packages/slop/|@crossy/slop(/|$))" },
+    },
+    {
       name: "studio-document-stays-in-the-studio",
       comment:
         "INV-S10: a puzzle being made holds letters no solver may see, so only Studio code can " +
@@ -188,7 +220,7 @@ module.exports = {
       from: {
         path: "^(packages|apps)/",
         pathNot:
-          "^(packages/(studio|studio-formats|clues)/|packages/protocol/src/studio/|packages/protocol/src/inv6-no-solution-leak\\.test\\.ts$|apps/(web|api)/src/studio/)",
+          "^(packages/(studio|studio-formats|clues|slop)/|packages/protocol/src/studio/|packages/protocol/src/inv6-no-solution-leak\\.test\\.ts$|apps/(web|api)/src/studio/)",
       },
       to: { path: "^(packages/protocol/src/studio/|@crossy/protocol/studio$)" },
     },
@@ -200,7 +232,7 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/session/" },
       to: {
-        path: "^(packages/(studio|studio-formats|fill|clues)/|@crossy/(studio|studio-formats|fill|clues)(/|$)|packages/protocol/src/studio/|@crossy/protocol/studio$)",
+        path: "^(packages/(studio|studio-formats|fill|clues|slop)/|@crossy/(studio|studio-formats|fill|clues|slop)(/|$)|packages/protocol/src/studio/|@crossy/protocol/studio$)",
         reachable: true,
       },
     },
