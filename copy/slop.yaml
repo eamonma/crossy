@@ -101,6 +101,10 @@ messages:
     text: Opening the room…
     note: The button Make the puzzle, once pressed, until the waiting room opens.
     inProgress: true
+  slop.ask.poster:
+    text: "Use the words “{words}”"
+    args: { words: string }
+    note: Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law.
 
   # Why nothing was asked
 

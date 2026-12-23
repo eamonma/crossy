@@ -6841,6 +6841,11 @@ export const slop = {
      * Note: The button Make the puzzle, once pressed, until the waiting room opens.
      */
     making: "Opening the room…",
+    /**
+     * Use the words “{words}”
+     * Note: Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law.
+     */
+    poster: (args: { words: string }): string => "Use the words “" + args.words + "”",
   },
   no: {
     /**

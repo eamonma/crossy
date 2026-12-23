@@ -46,7 +46,6 @@ const OVER: Partial<Record<WaitScreen["line"], Pose>> = {
 export function actOf({
   screen,
   titled,
-  size,
   tryNumber,
   settled,
   cheering,
@@ -56,7 +55,6 @@ export function actOf({
 }: {
   readonly screen: Pick<WaitScreen, "stage" | "line">;
   readonly titled: boolean;
-  readonly size: number;
   /** Which try is on the board, or null. */
   readonly tryNumber: number | null;
   /** The pattern on the board is the puzzle's. */
@@ -96,9 +94,7 @@ export function actOf({
       flip: n % 2 === 1,
     };
   }
-  if (cheering && !still) {
-    const [x, y] = size === 9 ? [6.3 / 9, 2.6 / 9] : [11 / 15, 5 / 15];
-    return { on: "board", pose: "bow", x, y };
-  }
+  // Beside the board and never on it: from here on nothing stands over the squares.
+  if (cheering && !still) return { on: "panel", pose: "bow" };
   return { on: "panel", pose: long || bout % 3 === 1 ? "flat" : "write" };
 }

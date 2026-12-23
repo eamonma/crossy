@@ -1,5 +1,6 @@
 // The waiting room for someone who is in it (PROTOCOL.md section 12e). It asks for what is true, plays
-// it, and once there is a game hands the room over as it stands. Nobody presses anything for that.
+// it, and once there is a game hands the room over as it stands. Nobody presses anything for that. A room
+// with a look on lets the art take a bow and go first, so what is handed over is the plain room.
 import { useEffect, useRef, useState } from "react";
 import type { AskSlopRequest, SlopWait } from "@crossy/protocol";
 import { waitScreen } from "@crossy/protocol";
@@ -16,7 +17,10 @@ import type { Arrival } from "./arrival";
 import { AskForm } from "./AskForm";
 import type { Asking } from "./AskForm";
 import { forget, remember } from "./lately";
-import { heard, step, hasNext } from "./patterns";
+import { stepOf, useScenes } from "./looks/scenes";
+import { useLook } from "./looks/useLook";
+import type { Dressed } from "./looks/useLook";
+import { hasNext, heard, step as nextPattern } from "./patterns";
 import { isOver, sayLine, sayWhyNot } from "./say";
 import { sayMaking, sayNothing, sayReady } from "./tabTitle";
 import { useLong, usePlayed, useSince, useWait } from "./useWait";
@@ -29,6 +33,7 @@ export function WaitingRoom({
   you,
   guest,
   identity,
+  asked,
   onGame,
   onGone,
   onLeave,
@@ -39,6 +44,8 @@ export function WaitingRoom({
   /** Waits and watches, and cannot solve. */
   guest: boolean;
   identity: Identity;
+  /** A look by name, for whoever has Slop (`?look=`). */
+  asked: string | null;
   /** The puzzle is a game. */
   onGame: (arrival: Arrival) => void;
   /** Not in it any more, or it is no more. */
@@ -47,6 +54,11 @@ export function WaitingRoom({
 }) {
   const [store, state] = useWait(api, roomId, you);
   const gone = state.at === "gone";
+  const dressed = useLook(
+    state.at === "in" ? state.wait.ask.askId : null,
+    "room",
+    asked,
+  );
   const go = useRef(onGone);
   go.current = onGone;
   useEffect(() => {
@@ -71,7 +83,7 @@ export function WaitingRoom({
         </div>
       </PageFrame>
     );
-  if (state.at !== "in")
+  if (state.at !== "in" || dressed.soon)
     return (
       <div
         role="status"
@@ -90,11 +102,16 @@ export function WaitingRoom({
       you={you}
       guest={guest}
       identity={identity}
+      dressed={dressed}
       onGame={onGame}
       onLeave={onLeave}
     />
   );
 }
+
+/** The puzzle is ready and the art takes its bow; then it goes. */
+const BOW_MS = 1_000;
+const GO_MS = 750;
 
 function Waiting({
   store,
@@ -103,6 +120,7 @@ function Waiting({
   you,
   guest,
   identity,
+  dressed,
   onGame,
   onLeave,
 }: {
@@ -112,6 +130,7 @@ function Waiting({
   you: string;
   guest: boolean;
   identity: Identity;
+  dressed: Dressed;
   onGame: (arrival: Arrival) => void;
   onLeave: () => void;
 }) {
@@ -124,6 +143,12 @@ function Waiting({
   const { cheering, bout } = useSince(settled);
   const long = useLong(wait);
   const over = isOver(screen.line);
+  // Until the pattern stands on the screen the last ones tried are still being shown.
+  const step = stepOf(
+    screen.stage === "pattern" && !settled ? "placing" : screen.line,
+  );
+  const scenes = useScenes(ask.askId, step, still);
+  const { look, broke } = dressed;
 
   // Pressing
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -171,6 +196,7 @@ function Waiting({
 
   // The turn into a game
   const landed = useRef(false);
+  const [going, setGoing] = useState(false);
   useEffect(() => {
     sayMaking();
     return () => {
@@ -181,32 +207,47 @@ function Waiting({
   hand.current = onGame;
   useEffect(() => {
     if (gameId === null || landed.current) return;
-    landed.current = true;
-    forget(you, waitingRoomId);
     sayReady();
     let last = heard(played, ask);
-    while (hasNext(last)) last = step(last);
-    hand.current({
-      gameId,
-      start: wait.people.find(({ userId }) => userId === you)?.start ?? null,
-      still: last.settled ? (
-        <>
-          <p role="alert" className="sr-only">
-            {Copy.slop.line.ready}
-          </p>
-          <WaitView
-            wait={wait}
-            you={you}
-            played={last}
-            act={{ on: "panel", pose: "bow" }}
-            still={still}
-            banner={banner}
-            keys={!guest}
-            actions={null}
-          />
-        </>
-      ) : null,
-    });
+    while (hasNext(last)) last = nextPattern(last);
+    const give = (): void => {
+      landed.current = true;
+      forget(you, waitingRoomId);
+      hand.current({
+        gameId,
+        start: wait.people.find(({ userId }) => userId === you)?.start ?? null,
+        plain: look !== null,
+        still: last.settled ? (
+          <>
+            {!bows && (
+              <p role="alert" className="sr-only">
+                {Copy.slop.line.ready}
+              </p>
+            )}
+            <WaitView
+              wait={wait}
+              you={you}
+              played={last}
+              act={{ on: "panel", pose: "bow" }}
+              still={still}
+              banner={banner}
+              keys={!guest}
+              actions={null}
+              dress={look && { look, art: "gone" }}
+            />
+          </>
+        ) : null,
+      });
+    };
+    // Nobody is kept waiting for art they cannot see.
+    const bows =
+      look !== null && settled && document.visibilityState === "visible";
+    if (!bows) return give();
+    const timers = [
+      setTimeout(() => setGoing(true), BOW_MS),
+      setTimeout(give, BOW_MS + GO_MS),
+    ];
+    return () => timers.forEach(clearTimeout);
     // Once, with what was true when the game came.
   }, [gameId]);
 
@@ -227,6 +268,7 @@ function Waiting({
         over={
           over ? sayLine(screen.line, { wait, yours, tryNumber: null }) : null
         }
+        ready={gameId !== null}
       />
       <WaitView
         wait={wait}
@@ -235,7 +277,6 @@ function Waiting({
         act={actOf({
           screen,
           titled: ask.title !== null,
-          size: ask.size,
           tryNumber: played.n,
           settled,
           cheering,
@@ -270,27 +311,32 @@ function Waiting({
             />
           )
         }
-        actions={{
-          busy,
-          pick: (cell) => store.pick(cell),
-          leave: onLeave,
-          change: () => {
-            setRefused(null);
-            setNotice(null);
-            setAsking(last);
-          },
-          stop: () => void press(() => store.stop()),
-          sameWords: () =>
-            void press(() =>
-              store.askAgain({
-                words: last.words,
-                size: last.size,
-                level: last.level,
-                ...(last.keep && { wordsPrivate: true as const }),
-              }),
-            ),
-          keepWords: (on) => void press(() => store.keepWords(on)),
-        }}
+        dress={look && { look, scenes, broke, art: going ? "leaving" : "up" }}
+        actions={
+          gameId !== null
+            ? null
+            : {
+                busy,
+                pick: (cell) => store.pick(cell),
+                leave: onLeave,
+                change: () => {
+                  setRefused(null);
+                  setNotice(null);
+                  setAsking(last);
+                },
+                stop: () => void press(() => store.stop()),
+                sameWords: () =>
+                  void press(() =>
+                    store.askAgain({
+                      words: last.words,
+                      size: last.size,
+                      level: last.level,
+                      ...(last.keep && { wordsPrivate: true as const }),
+                    }),
+                  ),
+                keepWords: (on) => void press(() => store.keepWords(on)),
+              }
+        }
       />
     </>
   );
@@ -302,13 +348,16 @@ function Said({
   title,
   settled,
   over,
+  ready,
 }: {
   title: string | null;
   settled: boolean;
   over: string | null;
+  ready: boolean;
 }) {
   return (
     <div className="sr-only ph-no-capture" aria-live="polite">
+      {ready && <p>{Copy.slop.line.ready}</p>}
       {title !== null && <p>{Copy.slop.say.title({ title })}</p>}
       {settled && <p>{Copy.slop.say.pattern}</p>}
       {over !== null && <p>{over}</p>}

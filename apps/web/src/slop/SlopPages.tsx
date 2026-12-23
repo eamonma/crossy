@@ -11,6 +11,7 @@ import { remember } from "./lately";
 import { LinkPage } from "./LinkPage";
 import { WaitingRoom } from "./WaitingRoom";
 import "./slop.css";
+import "./looks/looks.css";
 
 export default function SlopPages({
   at,
@@ -18,6 +19,7 @@ export default function SlopPages({
   config,
   apiBase,
   bearer,
+  asked,
   onRoom,
   onGame,
   onArrive,
@@ -32,6 +34,8 @@ export default function SlopPages({
   config: AppConfig;
   apiBase: string;
   bearer: Bearer;
+  /** A look by name, for whoever has Slop (`?look=`). */
+  asked: string | null;
   /** To a waiting room's address. */
   onRoom: (token: string) => void;
   /** To a game that is already on. */
@@ -66,7 +70,13 @@ export default function SlopPages({
     );
   if (session === null) return null;
   return at.page === "ask" ? (
-    <AskPage api={api} you={session.userId} onRoom={onRoom} onLeave={onHome} />
+    <AskPage
+      api={api}
+      you={session.userId}
+      asked={asked}
+      onRoom={onRoom}
+      onLeave={onHome}
+    />
   ) : (
     <WaitingRoom
       key={at.roomId}
@@ -75,6 +85,7 @@ export default function SlopPages({
       you={session.userId}
       guest={session.isAnonymous}
       identity={identity}
+      asked={asked}
       onGame={onArrive}
       onGone={onMoved}
       onLeave={onHome}

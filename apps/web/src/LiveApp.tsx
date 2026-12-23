@@ -1633,7 +1633,9 @@ export function LiveGame({
       // .board-fit). Set on the room's frame, so the endgame's board reads it as well.
       style={isSpectator ? { ["--keys-block" as string]: "0px" } : undefined}
       // The clues come in and the keys come up over a waiting room's board (slop/slop.css).
-      data-arrival={arrival === undefined ? undefined : ""}
+      data-arrival={
+        arrival === undefined ? undefined : arrival.plain ? "plain" : "wall"
+      }
     >
       <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border md:rounded-3 md:shadow-sm">
         {/* The finish wake: once per game, on a finish seen live, the black square beside the
