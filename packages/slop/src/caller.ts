@@ -1,0 +1,56 @@
+// Every model call goes through here: the limits are looked at first, one that drops is tried once more,
+// and each is written down with no text in it.
+import { halt } from "./halt";
+import type { ModelCall, Tools } from "./ports";
+import { readReply } from "./reply";
+import type { Reply } from "./reply";
+import type { CallRecord, Step } from "./work";
+
+export interface Caller {
+  (call: ModelCall): Promise<Reply>;
+  /** `read` says what the reply means, or null when it cannot be read, which counts as a drop. */
+  <T>(call: ModelCall, read: (reply: Reply) => T | null): Promise<T>;
+}
+
+const TRIES = 2;
+
+export function callerFor(
+  step: Step,
+  tools: Pick<Tools, "model" | "clock" | "limits">,
+  before: { readonly usd: number; readonly ms: number },
+): { call: Caller; records: CallRecord[] } {
+  const { model, clock, limits } = tools;
+  const began = clock();
+  const records: CallRecord[] = [];
+  const call = async <T>(
+    asked: ModelCall,
+    read: (reply: Reply) => T | null = (reply) => reply as T,
+  ): Promise<T> => {
+    for (let n = 0; n < TRIES; n += 1) {
+      const usd = records.reduce((sum, r) => sum + r.usd, before.usd);
+      if (usd >= limits.usd) throw halt("unfinished", "overBudget");
+      const from = clock();
+      if (before.ms + from - began >= limits.ms)
+        throw halt("unfinished", "outOfTime");
+      const { text, ...reply } = await model.ask(asked);
+      const { ended, tokensIn, tokensCached, tokensOut } = reply;
+      records.push({
+        step,
+        task: asked.task,
+        model: asked.model,
+        tokensIn,
+        tokensCached,
+        tokensOut,
+        usd: reply.usd,
+        ms: Math.round(clock() - from),
+        ended,
+      });
+      if (ended === "refused") throw halt("unfinished", "modelRefused");
+      const said = ended === "done" ? readReply(text) : null;
+      const meant = said === null ? null : read(said);
+      if (meant !== null) return meant;
+    }
+    throw halt("unfinished", "modelUnreachable");
+  };
+  return { call, records };
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@crossy/slop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "make": "tsx scripts/make.ts"
+  },
+  "dependencies": {
+    "@crossy/clues": "workspace:*",
+    "@crossy/definitions": "workspace:*",
+    "@crossy/fill": "workspace:*",
+    "@crossy/protocol": "workspace:*",
+    "@crossy/studio": "workspace:*",
+    "tsx": "^4.19.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0"
+  }
+}
