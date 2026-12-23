@@ -145,7 +145,7 @@ describe("home", () => {
       "GET /invitations": list({ waiting: [invited()] }),
     });
     expect(said(page)).toContain("Theo started Second Breakfast");
-    expect(said(page)).toContain("For Sunday crew. Theo is in the room.");
+    expect(said(page)).toContain("For Sunday crew. Theo is solving now.");
     expect(page.host.querySelectorAll('[data-chair="yours"]')).toHaveLength(1);
     // Home has no toast.
     expect(page.host.querySelector(".crew-stay")).toBeNull();
@@ -180,8 +180,8 @@ describe("home", () => {
       "GET /invitations": list({ waiting: [asked()] }),
       "POST /invitations/q1/join": { json: { crewId: "c1" } },
     });
-    expect(said(page)).toContain("Theo asked you into Sunday crew");
-    expect(said(page)).toContain("With Priya. You get one invitation");
+    expect(said(page)).toContain("Theo invited you to Sunday crew");
+    expect(said(page)).toContain("With Priya. You’ll get an invitation");
     await page.press("Join crew");
     expect(went.crew).toHaveBeenCalledWith("c1");
   });
@@ -194,14 +194,14 @@ describe("home", () => {
     const { page } = await open(<Home />, {
       "GET /invitations": list({ waiting: [theoLeft] }),
     });
-    expect(said(page)).toContain("Sunday crew is keeping you a chair");
-    expect(said(page)).toContain("Theo asked you and has since left.");
+    expect(said(page)).toContain("You’re invited to Sunday crew");
+    expect(said(page)).toContain("Theo invited you, then left the crew.");
     await page.close();
     screen = null;
     const again = await open(<Home />, {
       "GET /invitations": list({ waiting: [asked({ askedBy: null })] }),
     });
-    expect(said(again.page)).toContain("Sunday crew is keeping you a chair");
+    expect(said(again.page)).toContain("You’re invited to Sunday crew");
     expect(said(again.page)).not.toContain("asked you and");
   });
 
@@ -233,9 +233,9 @@ describe("home", () => {
         ended: [over({ how: "closed", closedBy: "theo" })],
       }),
     });
-    expect(said(page)).toContain("Second Breakfast is closed");
+    expect(said(page)).toContain("Second Breakfast was closed");
     expect(said(page)).toContain(
-      "Theo closed the room before the puzzle was finished.",
+      "Theo closed the room before the puzzle was solved.",
     );
   });
 
@@ -249,8 +249,8 @@ describe("home", () => {
       "POST /invitations/q1/join": { json: { crewId: "c1" } },
     });
     expect(page.find("Join crew")).toBeUndefined();
-    await page.press("You said not now to Sunday crew");
-    expect(said(page)).toContain("Kept until January 21");
+    await page.press("You chose Not now for Sunday crew");
+    expect(said(page)).toContain("Expires January 21");
     await page.press("Join crew");
     expect(went.crew).toHaveBeenCalledWith("c1");
   });
@@ -271,8 +271,8 @@ describe("home", () => {
         return { status: 204 };
       },
     });
-    expect(said(page)).toContain("Sunday crew has gone quiet for you");
-    await page.press("Keep showing puzzles");
+    expect(said(page)).toContain("Invitations from Sunday crew are paused");
+    await page.press("Turn invitations on");
     expect(sent).toEqual({ invitations: "on" });
   });
 });
@@ -283,7 +283,7 @@ describe("other pages", () => {
       "GET /invitations": list({ waiting: [invited()] }),
     });
     expect(page.host.querySelector(".crew-stay")).not.toBeNull();
-    await page.press("Put aside. The invitation waits at home.");
+    await page.press("Hide. The invitation stays on your home page.");
     expect(page.host.querySelector(".crew-stay")).toBeNull();
     expect(page.host.querySelector(".crew-count")?.textContent).toBe("1");
     expect(calls).toContain("PATCH /invitations/i1");
@@ -293,7 +293,7 @@ describe("other pages", () => {
     const { page } = await open(null, {
       "GET /invitations": list({ waiting: [invited(), asked()] }),
     });
-    expect(said(page)).toContain("2 waiting for you");
+    expect(said(page)).toContain("2 invitations");
     expect(page.find("Show invitations")).toBeDefined();
     expect(page.find("Join puzzle")).toBeUndefined();
   });
@@ -353,10 +353,10 @@ describe("a finish", () => {
     const { page } = await open(<Finish it={room()} playing={false} />, {
       "GET /invitations": list({}),
     });
-    expect(said(page)).toContain("Next puzzle, same people");
-    expect(said(page)).toContain("Theo is asked along.");
+    expect(said(page)).toContain("Solve another puzzle together?");
+    expect(said(page)).toContain("Theo gets an invitation when you start.");
     expect(said(page)).not.toContain("Guest");
-    await page.press("Pick a puzzle");
+    await page.press("Choose next puzzle");
     expect(next).toHaveBeenCalledWith({ afterGameId: "g0" });
   });
 
@@ -373,7 +373,7 @@ describe("a finish", () => {
       "GET /invitations": list({ waiting: [invited({ fromGameId: "g0" })] }),
     });
     expect(said(page)).toContain("Theo started Second Breakfast");
-    expect(said(page)).not.toContain("Next puzzle, same people");
+    expect(said(page)).not.toContain("Solve another puzzle together?");
     expect(page.host.querySelector(".crew-count")).toBeNull();
   });
 
@@ -384,7 +384,7 @@ describe("a finish", () => {
         waiting: [asked({ fromGameId: "an earlier room" })],
       }),
     });
-    expect(said(page)).not.toContain("Next puzzle, same people");
+    expect(said(page)).not.toContain("Solve another puzzle together?");
     expect(page.host.querySelector(".crew-count")?.textContent).toBe("1");
   });
 
@@ -416,12 +416,12 @@ describe("a finish", () => {
         },
       },
     );
-    await page.press("Keep the table");
+    await page.press("Make a crew");
     await page.press("Leave Ines out");
-    expect(said(page)).toContain("left out");
+    expect(said(page)).toContain("not invited");
     const [, keep] = [
       ...document.querySelectorAll<HTMLElement>("button"),
-    ].filter((one) => one.textContent === "Keep the table");
+    ].filter((one) => one.textContent === "Make a crew");
     await page.press(keep!);
     expect(sent).toEqual({ name: null, fromGameId: "g0", people: ["theo"] });
     expect(went.crew).toHaveBeenCalledWith("new");
@@ -439,12 +439,12 @@ describe("a finish", () => {
         };
       },
     });
-    await page.press("Keep the table");
+    await page.press("Make a crew");
     const [, keep] = [
       ...document.querySelectorAll<HTMLElement>("button"),
-    ].filter((one) => one.textContent === "Keep the table");
+    ].filter((one) => one.textContent === "Make a crew");
     await page.press(keep!);
-    expect(said(page)).toContain("Theo asked you into Sunday crew");
+    expect(said(page)).toContain("Theo invited you to Sunday crew");
   });
 });
 
@@ -506,7 +506,7 @@ describe("New game with crews", () => {
       "GET /puzzles": puzzles,
       "POST /games": started(sent),
     });
-    expect(said(shown)).toContain("Everyone in the crew can come in.");
+    expect(said(shown)).toContain("Everyone in the crew can join.");
     await pick(shown);
     await shown.press("Start game");
     expect(sent).toEqual([{ puzzleId: "p1", crewId: "c1" }]);

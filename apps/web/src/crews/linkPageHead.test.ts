@@ -27,7 +27,9 @@ describe("crew.html, the page behind a crew's link", () => {
   });
 
   it("previews as a chair, and names no address, which would send a reader somewhere else", () => {
-    expect(page).toMatch(/og:title" content="There.s a chair for you"/);
+    expect(page).toMatch(
+      /og:title" content="You.re invited to a crew on Crossy"/,
+    );
     expect(page).toContain("https://crossy.party/og-invite.jpg");
     expect(page).not.toContain("og:url");
     expect(page).not.toContain('rel="canonical"');

@@ -67,7 +67,7 @@ const says = (page: Page, text: string) =>
   });
 /** The way home that says how many are waiting. */
 const count = (page: Page) =>
-  page.getByRole("button", { name: /^\d+ invitations? (is|are) waiting/ });
+  page.getByRole("button", { name: /^\d+ invitations? on your home page/ });
 const gameOf = (page: Page): string =>
   new URL(page.url()).pathname.split("/")[2]!;
 
@@ -123,16 +123,19 @@ test("from one finish to the next: one asks, the other is asked where they are, 
   await solved(her);
   // The titles are a ceremony: nothing is offered over them.
   await expect(
-    her.getByRole("heading", { name: "Next puzzle, same people" }),
+    her.getByRole("heading", { name: "Solve another puzzle together?" }),
   ).toHaveCount(0);
   await expect(
-    her.getByRole("heading", { name: "Next puzzle, same people" }),
+    her.getByRole("heading", { name: "Solve another puzzle together?" }),
   ).toBeVisible({ timeout: 90_000 });
-  await says(her, "Theo is asked along. You do not wait for an answer.");
+  await says(
+    her,
+    "Theo gets an invitation when you start. You can begin without waiting.",
+  );
 
-  await button(her, "Pick a puzzle").click();
+  await button(her, "Choose next puzzle").click();
   await expect(
-    her.getByRole("radio", { name: /^The same people/ }),
+    her.getByRole("radio", { name: /^Everyone from the last puzzle/ }),
   ).toBeChecked();
   const next = await start(her, "Second Breakfast");
 
@@ -150,14 +153,14 @@ test("from one finish to the next: one asks, the other is asked where they are, 
   await expect(count(him)).toHaveCount(0);
   await solve(her, PUZZLES["Second Breakfast"]);
   await expect(
-    him.getByText("Maya asked you into a crew", { exact: true }).first(),
+    him.getByText("Maya invited you to a crew", { exact: true }).first(),
   ).toBeVisible({ timeout: 90_000 });
   expect(gameOf(him)).toBe(next);
   await expect(count(him)).toHaveCount(0);
   await button(him, "Join crew").click();
   await him.waitForURL(/\/crews\//);
   await expect(him.getByRole("heading", { level: 1 })).toHaveText("Maya");
-  await says(her, "Another one?");
+  await says(her, "Solve another puzzle?");
 });
 
 test("away from a finish: a toast that stays, a count on a board, and home", async () => {
@@ -182,15 +185,15 @@ test("away from a finish: a toast that stays, a count on a board, and home", asy
   await expect(count(him)).toBeVisible();
   await expect(toast).toHaveCount(0);
   await him.goto(`${harness.webUrl}/puzzles`);
-  await button(him, "Put aside. The invitation waits at home.").click();
+  await button(him, "Hide. The invitation stays on your home page.").click();
   await expect(toast).toHaveCount(0);
 
   await count(him).click();
-  const band = him.getByRole("region", { name: "Waiting for you" });
+  const band = him.getByRole("region", { name: "Invitations" });
   await expect(band).toContainText("Maya started Slow Burn");
   await button(him, "Not now").click();
   await expect(band).toHaveCount(0);
-  await says(him, "You said not now to Slow Burn");
+  await says(him, "You chose Not now for Slow Burn");
   await button(him, "Undo").click();
   await expect(band).toContainText("Maya started Slow Burn");
 });
@@ -223,7 +226,7 @@ test("a crew's link: a page of its own that names nobody to a chat, and a chair 
   expect(path).toMatch(/^\/crew\/[\w-]{22}$/);
 
   const head = await (await fetch(`${harness.webUrl}${path}`)).text();
-  expect(head).toContain("There’s a chair for you");
+  expect(head).toContain("You’re invited to a crew on Crossy");
   expect(head).toContain('content="noindex"');
   expect(head).not.toContain("Maya");
 
