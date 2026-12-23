@@ -30,13 +30,17 @@ green checks. No laptop upload or Railway CI token is needed.
                           Supabase Postgres (us-east-1)
                 api connects as crossy_api, session as crossy_session
                 both verify Supabase JWTs offline against the published JWKS
+
+  slop (the maker)  no public address, /health on PORT  8080
+                    connects to the same Postgres as crossy_slop, and calls the model provider's API
 ```
 
 Private networking is automatic on Railway (SP3): `session.railway.internal` resolves
 service-to-service and is NXDOMAIN publicly. The `session` service is the only one with a
 second, domain-less port (`INTERNAL_PORT`); `/internal` is served ONLY there, so it is
 reachable over the private network but returns 404 on the public WS domain. `api` and `web`
-have one public port each.
+have one public port each. `slop` has no domain, and no other service calls it: it finds its work in
+Postgres (`design/slop/ARCHITECTURE.md` section 1). Its settings are in "The maker" below.
 
 ## Environment variable matrix
 
@@ -98,6 +102,24 @@ working without any account. For dogfooding, share a link of the form
 a visitor to `https://<web domain>/?game=<id>` signs in with Discord and plays with their own
 token.
 
+### slop
+
+The maker does not start without every one of these but `PORT`, and says in its log which is missing.
+
+| Variable                 | Secret | Supabase-gated | Value / meaning                                                                                                                                                               |
+| ------------------------ | ------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                   | no     | no             | `8080`. `/health` and nothing else. Never give the service a domain.                                                                                                          |
+| `DATABASE_URL`           | yes    | yes            | `crossy_slop` role, pooled connection (see Migrations + roles).                                                                                                               |
+| `ANTHROPIC_API_KEY`      | yes    | no             | The model provider's key. This service has the only copy.                                                                                                                     |
+| `SLOP_MODEL`             | no     | no             | The exact name of the model that writes and checks. It has to take an effort, adaptive thinking and an answer held to a JSON schema.                                          |
+| `SLOP_MODEL_PRICE`       | no     | no             | What that model costs, in US dollars for a million tokens: `in=<number> out=<number> read=<number> write=<number>`, where `read` and `write` are for the prompt cache.        |
+| `SLOP_SMALL_MODEL`       | no     | no             | The exact name of the model that measures. It has to take an effort and adaptive thinking.                                                                                    |
+| `SLOP_SMALL_MODEL_PRICE` | no     | no             | The same for the small model.                                                                                                                                                 |
+| `SLOP_PUZZLE_USD`        | no     | no             | The most one puzzle may use of the model, in US dollars. Looked at before every call. The calls that check a board are made side by side, so the last of them may go past it. |
+
+Change a model and its price together. Every board's level is measured against how one model writes, so a
+new one is tried with `pnpm slop:make` first.
+
 ### CI / GitHub (not Railway service variables)
 
 `MIGRATION_DATABASE_URL` is the privileged Postgres DSN stored in GitHub Actions secrets.
@@ -121,6 +143,8 @@ For each production service (`api`, `session`, `web`):
    restart the session service. Add new shared build inputs to all three services.
 6. Remove obsolete registry credentials. No GHCR token is required.
 
+`slop` is set up as the others are, but for what "The maker" below says.
+
 The historical `provision.sh` creates GHCR image sources and is not the bootstrap for this
 configuration. Do not run it to recreate the current deployment.
 
@@ -129,6 +153,46 @@ a commit pin to resume main autodeploys, then verify **Wait for CI** again. Manu
 for credential rotation must reuse a previously verified build. A manual workflow dispatch
 applies migrations only; use Railway's Deploy Latest Commit for a manual code rollout after
 confirming the selected commit's checks passed.
+
+## The maker (`slop`)
+
+Once, in this order. Migration 0023 has to be in production first, which the merge that brings
+`apps/slop` sees to.
+
+1. Give the role its login: the `bind-slop-role.sql` command under "Migrations + roles" below.
+2. In the Railway project, **New**, then **GitHub Repo**, `eamonma/crossy`. Name the service `slop`.
+3. In its **Variables**, set the eight of the table above. Do this before the first deploy, or the
+   deploy fails and says what is missing.
+4. In its **Settings**:
+   - Source: branch `main`, **Wait for CI** on.
+   - Build: Dockerfile, path `apps/slop/Dockerfile`. The root directory stays the repository's.
+   - Watch paths, each on a line of its own: `apps/slop/**`, `packages/slop/**`, `packages/fill/**`,
+     `packages/definitions/**`, `packages/clues/**`, `packages/studio/**`, `packages/protocol/**`,
+     `packages/engine/**`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `package.json`, `.node-version`,
+     `.dockerignore`. They are what the image runs, so the maker restarts for nothing else.
+   - Deploy: health check path `/health`, health check timeout 120 seconds, one replica, restart always.
+   - Deploy: draining seconds 10. The maker gives its jobs back in under a second when it is told to
+     stop. With none, a job waits 20 seconds for its lease to run out.
+   - Resources: 2 vCPU and 1 GB. See below.
+   - Networking: no domain.
+5. **Deploy.** The log says `slop started`, `/health` turns to 200, and the API takes asks from anyone
+   with the features `slop` and `slopmaking` (ANALYTICS.md, "Feature flags").
+
+**What it needs.** With both threads and the definitions loaded the process used 460 MB at the most while
+it made six 15 by 15s in a container of 512 MB. Node takes more when there is more: 870 MB with no limit.
+Building uses both threads fully for the time it has, and next to nothing is used between. A 15 by 15 has
+10 seconds, and 8 more when fewer than three grids are found. Held to two processors the maker found three
+to seven grids, the first after half a second to five seconds, and seldom needed the 8 more. Held to one it
+found two or three, the first after two to ten seconds, and mostly did.
+
+**To stop it,** turn the flag `slopmaking` off: nothing new is asked for within a minute and what is being
+made is finished. Taking the service down does it too. The API refuses new asks once the maker has been
+silent for a minute, and an ask left in the middle ends as failed ten minutes after it was asked.
+
+**To run one here with no key,** start the stand-in model with
+`PORT=8795 pnpm --filter @crossy/slop-service fake-model`, and the maker with `ANTHROPIC_BASE_URL` set to
+`http://127.0.0.1:8795` beside its own variables, any key and any names. Its grids are real and its clues
+say nothing. `e2e/src/slop.spec.ts` runs the maker and the API together this way.
 
 ## Migrations + roles on hosted Postgres
 

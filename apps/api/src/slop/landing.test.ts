@@ -18,6 +18,7 @@ import {
   errorOf,
   finished,
   MASK,
+  MINUTE,
   solutionOf,
   startHarness,
   TITLE,
@@ -235,6 +236,93 @@ describe("the turn into a game", () => {
       expect(await land()).toBe(0);
     }
     vi.restoreAllMocks();
+  });
+});
+
+describe("an ask that no maker finishes", () => {
+  const TEN_MINUTES = 10 * MINUTE;
+  const how = async (wait: SlopWait) => {
+    const [row] = await h.rows<{ ended_how: string | null }>(
+      "select ended_how from slop_asks where ask_id = $1",
+      [wait.ask.askId],
+    );
+    return row!.ended_how;
+  };
+  /** A maker took it up, and holds it for `ms` from now. */
+  const held = (wait: SlopWait, ms: number): Promise<void> =>
+    h.maker.save(wait.ask.askId, {
+      state: "grid",
+      checked: true,
+      title: TITLE,
+      leased_until: new Date(h.clock.now + ms).toISOString(),
+    });
+
+  it("ten minutes after it was asked it has failed for whoever looks, and the person may ask again", async () => {
+    const wait = await h.ask(mara);
+    h.wait(TEN_MINUTES - 1);
+    expect((await h.join(ivo, wait)).status).toBe(200);
+    expect((await h.look(ivo, wait.waitingRoomId)).ask.state).toBe("queued");
+    h.wait(1);
+    expect((await h.look(ivo, wait.waitingRoomId)).ask).toMatchObject({
+      state: "failed",
+      why: "unfinished",
+      title: null,
+    });
+    expect(await how(wait)).toBe("failed");
+    await h.maker.beat();
+    const next = await h.ok<SlopWait>(
+      mara,
+      "POST",
+      `/slop/rooms/${wait.waitingRoomId}/asks`,
+      { words: WORDS, size: 9, level: "easy" },
+    );
+    expect(next.ask.state).toBe("queued");
+  });
+
+  it("the person who asks again finds it over, with nobody having looked", async () => {
+    const wait = await h.ask(mara);
+    await held(wait, 20_000);
+    h.wait(TEN_MINUTES);
+    await h.maker.beat();
+    const next = await h.ask(mara, { words: "shrimp law" });
+    expect(next.waitingRoomId).not.toBe(wait.waitingRoomId);
+    expect(await how(wait)).toBe("failed");
+  });
+
+  it("the sweep ends one taken up and dropped, one given back and one nobody took, and no other", async () => {
+    const asks: Record<string, SlopWait> = {};
+    for (const name of ["dropped", "back", "never", "held"])
+      asks[name] = await h.ask(await h.person(name));
+    h.wait(TEN_MINUTES - 60_000);
+    await h.maker.beat();
+    asks["young"] = await h.ask(await h.person("young"));
+    await held(asks["dropped"]!, 20_000);
+    await h.maker.save(asks["back"]!.ask.askId, { leased_until: null });
+    expect(await land()).toBe(0);
+    h.wait(60_000);
+    await held(asks["held"]!, 1);
+    expect(await land()).toBe(3);
+    expect(await land()).toBe(0);
+    expect(
+      Object.fromEntries(
+        await Promise.all(
+          Object.entries(asks).map(async ([name, w]) => [name, await how(w)]),
+        ),
+      ),
+    ).toEqual({
+      dropped: "failed",
+      back: "failed",
+      never: "failed",
+      held: null,
+      young: null,
+    });
+  });
+
+  it("a puzzle that was finished in time is still a game, however late anyone looks", async () => {
+    const wait = await h.ask(mara);
+    await h.maker.finish(wait.ask.askId);
+    h.wait(TEN_MINUTES * 6);
+    expect((await h.look(mara, wait.waitingRoomId)).gameId).not.toBeNull();
   });
 });
 

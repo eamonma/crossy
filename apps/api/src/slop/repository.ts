@@ -14,7 +14,9 @@ import {
   inArray,
   isNull,
   lt,
+  lte,
   notExists,
+  or,
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -193,6 +195,8 @@ export interface AskWithJob {
   readonly ask: AskRow;
   readonly making: MakingFacts | null;
   readonly finishedAt: Date | null;
+  /** Until when a maker holds the job, unless it says so again. Null when none does. */
+  readonly leasedUntil: Date | null;
 }
 
 const askColumns = {
@@ -224,6 +228,7 @@ const columns = {
     mask: jobs.mask,
     failed: jobs.failed,
     finishedAt: jobs.finishedAt,
+    leasedUntil: jobs.leasedUntil,
   },
 };
 interface Row {
@@ -269,6 +274,7 @@ function askFrom({ ask, job }: Row): AskWithJob {
             failed: job.failed,
           } as MakingFacts),
     finishedAt: (job?.finishedAt ?? null) as Date | null,
+    leasedUntil: (job?.leasedUntil ?? null) as Date | null,
   };
 }
 
@@ -434,16 +440,43 @@ export async function usualSeconds(
 
 // The turn into a game
 
-/** Waiting rooms whose maker has finished, one way or the other, with nobody having looked since. */
+/** Long after a maker would have failed the ask itself, so by now there is none, or none that can. */
+const FORSAKEN_MS = 10 * 60_000;
+
+/** Whether the maker has finished an ask that is still running by our own rows. */
+export const isFinished = ({ ask, making }: AskWithJob): boolean =>
+  ask.endedAt === null &&
+  (making?.state === "done" || making?.state === "failed");
+
+/** Whether a running ask has been left: it was asked long ago, and no maker holds its job. */
+export const isForsaken = (one: AskWithJob, now: Date): boolean =>
+  one.ask.endedAt === null &&
+  !isFinished(one) &&
+  now.getTime() - one.ask.askedAt.getTime() >= FORSAKEN_MS &&
+  (one.leasedUntil === null || one.leasedUntil < now);
+
+/** Waiting rooms whose ask is finished or forsaken, with nobody having looked since. */
 export async function roomsToSettle(
   db: Reader,
+  now: Date,
   limit: number,
 ): Promise<readonly string[]> {
   const found = await db
     .select({ roomId: asks.roomId })
     .from(asks)
-    .innerJoin(jobs, eq(jobs.askId, asks.askId))
-    .where(and(isNull(asks.endedAt), inArray(jobs.state, ["done", "failed"])))
+    .leftJoin(jobs, eq(jobs.askId, asks.askId))
+    .where(
+      and(
+        isNull(asks.endedAt),
+        or(
+          inArray(jobs.state, ["done", "failed"]),
+          and(
+            lte(asks.askedAt, new Date(now.getTime() - FORSAKEN_MS)),
+            or(isNull(jobs.leasedUntil), lt(jobs.leasedUntil, now)),
+          ),
+        ),
+      ),
+    )
     .orderBy(asc(jobs.finishedAt))
     .limit(limit);
   return found.map((row) => row.roomId);

@@ -3,6 +3,26 @@ import { answersIn } from "../grids";
 import { openBuilder, readWordStore } from "./index";
 import type { Builder, WordStore } from "./index";
 
+describe("a thread that stops by itself", () => {
+  it("is told of once, whether or not a search is on, and closing the builder is not that", async () => {
+    let broke = 0;
+    const nothing = { letters: null } as unknown as WordStore["packed"];
+    const builder = openBuilder(nothing, 2, () => (broke += 1));
+    await expect.poll(() => broke, { timeout: 20_000 }).toBe(1);
+    await builder.close();
+    expect(broke).toBe(1);
+
+    const empty = new Uint8Array();
+    const well = openBuilder(
+      { letters: empty, lengths: empty, scores: empty, crude: empty },
+      1,
+      () => (broke += 1),
+    );
+    await well.close();
+    expect(broke).toBe(1);
+  });
+});
+
 describe("the builder's threads on the whole list", () => {
   let words: WordStore;
   let builder: Builder;
