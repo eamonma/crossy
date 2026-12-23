@@ -1,18 +1,25 @@
-// What crews do on a timer: delete the ones whose last person left thirty days ago (PROTOCOL.md section
-// 12d; design/crews/ARCHITECTURE.md section 1). Their rooms stay. Two instances at once are safe, and so
-// is a run that is cut short.
+// What crews do on a timer: delete the ones whose last person left thirty days ago, and mark as said the
+// invitations with nothing left to say (PROTOCOL.md section 12d; design/crews/ARCHITECTURE.md section 1).
+// A crew's rooms stay. Two instances at once are safe, and so is a run that is cut short.
+import { QUESTION_KEPT_MS } from "@crossy/protocol";
 import type { Db } from "../db/client";
+import { markSaid } from "./invitation-rows";
 import { deleteEndedCrews } from "./repository";
 
 export const ENDED_KEPT_MS = 30 * 24 * 60 * 60_000;
 /** Rows changed in one statement, so none holds its locks for long. */
 const BATCH = 100;
 
-/** How many crews went. */
+/** How many rows changed. */
 export async function tidyCrews(db: Db, now: Date): Promise<number> {
-  return inBatches((limit) =>
-    deleteEndedCrews(db, new Date(now.getTime() - ENDED_KEPT_MS), limit),
+  const ago = (ms: number): Date => new Date(now.getTime() - ms);
+  const crews = await inBatches((limit) =>
+    deleteEndedCrews(db, ago(ENDED_KEPT_MS), limit),
   );
+  const said = await inBatches((limit) =>
+    markSaid(db, ago(QUESTION_KEPT_MS), now, limit),
+  );
+  return crews + said;
 }
 
 async function inBatches(

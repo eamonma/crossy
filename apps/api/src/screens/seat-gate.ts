@@ -156,7 +156,7 @@ export function seatCredentialGate(deps: AppDeps): MiddlewareHandler<ApiEnv> {
       return unauthorized("this screen's pairing has expired");
 
     if (route.kind === "view") {
-      const view = await loadGameView(deps, gameId);
+      const view = await loadGameView(deps, gameId, null);
       if (view === null) return fail(c, "GAME_NOT_FOUND", "no such game");
       // The invite code only in the lobby, before the first letter, where the TV draws the join
       // QR; null from the first letter on and once the game ends (owner ruling, 2026-12-15).

@@ -17,7 +17,7 @@ import { shareRoutes } from "./share/routes";
 import { inviteHostMiddleware } from "./invite-host/routes";
 import { seatCredentialGate } from "./screens/seat-gate";
 import { pairingRoutes, roomScreenRoutes } from "./screens/routes";
-import { crewRoutes } from "./crews/routes";
+import { crewsRoutes } from "./crews/routes";
 import { leaveEveryCrew } from "./crews/people";
 import { hasCrews } from "./crews/repository";
 import { deleteMakersWork } from "./studio/publishing";
@@ -123,7 +123,9 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   // alone. No other module reads it (INV-S10); the deletion of an account clears it.
   app.route("/studio", studioRoutes(deps));
   // Crews (PROTOCOL.md section 12d): people who keep solving together, and their one secret link.
-  app.route("/crews", crewRoutes(deps));
+  const { crews, invitations } = crewsRoutes(deps);
+  app.route("/crews", crews);
+  app.route("/invitations", invitations);
   app.route(
     "/account",
     identityRoutes(deps, [

@@ -25,11 +25,16 @@ export function normalizeInviteCode(raw: string): string {
 export async function findGameByInviteCode(
   db: Db,
   rawCode: string,
-): Promise<{ gameId: string; inviteCode: string } | null> {
+): Promise<{
+  gameId: string;
+  inviteCode: string;
+  crewId: string | null;
+} | null> {
   const found = await db
     .select({
       gameId: schema.games.gameId,
       inviteCode: schema.games.inviteCode,
+      crewId: schema.games.crewId,
     })
     .from(schema.games)
     .where(eq(schema.games.inviteCode, normalizeInviteCode(rawCode)))

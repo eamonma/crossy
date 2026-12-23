@@ -26,19 +26,7 @@ const names = (crew: Crew): (string | null)[] => crew.people.map((p) => p.name);
 const crewOf = async (who: Person, crewId: string): Promise<Crew> =>
   (await h.ok<CrewPage>(who, "GET", `/crews/${crewId}`)).crew;
 /** Ask people into a crew at a finish, and leave them asked. */
-const ask = async (
-  maker: Person,
-  others: readonly Person[],
-): Promise<{ crew: Crew; gameId: string; token: string }> => {
-  const gameId = await h.room([maker, ...others]);
-  const { crew } = await h.ok<{ crew: Crew }>(maker, "POST", "/crews", {
-    fromGameId: gameId,
-    people: others.map((p) => p.id),
-  });
-  // Two people who came in at one instant are told apart by id, so nobody comes in at this one.
-  h.wait(1_000);
-  return { crew, gameId, token: await h.tokenOf(crew.crewId, maker) };
-};
+const ask: Harness["asked"] = (maker, others) => h.asked(maker, others);
 const error = async (res: Response): Promise<unknown> => ({
   status: res.status,
   ...((await res.json()) as object),

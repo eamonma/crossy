@@ -24,7 +24,7 @@ import {
 } from "./repository";
 import type { Chair, TogetherRoom } from "./repository";
 
-const DAY_MS = 24 * 60 * 60_000;
+export const DAY_MS = 24 * 60 * 60_000;
 const CREWS_A_DAY = 10;
 
 export interface Made {

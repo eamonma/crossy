@@ -181,7 +181,8 @@ looked at. If all three went by without them, no fourth is written and home says
 gone quiet. An invitation has gone by when they said Not now, or a day has passed. A puzzle that was
 solved in five minutes has not gone by in five minutes, because three short ones in an evening must not
 silence someone who was asleep. Joining any of the crew's puzzles starts invitations again. Every way
-into a room goes through `seatJoiner` (`apps/api/src/games/routes.ts`), so that is where this belongs.
+into a room goes through `seatJoiner` (`apps/api/src/games/seat.ts`), and every caller of it through
+`apps/api/src/crews/rooms.ts`, which is where this belongs.
 `counting_from` marks where counting restarts, and is `joined_at` to begin with.
 
 **A chair says nothing about an answer.** The crew sees its chairs. If a question gave up its chair 30
@@ -214,9 +215,9 @@ Maya's.
 | Not now just after the solve               | The press stands, and nothing more is said.                                                                                                                                                                                                                                                                                                                         |
 | Start pressed twice                        | The same person, crew and puzzle within a minute returns the first game.                                                                                                                                                                                                                                                                                            |
 
-`createGameWithHost` (`apps/api/src/games/create.ts`) tries again on any unique violation, taking it for
-an invite code already in use. A start for a crew writes rows with unique rules of their own in that
-transaction, so the retry has to name the constraint it means.
+A new game tries another invite code when one is already in use (`addGameWithHost`,
+`apps/api/src/games/create.ts`). A start for a crew writes rows with unique rules of their own in that
+transaction, so the insert names the one constraint it forgives.
 
 ## 4. Coming in from an invitation
 

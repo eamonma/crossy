@@ -10,7 +10,13 @@ import { Hono } from "hono";
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { deriveMask, toClientPuzzle } from "@crossy/protocol";
-import type { ClientPuzzle, Mask, ServerPuzzle } from "@crossy/protocol";
+import type {
+  ClientPuzzle,
+  CrewBrief,
+  GameCrewName,
+  Mask,
+  ServerPuzzle,
+} from "@crossy/protocol";
 import type { Role } from "@crossy/protocol";
 import type { AppDeps, ApiEnv } from "../context";
 import type { Db } from "../db/client";
@@ -18,7 +24,12 @@ import { fail } from "../http/errors";
 import { parseBefore, parseLimit } from "../http/pagination";
 import { createRateLimiter, rateLimit } from "../http/rate-limit";
 import { authMiddleware } from "../auth/middleware";
+import { isRefusal, refuse } from "../crews/errors";
+import { comeIntoRoom } from "../crews/rooms";
+import { startForCrew } from "../crews/starting";
+import { crewBriefFor } from "../crews/view";
 import { createGameWithHost } from "./create";
+import type { CreatedGame } from "./create";
 import { findGameByInviteCode } from "./lookup";
 import {
   notifyLiveActivityRegistered,
@@ -100,67 +111,6 @@ async function loadGameAccess(
   return { createdBy: game[0]!.createdBy, role: membership[0]?.role ?? null };
 }
 
-/** The outcome of a join: refused by the denylist, or seated with the resulting role. */
-type SeatResult =
-  { readonly denied: true } | { readonly denied: false; readonly role: Role };
-
-/**
- * Seat a caller in a game whose existence the caller already proved (by id + code, or by
- * resolving the invite code). This is the shared tail of both join paths, so join-by-id and
- * join-by-code have byte-identical semantics: the denylist is checked first and refuses a kicked
- * user with DENIED before any seat (DESIGN.md §7).
- *
- * A genuinely NEW membership seats a full account directly as `solver`, so a joiner can play at
- * once, and a guest as `spectator` (owner decision 2026-07-10; DESIGN.md §7, §8). Guests never
- * hold solver or host (owner decision 2026-07-09), so a guest keeps the one-tap upgrade path
- * (POST /games/{id}/role, refused FULL_ACCOUNT_REQUIRED for guests). The seat is an idempotent,
- * non-demoting upsert (`onConflictDoNothing`), so an EXISTING member keeps their role: a re-join
- * by a host or solver stays as-is, and a pre-existing spectator stays spectator (and still
- * upgrades via the self-upgrade endpoint). Only a new row gets the role-by-account seating. No
- * session notify: a fresh join has no live socket to update (unlike a role change or kick); the
- * joiner connects afterward and the session reads authoritative membership on `hello`.
- */
-async function seatJoiner(
-  db: Db,
-  gameId: string,
-  userId: string,
-  isAnonymous: boolean,
-): Promise<SeatResult> {
-  const denied = await db
-    .select({ userId: schema.gameDenylist.userId })
-    .from(schema.gameDenylist)
-    .where(
-      and(
-        eq(schema.gameDenylist.gameId, gameId),
-        eq(schema.gameDenylist.userId, userId),
-      ),
-    )
-    .limit(1);
-  if (denied.length > 0) return { denied: true };
-
-  // Full account seats solver (play at once); guest seats spectator (upgrade path). Existing
-  // members keep their role via onConflictDoNothing (DESIGN.md §7, §8; owner decision 2026-07-10).
-  const seatRole: Role = isAnonymous ? "spectator" : "solver";
-  await db
-    .insert(schema.memberships)
-    .values({ gameId, userId, role: seatRole })
-    .onConflictDoNothing({
-      target: [schema.memberships.gameId, schema.memberships.userId],
-    });
-
-  const membership = await db
-    .select({ role: schema.memberships.role })
-    .from(schema.memberships)
-    .where(
-      and(
-        eq(schema.memberships.gameId, gameId),
-        eq(schema.memberships.userId, userId),
-      ),
-    )
-    .limit(1);
-  return { denied: false, role: membership[0]!.role };
-}
-
 /** The `GET /games/{id}` view. `puzzle` is `ClientPuzzle`: solution-stripped by type (INV-6). */
 export interface GameView {
   readonly gameId: string;
@@ -199,6 +149,11 @@ export interface GameView {
     readonly avatarUrl: string | null;
   }[];
   readonly session: { readonly ws: string };
+  /**
+   * The crew this room belongs to, for a member who is in that crew (PROTOCOL.md section 12d). Null for
+   * a room of no crew, and for a member who is not in it: they are not told that there is one.
+   */
+  readonly crew: CrewBrief | null;
 }
 
 /**
@@ -287,6 +242,8 @@ interface GameSummary {
    * so no solution leaves the server (INV-6).
    */
   readonly lastActivityAt: string | null;
+  /** The room's crew, under the game view's rule: null for a member who is not in it (section 12d). */
+  readonly crew: GameCrewName | null;
   readonly puzzle: {
     readonly puzzleId: string;
     readonly rows: number;
@@ -338,11 +295,12 @@ function orderByActivity(a: GameSummary, b: GameSummary): number {
 /**
  * Build the `GET /games/{id}` view of a game, or `null` when it does not exist. No gate: the caller
  * decides who may read it, a member (the route below) or the game's own screen seat
- * (PROTOCOL.md section 12b, screens/seat-gate.ts).
+ * (PROTOCOL.md section 12b, screens/seat-gate.ts), which passes no `viewer`: nobody's crew is on a TV.
  */
 export async function loadGameView(
   deps: AppDeps,
   gameId: string,
+  viewer: string | null,
 ): Promise<GameView | null> {
   // The puzzles join reads two named display columns (title, author) for the view's
   // additive puzzleTitle/puzzleAuthor, exactly as the GET /games list reads title:
@@ -356,6 +314,7 @@ export async function loadGameView(
       inviteCode: schema.games.inviteCode,
       createdBy: schema.games.createdBy,
       createdAt: schema.games.createdAt,
+      crewId: schema.games.crewId,
       puzzleTitle: schema.puzzles.title,
       puzzleAuthor: schema.puzzles.author,
     })
@@ -406,6 +365,10 @@ export async function loadGameView(
       avatarUrl: m.avatarUrl,
     })),
     session: { ws: `${deps.sessionWsBase}/games/${game.gameId}/ws` },
+    crew:
+      game.crewId === null || viewer === null
+        ? null
+        : await crewBriefFor(deps.db, game.crewId, viewer),
   };
   return view;
 }
@@ -418,6 +381,8 @@ export async function loadGameView(
  */
 const JOIN_LIMIT_PER_WINDOW = 30;
 const JOIN_WINDOW_MS = 60_000;
+/** Starts for a crew by one person (PROTOCOL.md section 12d). A crew's own day is counted from rows. */
+const CREW_STARTS_AN_HOUR = 10;
 
 export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
   const app = new Hono<ApiEnv>();
@@ -433,6 +398,13 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
     }),
     (c) => c.get("identity").userId,
   );
+
+  const now = (): Date => deps.clock?.() ?? new Date();
+  const crewStarts = createRateLimiter({
+    limit: CREW_STARTS_AN_HOUR,
+    windowMs: 60 * 60_000,
+    now: () => now().getTime(),
+  });
 
   // POST /games: create a game from a puzzle. Full accounts only (DESIGN.md §8).
   app.post("/", async (c) => {
@@ -460,6 +432,16 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
     if (!nameResult.ok) {
       return fail(c, "VALIDATION", "name must be a string");
     }
+    // A crew starts it (PROTOCOL.md section 12d, "Starting a puzzle"), or with none it is a room alone.
+    const crew = (body as { crewId?: unknown }).crewId ?? null;
+    if (crew !== null && typeof crew !== "string") {
+      return fail(c, "VALIDATION", "crewId must be a string");
+    }
+    if (crew !== null && !UUID.test(crew)) {
+      return refuse(c, { error: "CREW_NOT_FOUND" });
+    }
+    // As Postgres writes it.
+    const crewId = crew === null ? null : crew.toLowerCase();
 
     const found = await deps.db
       .select({ data: schema.puzzles.data })
@@ -476,13 +458,38 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
       return fail(c, "PUZZLE_NOT_FOUND", "no such puzzle");
     }
 
-    const created = await createGameWithHost(
-      deps.db,
+    const game = {
       puzzleId,
-      found[0]!.data,
-      identity.userId,
-      nameResult.name,
-    );
+      puzzleSnapshot: found[0]!.data,
+      createdBy: identity.userId,
+      name: nameResult.name,
+    };
+    const answer = (created: CreatedGame) => ({
+      gameId: created.gameId,
+      inviteCode: created.inviteCode,
+      puzzleId,
+      name: created.name,
+      createdBy: identity.userId,
+      role: "host" satisfies Role,
+    });
+    let created: CreatedGame;
+    if (crewId === null) {
+      created = await createGameWithHost(
+        deps.db,
+        puzzleId,
+        game.puzzleSnapshot,
+        identity.userId,
+        nameResult.name,
+      );
+    } else {
+      const started = await startForCrew(deps.db, game, crewId, now(), () =>
+        crewStarts.check(identity.userId),
+      );
+      if (isRefusal(started)) return refuse(c, started);
+      // Start pressed twice: the first game, and nothing is said to have happened again.
+      if (!started.isNew) return c.json(answer(started.game), 200);
+      created = started.game;
+    }
     // room_created, at the moment the game and its host membership are committed. The
     // creator is the acting member (full account, gated above). Ids only: roomId and
     // puzzleId, never the snapshot, cells, or solution content (INV-6). Fire-and-forget;
@@ -492,17 +499,13 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
       event: "room_created",
       properties: { roomId: created.gameId, puzzleId },
     });
-    return c.json(
-      {
-        gameId: created.gameId,
-        inviteCode: created.inviteCode,
-        puzzleId,
-        name: created.name,
-        createdBy: identity.userId,
-        role: "host" satisfies Role,
-      },
-      201,
-    );
+    if (crewId !== null)
+      deps.analytics?.capture({
+        distinctId: identity.userId,
+        event: "crew_game_started",
+        properties: { crewId, roomId: created.gameId },
+      });
+    return c.json(answer(created), 201);
   });
 
   // GET /games: the caller's games, most-recently-active first within the page (PROTOCOL.md §12).
@@ -567,6 +570,9 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
         puzzleCols: sql<number>`(${schema.games.puzzleSnapshot} ->> 'cols')::int`,
         puzzleBlocks: sql<number[]>`${schema.games.puzzleSnapshot} -> 'blocks'`,
         puzzleTitle: schema.puzzles.title,
+        // Null unless the caller is in the room's crew: the join below is on their own row in it.
+        crewId: schema.crews.crewId,
+        crewName: schema.crews.name,
         completedAt: schema.gameState.completedAt,
         // The twin terminal timestamp, read from the same session-owned game_state row under the
         // same SELECT grant (migration 0005): null unless a host ended the game, and mutually
@@ -610,6 +616,17 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
         schema.gameState,
         eq(schema.gameState.gameId, schema.games.gameId),
       )
+      .leftJoin(
+        schema.crewMembers,
+        and(
+          eq(schema.crewMembers.crewId, schema.games.crewId),
+          eq(schema.crewMembers.userId, identity.userId),
+        ),
+      )
+      .leftJoin(
+        schema.crews,
+        eq(schema.crews.crewId, schema.crewMembers.crewId),
+      )
       .where(
         and(
           eq(schema.memberships.userId, identity.userId),
@@ -646,6 +663,7 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
       // `MAX(cell_events.at)` as an ISO 8601 UTC string (formatted in SQL), null for an unplayed
       // game. Drives the activity reorder below.
       lastActivityAt: r.lastActivityAt,
+      crew: r.crewId === null ? null : { crewId: r.crewId, name: r.crewName },
       puzzle: {
         puzzleId: r.puzzleId,
         rows: r.puzzleRows,
@@ -704,12 +722,7 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
     }
     const gameId = found.gameId;
 
-    const seated = await seatJoiner(
-      deps.db,
-      gameId,
-      identity.userId,
-      identity.isAnonymous,
-    );
+    const seated = await comeIntoRoom(deps.db, found, identity, now());
     if (seated.denied) {
       return fail(c, "DENIED", "removed from this game");
     }
@@ -737,7 +750,10 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
     }
 
     const found = await deps.db
-      .select({ inviteCode: schema.games.inviteCode })
+      .select({
+        inviteCode: schema.games.inviteCode,
+        crewId: schema.games.crewId,
+      })
       .from(schema.games)
       .where(eq(schema.games.gameId, gameId))
       .limit(1);
@@ -750,11 +766,11 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
       return fail(c, "DENIED", "invalid invite code");
     }
 
-    const seated = await seatJoiner(
+    const seated = await comeIntoRoom(
       deps.db,
-      gameId,
-      identity.userId,
-      identity.isAnonymous,
+      { gameId, crewId: found[0]!.crewId },
+      identity,
+      now(),
     );
     if (seated.denied) {
       return fail(c, "DENIED", "removed from this game");
@@ -769,7 +785,7 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
     if (!UUID.test(gameId)) {
       return fail(c, "GAME_NOT_FOUND", "no such game");
     }
-    const view = await loadGameView(deps, gameId);
+    const view = await loadGameView(deps, gameId, identity.userId);
     if (view === null) {
       return fail(c, "GAME_NOT_FOUND", "no such game");
     }
