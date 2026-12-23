@@ -105,6 +105,12 @@ export interface Board {
 /** What an entry is for on its board, set before anyone writes. */
 export type Job = "WAY IN" | "STEADY" | "STRETCH" | "JOKE" | "TOUGH";
 
+/** A board and what each of its entries is for. */
+export interface Planned {
+  readonly board: Board;
+  readonly jobs: Readonly<Record<string, Job>>;
+}
+
 export interface Choice {
   readonly key: string;
   readonly id: string;
@@ -153,6 +159,11 @@ export interface Work {
   readonly unwanted: readonly string[];
   readonly grids: readonly FoundGrid[];
   readonly picks: number;
+  /** A board good enough to print, held while better grids are looked for. Nobody is shown it. */
+  readonly held?: Planned | null;
+  /** Grids of the last pick that no level would take, by why: two little known names cross, or an answer
+   * is crude. Counts and no words, so they can be logged. */
+  readonly passedOver?: { readonly crossing: number; readonly crude: number };
   readonly board: Board | null;
   readonly jobs: Readonly<Record<string, Job>>;
   readonly choices: readonly Choice[];

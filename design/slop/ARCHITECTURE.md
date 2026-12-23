@@ -84,6 +84,10 @@ puzzle may use means nothing without the two agreeing.
 | 6   | Choose  | one clue for each entry, so that the board is of the level asked for (`levelFaults`)                                                         | no choice is                        | turn the worst hard clue into a way in, or a way in into a stretch; then `unfinished` |
 | 7   | Compile | the Studio's `compile`, with the checks publishing runs                                                                                      | it refuses                          | `unfinished`                                                                          |
 
+When the best grid has too many weak answers, another set is built with those left out. The first board is held
+meanwhile and used if nothing better comes. With no board fit to use there are up to three searches, the third
+only when 90 seconds or less have gone, since the clues still have to be written.
+
 A call that is busy or drops is tried once more. A whole ask that has run three minutes fails. A wrong
 clue is never shipped to save time.
 

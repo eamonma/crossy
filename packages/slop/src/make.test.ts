@@ -322,13 +322,62 @@ describe("the grid and the pick", () => {
       },
     );
     const work = await make(ASKED, t);
-    expect(asked).toHaveLength(2);
+    expect(asked).toHaveLength(3);
     expect(asked[0]).not.toContain("BANG");
     expect(asked[1]).toContain("BANG");
     expect(work.failure).toMatchObject({
       why: "unfinished",
       because: "noBoardWorthClues",
     });
+  });
+  it("a board good enough to print is kept while better grids are looked for, and used when there are none", async () => {
+    // Three weak answers is one more than a 9 by 9 should have: worth another search, and still a puzzle.
+    const weak = ["AGEE", "TONI", "BACH"].map((w) => ({ w, k: "dull" }));
+    for (const second of ["crude", "none"] as const) {
+      let builds = 0;
+      const { tools: t } = tools(
+        {
+          pick: (_, nth) =>
+            nth === 0
+              ? { bad: weak, names: [] }
+              : { bad: [{ w: "BANG", k: "crude" }], names: [] },
+        },
+        {
+          grids: {
+            build: () => {
+              builds += 1;
+              return Promise.resolve(
+                second === "none" && builds > 1 ? [] : FOUND,
+              );
+            },
+          },
+        },
+      );
+      const steps: Work["next"][] = [];
+      const settled: boolean[] = [];
+      const work = await make(ASKED, t, {
+        save: (w) => {
+          steps.push(w.next);
+          settled.push(w.board !== null);
+        },
+      });
+      expect(builds, second).toBeGreaterThan(1);
+      expect(work.failure, second).toBeNull();
+      expect(work.next, second).toBe("done");
+      expect(work.board!.rows, second).toEqual(ROWS);
+      // Nobody is shown a pattern as settled while another may take its place.
+      expect(settled[steps.lastIndexOf("grid")], second).toBe(false);
+    }
+  });
+  it("with no board fit to use there are two more searches, and then the puzzle fails", async () => {
+    const { tools: t, calls } = tools({
+      pick: (_, nth) =>
+        nth < 2
+          ? { bad: [{ w: "BANG", k: "crude" }], names: [] }
+          : { bad: [], names: [] },
+    });
+    expect((await make(ASKED, t)).next).toBe("done");
+    expect(tasksOf(calls).filter((x) => x === "pick")).toHaveLength(3);
   });
   it("two names few would know never cross, since no level would take the board", async () => {
     // AGEE crosses none of the others here. BACH crosses BANG, which is a word.
