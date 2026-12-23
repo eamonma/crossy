@@ -66,7 +66,8 @@ one puzzle may use of the model, looked at before every call: past it the ask fa
 
 **The model is a setting,** `SLOP_MODEL`, pinned to one exact version, since the level of a board is
 measured against how one model writes. The small one that measures is `SLOP_SMALL_MODEL`. Neither has a
-default in code.
+default in code, and nor does what a token of each costs, which is a setting beside its name: the most a
+puzzle may use means nothing without the two agreeing.
 
 **The steps are `packages/slop`,** which is handed the model, the threads, the words, a clock and a seed.
 `pnpm slop:make` runs all of them on one machine and prints what each took.
@@ -154,7 +155,8 @@ table. What makes it hold, from the inside out:
 - **A title is the place a letter could stand.** Every line written by the model passes `linePasses`
   against the theme answers before it is stored. The title is up before the grid is built, so the maker
   also keeps the words of every shown line out of the grid's ordinary answers of more than three letters.
-- **A draft of a clue is never shown,** not even that it changed. It can hold its own answer.
+- **A draft of a clue is never shown,** not even that it changed. It can hold its own answer. So a stage
+  that has been reached is never taken back, though the steps behind it may go round again.
 - **The type golden** (`inv6-no-solution-leak.test.ts`) holds every type on these routes, and a closed list
   of field names makes a new field a question.
 
@@ -219,11 +221,11 @@ match never overwrites.
 **Accepted by checks, and labelled.** INV-S12 says an unaccepted letter or clue is never published. In the
 Studio a person accepts. Here Slop's checks do, and `made_by` says so.
 
-| What happens                    | Result                                                                                                                                    |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| The asker deletes their account | The words are erased and the author becomes "Slop". A running ask stops and waiting rooms close. The puzzle stays for whoever is playing. |
-| The asker takes it off the wall | `on_wall` is false. Rooms playing it go on.                                                                                               |
-| Time passes                     | Hourly: `work` and `patterns` go a day after the ask ends, and waiting rooms with no game after a week.                                   |
+| What happens                    | Result                                                                                                                                                                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The asker deletes their account | The words are erased, what was made of them follows within a minute (title, idea, `turned`, `document`, `work`), and the author becomes "Slop". A running ask stops and waiting rooms close. The puzzle stays for whoever is playing. |
+| The asker takes it off the wall | `on_wall` is false. Rooms playing it go on.                                                                                                                                                                                           |
+| Time passes                     | `work` and `patterns` go a day after the ask ends, looked for every minute. Waiting rooms with no game go after a week, looked for every hour.                                                                                        |
 
 ## 6. The gallery
 

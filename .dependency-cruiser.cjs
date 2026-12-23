@@ -210,6 +210,37 @@ module.exports = {
       to: { path: "^(packages/slop/|@crossy/slop(/|$))" },
     },
     {
+      name: "maker-keeps-to-its-own",
+      comment:
+        "apps/slop holds the letters of puzzles nobody has solved and the only copy of the model's key " +
+        "(design/slop/ARCHITECTURE.md section 1). It shares nothing with the other services but the " +
+        "database: of the workspace it takes the steps, what words mean and the contract, and no part " +
+        "of another app or of what they share, by any chain of imports. Its suites also take the " +
+        "schema, to build a database with, and the Studio's compiler, to try what was made.",
+      severity: "error",
+      from: {
+        path: "^apps/slop/",
+        pathNot: "(\\.test\\.ts$|^apps/slop/src/testing/)",
+      },
+      to: {
+        path: "^(apps/(?!slop/)|packages/(auth|copy|db|endgame|party|share-card)/|@crossy/(auth|copy|db|endgame|party|share-card)(/|$))",
+        reachable: true,
+      },
+    },
+    {
+      name: "model-sdk-only-in-the-maker",
+      comment:
+        "The model provider's SDK lives in one file, the maker's adapter (apps/slop/src/model.ts). " +
+        "Everything else takes ModelPort, so the provider stays swappable and no other service can " +
+        "come to need its key. Matches the bare specifier too, like the vendor rules below.",
+      severity: "error",
+      from: {
+        path: "^(apps|packages)/",
+        pathNot: "^apps/slop/src/model\\.ts$",
+      },
+      to: { path: "(^|/)@anthropic-ai/" },
+    },
+    {
       name: "studio-document-stays-in-the-studio",
       comment:
         "INV-S10: a puzzle being made holds letters no solver may see, so only Studio code can " +

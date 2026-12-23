@@ -1307,7 +1307,7 @@ export const slopJobs = pgTable(
     state: text("state").notNull(),
     // Null once a maker has given it back.
     leasedUntil: timestamp("leased_until", { withTimezone: true }),
-    // How often each step was started, by its name.
+    // How often the step in hand was started, by its name. Emptied as it is saved.
     triesByStep: jsonb("tries_by_step")
       .notNull()
       .default(sql`'{}'::jsonb`),
