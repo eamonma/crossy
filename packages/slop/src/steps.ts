@@ -35,6 +35,7 @@ import type {
   Step,
   Work,
 } from "./work";
+import { ran } from "./work";
 import { chooseSets, keptOut, readWords } from "./words";
 
 export type RunStep = (
@@ -191,9 +192,13 @@ const grid: RunStep = async (
     ];
   const searches = work.searches + 1;
   if (found.length === 0) {
-    if (work.wordRounds >= ROUNDS) return halt("noCrossword", "noGrid");
+    if (work.held)
+      return { searches, grids: [], ...work.held, held: null, next: "clues" };
+    if (work.wordRounds >= ROUNDS)
+      return halt("noCrossword", "noGrid", { searches, grids: [] });
     return {
       searches,
+      grids: [],
       missing: whatIsMissing(reading, "No grid could be made from these."),
       next: "words",
     };
@@ -211,6 +216,9 @@ const grid: RunStep = async (
 const WORSE = new Set(["crude", "unpleasant"]);
 /** Bad answers past which it is worth building again. */
 const MOST_BAD: Readonly<Record<SlopSize, number>> = { 9: 2, 15: 4 };
+/** With no board fit to use, one more search, if that leaves time to write and check the clues. */
+const MOST_PICKS = 3;
+const LATEST_MS = 90_000;
 
 const pick: RunStep = async (asked, work, { call, words: store, seed }) => {
   const all = [...new Set(work.grids.flatMap((g) => answersIn(g.rows)))].sort();
@@ -238,33 +246,46 @@ const pick: RunStep = async (asked, work, { call, words: store, seed }) => {
       const cross = board.entries.some(
         (e) => named.has(e.id) && e.crosses.some((id) => named.has(id)),
       );
-      const never = cross || fill.some((e) => WORSE.has(bad.get(e.letters)!));
+      const crude = fill.some((e) => WORSE.has(bad.get(e.letters)!));
       const plan = planBoard(board, asked.size, asked.level, seed);
       return {
         board,
         jobs: plan.jobs,
-        never,
+        cross,
+        crude,
         bad: fill.length,
         value:
           g.value - fill.length * 0.06 - named.size * 0.02 + plan.worth * 0.01,
       };
     }),
   );
-  const [best] = read.filter((r) => !r.never).sort((a, b) => b.value - a.value);
+  const [best] = read
+    .filter((r) => !r.cross && !r.crude)
+    .sort((a, b) => b.value - a.value);
   const picks = work.picks + 1;
-  if (picks < ROUNDS && (best === undefined || best.bad > MOST_BAD[asked.size]))
+  const passedOver = {
+    crossing: read.filter((r) => r.cross).length,
+    crude: read.filter((r) => r.crude).length,
+  };
+  const use =
+    best === undefined ? null : { board: best.board, jobs: best.jobs };
+  const again =
+    best === undefined
+      ? !work.held && picks < MOST_PICKS && ran(work) < LATEST_MS
+      : picks < ROUNDS && best.bad > MOST_BAD[asked.size];
+  // The first search is always followed by another when it found nothing fit to use.
+  if (again || (best === undefined && picks < ROUNDS))
     return {
       picks,
+      passedOver,
+      held: use,
       unwanted: [...new Set([...work.unwanted, ...bad.keys(), ...few])].sort(),
       next: "grid",
     };
-  if (best === undefined) return halt("unfinished", "noBoardWorthClues");
-  return {
-    picks,
-    board: best.board,
-    jobs: best.jobs,
-    next: "clues",
-  };
+  const board = use ?? work.held;
+  if (!board)
+    return halt("unfinished", "noBoardWorthClues", { picks, passedOver });
+  return { picks, passedOver, ...board, held: null, next: "clues" };
 };
 
 const clues: RunStep = async (asked, work, { call, writers = 1 }) => {

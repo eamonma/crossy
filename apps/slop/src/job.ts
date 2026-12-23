@@ -94,6 +94,11 @@ export function runJob(held: Held, making: Making): Running {
         step,
         ms: Math.round(performance.now() - from),
         next: work.next,
+        ...(step === "grid" && { grids: work.grids.length }),
+        ...(step === "pick" && {
+          grids: work.grids.length,
+          ...work.passedOver,
+        }),
         ...(work.failure !== null && { why: work.failure.because }),
       });
     }
