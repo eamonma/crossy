@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   codeFaults,
+  givenAway,
   readChoices,
   readFaults,
   splitForWriters,
@@ -66,6 +67,33 @@ describe("reading the clues a writer offers", () => {
   });
   it("is nothing for no reply", () => {
     expect(readChoices(null, board, [])).toEqual([]);
+  });
+});
+
+describe("a word of the clue inside its answer", () => {
+  it.each([
+    ["BELIE", "Give the lie to", "LIE"],
+    ["BELIE", "Lies about", "LIE"],
+    ["AFAR", "Far away", "FAR"],
+    ["DIPOLE", "Two-pole magnet", "POLE"],
+    ["NAMEDROP", "Drop names", "DROP"],
+    ["RENEW", "Make new again", "NEW"],
+    ["REDO", "Do again", "DO"],
+    ["FORGO", "Go without", "GO"],
+    ["WHEREVER", "Where you like", "WHERE"],
+  ])("%s: %s", (letters, text, word) => {
+    expect(givenAway(letters, text)).toBe(word);
+  });
+  it.each([
+    ["BELIE", "Show to be false"],
+    ["FATHER", "He walks her down the aisle"],
+    ["GOLD", "Old prospector's find"],
+    ["PHONE", "One is ringing"],
+    ["ESSAY", "Homework, say"],
+    ["AVOCADO", "Do not store in the fridge"],
+    ["CAT", "Cat"],
+  ])("nothing in %s: %s", (letters, text) => {
+    expect(givenAway(letters, text)).toBeNull();
   });
 });
 
