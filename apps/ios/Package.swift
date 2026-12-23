@@ -33,6 +33,7 @@ let package = Package(
         .library(name: "CrossyCopy", targets: ["CrossyCopy"]),
         .library(name: "CrossyUI", targets: ["CrossyUI"]),
         .library(name: "CrossyParty", targets: ["CrossyParty"]),
+        .library(name: "CrossyCrews", targets: ["CrossyCrews"]),
     ],
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
@@ -76,9 +77,15 @@ let package = Package(
         // vectors/party/follow.json, and the party's port (PartyLink) the session implements. It
         // speaks CrossyProtocol's wire shapes; the room's own step is the session's.
         .target(name: "CrossyParty", dependencies: ["CrossyProtocol"]),
+        // domain: the rules about crews a client runs (PROTOCOL.md §12d), pure, pinned by
+        // vectors/crews: where an invitation shows, what a crew is called, which crew a finish is,
+        // the chairs, and when to ask for the invitations.
+        .target(name: "CrossyCrews", dependencies: ["CrossyProtocol"]),
         .testTarget(name: "VectorRunnerTests", dependencies: ["CrossyEngine"]),
         // The follow.json reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyPartyTests", dependencies: ["CrossyParty", "CrossyProtocol"]),
+        // The vectors/crews reader, by path as above.
+        .testTarget(name: "CrossyCrewsTests", dependencies: ["CrossyCrews", "CrossyProtocol"]),
         // Fixtures/ holds the contract-snapshot JSON, read from the checkout via
         // #filePath (the VectorRunnerTests pattern), so it is excluded, not bundled.
         .testTarget(
