@@ -1,0 +1,385 @@
+// The crews wire (PROTOCOL.md section 12d). First what may not be in it: INV-6 here means no letter, no
+// clue and no room's invite code, for people who are not in the room and may still want to solve the
+// puzzle. The branded letters are checked with every other payload's, in
+// ../inv6-no-solution-leak.test.ts. Then the readers.
+import { describe, expect, it } from "vitest";
+import { SLOT_COUNT } from "../room-colors";
+import {
+  isCrewToken,
+  readCrewAnswer,
+  readCrewGames,
+  readCrewLink,
+  readCrewLinkView,
+  readCrewList,
+  readCrewMe,
+  readCrewPage,
+  readInvitations,
+  readJoinCrew,
+  readJoinedInvitation,
+  readMakeCrew,
+  readMarkInvitation,
+  readNameCrew,
+} from "./read";
+import { CREW_ERRORS } from "./wire";
+import type {
+  CrewAnswer,
+  CrewErrorBody,
+  CrewGames,
+  CrewLink,
+  CrewLinkView,
+  CrewList,
+  CrewPage,
+  GameCrewName,
+  Invitations,
+  JoinedInvitation,
+} from "./wire";
+
+// --- INV-6, checked by `pnpm typecheck` ---
+
+/** Every answer a crews route gives, and what crews add to a room's. */
+type Answers =
+  | CrewList
+  | CrewPage
+  | CrewGames
+  | CrewAnswer
+  | CrewLink
+  | CrewLinkView
+  | Invitations
+  | JoinedInvitation
+  | GameCrewName
+  | CrewErrorBody;
+
+/** Every field name in T, at any depth. */
+type FieldsIn<T> = T extends string | number | boolean | null | undefined
+  ? never
+  : T extends readonly (infer U)[]
+    ? FieldsIn<U>
+    : { [K in keyof T]-?: K | FieldsIn<T[K]> }[keyof T];
+
+/**
+ * All a crews answer may hold. A new field fails to compile until it is written here, which is the
+ * moment to ask whether someone who has not solved the puzzle may read it.
+ */
+type Allowed =
+  // people
+  | ("userId" | "name" | "firstName" | "avatarUrl" | "slot" | "people")
+  | ("joinedAt" | "asked" | "you" | "inCrew")
+  // crews
+  | ("crews" | "crew" | "crewId" | "madeBy" | "canRemove" | "link" | "full")
+  | ("on" | "lastSolvedAt" | "games" | "nextBefore")
+  // a puzzle's name, its pattern, and how it went
+  | ("game" | "gameId" | "title" | "rows" | "cols" | "mask")
+  | ("startedBy" | "startedAt" | "here" | "inRoom" | "role")
+  | ("completedAt" | "seconds" | "by" | "others" | "open" | "solve")
+  // invitations
+  | ("waiting" | "passed" | "ended" | "notices" | "invitations")
+  | ("invitationId" | "kind" | "askedAt" | "askedBy" | "fromGameId")
+  | ("toast" | "keptUntil" | "how" | "closedBy")
+  // errors
+  | ("error" | "message");
+
+/** The fields that hold a letter, a clue or a room's code elsewhere on the wire, for the control. */
+type Forbidden =
+  | ("inviteCode" | "code" | "token" | "solution" | "data" | "document")
+  | ("cells" | "board" | "value" | "values" | "v" | "events" | "owners")
+  | ("clues" | "clue" | "text" | "runs" | "across" | "down" | "answer");
+
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+
+const closedList: Same<FieldsIn<Answers>, Allowed> = true;
+const nothingForbidden: Same<
+  Extract<FieldsIn<Answers>, Forbidden>,
+  never
+> = true;
+// The checks bite: a field added at any depth is seen.
+type Leaky = { games: readonly { game: { inviteCode: string } | null }[] };
+const control: Same<Extract<FieldsIn<Leaky>, Forbidden>, "inviteCode"> = true;
+
+describe("INV-6: a crews answer has nowhere to put a letter, a clue or a room's code", () => {
+  it("INV-6: the closed list of fields compiles, and holds none of the forbidden ones", () => {
+    // `pnpm typecheck` is the check. These keep the symbols alive.
+    expect([closedList, nothingForbidden, control]).not.toContain(false);
+  });
+
+  it("INV-6: a letter, a clue or a code in an answer goes no further than the reader", () => {
+    // Planted at every depth of every answer that names a puzzle.
+    const plant = (v: unknown): unknown =>
+      Array.isArray(v)
+        ? v.map(plant)
+        : v !== null && typeof v === "object"
+          ? {
+              ...Object.fromEntries(
+                Object.entries(v).map(([k, x]) => [k, plant(x)]),
+              ),
+              inviteCode: "QQQQ7777",
+              solution: ["QQQQ7777"],
+              clues: { across: [{ text: "QQQQ7777" }] },
+            }
+          : v;
+    for (const [read, answer] of [
+      [readCrewList, { crews: [CREW] }],
+      [readCrewPage, PAGE],
+      [readCrewGames, PAGE],
+      [readCrewLinkView, LINK_VIEW],
+      [readInvitations, INVITATIONS],
+    ] as const) {
+      const got = read(plant(answer));
+      expect(got).toEqual(read(answer));
+      expect(got).not.toBeNull();
+      expect(JSON.stringify(got)).not.toContain("QQQQ7777");
+    }
+  });
+
+  it("INV-6: a mask with anything but squares in it does not read", () => {
+    for (const mask of [["A."], [".1"], ["o."], ["..", ".."], ["."], "..", [1]])
+      expect(
+        readInvitations({
+          ...INVITATIONS,
+          waiting: [{ ...PUZZLE, game: { ...GAME, mask } }],
+        })?.waiting,
+      ).toEqual([]);
+  });
+});
+
+// --- the readers ---
+
+const MAYA = {
+  userId: "maya",
+  name: "Maya",
+  avatarUrl: null,
+  slot: 0,
+  joinedAt: "2026-12-22T19:42:00.000Z",
+  asked: false,
+};
+const THEO = {
+  ...MAYA,
+  userId: "theo",
+  name: null,
+  slot: 3,
+  joinedAt: null,
+  asked: true,
+};
+const FACE = {
+  gameId: "g2",
+  title: "Second Breakfast",
+  rows: 1,
+  cols: 2,
+  mask: [".#"],
+};
+const BRIEF = { crewId: "sun", name: null, people: [MAYA, THEO] };
+const CREW = {
+  ...BRIEF,
+  madeBy: "maya",
+  canRemove: "maya",
+  you: { invitations: "quiet" },
+  on: [
+    {
+      ...FACE,
+      startedBy: "maya",
+      startedAt: "2026-12-22T20:00:00.000Z",
+      here: ["maya"],
+      inRoom: false,
+    },
+  ],
+  lastSolvedAt: null,
+};
+const PAGE = {
+  crew: CREW,
+  link: "https://crossy.party/crew/AAAAAAAAAAAAAAAAAAAAAA",
+  games: [
+    {
+      ...FACE,
+      completedAt: "2026-12-22T19:41:00.000Z",
+      seconds: 2467,
+      by: ["maya"],
+      others: 1,
+      open: false,
+    },
+  ],
+  nextBefore: null,
+};
+const LINK_VIEW = {
+  name: "Sunday crew",
+  people: [
+    { firstName: "Maya", slot: 0 },
+    { firstName: null, slot: 3 },
+  ],
+  full: false,
+};
+const GAME = { ...FACE, here: null };
+const BASE = {
+  invitationId: "i1",
+  askedAt: "2026-12-22T20:00:00.000Z",
+  askedBy: { userId: "maya", name: "Maya", inCrew: true },
+  crew: BRIEF,
+  fromGameId: null,
+};
+const PUZZLE = { ...BASE, kind: "puzzle", game: GAME, toast: true };
+const QUESTION = { ...BASE, kind: "crew", game: null, fromGameId: "g1" };
+const SOLVED = {
+  ...BASE,
+  kind: "puzzle",
+  game: GAME,
+  how: "solved",
+  solve: { seconds: null, by: ["maya"], others: 0 },
+};
+const INVITATIONS = {
+  waiting: [PUZZLE, { ...QUESTION, toast: false }],
+  passed: [{ ...QUESTION, keptUntil: "2027-01-21T20:00:00.000Z" }],
+  ended: [
+    SOLVED,
+    { ...BASE, kind: "puzzle", game: GAME, how: "closed", closedBy: null },
+    { ...QUESTION, how: "crewGone", askedBy: null },
+  ],
+  notices: [
+    { kind: "quiet", crew: BRIEF },
+    { kind: "removed", crew: { crewId: "min", name: null } },
+  ],
+};
+
+describe("reading answers (PROTOCOL.md section 12d)", () => {
+  it("reads each as it was sent", () => {
+    expect(readCrewList({ crews: [CREW] })).toEqual({ crews: [CREW] });
+    expect(readCrewPage(PAGE)).toEqual(PAGE);
+    expect(readCrewAnswer({ crew: CREW })).toEqual(CREW);
+    expect(readCrewLink({ link: PAGE.link })).toBe(PAGE.link);
+    expect(readCrewLinkView(LINK_VIEW)).toEqual(LINK_VIEW);
+    expect(readInvitations(INVITATIONS)).toEqual(INVITATIONS);
+    expect(readJoinedInvitation({ crewId: "sun" })).toEqual({ crewId: "sun" });
+    expect(readJoinedInvitation({ gameId: "g2", role: "solver" })).toEqual({
+      gameId: "g2",
+      role: "solver",
+    });
+  });
+
+  it("drops a row it cannot read and keeps the rest, as a newer server may send one (section 14)", () => {
+    const newer = {
+      waiting: [{ ...PUZZLE, kind: "tournament" }, PUZZLE],
+      passed: [{ ...QUESTION, keptUntil: "soon" }],
+      ended: [
+        { ...SOLVED, how: "moved" },
+        { ...QUESTION, how: "solved" },
+        SOLVED,
+      ],
+      notices: [{ kind: "birthday", crew: BRIEF }],
+    };
+    expect(readInvitations(newer)).toEqual({
+      waiting: [PUZZLE],
+      passed: [],
+      ended: [SOLVED],
+      notices: [],
+    });
+  });
+
+  it("a removed person's notice carries nobody's name, whatever was sent", () => {
+    const notices = [{ kind: "removed", crew: BRIEF }];
+    expect(readInvitations({ ...INVITATIONS, notices })?.notices).toEqual([
+      { kind: "removed", crew: { crewId: "sun", name: null } },
+    ]);
+  });
+
+  it("the link's page has no ids and no pictures to pass on", () => {
+    const people = [{ ...MAYA, firstName: "Maya" }];
+    expect(readCrewLinkView({ ...LINK_VIEW, people })?.people).toEqual([
+      { firstName: "Maya", slot: 0 },
+    ]);
+  });
+
+  it("a slot is one of the roster's", () => {
+    for (const slot of [-1, SLOT_COUNT, 0.5, "3", null]) {
+      const people = [{ firstName: "Maya", slot }];
+      expect(readCrewLinkView({ ...LINK_VIEW, people })?.people).toEqual([]);
+    }
+  });
+
+  it("an answer of the wrong shape is null, never a throw", () => {
+    const readers = [
+      readCrewList,
+      readCrewPage,
+      readCrewGames,
+      readCrewAnswer,
+      readCrewLink,
+      readCrewLinkView,
+      readInvitations,
+      readJoinedInvitation,
+    ];
+    for (const read of readers) {
+      for (const value of [null, undefined, 3, "crew", [], {}, [CREW]]) {
+        expect(read(value)).toBeNull();
+      }
+    }
+  });
+});
+
+describe("reading requests (PROTOCOL.md section 12d)", () => {
+  it("POST /crews: a crew of one, or people from a finished room", () => {
+    expect(readMakeCrew({})).toEqual({});
+    expect(readMakeCrew({ name: null })).toEqual({ name: null });
+    expect(
+      readMakeCrew({ fromGameId: "g1", people: ["theo", "priya", "theo"] }),
+    ).toEqual({ fromGameId: "g1", people: ["theo", "priya"] });
+    // Nobody can be asked from nowhere: that is how a stranger would be.
+    expect(readMakeCrew({ people: ["theo"] })).toBeNull();
+    for (const bad of [null, [], { name: 3 }, { people: "theo" }]) {
+      expect(readMakeCrew(bad)).toBeNull();
+    }
+  });
+
+  it("PATCH /crews/{id}: null takes the name off, and leaving it out does not", () => {
+    expect(readNameCrew({ name: "Sunday crew" })).toEqual({
+      name: "Sunday crew",
+    });
+    expect(readNameCrew({ name: null })).toEqual({ name: null });
+    expect(readNameCrew({})).toBeNull();
+  });
+
+  it("PATCH /crews/{id}/me: one thing at a time, and quiet is not something to ask for", () => {
+    expect(readCrewMe({ invitations: "muted" })).toEqual({
+      invitations: "muted",
+    });
+    expect(readCrewMe({ seen: "removed" })).toEqual({ seen: "removed" });
+    for (const bad of [
+      {},
+      { invitations: "quiet" },
+      { invitations: "on", seen: "quiet" },
+      { seen: true },
+    ]) {
+      expect(readCrewMe(bad)).toBeNull();
+    }
+  });
+
+  it("PATCH /invitations/{id}: the four marks, exactly", () => {
+    for (const mark of ["passed", "waiting", "aside", "told"]) {
+      expect(readMarkInvitation({ mark })).toEqual({ mark });
+    }
+    expect(readMarkInvitation({ mark: "Passed" })).toBeNull();
+    expect(readMarkInvitation({})).toBeNull();
+  });
+
+  it("a crew link's secret is 22 characters of base64url", () => {
+    expect(readJoinCrew({ token: "x" })).toEqual({ token: "x" });
+    expect(readJoinCrew({})).toBeNull();
+    expect(isCrewToken("abcdefghijklmnopqrst-_")).toBe(true);
+    // A room's invite code is not one, nor is a share link's 43 characters.
+    for (const no of ["23456789", "a".repeat(43), "a".repeat(21) + "\n", ""]) {
+      expect(isCrewToken(no)).toBe(false);
+    }
+  });
+});
+
+describe("crews error codes (PROTOCOL.md section 12d)", () => {
+  it("are the ten the table lists", () => {
+    expect(CREW_ERRORS).toEqual({
+      CREW_NOT_FOUND: 404,
+      CREW_LINK_NOT_FOUND: 404,
+      INVITATION_NOT_FOUND: 404,
+      CREW_KEPT: 409,
+      GAME_ENDED: 409,
+      INVITATION_ENDED: 409,
+      CREW_LINK_REPLACED: 410,
+      NOT_TOGETHER: 422,
+      CREW_FULL: 422,
+      CREW_LIMIT: 422,
+    });
+  });
+});

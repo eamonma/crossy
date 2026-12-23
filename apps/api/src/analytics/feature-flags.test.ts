@@ -170,7 +170,7 @@ describe("posthog feature flags", () => {
     expect(JSON.parse(init.body)).toEqual({
       token: "phc_x",
       distinct_id: "user-1",
-      flag_keys_to_evaluate: ["studio"],
+      flag_keys_to_evaluate: ["studio", "crews"],
       groups: {},
       person_properties: {},
       group_properties: {},

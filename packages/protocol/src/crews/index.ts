@@ -1,5 +1,7 @@
-// Crews (PROTOCOL.md section 12d): the rules every reader shares,
+// Crews (PROTOCOL.md section 12d): the wire types and their readers, and the rules every reader shares,
 // each pinned by a file of vectors/crews.
+export * from "./wire";
+export * from "./read";
 export * from "./state";
 export * from "./quiet";
 export * from "./placement";
