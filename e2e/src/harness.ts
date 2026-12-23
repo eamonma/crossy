@@ -33,6 +33,8 @@ export const repoRoot = resolve(here, "../..");
 const tsxBin = join(repoRoot, "node_modules/.bin/tsx");
 export const apiEntry = join(repoRoot, "apps/api/src/server.ts");
 export const sessionEntry = join(repoRoot, "apps/session/src/main.ts");
+const makerEntry = join(repoRoot, "apps/slop/src/main.ts");
+const fakeModelEntry = join(repoRoot, "apps/slop/scripts/fakeModel.ts");
 const migrateScript = join(here, "..", "scripts", "migrate.ts");
 const webDist = join(repoRoot, "apps/web/dist");
 
@@ -341,6 +343,8 @@ export class SmokeHarness {
   private web: Server | null = null;
   private api: ChildProcess | null = null;
   private session: ChildProcess | null = null;
+  private maker: ChildProcess | null = null;
+  private model: ChildProcess | null = null;
   private sessionEnv: Record<string, string> = {};
   private mint: (sub: string, isAnonymous?: boolean) => Promise<string> = () =>
     Promise.reject(new Error("harness not started"));
@@ -360,10 +364,11 @@ export class SmokeHarness {
     return `http://127.0.0.1:${this.jwksPort}`;
   }
 
-  /** `features`: on for every full account. */
+  /** `features`: on for every full account. `maker`: Slop's maker too, against a stand-in model. */
   async start({
     features = [],
-  }: { features?: readonly string[] } = {}): Promise<void> {
+    maker = false,
+  }: { features?: readonly string[]; maker?: boolean } = {}): Promise<void> {
     if (!existsSync(webDist)) {
       throw new Error(
         `web build not found at ${webDist}; run \`pnpm --filter @crossy/web build\` first (pnpm smoke does this).`,
@@ -420,6 +425,30 @@ export class SmokeHarness {
       `http://127.0.0.1:${this.sessionPort}/`,
     );
     await serviceUp(this.api, "api", `${this.apiUrl}/health`);
+    if (maker) await this.startMaker();
+  }
+
+  /** As its own role, which can write its three tables and read what was asked, and no more. */
+  private async startMaker(): Promise<void> {
+    const [port, modelPort] = (await reservePorts(2)) as [number, number];
+    this.model = spawnService("model", fakeModelEntry, {
+      PORT: String(modelPort),
+    });
+    const price = "in=1 out=1 read=1 write=1";
+    this.maker = spawnService("maker", makerEntry, {
+      DATABASE_URL: `${this.dbUrl}?options=${encodeURIComponent("-c role=crossy_slop")}`,
+      PORT: String(port),
+      ANTHROPIC_API_KEY: "e2e",
+      ANTHROPIC_BASE_URL: `http://127.0.0.1:${modelPort}`,
+      SLOP_MODEL: "main",
+      SLOP_MODEL_PRICE: price,
+      SLOP_SMALL_MODEL: "small",
+      SLOP_SMALL_MODEL_PRICE: price,
+      SLOP_PUZZLE_USD: "1",
+    });
+    await serviceUp(this.model, "model", `http://127.0.0.1:${modelPort}/`);
+    // Well once it has read its words and said that it is running, which the API waits for too.
+    await serviceUp(this.maker, "maker", `http://127.0.0.1:${port}/health`);
   }
 
   /** Create a game through the REST API: host (full account) plus a joined second player.
@@ -460,6 +489,12 @@ export class SmokeHarness {
     return { userId, token };
   }
 
+  /** Somebody with no account. */
+  async guest(): Promise<{ userId: string; token: string }> {
+    const userId = randomUUID();
+    return { userId, token: await this.mint(userId, true) };
+  }
+
   /** A further full account joins the game now, by its invite code. Returns its token. The
    * endgame spec uses it for a person who joins after the game completed. */
   async joinGame(game: CreatedGame): Promise<string> {
@@ -484,6 +519,8 @@ export class SmokeHarness {
   async stop(): Promise<void> {
     await killChild(this.session, "SIGKILL");
     await killChild(this.api, "SIGKILL");
+    await killChild(this.maker, "SIGKILL");
+    await killChild(this.model, "SIGKILL");
     await new Promise<void>((r) =>
       this.jwks ? this.jwks.close(() => r()) : r(),
     );
