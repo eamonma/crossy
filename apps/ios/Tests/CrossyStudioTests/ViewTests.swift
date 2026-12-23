@@ -106,7 +106,7 @@ final class ViewTests: XCTestCase {
         ])
     }
 
-    func plain(_ view: PuzzleView) -> JSONValue {
+    private func plain(_ view: PuzzleView) -> JSONValue {
         let numbers = view.numbers
         return .object([
             ("slices", plain(view.slices)), ("entries", .array(view.entries.map(plain))),

@@ -17,6 +17,9 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
 - **`CrossyEngine`**: the pure crossword domain, the Swift twin of `packages/engine`
   (INV-9: imports nothing; timestamps and user ids arrive as data). Implemented, bound,
   and green.
+- **`CrossyStudio`**: a puzzle being made: its document and every rule of it, the Swift twin
+  of `packages/studio`, green on `vectors/studio` but for `compiled`, which is the server's.
+  Pure, no Foundation. Not yet wired into the app.
 - **`CrossyProtocol`**: Codable twins of every wire and REST payload, pinned by contract
   snapshots.
 - **`CrossyStore`**: GameStore, optimistic overlay, reconciliation, the connection state
