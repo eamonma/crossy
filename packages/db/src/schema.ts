@@ -138,11 +138,15 @@ export const puzzles = pgTable(
     // withdrawn or replaced (PROTOCOL.md §12c). `GET /puzzles` leaves it out and no new game starts
     // on it; games in play hold their own snapshot. Never set on a puzzle the maker uploaded.
     retiredAt: timestamp("retired_at", { withTimezone: true }),
+    // Who made it, when nobody did: `slop`, set as the row is made and never after (D38), so no change
+    // of a title or a byline takes the label off. Null for a puzzle a person made.
+    madeBy: text("made_by"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (t) => [
+    check("puzzles_made_by", sql`${t.madeBy} = 'slop'`),
     // Serves `GET /puzzles`: the caller's uploads, newest first
     // (`WHERE created_by = $1 ORDER BY created_at DESC`). Composite so the filter and the
     // ordering are one index scan; Postgres reads it backward for the DESC order.
@@ -1120,4 +1124,265 @@ export const crewInvitations = pgTable(
       sql`CASE WHEN ${t.gameId} IS NULL THEN ${t.slot} IS NOT NULL AND ${t.slot} BETWEEN 0 AND 11 ELSE ${t.slot} IS NULL END`,
     ),
   ],
+);
+
+/**
+ * `slop_rooms` (writer: API). A waiting room: a page with a link where friends gather while a puzzle is
+ * made for them (D38, PROTOCOL.md section 12e). Every change to anything of one locks this row first,
+ * and that is the whole answer to its races (design/slop/ARCHITECTURE.md section 3).
+ *
+ * `token` is a secret stored in plain text, because the page shows the link again, so no role but the
+ * API's may read this table.
+ */
+export const slopRooms = pgTable(
+  "slop_rooms",
+  {
+    roomId: uuid("room_id").primaryKey().defaultRandom(),
+    // 128 random bits as base64url.
+    token: text("token").notNull(),
+    // Who asks here.
+    hostId: uuid("host_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    // The account that asked is gone. The one reason a waiting room closes.
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    // The game its puzzle became, written with it.
+    gameId: uuid("game_id").references(() => games.gameId, {
+      onDelete: "cascade",
+    }),
+  },
+  (t) => [
+    unique("slop_rooms_token_key").on(t.token),
+    index("slop_rooms_host_id_idx").on(t.hostId),
+    index("slop_rooms_game_id_idx")
+      .on(t.gameId)
+      .where(sql`game_id IS NOT NULL`),
+    // The ones the hourly tidying looks through.
+    index("slop_rooms_no_game_created_at_idx")
+      .on(t.createdAt)
+      .where(sql`game_id IS NULL`),
+    check("slop_rooms_token", sql`${t.token} ~ '^[A-Za-z0-9_-]{22}$'`),
+  ],
+);
+
+/** `slop_people` (writer: API). Who is in a waiting room, in the order they came. */
+export const slopPeople = pgTable(
+  "slop_people",
+  {
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => slopRooms.roomId, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull(),
+    // When they last asked how it is going, to within five seconds.
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
+    // The square they picked to start on, and the ask whose pattern it was picked on. The next ask's
+    // pattern is another one, so a square of the last is no square of that.
+    startAsk: uuid("start_ask"),
+    startCell: smallint("start_cell"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.roomId, t.userId] }),
+    index("slop_people_user_id_idx").on(t.userId),
+    check(
+      "slop_people_start",
+      sql`(${t.startAsk} IS NULL) = (${t.startCell} IS NULL)`,
+    ),
+  ],
+);
+
+/**
+ * `slop_asks` (writer: API; the maker reads it). What somebody asked for, one at a time in a waiting
+ * room and one at a time for a person. Until the API has copied how a job ended, `slop_jobs` is read
+ * beside this, and either is enough.
+ */
+export const slopAsks = pgTable(
+  "slop_asks",
+  {
+    askId: uuid("ask_id").primaryKey().defaultRandom(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => slopRooms.roomId, { onDelete: "cascade" }),
+    askedBy: uuid("asked_by")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    // As `askedWords` (packages/protocol) keeps them. Null once the account that typed them is gone.
+    words: text("words"),
+    // What the person who asked chose. Null while they have not, which is not the same as no: words
+    // that name someone are then kept.
+    wordsPrivate: boolean("words_private"),
+    size: smallint("size").notNull(),
+    level: text("level").notNull(),
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    endedHow: text("ended_how"),
+    // The puzzle in the asker's library.
+    puzzleId: uuid("puzzle_id").references(() => puzzles.puzzleId, {
+      onDelete: "restrict",
+    }),
+    // False once the person who asked has taken it off everyone else's wall.
+    onWall: boolean("on_wall").notNull().default(true),
+    // When it was hung for everyone. Null for nearly all.
+    houseAt: timestamp("house_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("slop_asks_running_person_key")
+      .on(t.askedBy)
+      .where(sql`ended_at IS NULL`),
+    uniqueIndex("slop_asks_running_room_key")
+      .on(t.roomId)
+      .where(sql`ended_at IS NULL`),
+    // The line, which the maker looks at every second.
+    index("slop_asks_running_asked_at_idx")
+      .on(t.askedAt)
+      .where(sql`ended_at IS NULL`),
+    // A waiting room's latest.
+    index("slop_asks_room_id_asked_at_idx").on(t.roomId, t.askedAt),
+    // One person's pictures, newest first, and everything of theirs when their account goes.
+    index("slop_asks_asked_by_asked_at_idx").on(t.askedBy, t.askedAt),
+    // Which ask a game's puzzle came from.
+    index("slop_asks_puzzle_id_idx")
+      .on(t.puzzleId)
+      .where(sql`puzzle_id IS NOT NULL`),
+    // How long the last few of a size took.
+    index("slop_asks_landed_size_ended_at_idx")
+      .on(t.size, t.endedAt)
+      .where(sql`ended_how = 'landed'`),
+    // Code points, as `askedWords` counts.
+    check("slop_asks_words", sql`char_length(${t.words}) BETWEEN 3 AND 140`),
+    check(
+      "slop_asks_running_words",
+      sql`${t.words} IS NOT NULL OR ${t.endedAt} IS NOT NULL`,
+    ),
+    check("slop_asks_size", sql`${t.size} IN (9, 15)`),
+    check("slop_asks_level", sql`${t.level} IN ('easy', 'medium', 'hard')`),
+    check(
+      "slop_asks_ended_how",
+      sql`${t.endedHow} IN ('landed', 'stopped', 'failed')`,
+    ),
+    check(
+      "slop_asks_ended",
+      sql`(${t.endedAt} IS NULL) = (${t.endedHow} IS NULL)`,
+    ),
+    check(
+      "slop_asks_landed",
+      sql`(${t.endedHow} IS NOT DISTINCT FROM 'landed') = (${t.puzzleId} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/**
+ * `slop_paintings` (writer: API). A solved Slop board as colours: who was first right in each square,
+ * worked out once from the room's history and kept, as `game_picks` is. No letter (INV-6).
+ */
+export const slopPaintings = pgTable("slop_paintings", {
+  gameId: uuid("game_id")
+    .primaryKey()
+    .references(() => games.gameId, { onDelete: "cascade" }),
+  // `[{ userId, slot }]`: the people in it and the colour each had.
+  people: jsonb("people").notNull(),
+  // Row by row, an index into `people` or null.
+  squares: jsonb("squares").notNull(),
+});
+
+/**
+ * `slop_jobs` (writer: the maker). How far an ask has got. The row is the claim: two makers cannot both
+ * insert it, and one whose lease has run out may be taken over. Each step is saved as it ends, so a new
+ * claim starts from the last.
+ *
+ * INV-6: `work` is the words, the letters and the drafts of clues so far. The API's grant is by column
+ * and leaves it out, so nothing that answers a person can read it by any mistake in a query, and a
+ * `select *` here fails. `document` is the finished puzzle, which the API reads once, as it becomes a
+ * game. `patterns` and `mask` are black squares and nothing else.
+ */
+export const slopJobs = pgTable(
+  "slop_jobs",
+  {
+    askId: uuid("ask_id")
+      .primaryKey()
+      .references(() => slopAsks.askId, { onDelete: "cascade" }),
+    state: text("state").notNull(),
+    // Null once a maker has given it back.
+    leasedUntil: timestamp("leased_until", { withTimezone: true }),
+    // How often each step was started, by its name.
+    triesByStep: jsonb("tries_by_step")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    // The words have been read, and passed.
+    checked: boolean("checked").notNull().default(false),
+    namesSomeone: boolean("names_someone").notNull().default(false),
+    title: text("title"),
+    idea: text("idea"),
+    turned: text("turned"),
+    // `[{ n, mask }]`, the patterns tried, in order.
+    patterns: jsonb("patterns")
+      .notNull()
+      .default(sql`'[]'::jsonb`),
+    mask: jsonb("mask"),
+    failed: text("failed"),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    // A Studio document (packages/studio), ready to compile.
+    document: jsonb("document"),
+    work: jsonb("work"),
+  },
+  (t) => [
+    check(
+      "slop_jobs_state",
+      sql`${t.state} IN ('words', 'grid', 'clues', 'checks', 'done', 'failed')`,
+    ),
+    check(
+      "slop_jobs_failed_why",
+      sql`${t.failed} IN ('refused', 'noCrossword', 'unfinished')`,
+    ),
+    check(
+      "slop_jobs_failed",
+      sql`(${t.state} = 'failed') = (${t.failed} IS NOT NULL)`,
+    ),
+    check(
+      "slop_jobs_finished",
+      sql`(${t.state} IN ('done', 'failed')) = (${t.finishedAt} IS NOT NULL)`,
+    ),
+    check(
+      "slop_jobs_done",
+      sql`${t.state} <> 'done' OR ${t.document} IS NOT NULL`,
+    ),
+  ],
+);
+
+/**
+ * `slop_calls` (writer: the maker). One row for each call to the model: what it cost and how it ended,
+ * never what was said. `ask_id` has no foreign key, so what a puzzle cost is known after its waiting
+ * room has gone.
+ */
+export const slopCalls = pgTable(
+  "slop_calls",
+  {
+    callId: bigint("call_id", { mode: "number" })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    askId: uuid("ask_id").notNull(),
+    step: text("step").notNull(),
+    model: text("model").notNull(),
+    tokensIn: integer("tokens_in").notNull(),
+    tokensOut: integer("tokens_out").notNull(),
+    tokensCached: integer("tokens_cached").notNull(),
+    ms: integer("ms").notNull(),
+    ended: text("ended").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  // What one ask has used so far, looked at before every call.
+  (t) => [index("slop_calls_ask_id_idx").on(t.askId)],
+);
+
+/** `slop_maker` (writer: the maker). One row: when a maker last said it was running. */
+export const slopMaker = pgTable(
+  "slop_maker",
+  {
+    one: boolean("one").primaryKey().default(true),
+    beatAt: timestamp("beat_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [check("slop_maker_one", sql`${t.one}`)],
 );
