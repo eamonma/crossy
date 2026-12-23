@@ -21,6 +21,7 @@ export * from "./errors";
 export * from "./messages";
 export * from "./codec";
 export * from "./display-name";
+export * from "./plain-letters";
 export * from "./features";
 export * from "./room-colors";
 export * from "./reactions";
