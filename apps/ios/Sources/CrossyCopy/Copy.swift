@@ -281,7 +281,7 @@ public enum Copy {
             /// Note: What the person who asked sees while the others decide.
             public static var waiting: String { CopyTable.string("check.vote.waiting", "Check") }
 
-            /// Check it
+            /// Check puzzle
             /// Note: Button that votes to check the puzzle now. A small button; keep it short.
             public static var checkIt: String { CopyTable.string("check.vote.checkIt", "Check") }
 
@@ -310,7 +310,7 @@ public enum Copy {
             }
 
             /// {approvals} of {needed}
-            /// Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check it; needed is how many it took.
+            /// Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check puzzle; needed is how many it took.
             public static func tally(approvals: Int, needed: Int) -> String {
                 CopyTable.format("check.vote.tally", "Check", approvals, needed)
             }
@@ -357,7 +357,7 @@ public enum Copy {
                 }
 
                 /// {reason, select, rejected {The room keeps solving. {approvals} of {needed}.} gridBroken {Vote ended, the grid changed. {approvals} of {needed}.} other {The vote lapsed. {approvals} of {needed}.}}
-                /// Note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check it; needed is how many it took.
+                /// Note: Announced to the person who asked when the vote ended without a check. reason is rejected when the room chose to keep solving, gridBroken when a change to the grid ended it (only Android shows the person the count then), anything else when time ran out. approvals is how many voted Check puzzle; needed is how many it took.
                 public static func closedTally(reason: String, approvals: Int, needed: Int) -> String {
                     switch reason {
                     case "rejected": return CopyTable.format("check.vote.announce.closedTally#rejected", "Check", reason, approvals, needed)

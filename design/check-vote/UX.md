@@ -30,7 +30,7 @@ room's decision, not a verdict on the proposer. Every rule below serves that.
 
 ## Rulings
 
-**U1 Verbs, not votes.** The ballot reads "Check it" and "Keep solving", never
+**U1 Verbs, not votes.** The ballot reads "Check puzzle" and "Keep solving", never
 approve/reject. A no is a vote for continued play, not against a person. Failure copy
 is collective and calm: "The room keeps solving" (rejected), "The vote lapsed"
 (expired), "Vote ended, the grid changed" (grid broken). A terminal cancellation needs

@@ -132,7 +132,7 @@ public struct CheckVoteCardModel: Equatable, Sendable {
 /// (only the proposer sees a tally); no clock renders anywhere (the timebox is felt only as
 /// the lapse line).
 public struct CheckVoteResolution: Equatable, Sendable {
-    /// The proposer-only post-fail count: how many voted Check it, and how many it took.
+    /// The proposer-only post-fail count: how many voted Check puzzle, and how many it took.
     public struct Tally: Equatable, Sendable {
         public let approvals: Int
         public let needed: Int

@@ -211,7 +211,7 @@ struct CheckVoteCard: View {
             .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
     }
 
-    /// The two verbs (U1): "Keep solving" quiet, "Check it" primary in the warm gold — the
+    /// The two verbs (U1): "Keep solving" quiet, "Check puzzle" primary in the warm gold — the
     /// solo-gold ramp hue, never an identity color, so the verb can never be mistaken for a
     /// voter.
     private var verbs: some View {
