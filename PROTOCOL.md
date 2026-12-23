@@ -109,7 +109,7 @@ Used inside `welcome` and `sync`. The puzzle itself (geometry, numbers, circles,
 - `screenOptions` is what the room's TV shows on demand (section 9b): `{"openClues", "joinCode"}`, two booleans, plus `inviteCode` while `joinCode` is on. Both are `false` until a member turns one on, and always `false` while the game is not `ongoing`. A `screenOptions` notice (section 6) follows every accepted change. Additive (section 14): an older server omits it, and a client reads absence as both off.
 - `recentCommandIds` is the last K applied `commandId`s, letting a client confirm and clear overlay entries whose echo fell inside a gap (section 8; DESIGN.md section 6).
 - Each participant carries `avatarUrl`, an opaque nullable string. It is resolved server-side, once, where the display name is (DESIGN.md section 8), and is the same field on every participant-carrying payload: the `welcome` and `sync` participants, `playerConnected` (section 6), and the `GET /games/{id}` member listing (section 12). A client renders the image when it is present and falls back to its existing initial avatar when it is `null`, while loading, or on a load error; `null` is a first-class value, not an error. The value is opaque by contract: a client MUST NOT infer which provider produced it or reconstruct any input to it. The server never puts an email or any hash input on the wire (DESIGN.md INV-6 spirit).
-- Each participant's `color` is display-only, `#RRGGBB`. A client never paints the raw value: it buckets the 24-bit value mod 12 into the frozen identity roster (`vectors/identity/roster.json`) and paints the slot's ground variant. The server assigns the value room-aware (DESIGN.md D28): a member keeps their stable hash color unless its roster slot is already claimed in the room, in which case the emitted value buckets to a perceptually distant free slot (`vectors/identity/room-colors.json`). The client bucketing contract is unchanged.
+- Each participant's `color` is display-only, `#RRGGBB`. A client never paints the raw value: it buckets the 24-bit value mod 12 into the frozen identity roster (`vectors/identity/roster.json`) and paints the slot's ground variant. The server assigns the value room-aware (DESIGN.md D28): a member keeps their stable hash color unless its roster slot is already claimed in the room, in which case the emitted value buckets to a perceptually distant free slot (`vectors/identity/room-colors.json`). In a crew's room the crew's own colours are given first (section 12d). The client bucketing contract is unchanged.
 - Solutions are never present in any message on this protocol (DESIGN.md INV-6).
 
 ## 5. Client to server messages
@@ -550,7 +550,7 @@ The WebSocket carries gameplay only. Everything else is REST on the core API, be
 | ------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `POST /puzzles`                       | full account                            | ingest a puzzle document: a bare XWord Info JSON body (the legacy form), or the multi-format envelope `{format, document}` (below); returns the puzzle view (`201`), a duplicate-of-the-caller's-own view (`200` with `duplicate: true`; D23, below), or a named rejection (barred, diagramless, uniclue, over 25x25, degenerate/zero playable cells, unsolvable/non-enterable solution cell) |
 | `GET /puzzles`                        | authenticated (own uploads)             | the caller's library, newest first: puzzles they uploaded, and the current editions of those they made (section 12c), without withdrawn or replaced ones; per puzzle `{puzzleId, createdAt, rows, cols, features, title, author, mask}` (`title`/`author` are display metadata, null when absent; `mask` is the black-square silhouette, pattern only), no solution (INV-6); `limit` (default 50, max 100) + `createdAt`-cursor `before` pagination |
-| `POST /games`                         | full account                            | `{puzzleId, name?}` creates a game (`PUZZLE_NOT_FOUND` also for an edition that was withdrawn or replaced, section 12c); `name` is an optional display label (trimmed, capped at 80 chars, absent/empty is unnamed); returns the game, its invite code, and the `name` |
+| `POST /games`                         | full account                            | `{puzzleId, name?}` creates a game (`PUZZLE_NOT_FOUND` also for an edition that was withdrawn or replaced, section 12c); `name` is an optional display label (trimmed, capped at 80 chars, absent/empty is unnamed); returns the game, its invite code, and the `name`; an optional `crewId` starts it for a crew (section 12d) |
 | `GET /games`                          | any authenticated user, guests included | the caller's games (membership join), most-recently-active first within the page; per game `{gameId, name, role, createdAt, createdBy, memberCount, members, inviteCode, completedAt, abandonedAt, lastActivityAt, puzzle:{puzzleId, rows, cols, title, mask}}` (`puzzle.title` is display metadata, null when absent; `puzzle.mask` is the black-square silhouette, pattern only; `members` is the full membership as display identity, `inviteCode` the same member-only code the game view returns, both defined below; `completedAt` is the ISO completion time, null while ongoing and null for an abandoned game; `abandonedAt` is the ISO time a host ended the game, null unless it was abandoned; the two terminal timestamps are mutually exclusive, so a game reads as exactly one of ongoing (both null), completed (`completedAt` set), or ended (`abandonedAt` set), and a client shelves it on that; `lastActivityAt` is the ISO time of the game's newest board event, null for a game no one has played yet), no board (game_state is session-owned, DESIGN.md section 9); `limit` (default 50, max 100) + `createdAt`-cursor `before` pagination, with a server-computed `nextBefore` on the response |
 | `POST /games/{id}/join`               | any authenticated user, guests included | `{code}` creates membership: a new full account seats `solver` (play at once), a guest `spectator` (owner decision 2026-07-10); a non-demoting upsert, so an existing member keeps their role |
 | `POST /games/join`                    | any authenticated user, guests included | `{code}` resolves the game by invite code alone (no `gameId`) and joins with the same seating as `/{id}/join` (full account `solver`, guest `spectator`); returns `{gameId, role, userId}` (the resolved `gameId` lets a code-only caller open the view and WS); a code matching no game is `GAME_NOT_FOUND` |
@@ -633,7 +633,7 @@ The game `name` is optional user content shown back verbatim. It is never normal
 
 **Reaction set (`GET /me`, `PATCH /me`).** Every account carries a personal reaction set, the five emoji its client offers to send (section 9). `GET /me` returns `reactionSet`, either an array of five graphemes in slot order or null; null means the default five (section 9) and is the state of every account until it chooses otherwise, so a client with no stored preference renders the defaults without a write, and a fresh guest reads null like any account. `PATCH /me` is the single write path: `reactionSet` accepts null, which resets to the defaults, or an array of exactly five entries, each exactly one RGI emoji grapheme within the section 9 shape bound (matches `/^\p{RGI_Emoji}$/v`, at most 32 UTF-8 bytes), and all five distinct. There is no curated catalog: any emoji may fill a slot, the same posture the send gate takes (section 9). The set is account-synced, not device-local, so it follows a user across web and iOS, and it works for a guest, whose durable `users` row (the JIT upsert, DESIGN.md section 8) holds the column like any account's. Distinctness compares the exact grapheme strings: two entries that render alike but differ in code points (a variation selector, a skin-tone modifier) are distinct. A malformed body (wrong type, not an array of strings) is 400 `VALIDATION`; a well-formed body whose set violates a rule returns a named 422 in the style of the `NAME_*` codes, `REACTION_SET_LENGTH` (not exactly five), `REACTION_SET_INVALID` (an entry is not one RGI emoji grapheme within the bound), or `REACTION_SET_DUPLICATE` (a repeated entry). The API is the single writer of `users` (INV-7), so the set lives in one column it owns; the session service never reads it, since a `react` carries the grapheme itself (section 9). Both routes are additive and bump no version (section 14).
 
-**Features (`GET /me`, `PATCH /me`).** A feature is a part of Crossy that is on for some accounts and off for the rest. Both routes return `features`, an array of the names on for the caller, each at most once, in no promised order. The names are a closed list this document owns: `studio` (the Studio, for making crosswords). The API decides and the client only reads. The array holds only what is on: a feature that is off, or that the server could not decide in time, is absent, and a guest's array is always empty. A client MUST treat a missing `features` as empty and ignore a name it does not know. `features` tells a client what to show; it never grants access. The API checks again on every route a feature gates, and answers an authenticated caller without the feature exactly as it answers an unknown route, `404` with the same body, so no error code is added. A change to who has a feature may take up to a minute to appear. The field is additive and bumps no version (section 14).
+**Features (`GET /me`, `PATCH /me`).** A feature is a part of Crossy that is on for some accounts and off for the rest. Both routes return `features`, an array of the names on for the caller, each at most once, in no promised order. The names are a closed list this document owns: `studio` (the Studio, for making crosswords) and `crews` (section 12d, which also names it for anyone in a crew or asked into one). The API decides and the client only reads. The array holds only what is on: a feature that is off, or that the server could not decide in time, is absent, and a guest's array is always empty. A client MUST treat a missing `features` as empty and ignore a name it does not know. `features` tells a client what to show; it never grants access. The API checks again on every route a feature gates, and answers an authenticated caller without the feature exactly as it answers an unknown route, `404` with the same body, so no error code is added. A change to who has a feature may take up to a minute to appear. The field is additive and bumps no version (section 14).
 
 The puzzle `title` and `author` are display metadata parsed from the uploaded document at ingestion. They are shown back verbatim and are never normalized or compared, so INV-1 casing does not apply, and they are not solutions, so INV-6 is untouched; ingestion entity-decodes, trims, and caps each at 200 characters, and absent, null, empty, or non-string all read as null. One exception (owner ruling 2026-07-12, #186): a titleless NYT daily is named at ingest from the document's `publicationDate`, formatted "Weekday, Month D, YYYY" (e.g. "Sunday, July 12, 2026") from hardcoded English names, never locale-aware formatting, so the string is deterministic across servers and locales (the INV-1 spirit applied to display metadata). An explicit title always wins over synthesis. The date is parsed strictly (`YYYY-MM-DD`, round-trip validated, so a rolled-over date like `2026-02-30` is rejected); a malformed or absent date falls back to null and the client's "Untitled" rendering. Naming is display metadata and MUST NOT reject the puzzle. They live on the `puzzles` row (not on `ClientPuzzle`/`ServerPuzzle`, which the solve screen does not need), so they surface only where a client shows them back: `title` and `author` on `GET /puzzles`, `title` in the `puzzle` summary on `GET /games`, and both as the additive top-level `puzzleTitle`/`puzzleAuthor` on the `GET /games/{id}` view (the share card's masthead reads them there; the fields sit beside `puzzle`, which stays exactly `ClientPuzzle`).
 
@@ -643,7 +643,7 @@ The member `avatarUrl` is resolved server-side, exactly once, at the same place 
 
 Unlike every WebSocket message in this document, the puzzle payload carries no literal example here, by design: it is a REST payload owned by ingestion (DESIGN.md section 7), and its full schema (image clues, cross-references, per-cell numbering) is ingestion's to pin. A literal `ClientPuzzle`/`ServerPuzzle` example and its serialization golden land with the ingestion slice (DESIGN.md section 7), not in this document; the load-bearing fact here is only the solution split (INV-6).
 
-**REST error vocabulary.** These codes are the API's own contract (`apps/api/src/http/errors.ts`), listed here so this document reads standalone. Every REST failure returns a small JSON body `{ error, message }` plus the matching HTTP status, so a client keys on a stable string, never on prose. The surface reuses the section 11 names that carry the same meaning across the wire and adds the REST-only codes it needs (section 12c lists the Studio's own):
+**REST error vocabulary.** These codes are the API's own contract (`apps/api/src/http/errors.ts`), listed here so this document reads standalone. Every REST failure returns a small JSON body `{ error, message }` plus the matching HTTP status, so a client keys on a stable string, never on prose. The surface reuses the section 11 names that carry the same meaning across the wire and adds the REST-only codes it needs (sections 12c and 12d list the Studio's and the crews' own):
 
 | code                    | HTTP | meaning                                                        |
 | ----------------------- | ---- | ------------------------------------------------------------- |
@@ -915,6 +915,189 @@ A save whose document equals the stored one is answered `200` with the current r
 | `LIMIT_REACHED` | 422 | a limit above; carries `limit` and `max` |
 | `PRECONDITION_REQUIRED` | 428 | a save or a restore without `If-Match` |
 
+## 12d. Crews
+
+A **crew** is up to twelve people who solve together. Anyone in one starts a puzzle for all of them: an ordinary room, marked as the crew's, and an invitation for each of the others. `packages/protocol/src/crews` holds the type of every body below and the rules the vectors pin (`vectors/crews/`); `design/crews/ARCHITECTURE.md` holds the tables and the reasons.
+
+Every route takes a bearer token and a full account (`FULL_ACCOUNT_REQUIRED`), but the one public read. A screen seat reads none of it (section 12b). A crew that does not exist and one the caller is not in are answered alike, `404 CREW_NOT_FOUND`, and so are an invitation that does not exist and someone else's, `404 INVITATION_NOT_FOUND`. Answers are sent with `Cache-Control: no-store`, but `GET /invitations` (below).
+
+**What a person asked and never in the room may see (INV-6).** A finished board is the solution, and a person who was invited to a puzzle and missed it may still want to solve it. So an invitation lets a person in only while the puzzle is being solved, and never carries the room's invite code.
+
+|                                                              | asked, puzzle on | joined while it was on | asked, never in it, puzzle solved |
+| ------------------------------------------------------------ | ---------------- | ---------------------- | --------------------------------- |
+| title, size, pattern of black squares                        | yes              | yes                    | yes                               |
+| who started it, which of the crew are in the room now        | yes              | yes                    | who started it                    |
+| which of the crew solved it, how many others, how long it took | nothing to say yet | yes                  | yes                               |
+| clues                                                        | no               | yes                    | **no**                            |
+| any letter, on the live board or the finished one            | no               | yes                    | **no**                            |
+| the analysis, the play log, the picks                        | no               | yes                    | **no**                            |
+| the room's invite code                                       | no               | yes                    | **no**                            |
+
+No crews route makes a membership in a game that is solved or closed, and every route and socket that serves a letter or a clue asks for a membership. No type on these routes has a field for a letter, a clue or an invite code. Someone may still send the person the room's own link, and section 12's rules apply to that as before.
+
+### Routes
+
+| Route | Who | Behavior |
+| ----- | --- | -------- |
+| `GET /crews` | full account | `{crews: [Crew]}`, the caller's, most recently played first |
+| `POST /crews` | full account with the `crews` feature (section 12) | `{name?, fromGameId?, people?}`; `201 {crew}`, or `200 {crew}` when these people are already one of the caller's crews; "Making a crew" below |
+| `GET /crews/{id}` | in it | `{crew, link, games, nextBefore}`: the crew's page, its link, and its ten latest solved puzzles |
+| `GET /crews/{id}/games?before=` | in it | `{games, nextBefore}`, ten more; `before` is the last page's `nextBefore`, null on the last |
+| `PATCH /crews/{id}` | in it | `{name}`; null takes the name off; `200 {crew}` |
+| `PATCH /crews/{id}/me` | in it; `seen: "removed"` also from someone removed | `{invitations: "on" \| "muted"}`, or `{seen: "quiet" \| "removed"}` once home has said so; `204` |
+| `DELETE /crews/{id}/me` | full account | leave; `204`, and `204` again when already out |
+| `DELETE /crews/{id}/people/{userId}` | whoever has been in longest; for someone only asked, also whoever asked them | remove a person, or take a question back; `204`, also when they are not there; `FORBIDDEN` for anyone else, and for oneself |
+| `POST /crews/{id}/link` | in it | a new link; the old one stops at once; `200 {link}` |
+| `GET /crews/link/{token}` | public | `{name, people: [{firstName, slot}], full}`, or `410 CREW_LINK_REPLACED`, or `404 CREW_LINK_NOT_FOUND` |
+| `POST /crews/join` | full account | `{token}`; `200 {crewId}`, the same when already in |
+| `POST /crews/{id}/games/{gameId}/join` | in it | come into the crew's puzzle without an invitation; `200 {gameId, role}`; `409 GAME_ENDED` when it is over, `404 GAME_NOT_FOUND` when it is not this crew's |
+| `GET /invitations` | full account | `{waiting, passed, ended, notices}`, the caller's own; "The list" below |
+| `POST /invitations/{id}/join` | the person asked | `200 {gameId, role}` for a puzzle, `200 {crewId}` for a crew |
+| `PATCH /invitations/{id}` | the person asked | `{mark: "passed" \| "waiting" \| "aside" \| "told"}`; `204` |
+
+```json
+{
+  "crewId": "...",
+  "name": null,
+  "madeBy": "<userId>",
+  "canRemove": "<userId>",
+  "people": [
+    { "userId": "...", "name": "Maya", "avatarUrl": null, "slot": 0, "joinedAt": "2026-12-22T19:42:00.000Z", "asked": false },
+    { "userId": "...", "name": "Theo", "avatarUrl": null, "slot": 3, "joinedAt": null, "asked": true }
+  ],
+  "you": { "invitations": "on" },
+  "on": [
+    { "gameId": "...", "title": "Second Breakfast", "rows": 3, "cols": 3, "mask": ["..#", "...", "#.."],
+      "startedBy": "<userId>", "startedAt": "2026-12-22T20:00:00.000Z", "here": ["<userId>"], "inRoom": false }
+  ],
+  "lastSolvedAt": "2026-12-22T19:41:00.000Z"
+}
+```
+
+A solved puzzle in `games` is `{gameId, title, rows, cols, mask, completedAt, seconds, by, others, open}`. `by` is which of the crew's people had a seat in the room when it was solved, `others` how many others did, and `open` whether the caller has a seat and can go in. `seconds` is `stats.activeSolveSeconds`, or `solveTimeSeconds` where that is absent (section 4), or null.
+
+**People and chairs.** `people` are the people in the crew and the people asked into it who have not come in, `asked: true` and `joinedAt: null`. Each has a chair, and there are at most twelve. A question holds its chair until its person joins or the question is taken back, whatever they pressed. The order is when each chair was set: when its person was asked, or came in without being asked; an answer does not move it. Each app draws the reader's own chair at the foot of the table and the rest round it in that order. `canRemove` is whoever has been in longest, by `joinedAt`: the maker, until they leave. `madeBy` may name someone who has left. `vectors/crews/table.json` pins all three.
+
+**Colours.** `slot` is the person's colour in this crew, 0 to 11 in the identity roster, and never a colour value. Section 4's rule chooses the slot when their chair is set, among the crew's other chairs, and the person keeps that slot for as long as they have a chair. A crew made from a room takes the colours that room gave these people. A room started for a crew gives its people these colours first and spreads anyone else around them; the people not in the room yet keep theirs waiting (`vectors/identity/room-colors.json`, "given first").
+
+**Names.** `name` is null until somebody names the crew. Then it is 1 to 40 characters by the display name's rules (section 12): the same canonical form, `NAME_TOO_LONG` and `NAME_INVALID`; an empty one is null. A crew with no name is called by its other people, as each reader sees them, so the server sends null and never a made-up name. `vectors/crews/names.json` pins which first names are said and when the rest are counted.
+
+**Making a crew.** Without `people` the crew is its maker alone, with a link. To ask anyone, the request names a finished room, `fromGameId`, and people. The caller and each of them must have a seat in it (`NOT_TOGETHER`, also for a room that does not exist), and it must be completed (`GAME_NOT_FOUND`); otherwise nothing is written. There is no other way to ask a person, so nobody can be asked by a stranger. Guests cannot be in a crew: one named in `people` is left out, and the answer shows who was asked. Each of the others gets one question.
+
+- The room becomes the crew's first puzzle, if no crew has it. A game belongs to one crew or none, for good.
+- When the caller already has a crew with exactly these people at its table, that crew is answered, `200`, with this room among its puzzles, and nobody is asked again. A crew of one is never matched this way.
+- When the room already belongs to a crew that the caller is in or has been asked into, nothing is made: `409 CREW_KEPT` with that `crewId`. Two people press at one finish, and the second is shown the first one's crew. When the room belongs to a crew that did not ask the caller, their crew is made as usual and the room stays where it is. The answer does not mention the other crew.
+
+**The link.** `https://crossy.party/crew/{token}`, whole, as `link`. `token` is 128 random bits as 22 characters of base64url (`^[A-Za-z0-9_-]{22}$`). Only the page and a new link's answer carry it. One link works at a time; a replaced one is remembered, so that its reader is told so. A crew that has ended has no link. `GET /crews/link/{token}` answers anyone who holds it with the crew's `name`, the first name and `slot` of the people in it, and whether every chair is taken: no ids, no pictures (a picture's address can be made from an email), and nobody who has only been asked. A first name is the display name up to its first space, null for none. A link preview names nobody. `POST /crews/join` checks, in order: the token (`CREW_LINK_NOT_FOUND`, `CREW_LINK_REPLACED`), already in (`200`), removed from this crew (`403 DENIED`), how many crews the caller is in (`CREW_LIMIT`), and a free chair (`CREW_FULL`). Someone with an open question sits in the chair it holds.
+
+**Leaving, removal and the end.** Rooms are not touched by any of these: whoever has a seat in one keeps it. Someone who leaves can come back by the link. Someone removed cannot, and is told once, at home. Either way their unanswered invitations from the crew end without a word. Deleting an account leaves every crew. When the last person leaves, the crew has gone: its open questions say so once, and its rooms go on without it.
+
+### Starting a puzzle
+
+`POST /games` (section 12) takes an optional `crewId`. The caller must be in the crew (`CREW_NOT_FOUND`). The game, the host's seat and the invitations are written together, with the crew's colours. The answer is the usual one: how many people were asked is not in it, because a number would say who is muted. The same person starting the same puzzle for the same crew again within a minute is answered with the first game, `200`.
+
+Who is asked (`ask` in `vectors/crews/quiet.json`):
+
+- each other person in the crew, unless they have muted it or it is quiet for them;
+- a person asked into the crew who has not answered: once, for one puzzle. Someone who said Not now to the crew: never.
+
+**Quiet.** When the last three invitations from a crew have gone by without a person, the next is not written and the crew goes **quiet** for them. An invitation has gone by when they said Not now to it, or a day has passed and they are not in the room. A puzzle that is already solved has not gone by before that day is over, so three short ones in an evening do not silence someone who is asleep. Joining any of the crew's puzzles, by any door, starts invitations again, and so does turning the switch on; both count from that moment. Joining does not undo mute, which was a choice.
+
+**Nobody else is told.** `you.invitations` is `on`, `muted` or `quiet`, about the caller alone. No answer, error or count tells anyone that someone else has muted a crew, that it is quiet for them, or that they pressed Not now. A person who pressed Not now to a crew is `asked: true`, like one who has not looked.
+
+### The states of an invitation
+
+An invitation is to a puzzle (`kind: "puzzle"`) or to the crew itself (`kind: "crew"`, a question). What is stored is what a person did. That a puzzle is solved, or that they came in by another door, is read each time. The first that fits, top to bottom:
+
+| State | When | Where its person sees it |
+| ----- | ---- | ------------------------ |
+| joined | they are in the room, or the crew, by any door, or have been | nowhere |
+| done | the question was taken back, or they left the crew or were removed from it, or the room's host removed them from the room | nowhere |
+| ended | the puzzle was solved (`solved`) or closed (`closed`), or the crew has gone (`crewGone`), and they had not said Not now or been told | home, once |
+| done | the same, and they had | nowhere |
+| passed | they said Not now. A puzzle: until it is over. A question: for 30 days | home, below the rooms |
+| done | a question 30 days after Not now | nowhere |
+| waiting | anything else, for as long as it takes | home, first; elsewhere a toast until it is put aside; the count |
+
+`vectors/crews/state.json` pins the table, its edges, and the three rules that follow.
+
+**One start, one card.** Making a crew and starting its next puzzle can be one press, and that is one card. A question is held back, and is in no list, while a puzzle of the same crew waits for this person, and while they are in one that is still being solved: the question comes at its finish, not over the board. For someone who has not answered the crew, Not now to its puzzle is Not now to the crew too, and Undo brings both back.
+
+**Asked again.** A question not answered with Join holds back the same person's next question to them, from any crew, for 30 days. The person asking sees the chair as asked, and is not told.
+
+**Joining.** `POST /invitations/{id}/join` decides under the crew's lock, in this order: already in, the same `200` as the first time; removed from the room by its host, `403 DENIED`; taken back, or they have left or been removed since, `409 INVITATION_ENDED` with `how: "withdrawn"`; over, `409 INVITATION_ENDED` with `how` `solved`, `closed` or `crewGone`, and no membership is made (INV-6); a question when they are in twenty crews, `422 CREW_LIMIT`; otherwise they come in, seated as section 12's join seats a full account. Not now is not in the way of Join, and nor is the end of its 30 days: the chair is still theirs. `POST /crews/{id}/games/{gameId}/join` is the same for someone in the crew with no invitation, and `GAME_ENDED` carries `how`. The session makes completion durable before anyone is told of it (INV-3), so a join that reads "not finished" is a join in time.
+
+**Marks.** `passed` is Not now and `waiting` undoes it. `aside` says the toast was put away or the card seen, on any device; it is not an answer. `told` says that home has said an invitation is over. A mark that no longer means anything is `204` and changes nothing: `told` on one that is not over, or any mark on one that is joined or done.
+
+### The list
+
+`GET /invitations` is one read for home, the toast and the count.
+
+```json
+{
+  "waiting": [
+    { "invitationId": "...", "kind": "puzzle", "askedAt": "2026-12-22T20:00:00.000Z", "toast": true, "fromGameId": null,
+      "askedBy": { "userId": "...", "name": "Maya", "inCrew": true },
+      "crew": { "crewId": "...", "name": "Sunday crew", "people": [] },
+      "game": { "gameId": "...", "title": "Second Breakfast", "rows": 3, "cols": 3, "mask": ["..#", "...", "#.."], "here": ["<userId>"] } }
+  ],
+  "passed": [],
+  "ended": [],
+  "notices": []
+}
+```
+
+- Each list is newest first by `askedAt`. `passed` holds the newest 20. `crew.people` is as in a `Crew`; it is empty here for length.
+- `game` is null on a question. `askedBy` is null when that account is gone; `inCrew` is false when they have left.
+- `toast` is true until the invitation is put aside or seen. A `passed` row has `keptUntil`, null for a puzzle.
+- An `ended` row has `how`. With `solved`, `solve` is `{seconds, by, others}` as above. With `closed`, `closedBy` is the room's host when they are one of the crew, else null.
+- `fromGameId` is for someone who is not in the crew: the finished room their question was asked at, on the question and on the crew's puzzle for them, so a finish that is still on screen can show what follows it. For someone in the crew it is null.
+- `notices` are said once and are not invitations: `{kind: "quiet", crew}`, and `{kind: "removed", crew: {crewId, name}}`, which names nobody. `PATCH /crews/{id}/me` with `seen` answers each.
+- The answer has an `ETag`, `Cache-Control: private, no-cache`, and is `304` to a matching `If-None-Match`.
+
+**When to ask.** There is no push channel. An app asks while its person is looking at it: every 30 seconds, and at once on coming back to it, on coming back online, on a change of screen and after any answer. For the first three minutes of a finish it asks every 10 seconds, since that is where the others are being asked. Nothing is asked from the background. An app asks only when `features` names `crews`, so an account with nothing to do with crews asks nothing.
+
+**Where an invitation shows.** Three apps would answer this three ways, so `vectors/crews/placement.json` answers first. Home shows everything, the waiting ones first. Any other page shows one toast that stays until it is pressed. A board shows only the count. A finish shows the one invitation that follows it. A card that arrives while home is on screen does not move the page under a finger.
+
+**Who is in the room.** `here` is which of the crew's people have the room open now, as the session last said, and nobody else in the room is mentioned. The answer may be 5 seconds old. **Null is not nobody:** the API could not find out, and a client then says nothing about who is there.
+
+### What changes elsewhere
+
+- **`GET /me`** names `crews` in `features` for anyone who is in a crew or has been asked into one, whatever their flag says, and for anyone whose flag is on. Only `POST /crews` asks for the flag. Otherwise someone could be asked and never see it.
+- **`GET /games`** rows gain `crew`, `{crewId, name}`, and **`GET /games/{id}`** gains `crew`, `{crewId, name, people}`. Both are null for a room of no crew, and for a member of the room who is not in its crew: they are not told that there is one.
+- **`POST /games`** takes `crewId` ("Starting a puzzle").
+
+All additive (section 14). A crew's room is an ordinary room to an app that knows nothing of crews.
+
+### Limits and errors
+
+A crew has at most 12 chairs and a person is in at most 20 crews. Past a rate limit the answer is `429 RATE_LIMITED` with `Retry-After`. Limits by the day are counted from what is stored; the rest are per instance, as in section 12b, whose rule for a client IP applies.
+
+| what | keyed by | limit |
+| ---- | -------- | ----- |
+| `POST /crews` | user | 10 a day |
+| `PATCH /crews/{id}` | user | 20 per 10 minutes |
+| `POST /crews/{id}/link` | user | 10 an hour |
+| `GET /crews/link/{token}` | client IP | 60 per minute |
+| `POST /crews/join`, `POST /crews/{id}/games/{gameId}/join`, `POST /invitations/{id}/join` | user | 30 per minute, together |
+| `POST /games` with `crewId` | user | 10 an hour |
+| `POST /games` with `crewId` | crew | 20 a day |
+
+Section 12's error body, `{error, message}`, with these codes added:
+
+| Code | HTTP | Meaning |
+| ---- | ---- | ------- |
+| `CREW_NOT_FOUND` | 404 | no such crew, or the caller is not in it |
+| `CREW_LINK_NOT_FOUND` | 404 | no crew has this link, or it has gone |
+| `INVITATION_NOT_FOUND` | 404 | no such invitation of the caller's |
+| `CREW_KEPT` | 409 | this room belongs to a crew that has a chair for the caller; carries `crewId` |
+| `GAME_ENDED` | 409 | the puzzle is over; carries `how`, `solved` or `closed` |
+| `INVITATION_ENDED` | 409 | there is nothing to join; carries `how`: `solved`, `closed`, `crewGone` or `withdrawn` |
+| `CREW_LINK_REPLACED` | 410 | someone in the crew made a new link |
+| `NOT_TOGETHER` | 422 | someone named, or the caller, has no seat in that room |
+| `CREW_FULL` | 422 | every chair is taken |
+| `CREW_LIMIT` | 422 | the caller is in twenty crews |
+
 ## 13. Conformance vectors
 
 Location: `vectors/` at the repo root. JSON files, one per behavior cluster, each an array of cases. Two runners consume the same files in CI: vitest for the TypeScript engine, XCTest for the Swift port. A divergence between runners, or between a runner and this document, is a build failure. Vectors are normative over this prose.
@@ -1023,6 +1206,8 @@ Planned additions under the same fixture: word-bounds cases, next-word (Tab) and
 **Reaction vectors** (`vectors/reactions/`, a top-level family outside `vectors/v1/`): `count.json` pins `react`'s `count` (section 9): which counts pass, which drop, and the relayed notice. `record.json` pins the session's shaping of the reaction log: the window, the playback exclusion, coalescing and the caps, as a sequence of reactions and writes with the records each write takes. `replay.json` pins the projection onto the replay's clock that `GET /games/{id}/keystrokes` serves as `reactions` (section 12): `afterEvent`, the clamp into a gap, the seam, the curtain call and the order. `count.json`'s readers are `packages/protocol` (the gate the session runs, and the web's decoder) and each device's decoder; `record.json`'s is the session; `replay.json`'s is `@crossy/endgame`, which only the API imports. `vectors/reactions/README.md` holds every case shape.
 
 **Flare vectors** (`vectors/flare/`, a top-level family outside `vectors/v1/`): `relay.json` pins what the session does with a `flare` (section 9): the shape, the square, the sender's role, the game's status, the limit of one per user per 5 seconds across their connections, the exact notice and which connections receive it. `receive.json` pins the `flare` notice's shape. `relay.json`'s readers are `packages/protocol` (the codec and `stepFlare`) and the session (the seat gate and a game actor); `receive.json`'s are every decoder, web, iOS and Android. `vectors/flare/README.md` holds every case shape.
+
+**Crew vectors** (`vectors/crews/`, a top-level family outside `vectors/v1/`): `state.json` pins an invitation's state, whether it holds a chair, what Join does and what a person's list holds (section 12d); `quiet.json` who is asked when a puzzle starts, when a crew goes quiet and what starts it again; `placement.json` where each invitation shows, from the list and the place; `names.json` what a crew nobody named is called; `table.json` the order of chairs, where each is drawn and who has been in longest. `packages/protocol` runs every case. The API imports the first two and the parts of the last two it needs; the web imports the rest, and iOS and Android port them, each reading the file by path. `vectors/crews/README.md` holds every case shape and rule.
 
 ## 14. Versioning
 

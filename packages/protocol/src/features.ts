@@ -3,7 +3,7 @@
 // only reads the answer. A name joins or leaves this list by a reviewed edit here and in PROTOCOL.md.
 
 /** Every feature name. Each is also the key of its feature flag (ANALYTICS.md, "Feature flags"). */
-export const FEATURES = ["studio"] as const;
+export const FEATURES = ["studio", "crews"] as const;
 
 export type Feature = (typeof FEATURES)[number];
 

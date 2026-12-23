@@ -1,0 +1,311 @@
+// The crews routes on the core API (PROTOCOL.md section 12d): what each takes and answers. Times are
+// ISO 8601 UTC strings.
+//
+// INV-6: a crew's puzzle is seen by people who are not in its room and may still want to solve it. No
+// type here has a field for a letter, a clue or a room's invite code, and crews.wire.test.ts keeps a
+// closed list of every field these types may have.
+import type { Mask } from "../puzzle";
+import type { Role } from "../board";
+import type { CrewInvitations } from "./quiet";
+import type { InvitationEnd } from "./state";
+
+/** The most chairs a crew has: its people and the questions not yet answered. */
+export const CREW_MAX_CHAIRS = 12;
+
+/** The most crews one person is in. */
+export const CREW_MAX_EACH = 20;
+
+/** The most invitations `passed` lists, the newest asked. */
+export const PASSED_MAX = 20;
+
+/** The secret in a crew's link: 128 random bits as base64url. */
+export const CREW_TOKEN = /^[A-Za-z0-9_-]{22}$/;
+
+// People
+
+/** Someone with a chair at the table. */
+export interface CrewPerson {
+  readonly userId: string;
+  /** Null for an account that has not chosen a name, which an app reads "Someone". */
+  readonly name: string | null;
+  readonly avatarUrl: string | null;
+  /** Their colour in this crew, a roster slot from 0 to 11 (`vectors/identity/roster.json`). */
+  readonly slot: number;
+  /** Null for someone who has not answered. */
+  readonly joinedAt: string | null;
+  /** They have been asked and have not come in. Never says whether they have pressed Not now. */
+  readonly asked: boolean;
+}
+
+/** A crew as it is named and drawn beside something else. */
+export interface CrewBrief {
+  readonly crewId: string;
+  /** Null when nobody named it. Each app then says its people (`crewTitle`). */
+  readonly name: string | null;
+  /** In the order their chairs were set (`chairOrder`). */
+  readonly people: readonly CrewPerson[];
+}
+
+// Puzzles
+
+/** A puzzle as someone outside its room may see it: its name and its pattern of black squares. */
+export interface CrewPuzzleFace {
+  readonly gameId: string;
+  readonly title: string | null;
+  readonly rows: number;
+  readonly cols: number;
+  readonly mask: Mask;
+}
+
+/** A crew's puzzle that is being solved. */
+export interface CrewPuzzleOn extends CrewPuzzleFace {
+  readonly startedBy: string;
+  readonly startedAt: string;
+  /** The crew's people who have the room open. Null when the API could not find out. */
+  readonly here: readonly string[] | null;
+  /** The caller has a seat in the room. */
+  readonly inRoom: boolean;
+}
+
+/** How a puzzle was solved, as someone who was not there may know it. */
+export interface CrewSolve {
+  /** Active seconds, or the wall clock for a room from before they were counted. Null if unknown. */
+  readonly seconds: number | null;
+  /** Which of the crew's people had a seat when it was solved. */
+  readonly by: readonly string[];
+  /** How many others had one. They are not named. */
+  readonly others: number;
+}
+
+/** One of "Puzzles together". */
+export interface CrewPuzzleSolved extends CrewPuzzleFace, CrewSolve {
+  readonly completedAt: string;
+  /** The caller has a seat in the room and can go in. */
+  readonly open: boolean;
+}
+
+// Crews
+
+export interface Crew extends CrewBrief {
+  /** Who made it, who may have left since. */
+  readonly madeBy: string;
+  /** Who can remove people: whoever has been in longest. */
+  readonly canRemove: string;
+  /** The caller's own switch, which nobody else is ever told. */
+  readonly you: { readonly invitations: CrewInvitations };
+  /** Puzzles being solved, newest first. */
+  readonly on: readonly CrewPuzzleOn[];
+  readonly lastSolvedAt: string | null;
+}
+
+/** `GET /crews`. */
+export interface CrewList {
+  readonly crews: readonly Crew[];
+}
+
+/** `GET /crews/{id}/games`: solved puzzles, newest first, ten at a time. */
+export interface CrewGames {
+  readonly games: readonly CrewPuzzleSolved[];
+  /** Pass it as `before` for the next page. Null on the last. */
+  readonly nextBefore: string | null;
+}
+
+/** `GET /crews/{id}`: the crew's page. */
+export interface CrewPage extends CrewGames {
+  readonly crew: Crew;
+  /** The crew's link, whole. A secret: no other answer carries it. */
+  readonly link: string;
+}
+
+/** `POST /crews`. */
+export interface MakeCrewRequest {
+  readonly name?: string | null;
+  /** The finished room these people were in, needed to ask anyone. */
+  readonly fromGameId?: string;
+  readonly people?: readonly string[];
+}
+
+/** `POST /crews`, `PATCH /crews/{id}`. */
+export interface CrewAnswer {
+  readonly crew: Crew;
+}
+
+/** `PATCH /crews/{id}`. Null takes the name off. */
+export interface NameCrewRequest {
+  readonly name: string | null;
+}
+
+/** `PATCH /crews/{id}/me`: the switch, or that home has said something. */
+export type CrewMeRequest =
+  | { readonly invitations: "on" | "muted" }
+  | { readonly seen: CrewNotice["kind"] };
+
+/** `POST /crews/{id}/link`. */
+export interface CrewLink {
+  readonly link: string;
+}
+
+/** `GET /crews/link/{token}`, to anyone who holds the link, signed out included. */
+export interface CrewLinkView {
+  readonly name: string | null;
+  /** The people in it, not those only asked: they have not said they are part of this. */
+  readonly people: readonly CrewLinkPerson[];
+  /** No chair is free. */
+  readonly full: boolean;
+}
+
+/** No id and no picture: a picture's address can be made from an email. */
+export interface CrewLinkPerson {
+  readonly firstName: string | null;
+  readonly slot: number;
+}
+
+/** `POST /crews/join`. */
+export interface JoinCrewRequest {
+  readonly token: string;
+}
+
+// Invitations
+
+export interface InvitationBase {
+  readonly invitationId: string;
+  readonly askedAt: string;
+  /** Null when that account is gone. `inCrew` is false when they have left. */
+  readonly askedBy: {
+    readonly userId: string;
+    readonly name: string | null;
+    readonly inCrew: boolean;
+  } | null;
+  readonly crew: CrewBrief;
+  /**
+   * The finished room this follows, for someone who is not in the crew: a question's is where it was
+   * asked, and that crew's first puzzle for them carries the same. Null for anyone in the crew.
+   */
+  readonly fromGameId: string | null;
+}
+
+/** A puzzle someone is invited to. */
+export interface InvitedPuzzle extends CrewPuzzleFace {
+  readonly here: readonly string[] | null;
+}
+
+/** An invitation to a puzzle, whichever list it is in. */
+export interface PuzzleInvitation extends InvitationBase {
+  readonly kind: "puzzle";
+  readonly game: InvitedPuzzle;
+}
+
+/** The question whether to join a crew. */
+export interface CrewQuestion extends InvitationBase {
+  readonly kind: "crew";
+  readonly game: null;
+}
+
+export type WaitingInvitation = (PuzzleInvitation | CrewQuestion) & {
+  /** Not yet put aside or seen, on any device. */
+  readonly toast: boolean;
+};
+
+export type PassedInvitation = (PuzzleInvitation | CrewQuestion) & {
+  /** When Not now runs out. Null for a puzzle, kept until it is over. */
+  readonly keptUntil: string | null;
+};
+
+/** Over before they answered. INV-6: it says who solved the puzzle and never opens it. */
+export type EndedInvitation =
+  | (PuzzleInvitation & { readonly how: "solved"; readonly solve: CrewSolve })
+  | (PuzzleInvitation & {
+      readonly how: "closed";
+      /** The room's host, when they are one of the crew. */
+      readonly closedBy: string | null;
+    })
+  | (CrewQuestion & { readonly how: "crewGone" });
+
+/** Something home says once about a crew, which is not an invitation. */
+export type CrewNotice =
+  /** Invitations have stopped, since three in a row went by. */
+  | { readonly kind: "quiet"; readonly crew: CrewBrief }
+  /** They were removed. No people: who is in it is no longer theirs to see. */
+  | {
+      readonly kind: "removed";
+      readonly crew: { readonly crewId: string; readonly name: string | null };
+    };
+
+/** `GET /invitations`: one person's own, newest first in each list. */
+export interface Invitations {
+  readonly waiting: readonly WaitingInvitation[];
+  readonly passed: readonly PassedInvitation[];
+  readonly ended: readonly EndedInvitation[];
+  readonly notices: readonly CrewNotice[];
+}
+
+/**
+ * `PATCH /invitations/{id}`: `passed` is Not now, `waiting` undoes it, `aside` is the toast's cross or
+ * the card seen, `told` is home having said that it is over.
+ */
+export type InvitationMark = "passed" | "waiting" | "aside" | "told";
+
+export interface MarkInvitationRequest {
+  readonly mark: InvitationMark;
+}
+
+/** What coming into a room answers. */
+export interface JoinedGame {
+  readonly gameId: string;
+  readonly role: Role;
+}
+
+/** What coming into a crew answers. */
+export interface JoinedCrew {
+  readonly crewId: string;
+}
+
+/** `POST /invitations/{id}/join`. */
+export type JoinedInvitation = JoinedGame | JoinedCrew;
+
+// Rooms
+
+/** `crew` on a row of `GET /games`: null for a room of no crew, and for a reader not in it. */
+export interface GameCrewName {
+  readonly crewId: string;
+  readonly name: string | null;
+}
+
+// Errors
+
+/** The codes these routes add to section 12's. */
+export type CrewErrorCode =
+  | "CREW_NOT_FOUND"
+  | "CREW_LINK_NOT_FOUND"
+  | "INVITATION_NOT_FOUND"
+  | "CREW_KEPT"
+  | "GAME_ENDED"
+  | "INVITATION_ENDED"
+  | "CREW_LINK_REPLACED"
+  | "NOT_TOGETHER"
+  | "CREW_FULL"
+  | "CREW_LIMIT";
+
+/** Each code's HTTP status. */
+export const CREW_ERRORS: Readonly<Record<CrewErrorCode, number>> = {
+  CREW_NOT_FOUND: 404,
+  CREW_LINK_NOT_FOUND: 404,
+  INVITATION_NOT_FOUND: 404,
+  CREW_KEPT: 409,
+  GAME_ENDED: 409,
+  INVITATION_ENDED: 409,
+  CREW_LINK_REPLACED: 410,
+  NOT_TOGETHER: 422,
+  CREW_FULL: 422,
+  CREW_LIMIT: 422,
+};
+
+/** An error's body. The fields after `message` come only with the code they are named under. */
+export interface CrewErrorBody {
+  readonly error: CrewErrorCode;
+  readonly message: string;
+  /** `CREW_KEPT`: the crew that keeps this room and has a chair for the caller. */
+  readonly crewId?: string;
+  /** `INVITATION_ENDED`, and `GAME_ENDED` with `solved` or `closed` alone. */
+  readonly how?: InvitationEnd | "withdrawn";
+}

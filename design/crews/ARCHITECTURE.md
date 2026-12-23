@@ -1,0 +1,343 @@
+---
+status: normative
+---
+
+# Crews: data, invitations and the link
+
+A crew is people who keep solving together. This document says what is stored, who writes it, what an
+invitation is and why each choice was made. The routes, bodies, errors and limits are PROTOCOL.md
+section 12d and are not restated. The rules that more than one reader needs are `vectors/crews/`, which
+outrank both. The decision record is DESIGN.md D37.
+
+## The shape
+
+A crew is a row with up to twelve chairs and one secret link. Anyone in the crew starts a puzzle for
+everyone. That is an ordinary room, marked as the crew's, and starting one writes an invitation for
+each of the others. Home, the toast and the count all read the same list of invitations. An app asks
+for that list while a person is looking at the app, and never otherwise. Answering Join puts the person
+in the room by the code an invite link runs, with one difference that matters: **an invitation stops
+working the moment the puzzle is solved**, because a finished board is the answer.
+
+Three choices cost most to get wrong:
+
+1. An invitation admits a person only while the puzzle is being solved, and never carries the room's
+   invite code (section 4).
+2. The crew's link is `crossy.party/crew/{token}` and not on `crossy.ing`, because every iPhone build
+   already installed claims all of `crossy.ing` but `/tv/*` (section 2).
+3. Invitations are one table, and whether one is waiting, solved or joined is worked out when read,
+   not stored (section 3).
+
+Words used here. A **question** is an invitation to the crew itself. A **chair** is a person in the
+crew, or a question that nobody has answered with Join. The **maker** made the crew. The **finish** is
+a room's screen once its puzzle is solved.
+
+## 1. Data
+
+**Five tables and two nullable columns on `games`, all written by the API alone** (INV-7).
+
+| Table              | Key                  | Holds                                                                                                                                                                                                           |
+| ------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crews`            | `crew_id`            | `name` (null when nobody named the crew), `created_by`, `created_at`, `ended_at`                                                                                                                                |
+| `crew_members`     | `(crew_id, user_id)` | `joined_at`, `slot` (0 to 11, the person's colour in this crew), `muted_at`, `quiet_at`, `quiet_told_at`, `counting_from`                                                                                       |
+| `crew_links`       | `token`              | `crew_id`, `created_by`, `created_at`, `replaced_at`                                                                                                                                                            |
+| `crew_removals`    | `(crew_id, user_id)` | `removed_by`, `removed_at`, `told_at`                                                                                                                                                                           |
+| `crew_invitations` | `invitation_id`      | `crew_id`, `game_id` (null for a question), `user_id`, `asked_by`, `from_game_id`, `slot` (a question's), `asked_at`, `aside_at`, `passed_at`, `joined_at`, `ended_at` (taken back, left or removed), `told_at` |
+
+On `games`: `crew_id`, null for a room of no crew, and `crew_slots`, a small JSON map of user id to
+slot, copied from the crew's chairs when the game starts (section 6).
+
+Rules the database holds:
+
+- `crew_members`: unique `(crew_id, slot)`, so two people in one crew never share a colour; an index on
+  `user_id`, for "my crews".
+- `crew_links`: one live link for each crew, a partial unique index on `crew_id` where `replaced_at` is
+  null. `share_tokens` keeps one live link for each game the same way. `token` matches
+  `^[A-Za-z0-9_-]{22}$`.
+- `crew_invitations`: unique `(game_id, user_id)` where `game_id` is set, so one puzzle asks one person
+  once. Unique `(crew_id, user_id)` where `game_id`, `joined_at` and `ended_at` are all null, so a crew
+  has one open question to a person. An index on `user_id` where `joined_at`, `ended_at` and `told_at`
+  are null, for the list every open app reads, and one on `(user_id, asked_at)` where `game_id` is null,
+  for the rule about asking again.
+- `games`: an index on `(crew_id, created_at)` where `crew_id` is set, for "Puzzles together".
+- `slot` is between 0 and 11.
+
+Every `user_id` is `ON DELETE NO ACTION`, like all the others, because accounts are tombstoned and never
+deleted (DESIGN.md section 8). Everything under a crew cascades from the crew.
+`crew_invitations.game_id` cascades from the game. `games.crew_id` is set null: a room outlives its
+crew.
+
+`crossy_api` gets what each table needs. `crossy_session` and `authenticated` get nothing on the five,
+as with the Studio's tables, because `crew_links` holds a secret in plain text. Row level security is on
+with no policies. The session already reads `games` whole, so the two new columns need no grant.
+
+**Every change to a crew locks its `crews` row first** (`select ... for update`), inside one
+transaction. That is the whole answer to races on the twelfth chair, on removal and on starting a game.
+Whatever touches several crews at once, as deleting an account does, locks them in order of id.
+
+**A slot is chosen when a chair is set,** by D28's rule over the crew's other chairs, questions
+included: `assignRoomSlots` with their slots given and the one new person as its member. With twelve
+chairs and twelve slots there is always a free one. A crew made from a room starts from the slots that
+room gave these people, so nobody changes colour between the board and the table.
+
+**The person who can remove people is worked out, not stored:** the earliest `joined_at`, ties by user
+id. The maker has always been in longest, so "the maker, and then whoever has been in longest" is one
+rule, with no column and no handover to forget. A maker who leaves and comes back by the link is the
+newest person. `created_by` stays, for the words "Made the crew".
+
+### What survives
+
+| What happens             | Result                                                                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone leaves           | Their row goes. Their rooms and letters stay. Their open invitations from this crew get `ended_at` and say nothing. The link lets them back in. |
+| Someone is removed       | The same, and a row in `crew_removals`. They are told once, at home. The link does not let them back in.                                        |
+| A question is taken back | Its `ended_at` is set, and so is that of the one puzzle that went with it. The chair is free. The link still works for that person.             |
+| An account is deleted    | The same as leaving, for every crew, inside the deletion's own transaction. Questions they asked stay open with nobody's name on them.          |
+| The last person leaves   | `ended_at` is set on the crew and the link stops. Open questions say so once. An hourly job deletes the crew after 30 days.                     |
+| A crew is deleted        | Its rooms stay, with no crew.                                                                                                                   |
+| A room is deleted        | No route deletes one. If one ever does, its invitations go with it.                                                                             |
+
+Account deletion takes a list of clean-up functions (`apps/api/src/identity/deletion.ts`, composed in
+`apps/api/src/app.ts`), and crews adds one. The Studio's hourly job (`apps/api/src/studio/upkeep.ts`) is
+the pattern for the other. The same job sets `told_at` on invitations that have nothing left to say,
+such as one passed and then solved, so the list's index holds only what may still be listed.
+
+## 2. The link
+
+**A new kind of link, on the web app's own address.** Not a room's eight-character code on
+`crossy.ing`, for three reasons:
+
+- **Installed iPhones would swallow the link.** `crossy.ing` tells iPhones that the app opens every path
+  but `/tv/*` (`apps/api/src/invite-host/routes.ts`), and that answer cannot differ by app version. A
+  build that does not know crews would open on the link and do nothing with it. `crossy.party` claims
+  only `/game/*`, `/g/*` and `/auth/confirm*`
+  (`apps/web/public/.well-known/apple-app-site-association`), so a crew link there opens the browser,
+  where the page works. The page can offer `crossy://crew/{token}` to builds that read it. Adding
+  `/crew/*` to the association file is right only once builds that do not are gone.
+- **A code is for one evening's room, read aloud.** A crew's link lives in a chat for years and opens a
+  list of names to someone signed out. Nobody types one, so nothing is lost by making it long: 128
+  random bits.
+- **A box that takes two kinds of code** would have to say which one it took.
+
+**A new link** is one transaction: mark the live row replaced, insert another. The old row is kept, so
+the page can say "This link has been replaced". Telling that from "no such link" gives nothing away:
+only someone who held the old one can ask about it.
+
+**Removed people** are refused when they press Join, after sign-in, against `crew_removals`. This is a
+room's denylist again. Somebody can come back on another account; a new link is the answer to that.
+
+**What each reader sees:**
+
+| Who                            | Sees                                                                                                                 |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| A chat app drawing a preview   | A fixed picture and fixed words. No crew name, no names, no count.                                                   |
+| Someone signed out, or a guest | First names and colours of the people in it, the crew's name if somebody gave it one, whether there is a free chair. |
+| Someone signed in              | The same, with Join. For someone already in, Join opens the crew.                                                    |
+
+- People who have only been asked are not on that page. They have not said that they are part of this,
+  and the page is public to whoever holds the link.
+- No picture addresses before sign-in: `avatarUrl` can be a Gravatar address, which is made from a
+  person's email. The page draws initials.
+- The preview needs its own page head. `crossy.party` is a static site with one `index.html`, so every
+  path previews alike unless the web server is given a second file for `/crew/`.
+- The page is `noindex` and `no-referrer`, and its token never reaches analytics (ANALYTICS.md,
+  "Crews").
+
+## 3. Invitations
+
+**One table for both kinds.** "Join this crew" and "this crew started a puzzle" have the same person,
+the same answers and the same place on screen. Two tables would be two lists to merge on three
+platforms. The kind is whether `game_id` is set.
+
+**What is stored is only what a person did. The rest is read.** The API is not told when a puzzle is
+solved: the session writes `completed_at` in its own table, and the API may read it. So "solved" is a
+join at read time and not a stored state that could disagree. The same goes for coming in by another
+door, for the room's denylist, and for the crew having gone. The states, in the order they are tried,
+are in PROTOCOL.md section 12d and `vectors/crews/state.json`.
+
+What writes what:
+
+| Press or event                                       | Writes                                                                                     |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Join                                                 | `joined_at`, and the seat or the chair, in one transaction; clears `passed_at`             |
+| Into the crew by its link, with a question open      | `joined_at` on that question too, so that leaving later does not ask it again              |
+| Not now                                              | `passed_at`; on a puzzle, also on this crew's open question to that person                 |
+| Undo, or Join on the puzzle they had said not now to | clears `passed_at`, on the question too                                                    |
+| The toast's cross, or the card seen                  | `aside_at`, for every device, so one put aside on the laptop does not come up on the phone |
+| Home shows that something is over                    | `told_at`. The card stays on that screen until Done, or until they leave home              |
+| Taken back, left, removed                            | `ended_at`                                                                                 |
+
+**One start, one card.** "Next puzzle, same people" both makes a crew and starts a puzzle, so each
+person would get two invitations for one press. The question is held back while the crew's puzzle waits
+for that person: they see "Maya started Second Breakfast". Joining it joins the puzzle and not the
+crew, since one press should not be two answers. The question goes on being held while they solve, or a
+count would light up over the board the moment they came in, and stands at the finish. Not now to the
+puzzle is Not now to both.
+
+A person who has been asked into a crew and has not answered gets one of its puzzles, not every puzzle.
+One who said Not now to the crew gets none.
+
+**Going quiet.** When someone starts a puzzle, each person's last three invitations from the crew are
+looked at. If all three went by without them, no fourth is written and home says once that the crew has
+gone quiet. An invitation has gone by when they said Not now, or a day has passed. A puzzle that was
+solved in five minutes has not gone by in five minutes, because three short ones in an evening must not
+silence someone who was asleep. Joining any of the crew's puzzles starts invitations again. Every way
+into a room goes through `seatJoiner` (`apps/api/src/games/routes.ts`), so that is where this belongs.
+`counting_from` marks where counting restarts, and is `joined_at` to begin with.
+
+**A chair says nothing about an answer.** The crew sees its chairs. If a question gave up its chair 30
+days after Not now, the chair would go exactly 30 days after the press, while one nobody had looked at
+stayed, and the crew could read off who had declined and when. So the 30 days are for the person alone:
+the question leaves their home, and the chair stays until they join or it is taken back.
+
+**Asked again.** A crew asks a person once. A new crew could ask again, so a question not answered with
+Join holds back the same person's next one, from any crew, for 30 days, along with the puzzle that would
+have come with it. The question is still written, so the person asking sees the chair as asked; it is
+only not listed. If the first is answered with Join, or the 30 days pass, the second shows.
+
+**Two crews, one game.** A game belongs to one crew. To bring other people, send the room's own link. A
+game with two crews has no good answer to whose table is drawn and whose page keeps the puzzle.
+
+**Two people keep the same table at once.** Maya and Theo both press at the finish. The first makes the
+crew and marks the finished room as the crew's. The second gets `409 CREW_KEPT`, and Theo's screen shows
+Maya's question. If Maya left Theo out, he is not told that: his own crew is made, and the room stays
+Maya's.
+
+### Races
+
+| Race                                       | What happens                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Join as the puzzle finishes                | The session writes completion before telling anyone (INV-3). If the join reads "not finished" the person is in, and that is right: they answered while the invitation was good. If it reads "finished" they get `409 INVITATION_ENDED` and the card says how the puzzle ended. A join in the same instant may count as present at the finish, as with a code today. |
+| Join as the person is removed              | Both take the crew's lock. Join first: they are in the room, then out of the crew, and the room stays theirs. Removal first: `409`, `withdrawn`.                                                                                                                                                                                                                    |
+| Join pressed twice, or on two devices      | The second finds them already in and answers the same.                                                                                                                                                                                                                                                                                                              |
+| Join as the last person leaves             | The lock again. Either they are in and the crew lives, or the crew has gone and the card says so.                                                                                                                                                                                                                                                                   |
+| The room's host removed them from the room | `DENIED`, as with a code, and the invitation is no longer listed.                                                                                                                                                                                                                                                                                                   |
+| Not now just after the solve               | The press stands, and nothing more is said.                                                                                                                                                                                                                                                                                                                         |
+| Start pressed twice                        | The same person, crew and puzzle within a minute returns the first game.                                                                                                                                                                                                                                                                                            |
+
+`createGameWithHost` (`apps/api/src/games/create.ts`) tries again on any unique violation, taking it for
+an invite code already in use. A start for a crew writes rows with unique rules of their own in that
+transaction, so the retry has to name the constraint it means.
+
+## 4. Coming in from an invitation
+
+**Its own route, which runs today's join underneath and refuses once the puzzle is over.** This is the
+part to get right, because of what the code already does:
+
+- Joining by code does not look at whether the game is finished. Someone who follows an old link into a
+  solved room becomes a member.
+- A member who connects gets the whole board. The handshake asks whether they are a member and not
+  whether the game is over, and every letter is in `cells` (PROTOCOL.md sections 2 and 4).
+- A finished board is the solution (`design/post-game/ENDGAME.md` section 7.4).
+
+For a code, that is a choice someone made: they were sent the link, and they opened it. An invitation is
+not. The server would be offering someone who missed the solve a button that shows them every answer, on
+their home screen, to a puzzle they may still want to do. What such a person may see is the table in
+PROTOCOL.md section 12d. No membership is ever made for them, and every route behind a membership
+already refuses a person without one: the game view, the analysis, the play log, the picks and the
+socket. Nothing new needs guarding, as long as nothing makes the membership.
+
+`POST /invitations/{id}/join` is one transaction under the crew's lock: `joinOutcome` over what is true
+then, and `seatJoiner`, unchanged but for taking a transaction, which checks the denylist, seats a full
+account as a solver and never moves someone already in. `POST /crews/{id}/games/{gameId}/join` is the
+same for someone in the crew with no invitation: muted, quiet, or new to the crew since the puzzle
+started. The crew's page shows them the puzzle, so its Join must work.
+
+A room has no limit on people and gets none. Leaving a crew takes nobody out of a room. Guests are not
+in crews, because a crew needs to know who it is asking and a guest is one device.
+
+## 5. Reaching people without push
+
+**Ask every 30 seconds while the person is looking, and at once when they come back.** One request for
+home, the toast and the count, on every platform. Nothing runs in the background, so no phone is woken.
+
+| Choice                                  | How late                  | Costs                                                                                                                                                   |
+| --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ask every 30 s while visible**        | 15 s on average           | One small route. The Studio's timer on the web (`apps/web/src/studio/account/moments.ts`), and a timer on each phone.                                   |
+| A stream from the API                   | About a second            | A connection held for each open app, on a service that holds none. Three clients to write, since a browser's `EventSource` cannot send a sign-in token. |
+| A second socket on the session          | About a second            | The same, and a second meaning for a service that knows only rooms.                                                                                     |
+| A message on the room's socket          | About a second, in a room | A protocol change, and home still needs one of the others.                                                                                              |
+| Only on return and on changes of screen | Until they move           | Nothing, but someone sitting at home would not see a friend start.                                                                                      |
+
+The first is enough because the person who starts does not wait for anyone.
+
+- **The list is not behind the flag.** A flag check asks PostHog up to once a minute for each person
+  (ANALYTICS.md, "Feature flags"), and a gated list would turn every open app into a steady stream of
+  those. The flag guards making a crew; anyone else's list is empty.
+- **A quiet answer is empty,** by `ETag`.
+- **A request that brings nothing new writes nothing.** The identity upsert reads the person's row first
+  (`apps/api/src/auth/jit-upsert.ts`), so a poll does not rewrite it 120 times an hour.
+
+**Where it shows** is one function, `placeInvitations`, pinned by `vectors/crews/placement.json` and
+ported by each phone. The reasons behind its less obvious rules:
+
+- **A card must not move the page under a finger.** One that arrives while home is on screen slides in
+  only at the top of the page, a second after the last press. Otherwise only the count changes.
+- **A card not drawn has not been seen,** so nothing is marked until it is, and its toast is still owed.
+- **Said once means once on that screen.** Telling the server that home has said something takes that
+  row off the next answer, half a minute later, while the person may still be reading. The card stays
+  until Done or until they leave.
+- **What is drawn keeps its place.** The list is newest first, so answering one card could reorder the
+  rest under the person's hand.
+- **The finish shows its own.** The question asked at a finish, or the crew's next puzzle, stands on
+  that finish and is not also counted. Anything else waiting is only counted, because this is still a
+  room.
+- **Less motion changes the slide and not the place.** Someone who asked for less motion has more reason
+  not to want the page to jump.
+
+## 6. Who is in the room, shown outside it
+
+**The API asks the session, which already knows.** A chair is pulled up when that person has the room
+open now. Presence is a set in the actor's memory and is never stored. `memberships` says who has ever
+come in, which is not the same: the next morning the chairs would still be full.
+
+- One private read on the session beside the two there now, `POST /internal/games/presence`, with up to
+  50 game ids.
+- The session answers from rooms already in memory (`getIfLive` in `apps/session/src/registry.ts`), so
+  asking never wakes a sleeping room. A sleeping room has nobody in it.
+- The API waits 300 ms at most and keeps an answer for 5 seconds, so twelve open apps are not twelve
+  questions.
+- **No answer is not "nobody".** `here` is then null, chairs are drawn at rest, and the sentence about
+  who is in the room is left out.
+- Only the crew's people are named. Someone else in the room is not mentioned.
+
+**Colours.** Within a room the server spreads clashing colours apart in join order (D28), so one person
+could be violet on the crew's page and ochre in that crew's room. Each person therefore keeps one slot
+in a crew, and starting a game copies the crew's slots onto it. The session gives those first and
+spreads anyone else around them. Slots are kept for people still on their way: otherwise a stranger who
+came in early would take one, and somebody would change colour in the middle of a solve. Until the
+session reads the column, a clash looks as it does in any room.
+
+## 7. Abuse and privacy
+
+**Strangers.** There is no search, and only people with a seat in the same finished room can be asked.
+The link is the only other way in, and the person holding it presses Join.
+
+**Being asked too often** is bounded by the limit on making crews, by "these people are already a crew",
+and by the 30 days between one person's questions to another.
+
+**No Block button.** Everything a crew can send is a card inside the app from someone you have solved
+with, and Not now, mute and leave each end it.
+
+**Crew names** are read by people who did not choose them, signed out included. The display name's rules
+apply (no control characters, no reversed text), and the name is never in a preview. Anyone in the crew
+can rename it, and anyone can change it back.
+
+**Leaving quietly.** Nobody is told. The chair is gone from the table, which people will see. Muted,
+quiet and Not now leave no trace: the chair stays, "asked" stays, and no count anywhere is off by one.
+So no words may promise that everyone was asked; what is true of everyone is that they can come in.
+
+**What a crew reveals that a room did not,** to the people in it: that you are in a crew room now, and
+which of its puzzles you solved. A room's members who are not in the crew are not told that there is
+one.
+
+**After removal** a person is sent the crew's name, if it has one, and nobody else's.
+
+**Deletion.** Section 1. `created_by`, `asked_by` and `removed_by` keep an id with no name behind it, as
+`cell_events` does.
+
+## 8. What each app decides for itself
+
+The answer is data and the words are each app's. `crewTitle` gives the names to say for a crew nobody
+named, and each app joins them by its own list rules and has its own words for "Someone", "2 more" and a
+crew of one. `tableSeats` gives an angle for each chair, and each app draws the table. Which chair is
+pulled up, how a card moves and what a toast looks like belong to the platform.

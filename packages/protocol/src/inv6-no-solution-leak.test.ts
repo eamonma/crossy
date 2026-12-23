@@ -14,6 +14,14 @@ import type {
   ScreensNotice,
   SeatWelcomeMessage,
 } from "./seat";
+import type {
+  Crew,
+  CrewErrorBody,
+  CrewLinkView,
+  CrewPage,
+  GameCrewName,
+  Invitations,
+} from "./crews";
 import {
   toFill,
   type EditionList,
@@ -74,6 +82,13 @@ function structuralProof(): void {
   const studioPublished: IsFalse<ContainsAnswers<Published>> = true;
   const studioEditions: IsFalse<ContainsAnswers<EditionList>> = true;
   const studioError: IsFalse<ContainsAnswers<StudioErrorBody>> = true;
+  // What someone is sent about a crew's puzzle, its room joined or not (PROTOCOL.md section 12d).
+  const crew: IsFalse<ContainsAnswers<Crew>> = true;
+  const crewPage: IsFalse<ContainsAnswers<CrewPage>> = true;
+  const crewLink: IsFalse<ContainsAnswers<CrewLinkView>> = true;
+  const crewInvitations: IsFalse<ContainsAnswers<Invitations>> = true;
+  const crewOfGame: IsFalse<ContainsAnswers<GameCrewName>> = true;
+  const crewError: IsFalse<ContainsAnswers<CrewErrorBody>> = true;
   // INV-S10: a maker's letter cannot ride out in a string field such as a clue's text.
   // @ts-expect-error a Fill is not a string
   const text: string = toFill("CAT");
@@ -97,6 +112,12 @@ function structuralProof(): void {
     studioPublished,
     studioEditions,
     studioError,
+    crew,
+    crewPage,
+    crewLink,
+    crewInvitations,
+    crewOfGame,
+    crewError,
     text,
     fill,
   ];

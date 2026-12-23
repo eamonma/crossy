@@ -1,0 +1,593 @@
+{
+  "purpose": "Who is asked when someone starts a puzzle for a crew, when a crew goes quiet for a person, and what starts invitations again (PROTOCOL.md section 12d). Shapes and rules: README.md.",
+  "ask": [
+    {
+      "name": "someone new to the crew is asked",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": []
+      },
+      "then": { "ask": true, "goesQuiet": false }
+    },
+    {
+      "name": "two gone by are not three",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-18T19:00:00.000Z" },
+          { "askedAt": "2026-12-19T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": true, "goesQuiet": false }
+    },
+    {
+      "name": "three gone by: no fourth, and the crew goes quiet",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          { "askedAt": "2026-12-18T19:00:00.000Z" },
+          { "askedAt": "2026-12-19T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": false, "goesQuiet": true }
+    },
+    {
+      "name": "whatever order they were read in",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-19T19:00:00.000Z" },
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          { "askedAt": "2026-12-18T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": false, "goesQuiet": true }
+    },
+    {
+      "name": "the latest was asked an hour ago and has not gone by. Three before it do not count without it",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          { "askedAt": "2026-12-18T19:00:00.000Z" },
+          { "askedAt": "2026-12-19T19:00:00.000Z" },
+          { "askedAt": "2026-12-22T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": true, "goesQuiet": false }
+    },
+    {
+      "name": "a day has passed at exactly 24 hours",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          { "askedAt": "2026-12-18T19:00:00.000Z" },
+          { "askedAt": "2026-12-21T20:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": false, "goesQuiet": true }
+    },
+    {
+      "name": "a millisecond short of a day has not",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          { "askedAt": "2026-12-18T19:00:00.000Z" },
+          { "askedAt": "2026-12-21T20:00:00.001Z" }
+        ]
+      },
+      "then": { "ask": true, "goesQuiet": false }
+    },
+    {
+      "name": "three in one evening do not silence someone who is asleep",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-22T17:00:00.000Z" },
+          { "askedAt": "2026-12-22T18:00:00.000Z" },
+          { "askedAt": "2026-12-22T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": true, "goesQuiet": false }
+    },
+    {
+      "name": "nor when all three were short and are already solved: being solved is not being missed",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-22T17:00:00.000Z", "over": true },
+          { "askedAt": "2026-12-22T18:00:00.000Z", "over": true },
+          { "askedAt": "2026-12-22T19:00:00.000Z", "over": true }
+        ]
+      },
+      "then": { "ask": true, "goesQuiet": false }
+    },
+    {
+      "name": "Not now counts, and at once: they were there and said so three times",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          {
+            "askedAt": "2026-12-22T17:00:00.000Z",
+            "passedAt": "2026-12-22T17:01:00.000Z"
+          },
+          {
+            "askedAt": "2026-12-22T18:00:00.000Z",
+            "passedAt": "2026-12-22T18:01:00.000Z"
+          },
+          {
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "passedAt": "2026-12-22T19:01:00.000Z"
+          }
+        ]
+      },
+      "then": { "ask": false, "goesQuiet": true }
+    },
+    {
+      "name": "Not now and going by count alike",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          {
+            "askedAt": "2026-12-18T19:00:00.000Z",
+            "passedAt": "2026-12-18T20:00:00.000Z"
+          },
+          { "askedAt": "2026-12-19T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": false, "goesQuiet": true }
+    },
+    {
+      "name": "one of the last three was joined",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          { "askedAt": "2026-12-18T19:00:00.000Z", "joined": true },
+          { "askedAt": "2026-12-19T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": true, "goesQuiet": false }
+    },
+    {
+      "name": "joined counts by whatever door, and even if they said Not now first",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          {
+            "askedAt": "2026-12-18T19:00:00.000Z",
+            "passedAt": "2026-12-18T20:00:00.000Z",
+            "joined": true
+          },
+          { "askedAt": "2026-12-19T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": true, "goesQuiet": false }
+    },
+    {
+      "name": "joined four puzzles ago does not save the last three",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-16T19:00:00.000Z", "joined": true },
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          { "askedAt": "2026-12-18T19:00:00.000Z" },
+          { "askedAt": "2026-12-19T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": false, "goesQuiet": true }
+    },
+    {
+      "name": "counting starts where invitations last started: two of these three are from before",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-18T20:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          { "askedAt": "2026-12-18T19:00:00.000Z" },
+          { "askedAt": "2026-12-19T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": true, "goesQuiet": false }
+    },
+    {
+      "name": "an invitation written at the very moment counting starts is counted",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-17T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          { "askedAt": "2026-12-18T19:00:00.000Z" },
+          { "askedAt": "2026-12-19T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": false, "goesQuiet": true }
+    },
+    {
+      "name": "muted: not asked, and that is not the crew going quiet",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": {
+          "in": true,
+          "countingFrom": "2026-12-01T19:00:00.000Z",
+          "mutedAt": "2026-12-20T19:00:00.000Z"
+        },
+        "invitations": [
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          { "askedAt": "2026-12-18T19:00:00.000Z" },
+          { "askedAt": "2026-12-19T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": false, "goesQuiet": false }
+    },
+    {
+      "name": "quiet already: not asked, and not said again",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": {
+          "in": true,
+          "countingFrom": "2026-12-01T19:00:00.000Z",
+          "quietAt": "2026-12-20T19:00:00.000Z"
+        },
+        "invitations": [
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          { "askedAt": "2026-12-18T19:00:00.000Z" },
+          { "askedAt": "2026-12-19T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": false, "goesQuiet": false }
+    },
+    {
+      "name": "asked into the crew, no answer yet, and this is its first puzzle: the two go together",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": false, "askedAt": "2026-12-22T20:00:00.000Z" },
+        "invitations": []
+      },
+      "then": { "ask": true, "goesQuiet": false }
+    },
+    {
+      "name": "asked into the crew and no answer yet: one of its puzzles, not every puzzle",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": false, "askedAt": "2026-12-20T19:00:00.000Z" },
+        "invitations": [{ "askedAt": "2026-12-20T19:00:00.000Z" }]
+      },
+      "then": { "ask": false, "goesQuiet": false }
+    },
+    {
+      "name": "one is one, solved or not",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": false, "askedAt": "2026-12-20T19:00:00.000Z" },
+        "invitations": [{ "askedAt": "2026-12-20T19:00:00.000Z", "over": true }]
+      },
+      "then": { "ask": false, "goesQuiet": false }
+    },
+    {
+      "name": "Not now to the crew: none of its puzzles",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": {
+          "in": false,
+          "askedAt": "2026-12-20T19:00:00.000Z",
+          "passedAt": "2026-12-21T19:00:00.000Z"
+        },
+        "invitations": []
+      },
+      "then": { "ask": false, "goesQuiet": false }
+    },
+    {
+      "name": "and none after the 30 days either",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": {
+          "in": false,
+          "askedAt": "2026-11-01T19:00:00.000Z",
+          "passedAt": "2026-11-02T19:00:00.000Z"
+        },
+        "invitations": []
+      },
+      "then": { "ask": false, "goesQuiet": false }
+    },
+    {
+      "name": "a question held back, because its asker's earlier one stands, brings no puzzle with it",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": {
+          "in": false,
+          "askedAt": "2026-12-22T20:00:00.000Z",
+          "held": true
+        },
+        "invitations": []
+      },
+      "then": { "ask": false, "goesQuiet": false }
+    },
+    {
+      "name": "someone not in the crew is never told it went quiet",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "person": { "in": false, "askedAt": "2026-12-16T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-17T19:00:00.000Z" },
+          { "askedAt": "2026-12-18T19:00:00.000Z" },
+          { "askedAt": "2026-12-19T19:00:00.000Z" }
+        ]
+      },
+      "then": { "ask": false, "goesQuiet": false }
+    }
+  ],
+  "after": [
+    {
+      "name": "goes quiet: quiet from now, and home has something to say",
+      "given": {
+        "mutedAt": null,
+        "quietAt": null,
+        "quietToldAt": null,
+        "countingFrom": "2026-12-01T19:00:00.000Z"
+      },
+      "do": "goQuiet",
+      "at": "2026-12-22T20:00:00.000Z",
+      "then": {
+        "person": {
+          "mutedAt": null,
+          "quietAt": "2026-12-22T20:00:00.000Z",
+          "quietToldAt": null,
+          "countingFrom": "2026-12-01T19:00:00.000Z"
+        },
+        "invitations": "quiet",
+        "notice": true
+      }
+    },
+    {
+      "name": "home has said so: still quiet, said once",
+      "given": {
+        "mutedAt": null,
+        "quietAt": "2026-12-20T19:00:00.000Z",
+        "quietToldAt": null,
+        "countingFrom": "2026-12-01T19:00:00.000Z"
+      },
+      "do": "seen",
+      "at": "2026-12-22T20:00:00.000Z",
+      "then": {
+        "person": {
+          "mutedAt": null,
+          "quietAt": "2026-12-20T19:00:00.000Z",
+          "quietToldAt": "2026-12-22T20:00:00.000Z",
+          "countingFrom": "2026-12-01T19:00:00.000Z"
+        },
+        "invitations": "quiet",
+        "notice": false
+      }
+    },
+    {
+      "name": "said twice changes nothing",
+      "given": {
+        "mutedAt": null,
+        "quietAt": "2026-12-20T19:00:00.000Z",
+        "quietToldAt": "2026-12-21T19:00:00.000Z",
+        "countingFrom": "2026-12-01T19:00:00.000Z"
+      },
+      "do": "seen",
+      "at": "2026-12-22T20:00:00.000Z",
+      "then": {
+        "person": {
+          "mutedAt": null,
+          "quietAt": "2026-12-20T19:00:00.000Z",
+          "quietToldAt": "2026-12-21T19:00:00.000Z",
+          "countingFrom": "2026-12-01T19:00:00.000Z"
+        },
+        "invitations": "quiet",
+        "notice": false
+      }
+    },
+    {
+      "name": "nothing to say: seen on a crew that is not quiet changes nothing",
+      "given": {
+        "mutedAt": null,
+        "quietAt": null,
+        "quietToldAt": null,
+        "countingFrom": "2026-12-01T19:00:00.000Z"
+      },
+      "do": "seen",
+      "at": "2026-12-22T20:00:00.000Z",
+      "then": {
+        "person": {
+          "mutedAt": null,
+          "quietAt": null,
+          "quietToldAt": null,
+          "countingFrom": "2026-12-01T19:00:00.000Z"
+        },
+        "invitations": "on",
+        "notice": false
+      }
+    },
+    {
+      "name": "joining any of the crew's puzzles starts them again, counting from here",
+      "given": {
+        "mutedAt": null,
+        "quietAt": "2026-12-20T19:00:00.000Z",
+        "quietToldAt": "2026-12-21T19:00:00.000Z",
+        "countingFrom": "2026-12-01T19:00:00.000Z"
+      },
+      "do": "join",
+      "at": "2026-12-22T20:00:00.000Z",
+      "then": {
+        "person": {
+          "mutedAt": null,
+          "quietAt": null,
+          "quietToldAt": null,
+          "countingFrom": "2026-12-22T20:00:00.000Z"
+        },
+        "invitations": "on",
+        "notice": false
+      }
+    },
+    {
+      "name": "joining while they are on moves the count too",
+      "given": {
+        "mutedAt": null,
+        "quietAt": null,
+        "quietToldAt": null,
+        "countingFrom": "2026-12-01T19:00:00.000Z"
+      },
+      "do": "join",
+      "at": "2026-12-22T20:00:00.000Z",
+      "then": {
+        "person": {
+          "mutedAt": null,
+          "quietAt": null,
+          "quietToldAt": null,
+          "countingFrom": "2026-12-22T20:00:00.000Z"
+        },
+        "invitations": "on",
+        "notice": false
+      }
+    },
+    {
+      "name": "joining does not undo mute: that was a choice",
+      "given": {
+        "mutedAt": "2026-12-20T19:00:00.000Z",
+        "quietAt": null,
+        "quietToldAt": null,
+        "countingFrom": "2026-12-01T19:00:00.000Z"
+      },
+      "do": "join",
+      "at": "2026-12-22T20:00:00.000Z",
+      "then": {
+        "person": {
+          "mutedAt": "2026-12-20T19:00:00.000Z",
+          "quietAt": null,
+          "quietToldAt": null,
+          "countingFrom": "2026-12-22T20:00:00.000Z"
+        },
+        "invitations": "muted",
+        "notice": false
+      }
+    },
+    {
+      "name": "Keep showing them, and the switch turned on: the same",
+      "given": {
+        "mutedAt": null,
+        "quietAt": "2026-12-20T19:00:00.000Z",
+        "quietToldAt": null,
+        "countingFrom": "2026-12-01T19:00:00.000Z"
+      },
+      "do": "on",
+      "at": "2026-12-22T20:00:00.000Z",
+      "then": {
+        "person": {
+          "mutedAt": null,
+          "quietAt": null,
+          "quietToldAt": null,
+          "countingFrom": "2026-12-22T20:00:00.000Z"
+        },
+        "invitations": "on",
+        "notice": false
+      }
+    },
+    {
+      "name": "on undoes mute and quiet together, or the switch would say on and nothing would come",
+      "given": {
+        "mutedAt": "2026-12-21T19:00:00.000Z",
+        "quietAt": "2026-12-20T19:00:00.000Z",
+        "quietToldAt": null,
+        "countingFrom": "2026-12-01T19:00:00.000Z"
+      },
+      "do": "on",
+      "at": "2026-12-22T20:00:00.000Z",
+      "then": {
+        "person": {
+          "mutedAt": null,
+          "quietAt": null,
+          "quietToldAt": null,
+          "countingFrom": "2026-12-22T20:00:00.000Z"
+        },
+        "invitations": "on",
+        "notice": false
+      }
+    },
+    {
+      "name": "mute on a quiet crew: muted is what shows, and home has nothing to say",
+      "given": {
+        "mutedAt": null,
+        "quietAt": "2026-12-20T19:00:00.000Z",
+        "quietToldAt": null,
+        "countingFrom": "2026-12-01T19:00:00.000Z"
+      },
+      "do": "mute",
+      "at": "2026-12-22T20:00:00.000Z",
+      "then": {
+        "person": {
+          "mutedAt": "2026-12-22T20:00:00.000Z",
+          "quietAt": "2026-12-20T19:00:00.000Z",
+          "quietToldAt": null,
+          "countingFrom": "2026-12-01T19:00:00.000Z"
+        },
+        "invitations": "muted",
+        "notice": false
+      }
+    },
+    {
+      "name": "mute twice keeps the first time",
+      "given": {
+        "mutedAt": "2026-12-20T19:00:00.000Z",
+        "quietAt": null,
+        "quietToldAt": null,
+        "countingFrom": "2026-12-01T19:00:00.000Z"
+      },
+      "do": "mute",
+      "at": "2026-12-22T20:00:00.000Z",
+      "then": {
+        "person": {
+          "mutedAt": "2026-12-20T19:00:00.000Z",
+          "quietAt": null,
+          "quietToldAt": null,
+          "countingFrom": "2026-12-01T19:00:00.000Z"
+        },
+        "invitations": "muted",
+        "notice": false
+      }
+    },
+    {
+      "name": "quiet a second time is said a second time",
+      "given": {
+        "mutedAt": null,
+        "quietAt": null,
+        "quietToldAt": "2026-12-05T19:00:00.000Z",
+        "countingFrom": "2026-12-10T19:00:00.000Z"
+      },
+      "do": "goQuiet",
+      "at": "2026-12-22T20:00:00.000Z",
+      "then": {
+        "person": {
+          "mutedAt": null,
+          "quietAt": "2026-12-22T20:00:00.000Z",
+          "quietToldAt": null,
+          "countingFrom": "2026-12-10T19:00:00.000Z"
+        },
+        "invitations": "quiet",
+        "notice": true
+      }
+    }
+  ]
+}

@@ -45,6 +45,12 @@ two-member collision bumping the second joiner to the farthest free slot; a six-
 the equal-`joinedAt` tie-break by userId; and a thirteen-member wrap where duplicates land on
 the most isolated slot and no earlier member repaints.
 
+The cases named "given first" add `given.slots`, a map of userId to slot decided before anyone came
+in: a crew's colours in the crew's rooms (PROTOCOL.md section 12d, DESIGN.md D37). Every slot in the
+map is claimed first, whether or not its person is listed as a member, so a colour is held for someone
+still on their way and nobody repaints when they arrive. Without the key, or with an empty map, the
+assignment is the one above.
+
 Consumer: `packages/protocol/src/room-colors.test.ts` runs every case against
 `assignRoomSlots` / `assignRoomColors` in `packages/protocol/src/room-colors.ts`, the one
 implementation every session color emitter routes through.

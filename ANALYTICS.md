@@ -12,15 +12,18 @@ edit to this file.
 
 ## Event vocabulary v1
 
-| Event             | Emitted by | When                                                                           |
-| ----------------- | ---------- | ------------------------------------------------------------------------------ |
-| `room_created`    | api        | a game is created                                                              |
-| `room_joined`     | session    | a member's first live socket; a reconnect after a full disconnect counts again |
-| `socket_closed`   | session    | a socket closes; skipped for a pre-handshake socket (no identity to key on)    |
-| `solve_completed` | session    | the actor emits `gameCompleted`                                                |
-| `room_abandoned`  | session    | a game reaches `abandoned`                                                     |
-| `signed_in`       | clients    | an interactive sign-in completes (an OAuth return, a guest sign-in)            |
-| `app_opened`      | clients    | boot, once per open                                                            |
+| Event               | Emitted by | When                                                                           |
+| ------------------- | ---------- | ------------------------------------------------------------------------------ |
+| `room_created`      | api        | a game is created                                                              |
+| `room_joined`       | session    | a member's first live socket; a reconnect after a full disconnect counts again |
+| `socket_closed`     | session    | a socket closes; skipped for a pre-handshake socket (no identity to key on)    |
+| `solve_completed`   | session    | the actor emits `gameCompleted`                                                |
+| `room_abandoned`    | session    | a game reaches `abandoned`                                                     |
+| `signed_in`         | clients    | an interactive sign-in completes (an OAuth return, a guest sign-in)            |
+| `app_opened`        | clients    | boot, once per open                                                            |
+| `crew_made`         | api        | a crew is made; not when `POST /crews` answers with one that exists            |
+| `crew_joined`       | api        | a person comes into a crew; `by` is `link` or `asked`                          |
+| `crew_game_started` | api        | a game is created for a crew, beside its `room_created`                        |
 
 Autocapture and pageviews run on the web client alongside this table; they lift
 interaction shape, never content (see the INV-6 posture below).
@@ -62,6 +65,18 @@ on their device, or in their account, and stays out of analytics (INV-S11):
 - The API's Studio routes send no event either. What they log of a failure is its kind, a code and
   where it was thrown, never a message, which can quote a puzzle.
 
+## Crews
+
+The three crews events above say that something was done, with ids alone: `crewId`, and `roomId` where a
+room is part of it. Coming into a crew's room is `room_joined`, like any other.
+
+- Muting, going quiet, Not now, leaving and removing send no event. They are private to the person
+  who did them (PROTOCOL.md section 12d), and no question we have needs them.
+- A crew's name never rides an event, and nor does how many people were asked.
+- The address of a crew's link, `/crew/{token}`, is a secret. The web adapter takes the token off every
+  address before an event is sent, as it does a Studio puzzle's id. That line ships in the same change
+  as the page.
+
 ## The port standard
 
 Every codebase consumes an Analytics port; the vendor SDK is confined to the adapter
@@ -86,6 +101,7 @@ an ad blocker cannot hide a feature, and the API can refuse a gated route.
 | Flag     | Turns on                                                                                                                                                                                                                          |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `studio` | making a new puzzle in an account, and publishing one for the first time (PROTOCOL.md section 12c). Nothing else on a puzzle that exists asks for it, and the page itself is open to anyone with its address ("The Studio" above) |
+| `crews`  | making a crew (PROTOCOL.md section 12d). Nothing else about crews asks for it                                                                                                                                                     |
 
 - **Names.** One lowercase word where one will do. The flag's key in PostHog is the feature's
   name in `packages/protocol/src/features.ts`, and a flag is boolean: any value but `true`
@@ -96,6 +112,9 @@ an ad blocker cannot hide a feature, and the API can refuse a gated route.
   or PostHog slow or down. Guests have every flag off, without PostHog being asked.
   The web alone starts from what `GET /me` last named for the account in this browser, so what a
   feature adds is there from the first paint, and the next answer corrects it.
+- **Crews are named for more than the flag's people.** `GET /me` also names `crews` for anyone in a crew
+  or asked into one. Without that, a friend of someone who has the flag could be asked and see nothing.
+  The flag alone decides who can make one, so the feature reaches as far as the people they ask.
 - **Timing.** The API waits at most half a second for PostHog. After no answer it leaves
   PostHog alone for 15 seconds, with every flag it has not kept an answer for off. It keeps an
   answer for one minute per user, in memory. The web reads `features` when a page loads, so a

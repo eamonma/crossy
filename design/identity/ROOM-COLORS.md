@@ -52,6 +52,10 @@ Web, iOS, and the Live Activity push keep bucketing mod 12; `roster.json` stays 
    case is byte-identical to the old emitter. A reassigned slot emits the hash minimally
    adjusted so `(value % 12) == slot`: `value - value % 12 + slot`, minus 12 if that
    overflows 24 bits. Same `#RRGGBB` formatting as before.
+7. **Colours given first** (D37, `design/crews/ARCHITECTURE.md`). A crew's people each keep one
+   slot in the crew's rooms, decided before anyone comes in. Those slots are all claimed before
+   rule 1 begins, whether or not their people are in the room yet, and each such person wears
+   theirs. Everyone else follows rules 1 to 5. With nothing given nothing changes.
 
 ## Where it lives
 
@@ -61,7 +65,7 @@ services are apps and apps never import each other. The FNV-1a hash moves there 
 Every color emitter routes through the shared function: the section 4 board payload, the
 section 6 `playerConnected` notice (assigned against the same full member list, so the
 two payloads agree for one room), and the Live Activity content-state. The API emits no
-participant colors, so it needs nothing.
+participant colors. For a crew it chooses each person's slot with the same function (rule 7).
 
 Assignment recomputes deterministically on every read from the member list the emitters
 already load. No schema change, no new storage, single writer untouched. Colors carry no
@@ -81,6 +85,8 @@ malformed wire strings, which is how every client already behaves.
 - Changing the client bucketing contract: three clients plus a frozen vector churn for a
   problem the server can fix alone.
 - Stored per-room color assignments: state for a display concern, plus expand/contract
-  and single-writer ceremony for zero user-visible gain over deterministic recompute.
+  and single-writer ceremony for zero user-visible gain over deterministic recompute. A
+  crew's rooms do carry a map (rule 7), because there the gain is visible: the crew's page
+  draws the same people in the same colours. The room's own spread is still recomputed.
 - Hue-rotating or widening the palette: the 12-slot roster is a ratified cross-client
   contract; touching it reopens web, iOS, and push at once.

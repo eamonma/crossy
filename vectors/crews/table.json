@@ -1,0 +1,437 @@
+{
+  "purpose": "The table: whose chair comes after whose, where each is drawn, and who has been in longest (PROTOCOL.md section 12d). Shapes and rules: README.md.",
+  "order": [
+    {
+      "name": "the maker, then the others in the order their chairs were set",
+      "given": {
+        "people": [
+          { "userId": "theo", "joinedAt": "2026-12-22T20:09:00.000Z" },
+          { "userId": "maya", "joinedAt": "2026-12-22T20:00:00.000Z" },
+          { "userId": "lena", "joinedAt": "2026-12-22T20:05:00.000Z" }
+        ]
+      },
+      "then": ["maya", "lena", "theo"]
+    },
+    {
+      "name": "made and asked in one instant: whoever came in unasked is first, then by id, ASCII byte order (INV-1)",
+      "given": {
+        "people": [
+          { "userId": "maya", "joinedAt": "2026-12-22T20:00:00.000Z" },
+          { "userId": "theo", "askedAt": "2026-12-22T20:00:00.000Z" },
+          { "userId": "Zed", "askedAt": "2026-12-22T20:00:00.000Z" },
+          { "userId": "oskar", "askedAt": "2026-12-22T20:00:00.000Z" }
+        ]
+      },
+      "then": ["maya", "Zed", "oskar", "theo"]
+    },
+    {
+      "name": "answering does not move a chair: Theo came in before Oskar and still sits after him",
+      "given": {
+        "people": [
+          { "userId": "maya", "joinedAt": "2026-12-22T20:00:00.000Z" },
+          {
+            "userId": "oskar",
+            "askedAt": "2026-12-22T20:01:00.000Z",
+            "joinedAt": "2026-12-22T20:30:00.000Z"
+          },
+          {
+            "userId": "theo",
+            "askedAt": "2026-12-22T20:01:00.000Z",
+            "joinedAt": "2026-12-22T20:02:00.000Z"
+          },
+          { "userId": "priya", "askedAt": "2026-12-22T20:01:00.000Z" }
+        ]
+      },
+      "then": ["maya", "oskar", "priya", "theo"]
+    },
+    {
+      "name": "someone in by the link after the asking sits after those still asked",
+      "given": {
+        "people": [
+          { "userId": "maya", "joinedAt": "2026-12-22T20:00:00.000Z" },
+          { "userId": "lena", "joinedAt": "2026-12-22T20:05:00.000Z" },
+          { "userId": "theo", "askedAt": "2026-12-22T20:01:00.000Z" }
+        ]
+      },
+      "then": ["maya", "theo", "lena"]
+    }
+  ],
+  "seats": [
+    {
+      "name": "one: you, at the foot",
+      "given": { "people": ["maya"], "you": "maya" },
+      "then": {
+        "seats": [{ "userId": "maya", "angle": 180 }]
+      }
+    },
+    {
+      "name": "two: you at the foot and the other at the head",
+      "given": { "people": ["maya", "theo"], "you": "maya" },
+      "then": {
+        "seats": [
+          { "userId": "maya", "angle": 180 },
+          { "userId": "theo", "angle": 0 }
+        ]
+      }
+    },
+    {
+      "name": "two: from the other side, the other person is at the head",
+      "given": { "people": ["maya", "theo"], "you": "theo" },
+      "then": {
+        "seats": [
+          { "userId": "theo", "angle": 180 },
+          { "userId": "maya", "angle": 0 }
+        ]
+      }
+    },
+    {
+      "name": "three: clockwise from you, so the next person is on your left",
+      "given": { "people": ["maya", "theo", "priya"], "you": "maya" },
+      "then": {
+        "seats": [
+          { "userId": "maya", "angle": 180 },
+          { "userId": "theo", "angle": 300 },
+          { "userId": "priya", "angle": 60 }
+        ]
+      }
+    },
+    {
+      "name": "four",
+      "given": { "people": ["maya", "theo", "priya", "oskar"], "you": "maya" },
+      "then": {
+        "seats": [
+          { "userId": "maya", "angle": 180 },
+          { "userId": "theo", "angle": 270 },
+          { "userId": "priya", "angle": 0 },
+          { "userId": "oskar", "angle": 90 }
+        ]
+      }
+    },
+    {
+      "name": "four: the third person's own table. The ring turns, the order does not",
+      "given": { "people": ["maya", "theo", "priya", "oskar"], "you": "priya" },
+      "then": {
+        "seats": [
+          { "userId": "priya", "angle": 180 },
+          { "userId": "oskar", "angle": 270 },
+          { "userId": "maya", "angle": 0 },
+          { "userId": "theo", "angle": 90 }
+        ]
+      }
+    },
+    {
+      "name": "five: the last person's table",
+      "given": {
+        "people": ["maya", "theo", "priya", "oskar", "lena"],
+        "you": "lena"
+      },
+      "then": {
+        "seats": [
+          { "userId": "lena", "angle": 180 },
+          { "userId": "maya", "angle": 252 },
+          { "userId": "theo", "angle": 324 },
+          { "userId": "priya", "angle": 36 },
+          { "userId": "oskar", "angle": 108 }
+        ]
+      }
+    },
+    {
+      "name": "six",
+      "given": {
+        "people": ["maya", "theo", "priya", "oskar", "lena", "jun"],
+        "you": "maya"
+      },
+      "then": {
+        "seats": [
+          { "userId": "maya", "angle": 180 },
+          { "userId": "theo", "angle": 240 },
+          { "userId": "priya", "angle": 300 },
+          { "userId": "oskar", "angle": 0 },
+          { "userId": "lena", "angle": 60 },
+          { "userId": "jun", "angle": 120 }
+        ]
+      }
+    },
+    {
+      "name": "seven: angles do not divide evenly and are not rounded to whole degrees",
+      "given": {
+        "people": ["maya", "theo", "priya", "oskar", "lena", "jun", "bea"],
+        "you": "oskar"
+      },
+      "then": {
+        "seats": [
+          { "userId": "oskar", "angle": 180 },
+          { "userId": "lena", "angle": 231.4286 },
+          { "userId": "jun", "angle": 282.8571 },
+          { "userId": "bea", "angle": 334.2857 },
+          { "userId": "maya", "angle": 25.7143 },
+          { "userId": "theo", "angle": 77.1429 },
+          { "userId": "priya", "angle": 128.5714 }
+        ]
+      }
+    },
+    {
+      "name": "eight",
+      "given": {
+        "people": [
+          "maya",
+          "theo",
+          "priya",
+          "oskar",
+          "lena",
+          "jun",
+          "bea",
+          "sam"
+        ],
+        "you": "maya"
+      },
+      "then": {
+        "seats": [
+          { "userId": "maya", "angle": 180 },
+          { "userId": "theo", "angle": 225 },
+          { "userId": "priya", "angle": 270 },
+          { "userId": "oskar", "angle": 315 },
+          { "userId": "lena", "angle": 0 },
+          { "userId": "jun", "angle": 45 },
+          { "userId": "bea", "angle": 90 },
+          { "userId": "sam", "angle": 135 }
+        ]
+      }
+    },
+    {
+      "name": "nine",
+      "given": {
+        "people": [
+          "maya",
+          "theo",
+          "priya",
+          "oskar",
+          "lena",
+          "jun",
+          "bea",
+          "sam",
+          "ines"
+        ],
+        "you": "maya"
+      },
+      "then": {
+        "seats": [
+          { "userId": "maya", "angle": 180 },
+          { "userId": "theo", "angle": 220 },
+          { "userId": "priya", "angle": 260 },
+          { "userId": "oskar", "angle": 300 },
+          { "userId": "lena", "angle": 340 },
+          { "userId": "jun", "angle": 20 },
+          { "userId": "bea", "angle": 60 },
+          { "userId": "sam", "angle": 100 },
+          { "userId": "ines", "angle": 140 }
+        ]
+      }
+    },
+    {
+      "name": "ten",
+      "given": {
+        "people": [
+          "maya",
+          "theo",
+          "priya",
+          "oskar",
+          "lena",
+          "jun",
+          "bea",
+          "sam",
+          "ines",
+          "ravi"
+        ],
+        "you": "jun"
+      },
+      "then": {
+        "seats": [
+          { "userId": "jun", "angle": 180 },
+          { "userId": "bea", "angle": 216 },
+          { "userId": "sam", "angle": 252 },
+          { "userId": "ines", "angle": 288 },
+          { "userId": "ravi", "angle": 324 },
+          { "userId": "maya", "angle": 0 },
+          { "userId": "theo", "angle": 36 },
+          { "userId": "priya", "angle": 72 },
+          { "userId": "oskar", "angle": 108 },
+          { "userId": "lena", "angle": 144 }
+        ]
+      }
+    },
+    {
+      "name": "eleven",
+      "given": {
+        "people": [
+          "maya",
+          "theo",
+          "priya",
+          "oskar",
+          "lena",
+          "jun",
+          "bea",
+          "sam",
+          "ines",
+          "ravi",
+          "wes"
+        ],
+        "you": "maya"
+      },
+      "then": {
+        "seats": [
+          { "userId": "maya", "angle": 180 },
+          { "userId": "theo", "angle": 212.7273 },
+          { "userId": "priya", "angle": 245.4545 },
+          { "userId": "oskar", "angle": 278.1818 },
+          { "userId": "lena", "angle": 310.9091 },
+          { "userId": "jun", "angle": 343.6364 },
+          { "userId": "bea", "angle": 16.3636 },
+          { "userId": "sam", "angle": 49.0909 },
+          { "userId": "ines", "angle": 81.8182 },
+          { "userId": "ravi", "angle": 114.5455 },
+          { "userId": "wes", "angle": 147.2727 }
+        ]
+      }
+    },
+    {
+      "name": "twelve",
+      "given": {
+        "people": [
+          "maya",
+          "theo",
+          "priya",
+          "oskar",
+          "lena",
+          "jun",
+          "bea",
+          "sam",
+          "ines",
+          "ravi",
+          "wes",
+          "kit"
+        ],
+        "you": "kit"
+      },
+      "then": {
+        "seats": [
+          { "userId": "kit", "angle": 180 },
+          { "userId": "maya", "angle": 210 },
+          { "userId": "theo", "angle": 240 },
+          { "userId": "priya", "angle": 270 },
+          { "userId": "oskar", "angle": 300 },
+          { "userId": "lena", "angle": 330 },
+          { "userId": "jun", "angle": 0 },
+          { "userId": "bea", "angle": 30 },
+          { "userId": "sam", "angle": 60 },
+          { "userId": "ines", "angle": 90 },
+          { "userId": "ravi", "angle": 120 },
+          { "userId": "wes", "angle": 150 }
+        ]
+      }
+    },
+    {
+      "name": "looking in from the link, signed in: a chair for you, set after the last and drawn at the foot",
+      "given": { "people": ["maya", "theo", "priya", "oskar"], "you": "lena" },
+      "then": {
+        "seats": [
+          { "userId": "lena", "angle": 180 },
+          { "userId": "maya", "angle": 252 },
+          { "userId": "theo", "angle": 324 },
+          { "userId": "priya", "angle": 36 },
+          { "userId": "oskar", "angle": 108 }
+        ]
+      }
+    },
+    {
+      "name": "looking in from the link at a full table, or signed out: no chair is yours, and the first person is at the foot",
+      "given": { "people": ["maya", "theo", "priya"], "you": null },
+      "then": {
+        "seats": [
+          { "userId": "maya", "angle": 180 },
+          { "userId": "theo", "angle": 300 },
+          { "userId": "priya", "angle": 60 }
+        ]
+      }
+    }
+  ],
+  "longestIn": [
+    {
+      "name": "the maker, who has been in longest",
+      "given": {
+        "people": [
+          { "userId": "maya", "joinedAt": "2026-12-22T20:00:00.000Z" },
+          {
+            "userId": "theo",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "joinedAt": "2026-12-22T20:02:00.000Z"
+          }
+        ]
+      },
+      "then": "maya"
+    },
+    {
+      "name": "the maker has left: whoever came in next, not whoever was asked next",
+      "given": {
+        "people": [
+          {
+            "userId": "oskar",
+            "askedAt": "2026-12-22T20:01:00.000Z",
+            "joinedAt": "2026-12-22T20:30:00.000Z"
+          },
+          {
+            "userId": "theo",
+            "askedAt": "2026-12-22T20:01:00.000Z",
+            "joinedAt": "2026-12-22T20:02:00.000Z"
+          }
+        ]
+      },
+      "then": "theo"
+    },
+    {
+      "name": "someone only asked has not been in at all",
+      "given": {
+        "people": [
+          { "userId": "oskar", "askedAt": "2026-12-22T20:01:00.000Z" },
+          {
+            "userId": "theo",
+            "askedAt": "2026-12-22T20:01:00.000Z",
+            "joinedAt": "2026-12-22T20:09:00.000Z"
+          }
+        ]
+      },
+      "then": "theo"
+    },
+    {
+      "name": "the maker left and came back by the link: they are the newest",
+      "given": {
+        "people": [
+          { "userId": "maya", "joinedAt": "2026-12-22T20:40:00.000Z" },
+          {
+            "userId": "theo",
+            "askedAt": "2026-12-22T20:01:00.000Z",
+            "joinedAt": "2026-12-22T20:09:00.000Z"
+          }
+        ]
+      },
+      "then": "theo"
+    },
+    {
+      "name": "in at the same instant: by id, ASCII byte order (INV-1)",
+      "given": {
+        "people": [
+          { "userId": "theo", "joinedAt": "2026-12-22T20:09:00.000Z" },
+          { "userId": "Zed", "joinedAt": "2026-12-22T20:09:00.000Z" }
+        ]
+      },
+      "then": "Zed"
+    },
+    {
+      "name": "nobody is in",
+      "given": {
+        "people": [{ "userId": "theo", "askedAt": "2026-12-22T20:01:00.000Z" }]
+      },
+      "then": null
+    }
+  ]
+}

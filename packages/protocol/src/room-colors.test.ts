@@ -27,7 +27,10 @@ const vectorPath = resolve(here, "../../../vectors/identity/room-colors.json");
 
 interface RoomColorsCase {
   readonly name: string;
-  readonly given: { readonly members: RoomMember[] };
+  readonly given: {
+    readonly members: RoomMember[];
+    readonly slots?: Readonly<Record<string, number>>;
+  };
   readonly then: {
     readonly assigned: {
       readonly userId: string;
@@ -44,13 +47,15 @@ const cases = fixture.assignRoomColors;
 
 describe("D28 vectors/identity/room-colors.json: assignRoomColors", () => {
   it("runs every case in the cluster (none skipped)", () => {
-    expect(cases).toHaveLength(5);
+    expect(cases).toHaveLength(13);
   });
 
   for (const c of cases) {
     it(c.name, () => {
-      const slots = assignRoomSlots(c.given.members);
-      const colors = assignRoomColors(c.given.members);
+      // A case without `slots` calls as every caller did before there were any.
+      const given = c.given.slots === undefined ? [] : [c.given.slots];
+      const slots = assignRoomSlots(c.given.members, ...given);
+      const colors = assignRoomColors(c.given.members, ...given);
       expect(slots.size).toBe(c.then.assigned.length);
       for (const row of c.then.assigned) {
         expect(slots.get(row.userId)).toBe(row.slot);
@@ -126,6 +131,28 @@ describe("D28 room-aware color spread: targeted rules", () => {
     const forward = assignRoomColors(members);
     const reversed = assignRoomColors([...members].reverse());
     expect(Object.fromEntries(reversed)).toEqual(Object.fromEntries(forward));
+  });
+
+  it("D37: nothing given is today's answer, for rooms of every size", () => {
+    for (let size = 0; size <= 30; size++) {
+      const members = Array.from({ length: size }, (_, i) => ({
+        userId: `any-${i * 7}`,
+        joinedAt: `2026-12-22T20:00:${String(i % 20).padStart(2, "0")}Z`,
+      }));
+      expect([...assignRoomColors(members, {})]).toEqual([
+        ...assignRoomColors(members),
+      ]);
+    }
+  });
+
+  it("D37: a given value that is no slot is not given", () => {
+    const members = [{ userId: "u-fox", joinedAt: "2026-12-22T20:00:01Z" }];
+    for (const slot of [-1, 12, 1.5, NaN]) {
+      expect(assignRoomSlots(members, { "u-fox": slot }).get("u-fox")).toBe(0);
+    }
+    // Nor does a name every object has count as a person in the map.
+    const odd = [{ userId: "constructor", joinedAt: "2026-12-22T20:00:01Z" }];
+    expect([...assignRoomSlots(odd, {})]).toEqual([...assignRoomSlots(odd)]);
   });
 
   it("D28: past the first duplicate, later duplicates spread instead of piling on one slot", () => {
