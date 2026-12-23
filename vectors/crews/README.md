@@ -1,0 +1,191 @@
+---
+status: normative
+---
+
+# Crew vectors
+
+What an invitation is, when a crew stops asking, where an invitation shows, what a crew is called
+and how its table is drawn. The law is PROTOCOL.md section 12d; the reasons are in
+`design/crews/ARCHITECTURE.md`. Each file was written before the code it pins (CLAUDE.md).
+
+| File             | Pins                                                                                            | Readers                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `state.json`     | an invitation's state, whether it holds a chair, what Join does, and what a person's list holds | the API                                                     |
+| `quiet.json`     | who is asked when someone starts a puzzle, when a crew goes quiet, what starts it again         | the API                                                     |
+| `placement.json` | from the list and the place: the band, the toast, the count, the finish                         | web, iOS, Android                                           |
+| `names.json`     | what a crew nobody named is called for each person, and a first name                            | the API, web, iOS, Android                                  |
+| `table.json`     | the order of chairs, where each is drawn, and who has been in longest                           | the API (`order`, `longestIn`), web, iOS, Android (`seats`) |
+
+`packages/protocol/src/crews/` implements all five, and its tests run every case. Swift and Kotlin
+port `placement.json`, `names.json` and `table.json`'s `seats`, each reading the file by path. The
+colour a person wears in a crew's room is `vectors/identity/room-colors.json`, its cases named
+"given first".
+
+The family sits at the top level, not under `vectors/v1/`, so the closed v1 runners never glob it
+and need no skip-list entry. A reader fails on a file in this folder that it does not know.
+
+Every `then` is exact: a key it lists must match, and a key absent from it must be absent from the
+result, or empty where a shape below says so. A key absent from a `given` is null, or false for a
+flag. Every time is ISO 8601 UTC and is compared as a time, never as text.
+
+No case holds a letter, a clue or a room's invite code (INV-6).
+
+## `state.json`
+
+An invitation, in `state`, `chair`, `join` and each row of `list`:
+
+- `kind`: `puzzle`, come and solve this, or `crew`, the question whether to join the crew.
+- What people did, which is stored: `askedAt`, `asideAt` (the toast's cross, or the card seen),
+  `passedAt` (Not now), `joinedAt` (Join), `toldAt` (home has said that it is over), `endedAt` (taken
+  back, or they left the crew or were removed from it).
+- What is true now, which is read: `in`, they have a seat in the room, or for a question are in the
+  crew, by any door; `barred`, the room's host removed them from the room; `completedAt` and
+  `abandonedAt`, the puzzle's; `crewEndedAt`, when the crew's last person left.
+- `now`.
+
+**`state`.** The first rule that fits:
+
+1. `joined`: `in`, or `joinedAt` is set.
+2. `done`: `endedAt` is set, or `barred`.
+3. The puzzle is solved (`how: "solved"`) or closed (`"closed"`), or the crew has gone
+   (`"crewGone"`), the first of the three that is true. Then `done` if `passedAt` or `toldAt` is
+   set, or if a puzzle's `how` is `crewGone`, since the question says that; otherwise `ended`.
+4. `passedAt` is set. For a puzzle, `passed` with `keptUntil: null`. For a question, `passed` until
+   30 days after `passedAt`, which is `keptUntil`, and `done` from that instant.
+5. `waiting`, with `toast` true until `asideAt` is set.
+
+**`chair`.** Whether a question holds a chair at the table: until it is answered with Join, is taken
+back, or the crew has gone. Not now and the end of its 30 days change nothing here, because the crew
+can see chairs and must not learn either.
+
+**`join`.** What pressing Join does, read under the crew's lock. The first rule that fits:
+
+1. `already`: `in`. The same answer as the first time.
+2. `denied`: `barred`.
+3. `ended` with `how: "withdrawn"`: `endedAt` is set, or `joinedAt` is and they are no longer in.
+4. `ended` with the `how` of rule 3 above. No seat is ever made in a room that is over (INV-6).
+5. `in`: they come in.
+
+**`list`.** `given.invitations` are all of one person's invitations that could matter: the ones not
+finished with, and every question asked in the last 30 days, whatever became of it. Each has `id`,
+`crewId` and `askedBy` (null when that account is gone) besides the fields above. `then` is
+`waiting`, `passed` and `ended`, as ids, newest `askedAt` first and then by id in ASCII byte order. A
+row is listed by its state, unless it is a question that is held back:
+
+- while the same crew has a puzzle `waiting` for this person;
+- while this person is in a puzzle of the same crew that is neither solved nor closed;
+- when it is `passed`, while the same crew has a puzzle `passed` too;
+- for 30 days from an earlier question by the same person that was not answered with Join, from any
+  crew, whatever became of that question.
+
+## `quiet.json`
+
+**`ask`.** Someone starts a puzzle for the crew. This is each other person with a chair. `then.ask`
+is whether an invitation is written, `then.goesQuiet` whether the crew goes quiet for them now.
+`given.invitations` are this crew's puzzles they were asked to before, in any order, each with
+`askedAt`, `joined` (by any door) and `passedAt`. `over`, the puzzle is solved or closed, is there
+because it must not matter.
+
+- Someone in the crew has `in: true`, `mutedAt`, `quietAt` and `countingFrom`. Muted or quiet: not
+  asked. Otherwise take the invitations asked at or after `countingFrom`, and of those the last
+  three. If there are three and all have gone by, they are not asked and the crew goes quiet. An
+  invitation has gone by when it was not joined and either was answered with Not now or was asked at
+  least 24 hours ago.
+- Someone only asked has `in: false`, the question's `askedAt` and `passedAt`, and `held` when the
+  question is held back by the last rule of `list` above. They are asked once: not if `passedAt` is
+  set, not if `held`, and not if they have had one of the crew's puzzles since the question.
+
+**`after`.** What one act leaves behind. `do` is `goQuiet`, `seen` (home has said so), `join` (any of
+the crew's puzzles, by any door), `on` (the switch, or "Keep showing them") or `mute`.
+`then.invitations` is what the person's switch says: `muted` before `quiet` before `on`.
+`then.notice` is whether home has the quiet still to say.
+
+## `placement.json`
+
+A bare array. One pure function, run on every answer to `GET /invitations`, on every change of place,
+and when the page comes to rest at its top or a second passes after a press. Nothing else decides
+what shows.
+
+`given.list` is the answer, reduced: `waiting` rows with `id`, `kind`, `crewId`, `askedAt`, `toast`
+and `fromGameId`; `passed` and `ended` rows with `id` and `crewId`; `notices` with an `id` the app
+gives them (`quiet:{crewId}`, `removed:{crewId}`). `given.lessMotion`: the person asked for less
+motion. `given.place` is one of:
+
+- `home`: the page of rooms. `top`, whether it is scrolled to its top; `sincePress`, milliseconds
+  since the last press or key, null for none; `undo`, an id the person has just brought back.
+- `elsewhere`: any other page inside the app's frame. `covered`, under a sheet or a dialog.
+- `board`: a room, before and while it is solved.
+- `finish`: a room that is solved. `gameId`, its `crewId` as the game view gives it (null for
+  someone not in the crew), `completedAt`, and `playing` while the titles run.
+
+`given.shown`, for home only, is what is drawn now, in the form of `then.band.groups` and
+`then.notices`. Absent, home is being opened.
+
+`then`, with an absent key empty (null, or an empty list):
+
+- `count`: the number beside home's door. Everything waiting, except the one a finish shows itself.
+- `band`: the top of home. `groups`, a crew each, its `cards` with `ended: true` on one that is over.
+  `as`: `card` when there is one card in all, `lines` when there are more. `heading`: `waiting` if
+  any card waits, else `away`, "While you were away".
+- `passed`: the ids under "you said not now", below the rooms.
+- `notices`: the ids said at home in the crew's own place.
+- `toast`: `{ id }`, one invitation with its own Join, or `{ several, ids }`: `several` is the count,
+  and `ids` are what its cross puts aside.
+- `card`: the invitation on the finish.
+- `arrives`: what enters home now, and whether it `slides`.
+- `aside`, `told`: what to tell the server has been seen (`PATCH /invitations/{id}`), once drawn.
+
+**Home.** Opening draws everything: crews in the order of `waiting`, then crews that only have
+something in `ended`; in a crew, waiting before ended. After that:
+
+- A new card or notice enters only when the page is at its top and `sincePress` is null or at least
+  1,000. Otherwise only the count moves. A card that has not been drawn has not been seen. The card
+  named by `undo` always enters.
+- What is drawn keeps its place. A crew new to the band goes above the others if it has something
+  waiting and below them if not. In a crew already there, a new waiting card goes first and a new
+  ended one last.
+- A drawn card that is now in `ended` stays where it is with `ended: true`.
+- A drawn card with `ended: true` stays until the app takes it out of `shown` (Done) or home is
+  opened again, though the list no longer names it.
+- Any other drawn card that is no longer in the list goes at once. `passed` always follows the list.
+- Less motion changes `slides` and nothing else.
+
+**Elsewhere.** The toast is for waiting rows with `toast` true: one is its own, more are one toast
+that leads home. Never while `covered`.
+
+**A board** has the count alone.
+
+**A finish** shows one waiting card, and not while `playing`: the first puzzle, or else the first
+question, that belongs to this finish. One belongs when its `fromGameId` is this room, or when it is
+a puzzle from this room's crew asked at or after `completedAt`. The count leaves that one out, titles
+playing or not.
+
+## `names.json`
+
+**`crew`.** `given.people` are the crew's people as the server sends them, asked ones included;
+`given.you` is the reader, null for someone looking in. A crew somebody named is `then.name`, as
+typed. Otherwise `then.names` are the others' first names in the order given, without `you`: all of
+them up to five, else the first four with the rest in `more`, so `more` is never 1. Where two of the
+names that would stand side by side are the same, exactly, each is the whole display name instead.
+A person with no name is null, which the app reads "Someone". No names at all is a crew of one, for
+which the app has its own words.
+
+**`first`.** The display name without white space at its ends, up to the first white space: the
+scalars of `COLLAPSIBLE_WHITESPACE` in `packages/protocol/src/display-name.ts`. Null for none. No
+casing and no folding (INV-1).
+
+## `table.json`
+
+**`order`.** The order the server sends `people` in. A chair is set when its person is asked
+(`askedAt`), or comes in without being asked (`joinedAt` alone), and answering does not move it.
+Earliest first; at the same instant, someone who came in unasked goes first, then by id in ASCII byte
+order.
+
+**`seats`.** `given.people` in that order, and `given.you`. `then.seats` goes round from the foot:
+`angle` is in degrees clockwise from the top of the table seen from above, so 180 is the foot, 270 is
+your left and 0 is the head. For `n` chairs they stand `360 / n` apart. `you` is at the foot; someone
+in `you` who is not among the people has a chair kept, set after the last; with nobody the first
+person is at the foot. Compare angles to within 0.001.
+
+**`longestIn`.** Who can remove people: the earliest `joinedAt`, then by id in ASCII byte order.
+Someone only asked is not in. `then` is null when nobody is.

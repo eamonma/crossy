@@ -1,0 +1,1305 @@
+{
+  "purpose": "What an invitation is, worked out when it is read (PROTOCOL.md section 12d). Only what a person did is stored; whether the puzzle is over or the crew has gone is read. Shapes and rules: README.md.",
+  "state": [
+    {
+      "name": "waiting: a puzzle nobody has answered, and nothing has ended",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z"
+      },
+      "then": { "state": "waiting", "toast": true }
+    },
+    {
+      "name": "waiting: a crew's question nobody has answered",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z"
+      },
+      "then": { "state": "waiting", "toast": true }
+    },
+    {
+      "name": "waiting: put aside is not an answer. The card waits and the toast does not come back",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "asideAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "waiting", "toast": false }
+    },
+    {
+      "name": "waiting: a puzzle waits for as long as it is being solved, three weeks included",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-01T19:00:00.000Z"
+      },
+      "then": { "state": "waiting", "toast": true }
+    },
+    {
+      "name": "waiting: nothing answers for you. A crew's question unanswered for two months still waits",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-10-22T19:00:00.000Z"
+      },
+      "then": { "state": "waiting", "toast": true }
+    },
+    {
+      "name": "joined: they pressed Join and have a seat",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "joinedAt": "2026-12-22T19:30:00.000Z",
+        "in": true
+      },
+      "then": { "state": "joined" }
+    },
+    {
+      "name": "joined: they came in by the room's own link and never answered the card",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "in": true
+      },
+      "then": { "state": "joined" }
+    },
+    {
+      "name": "joined: they came into the crew by its link with the question still open",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "in": true
+      },
+      "then": { "state": "joined" }
+    },
+    {
+      "name": "joined comes before ended: someone who was in the room is never told it was solved without them",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "completedAt": "2026-12-22T19:30:00.000Z",
+        "in": true
+      },
+      "then": { "state": "joined" }
+    },
+    {
+      "name": "joined comes before Not now: they said Not now, then came in by the link",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "passedAt": "2026-12-22T19:30:00.000Z",
+        "in": true
+      },
+      "then": { "state": "joined" }
+    },
+    {
+      "name": "joined once is answered: they joined the crew by this question and have since left. It does not ask again",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "joinedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "joined" }
+    },
+    {
+      "name": "joined once is answered: they joined the puzzle and the host has since removed them",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "joinedAt": "2026-12-22T19:30:00.000Z",
+        "barred": true
+      },
+      "then": { "state": "joined" }
+    },
+    {
+      "name": "ended: solved without them. INV-6: this is where a Join button would hand over the answers",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "completedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "ended", "how": "solved" }
+    },
+    {
+      "name": "ended: the host closed the room before it was finished",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "abandonedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "ended", "how": "closed" }
+    },
+    {
+      "name": "ended: everyone left the crew before they answered its question",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "crewEndedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "ended", "how": "crewGone" }
+    },
+    {
+      "name": "ended: put aside and then solved. Putting aside was not an answer, so this is still said once",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "asideAt": "2026-12-22T19:10:00.000Z",
+        "completedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "ended", "how": "solved" }
+    },
+    {
+      "name": "ended: solved, and the crew has gone since. The puzzle's own end is what is said",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "completedAt": "2026-12-22T19:30:00.000Z",
+        "crewEndedAt": "2026-12-22T19:45:00.000Z"
+      },
+      "then": { "state": "ended", "how": "solved" }
+    },
+    {
+      "name": "done: solved, and home has said so",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "completedAt": "2026-12-22T19:30:00.000Z",
+        "toldAt": "2026-12-22T19:40:00.000Z"
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "done: they said Not now and the puzzle was solved later. Not now asked for nothing more",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "passedAt": "2026-12-22T19:10:00.000Z",
+        "completedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "done: Not now pressed on a card a few seconds stale, just after the last letter",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "completedAt": "2026-12-22T19:30:00.000Z",
+        "passedAt": "2026-12-22T19:30:04.000Z"
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "done: the crew has gone, and home has said so",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "crewEndedAt": "2026-12-22T19:30:00.000Z",
+        "toldAt": "2026-12-22T19:40:00.000Z"
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "done: they said Not now to the crew and it has gone since",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "passedAt": "2026-12-22T19:10:00.000Z",
+        "crewEndedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "done: the question was taken back, and that is not said",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "endedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "done: they left the crew with its puzzle unanswered. A solve later is not news to them",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "endedAt": "2026-12-22T19:10:00.000Z",
+        "completedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "done: the room's host removed them from the room before they answered, so there is nothing to join and nothing said",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "barred": true
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "done: and still nothing once that room is solved",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "barred": true,
+        "completedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "done: a puzzle whose crew has gone says nothing of its own. The question about the crew says it, once",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "crewEndedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "not now: a puzzle is kept for as long as it is being solved, and has no date",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "passedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "passed", "keptUntil": null }
+    },
+    {
+      "name": "not now: a puzzle has no month. Forty days on it is still being solved and still kept",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-11-12T19:00:00.000Z",
+        "passedAt": "2026-11-12T20:00:00.000Z"
+      },
+      "then": { "state": "passed", "keptUntil": null }
+    },
+    {
+      "name": "not now: a crew's question is kept for 30 days from the press, not from the asking",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-01T19:00:00.000Z",
+        "passedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "passed", "keptUntil": "2027-01-21T19:30:00.000Z" }
+    },
+    {
+      "name": "not now: the last millisecond of the 30 days still counts",
+      "given": {
+        "now": "2027-01-21T19:29:59.999Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "passedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "passed", "keptUntil": "2027-01-21T19:30:00.000Z" }
+    },
+    {
+      "name": "not now: at 30 days the crew's question is over. It does not go back to waiting",
+      "given": {
+        "now": "2027-01-21T19:30:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "passedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "not now: undone, it waits again, and was already put aside",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "asideAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "state": "waiting", "toast": false }
+    }
+  ],
+  "chair": [
+    {
+      "name": "an unanswered question holds a chair",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z"
+      },
+      "then": true
+    },
+    {
+      "name": "Not now changes nothing the crew can see",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "passedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": true
+    },
+    {
+      "name": "nor does the end of its 30 days. A chair that went then would tell the crew what they pressed, and when",
+      "given": {
+        "now": "2027-03-01T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "passedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": true
+    },
+    {
+      "name": "put aside holds it too",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "asideAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": true
+    },
+    {
+      "name": "taken back, the chair is free",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "endedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": false
+    },
+    {
+      "name": "once they are in, the chair is theirs and no longer the question's",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "joinedAt": "2026-12-22T19:30:00.000Z",
+        "in": true
+      },
+      "then": false
+    },
+    {
+      "name": "in by the crew's link with the question open: one person, one chair",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "in": true
+      },
+      "then": false
+    },
+    {
+      "name": "a puzzle's invitation never holds a chair",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z"
+      },
+      "then": false
+    },
+    {
+      "name": "a crew that has gone has no chairs",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "crewEndedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": false
+    }
+  ],
+  "join": [
+    {
+      "name": "a puzzle being solved: they come in",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z"
+      },
+      "then": { "join": "in" }
+    },
+    {
+      "name": "a crew's question: they come in",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z"
+      },
+      "then": { "join": "in" }
+    },
+    {
+      "name": "INV-6: solved between the list and the press, so no seat is made",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "completedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "join": "ended", "how": "solved" }
+    },
+    {
+      "name": "INV-6: Not now, then Join from the kept row, after the solve",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "passedAt": "2026-12-22T19:10:00.000Z",
+        "completedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "join": "ended", "how": "solved" }
+    },
+    {
+      "name": "INV-6: home has already said it was solved, and the old card is pressed on another device",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "completedAt": "2026-12-22T19:30:00.000Z",
+        "toldAt": "2026-12-22T19:40:00.000Z"
+      },
+      "then": { "join": "ended", "how": "solved" }
+    },
+    {
+      "name": "closed between the list and the press",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "abandonedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "join": "ended", "how": "closed" }
+    },
+    {
+      "name": "the last person left first",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "crewEndedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "join": "ended", "how": "crewGone" }
+    },
+    {
+      "name": "a puzzle whose crew has gone",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "crewEndedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "join": "ended", "how": "crewGone" }
+    },
+    {
+      "name": "removed, or the question taken back, first",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "endedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "join": "ended", "how": "withdrawn" }
+    },
+    {
+      "name": "they left the crew first, then pressed a puzzle's card",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "endedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "join": "ended", "how": "withdrawn" }
+    },
+    {
+      "name": "they joined by this question and left. The link is the way back, not an old card",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "joinedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "join": "ended", "how": "withdrawn" }
+    },
+    {
+      "name": "the room's host removed them from the room",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "barred": true
+      },
+      "then": { "join": "denied" }
+    },
+    {
+      "name": "the room's host removed them, and the room is solved: denied, which says nothing about the puzzle",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "barred": true,
+        "completedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "join": "denied" }
+    },
+    {
+      "name": "pressed twice, or on two devices",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "joinedAt": "2026-12-22T19:30:00.000Z",
+        "in": true
+      },
+      "then": { "join": "already" }
+    },
+    {
+      "name": "already in, and the puzzle is solved since. They were there, so the door opens",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "joinedAt": "2026-12-22T19:10:00.000Z",
+        "completedAt": "2026-12-22T19:30:00.000Z",
+        "in": true
+      },
+      "then": { "join": "already" }
+    },
+    {
+      "name": "in by the room's own link, then the card is pressed",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "in": true
+      },
+      "then": { "join": "already" }
+    },
+    {
+      "name": "Not now, then Join from the kept row while it is still being solved",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "kind": "puzzle",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "passedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "join": "in" }
+    },
+    {
+      "name": "a crew's question past its 30 days, pressed on a page left open. The chair is still theirs",
+      "given": {
+        "now": "2027-03-01T20:00:00.000Z",
+        "kind": "crew",
+        "askedAt": "2026-12-22T19:00:00.000Z",
+        "passedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": { "join": "in" }
+    }
+  ],
+  "list": [
+    {
+      "name": "nothing asked, nothing listed",
+      "given": { "now": "2026-12-22T20:00:00.000Z", "invitations": [] },
+      "then": { "waiting": [], "passed": [], "ended": [] }
+    },
+    {
+      "name": "newest first, whatever order they were read in",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "i1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T17:00:00.000Z"
+          },
+          {
+            "id": "i2",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedBy": "ines",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          },
+          {
+            "id": "i3",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "oskar",
+            "askedAt": "2026-12-22T18:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["i2", "i3", "i1"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "asked in the same instant: by id, ASCII byte order (INV-1)",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "ib",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          },
+          {
+            "id": "iB",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedBy": "ines",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["iB", "ib"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "one start, one card: the crew's question is held back while its puzzle waits",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["p"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "another crew's puzzle holds nothing back",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedBy": "ines",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["p", "q"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "they joined the puzzle and it is still being solved: the question waits for its finish, not for their first letter",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "joinedAt": "2026-12-22T19:30:00.000Z",
+            "in": true
+          }
+        ]
+      },
+      "then": { "waiting": [], "passed": [], "ended": [] }
+    },
+    {
+      "name": "they came into that puzzle by the room's link: the same",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "in": true
+          }
+        ]
+      },
+      "then": { "waiting": [], "passed": [], "ended": [] }
+    },
+    {
+      "name": "that puzzle is solved: now the crew asks",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "joinedAt": "2026-12-22T19:30:00.000Z",
+            "completedAt": "2026-12-22T19:50:00.000Z",
+            "in": true
+          }
+        ]
+      },
+      "then": { "waiting": ["q"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "that puzzle was closed instead: the crew asks all the same",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "joinedAt": "2026-12-22T19:30:00.000Z",
+            "abandonedAt": "2026-12-22T19:50:00.000Z",
+            "in": true
+          }
+        ]
+      },
+      "then": { "waiting": ["q"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "they joined that puzzle and the host removed them: nothing to wait for",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "joinedAt": "2026-12-22T19:30:00.000Z",
+            "barred": true
+          }
+        ]
+      },
+      "then": { "waiting": ["q"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "the puzzle was solved without them: one card says so and the question stands",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "completedAt": "2026-12-22T19:30:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["q"], "passed": [], "ended": ["p"] }
+    },
+    {
+      "name": "Not now to the puzzle was Not now to both, and one line below the rooms says so, not two",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "passedAt": "2026-12-22T19:30:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "passedAt": "2026-12-22T19:30:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": [], "passed": ["p"], "ended": [] }
+    },
+    {
+      "name": "that puzzle is solved: the crew's question is what is kept",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "passedAt": "2026-12-22T19:30:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "passedAt": "2026-12-22T19:30:00.000Z",
+            "completedAt": "2026-12-22T19:50:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": [], "passed": ["q"], "ended": [] }
+    },
+    {
+      "name": "a kept puzzle does not hide a question that waits",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "passedAt": "2026-12-22T19:30:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["q"], "passed": ["p"], "ended": [] }
+    },
+    {
+      "name": "the crew has gone with its puzzle unfinished: said once, by the question",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "crewEndedAt": "2026-12-22T19:30:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "crewEndedAt": "2026-12-22T19:30:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": [], "passed": [], "ended": ["q"] }
+    },
+    {
+      "name": "the crew has gone while they play its puzzle: said after the finish",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "crewEndedAt": "2026-12-22T19:30:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "joinedAt": "2026-12-22T19:10:00.000Z",
+            "crewEndedAt": "2026-12-22T19:30:00.000Z",
+            "in": true
+          }
+        ]
+      },
+      "then": { "waiting": [], "passed": [], "ended": [] }
+    },
+    {
+      "name": "the same person asks into a second crew while the first question stands: only the first is shown",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-10T19:00:00.000Z"
+          },
+          {
+            "id": "q2",
+            "kind": "crew",
+            "crewId": "book",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["q1"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "they said Not now to that person's first question: the second is not shown",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-10T19:00:00.000Z",
+            "passedAt": "2026-12-10T20:00:00.000Z"
+          },
+          {
+            "id": "q2",
+            "kind": "crew",
+            "crewId": "book",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": [], "passed": ["q1"], "ended": [] }
+    },
+    {
+      "name": "the first was taken back unanswered: asking again through a new crew is still asking again",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-10T19:00:00.000Z",
+            "endedAt": "2026-12-11T19:00:00.000Z"
+          },
+          {
+            "id": "q2",
+            "kind": "crew",
+            "crewId": "book",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": [], "passed": [], "ended": [] }
+    },
+    {
+      "name": "the first crew has gone: the same, and only what they saw is said to have ended",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-10T19:00:00.000Z",
+            "crewEndedAt": "2026-12-22T19:30:00.000Z"
+          },
+          {
+            "id": "q2",
+            "kind": "crew",
+            "crewId": "book",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z",
+            "crewEndedAt": "2026-12-22T19:30:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": [], "passed": [], "ended": ["q1"] }
+    },
+    {
+      "name": "they joined the first: the second is an ordinary question",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-10T19:00:00.000Z",
+            "joinedAt": "2026-12-10T20:00:00.000Z",
+            "in": true
+          },
+          {
+            "id": "q2",
+            "kind": "crew",
+            "crewId": "book",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["q2"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "they joined the first and have left it since: it was answered, so the second is an ordinary question",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-10T19:00:00.000Z",
+            "joinedAt": "2026-12-10T20:00:00.000Z"
+          },
+          {
+            "id": "q2",
+            "kind": "crew",
+            "crewId": "book",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["q2"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "someone else's question is not held back by it",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-10T19:00:00.000Z"
+          },
+          {
+            "id": "q2",
+            "kind": "crew",
+            "crewId": "min",
+            "askedBy": "ines",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["q2", "q1"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "29 days, 23 hours and 59 minutes after the first: still held",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-11-22T20:01:00.000Z"
+          },
+          {
+            "id": "q2",
+            "kind": "crew",
+            "crewId": "book",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["q1"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "30 days after the first: shown",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-11-22T20:00:00.000Z"
+          },
+          {
+            "id": "q2",
+            "kind": "crew",
+            "crewId": "book",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["q2", "q1"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "askers whose accounts are gone are nobody, not one person",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": null,
+            "askedAt": "2026-12-10T19:00:00.000Z"
+          },
+          {
+            "id": "q2",
+            "kind": "crew",
+            "crewId": "book",
+            "askedBy": null,
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["q2", "q1"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "puzzles from someone whose crew question they declined are not held by it",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-10T19:00:00.000Z",
+            "passedAt": "2026-12-10T20:00:00.000Z"
+          },
+          {
+            "id": "p",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["p"], "passed": ["q1"], "ended": [] }
+    },
+    {
+      "name": "four states at once",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "invitations": [
+          {
+            "id": "a",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T19:00:00.000Z"
+          },
+          {
+            "id": "b",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-22T18:00:00.000Z",
+            "passedAt": "2026-12-22T19:30:00.000Z"
+          },
+          {
+            "id": "c",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedBy": "ines",
+            "askedAt": "2026-12-22T17:00:00.000Z",
+            "completedAt": "2026-12-22T19:30:00.000Z"
+          },
+          {
+            "id": "d",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedBy": "ines",
+            "askedAt": "2026-12-22T16:00:00.000Z",
+            "in": true
+          }
+        ]
+      },
+      "then": { "waiting": ["a"], "passed": ["b"], "ended": ["c"] }
+    }
+  ]
+}

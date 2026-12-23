@@ -1,0 +1,175 @@
+// Runs every case of vectors/crews (PROTOCOL.md section 12d) against the functions beside this file.
+// The vectors were written first and outrank them (CLAUDE.md). A `then` is exact, so each result is
+// compared whole; vectors/crews/README.md says which keys may be left out for null or empty.
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { crewTitle, firstName } from "./names";
+import type { CrewTitle, NamedPerson } from "./names";
+import { placeInvitations } from "./placement";
+import type { Placement, PlacementInput } from "./placement";
+import { afterCrewAct, askOnStart } from "./quiet";
+import type { AskedPerson, CrewAct, CrewSwitch, PastInvitation } from "./quiet";
+import {
+  holdsChair,
+  invitationLists,
+  invitationState,
+  joinOutcome,
+} from "./state";
+import type {
+  InvitationFacts,
+  InvitationLists,
+  InvitationRow,
+  InvitationState,
+  JoinOutcome,
+} from "./state";
+import { chairOrder, longestIn, tableSeats } from "./table";
+import type { ChairFacts, Seat } from "./table";
+
+const folder = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../../../vectors/crews",
+);
+const read = <T>(file: string): T =>
+  JSON.parse(readFileSync(resolve(folder, file), "utf-8")) as T;
+
+interface Case<G, T> {
+  readonly name: string;
+  readonly given: G;
+  readonly then: T;
+}
+
+/** Every case is a test, and none is skipped without a word: the count is pinned beside the call. */
+function each<C extends { readonly name: string }>(
+  title: string,
+  cases: readonly C[],
+  count: number,
+  run: (c: C) => void,
+): void {
+  describe(title, () => {
+    it(`has ${count} cases, each with its own name`, () => {
+      expect(cases).toHaveLength(count);
+      expect(new Set(cases.map((c) => c.name)).size).toBe(count);
+    });
+    for (const c of cases) it(c.name, () => run(c));
+  });
+}
+
+it("reads every file of vectors/crews", () => {
+  expect(readdirSync(folder).sort()).toEqual([
+    "README.md",
+    "names.json",
+    "placement.json",
+    "quiet.json",
+    "state.json",
+    "table.json",
+  ]);
+});
+
+type Now = { readonly now: string };
+const state = read<{
+  state: Case<InvitationFacts & Now, InvitationState>[];
+  chair: Case<InvitationFacts & Now, boolean>[];
+  join: Case<InvitationFacts & Now, JoinOutcome>[];
+  list: Case<Now & { invitations: InvitationRow[] }, InvitationLists>[];
+}>("state.json");
+
+each("crews/state.json: state", state.state, 33, ({ given, then }) => {
+  expect(invitationState(given, given.now)).toEqual(then);
+});
+each("crews/state.json: chair", state.chair, 9, ({ given, then }) => {
+  expect(holdsChair(given)).toBe(then);
+});
+each("crews/state.json: join", state.join, 18, ({ given, then }) => {
+  expect(joinOutcome(given)).toEqual(then);
+});
+each("crews/state.json: list", state.list, 28, ({ given, then }) => {
+  expect(invitationLists(given.invitations, given.now)).toEqual(then);
+  expect(invitationLists([...given.invitations].reverse(), given.now)).toEqual(
+    then,
+  );
+});
+
+const quiet = read<{
+  ask: Case<
+    Now & { person: AskedPerson; invitations: PastInvitation[] },
+    { ask: boolean; goesQuiet: boolean }
+  >[];
+  after: {
+    name: string;
+    given: CrewSwitch;
+    do: CrewAct;
+    at: string;
+    then: { person: CrewSwitch; invitations: string; notice: boolean };
+  }[];
+}>("quiet.json");
+
+each("crews/quiet.json: ask", quiet.ask, 25, ({ given, then }) => {
+  expect(askOnStart(given.person, given.invitations, given.now)).toEqual(then);
+});
+each("crews/quiet.json: after", quiet.after, 12, (c) => {
+  expect(afterCrewAct(c.given, c.do, c.at)).toEqual(c.then);
+});
+
+/** An absent key of a placement is empty (README.md). */
+const NOWHERE: Placement = {
+  count: 0,
+  band: null,
+  passed: [],
+  notices: [],
+  toast: null,
+  card: null,
+  arrives: null,
+  aside: [],
+  told: [],
+};
+
+each(
+  "crews/placement.json",
+  read<Case<PlacementInput, Partial<Placement>>[]>("placement.json"),
+  60,
+  ({ given, then }) => {
+    for (const key of Object.keys(then)) expect(NOWHERE).toHaveProperty(key);
+    // `undefined` keys are dropped: a card that is not over has no `ended`.
+    expect(placeInvitations(given)).toEqual({ ...NOWHERE, ...then });
+  },
+);
+
+const names = read<{
+  crew: Case<
+    { name: string | null; people: NamedPerson[]; you: string | null },
+    CrewTitle
+  >[];
+  first: { name: string; input: string | null; then: string | null }[];
+}>("names.json");
+
+each("crews/names.json: crew", names.crew, 15, ({ given, then }) => {
+  expect(crewTitle(given, given.you)).toEqual(then);
+});
+each("crews/names.json: first", names.first, 12, (c) => {
+  expect(firstName(c.input)).toBe(c.then);
+});
+
+const table = read<{
+  order: Case<{ people: ChairFacts[] }, string[]>[];
+  seats: Case<{ people: string[]; you: string | null }, { seats: Seat[] }>[];
+  longestIn: Case<{ people: ChairFacts[] }, string | null>[];
+}>("table.json");
+
+each("crews/table.json: order", table.order, 4, ({ given, then }) => {
+  expect(chairOrder(given.people).map((p) => p.userId)).toEqual(then);
+  expect(chairOrder([...given.people].reverse()).map((p) => p.userId)).toEqual(
+    then,
+  );
+});
+each("crews/table.json: seats", table.seats, 16, ({ given, then }) => {
+  const seats = tableSeats(given.people, given.you);
+  expect(seats.map((s) => s.userId)).toEqual(then.seats.map((s) => s.userId));
+  seats.forEach((seat, i) => {
+    expect(Math.abs(seat.angle - then.seats[i]!.angle)).toBeLessThan(0.001);
+  });
+});
+each("crews/table.json: longestIn", table.longestIn, 6, ({ given, then }) => {
+  expect(longestIn(given.people)?.userId ?? null).toBe(then);
+});

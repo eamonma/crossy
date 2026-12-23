@@ -1,0 +1,1821 @@
+[
+  {
+    "name": "home: nothing asked, nothing drawn",
+    "given": {
+      "list": { "waiting": [], "passed": [], "ended": [], "notices": [] },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": { "count": 0 }
+  },
+  {
+    "name": "home: one waits as a card, and having been seen it needs no toast anywhere",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "card",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ]
+      },
+      "aside": ["p1"]
+    }
+  },
+  {
+    "name": "home: put aside on another device, it waits here all the same",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "card",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "home: several wait as a line each, a crew's together in one group",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p3",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": {
+      "count": 3,
+      "band": {
+        "heading": "waiting",
+        "as": "lines",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }, { "id": "p3" }]
+          },
+          {
+            "crewId": "min",
+            "cards": [{ "id": "p2" }]
+          }
+        ]
+      },
+      "aside": ["p1", "p3", "p2"]
+    }
+  },
+  {
+    "name": "home: two puzzles from one crew are two lines, not one card",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": {
+      "count": 2,
+      "band": {
+        "heading": "waiting",
+        "as": "lines",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }, { "id": "p2" }]
+          }
+        ]
+      },
+      "aside": ["p1", "p2"]
+    }
+  },
+  {
+    "name": "home: solved without them, alone: a card under other words, no count, and it is now said",
+    "given": {
+      "list": {
+        "waiting": [],
+        "passed": [],
+        "ended": [{ "id": "e1", "crewId": "sun" }],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": {
+      "count": 0,
+      "band": {
+        "heading": "away",
+        "as": "card",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "e1", "ended": true }]
+          }
+        ]
+      },
+      "told": ["e1"]
+    }
+  },
+  {
+    "name": "home: one waiting and one over: only the first counts, and a crew's waiting line comes before its ended one",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [{ "id": "e1", "crewId": "sun" }],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "lines",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }, { "id": "e1", "ended": true }]
+          }
+        ]
+      },
+      "told": ["e1"]
+    }
+  },
+  {
+    "name": "home: a crew with something waiting comes before a crew with only something over",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [{ "id": "e1", "crewId": "sun" }],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "lines",
+        "groups": [
+          {
+            "crewId": "min",
+            "cards": [{ "id": "p1" }]
+          },
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "e1", "ended": true }]
+          }
+        ]
+      },
+      "told": ["e1"]
+    }
+  },
+  {
+    "name": "home: Not now is below the rooms. It is not in the band and does not count",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [
+          { "id": "n2", "crewId": "min" },
+          { "id": "n1", "crewId": "sun" }
+        ],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "card",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ]
+      },
+      "passed": ["n2", "n1"]
+    }
+  },
+  {
+    "name": "home: only things put away: no band and no count",
+    "given": {
+      "list": {
+        "waiting": [],
+        "passed": [{ "id": "n1", "crewId": "sun" }],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": { "count": 0, "passed": ["n1"] }
+  },
+  {
+    "name": "home: a crew gone quiet is said here, and is not something waiting",
+    "given": {
+      "list": {
+        "waiting": [],
+        "passed": [],
+        "ended": [],
+        "notices": [{ "id": "quiet:sun" }]
+      },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": { "count": 0, "notices": ["quiet:sun"] }
+  },
+  {
+    "name": "home opened halfway down, as a restored page is: everything is drawn, for nothing is there yet to move",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": false, "sincePress": 200 }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "card",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "home never has a toast, whatever is waiting",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "min",
+            "askedAt": "2026-12-22T19:42:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": {
+      "count": 2,
+      "band": {
+        "heading": "waiting",
+        "as": "lines",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          },
+          {
+            "crewId": "min",
+            "cards": [{ "id": "q1" }]
+          }
+        ]
+      },
+      "aside": ["p1", "q1"]
+    }
+  },
+  {
+    "name": "arriving: at the top with nothing pressed, the card slides in",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null },
+      "shown": { "band": [], "notices": [] }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "card",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ]
+      },
+      "arrives": { "ids": ["p1"], "slides": true },
+      "aside": ["p1"]
+    }
+  },
+  {
+    "name": "arriving: a second after the last press is long enough",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": 1000 },
+      "shown": { "band": [], "notices": [] }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "card",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ]
+      },
+      "arrives": { "ids": ["p1"], "slides": true },
+      "aside": ["p1"]
+    }
+  },
+  {
+    "name": "arriving: a millisecond less is not. Only the count moves, and the card has not been seen, so its toast is still owed",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": 999 },
+      "shown": { "band": [], "notices": [] }
+    },
+    "then": { "count": 1 }
+  },
+  {
+    "name": "arriving: further down the page, only the count moves",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": false, "sincePress": null },
+      "shown": { "band": [], "notices": [] }
+    },
+    "then": { "count": 1 }
+  },
+  {
+    "name": "arriving: less motion, the card is there without a slide",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null },
+      "shown": { "band": [], "notices": [] },
+      "lessMotion": true
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "card",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ]
+      },
+      "arrives": { "ids": ["p1"], "slides": false },
+      "aside": ["p1"]
+    }
+  },
+  {
+    "name": "arriving: less motion does not let the page jump under a finger",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": 300 },
+      "shown": { "band": [], "notices": [] },
+      "lessMotion": true
+    },
+    "then": { "count": 1 }
+  },
+  {
+    "name": "arriving: held back beside a card already drawn. The count says two and the band stays one card",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": false, "sincePress": null },
+      "shown": {
+        "band": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ],
+        "notices": []
+      }
+    },
+    "then": {
+      "count": 2,
+      "band": {
+        "heading": "waiting",
+        "as": "card",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "arriving: back at the top it comes in, first, for it is newest",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": 4000 },
+      "shown": {
+        "band": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ],
+        "notices": []
+      }
+    },
+    "then": {
+      "count": 2,
+      "band": {
+        "heading": "waiting",
+        "as": "lines",
+        "groups": [
+          {
+            "crewId": "min",
+            "cards": [{ "id": "p2" }]
+          },
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ]
+      },
+      "arrives": { "ids": ["p2"], "slides": true },
+      "aside": ["p2"]
+    }
+  },
+  {
+    "name": "arriving: a second puzzle from a crew already drawn joins its group, and the groups keep their places",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p3",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          },
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null },
+      "shown": {
+        "band": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p2" }]
+          },
+          {
+            "crewId": "min",
+            "cards": [{ "id": "p1" }]
+          }
+        ],
+        "notices": []
+      }
+    },
+    "then": {
+      "count": 3,
+      "band": {
+        "heading": "waiting",
+        "as": "lines",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p2" }]
+          },
+          {
+            "crewId": "min",
+            "cards": [{ "id": "p3" }, { "id": "p1" }]
+          }
+        ]
+      },
+      "arrives": { "ids": ["p3"], "slides": true },
+      "aside": ["p3"]
+    }
+  },
+  {
+    "name": "arriving: over, and from a crew not drawn yet: it goes last, never above something that waits",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [{ "id": "e1", "crewId": "min" }],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null },
+      "shown": {
+        "band": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ],
+        "notices": []
+      }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "lines",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          },
+          {
+            "crewId": "min",
+            "cards": [{ "id": "e1", "ended": true }]
+          }
+        ]
+      },
+      "arrives": { "ids": ["e1"], "slides": true },
+      "told": ["e1"]
+    }
+  },
+  {
+    "name": "arriving: a new puzzle from the crew whose last one is still on screen as over: the new one leads",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null },
+      "shown": {
+        "band": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "e1", "ended": true }]
+          }
+        ],
+        "notices": []
+      }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "lines",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p2" }, { "id": "e1", "ended": true }]
+          }
+        ]
+      },
+      "arrives": { "ids": ["p2"], "slides": true },
+      "aside": ["p2"]
+    }
+  },
+  {
+    "name": "arriving: something that is over obeys the same rule, and is not said until it is drawn",
+    "given": {
+      "list": {
+        "waiting": [],
+        "passed": [],
+        "ended": [{ "id": "e1", "crewId": "sun" }],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": 10 },
+      "shown": { "band": [], "notices": [] }
+    },
+    "then": { "count": 0 }
+  },
+  {
+    "name": "arriving: a notice obeys it too",
+    "given": {
+      "list": {
+        "waiting": [],
+        "passed": [],
+        "ended": [],
+        "notices": [{ "id": "quiet:sun" }]
+      },
+      "place": { "at": "home", "top": false, "sincePress": null },
+      "shown": { "band": [], "notices": [] }
+    },
+    "then": { "count": 0 }
+  },
+  {
+    "name": "arriving: a notice at the top",
+    "given": {
+      "list": {
+        "waiting": [],
+        "passed": [],
+        "ended": [],
+        "notices": [{ "id": "quiet:sun" }]
+      },
+      "place": { "at": "home", "top": true, "sincePress": null },
+      "shown": { "band": [], "notices": [] }
+    },
+    "then": {
+      "count": 0,
+      "notices": ["quiet:sun"],
+      "arrives": { "ids": ["quiet:sun"], "slides": true }
+    }
+  },
+  {
+    "name": "arriving: Not now from another device goes below the rooms at once, where it moves nothing",
+    "given": {
+      "list": {
+        "waiting": [],
+        "passed": [{ "id": "n1", "crewId": "sun" }],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": false, "sincePress": 10 },
+      "shown": { "band": [], "notices": [] }
+    },
+    "then": { "count": 0, "passed": ["n1"] }
+  },
+  {
+    "name": "staying: nothing has changed, nothing arrives",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null },
+      "shown": {
+        "band": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ],
+        "notices": []
+      }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "card",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "staying: answer one and the others keep their places, though the list would now put min first",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          },
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": 50 },
+      "shown": {
+        "band": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p3" }, { "id": "p1" }]
+          },
+          {
+            "crewId": "min",
+            "cards": [{ "id": "p2" }]
+          }
+        ],
+        "notices": []
+      }
+    },
+    "then": {
+      "count": 2,
+      "band": {
+        "heading": "waiting",
+        "as": "lines",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          },
+          {
+            "crewId": "min",
+            "cards": [{ "id": "p2" }]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "staying: answered on another device, the card goes, even under a finger",
+    "given": {
+      "list": { "waiting": [], "passed": [], "ended": [], "notices": [] },
+      "place": { "at": "home", "top": true, "sincePress": 50 },
+      "shown": {
+        "band": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ],
+        "notices": []
+      }
+    },
+    "then": { "count": 0 }
+  },
+  {
+    "name": "staying: solved while it is on screen. The same card in the same place, with other words, and that does not count as arriving",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [{ "id": "p1", "crewId": "sun" }],
+        "notices": []
+      },
+      "place": { "at": "home", "top": false, "sincePress": 50 },
+      "shown": {
+        "band": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          },
+          {
+            "crewId": "min",
+            "cards": [{ "id": "p2" }]
+          }
+        ],
+        "notices": []
+      }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "lines",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1", "ended": true }]
+          },
+          {
+            "crewId": "min",
+            "cards": [{ "id": "p2" }]
+          }
+        ]
+      },
+      "told": ["p1"]
+    }
+  },
+  {
+    "name": "staying: said once means once on this screen, not half a minute. The next answer leaves it out and it stays until Done or until they leave home",
+    "given": {
+      "list": { "waiting": [], "passed": [], "ended": [], "notices": [] },
+      "place": { "at": "home", "top": true, "sincePress": null },
+      "shown": {
+        "band": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "e1", "ended": true }]
+          }
+        ],
+        "notices": []
+      }
+    },
+    "then": {
+      "count": 0,
+      "band": {
+        "heading": "away",
+        "as": "card",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "e1", "ended": true }]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "staying: and on the next visit it is not there",
+    "given": {
+      "list": { "waiting": [], "passed": [], "ended": [], "notices": [] },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": { "count": 0 }
+  },
+  {
+    "name": "staying: a card that said it was over keeps its place while a new one arrives",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null },
+      "shown": {
+        "band": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "e1", "ended": true }]
+          }
+        ],
+        "notices": []
+      }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "lines",
+        "groups": [
+          {
+            "crewId": "min",
+            "cards": [{ "id": "p2" }]
+          },
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "e1", "ended": true }]
+          }
+        ]
+      },
+      "arrives": { "ids": ["p2"], "slides": true },
+      "aside": ["p2"]
+    }
+  },
+  {
+    "name": "staying: Not now on the only card folds it below the rooms",
+    "given": {
+      "list": {
+        "waiting": [],
+        "passed": [{ "id": "p1", "crewId": "sun" }],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": 50 },
+      "shown": {
+        "band": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ],
+        "notices": []
+      }
+    },
+    "then": { "count": 0, "passed": ["p1"] }
+  },
+  {
+    "name": "staying: Undo is a press, and the card comes back under it at once",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": 50, "undo": "p1" },
+      "shown": { "band": [], "notices": [] }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "card",
+        "groups": [
+          {
+            "crewId": "sun",
+            "cards": [{ "id": "p1" }]
+          }
+        ]
+      },
+      "arrives": { "ids": ["p1"], "slides": true }
+    }
+  },
+  {
+    "name": "staying: a notice answered is gone",
+    "given": {
+      "list": { "waiting": [], "passed": [], "ended": [], "notices": [] },
+      "place": { "at": "home", "top": true, "sincePress": 50 },
+      "shown": { "band": [], "notices": ["quiet:sun"] }
+    },
+    "then": { "count": 0 }
+  },
+  {
+    "name": "elsewhere: one toast with its own Join, and the count",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "elsewhere" }
+    },
+    "then": {
+      "count": 1,
+      "toast": { "id": "p1" }
+    }
+  },
+  {
+    "name": "elsewhere: put aside, the count alone stays",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "elsewhere" }
+    },
+    "then": { "count": 1 }
+  },
+  {
+    "name": "elsewhere: several at once are one toast that leads home, and its cross puts them all aside",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "book",
+            "askedAt": "2026-12-22T19:42:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "elsewhere" }
+    },
+    "then": {
+      "count": 3,
+      "toast": { "several": 3, "ids": ["p1", "p2", "q1"] }
+    }
+  },
+  {
+    "name": "elsewhere: the toast and the count say the same number, the ones put aside included",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p3",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "elsewhere" }
+    },
+    "then": {
+      "count": 3,
+      "toast": { "several": 3, "ids": ["p1", "p2"] }
+    }
+  },
+  {
+    "name": "elsewhere: one new beside one put aside is that one's own toast",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "elsewhere" }
+    },
+    "then": {
+      "count": 2,
+      "toast": { "id": "p2" }
+    }
+  },
+  {
+    "name": "elsewhere: over, put away and quiet are for home. No toast and no count",
+    "given": {
+      "list": {
+        "waiting": [],
+        "passed": [{ "id": "n1", "crewId": "sun" }],
+        "ended": [{ "id": "e1", "crewId": "sun" }],
+        "notices": [{ "id": "quiet:sun" }]
+      },
+      "place": { "at": "elsewhere" }
+    },
+    "then": { "count": 0 }
+  },
+  {
+    "name": "elsewhere: under a sheet or a dialog the toast waits; the count does not",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "elsewhere", "covered": true }
+    },
+    "then": { "count": 1 }
+  },
+  {
+    "name": "elsewhere: less motion changes nothing about where",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "elsewhere" },
+      "lessMotion": true
+    },
+    "then": {
+      "count": 1,
+      "toast": { "id": "p1" }
+    }
+  },
+  {
+    "name": "board: nothing over it. Only the count",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "board" }
+    },
+    "then": { "count": 2 }
+  },
+  {
+    "name": "board: and what arrives there has not been seen, so leaving it brings the toast",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "elsewhere" }
+    },
+    "then": {
+      "count": 2,
+      "toast": { "several": 2, "ids": ["p1", "p2"] }
+    }
+  },
+  {
+    "name": "finish: the question asked at this finish is on it, and is not also counted. Seen here, it needs no toast later",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T19:42:00.000Z",
+            "toast": true,
+            "fromGameId": "g1"
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": null,
+        "completedAt": "2026-12-22T19:41:00.000Z"
+      }
+    },
+    "then": { "count": 0, "card": "q1", "aside": ["q1"] }
+  },
+  {
+    "name": "finish: while the titles play nothing is shown, and the count does not give it away",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T19:42:00.000Z",
+            "toast": true,
+            "fromGameId": "g1"
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": null,
+        "completedAt": "2026-12-22T19:41:00.000Z",
+        "playing": true
+      }
+    },
+    "then": { "count": 0 }
+  },
+  {
+    "name": "finish: the next puzzle for the same people, on the screen of someone asked into the crew and not in it. The room says no crew to them, so the puzzle names the room it follows",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true,
+            "fromGameId": "g1"
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": null,
+        "completedAt": "2026-12-22T19:41:00.000Z"
+      }
+    },
+    "then": { "count": 0, "card": "p1", "aside": ["p1"] }
+  },
+  {
+    "name": "finish: the next puzzle for a crew they are in",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": "sun",
+        "completedAt": "2026-12-22T19:41:00.000Z"
+      }
+    },
+    "then": { "count": 0, "card": "p1", "aside": ["p1"] }
+  },
+  {
+    "name": "finish: a crew's puzzle from before this one was solved is not the next one. It is counted",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p0",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T18:00:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": "sun",
+        "completedAt": "2026-12-22T19:41:00.000Z"
+      }
+    },
+    "then": { "count": 1 }
+  },
+  {
+    "name": "finish: times are compared as times. 19:41:00Z and 19:41:00.000Z are one instant, and asked then is after",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T19:41:00.000Z",
+            "toast": false
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": "sun",
+        "completedAt": "2026-12-22T19:41:00Z"
+      }
+    },
+    "then": { "count": 0, "card": "p1" }
+  },
+  {
+    "name": "finish: two next puzzles: the newest is shown and the other counted",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p2",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          },
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T19:50:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": "sun",
+        "completedAt": "2026-12-22T19:41:00.000Z"
+      }
+    },
+    "then": { "count": 1, "card": "p2", "aside": ["p2"] }
+  },
+  {
+    "name": "finish: the next puzzle comes before a question",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "book",
+            "askedAt": "2026-12-22T20:05:00.000Z",
+            "toast": true,
+            "fromGameId": "g1"
+          },
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true,
+            "fromGameId": "g1"
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": null,
+        "completedAt": "2026-12-22T19:41:00.000Z"
+      }
+    },
+    "then": { "count": 1, "card": "p1", "aside": ["p1"] }
+  },
+  {
+    "name": "finish: a question asked at another room's finish is only counted",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T19:42:00.000Z",
+            "toast": true,
+            "fromGameId": "g0"
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": null,
+        "completedAt": "2026-12-22T19:41:00.000Z"
+      }
+    },
+    "then": { "count": 1 }
+  },
+  {
+    "name": "finish: another crew's puzzle is only counted, and has not been seen",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": "sun",
+        "completedAt": "2026-12-22T19:41:00.000Z"
+      }
+    },
+    "then": { "count": 1 }
+  },
+  {
+    "name": "finish: put aside before they came here, it is shown here all the same",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T19:42:00.000Z",
+            "toast": false,
+            "fromGameId": "g1"
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": null,
+        "completedAt": "2026-12-22T19:41:00.000Z"
+      }
+    },
+    "then": { "count": 0, "card": "q1" }
+  },
+  {
+    "name": "finish: what is over, put away or quiet stays at home",
+    "given": {
+      "list": {
+        "waiting": [],
+        "passed": [{ "id": "n1", "crewId": "sun" }],
+        "ended": [{ "id": "e1", "crewId": "sun" }],
+        "notices": [{ "id": "quiet:sun" }]
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": "sun",
+        "completedAt": "2026-12-22T19:41:00.000Z"
+      }
+    },
+    "then": { "count": 0 }
+  }
+]

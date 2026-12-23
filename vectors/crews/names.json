@@ -1,0 +1,255 @@
+{
+  "purpose": "What a crew nobody named is called, as each person sees it, and a person's first name (PROTOCOL.md section 12d). The result is names, never a sentence: each app joins them by its own list rules. Shapes and rules: README.md.",
+  "crew": [
+    {
+      "name": "Maya sees the others",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "theo", "name": "Theo Adeyemi" },
+          { "userId": "priya", "name": "Priya Raman" },
+          { "userId": "oskar", "name": "Oskar Berg" }
+        ],
+        "you": "maya"
+      },
+      "then": { "names": ["Theo", "Priya", "Oskar"], "more": 0 }
+    },
+    {
+      "name": "Theo sees the others, Maya first, and not his own name",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "theo", "name": "Theo Adeyemi" },
+          { "userId": "priya", "name": "Priya Raman" },
+          { "userId": "oskar", "name": "Oskar Berg" }
+        ],
+        "you": "theo"
+      },
+      "then": { "names": ["Maya", "Priya", "Oskar"], "more": 0 }
+    },
+    {
+      "name": "two people: each sees the other",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "theo", "name": "Theo Adeyemi" }
+        ],
+        "you": "theo"
+      },
+      "then": { "names": ["Maya"], "more": 0 }
+    },
+    {
+      "name": "only you: nobody to name it by, and the app has its own words for that",
+      "given": {
+        "name": null,
+        "people": [{ "userId": "maya", "name": "Maya Lindqvist" }],
+        "you": "maya"
+      },
+      "then": { "names": [], "more": 0 }
+    },
+    {
+      "name": "someone looking in from the crew's link is not one of them, and sees everyone",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "theo", "name": "Theo Adeyemi" },
+          { "userId": "priya", "name": "Priya Raman" }
+        ],
+        "you": null
+      },
+      "then": { "names": ["Maya", "Theo", "Priya"], "more": 0 }
+    },
+    {
+      "name": "a name somebody gave is the name for everyone, as typed",
+      "given": {
+        "name": "sunday CREW",
+        "people": [
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "theo", "name": "Theo Adeyemi" }
+        ],
+        "you": "theo"
+      },
+      "then": { "name": "sunday CREW" }
+    },
+    {
+      "name": "five others are all named",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "theo", "name": "Theo Adeyemi" },
+          { "userId": "priya", "name": "Priya Raman" },
+          { "userId": "oskar", "name": "Oskar Berg" },
+          { "userId": "lena", "name": "Lena Fischer" },
+          { "userId": "jun", "name": "Jun Ito" }
+        ],
+        "you": "maya"
+      },
+      "then": { "names": ["Theo", "Priya", "Oskar", "Lena", "Jun"], "more": 0 }
+    },
+    {
+      "name": "six others: four and 2 more, so it never says 1 more",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "theo", "name": "Theo Adeyemi" },
+          { "userId": "priya", "name": "Priya Raman" },
+          { "userId": "oskar", "name": "Oskar Berg" },
+          { "userId": "lena", "name": "Lena Fischer" },
+          { "userId": "jun", "name": "Jun Ito" },
+          { "userId": "bea", "name": "Bea Costa" }
+        ],
+        "you": "maya"
+      },
+      "then": { "names": ["Theo", "Priya", "Oskar", "Lena"], "more": 2 }
+    },
+    {
+      "name": "twelve people",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "theo", "name": "Theo Adeyemi" },
+          { "userId": "priya", "name": "Priya Raman" },
+          { "userId": "oskar", "name": "Oskar Berg" },
+          { "userId": "lena", "name": "Lena Fischer" },
+          { "userId": "jun", "name": "Jun Ito" },
+          { "userId": "bea", "name": "Bea Costa" },
+          { "userId": "sam", "name": "Sam Reyes" },
+          { "userId": "ines", "name": "Ines Duarte" },
+          { "userId": "ravi", "name": "Ravi Patel" },
+          { "userId": "wes", "name": "Wes Clarke" },
+          { "userId": "kit", "name": "Kit Moreau" }
+        ],
+        "you": "wes"
+      },
+      "then": { "names": ["Maya", "Theo", "Priya", "Oskar"], "more": 7 }
+    },
+    {
+      "name": "two of the others share a first name: both say the rest of theirs",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "m2", "name": "Maya Chen" },
+          { "userId": "theo", "name": "Theo Adeyemi" }
+        ],
+        "you": "theo"
+      },
+      "then": { "names": ["Maya Lindqvist", "Maya Chen"], "more": 0 }
+    },
+    {
+      "name": "a first name shared with you is not shared with anyone it stands beside",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "m2", "name": "Maya Chen" },
+          { "userId": "theo", "name": "Theo Adeyemi" }
+        ],
+        "you": "maya"
+      },
+      "then": { "names": ["Maya", "Theo"], "more": 0 }
+    },
+    {
+      "name": "shared with someone who is only counted: nobody to be mixed up with",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "theo", "name": "Theo Adeyemi" },
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "priya", "name": "Priya Raman" },
+          { "userId": "oskar", "name": "Oskar Berg" },
+          { "userId": "lena", "name": "Lena Fischer" },
+          { "userId": "jun", "name": "Jun Ito" },
+          { "userId": "bea", "name": "Bea Costa" },
+          { "userId": "m2", "name": "Maya Chen" }
+        ],
+        "you": "theo"
+      },
+      "then": { "names": ["Maya", "Priya", "Oskar", "Lena"], "more": 3 }
+    },
+    {
+      "name": "the same whole name twice stays the same",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "a", "name": "Sam" },
+          { "userId": "b", "name": "Sam" },
+          { "userId": "theo", "name": "Theo Adeyemi" }
+        ],
+        "you": "theo"
+      },
+      "then": { "names": ["Sam", "Sam"], "more": 0 }
+    },
+    {
+      "name": "ASCII casing only, and names are not folded to compare: MAYA and Maya are two names (INV-1)",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "m2", "name": "MAYA Chen" },
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "theo", "name": "Theo Adeyemi" }
+        ],
+        "you": "theo"
+      },
+      "then": { "names": ["MAYA", "Maya"], "more": 0 }
+    },
+    {
+      "name": "someone with no name keeps their place, and the app says Someone",
+      "given": {
+        "name": null,
+        "people": [
+          { "userId": "maya", "name": "Maya Lindqvist" },
+          { "userId": "x", "name": null },
+          { "userId": "priya", "name": "Priya Raman" }
+        ],
+        "you": "priya"
+      },
+      "then": { "names": ["Maya", null], "more": 0 }
+    }
+  ],
+  "first": [
+    {
+      "name": "up to the first space",
+      "input": "Maya Lindqvist",
+      "then": "Maya"
+    },
+    { "name": "one word is the whole of it", "input": "Theo", "then": "Theo" },
+    {
+      "name": "a hyphen is part of a name",
+      "input": "Anne-Marie Dubois",
+      "then": "Anne-Marie"
+    },
+    { "name": "no space, no split", "input": "李小龍", "then": "李小龍" },
+    { "name": "casing is kept", "input": "maya LINDQVIST", "then": "maya" },
+    {
+      "name": "a no-break space is a space",
+      "input": "Maya Lindqvist",
+      "then": "Maya"
+    },
+    {
+      "name": "an ideographic space is a space",
+      "input": "山田　太郎",
+      "then": "山田"
+    },
+    {
+      "name": "a name from a sign-in provider can start with spaces",
+      "input": "  Maya Lindqvist",
+      "then": "Maya"
+    },
+    { "name": "no name", "input": null, "then": null },
+    { "name": "an empty name is no name", "input": "", "then": null },
+    { "name": "spaces alone are no name", "input": "   ", "then": null },
+    {
+      "name": "an emoji family is one character and is not cut",
+      "input": "👩‍👩‍👧 Rossi",
+      "then": "👩‍👩‍👧"
+    }
+  ]
+}
