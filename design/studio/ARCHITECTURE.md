@@ -866,6 +866,8 @@ tried to break it (section 13).
 | INV-S14 | A written answer spells exactly the letters it is stored under                                                                               | check D6; spike P11                                                  |
 | INV-S15 | A field a client does not know survives its edits                                                                                            | property; spike P9                                                   |
 
+**INV-S12 and Slop.** In the Studio a person accepts. A puzzle Slop makes (`design/slop/ARCHITECTURE.md`) is accepted by Slop's own checks before `compile` sees it, and `puzzles.made_by` says so for good.
+
 The document checks behind INV-S4 (`validate`), run by the server on every save: grid size and length (D1);
 a block or void carries only its kind (D2); a fill is 1 to 10 letters of the alphabet, and
 suggested, locked and given need a fill (D3); a run names an existing autofill run (D4); a bar
