@@ -1,7 +1,7 @@
 // Just-in-time identity mirror (DESIGN.md §8). The provider owns authentication; we own a
 // `users` row keyed by the same UUID, materialized on the first authenticated request. The
 // API is the single writer on `users` (INV-7), so this is the only place the row is born.
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import type { Identity } from "@crossy/auth";
 import type { Db } from "../db/client";
@@ -37,6 +37,11 @@ import type { Db } from "../db/client";
  * identity is live, so the token still verifies and this upsert re-fills the scrubbed columns
  * from it. A retried `DELETE /account` scrubs them again (deletion.ts). Re-mirroring here is the
  * deliberate reactivation of that account, not a leak.
+ *
+ * Nearly every request brings nothing the row does not have, so the row is read first and written
+ * only when the upsert would change it. A conflict clause with a WHERE is not enough: it still
+ * locks the row, which is a write. Two requests that both read an old row both upsert, and the
+ * upsert gives the same row either way.
  */
 export async function jitUpsertUser(
   db: Db,
@@ -44,6 +49,16 @@ export async function jitUpsertUser(
 ): Promise<{ created: boolean }> {
   const displayName =
     identity.displayName ?? (identity.isAnonymous ? "Guest" : null);
+  const [known] = await db
+    .select({
+      isAnonymous: schema.users.isAnonymous,
+      displayName: schema.users.displayName,
+      avatar: schema.users.avatar,
+    })
+    .from(schema.users)
+    .where(eq(schema.users.userId, identity.userId));
+  if (known !== undefined && !changes(known, identity, displayName))
+    return { created: false };
   const rows = await db
     .insert(schema.users)
     .values({
@@ -67,4 +82,20 @@ export async function jitUpsertUser(
     // updated an existing one: the once-per-user signal the signup starter-seed keys on.
     .returning({ inserted: sql<boolean>`(xmax = 0)` });
   return { created: rows[0]?.inserted ?? false };
+}
+
+/** Whether the upsert's SET would leave this row different: each line is one of its columns. */
+function changes(
+  known: Pick<
+    typeof schema.users.$inferSelect,
+    "isAnonymous" | "displayName" | "avatar"
+  >,
+  identity: Identity,
+  displayName: string | null,
+): boolean {
+  return (
+    (known.isAnonymous && !identity.isAnonymous) ||
+    (known.displayName === null && displayName !== null) ||
+    (identity.avatarUrl !== null && identity.avatarUrl !== known.avatar)
+  );
 }

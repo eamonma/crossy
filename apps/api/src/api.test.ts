@@ -392,6 +392,46 @@ describe("auth + JIT upsert (DESIGN.md §8; INV-7 users single writer)", () => {
     expect(rows[0].is_anonymous).toBe(false);
   });
 
+  it("leaves the row alone when a request brings nothing new, and still takes a changed avatar (INV-7)", async () => {
+    // Where the row is, and who wrote or locked it: any of these moves on a write.
+    const version = async (sub: string) =>
+      (
+        await adminPool.query(
+          "select ctid::text, xmin::text, xmax::text, avatar from users where user_id = $1",
+          [sub],
+        )
+      ).rows[0];
+    const token = (sub: string, avatar_url?: string) =>
+      auth.mintUpgraded({
+        sub,
+        userMetadata: { full_name: "Ada", ...(avatar_url && { avatar_url }) },
+      });
+    const get = async (minted: string) =>
+      app.request("/me", { headers: { authorization: `Bearer ${minted}` } });
+
+    const sub = randomUUID();
+    expect(
+      (await get(await token(sub, "https://cdn.example/1.png"))).status,
+    ).toBe(200);
+    const first = await version(sub);
+    await get(await token(sub, "https://cdn.example/1.png"));
+    // A provider's new name for someone who has one, and a stale guest token, change nothing either.
+    await get(
+      await auth.mintUpgraded({ sub, userMetadata: { full_name: "Ada L." } }),
+    );
+    await get(await auth.mintUnrefreshedUpgrade({ sub }));
+    expect(await version(sub)).toEqual(first);
+
+    await get(await token(sub, "https://cdn.example/2.png"));
+    expect((await version(sub)).avatar).toBe("https://cdn.example/2.png");
+
+    const guest = randomUUID();
+    await get(await auth.mintAnonymous({ sub: guest }));
+    const asGuest = await version(guest);
+    await get(await auth.mintAnonymous({ sub: guest }));
+    expect(await version(guest)).toEqual(asGuest);
+  });
+
   it("mirrors the token's display name into users.display_name (DESIGN.md §8; INV-7)", async () => {
     const sub = randomUUID();
     await postJson(
