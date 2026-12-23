@@ -90,7 +90,12 @@ import {
   readHello,
   seatTokenHash,
 } from "./handshake";
-import { applyMembershipChange, parseMembershipChangedBody } from "./internal";
+import {
+  applyMembershipChange,
+  parseMembershipChangedBody,
+  parsePresenceBody,
+  whoIsHere,
+} from "./internal";
 import { Mailbox } from "./mailbox";
 import {
   cacheDriveGate,
@@ -127,7 +132,10 @@ const INTERNAL_PATH = /^\/internal\/games\/([^/]+)\/membership-changed$/;
 const INTERNAL_LA_REGISTERED_PATH =
   /^\/internal\/games\/([^/]+)\/live-activity-registered$/;
 
-/** Cap on the internal request body; a membership-changed hint is a handful of bytes. */
+/** Who has a room open, for the API's crews (DESIGN.md section 6, D37). Same listener and bearer. */
+const INTERNAL_PRESENCE_PATH = "/internal/games/presence";
+
+/** Cap on the internal request body; the largest, fifty game ids, is about 2 KB. */
 const MAX_INTERNAL_BODY_BYTES = 4096;
 
 /** A tombstoned user has a null display name; render it per DESIGN.md §8. */
@@ -359,6 +367,17 @@ export function createSessionServer(
           registry,
           internalBearer: config.internalBearer,
           pushEmitter: config.pushEmitter,
+        }).catch(() => sendJson(res, 500, { error: "INTERNAL" }));
+        return;
+      }
+      if (req.method === "POST" && path === INTERNAL_PRESENCE_PATH) {
+        if (!serveInternal) {
+          sendJson(res, 404, { error: "NOT_FOUND" });
+          return;
+        }
+        void handlePresence(req, res, {
+          registry,
+          internalBearer: config.internalBearer,
         }).catch(() => sendJson(res, 500, { error: "INTERNAL" }));
         return;
       }
@@ -1348,6 +1367,36 @@ function readInternalBody(req: IncomingMessage): Promise<string> {
 }
 
 /**
+ * Check an internal request's bearer and read its JSON body. Null once this has answered instead: 503
+ * with no bearer configured, so a misconfigured deploy fails closed, 401, 403 or 400.
+ */
+async function readAuthorized(
+  req: IncomingMessage,
+  res: ServerResponse,
+  internalBearer: string | undefined,
+): Promise<{ readonly body: unknown } | null> {
+  if (internalBearer === undefined || internalBearer === "") {
+    sendJson(res, 503, { error: "INTERNAL_ENDPOINT_DISABLED" });
+    return null;
+  }
+  const header = req.headers["authorization"];
+  if (header === undefined) {
+    sendJson(res, 401, { error: "UNAUTHORIZED" });
+    return null;
+  }
+  if (!bearerOk(header, internalBearer)) {
+    sendJson(res, 403, { error: "FORBIDDEN" });
+    return null;
+  }
+  try {
+    return { body: JSON.parse(await readInternalBody(req)) as unknown };
+  } catch {
+    sendJson(res, 400, { error: "VALIDATION" });
+    return null;
+  }
+}
+
+/**
  * Serve `POST /internal/games/{id}/membership-changed` (DESIGN.md §6). Bearer-authenticated;
  * the body is a hint the actor never trusts for authority (INV-8). The endpoint is disabled
  * (503) when no bearer is configured, so a misconfigured deploy fails closed rather than
@@ -1359,28 +1408,9 @@ async function handleInternalRequest(
   gameId: string,
   deps: InternalRequestDeps,
 ): Promise<void> {
-  if (deps.internalBearer === undefined || deps.internalBearer === "") {
-    sendJson(res, 503, { error: "INTERNAL_ENDPOINT_DISABLED" });
-    return;
-  }
-  const header = req.headers["authorization"];
-  if (header === undefined) {
-    sendJson(res, 401, { error: "UNAUTHORIZED" });
-    return;
-  }
-  if (!bearerOk(header, deps.internalBearer)) {
-    sendJson(res, 403, { error: "FORBIDDEN" });
-    return;
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(await readInternalBody(req));
-  } catch {
-    sendJson(res, 400, { error: "VALIDATION" });
-    return;
-  }
-  const body = parseMembershipChangedBody(parsed);
+  const parsed = await readAuthorized(req, res, deps.internalBearer);
+  if (parsed === null) return;
+  const body = parseMembershipChangedBody(parsed.body);
   if (body === null) {
     sendJson(res, 400, { error: "VALIDATION" });
     return;
@@ -1431,28 +1461,9 @@ async function handleLiveActivityRegistered(
   gameId: string,
   deps: LiveActivityRegisteredDeps,
 ): Promise<void> {
-  if (deps.internalBearer === undefined || deps.internalBearer === "") {
-    sendJson(res, 503, { error: "INTERNAL_ENDPOINT_DISABLED" });
-    return;
-  }
-  const header = req.headers["authorization"];
-  if (header === undefined) {
-    sendJson(res, 401, { error: "UNAUTHORIZED" });
-    return;
-  }
-  if (!bearerOk(header, deps.internalBearer)) {
-    sendJson(res, 403, { error: "FORBIDDEN" });
-    return;
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(await readInternalBody(req));
-  } catch {
-    sendJson(res, 400, { error: "VALIDATION" });
-    return;
-  }
-  const body = parseLiveActivityRegisteredBody(parsed);
+  const parsed = await readAuthorized(req, res, deps.internalBearer);
+  if (parsed === null) return;
+  const body = parseLiveActivityRegisteredBody(parsed.body);
   if (body === null) {
     sendJson(res, 400, { error: "VALIDATION" });
     return;
@@ -1478,6 +1489,26 @@ async function handleLiveActivityRegistered(
     }
   }
   sendJson(res, 200, { ok: true });
+}
+
+/**
+ * Serve `POST /internal/games/presence` (DESIGN.md section 6, D37): `{gameIds}`, up to fifty, answered
+ * `{here: {[gameId]: userId[]}}`, who has each room open now. Only rooms in memory are looked at. A
+ * room that is not in memory has nobody in it, and asking never brings one back.
+ */
+async function handlePresence(
+  req: IncomingMessage,
+  res: ServerResponse,
+  deps: Pick<InternalRequestDeps, "registry" | "internalBearer">,
+): Promise<void> {
+  const parsed = await readAuthorized(req, res, deps.internalBearer);
+  if (parsed === null) return;
+  const gameIds = parsePresenceBody(parsed.body);
+  if (gameIds === null) {
+    sendJson(res, 400, { error: "VALIDATION" });
+    return;
+  }
+  sendJson(res, 200, { here: await whoIsHere(deps.registry, gameIds) });
 }
 
 function closeServer(

@@ -159,6 +159,35 @@ export const puzzles = pgTable(
 );
 
 /**
+ * `crews` (writer: API). People who keep solving together (PROTOCOL.md section 12d;
+ * design/crews/ARCHITECTURE.md section 1). Who is in one, its link and its invitations are the
+ * `crew_*` tables at the end of this file. Every change to any of them locks this row first.
+ */
+export const crews = pgTable(
+  "crews",
+  {
+    crewId: uuid("crew_id").primaryKey().defaultRandom(),
+    // Null until somebody names it.
+    name: text("name"),
+    // Who made it, who may have left since. Who can remove people is worked out from
+    // `crew_members.joined_at`, never from this.
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    // When the last person left. The hourly job deletes the crew thirty days later.
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (t) => [
+    // How many crews one person has made today.
+    index("crews_created_by_created_at_idx").on(t.createdBy, t.createdAt),
+    index("crews_ended_at_idx")
+      .on(t.endedAt)
+      .where(sql`ended_at IS NOT NULL`),
+  ],
+);
+
+/**
  * `games` (writer: API). Session identity (DESIGN.md §9). `puzzle_snapshot`
  * denormalizes the puzzle at creation so a live game is self-contained: puzzle edits
  * or deletions cannot corrupt a game in flight, and the actor hydrates from this row
@@ -194,8 +223,20 @@ export const games = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // The crew this room is one of the puzzles of, for good, or null. A room outlives its crew.
+    crewId: uuid("crew_id").references(() => crews.crewId, {
+      onDelete: "set null",
+    }),
+    // The crew's colours when it started this game, user id to roster slot, so a person wears one
+    // colour at the table and in the room. Null for a game no crew started, which includes a room
+    // a crew was made from. The session reads it.
+    crewSlots: jsonb("crew_slots").$type<Record<string, number>>(),
   },
   (t) => [
+    // A crew's puzzles, newest first.
+    index("games_crew_id_created_at_idx")
+      .on(t.crewId, t.createdAt)
+      .where(sql`crew_id IS NOT NULL`),
     unique("games_invite_code_key").on(t.inviteCode),
     check(
       "games_invite_code_format",
@@ -914,6 +955,169 @@ export const studioEditions = pgTable(
     check(
       "studio_editions_change",
       sql`${t.change} IN ('first', 'none', 'clues', 'grid')`,
+    ),
+  ],
+);
+
+/**
+ * `crew_members` (writer: API). Who is in a crew. A row goes when its person leaves, so somebody who
+ * comes back is the newest in it.
+ *
+ * `muted_at`, `quiet_at` and `quiet_told_at` are private to their person: no answer to anybody else
+ * may depend on them (PROTOCOL.md section 12d, "Nobody else is told").
+ */
+export const crewMembers = pgTable(
+  "crew_members",
+  {
+    crewId: uuid("crew_id")
+      .notNull()
+      .references(() => crews.crewId, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    // Their colour in this crew, a slot of the identity roster, kept for as long as they are in it.
+    slot: smallint("slot").notNull(),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull(),
+    // They turned this crew's invitations off.
+    mutedAt: timestamp("muted_at", { withTimezone: true }),
+    // Three in a row went by, so no more are written until they come into one of its puzzles.
+    quietAt: timestamp("quiet_at", { withTimezone: true }),
+    // Home has said that it went quiet.
+    quietToldAt: timestamp("quiet_told_at", { withTimezone: true }),
+    // Invitations asked before this do not count towards going quiet.
+    countingFrom: timestamp("counting_from", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.crewId, t.userId] }),
+    // Two people in one crew never share a colour, and with twelve of them, twelve people.
+    unique("crew_members_crew_id_slot_key").on(t.crewId, t.slot),
+    // "My crews."
+    index("crew_members_user_id_idx").on(t.userId),
+    check("crew_members_slot", sql`${t.slot} BETWEEN 0 AND 11`),
+  ],
+);
+
+/**
+ * `crew_links` (writer: API). A crew's link, one live at a time. A replaced one is kept, so its
+ * reader can be told that it was replaced. `token` is a secret stored in plain text, because the
+ * crew's page shows the link again, so no other role may read this table.
+ */
+export const crewLinks = pgTable(
+  "crew_links",
+  {
+    // 128 random bits as base64url (apps/api crews/link.ts).
+    token: text("token").primaryKey(),
+    crewId: uuid("crew_id")
+      .notNull()
+      .references(() => crews.crewId, { onDelete: "cascade" }),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    replacedAt: timestamp("replaced_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("crew_links_live_crew_key")
+      .on(t.crewId)
+      .where(sql`replaced_at IS NULL`),
+    check("crew_links_token", sql`${t.token} ~ '^[A-Za-z0-9_-]{22}$'`),
+  ],
+);
+
+/**
+ * `crew_removals` (writer: API). Who was removed from a crew: its link does not let them back in, and
+ * home tells them once.
+ */
+export const crewRemovals = pgTable(
+  "crew_removals",
+  {
+    crewId: uuid("crew_id")
+      .notNull()
+      .references(() => crews.crewId, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    removedBy: uuid("removed_by")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    removedAt: timestamp("removed_at", { withTimezone: true }).notNull(),
+    toldAt: timestamp("told_at", { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.crewId, t.userId] }),
+    // What home has still to say to one person.
+    index("crew_removals_untold_idx")
+      .on(t.userId)
+      .where(sql`told_at IS NULL`),
+  ],
+);
+
+/**
+ * `crew_invitations` (writer: API). One person asked to one of a crew's puzzles, or, with no
+ * `game_id`, asked the question whether to join the crew. A row holds only what people did. That the
+ * puzzle is solved, that they came in by another door and that the crew has gone are read each time
+ * (`invitationState` in packages/protocol, pinned by vectors/crews/state.json).
+ *
+ * INV-6: no room's invite code is here, nor anything letter-shaped.
+ */
+export const crewInvitations = pgTable(
+  "crew_invitations",
+  {
+    invitationId: uuid("invitation_id").primaryKey().defaultRandom(),
+    crewId: uuid("crew_id")
+      .notNull()
+      .references(() => crews.crewId, { onDelete: "cascade" }),
+    gameId: uuid("game_id").references(() => games.gameId, {
+      onDelete: "cascade",
+    }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    askedBy: uuid("asked_by")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    // The finished room a question was asked at, and the same on the crew's one puzzle for someone
+    // who has not answered it.
+    fromGameId: uuid("from_game_id").references(() => games.gameId, {
+      onDelete: "set null",
+    }),
+    // The colour of the chair a question holds. A puzzle holds none.
+    slot: smallint("slot"),
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull(),
+    // The toast was put aside, or the card was seen. Not an answer.
+    asideAt: timestamp("aside_at", { withTimezone: true }),
+    // Not now. Private to its person, like `crew_members.muted_at`.
+    passedAt: timestamp("passed_at", { withTimezone: true }),
+    joinedAt: timestamp("joined_at", { withTimezone: true }),
+    // Taken back, or its person left the crew or was removed from it.
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    // Home has said that it is over, or there is nothing left to say.
+    toldAt: timestamp("told_at", { withTimezone: true }),
+  },
+  (t) => [
+    // One puzzle asks one person once. Questions have no game, and nulls are never equal.
+    unique("crew_invitations_game_id_user_id_key").on(t.gameId, t.userId),
+    // One open question to a person from a crew.
+    uniqueIndex("crew_invitations_open_question_key")
+      .on(t.crewId, t.userId)
+      .where(sql`game_id IS NULL AND joined_at IS NULL AND ended_at IS NULL`),
+    // One person's invitations to one crew's puzzles, for who is asked at the next start.
+    index("crew_invitations_crew_id_user_id_asked_at_idx").on(
+      t.crewId,
+      t.userId,
+      t.askedAt,
+    ),
+    // What home, the toast and the count may still list, which every open app asks for.
+    index("crew_invitations_open_user_id_idx")
+      .on(t.userId)
+      .where(sql`joined_at IS NULL AND ended_at IS NULL AND told_at IS NULL`),
+    // The questions one person was asked lately, for the rule about asking again.
+    index("crew_invitations_questions_user_id_asked_at_idx")
+      .on(t.userId, t.askedAt)
+      .where(sql`game_id IS NULL`),
+    check(
+      "crew_invitations_slot",
+      sql`CASE WHEN ${t.gameId} IS NULL THEN ${t.slot} IS NOT NULL AND ${t.slot} BETWEEN 0 AND 11 ELSE ${t.slot} IS NULL END`,
     ),
   ],
 );
