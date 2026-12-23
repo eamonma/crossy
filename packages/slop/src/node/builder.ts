@@ -16,7 +16,17 @@ const LOADER = pathToFileURL(
   createRequire(import.meta.url).resolve("tsx"),
 ).href;
 
-export function openBuilder(words: PackedWords, threads = 2): Builder {
+/**
+ * `broke` is called once if a thread stops by itself, which one that runs out of memory does. A search asked
+ * for after that would never end, so whoever has the builder has to start again with a new one.
+ */
+export function openBuilder(
+  words: PackedWords,
+  threads = 2,
+  broke: () => void = () => {
+    throw new Error("a building thread stopped");
+  },
+): Builder {
   const workers = Array.from(
     { length: threads },
     () =>
@@ -25,6 +35,16 @@ export function openBuilder(words: PackedWords, threads = 2): Builder {
         execArgv: ["--import", LOADER],
       }),
   );
+  let isOver = false;
+  for (const worker of workers) {
+    // Without this the error would end the process, with its message in the log.
+    worker.on("error", () => {});
+    worker.on("exit", () => {
+      if (isOver) return;
+      isOver = true;
+      broke();
+    });
+  }
   let searches = 0;
   let turn: Promise<unknown> = Promise.resolve();
 
@@ -72,6 +92,7 @@ export function openBuilder(words: PackedWords, threads = 2): Builder {
       return mine;
     },
     async close() {
+      isOver = true;
       await Promise.all(workers.map((worker) => worker.terminate()));
     },
   };
