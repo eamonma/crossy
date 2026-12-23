@@ -252,6 +252,51 @@ messages:
     args: { count: number }
     note: Button on the revealer's page. Adds the names of the theme entries to the end of the clue, like 20-, 35- and 53-Across.
 
+  # Pointing at an entry in the grid while a clue is written
+  studioClues.naming.action:
+    text: Add entry name
+    note: Button beside the clue field. The next entry pressed in the grid has its name put in the clue, like 17-Across. Pressed again, the button calls that off.
+  studioClues.naming.ask:
+    text: Press an entry to add its name to the clue for {entry}.
+    args: { entry: string }
+    note: Under the grid while a press in the grid names an entry in place of going to it. entry is the one the clue is for, like 17 Across. A Cancel button is beside it.
+  studioClues.naming.keys:
+    text: Arrow keys and Enter work too.
+    note: After studioClues.naming.ask where there is a keyboard.
+  studioClues.naming.cancel:
+    text: Cancel
+    note: Button beside studioClues.naming.ask. The grid goes back to what a press does as usual.
+  studioClues.naming.added:
+    text: Added {entry} to the clue.
+    args: { entry: string }
+    note: After a press on a square that two entries share. entry is the one that was named.
+  studioClues.naming.instead:
+    text: Use {entry} instead
+    args: { entry: string }
+    note: Button beside studioClues.naming.added. entry is the other one the press could have meant.
+
+  # An answer in more than one entry
+  studioClues.rest.noClue:
+    text: "{count, plural, one {The answer goes on in {entries}, which has no clue.} other {The answer goes on in {entries}, which have no clues.}}"
+    args: { count: number, entries: string }
+    note: Beside a clue that starts like With 122-Across. entries is one or more names, like 122 Across and 140 Across.
+  studioClues.rest.write:
+    text: "{count, plural, one {Write “{clue}” for {entries}} other {Write “{clue}” for # entries}}"
+    args: { count: number, clue: string, entries: string }
+    note: Button after studioClues.rest.noClue, which names the entries. clue is the clue it writes, like See 17-Across.
+  studioClues.rest.clued:
+    text: "{count, plural, one {{entries} already has a clue. That clue stays as it is.} other {{entries} already have clues. Those clues stay as they are.}}"
+    args: { count: number, entries: string }
+    note: In the same place, about the entries of a long answer that somebody has written a clue for.
+
+  # Stars, the asterisks at the start of theme clues
+  studioClues.stars.add:
+    text: Star theme clues
+    note: Button. Puts an asterisk at the start of the clue of every theme entry but the revealer.
+  studioClues.stars.remove:
+    text: Take off the stars
+    note: Button, in place of studioClues.stars.add once every theme clue has a star. Takes the asterisk off every clue that starts with one.
+
   # A clue whose answer changed
 
   studioClues.kept.was:

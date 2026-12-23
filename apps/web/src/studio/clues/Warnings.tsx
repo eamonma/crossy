@@ -30,6 +30,15 @@ export function Warnings({
             <div className="min-w-0">
               <p className="m-0 text-text">{warningText(warning, entries)}</p>
               <p className="m-0 flex flex-wrap gap-x-4">
+                {warning.code === "starsMissing" && warning.count > 0 && (
+                  <Button
+                    variant="quietLink"
+                    disabled={!editable}
+                    onClick={() => act.setStars(true)}
+                  >
+                    {Copy.studioClues.stars.add}
+                  </Button>
+                )}
                 {target !== null && (
                   <Button
                     variant="quietLink"

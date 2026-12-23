@@ -48,7 +48,7 @@ export interface Rest {
   /** With a clue of its own, which is left alone. */
   readonly clued: readonly EntryView[];
 }
-const NOTHING: Rest = { noClue: [], clued: [] };
+export const NO_REST: Rest = { noClue: [], clued: [] };
 
 /** The rest of an entry's answer, going by its clue. */
 export function restOf(
@@ -58,7 +58,7 @@ export function restOf(
   parts: readonly CluePart[],
 ): Rest {
   const named = new Set(restIn(parts).map(({ ref }) => placeKey(ref)));
-  if (named.size === 0) return NOTHING;
+  if (named.size === 0) return NO_REST;
   const rest = entries.filter(
     (e) => e.letters !== null && e !== entry && named.has(placeKey(e)),
   );

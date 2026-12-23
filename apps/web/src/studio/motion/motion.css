@@ -210,9 +210,9 @@
   --st-line: 60px;
 }
 .st-work:has(
-  [data-under="tabs"][data-takes="line"],
-  > .st-notice[data-under="tabs"] > .st-notice-card
-) {
+    [data-under="tabs"][data-takes="line"],
+    > .st-notice[data-under="tabs"] > .st-notice-card
+  ):not(.st-editor[data-typing] > .st-work) {
   & .st-phone-tools {
     visibility: hidden;
   }

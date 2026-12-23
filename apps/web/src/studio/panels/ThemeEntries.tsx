@@ -12,6 +12,7 @@ import { useSource } from "../../grid/source";
 import { InlineError } from "../../ui/settings/layout";
 import { otherWords } from "../autofill";
 import { readWrittenForm } from "../clues";
+import { setStars, starsIn } from "../clues/stars";
 import { useStudio } from "../contracts";
 import type { EntryView, PanelProps, PuzzleView } from "../contracts";
 import { plain } from "../written";
@@ -61,9 +62,32 @@ export function ThemeEntries(props: PanelProps) {
             />
           ))}
         </ul>
+        <Stars studio={studio} view={view} editable={editable} />
       </div>
       <Build {...props} />
     </div>
+  );
+}
+
+/** Stars on the theme clues, once there is one to put a star on. */
+function Stars({
+  studio,
+  view,
+  editable,
+}: Pick<PanelProps, "studio"> & { view: PuzzleView; editable: boolean }) {
+  const answers = useStudio(studio, (s) => s.document.answers);
+  const { without, starred } = starsIn(view.entries, answers);
+  if (without.length + starred.length === 0) return null;
+  const on = without.length > 0;
+  return (
+    <Button
+      variant="secondary"
+      className="mt-4"
+      disabled={!editable}
+      onClick={() => setStars(studio, on)}
+    >
+      {on ? Copy.studioClues.stars.add : Copy.studioClues.stars.remove}
+    </Button>
   );
 }
 

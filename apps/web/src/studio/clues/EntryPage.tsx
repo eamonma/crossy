@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { DefinitionStrip } from "../definitions/DefinitionStrip";
 import { Keycap } from "../../reactions/Keycap";
 import { isMacPlatform } from "../../shortcuts/chords";
+import { joinList } from "../../ui/listJoin";
 import { CapsLabel, cx } from "../../ui/primitives";
 import {
   canBeFinal,
@@ -34,7 +35,9 @@ import { offersFrom } from "./clueBook";
 import { plainText, runsOf } from "./clueText";
 import { ClueLine, difficultyText, StateMark } from "./marks";
 import type { AnswerRecord, Clue, EntryView, Letters } from "./model";
+import { useNaming } from "./naming";
 import { SavedClueRow } from "./SavedClues";
+import { seeClue } from "./splits";
 import { themeReferences, useClueDesk } from "./useClueDesk";
 import { entryName } from "./warningText";
 import { Warnings } from "./Warnings";
@@ -114,6 +117,8 @@ export function EntryPage({
     } else if (event.altKey && !mod && event.code === "KeyN")
       act.nextWithoutClue();
     else if (event.altKey && !mod && event.code === "KeyD") onDefinition();
+    else if (event.altKey && !mod && event.code === "KeyG")
+      desk.ask.wanted.set(letters !== null && desk.editable);
     else if (
       event.altKey &&
       inField &&
@@ -262,7 +267,7 @@ function Write({
   letters,
   record,
 }: {
-  fieldRef: React.Ref<ClueFieldHandle>;
+  fieldRef: React.RefObject<ClueFieldHandle | null>;
   entry: EntryView;
   letters: Letters;
   record: AnswerRecord | undefined;
@@ -270,6 +275,12 @@ function Write({
   const desk = useClueDesk();
   const { clue, act, numbers, editable, startingDraft, printedLines } = desk;
   const notesId = useId();
+  const naming = useNaming({
+    ask: desk.ask,
+    entry,
+    field: fieldRef,
+    editable,
+  });
   const warnings =
     clue === null ? [] : (desk.warnings[desk.current ?? -1] ?? []);
   const total = (record?.clues.length ?? 0) + (startingDraft ? 1 : 0);
@@ -298,10 +309,30 @@ function Write({
           runs={clue === null ? NONE : runsOf(clue.parts, numbers)}
           readOnly={!editable}
           onChange={act.write}
-          onLeave={act.leave}
+          onLeave={() => {
+            // The window can lose the keyboard while the field still has it.
+            if (!document.activeElement?.matches(".sc-field")) naming.end();
+            act.leave();
+          }}
           onUndo={act.undo}
           onRedo={act.redo}
           onEnter={() => act.step(1)}
+          onCaret={naming.onCaret}
+          onTyped={naming.onTyped}
+          onKey={naming.onKey}
+          tool={
+            <Button
+              variant={naming.on ? "secondary" : "ghost"}
+              aria-pressed={naming.on}
+              disabled={!editable}
+              // The caret stays in the clue.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={naming.toggle}
+            >
+              {text.naming.action}
+              <Keys alt name="G" />
+            </Button>
+          }
         />
         <div id={notesId} className="sc-notes" aria-live="polite">
           {!editable && (
@@ -314,6 +345,7 @@ function Write({
               })}
             </p>
           )}
+          <RestOfAnswer entry={entry} />
           <Warnings warnings={warnings} />
           {clue !== null && !suggested && warnings.length === 0 && (
             <p className="m-0 text-ui text-text-muted">
@@ -369,6 +401,41 @@ function Write({
   );
 }
 const NONE: never[] = [];
+
+/** "With 122-Across, …": the clue for 122 Across, in one press, unless it has one. */
+function RestOfAnswer({ entry }: { entry: EntryView }) {
+  const { rest, act, editable } = useClueDesk();
+  const { noClue, clued } = rest;
+  const names = (some: readonly EntryView[]) => ({
+    entries: joinList(some.map(entryName)),
+    count: some.length,
+  });
+  if (noClue.length + clued.length === 0) return null;
+  return (
+    <div className="mb-3 flex flex-col items-start gap-2 text-ui text-text">
+      {noClue.length > 0 && (
+        <>
+          <p className="m-0">{text.rest.noClue(names(noClue))}</p>
+          <Button
+            variant="secondary"
+            size="lg"
+            disabled={!editable}
+            onMouseDown={keepField}
+            onClick={act.writeSee}
+          >
+            {text.rest.write({
+              clue: plainText(seeClue(entry), () => entry.number),
+              ...names(noClue),
+            })}
+          </Button>
+        </>
+      )}
+      {clued.length > 0 && (
+        <p className="m-0 text-text-muted">{text.rest.clued(names(clued))}</p>
+      )}
+    </div>
+  );
+}
 
 function DifficultyChoice({ clue }: { clue: Clue | null }) {
   const { act, editable } = useClueDesk();
@@ -533,7 +600,7 @@ function About({
   record: AnswerRecord | undefined;
   written: WrittenForm | null;
 }) {
-  const { act, editable, entries } = useClueDesk();
+  const { act, editable, entries, stars } = useClueDesk();
   const ids = { form: useId(), note: useId(), hint: useId(), theme: useId() };
   const revealerId = useId();
   const saved = record?.answer ?? "";
@@ -640,6 +707,16 @@ function About({
             onClick={act.addThemeReferences}
           >
             {text.revealer.addReferences({ count: others.length })}
+          </Button>
+        )}
+        {entry.revealer && stars.without.length + stars.starred.length > 0 && (
+          <Button
+            variant="secondary"
+            size="lg"
+            disabled={!editable}
+            onClick={() => act.setStars(stars.without.length > 0)}
+          >
+            {stars.without.length > 0 ? text.stars.add : text.stars.remove}
           </Button>
         )}
       </div>

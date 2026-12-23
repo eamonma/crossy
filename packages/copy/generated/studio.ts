@@ -1829,6 +1829,88 @@ export const studioClues = {
       }
     },
   },
+  naming: {
+    /**
+     * Add entry name
+     * Note: Button beside the clue field. The next entry pressed in the grid has its name put in the clue, like 17-Across. Pressed again, the button calls that off.
+     */
+    action: "Add entry name",
+    /**
+     * Press an entry to add its name to the clue for {entry}.
+     * Note: Under the grid while a press in the grid names an entry in place of going to it. entry is the one the clue is for, like 17 Across. A Cancel button is beside it.
+     */
+    ask: (args: { entry: string }): string => "Press an entry to add its name to the clue for " + args.entry + ".",
+    /**
+     * Arrow keys and Enter work too.
+     * Note: After studioClues.naming.ask where there is a keyboard.
+     */
+    keys: "Arrow keys and Enter work too.",
+    /**
+     * Cancel
+     * Note: Button beside studioClues.naming.ask. The grid goes back to what a press does as usual.
+     */
+    cancel: "Cancel",
+    /**
+     * Added {entry} to the clue.
+     * Note: After a press on a square that two entries share. entry is the one that was named.
+     */
+    added: (args: { entry: string }): string => "Added " + args.entry + " to the clue.",
+    /**
+     * Use {entry} instead
+     * Note: Button beside studioClues.naming.added. entry is the other one the press could have meant.
+     */
+    instead: (args: { entry: string }): string => "Use " + args.entry + " instead",
+  },
+  rest: {
+    /**
+     * {count, plural, one {The answer goes on in {entries}, which has no clue.} other {The answer goes on in {entries}, which have no clues.}}
+     * Note: Beside a clue that starts like With 122-Across. entries is one or more names, like 122 Across and 140 Across.
+     */
+    noClue: (args: { count: number; entries: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The answer goes on in " + args.entries + ", which has no clue.";
+        default:
+          return "The answer goes on in " + args.entries + ", which have no clues.";
+      }
+    },
+    /**
+     * {count, plural, one {Write “{clue}” for {entries}} other {Write “{clue}” for # entries}}
+     * Note: Button after studioClues.rest.noClue, which names the entries. clue is the clue it writes, like See 17-Across.
+     */
+    write: (args: { count: number; clue: string; entries: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Write “" + args.clue + "” for " + args.entries;
+        default:
+          return "Write “" + args.clue + "” for " + integer.format(args.count) + " entries";
+      }
+    },
+    /**
+     * {count, plural, one {{entries} already has a clue. That clue stays as it is.} other {{entries} already have clues. Those clues stay as they are.}}
+     * Note: In the same place, about the entries of a long answer that somebody has written a clue for.
+     */
+    clued: (args: { count: number; entries: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.entries + " already has a clue. That clue stays as it is.";
+        default:
+          return args.entries + " already have clues. Those clues stay as they are.";
+      }
+    },
+  },
+  stars: {
+    /**
+     * Star theme clues
+     * Note: Button. Puts an asterisk at the start of the clue of every theme entry but the revealer.
+     */
+    add: "Star theme clues",
+    /**
+     * Take off the stars
+     * Note: Button, in place of studioClues.stars.add once every theme clue has a star. Takes the asterisk off every clue that starts with one.
+     */
+    remove: "Take off the stars",
+  },
   kept: {
     /**
      * This entry was {answer}. The clue for {answer} is kept, and comes back if {answer} does.
@@ -2432,6 +2514,26 @@ export const studioControls = {
    */
   writeClue: "Write clue",
   /**
+   * Add entry name to clue
+   * Note: Command. The next entry pressed in the grid has its name put in the clue being written, like 17-Across.
+   */
+  nameEntry: "Add entry name to clue",
+  /**
+   * Write “{clue}” for {entries}
+   * Note: Command, on an entry whose clue starts like With 122-Across. clue is the clue it writes, like See 17-Across, and entries are the rest of the answer, like 122 Across.
+   */
+  writeSee: (args: { clue: string; entries: string }): string => "Write “" + args.clue + "” for " + args.entries,
+  /**
+   * Star theme clues
+   * Note: Command. Puts an asterisk at the start of the clue of every theme entry but the revealer.
+   */
+  star: "Star theme clues",
+  /**
+   * Take off the stars
+   * Note: Command. Takes the asterisk off every clue that starts with one.
+   */
+  unstar: "Take off the stars",
+  /**
    * Lock entry
    * Note: Command. Autofill and fixes then leave the entry's letters alone.
    */
@@ -2755,6 +2857,16 @@ export const studioControls = {
      * Note: Why Write clue or Look up cannot run.
      */
     filled: "This entry isn’t filled",
+    /**
+     * No theme clues yet
+     * Note: Why Star theme clues cannot run: no theme entry in the grid has a clue.
+     */
+    themeClues: "No theme clues yet",
+    /**
+     * Every theme clue has a star
+     * Note: Why Star theme clues cannot run.
+     */
+    unstarred: "Every theme clue has a star",
     /**
      * Every entry is filled
      * Note: Why Go to next unfilled entry or Autofill grid cannot run.

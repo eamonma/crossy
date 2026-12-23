@@ -31,6 +31,11 @@ import type { TextPart } from "./model";
 export interface ClueFieldHandle {
   /** Put the caret at the end of the clue. */
   focus(): void;
+  /** Put the caret back where it was. */
+  restore(): void;
+  /** Put an entry's name in where the caret is, as an undo step of its own. The answer puts another
+   * name in the place of it. */
+  putName(name: string): (other: string) => void;
 }
 
 const mac = (): boolean =>
@@ -49,6 +54,10 @@ export function ClueField({
   onUndo,
   onRedo,
   onEnter,
+  tool,
+  onCaret,
+  onTyped,
+  onKey,
 }: {
   ref?: Ref<ClueFieldHandle>;
   label: ReactNode;
@@ -59,23 +68,41 @@ export function ClueField({
   subject: string;
   runs: readonly TextPart[];
   readOnly?: boolean;
-  onChange: (runs: TextPart[]) => void;
+  /** `step`: an undo step that typing before and after it does not join. */
+  onChange: (runs: TextPart[], step?: string) => void;
   onLeave: () => void;
   onUndo: () => void;
   onRedo: () => void;
   /** Enter, or the phone keyboard's return key. A clue has no line breaks. */
   onEnter: () => void;
+  /** Beside Italic. */
+  tool?: ReactNode;
+  /** The clue as far as the caret, when the caret moves. */
+  onCaret: (before: string) => void;
+  /** Something was typed or pasted. */
+  onTyped: () => void;
+  /** True when the key is not the field's. */
+  onKey: (event: KeyboardEvent) => boolean;
 }) {
   const labelId = useId();
   const field = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
-  const lastSubject = useRef(subject);
+  const lastSubject = useRef<string | null>(null);
   const lastSelection = useRef<readonly [number, number]>([0, 0]);
   const shown = useRef("");
+  /** The clue as it was when a name was last put in it. */
+  const beforeName = useRef<{
+    readonly words: string;
+    readonly caret: readonly [number, number];
+  } | null>(null);
   /** Italic was turned on or off with nothing selected: it applies to what is typed next. */
   const pending = useRef<boolean | null>(null);
   const [italic, setItalic] = useState(false);
 
+  const caretAt = useRef(onCaret);
+  useLayoutEffect(() => {
+    caretAt.current = onCaret;
+  });
   const noteSelection = useCallback((): void => {
     if (field.current === null) return;
     const at = readSelection(field.current);
@@ -85,9 +112,10 @@ export function ClueField({
     if (from !== wasFrom || to !== wasTo) pending.current = null;
     lastSelection.current = at;
     const before = from === to ? Math.max(0, from - 1) : from;
-    setItalic(
-      pending.current ?? hasStyle(readRuns(field.current), before, to, "i"),
-    );
+    const clue = readRuns(field.current);
+    setItalic(pending.current ?? hasStyle(clue, before, to, "i"));
+    if (field.current.ownerDocument.activeElement === field.current)
+      caretAt.current(textOfRuns(clue).slice(0, from));
   }, []);
 
   useLayoutEffect(() => {
@@ -97,12 +125,14 @@ export function ClueField({
     lastSubject.current = subject;
     const text = textOfRuns(runs);
     shown.current = text;
+    if (moved) lastSelection.current = [text.length, text.length];
+    // The name taken out again: the caret is back where the name went in.
+    else if (text === beforeName.current?.words)
+      lastSelection.current = beforeName.current.caret;
     if (JSON.stringify(readRuns(element)) === JSON.stringify(runs)) return;
     writeRuns(element, runs);
     if (element.ownerDocument.activeElement !== element) return;
-    const [from, to] = moved
-      ? [text.length, text.length]
-      : lastSelection.current;
+    const [from, to] = lastSelection.current;
     writeSelection(
       element,
       Math.min(from, text.length),
@@ -117,12 +147,55 @@ export function ClueField({
     const end = textOfRuns(readRuns(element)).length;
     writeSelection(element, end, end);
   }, []);
-  useImperativeHandle(ref, () => ({ focus }), [focus]);
-
-  function put(next: TextPart[], from: number, to: number): void {
-    lastSelection.current = [from, to];
-    onChange(next);
-  }
+  const put = useCallback(
+    (next: TextPart[], from: number, to: number, step?: string): void => {
+      lastSelection.current = [from, to];
+      onChange(next, step);
+    },
+    [onChange],
+  );
+  useImperativeHandle(ref, () => {
+    const element = (): HTMLElement => field.current!;
+    const caret = (length: number): [number, number] => {
+      const [from, to] = readSelection(element()) ?? lastSelection.current;
+      return [Math.min(from, length), Math.min(to, length)];
+    };
+    return {
+      focus,
+      restore() {
+        const at = lastSelection.current;
+        element().focus();
+        const { length } = textOfRuns(readRuns(element()));
+        writeSelection(
+          element(),
+          Math.min(at[0], length),
+          Math.min(at[1], length),
+        );
+      },
+      putName(name) {
+        const clue = readRuns(element());
+        const words = textOfRuns(clue);
+        const [from, to] = caret(words.length);
+        beforeName.current = { words, caret: [from, to] };
+        // A name stands apart from the words round it.
+        const lead = /[^\s([“‘"'*/–—-]$/.test(words.slice(0, from)) ? " " : "";
+        const trail = /^[A-Za-z0-9]/.test(words.slice(to)) ? " " : "";
+        const at = from + lead.length;
+        const step = `name:${crypto.randomUUID()}`;
+        const end = at + name.length + trail.length;
+        const added = [{ t: lead + name + trail }];
+        put(replaceRange(clue, from, to, added), end, end, step);
+        return (other) => {
+          const now = readRuns(element());
+          const upTo = at + name.length;
+          if (textOfRuns(now).slice(at, upTo) !== name) return;
+          const [was] = caret(Infinity);
+          const next = was < upTo ? was : was + other.length - name.length;
+          put(replaceRange(now, at, upTo, [{ t: other }]), next, next, step);
+        };
+      },
+    };
+  }, [focus, put]);
 
   function edited(): void {
     const element = field.current;
@@ -136,7 +209,9 @@ export function ClueField({
         next = setStyle(next, from, to, "i");
       if (!composing.current) pending.current = null;
     }
+    onTyped();
     put(next, caret, caret);
+    onCaret(textOfRuns(next).slice(0, caret));
   }
 
   const toggleItalic = useCallback((): void => {
@@ -186,6 +261,11 @@ export function ClueField({
   }, [noteSelection]);
 
   function onKeyDown(event: KeyboardEvent): void {
+    if (onKey(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const mod = mac()
       ? event.metaKey && !event.ctrlKey
       : event.ctrlKey && !event.metaKey;
@@ -208,6 +288,7 @@ export function ClueField({
           <CapsLabel>{label}</CapsLabel>
         </span>
         <span className="ml-auto text-caption text-text-muted">{aside}</span>
+        {tool}
         <Button
           variant="ghost"
           size="icon"
@@ -262,6 +343,7 @@ export function ClueField({
           );
           const [from, to] = readSelection(element) ?? lastSelection.current;
           const caret = from + textOfRuns(pasted).length;
+          onTyped();
           put(replaceRange(readRuns(element), from, to, pasted), caret, caret);
         }}
       />

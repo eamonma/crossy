@@ -93,6 +93,16 @@ for errors and warnings.
 Leave these to help pages, or do not use them: cheater square, dupe, unch, themer, crosswordese,
 light, themeless, viable. Say "black square", "repeated word", "unchecked square", "theme entry".
 
+### Clues that name entries
+
+- **An entry's name, in a clue,** is written as print writes it: 17-Across, with the hyphen. On
+  buttons and in messages it is 17 Across, as everywhere else. The button that puts one in is
+  **Add entry name**.
+- **The answer goes on in** another entry: an answer split over two or more. The clue at one part
+  starts "With 122-Across, …". The others say "See 17-Across". Do not say linked, partner or half.
+- **Star** a clue, and **take off the stars**: the asterisk at its start. A revealer calls them the
+  starred clues. Do not say mark, flag or asterisk the clue.
+
 ### Panels and layouts
 
 | Panels                                                                                                | Layouts                                                    |
