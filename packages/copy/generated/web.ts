@@ -494,10 +494,10 @@ export const check = {
      */
     waiting: "Waiting for the room",
     /**
-     * Check it
+     * Check puzzle
      * Note: Button that votes to check the puzzle now. A small button; keep it short.
      */
-    checkIt: "Check it",
+    checkIt: "Check puzzle",
     /**
      * Keep solving
      * Note: Button that votes not to check, so the room keeps solving. A small button; keep it short.
@@ -555,7 +555,7 @@ export const check = {
     },
     /**
      * {approvals} of {needed}
-     * Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check it; needed is how many it took.
+     * Note: Shown only to the person who asked, under a vote that failed. approvals is how many voted Check puzzle; needed is how many it took.
      */
     tally: (args: { approvals: number; needed: number }): string => integer.format(args.approvals) + " of " + integer.format(args.needed),
   },
@@ -2990,10 +2990,10 @@ export const join = {
      */
     getApp: "Get the Crossy app",
     /**
-     * Already have the app? Open it
+     * Already have the app? Open Crossy
      * Note: Quiet link under Get the Crossy app. It opens this room in the app on this iPhone or iPad.
      */
-    openApp: "Already have the app? Open it",
+    openApp: "Already have the app? Open Crossy",
     /**
      * or solve on the web
      * Note: Words set in a dashed rule between the app buttons and the sign-in buttons, which solve in the browser. Hidden from screen readers.
