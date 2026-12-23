@@ -1,7 +1,7 @@
 // Every command on the grid, over a real puzzle: when it is offered, why it cannot run, what it says
 // it would take out, and what it does.
 import { describe, expect, it } from "vitest";
-import { boardInput } from "../board";
+import { boardInput, entryAsk } from "../board";
 import { looks, openPuzzle } from "../board/openPuzzle.test-util";
 import {
   endedRun,
@@ -18,6 +18,7 @@ import type {
   Survey,
   Symmetry,
 } from "../contracts";
+import { linkReferences } from "@crossy/clues";
 import { gridActions } from "./gridActions";
 import { actionForKey, titleOf } from "./registry";
 
@@ -95,6 +96,58 @@ const suggest = (studio: StudioStore, squares: number[], letters: string) =>
       ownWords: 0,
     },
   });
+
+describe("clues that name each other", () => {
+  const clued = (clues: Record<string, string>) => {
+    const b = bench(["STAR", "TOES", "ODDS", "ARMS"]);
+    const { entries } = b.studio.read().view;
+    Object.entries(clues).forEach(([letters, text], i) =>
+      b.studio.run({
+        type: "addClue",
+        letters,
+        clue: {
+          id: `c${i}`,
+          parts: linkReferences([{ t: text }], entries, []),
+          source: "maker",
+        },
+      }),
+    );
+    const says = () =>
+      b.studio.read().view.entries.flatMap(({ clue }) => clue?.text ?? []);
+    return { ...b, clued: says };
+  };
+
+  it("writes See for the rest of an answer, and is offered only where there is a rest", () => {
+    const b = clued({ STAR: "With 5-Across, a long answer" });
+    expect(b.title("clues.see")).toBe("Write “See 1-Across” for 5 Across");
+    b.run("clues.see");
+    expect(b.clued()).toEqual(["With 5-Across, a long answer", "See 1-Across"]);
+    expect(b.offered("clues.see")).toBe(false);
+    b.studio.undo();
+    expect(b.offered("clues.see")).toBe(true);
+  });
+
+  it("stars theme clues and takes the stars off, or says why it cannot", () => {
+    const b = clued({ TOES: "Digits" });
+    expect(b.can("clues.star")).toBe("No theme clues yet");
+    expect(b.offered("clues.unstar")).toBe(false);
+    b.studio.run({ type: "addThemeEntry", answer: "toes" });
+    b.run("clues.star");
+    expect(b.clued()).toEqual(["*Digits"]);
+    expect(b.can("clues.star")).toBe("Every theme clue has a star");
+    b.run("clues.unstar");
+    expect(b.clued()).toEqual(["Digits"]);
+  });
+
+  it("opens the clue and has the grid listen for an entry", () => {
+    const b = clued({});
+    b.run("clues.nameEntry");
+    expect(entryAsk(b.studio).wanted.read()).toBe(true);
+    expect(bench(["..."]).can("clues.nameEntry")).toBe(
+      "This entry isn’t filled",
+    );
+  });
+});
 
 describe("an entry", () => {
   it("clears whole, or keeps what crossing entries use, and says which would lose letters", () => {

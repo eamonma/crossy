@@ -52,7 +52,7 @@ import { dragLine, rangeOf, solve } from "../layout/solve";
 import { standInFor } from "../layout/standIn";
 import type { Desk, Landed, Line, Rect } from "../layout/solve";
 import { Notice } from "../Notice";
-import type { NoticeLine } from "../Notice";
+import type { NoticeLine, NoticeMessage } from "../Notice";
 import { BOOK, PANELS, panelTitle } from "../panels";
 import { CellChrome } from "./CellChrome";
 import { MoveWithKeys } from "./MoveWithKeys";
@@ -65,6 +65,8 @@ import { ToolSwitch } from "./ToolSwitch";
 
 const words = Copy.studio.panel;
 const TABS = phoneTabs(BOOK);
+/** A grid with less than this, in points, has all of it (motion.css, 600 inside its edges). */
+const ROOM_KEPT = 640;
 /** The row of hidden panels while a layout is being edited. */
 const SHELF = 48;
 /** A press becomes a drag after this much travel. */
@@ -89,6 +91,7 @@ export interface WorkspaceProps {
   say: (text: string) => void;
   /** What is said at the foot of the grid. */
   notices: NoticeLine;
+  standing: NoticeMessage | null;
   onClosed: (panel: PanelId) => void;
   /** What the grid also shows, and who opens its menu. */
   board: Omit<StudioBoardProps, "studio" | "services" | "form">;
@@ -681,8 +684,10 @@ export function Workspace(props: WorkspaceProps) {
 
       <Notice
         notices={props.notices}
+        standing={props.standing}
         under={phone ? "tabs" : "grid"}
         waits={moving !== null && moving.pointer === null}
+        low={(rects.get("grid")?.h ?? Infinity) < ROOM_KEPT}
         style={footOf(held?.front ?? rects.get("grid"), phone ? 0 : top)}
       />
 

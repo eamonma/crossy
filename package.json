@@ -13,6 +13,7 @@
     "ds:validate": "pnpm --filter @crossy/web ds:validate",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "slop:make": "pnpm --silent --filter @crossy/slop make",
     "copy:gen": "pnpm --filter @crossy/copy gen",
     "copy:check": "pnpm --filter @crossy/copy check",
     "og:gen": "tsx scripts/og-generate.ts",
