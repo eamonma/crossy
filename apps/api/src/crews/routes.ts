@@ -1,6 +1,5 @@
 // The crews routes (PROTOCOL.md section 12d): HTTP and nothing else. A handler reads the request, asks
 // one use case, and answers. A crew's link is a secret, so nothing here logs a token.
-import { createHash } from "node:crypto";
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import {
@@ -26,11 +25,19 @@ import { fail } from "../http/errors";
 import { requireFeature } from "../http/features";
 import { parseBefore } from "../http/pagination";
 import { clientIpKey, createRateLimiter, rateLimit } from "../http/rate-limit";
+import {
+  answerTagged,
+  byUser,
+  fullAccount,
+  noStore,
+  readBody,
+  readId,
+} from "../http/request";
+import { secretLink } from "../http/secret-link";
 import { joinCrewGame, joinInvitation, markInvitation } from "./answering";
 import { isRefusal, refuse } from "./errors";
 import type { Refusal } from "./errors";
 import { invitationsFor } from "./invitations";
-import { crewLink } from "./link";
 import { makeCrew } from "./making";
 import { joinByLink, leaveCrew, removePerson } from "./people";
 import { chairsIn, crewOfLink, isFull } from "./repository";
@@ -43,28 +50,7 @@ import {
 import { crewGames, crewPage, crewSeenBy, crewsSeenBy } from "./view";
 
 const MINUTE_MS = 60_000;
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-/** An id as Postgres writes it, or null for a string that is none. */
-const readId = (raw: string): string | null =>
-  UUID.test(raw) ? raw.toLowerCase() : null;
-
-/** The body as JSON. A body that will not parse reads as undefined, which every reader refuses. */
-const readBody = (c: Context): Promise<unknown> =>
-  c.req.json().catch(() => undefined);
-
-const noStore: MiddlewareHandler<ApiEnv> = (c, next) => {
-  c.header("cache-control", "no-store");
-  return next();
-};
-
-/** Crews are for full accounts: a crew needs to know who it asks, and a guest is one device. */
-const fullAccount: MiddlewareHandler<ApiEnv> = async (c, next) =>
-  c.get("identity").isAnonymous
-    ? fail(c, "FULL_ACCOUNT_REQUIRED", "crews need a full account")
-    : next();
-
-const byUser = (c: Context<ApiEnv>): string => c.get("identity").userId;
+const fullAccounts = fullAccount("crews need a full account");
 const noCrew: Refusal = { error: "CREW_NOT_FOUND" };
 
 /** `/crews` and `/invitations`, made together because they share one budget for joining. */
@@ -125,7 +111,7 @@ function crewRoutes(
     } satisfies CrewLinkView);
   });
 
-  app.use("*", authMiddleware(deps), fullAccount);
+  app.use("*", authMiddleware(deps), fullAccounts);
 
   app.get("/", async (c) =>
     c.json({
@@ -274,7 +260,9 @@ function crewRoutes(
     if (crewId === null) return refuse(c, noCrew);
     const made = await replaceCrewLink(deps.db, crewId, byUser(c), now());
     if (isRefusal(made)) return refuse(c, made);
-    return c.json({ link: crewLink(deps, made.token) } satisfies CrewLink);
+    return c.json({
+      link: secretLink(deps, "crew", made.token),
+    } satisfies CrewLink);
   });
 
   return app;
@@ -286,19 +274,13 @@ function invitationRoutes(
   limitJoins: MiddlewareHandler<ApiEnv>,
 ): Hono<ApiEnv> {
   const app = new Hono<ApiEnv>();
-  app.use("*", noStore, authMiddleware(deps), fullAccount);
+  app.use("*", noStore, authMiddleware(deps), fullAccounts);
   const none: Refusal = { error: "INVITATION_NOT_FOUND" };
 
   // Every open app of someone in a crew asks this every thirty seconds, and mostly nothing has changed.
-  app.get("/", async (c) => {
-    const body = JSON.stringify(await invitationsFor(deps, byUser(c), now()));
-    const tag = `"${createHash("sha256").update(body).digest("base64url")}"`;
-    c.header("cache-control", "private, no-cache");
-    c.header("etag", tag);
-    if (names(c.req.header("if-none-match"), tag)) return c.body(null, 304);
-    c.header("content-type", "application/json");
-    return c.body(body);
-  });
+  app.get("/", async (c) =>
+    answerTagged(c, await invitationsFor(deps, byUser(c), now())),
+  );
 
   app.post("/:id/join", limitJoins, async (c) => {
     const id = readId(c.req.param("id"));
@@ -332,12 +314,6 @@ function invitationRoutes(
 
   return app;
 }
-
-/** Whether an `If-None-Match` names a tag. One that a proxy weakened still counts. */
-const names = (header: string | undefined, tag: string): boolean =>
-  (header ?? "")
-    .split(",")
-    .some((one) => one.trim().replace(/^W\//, "") === tag);
 
 /** An id Postgres will take and nobody has. */
 const NOBODY = "00000000-0000-0000-0000-000000000000";

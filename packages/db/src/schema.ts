@@ -1009,7 +1009,7 @@ export const crewMembers = pgTable(
 export const crewLinks = pgTable(
   "crew_links",
   {
-    // 128 random bits as base64url (apps/api crews/link.ts).
+    // 128 random bits as base64url (apps/api http/secret-link.ts).
     token: text("token").primaryKey(),
     crewId: uuid("crew_id")
       .notNull()

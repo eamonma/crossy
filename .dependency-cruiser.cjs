@@ -241,18 +241,49 @@ module.exports = {
       comment:
         "INV-S10: no module of the API that answers solvers can reach the Studio's code or its " +
         "repository, by any chain of imports; identity is among them, and is handed its cleanup " +
-        "instead. Only app.ts, which composes the modules, index.ts and server.ts reach it. Test " +
-        "files, and a suite's shared testing.ts, build the whole app, so they are left out.",
+        "instead. Only app.ts, which composes the modules, index.ts and server.ts reach it. Slop " +
+        "compiles what its maker finished, so it reaches the package and has two rules of its own " +
+        "below; what the games module reads of Slop is held to this one. Test files, and a suite's " +
+        "shared testing.ts, build the whole app, so they are left out.",
       severity: "error",
       from: {
         path: "^apps/api/src/",
         pathNot:
-          "(^apps/api/src/(studio/|(app|index|server)\\.ts$)|(\\.test|/testing)\\.ts$)",
+          "(^apps/api/src/((studio|slop)/|(app|index|server)\\.ts$)|(\\.test|/testing)\\.ts$)",
       },
       to: {
         path: "^(apps/api/src/studio/|packages/(studio|clues)/|@crossy/(studio|clues)(/|$))",
         reachable: true,
       },
+    },
+    {
+      name: "slop-never-reads-a-makers-puzzle",
+      comment:
+        "INV-S10: Slop's routes answer people about to solve, and what a person is making in the " +
+        "Studio is nothing to do with them. Slop takes the compiler from packages/studio and reaches " +
+        "nothing of the API's Studio module, by any chain of imports.",
+      severity: "error",
+      from: {
+        path: "^apps/api/src/slop/",
+        pathNot: "(\\.test|/testing)\\.ts$",
+      },
+      to: {
+        path: "^(apps/api/src/studio/|packages/clues/|@crossy/clues(/|$))",
+        reachable: true,
+      },
+    },
+    {
+      name: "slop-reads-letters-in-one-file",
+      comment:
+        "INV-6: a finished puzzle's letters have one way out, into the library and the game " +
+        "(design/slop/ARCHITECTURE.md). landing.ts is that way, and no other file of the module can " +
+        "open a document.",
+      severity: "error",
+      from: {
+        path: "^apps/api/src/slop/",
+        pathNot: "(/landing|\\.test|/testing)\\.ts$",
+      },
+      to: { path: "^(packages/studio/|@crossy/studio(/|$))" },
     },
     {
       name: "share-never-reads-keystrokes",

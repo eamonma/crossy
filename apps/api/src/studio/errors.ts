@@ -33,18 +33,3 @@ export function refuse(c: Context, refusal: Refusal): Response {
   const body: StudioErrorBody = { ...refusal, message };
   return c.json(body, status);
 }
-
-/**
- * What to log of a fault: its kind, a database's code, and where it was thrown. Never its message,
- * which can quote a body that would not parse or a statement's values (INV-S11).
- */
-export function faultForLog(error: unknown): string {
-  if (!(error instanceof Error)) return "not an Error";
-  const { code } = error as { code?: unknown };
-  const frames = (error.stack ?? "")
-    .split("\n")
-    .filter((line) => /^\s+at .*:\d+:\d+\)?$/.test(line));
-  return [`${error.name}${typeof code === "string" ? ` ${code}` : ""}`]
-    .concat(frames)
-    .join("\n");
-}
