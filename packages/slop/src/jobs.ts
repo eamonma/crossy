@@ -28,7 +28,7 @@ interface Mix {
 const MIX: Readonly<Record<SlopLevel, Mix>> = {
   easy: { steady: 0.1, far: 0.08, tough: { 9: [0, 0], 15: [0, 0] } },
   medium: { steady: 0.2, far: 0.24, tough: { 9: [0, 0], 15: [0, 0] } },
-  hard: { steady: 0.12, far: 0.14, tough: { 9: [5, 6], 15: [8, 13] } },
+  hard: { steady: 0.12, far: 0.12, tough: { 9: [6, 6], 15: [9, 14] } },
 };
 const JOKES = 0.05;
 const TRIES = 500;
@@ -49,14 +49,36 @@ const isFar = (job: Job | undefined): boolean =>
 
 /** An ordinary word can be read two ways. A name is known or it is not. */
 const canBeTough = (e: Entry): boolean =>
-  !e.name && !e.fewKnow && !e.theme && e.means !== "" && e.letters.length <= 9;
+  !e.name && !e.fewKnow && !e.theme && e.letters.length <= 11;
 
-export function planJobs(
+/**
+ * How well an entry would take a tough clue. A word with one meaning, or a set of initials, comes at once
+ * however it is clued. One with many meanings can be hidden, and so can several words run together.
+ */
+export const toughness = (e: Entry): number =>
+  Math.min(e.turns, 8) +
+  (e.written?.includes(" ") === true ? 5 : 0) +
+  Math.min(e.letters.length, 8) * 0.5;
+
+export interface Plan {
+  readonly jobs: Record<string, Job>;
+  /** How well the board takes the level, to choose between boards by. */
+  readonly worth: number;
+}
+
+export const planJobs = (
   board: Board,
   size: SlopSize,
   level: SlopLevel,
   seed: number,
-): Record<string, Job> {
+): Record<string, Job> => planBoard(board, size, level, seed).jobs;
+
+export function planBoard(
+  board: Board,
+  size: SlopSize,
+  level: SlopLevel,
+  seed: number,
+): Plan {
   const { entries } = board;
   const by = new Map(entries.map((e) => [e.id, e]));
   const rand = numbersFrom(seed);
@@ -69,16 +91,23 @@ export function planJobs(
       .sort((a, b) => a.at - b.at)
       .map(({ e }) => e);
 
+  /** Those that would take a tough clue best come first, but not always in one order. */
+  const byToughness = (list: readonly Entry[]): Entry[] =>
+    list
+      .map((e) => ({ e, at: toughness(e) + rand() * 6 }))
+      .sort((a, b) => b.at - a.at)
+      .map(({ e }) => e);
+
   const attempt = (): Map<string, Job> => {
     const jobs = new Map<string, Job>();
     const crossesFar = (e: Entry): boolean =>
       e.crosses.some((id) => isFar(jobs.get(id)));
 
     const [joined, all] = mix.tough[size];
-    const able = shuffled(entries.filter(canBeTough));
+    const able = byToughness(entries.filter(canBeTough));
     const knot = able.slice(0, joined > 0 ? 1 : 0);
     for (const e of knot)
-      for (const other of shuffled(e.crosses.map((id) => by.get(id)!)))
+      for (const other of byToughness(e.crosses.map((id) => by.get(id)!)))
         if (knot.length < joined && canBeTough(other) && !knot.includes(other))
           knot.push(other);
     for (const e of knot) jobs.set(e.id, "TOUGH");
@@ -128,8 +157,13 @@ export function planJobs(
       if (isFar(job) && help * 2 < e.crosses.length) thin += 1;
     }
     const spread = Math.max(...far.values()) - Math.min(...far.values());
+    const tough = entries.filter((e) => jobs.get(e.id) === "TOUGH");
+    const able =
+      tough.reduce((sum, e) => sum + toughness(e), 0) /
+      Math.max(1, tough.length);
     return (
-      Math.min(...waysIn.values()) * 2 -
+      Math.min(3, ...waysIn.values()) * 2 +
+      able * 1.5 -
       thin * 0.7 -
       (level === "hard" ? 0 : spread * 0.7) -
       faults.length * 100
@@ -143,5 +177,8 @@ export function planJobs(
     const value = score(jobs);
     if (value > top) [best, top] = [jobs, value];
   }
-  return Object.fromEntries(entries.map((e) => [e.id, best.get(e.id)!]));
+  return {
+    jobs: Object.fromEntries(entries.map((e) => [e.id, best.get(e.id)!])),
+    worth: top,
+  };
 }

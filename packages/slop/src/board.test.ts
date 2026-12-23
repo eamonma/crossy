@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compile } from "@crossy/studio";
-import { finished, isNameOnly } from "./board";
+import { finished, isNameOnly, turnsOf } from "./board";
 import { ASKED, meaning, testBoard } from "./testBoard";
 
 describe("reading a board", () => {
@@ -19,6 +19,29 @@ describe("reading a board", () => {
     const tea = entries.find((e) => e.letters === "HERBALTEA")!;
     expect(tea).toMatchObject({ written: "herbal tea", guess: false });
     expect(tea.means).toContain("what herbaltea is");
+  });
+});
+
+describe("how many ways a word can be read", () => {
+  const group = (headword: string, n: number) => ({
+    headword,
+    kind: "noun" as const,
+    form: null,
+    source: "wordnet" as const,
+    senses: Array.from({ length: n }, (_, i) => ({
+      text: `${i}`,
+      labels: [],
+      cautions: [],
+    })),
+  });
+  it("counts ordinary meanings, and none of a set of initials", () => {
+    const beat = {
+      ...meaning("BEAT"),
+      groups: [group("beat", 6), group("beat", 7)],
+    };
+    expect(turnsOf(beat)).toBe(13);
+    expect(turnsOf({ ...meaning("NHL"), groups: [group("NHL", 4)] })).toBe(0);
+    expect(turnsOf(null)).toBe(0);
   });
 });
 

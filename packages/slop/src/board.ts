@@ -126,6 +126,12 @@ export function isNameOnly(definition: Definition | null): boolean {
   return !ordinary && (names.length > 0 || groups.length > 0);
 }
 
+/** How many ordinary meanings a word has, over all it can be: BEAT has a dozen, a set of initials none. */
+export const turnsOf = (definition: Definition | null): number =>
+  (definition?.groups ?? [])
+    .filter((g) => g.source === "wordnet" && !/[A-Z]/.test(g.headword))
+    .reduce((sum, g) => sum + g.senses.length, 0);
+
 const SENSES = 3;
 const SENSE_LENGTH = 110;
 
@@ -176,6 +182,7 @@ export async function readBoard(
         written: asked?.written ?? reading?.text ?? null,
         guess: asked === undefined && reading?.from === "guess",
         means: definition === null ? "" : lineOf(definition),
+        turns: turnsOf(definition),
         theme: asked !== undefined,
         name,
         // The model is asked. A word with an ordinary meaning can be clued by that, so it is never one.

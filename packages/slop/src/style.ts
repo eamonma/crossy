@@ -189,49 +189,43 @@ const FOUR_WAYS: readonly (readonly [
     "Where campers sleep",
     "Shelter",
     "Pitch this before dark",
-    "It goes up with no foundation",
+    "Bivouac",
   ],
   [
     "PITCHER",
     "He throws to the catcher",
     "Big jug",
     "It's full of iced tea",
-    "Mound resident",
+    "Ewer",
   ],
   [
     "DRAFT",
     "First version of an essay",
     "Rough copy",
     "Reason to shut the window",
-    "Tap choice",
+    "Call up",
   ],
   [
     "STAMP",
     "Envelope corner item",
     "Put a foot down hard",
     "Passport mark",
-    "Licked thing, once",
+    "Stomp",
   ],
-  [
-    "BANK",
-    "Place with tellers",
-    "Rely (on)",
-    "Good spot for fishing",
-    "Lean into a turn",
-  ],
+  ["BANK", "Place with tellers", "Rely (on)", "Good spot for fishing", "Tilt"],
   [
     "WATCH",
     "It tells time on your wrist",
     "View",
     "Look at but not touch",
-    "Night shift on a ship",
+    "Mind",
   ],
   [
     "CHARGE",
     "What a dead phone needs",
     "Put on a card",
     "Run at, like a bull",
-    "Electron's is negative",
+    "Bill",
   ],
 ];
 
@@ -240,7 +234,7 @@ export const JOBS = `EVERY ENTRY HAS A JOB. The jobs were set so that the board 
 - STEADY: a bare synonym or tag, one to three words, that three or four answers of that length could fit. A crossing letter or two settles it. Do not add a word to make it certain; that turns it into a WAY IN. Avoid the first synonym in the dictionary: everybody knows that one.
 - STRETCH: solvers will not get it cold, and are pleased when the letters give it to them. Get there by a word that reads one way and means another, a less common meaning, or an example they did not expect, in few and ordinary words. Four words at most is usual, and one is best. Never by obscurity: once seen, it is plainly right.
 - JOKE: the clue plays. A pun, a dry remark, or something somebody in that room would say. Still true, and right for the answer. "?" only if the clue is a pun.
-- TOUGH: the clue a solver is still looking at with half the letters in, and then laughs at. The surface points firmly at the wrong thing. Take the third meaning of the answer and describe that, or a verb that reads as a noun, or a thing seen from an odd side. One to four plain words, no hint that a trick is on, and no "?" unless it is a pun. If a friend would say the answer within ten seconds, it is not TOUGH. It must still be exactly right: "of course", never "I suppose".
+- TOUGH: a solver with half the letters in still does not see it, and says "of course" when it comes. One word is best and three is the most. Take a word that means several things, where the meaning people think of first is not the one you want, and where other answers of that length would fit as well: "Given" for FIRST NAME, "Can" for AXE, "Taken" for CHARMED, "Shift alternative" for A-LINE, "Plug" for ADVERT. A riddle, a hint, a famous example or a fact is NOT tough: it hands the answer over. If your clue could only be this answer, start again. It must still be exactly right in its own sense, with no "?".
 The same answer as a WAY IN, a STEADY, a STRETCH and a TOUGH (for other puzzles):
 ${FOUR_WAYS.map(([answer, ...ways]) => `${answer}: ${ways.join(" / ")}`).join("\n")}
 A STRETCH that is the first definition of the word has not done its job. A STRETCH that only hints has failed too: "Fit for a doll's house" does not mean TINY.`;

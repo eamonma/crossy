@@ -6,6 +6,9 @@ import { ASKED, define, ROWS } from "./testBoard";
 import { NEW_WORK } from "./work";
 import type { Asked, Task, Work } from "./work";
 
+/** Three grids, since the builder goes on when it has found fewer. */
+const FOUND = [ROWS, ROWS, ROWS].map((rows) => ({ set: 0, rows }));
+
 const WORDS = {
   verdict: "make",
   names: [],
@@ -89,7 +92,7 @@ function tools(script: Script = {}, more: Partial<Tools> = {}) {
     grids: {
       build: (_, tried) => {
         tried?.(ROWS);
-        return Promise.resolve([{ set: 0, rows: ROWS }]);
+        return Promise.resolve(FOUND);
       },
     },
     words: { define, scoreOf: () => 80 },
@@ -159,6 +162,14 @@ describe("making a puzzle", () => {
       expect(again.document).toEqual(whole.document);
       if (from.next === "clues") expect(tasksOf(calls)).not.toContain("words");
     }
+  });
+
+  it("an answer that was offered and turned up by itself is of the theme too", async () => {
+    const work = await make(ASKED, tools().tools, {});
+    const theme = work
+      .board!.entries.filter((e) => e.theme)
+      .map((e) => e.letters);
+    expect(theme.sort()).toEqual(["BARN", "GOAT", "SCARECROW"]);
   });
 
   it("INV-6: what is heard of the patterns tried is black squares alone", async () => {
@@ -248,6 +259,23 @@ describe("when a call goes wrong", () => {
 });
 
 describe("the grid and the pick", () => {
+  it("one or two grids are too few to pick between, so the builder goes on for longer", async () => {
+    const times: number[] = [];
+    const { tools: t } = tools(
+      {},
+      {
+        grids: {
+          build: ({ ms }) => {
+            times.push(ms);
+            return Promise.resolve([{ set: 0, rows: ROWS }]);
+          },
+        },
+      },
+    );
+    expect((await make(ASKED, t)).next).toBe("done");
+    expect(times).toHaveLength(2);
+    expect(times[1]).toBeGreaterThan(times[0]!);
+  });
   it("no grid is one more round of words, then no crossword", async () => {
     const { tools: t, calls } = tools(
       {},
@@ -268,7 +296,7 @@ describe("the grid and the pick", () => {
         grids: {
           build: (search) => {
             asked.push([...search.sets[0]!.leaveOut]);
-            return Promise.resolve([{ set: 0, rows: ROWS }]);
+            return Promise.resolve(FOUND);
           },
         },
       },

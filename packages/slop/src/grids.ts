@@ -25,7 +25,12 @@ export interface GridTask {
 }
 
 /** A small grid is found or given up in under a second, so many are tried. A big one needs its time. */
-const TASK_MS: Readonly<Record<SlopSize, number>> = { 9: 900, 15: 5000 };
+const TASK_MS: Readonly<Record<SlopSize, number>> = { 9: 900, 15: 3000 };
+/**
+ * The first thread holds out for the better half of the list on one build in so many. On a big grid that
+ * finds one a fifth as often, so it is an extra and never the plan.
+ */
+const HOLD_OUT: Readonly<Record<SlopSize, number>> = { 9: 1, 15: 4 };
 const TASKS = 400;
 
 /** What each thread builds, in order, for as long as there is time. */
@@ -39,8 +44,7 @@ export function gridTasks(
       return {
         // The best sets come round first and most often.
         set: (k % 3 === 2 ? n : n >> 1) % sets.length,
-        // One thread holds out for the better half of the list. The others make sure of a grid.
-        minScore: thread === 0 ? 60 : 50,
+        minScore: thread === 0 && k % HOLD_OUT[size] === 0 ? 60 : 50,
         seed: seed * 10_007 + n,
         budgetMs: TASK_MS[size],
       };
@@ -89,6 +93,13 @@ export function gridValue(
   const short =
     fill.filter((w) => w.length === 3).length / Math.max(1, fill.length);
   const black = rows.join("").split("#").length - 1;
+  // A side of black squares makes the board look bitten.
+  const sides = [rows[0]!, rows.map((row) => row[0]).join("")];
+  const bitten = sides.reduce(
+    (sum, side) =>
+      sum + Math.max(0, side.split("#").length - 1 - side.length / 4),
+    0,
+  );
   let blocks = 0;
   for (let r = 1; r < rows.length; r += 1)
     for (let c = 1; c < rows[r]!.length; c += 1)
@@ -105,9 +116,10 @@ export function gridValue(
     mean -
     weak * 0.03 -
     blocks * 0.03 -
+    bitten * 0.05 -
     short * 0.15 -
-    (black / rows.join("").length) * 0.4 -
+    (black / rows.join("").length) * 0.6 -
     Math.max(0, answers.length - MOST_WORDS) * 0.05 +
-    theme.size * 0.03
+    theme.size * 0.06
   );
 }

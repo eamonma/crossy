@@ -20,6 +20,13 @@ describe("the builder's threads on the whole list", () => {
     );
   });
 
+  it("holds a name only when the list scores it high: LAHTI is a dull way to fill a corner", async () => {
+    expect(words.scoreOf("LAHTI")).toBeNull();
+    expect(words.scoreOf("PIXAR")).toBeGreaterThanOrEqual(80);
+    // A word that is also somebody's name is a word.
+    expect(words.scoreOf("REED")).not.toBeNull();
+  });
+
   it("two searches at once take turns, and each gets grids with its own answers", async () => {
     const ask = (entries: string[]) =>
       builder.build({

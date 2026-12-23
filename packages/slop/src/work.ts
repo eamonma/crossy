@@ -87,6 +87,8 @@ export interface Entry {
   readonly guess: boolean;
   /** What the dictionaries say, in one line. */
   readonly means: string;
+  /** How many ordinary meanings it has. One with several can be clued to mislead. */
+  readonly turns: number;
   readonly theme: boolean;
   /** It is a name and no ordinary word. */
   readonly name: boolean;

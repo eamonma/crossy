@@ -10,7 +10,7 @@ import type {
   SlopSize,
 } from "@crossy/protocol";
 import { maskOf } from "./grids";
-import { partOf, PLANNED } from "./jobs";
+import { partOf, PLANNED, toughness } from "./jobs";
 import { numbersFrom } from "./random";
 import type { Board, Choice, Entry, Job } from "./work";
 
@@ -95,9 +95,13 @@ export function chooseClues(asked: Choosing): Chosen {
 
   const own = clean.map((list, i) =>
     list.map((c) => {
-      const job = jobs[entries[i]!.id];
+      const { id, theme } = entries[i]!;
+      const job = jobs[id];
       const missed = job !== undefined && PLANNED[job] !== c.got ? 0.8 : 0;
-      return c.rank + c.doubts * 1.5 + missed;
+      // The theme is what the puzzle is about, so there its writer's own order decides.
+      return theme
+        ? c.rank * 2.5 + c.doubts * 1.5
+        : c.rank + c.doubts * 1.5 + missed;
     }),
   );
   const words = clean.map((list) => list.map((c) => mainWords(c.text)));
@@ -168,8 +172,8 @@ export function chooseClues(asked: Choosing): Chosen {
   };
 }
 
-/** Written again as well as those that are needed, in every four, since some will miss. */
-const SPARE = 0.25;
+/** Written again as well as those that are needed, since some will miss. A tough clue misses most. */
+const SPARE = { tough: 1, other: 0.25 };
 
 /**
  * Which entries to write again, and to what job, so the board can be of its level: the worst hard clue
@@ -216,11 +220,22 @@ export function turnJobs(
     switch (fault) {
       case "tooFewHard":
       case "tooFewJoined": {
+        // Round what is hard already, then what was planned to be, then whatever would take it best. One
+        // that was tried many times is not going to be.
         const able = left().filter(
           (e) => got.get(e.id) !== "hard" && !e.name && !e.fewKnow && !e.theme,
         );
-        const planned = able.filter((e) => jobs[e.id] === "TOUGH");
-        return turn(most(planned.length > 0 ? planned : able, near), "TOUGH");
+        return turn(
+          most(
+            able,
+            (e) =>
+              Math.min(near(e), 2) * 3.5 +
+              (jobs[e.id] === "TOUGH" ? 3 : 0) +
+              toughness(e) / 8 -
+              choices.filter((c) => c.id === e.id).length / 6,
+          ),
+          "TOUGH",
+        );
       }
       case "tooManyHard":
       case "tooManyJoined":
@@ -257,12 +272,8 @@ export function turnJobs(
     }
   };
 
-  // A board asked to be hard gets every tough clue it was planned to have.
   const faults = (): LevelFault[] =>
     levelFaults({ mask, got, names }, size)[level];
-  if (faults().some((f) => f === "tooFewHard" || f === "tooFewJoined"))
-    for (const e of entries)
-      if (jobs[e.id] === "TOUGH" && got.get(e.id) !== "hard") turn(e, "TOUGH");
   let last: LevelFault | undefined;
   for (let i = 0; i < entries.length; i += 1) {
     const [fault] = faults().filter((f) => f !== "namesCross");
@@ -271,7 +282,16 @@ export function turnJobs(
     if (!step(fault)) break;
   }
   if (last !== undefined)
-    for (let spare = Math.ceil(turned.size * SPARE); spare > 0; spare -= 1)
+    for (
+      let spare = Math.ceil(
+        turned.size *
+          (last === "tooFewHard" || last === "tooFewJoined"
+            ? SPARE.tough
+            : SPARE.other),
+      );
+      spare > 0;
+      spare -= 1
+    )
       if (!step(last)) break;
   return turned;
 }

@@ -124,6 +124,9 @@ export function readWords(
   };
 }
 
+/** What one more theme answer in a set is worth, against places down the model's list. */
+const MORE: Readonly<Record<SlopSize, number>> = { 9: 2.5, 15: 2 };
+
 /** How many theme answers a grid takes, and how many letters they come to. */
 const FITS: Readonly<
   Record<
@@ -132,7 +135,7 @@ const FITS: Readonly<
   >
 > = {
   9: { count: [2, 3], letters: [10, 22] },
-  15: { count: [4, 5], letters: [34, 52] },
+  15: { count: [3, 4], letters: [26, 46] },
 };
 const MOST_SETS: Readonly<Record<SlopSize, number>> = { 9: 12, 15: 8 };
 
@@ -167,10 +170,10 @@ export function chooseSets(
     )
       return;
     const rank = set.reduce((sum, w) => sum + words.indexOf(w), 0) / set.length;
-    const heavy = asked.size === 15 ? Math.max(0, total - 42) * 0.15 : 0;
+    const heavy = asked.size === 15 ? Math.max(0, total - 38) * 0.15 : 0;
     found.push({
       set,
-      score: set.length * 1.5 - rank * 0.5 - alone * 2.2 - heavy,
+      score: set.length * MORE[asked.size] - rank * 0.5 - alone * 2.2 - heavy,
     });
   };
   const grow = (from: number, set: ThemeWord[]): void => {

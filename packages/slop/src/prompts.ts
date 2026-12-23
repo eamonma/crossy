@@ -10,7 +10,7 @@ export const requestLine = ({ words }: Asked): string =>
 
 const HOW_PLACED: Readonly<Record<SlopSize, string>> = {
   9: "Two or three will be used. Give several pairs of equal length, most of 5 to 8 letters.",
-  15: "Four or five will be used. Give several pairs of equal length, most of 7 to 12 letters, and one of exactly 15 if it comes naturally.",
+  15: "Three or four will be used. Give several pairs of equal length, most of 7 to 12 letters, and one of exactly 15 if it comes naturally.",
 };
 
 export const wordsSystem = (size: SlopSize): string =>
@@ -94,11 +94,11 @@ COUNT OVER THE BOARD
 - Gaps: at most ${Math.max(1, Math.round(n * 0.09))} of the ${n} clues have ___ in them.
 - No opening word more than three times. No main word in two clues.
 
-GIVE CHOICES, the one you like best first: 2 clues for a WAY IN, 3 for a STEADY, a STRETCH or a JOKE, 4 for a TOUGH. They come at the answer from different sides, and each does the job by itself. Somebody else will pick one, so the counts above are for your first choices.
+GIVE CHOICES, the one you like best first: 2 clues for a WAY IN, 3 for a STEADY, a STRETCH or a JOKE, 5 for a TOUGH. They come at the answer from different sides, and each does the job by itself. Somebody else will pick one, so the counts above are for your first choices.
 
 Work through your entries once, quickly. Do not draft every clue in your head first. Reply with JSON only, every entry you were asked for: {"1A": ["clue", "clue"]}`;
 
-export const FIX = `You write clues for an American crossword. Some entries of a finished board need new ones: a clue was wrong, or it did not do its job. Write 3 new clues for each entry below, 4 for a TOUGH, the one you like best first. Everything else on the board stays. Say it simply; a repair is usually shorter than what it replaces.
+export const FIX = `You write clues for an American crossword. Some entries of a finished board need new ones: a clue was wrong, or it did not do its job. Write 3 new clues for each entry below, 5 for a TOUGH, the one you like best first. Everything else on the board stays. Say it simply; a repair is usually shorter than what it replaces.
 
 ${STYLE}
 

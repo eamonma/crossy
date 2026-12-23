@@ -1,5 +1,6 @@
 // The seven steps of design/slop/ARCHITECTURE.md section 2. Each takes the work as it was saved and gives
 // back what to save. A step that is started again from the same work does the same thing.
+import { linePasses } from "@crossy/protocol";
 import type { SlopSize } from "@crossy/protocol";
 import { finished, isNameOnly, lettersIn, readBoard } from "./board";
 import type { Halt } from "./halt";
@@ -8,7 +9,7 @@ import type { Caller } from "./caller";
 import { chooseClues, turnJobs } from "./choose";
 import { codeFaults, readChoices, readFaults, splitForWriters } from "./clues";
 import { answersIn, gridValue, maskOf, putsInWords } from "./grids";
-import { planJobs } from "./jobs";
+import { planBoard } from "./jobs";
 import { batches, coldLines, gotOf, halfLines, readAnswers } from "./measure";
 import type { Measured } from "./measure";
 import type { Tools } from "./ports";
@@ -100,17 +101,21 @@ function whatIsMissing(
   ].join("\n");
 }
 
-/** How long the builder has, how much longer when it found nothing, and the most black squares. */
+/** How long the builder has, how much longer when it found next to nothing, and the most black squares. */
 const BUILD: Readonly<
   Record<
     SlopSize,
     { ms: number; more: number; mostBlack: number; keep: number }
   >
 > = {
-  9: { ms: 4000, more: 6000, mostBlack: 16, keep: 9 },
-  15: { ms: 8000, more: 10_000, mostBlack: 42, keep: 6 },
+  9: { ms: 4000, more: 6000, mostBlack: 18, keep: 9 },
+  15: { ms: 10_000, more: 8000, mostBlack: 45, keep: 6 },
 };
+/** Fewer than this is nothing to pick between, so the builder goes on. */
+const FEW = 3;
 const SAME_SET = 3;
+const sameTheme = (a: FoundGrid, b: FoundGrid): boolean =>
+  a.theme.map((w) => w.letters).join() === b.theme.map((w) => w.letters).join();
 
 /** 0 to 1: the list's own score, whether a dictionary knows the word, and less for a name. */
 async function qualities(
@@ -165,24 +170,25 @@ const grid: RunStep = async (
       (rows) => tried?.(maskOf(rows)),
     );
     const quality = await qualities(found, store);
-    return found.flatMap(({ set, rows }) => {
-      const theme = some[set]!;
+    return found.flatMap(({ rows }) => {
+      // An answer that was offered and turned up by itself is of the theme as much as those asked for.
+      const answers = new Set(answersIn(rows));
+      const theme = reading.words.filter((w) => answers.has(w.letters));
       const letters = new Set(theme.map((w) => w.letters));
       if (putsInWords(rows, lines, letters)) return [];
-      return [
-        {
-          rows,
-          theme,
-          value: gridValue(rows, letters, (w) => quality.get(w)!),
-        },
-      ];
+      if (!linePasses("words", asked.words, [...letters])) return [];
+      const value = gridValue(rows, letters, (w) => quality.get(w)!);
+      return [{ rows, theme, value }];
     });
   };
 
   const first = Math.max(2, Math.ceil(sets.length / 2));
   let found = sets.length === 0 ? [] : await build(sets.slice(0, first), ms);
-  if (found.length === 0 && sets.length > 0)
-    found = await build(sets.length > first ? sets.slice(first) : sets, more);
+  if (found.length < FEW && sets.length > 0)
+    found = [
+      ...found,
+      ...(await build(sets.length > first ? sets.slice(first) : sets, more)),
+    ];
   const searches = work.searches + 1;
   if (found.length === 0) {
     if (work.wordRounds >= ROUNDS) return halt("noCrossword", "noGrid");
@@ -197,8 +203,7 @@ const grid: RunStep = async (
   const best: FoundGrid[] = [];
   for (const one of found.sort((a, b) => b.value - a.value)) {
     if (best.length >= keep) break;
-    if (best.filter((g) => g.theme === one.theme).length < SAME_SET)
-      best.push(one);
+    if (best.filter((g) => sameTheme(g, one)).length < SAME_SET) best.push(one);
   }
   return { searches, grids: best, next: "pick" };
 };
@@ -234,11 +239,14 @@ const pick: RunStep = async (asked, work, { call, words: store, seed }) => {
         (e) => named.has(e.id) && e.crosses.some((id) => named.has(id)),
       );
       const never = cross || fill.some((e) => WORSE.has(bad.get(e.letters)!));
+      const plan = planBoard(board, asked.size, asked.level, seed);
       return {
         board,
+        jobs: plan.jobs,
         never,
         bad: fill.length,
-        value: g.value - fill.length * 0.06 - named.size * 0.02,
+        value:
+          g.value - fill.length * 0.06 - named.size * 0.02 + plan.worth * 0.01,
       };
     }),
   );
@@ -254,7 +262,7 @@ const pick: RunStep = async (asked, work, { call, words: store, seed }) => {
   return {
     picks,
     board: best.board,
-    jobs: planJobs(best.board, asked.size, asked.level, seed),
+    jobs: best.jobs,
     next: "clues",
   };
 };
@@ -295,7 +303,7 @@ const clues: RunStep = async (asked, work, { call, writers = 1 }) => {
 };
 
 /** Clues in one call. A checker thinks for longer the more it is given, so the calls go side by side. */
-const BATCH = { verify: 100, solve: 40 };
+const BATCH = { verify: 100, cold: 40, half: 30 };
 
 const checks: RunStep = async (_, work, { call, words: store }) => {
   const board = work.board!;
@@ -314,7 +322,7 @@ const checks: RunStep = async (_, work, { call, words: store }) => {
     task: "cold" | "half",
   ): Promise<Record<string, string>> => {
     const said = await Promise.all(
-      batches(items, BATCH.solve).map((batch) =>
+      batches(items, BATCH[task]).map((batch) =>
         call(
           {
             task,

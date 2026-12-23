@@ -1,14 +1,17 @@
 // The word list and the definitions, read from disk once. The builder gets a stricter list than the
-// Studio's: a word scored 60 or more, or one a dictionary knows.
+// Studio's: a word scored 60 or more, or one a dictionary knows, and fewer names.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { gunzipSync } from "node:zlib";
 import type { DefinitionSource } from "@crossy/definitions";
 import { createLocalDefinitionSource } from "@crossy/definitions/local";
 import { decodeWordList, WORD_LISTS } from "@crossy/fill";
+import { isNameOnly } from "../board";
 
 /** A score that stands by itself. */
 const GOOD_SCORE = 60;
+/** What a name needs. Below it are the ones that few people know, and two of those may never cross. */
+const NAME_SCORE = 80;
 
 /** The list as bytes, in the form every thread can be handed. */
 export interface PackedWords {
@@ -31,7 +34,12 @@ export async function readWordStore(): Promise<WordStore> {
   );
   const { lexicon } = decodeWordList(gunzipSync(readFileSync(file)));
   const definitions = createLocalDefinitionSource();
-  const kept: { word: string; score: number; crude: number }[] = [];
+  const kept: {
+    word: string;
+    score: number;
+    crude: number;
+    name: boolean;
+  }[] = [];
   for (const table of lexicon.tables.values())
     for (let i = 0; i < table.n; i += 1) {
       const word = String.fromCharCode(
@@ -40,10 +48,12 @@ export async function readWordStore(): Promise<WordStore> {
           .map((letter) => letter + 65),
       );
       const score = table.scores[i]!;
-      if (score < GOOD_SCORE && !(await definitions.lookup(word))?.found)
+      const definition = await definitions.lookup(word);
+      const name = isNameOnly(definition);
+      if (name ? score < NAME_SCORE : score < GOOD_SCORE && !definition?.found)
         continue;
       const crude = (table.crude[i >>> 5]! >>> (i & 31)) & 1;
-      kept.push({ word, score, crude });
+      kept.push({ word, score, crude, name });
     }
   // ASCII order, which is what the builder's index is made from.
   kept.sort((a, b) => (a.word < b.word ? -1 : 1));
@@ -54,7 +64,10 @@ export async function readWordStore(): Promise<WordStore> {
         kept.flatMap(({ word }) => [...word].map((c) => c.charCodeAt(0) - 65)),
       ),
       lengths: Uint8Array.from(kept, ({ word }) => word.length),
-      scores: Uint8Array.from(kept, ({ score }) => score),
+      // The builder tries the best score first, so an ordinary word comes before a name.
+      scores: Uint8Array.from(kept, ({ score, name }) =>
+        name ? GOOD_SCORE : score,
+      ),
       crude: Uint8Array.from(kept, ({ crude }) => crude),
     },
     define: (letters) => definitions.lookup(letters),

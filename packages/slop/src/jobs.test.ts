@@ -52,6 +52,20 @@ describe("the job of every entry", () => {
     for (const id of knot)
       expect(board.entries.find((e) => e.id === id)!.name).toBe(false);
   });
+  it("hard: the tough ones are words that can be read several ways, where the board has them", () => {
+    const some: Board = {
+      ...board,
+      entries: board.entries.map((e) => ({
+        ...e,
+        turns: e.cells[0]! < 40 && !e.name ? 6 : 1,
+      })),
+    };
+    const jobs = planJobs(some, 9, "hard", 1);
+    const tough = some.entries.filter((e) => jobs[e.id] === "TOUGH");
+    expect(tough.filter((e) => e.turns === 6).length).toBeGreaterThanOrEqual(
+      tough.length - 1,
+    );
+  });
   it("easy and medium: no tough clue, and no two stretches cross", () => {
     for (const level of ["easy", "medium"] as const) {
       const jobs = jobsAt(level);

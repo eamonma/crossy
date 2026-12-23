@@ -87,6 +87,28 @@ describe("choosing one clue for each entry", () => {
     });
     for (const e of board.entries) expect(picked[e.id]).toBe(`${e.id}.0`);
   });
+  it("a theme clue its writer liked best is kept, and an ordinary clue gives way to it", async () => {
+    const theme = board.entries.find((e) => e.theme)!;
+    const other = board.entries.find((e) => !e.theme)!;
+    const choices = [
+      offer(theme.id, 0, "once", { text: "The partner that never left" }),
+      offer(theme.id, 1, "letters", { text: "Lonely one" }),
+      offer(other.id, 0, "once", { text: "Mama's partner" }),
+      offer(other.id, 1, "once", { text: "Father" }),
+      ...board.entries
+        .filter((e) => e !== theme && e !== other)
+        .map((e) => offer(e.id, 0, "once")),
+    ];
+    const jobs = { [theme.id]: "JOKE", [other.id]: "WAY IN" } as const;
+    const { picked } = chooseClues({
+      ...facts(),
+      jobs,
+      level: "easy",
+      choices,
+    });
+    expect(picked[theme.id]).toBe(`${theme.id}.0`);
+    expect(picked[other.id]).toBe(`${other.id}.1`);
+  });
   it("does not print the same main word in two clues when it can help it", () => {
     const [a, b, ...rest] = board.entries;
     const choices = [
@@ -122,9 +144,35 @@ describe("when no choice is of the level", () => {
     expect(turn.size).toBeGreaterThanOrEqual(11);
     expect(turn.size).toBeLessThan(22);
   });
+  it("too easy for Hard: what is written again grows round the clues that did come out hard", () => {
+    // Two that cross came out hard, and neither was planned to be.
+    const a = board.entries.find((e) => e.letters === "TONI")!;
+    const b = board.entries.find((e) => e.id === a.crosses[1])!;
+    const choices = board.entries.map((e) =>
+      offer(e.id, 0, e === a || e === b ? "hard" : "once"),
+    );
+    const jobs = planJobs(board, 9, "hard", 1);
+    const chosen = chooseClues({ ...facts(), jobs, level: "hard", choices });
+    const turn = turnJobs({
+      board,
+      size: 9,
+      level: "hard",
+      jobs,
+      choices,
+      ...chosen,
+    });
+    const near = [...turn.keys()].filter((id) =>
+      [...a.crosses, ...b.crosses].includes(id),
+    );
+    expect(near.length).toBeGreaterThanOrEqual(2);
+    expect(turn.has(a.id)).toBe(false);
+    expect([...turn.values()]).toContain("TOUGH");
+  });
   it("too easy for Hard: the entries planned to be tough are asked for again", () => {
     const { jobs, turn } = turned("hard", ["once"]);
     const tough = Object.keys(jobs).filter((id) => jobs[id] === "TOUGH");
-    for (const id of tough) expect(turn.get(id)).toBe("TOUGH");
+    const again = tough.filter((id) => turn.get(id) === "TOUGH");
+    expect(again.length).toBeGreaterThanOrEqual(4);
+    expect([...turn.values()].every((job) => job === "TOUGH")).toBe(true);
   });
 });
