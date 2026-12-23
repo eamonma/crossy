@@ -662,12 +662,12 @@ messages:
   # The finish
 
   crews.finish.title:
-    text: Solve another puzzle together?
-    note: Heading of what stands under a finished room's story, for people who are not a crew yet.
+    text: "Make a crew with {names}?"
+    args: { names: string }
+    note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
   crews.finish.body:
-    text: "{count, plural, one {{names} gets an invitation when you start. You can begin without waiting.} other {{names} get an invitation when you start. You can begin without waiting.}}"
-    args: { names: string, count: number }
-    note: Under that heading. names is the others who solved this puzzle.
+    text: When someone in the crew starts a puzzle, everyone else gets an invitation.
+    note: Under Make a crew with these people. What a crew is for.
   crews.finish.again:
     text: Solve another puzzle?
     note: Heading of the same place when these people are a crew.
@@ -676,13 +676,13 @@ messages:
     note: Under Solve another puzzle?
   crews.finish.pick:
     text: Choose next puzzle
-    note: Button that opens New game with everyone from this puzzle chosen.
+    note: Second button at the finish. It opens New game with everyone from this puzzle chosen, and starting that game makes the crew too.
   crews.finish.next:
     text: Choose next puzzle
     note: Button that opens New game with this crew chosen.
   crews.finish.keep:
     text: Make a crew
-    note: Button that makes these people a crew without starting a puzzle. It opens a dialog.
+    note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
   crews.finish.name.title:
     text: Make a crew
     note: Heading of the dialog that makes a crew of the people who solved a puzzle.

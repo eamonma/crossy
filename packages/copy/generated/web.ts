@@ -2281,22 +2281,15 @@ export const crews = {
   },
   finish: {
     /**
-     * Solve another puzzle together?
-     * Note: Heading of what stands under a finished room's story, for people who are not a crew yet.
+     * Make a crew with {names}?
+     * Note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
      */
-    title: "Solve another puzzle together?",
+    title: (args: { names: string }): string => "Make a crew with " + args.names + "?",
     /**
-     * {count, plural, one {{names} gets an invitation when you start. You can begin without waiting.} other {{names} get an invitation when you start. You can begin without waiting.}}
-     * Note: Under that heading. names is the others who solved this puzzle.
+     * When someone in the crew starts a puzzle, everyone else gets an invitation.
+     * Note: Under Make a crew with these people. What a crew is for.
      */
-    body: (args: { names: string; count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return args.names + " gets an invitation when you start. You can begin without waiting.";
-        default:
-          return args.names + " get an invitation when you start. You can begin without waiting.";
-      }
-    },
+    body: "When someone in the crew starts a puzzle, everyone else gets an invitation.",
     /**
      * Solve another puzzle?
      * Note: Heading of the same place when these people are a crew.
@@ -2309,7 +2302,7 @@ export const crews = {
     againBody: "Everyone in the crew can join.",
     /**
      * Choose next puzzle
-     * Note: Button that opens New game with everyone from this puzzle chosen.
+     * Note: Second button at the finish. It opens New game with everyone from this puzzle chosen, and starting that game makes the crew too.
      */
     pick: "Choose next puzzle",
     /**
@@ -2319,7 +2312,7 @@ export const crews = {
     next: "Choose next puzzle",
     /**
      * Make a crew
-     * Note: Button that makes these people a crew without starting a puzzle. It opens a dialog.
+     * Note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
      */
     keep: "Make a crew",
     name: {

@@ -353,8 +353,8 @@ describe("a finish", () => {
     const { page } = await open(<Finish it={room()} playing={false} />, {
       "GET /invitations": list({}),
     });
-    expect(said(page)).toContain("Solve another puzzle together?");
-    expect(said(page)).toContain("Theo gets an invitation when you start.");
+    expect(said(page)).toContain("Make a crew with Theo");
+    expect(said(page)).toContain("everyone else gets an invitation.");
     expect(said(page)).not.toContain("Guest");
     await page.press("Choose next puzzle");
     expect(next).toHaveBeenCalledWith({ afterGameId: "g0" });
@@ -373,7 +373,7 @@ describe("a finish", () => {
       "GET /invitations": list({ waiting: [invited({ fromGameId: "g0" })] }),
     });
     expect(said(page)).toContain("Theo started Second Breakfast");
-    expect(said(page)).not.toContain("Solve another puzzle together?");
+    expect(said(page)).not.toContain("Make a crew with Theo");
     expect(page.host.querySelector(".crew-count")).toBeNull();
   });
 
@@ -384,7 +384,7 @@ describe("a finish", () => {
         waiting: [asked({ fromGameId: "an earlier room" })],
       }),
     });
-    expect(said(page)).not.toContain("Solve another puzzle together?");
+    expect(said(page)).not.toContain("Make a crew with Theo");
     expect(page.host.querySelector(".crew-count")?.textContent).toBe("1");
   });
 

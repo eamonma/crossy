@@ -123,15 +123,12 @@ test("from one finish to the next: one asks, the other is asked where they are, 
   await solved(her);
   // The titles are a ceremony: nothing is offered over them.
   await expect(
-    her.getByRole("heading", { name: "Solve another puzzle together?" }),
+    her.getByRole("heading", { name: "Make a crew with Theo?" }),
   ).toHaveCount(0);
   await expect(
-    her.getByRole("heading", { name: "Solve another puzzle together?" }),
+    her.getByRole("heading", { name: "Make a crew with Theo?" }),
   ).toBeVisible({ timeout: 90_000 });
-  await says(
-    her,
-    "Theo gets an invitation when you start. You can begin without waiting.",
-  );
+  await expect(button(her, "Make a crew")).toBeVisible();
 
   await button(her, "Choose next puzzle").click();
   await expect(
