@@ -176,7 +176,10 @@ export async function faultsOf(look: Look): Promise<string[]> {
         Boolean(words) && drawn.text.includes(plain(words!));
       if (ask.wordsPrivate === true)
         for (const word of (ask.words ?? "").split(" "))
-          if (word.length > 3 && said(word))
+          if (
+            word.length > 3 &&
+            drawn.text.split(/[^a-z0-9’']+/).includes(plain(word))
+          )
             faults.add(`${where}: words kept private are in the art`);
       if (said(ask.title) || said(ask.idea))
         faults.add(`${where}: the puzzle's title or idea is in a joke`);

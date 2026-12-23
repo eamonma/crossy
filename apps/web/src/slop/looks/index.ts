@@ -8,6 +8,8 @@ import { lookOf } from "./pick";
 const LOOKS = {
   headline: () => import("./headline"),
   pileup: () => import("./pileup"),
+  camera: () => import("./camera"),
+  compute: () => import("./compute"),
 } as const satisfies Record<string, () => Promise<{ readonly look: Look }>>;
 
 export type LookName = keyof typeof LOOKS;
