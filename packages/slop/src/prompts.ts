@@ -10,7 +10,7 @@ export const requestLine = ({ words }: Asked): string =>
 
 const HOW_PLACED: Readonly<Record<SlopSize, string>> = {
   9: "Two or three will be used. Give several pairs of equal length, most of 5 to 8 letters.",
-  15: "Three or four will be used. Give several pairs of equal length, most of 7 to 12 letters, and one of exactly 15 if it comes naturally.",
+  15: "Three or four will be used. Give several pairs of equal length, most of 7 to 11 letters, none of 13 or 14, and one of exactly 15 if it comes naturally.",
 };
 
 export const wordsSystem = (size: SlopSize): string =>

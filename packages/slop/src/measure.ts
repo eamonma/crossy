@@ -61,11 +61,13 @@ export function readAnswers(
   );
 }
 
+/** Null for a clue the solver was never given, or would not read. */
 export function gotOf(
   { key, letters }: Measured,
   cold: Readonly<Record<string, string>>,
   helped: Readonly<Record<string, string>>,
-): Got {
+): Got | null {
   if (cold[key] === letters) return "once";
+  if (cold[key] === undefined || helped[key] === undefined) return null;
   return helped[key] === letters ? "letters" : "hard";
 }

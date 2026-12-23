@@ -173,6 +173,60 @@ describe("sets of answers that fit a grid", () => {
         set.filter((w) => ["PIGPEN", "GOSSIP"].includes(w.letters)).length,
       ).toBeLessThan(2);
   });
+  it("do not all lean on one answer, which may be the one no grid can hold", () => {
+    const words = [
+      "quizzes",
+      "glazing",
+      "trotter",
+      "sausage",
+      "mustard",
+      "brining",
+      "smokers",
+      "hambone",
+    ].map(word);
+    const sets = chooseSets(words, ask);
+    const most = Math.max(
+      ...words.map((w) => sets.filter((s) => s.includes(w)).length),
+    );
+    expect(sets.length).toBeGreaterThan(8);
+    expect(most).toBeLessThanOrEqual(5);
+  });
+  it("are others the next time, while there are others", () => {
+    const words = [
+      "quizzes",
+      "glazing",
+      "trotter",
+      "sausage",
+      "mustard",
+      "brining",
+      "smokers",
+      "hambone",
+    ].map(word);
+    const name = (s: readonly ThemeWord[]) => s.map((w) => w.letters).join();
+    const first = chooseSets(words, ask).map(name);
+    const second = chooseSets(words, ask, 1).map(name);
+    expect(second.length).toBeGreaterThan(0);
+    expect(second.some((s) => first.includes(s))).toBe(false);
+    // With no others left, the same ones have another go.
+    expect(
+      chooseSets([word("glaze"), word("brine"), word("trotter")], ask, 5)
+        .length,
+    ).toBeGreaterThan(0);
+  });
+  it("on a big grid, leave answers of 13 and 14 letters till last: what is left of their row is no use", () => {
+    const big = { ...ask, size: 15 } as const;
+    const words = [
+      "grilled cheese",
+      "movie marathon",
+      "tomato soup",
+      "cabin fever",
+      "board games",
+      "drizzles",
+      "raincoat",
+    ].map(word);
+    const [first] = chooseSets(words, big);
+    expect(first!.some((w) => w.letters.length === 13)).toBe(false);
+  });
   it("are none for one word", () => {
     expect(chooseSets([word("glaze")], ask)).toEqual([]);
   });

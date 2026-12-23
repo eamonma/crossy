@@ -137,15 +137,25 @@ const FITS: Readonly<
   9: { count: [2, 3], letters: [10, 22] },
   15: { count: [3, 4], letters: [26, 46] },
 };
-const MOST_SETS: Readonly<Record<SlopSize, number>> = { 9: 12, 15: 8 };
+/** What a long answer costs a big grid. One of 13 or 14 leaves a row nothing but black squares. */
+const LONG: Readonly<Record<number, number>> = {
+  11: 0.2,
+  12: 0.4,
+  13: 2,
+  14: 3,
+  15: 0.4,
+};
+const MOST_SETS: Readonly<Record<SlopSize, number>> = { 9: 12, 15: 10 };
 
 /**
  * Sets of answers worth building round, best first: high on the model's own list, and of lengths that pair
  * up, since an answer sits opposite another of its length. One of an odd length may lie across the middle.
+ * No answer is in more than a few of them. A later `search` gets the next ones down.
  */
 export function chooseSets(
   words: readonly ThemeWord[],
   asked: Asked,
+  search = 0,
 ): ThemeWord[][] {
   const { count, letters } = FITS[asked.size];
   const found: { set: ThemeWord[]; score: number }[] = [];
@@ -170,7 +180,11 @@ export function chooseSets(
     )
       return;
     const rank = set.reduce((sum, w) => sum + words.indexOf(w), 0) / set.length;
-    const heavy = asked.size === 15 ? Math.max(0, total - 38) * 0.15 : 0;
+    const heavy =
+      asked.size === 15
+        ? Math.max(0, total - 34) * 0.12 +
+          lengths.reduce((sum, length) => sum + (LONG[length] ?? 0), 0)
+        : 0;
     found.push({
       set,
       score: set.length * MORE[asked.size] - rank * 0.5 - alone * 2.2 - heavy,
@@ -183,10 +197,27 @@ export function chooseSets(
       grow(i + 1, [...set, words[i]!]);
   };
   grow(0, []);
-  return found
-    .sort((a, b) => b.score - a.score)
-    .slice(0, MOST_SETS[asked.size])
-    .map(({ set }) => set);
+  const most = MOST_SETS[asked.size];
+  let left = found.sort((a, b) => b.score - a.score).map(({ set }) => set);
+  let sets: ThemeWord[][] = [];
+  for (let n = 0; n <= search && left.length > 0; n += 1) {
+    sets = spread(left, most);
+    left = left.filter((set) => !sets.includes(set));
+  }
+  return sets;
+}
+
+/** The first `most` of `sets` that do not all lean on one word, made up with the next best. */
+function spread(sets: readonly ThemeWord[][], most: number): ThemeWord[][] {
+  const used = new Map<ThemeWord, number>();
+  const kept: ThemeWord[][] = [];
+  for (const set of sets) {
+    if (kept.length === most) return kept;
+    if (set.some((w) => (used.get(w) ?? 0) >= Math.ceil(most * 0.4))) continue;
+    for (const w of set) used.set(w, (used.get(w) ?? 0) + 1);
+    kept.push(set);
+  }
+  return [...kept, ...sets.filter((set) => !kept.includes(set))].slice(0, most);
 }
 
 /** A word and the plain forms of it, spelled by rule. One that is no word costs nothing. */

@@ -3,8 +3,7 @@
 import { linePasses } from "@crossy/protocol";
 import type { SlopSize } from "@crossy/protocol";
 import { finished, isNameOnly, lettersIn, readBoard } from "./board";
-import type { Halt } from "./halt";
-import { halt } from "./halt";
+import { Halt, halt } from "./halt";
 import type { Caller } from "./caller";
 import { chooseClues, turnJobs } from "./choose";
 import { codeFaults, readChoices, readFaults, splitForWriters } from "./clues";
@@ -152,7 +151,7 @@ const grid: RunStep = async (
     reading.turned,
     asked.words,
   ].filter((l) => l !== null);
-  const sets = chooseSets(reading.words, asked);
+  const sets = chooseSets(reading.words, asked, work.searches);
   const build = async (
     some: typeof sets,
     time: number,
@@ -306,6 +305,8 @@ const clues: RunStep = async (asked, work, { call, writers = 1 }) => {
 /** Clues in one call. A checker thinks for longer the more it is given, so the calls go side by side. */
 const BATCH = { verify: 100, cold: 40, half: 30 };
 
+const LEAST_BATCH = 4;
+
 const checks: RunStep = async (_, work, { call, words: store }) => {
   const board = work.board!;
   const by = new Map(board.entries.map((e) => [e.id, e]));
@@ -321,23 +322,40 @@ const checks: RunStep = async (_, work, { call, words: store }) => {
 
   const solve = async (
     task: "cold" | "half",
+    batch: readonly Measured[],
   ): Promise<Record<string, string>> => {
-    const said = await Promise.all(
-      batches(items, BATCH[task]).map((batch) =>
-        call(
-          {
-            task,
-            model: "small",
-            effort: "low",
-            system: task === "cold" ? COLD : HALF,
-            user: (task === "cold" ? coldLines : halfLines)(batch),
-          },
-          (reply) => readAnswers(reply, batch),
-        ),
-      ),
-    );
-    return Object.assign({}, ...said) as Record<string, string>;
+    try {
+      return await call(
+        {
+          task,
+          model: "small",
+          effort: "low",
+          system: task === "cold" ? COLD : HALF,
+          user: (task === "cold" ? coldLines : halfLines)(batch),
+        },
+        (reply) => readAnswers(reply, batch),
+      );
+    } catch (error) {
+      // One clue can put a solver off a whole batch, and seldom for a good reason. It is asked in halves,
+      // and a clue that is still not read goes unmeasured, so it is never printed.
+      if (!(error instanceof Halt) || error.because !== "modelRefused")
+        throw error;
+      if (batch.length <= LEAST_BATCH) return {};
+      const middle = Math.ceil(batch.length / 2);
+      const halves = [batch.slice(0, middle), batch.slice(middle)];
+      return Object.assign(
+        {},
+        ...(await together(halves.map((half) => solve(task, half)))),
+      ) as Record<string, string>;
+    }
   };
+  const solveAll = async (task: "cold" | "half") =>
+    Object.assign(
+      {},
+      ...(await together(
+        batches(items, BATCH[task]).map((batch) => solve(task, batch)),
+      )),
+    ) as Record<string, string>;
   const verify = async (): Promise<Record<string, string>> => {
     const count = Math.ceil(items.length / BATCH.verify);
     const each = Math.ceil(items.length / count);
@@ -367,8 +385,8 @@ const checks: RunStep = async (_, work, { call, words: store }) => {
   // All three are begun before any is waited for, and all are heard, so each call is counted.
   const [marked, cold, helped] = await together([
     verify(),
-    solve("cold"),
-    solve("half"),
+    solveAll("cold"),
+    solveAll("half"),
   ]);
 
   const asked = new Map(items.map((x) => [x.key, x]));

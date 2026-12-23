@@ -249,6 +249,26 @@ describe("when a call goes wrong", () => {
       because: "modelUnreachable",
     });
   });
+  it("when the solver will not read a batch it is asked in halves, and a clue it never reads is never printed", async () => {
+    let bad = "";
+    const { tools: t, calls } = tools({
+      half: (call) => {
+        bad ||= /^\d+\. (Xq\w+n1) /m.exec(call.user)![1]!;
+        if (call.user.includes(`${bad} `)) return { ended: "refused" };
+        return Object.fromEntries(
+          [...call.user.matchAll(/^(\d+)\. /gm)].map(([, n]) => [n, "ZZZZ"]),
+        );
+      },
+    });
+    const work = await make({ ...ASKED, level: "easy" }, t);
+    expect(work.failure?.because).not.toBe("modelRefused");
+    expect(tasksOf(calls).filter((x) => x === "half").length).toBeGreaterThan(
+      4,
+    );
+    const choice = work.choices.find((c) => c.text === bad)!;
+    expect(choice.got).toBeNull();
+    expect(Object.values(work.picked)).not.toContain(choice.key);
+  });
   it("past the budget, or the time, no call is made", async () => {
     const poor = tools({}, { limits: { ms: 180_000, usd: 0.015 } });
     expect((await make(ASKED, poor.tools)).failure?.because).toBe("overBudget");

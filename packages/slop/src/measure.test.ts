@@ -60,6 +60,12 @@ describe("how a clue did", () => {
       "hard",
     ]);
   });
+  it("nothing, for a clue that was never put to the solver", () => {
+    expect(gotOf(two[0]!, {}, { "1A.0": "BARN" })).toBeNull();
+    expect(gotOf(two[0]!, { "1A.0": "RAMS" }, {})).toBeNull();
+    // One that came at once needs no letters.
+    expect(gotOf(two[0]!, { "1A.0": "BARN" }, {})).toBe("once");
+  });
   it("a reply with most of its numbers missing is no measure", () => {
     expect(readAnswers({ 1: "barn" }, two)).toBeNull();
     expect(readAnswers(null, two)).toBeNull();
