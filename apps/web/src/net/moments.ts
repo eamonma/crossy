@@ -7,14 +7,17 @@ export type Moment = "tick" | "look" | "online";
 
 export const TICK_MS = 30_000;
 
-export function pageMoments(tell: (moment: Moment) => void): () => void {
+export function pageMoments(
+  tell: (moment: Moment) => void,
+  every: number = TICK_MS,
+): () => void {
   const back = (): void => {
     if (document.visibilityState === "visible") tell("look");
   };
   const online = (): void => tell("online");
   const timer = setInterval(() => {
     if (document.visibilityState === "visible") tell("tick");
-  }, TICK_MS);
+  }, every);
   document.addEventListener("visibilitychange", back);
   window.addEventListener("focus", back);
   window.addEventListener("online", online);

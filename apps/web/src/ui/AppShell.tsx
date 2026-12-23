@@ -77,6 +77,8 @@ import { OverPuzzle } from "./OverPuzzle";
 import { accountMenuEntries } from "./accountMenu";
 import type { SidebarPref } from "./railRest";
 import { SidebarCrews } from "../crews/SidebarCrews";
+import { StayingToast } from "../crews/StayingToast";
+import { HeaderWaiting, SidebarWaiting } from "../crews/WaitingCount";
 import { ShortcutsOpener } from "../shortcuts/opener";
 import { shellCommands } from "./shellCommands";
 import { CommandMenu } from "../commands/CommandMenu";
@@ -251,6 +253,7 @@ export function AppShell({
             <ShortcutsOpener value={openShortcuts}>
               <div className="min-h-0 min-w-0 flex-1">{children}</div>
             </ShortcutsOpener>
+            <StayingToast onHome={() => navigate(homeHref(params))} />
           </SidebarInset>
         </OnStageProvider>
       </TooltipProvider>
@@ -347,14 +350,17 @@ function MobileHeader({ onHome }: { onHome: () => void }) {
         >
           <Logo mark={!onStage} />
         </button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={toggleSidebar}
-          aria-label={Copy.shell.sidebar.openMenu}
-        >
-          <HamburgerMenuIcon />
-        </Button>
+        <div className="flex items-center gap-1">
+          <HeaderWaiting onHome={onHome} />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={toggleSidebar}
+            aria-label={Copy.shell.sidebar.openMenu}
+          >
+            <HamburgerMenuIcon />
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -485,6 +491,7 @@ function CrossySidebar({
               </SidebarMenuButton>
             </SidebarMenuItem>
           )}
+          <SidebarWaiting onHome={() => go(homeHref(params))} />
         </SidebarMenu>
       </SidebarHeader>
 

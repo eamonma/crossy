@@ -9,6 +9,8 @@ import {
   readCrewLinkView,
   readCrewList,
   readCrewPage,
+  readInvitations,
+  readJoinedInvitation,
 } from "@crossy/protocol";
 import type {
   Crew,
@@ -18,8 +20,12 @@ import type {
   CrewLinkView,
   CrewMeRequest,
   CrewPage,
+  InvitationMark,
+  Invitations,
   JoinedCrew,
   JoinedGame,
+  JoinedInvitation,
+  MakeCrewRequest,
 } from "@crossy/protocol";
 import { authedFetch } from "../net/authedFetch";
 import type { Bearer } from "../net/authedFetch";
@@ -36,6 +42,7 @@ export type WhyNot =
         | "DENIED"
         | "NAME_TOO_LONG"
         | "NAME_INVALID"
+        | "PUZZLE_NOT_FOUND"
         /** The network, or a server that did not answer. */
         | "offline"
         /** Asked too often. */
@@ -64,6 +71,7 @@ const KNOWN: ReadonlySet<string> = new Set([
   "DENIED",
   "NAME_TOO_LONG",
   "NAME_INVALID",
+  "PUZZLE_NOT_FOUND",
 ]);
 
 async function refusalOf(response: Response): Promise<WhyNot> {
@@ -111,8 +119,8 @@ export interface CrewsApi {
   list(): Promise<Answer<readonly Crew[]>>;
   page(crewId: string): Promise<Answer<CrewPage>>;
   olderGames(crewId: string, before: string): Promise<Answer<CrewGames>>;
-  /** A crew of one, with a link to send. */
-  make(): Promise<Answer<Crew>>;
+  /** A crew of one with a link to send, or of the people from a finished room. */
+  make(request?: MakeCrewRequest): Promise<Answer<Crew>>;
   name(crewId: string, name: string | null): Promise<Answer<Crew>>;
   me(crewId: string, change: CrewMeRequest): Promise<Answer<true>>;
   leave(crewId: string): Promise<Answer<true>>;
@@ -122,7 +130,34 @@ export interface CrewsApi {
   joinByLink(token: string): Promise<Answer<JoinedCrew>>;
   /** Into the crew's puzzle, with no invitation. */
   joinPuzzle(crewId: string, gameId: string): Promise<Answer<JoinedGame>>;
+  /** The reader's invitations, or null when they are as `tag` had them. */
+  invitations(tag: string | null): Promise<Answer<InvitationsRead | null>>;
+  joinInvitation(id: string): Promise<Answer<JoinedInvitation>>;
+  mark(id: string, mark: InvitationMark): Promise<Answer<true>>;
+  /** A room on a puzzle, for a crew or for anyone with its link. */
+  start(request: StartRequest): Promise<Answer<StartedGame>>;
 }
+
+export interface InvitationsRead {
+  readonly list: Invitations;
+  readonly tag: string | null;
+}
+export interface StartRequest {
+  readonly puzzleId: string;
+  readonly crewId?: string;
+  readonly name?: string;
+}
+export interface StartedGame {
+  readonly gameId: string;
+  readonly inviteCode: string;
+}
+
+const startedGame = (body: unknown): StartedGame | null => {
+  const game = body as Partial<StartedGame> | null;
+  return typeof game?.gameId === "string" && typeof game.inviteCode === "string"
+    ? { gameId: game.gameId, inviteCode: game.inviteCode }
+    : null;
+};
 
 export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
   const ask = <T>(
@@ -155,7 +190,7 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
         `${crew(id)}/games?before=${encodeURIComponent(before)}`,
         readCrewGames,
       ),
-    make: () => ask("POST", "/crews", readCrewAnswer, {}),
+    make: (request = {}) => ask("POST", "/crews", readCrewAnswer, request),
     name: (id, name) => ask("PATCH", crew(id), readCrewAnswer, { name }),
     me: (id, change) => ask("PATCH", `${crew(id)}/me`, nothing, change),
     leave: (id) => ask("DELETE", `${crew(id)}/me`, nothing),
@@ -173,6 +208,31 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
         `${crew(id)}/games/${encodeURIComponent(gameId)}/join`,
         joinedGame,
       ),
+    invitations: async (tag) => {
+      try {
+        const response = await authedFetch(bearer, `${apiBase}/invitations`, {
+          signal: AbortSignal.timeout(WAIT_MS),
+          headers: tag === null ? {} : { "if-none-match": tag },
+        });
+        if (response.status === 304) return { ok: true, value: null };
+        if (!response.ok) return { ok: false, ...(await refusalOf(response)) };
+        const list = readInvitations(await response.json());
+        return list === null
+          ? { ok: false, why: "unknown" }
+          : { ok: true, value: { list, tag: response.headers.get("etag") } };
+      } catch {
+        return { ok: false, why: "offline" };
+      }
+    },
+    joinInvitation: (id) =>
+      ask(
+        "POST",
+        `/invitations/${encodeURIComponent(id)}/join`,
+        readJoinedInvitation,
+      ),
+    mark: (id, mark) =>
+      ask("PATCH", `/invitations/${encodeURIComponent(id)}`, nothing, { mark }),
+    start: (request) => ask("POST", "/games", startedGame, request),
   };
 }
 

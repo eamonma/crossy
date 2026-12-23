@@ -34,7 +34,13 @@ export type Navigate = (to: string) => void;
 export type Route =
   | { readonly kind: "home" }
   | { readonly kind: "puzzles"; readonly play?: string }
-  | { readonly kind: "create" }
+  | {
+      readonly kind: "create";
+      /** The crew the new game is for. */
+      readonly crewId?: string;
+      /** The finished room whose people it is for. */
+      readonly afterGameId?: string;
+    }
   | { readonly kind: "settings" }
   | { readonly kind: "studio"; readonly puzzleId?: string }
   | { readonly kind: "crews"; readonly crewId?: string }
@@ -76,8 +82,15 @@ export function puzzlesHref(params: URLSearchParams): string {
   return `/puzzles${qs(preservedParams(params))}`;
 }
 
-export function createHref(params: URLSearchParams): string {
-  return `/new${qs(preservedParams(params))}`;
+/** New game, with nobody chosen, or with a crew or the people of a finished room. */
+export function createHref(
+  params: URLSearchParams,
+  withWhom: { readonly crewId?: string; readonly afterGameId?: string } = {},
+): string {
+  const p = preservedParams(params);
+  if (withWhom.crewId !== undefined) p.set("crew", withWhom.crewId);
+  if (withWhom.afterGameId !== undefined) p.set("after", withWhom.afterGameId);
+  return `/new${qs(p)}`;
 }
 
 export function settingsHref(params: URLSearchParams): string {
@@ -192,7 +205,15 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
 
   const segments = pathname.split("/").filter((s) => s !== "");
   if (segments[0] === "puzzles") return puzzlesRoute(params);
-  if (segments[0] === "new") return { kind: "create" };
+  if (segments[0] === "new") {
+    const crewId = params.get("crew");
+    const afterGameId = params.get("after");
+    return {
+      kind: "create",
+      ...(crewId ? { crewId } : {}),
+      ...(afterGameId ? { afterGameId } : {}),
+    };
+  }
   if (segments[0] === "settings") return { kind: "settings" };
   if (segments[0] === "studio") {
     const puzzleId = decoded(segments[1]);

@@ -163,17 +163,61 @@
 
 .er-column {
   position: relative;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   overflow: hidden;
   border-left: 1px dashed var(--color-border-dashed);
   user-select: none;
   -webkit-user-select: none;
 }
+/* The column's own frame: everything in it is placed against this, whatever stands under it. */
+.er-column-page {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.er-column-foot:empty {
+  display: none;
+}
+.er-column-foot {
+  flex: none;
+  border-top: 1px dashed var(--color-border-dashed);
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* In the dock there is width and no height to spare, so what comes next stands beside the page. */
+@media (min-width: 137.5rem) {
+  .er-dock > .er-column:has(> .er-column-foot:not(:empty)) {
+    flex-direction: row;
+    width: min(100%, 74rem);
+  }
+  .er-column-foot {
+    display: grid;
+    align-items: stretch;
+    width: 29rem;
+    border-top: 0;
+    border-left: 1px dashed var(--color-border-dashed);
+  }
+}
 @media (max-width: 47.99rem) {
   .er-column {
     flex: 1 0 var(--er-col-min);
     border-left: 0;
     border-top: 1px dashed var(--color-border-dashed);
+  }
+  .er-column:has(> .er-column-foot:not(:empty)) {
+    flex-basis: calc(var(--er-col-min) + 8.5rem);
+  }
+  .er-column-foot {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+/* On a short phone the line falls under the bar, and its tick with it. */
+@media (max-width: 47.99rem) and (max-height: 46rem) {
+  .er-column:has(> .er-column-foot:not(:empty)) .ec-tick {
+    display: none;
   }
 }
 

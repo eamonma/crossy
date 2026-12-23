@@ -66,6 +66,17 @@ function over(top: string, alpha: number, under: string): string {
 const CONTROL_SURFACES = ["background", "panel", "panel-feature", "fill-quiet"];
 const TEXT_SURFACES = [...CONTROL_SURFACES, "fill-gold", "fill-gold-strong"];
 
+describe("token contrast: an invitation reads on its own ground (WCAG 1.4.3)", () => {
+  for (const look of LOOKS)
+    it(look, () => {
+      for (const text of ["text", "text-muted"])
+        expect(
+          contrastRatio(role(look, text), role(look, "fill-waiting")),
+          `${look} ${text} on fill-waiting`,
+        ).toBeGreaterThanOrEqual(4.5);
+    });
+});
+
 describe("token contrast: the destructive button's label clears 4.5:1 on its own tint (WCAG 1.4.3)", () => {
   // button.tsx: bg-destructive/10 hover:bg-destructive/20, dark:bg-destructive/20
   // dark:hover:bg-destructive/30, text-destructive.

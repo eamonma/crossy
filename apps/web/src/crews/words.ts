@@ -110,6 +110,19 @@ export function sayWhyNot(problem: WhyNot): string {
       return problem.body.how === "closed"
         ? C.error.puzzleClosed
         : C.error.puzzleSolved;
+    case "INVITATION_ENDED":
+      switch (problem.body.how) {
+        case "solved":
+          return C.error.puzzleSolved;
+        case "closed":
+          return C.error.puzzleClosed;
+        case "crewGone":
+          return C.error.gone;
+        default:
+          return C.error.withdrawn;
+      }
+    case "INVITATION_NOT_FOUND":
+      return C.error.withdrawn;
     default:
       return Copy.common.errors.unknown;
   }

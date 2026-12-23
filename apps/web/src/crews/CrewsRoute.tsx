@@ -14,12 +14,14 @@ export function CrewsRoute({
   onCrew,
   onRoom,
   onHome,
+  onStart,
 }: {
   crewId: string | undefined;
   identity: Identity;
   onCrew: (crewId: string) => void;
   onRoom: (gameId: string) => void;
   onHome: () => void;
+  onStart: (crewId: string) => void;
 }) {
   const desk = useCrewsDesk();
   const [asked, setAsked] = useState(false);
@@ -41,6 +43,12 @@ export function CrewsRoute({
   return crewId === undefined ? (
     <CrewsScreen desk={desk} onOpen={onCrew} />
   ) : (
-    <CrewScreen desk={desk} crewId={crewId} onRoom={onRoom} onHome={onHome} />
+    <CrewScreen
+      desk={desk}
+      crewId={crewId}
+      onRoom={onRoom}
+      onHome={onHome}
+      onStart={onStart}
+    />
   );
 }

@@ -51,6 +51,20 @@ describe("parseRoute (paths select the surface)", () => {
     });
   });
 
+  it("carries who a new game is with, and drops it from every other link", () => {
+    const href = createHref(p("?api=x"), { crewId: "c-1" });
+    expect(href).toBe("/new?api=x&crew=c-1");
+    expect(parseRoute("/new", p("?api=x&crew=c-1"))).toEqual({
+      kind: "create",
+      crewId: "c-1",
+    });
+    expect(parseRoute("/new", p("?after=g-1"))).toEqual({
+      kind: "create",
+      afterGameId: "g-1",
+    });
+    expect(homeHref(p("?crew=c-1&after=g-1"))).toBe("/");
+  });
+
   it("tells a crew's page from its link: one address is safe to show, the other lets people in", () => {
     expect(parseRoute("/crews", p(""))).toEqual({ kind: "crews" });
     expect(parseRoute("/crews/c-1", p(""))).toEqual({

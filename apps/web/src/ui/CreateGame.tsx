@@ -11,7 +11,7 @@
 // this screen reads only display metadata from it (puzzleMeta.ts) and never renders a grid
 // from local state; on success it navigates and the board arrives, solution stripped, over
 // the WebSocket.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Cross2Icon, FileTextIcon, UploadIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import type { AppConfig } from "../config/config";
@@ -19,7 +19,18 @@ import type { Identity } from "../identity";
 import type { Navigate } from "../nav";
 import { gameHref, homeHref } from "../nav";
 import { authedFetch } from "../net/authedFetch";
+import { useCrewsDesk } from "../crews/desk";
+import {
+  PuzzlePicker,
+  WithPicker,
+  openingChoice,
+  peopleAfter,
+  whyNotStarted,
+} from "../crews/NewGameWith";
+import type { WithWhom } from "../crews/NewGameWith";
+import type { GameSummary } from "./homeData";
 import { useBearer } from "./useResource";
+import type { Resource } from "./useResource";
 import { TopBar } from "./TopBar";
 import { SignInButtons } from "./AuthBar";
 import { CapsLabel, cx, Divider, PageTitle } from "./primitives";
@@ -113,6 +124,9 @@ export function CreateGame({
   navigate,
   params,
   inShell = false,
+  crewId,
+  afterGameId,
+  games,
 }: {
   config: AppConfig;
   identity: Identity;
@@ -120,6 +134,11 @@ export function CreateGame({
   params: URLSearchParams;
   /** True when the Router mounted this inside the sidebar shell (signed in). */
   inShell?: boolean;
+  /** Who the game is for, from the link that opened the page: a crew, or a finished room's people. */
+  crewId?: string | undefined;
+  afterGameId?: string | undefined;
+  /** The Router's read of the person's rooms, which names a finished room's people. */
+  games?: Resource<GameSummary[]> | undefined;
 }) {
   // Re-render when the session changes, so the gate swaps to the form the moment sign-in
   // lands (the top bar already tracks this; the card must not lag behind it).
@@ -143,6 +162,12 @@ export function CreateGame({
         identity={identity}
         navigate={navigate}
         params={params}
+        crewId={crewId}
+        after={
+          games?.phase === "ready" && afterGameId !== undefined
+            ? games.data.find((game) => game.gameId === afterGameId)
+            : undefined
+        }
       />
     );
 
@@ -267,12 +292,24 @@ function CreateForm({
   identity,
   navigate,
   params,
+  crewId,
+  after,
 }: {
   config: AppConfig;
   identity: Identity;
   navigate: Navigate;
   params: URLSearchParams;
+  crewId: string | undefined;
+  /** The finished room whose people the game may be with. */
+  after: GameSummary | undefined;
 }) {
+  // With crews, a game starts from a puzzle the person has or a file, and is with somebody. Without,
+  // this is the upload it has always been.
+  const desk = useCrewsDesk();
+  const [chosen, setChosen] = useState<WithWhom | null>(null);
+  const withWhom: WithWhom = chosen ?? openingChoice(crewId, after);
+  const [uploading, setUploading] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
   const [raw, setRaw] = useState("");
   const [name, setName] = useState("");
   // True once the user has typed a name of their own; an auto-fill never overwrites that.
@@ -282,6 +319,12 @@ function CreateForm({
   const [pasteOpen, setPasteOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  // Nothing to pick from: the way to add a puzzle takes the picker's place.
+  const [none, setNone] = useState(false);
+  const onNoPuzzles = useCallback(() => {
+    setNone(true);
+    setUploading(true);
+  }, []);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const apiBase = params.get("api") ?? config.apiBase;
@@ -378,6 +421,7 @@ function CreateForm({
         return;
       }
       const { puzzleId } = (await puzzleRes.json()) as { puzzleId: string };
+      if (desk !== null) return open(puzzleId);
 
       // The API owns the game name: send the creator's optional label so it persists and is
       // returned on the game view. The server trims and caps it too; we match its 80-char bound.
@@ -411,127 +455,219 @@ function CreateForm({
     }
   }
 
+  /** Open a room on a puzzle for whoever was chosen. */
+  async function open(puzzleId: string): Promise<void> {
+    if (desk === null) return;
+    let forCrew = withWhom.kind === "crew" ? withWhom.crewId : undefined;
+    if (withWhom.kind === "same" && after !== undefined) {
+      // One press makes the crew and starts its puzzle, and each of them hears of it once.
+      const made = await desk.api.make({
+        fromGameId: after.gameId,
+        people: peopleAfter(after, desk.you).map((person) => person.userId),
+      });
+      if (!made.ok) {
+        setPhase({ kind: "error", message: whyNotStarted(made, false) });
+        return;
+      }
+      forCrew = made.value.crewId;
+      // The crew is there now, whatever becomes of the game.
+      desk.reload();
+      setChosen({ kind: "crew", crewId: forCrew });
+    }
+    const started = await desk.api.start({
+      puzzleId,
+      ...(forCrew === undefined ? {} : { crewId: forCrew }),
+      ...(uploading && name.trim() !== ""
+        ? { name: name.trim().slice(0, 80) }
+        : {}),
+    });
+    if (!started.ok) {
+      setPhase({
+        kind: "error",
+        message: whyNotStarted(started, forCrew !== undefined),
+      });
+      return;
+    }
+    const { gameId, inviteCode } = started.value;
+    navigate(gameHref(gameId, params, { code: inviteCode }));
+  }
+  async function startPicked(): Promise<void> {
+    if (picked === null) return;
+    setPhase({ kind: "creating" });
+    await open(picked);
+  }
+
   const creating = phase.kind === "creating";
   const loaded = fileName !== null;
+  const picking = desk !== null && !uploading;
 
   return (
     <DialogCard>
       <DialogHeader title={Copy.shell.nav.newGame}>
-        {Copy.create.hint}
+        {desk === null ? Copy.create.hint : Copy.crews.newGame.hint}
       </DialogHeader>
 
       <div className="flex flex-col gap-4 px-5 py-4">
-        <div className="flex flex-col gap-2">
-          <CapsLabel>{Copy.create.puzzle.label}</CapsLabel>
-          {loaded ? (
-            <PuzzlePreview
-              meta={meta}
-              fileName={fileName}
-              kb={Math.max(1, Math.round(raw.length / 1024))}
-              onClear={clearFile}
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={onDrop}
-              className={cx(
-                "group flex flex-col items-center justify-center gap-1 w-full py-6 px-4",
-                "rounded-3 border border-dashed text-center transition-colors",
-                dragging
-                  ? "border-gold-8 bg-gold-3"
-                  : "border-border-dashed hover:bg-sand-2",
-              )}
-            >
-              <span
-                className={cx(
-                  "mb-1 flex size-6 items-center justify-center rounded-full transition-colors",
-                  dragging
-                    ? "bg-gold-4 text-gold-11"
-                    : "bg-gold-3 text-gold-11 group-hover:bg-gold-4",
-                )}
-              >
-                <UploadIcon width={16} height={16} />
-              </span>
-              <span className="text-ui font-medium text-text">
-                {Copy.create.drop.title}
-              </span>
-              <span className="text-caption text-text-subtle">
-                {Copy.create.drop.hint}
-              </span>
-            </button>
-          )}
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void ingestFile(file);
+        {picking && (
+          <PuzzlePicker
+            apiBase={apiBase}
+            bearer={bearer}
+            picked={picked}
+            onPick={(puzzleId) => {
+              setPicked(puzzleId);
+              setPhase({ kind: "idle" });
             }}
+            onUpload={() => {
+              setUploading(true);
+              setPhase({ kind: "idle" });
+            }}
+            onNone={onNoPuzzles}
           />
-          {!loaded && (
-            <div>
+        )}
+        {!picking && (
+          <>
+            <div className="flex flex-col gap-2">
+              <CapsLabel>{Copy.create.puzzle.label}</CapsLabel>
+              {none && (
+                <p className="m-0 text-ui text-text-muted">
+                  {Copy.crews.newGame.none}
+                </p>
+              )}
+              {loaded ? (
+                <PuzzlePreview
+                  meta={meta}
+                  fileName={fileName}
+                  kb={Math.max(1, Math.round(raw.length / 1024))}
+                  onClear={clearFile}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={onDrop}
+                  className={cx(
+                    "group flex flex-col items-center justify-center gap-1 w-full py-6 px-4",
+                    "rounded-3 border border-dashed text-center transition-colors",
+                    dragging
+                      ? "border-gold-8 bg-gold-3"
+                      : "border-border-dashed hover:bg-sand-2",
+                  )}
+                >
+                  <span
+                    className={cx(
+                      "mb-1 flex size-6 items-center justify-center rounded-full transition-colors",
+                      dragging
+                        ? "bg-gold-4 text-gold-11"
+                        : "bg-gold-3 text-gold-11 group-hover:bg-gold-4",
+                    )}
+                  >
+                    <UploadIcon width={16} height={16} />
+                  </span>
+                  <span className="text-ui font-medium text-text">
+                    {Copy.create.drop.title}
+                  </span>
+                  <span className="text-caption text-text-subtle">
+                    {Copy.create.drop.hint}
+                  </span>
+                </button>
+              )}
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void ingestFile(file);
+                }}
+              />
+              {!loaded && (
+                <div>
+                  <Button
+                    type="button"
+                    variant="quietLink"
+                    className="font-normal"
+                    onClick={() => setPasteOpen((v) => !v)}
+                  >
+                    {pasteOpen
+                      ? Copy.create.paste.hide
+                      : Copy.create.paste.show}
+                  </Button>
+                </div>
+              )}
+              {!loaded && pasteOpen && (
+                <>
+                  <textarea
+                    value={raw}
+                    onChange={(e) => {
+                      setRaw(e.target.value);
+                      if (phase.kind === "error") setPhase({ kind: "idle" });
+                    }}
+                    spellCheck={false}
+                    rows={6}
+                    placeholder={JSON_SKELETON}
+                    className="field w-full p-2 font-mono text-caption resize-y"
+                  />
+                  {meta !== null && (
+                    <PuzzlePreview
+                      meta={meta}
+                      fileName={null}
+                      kb={Math.max(1, Math.round(raw.length / 1024))}
+                      onClear={() => {
+                        setRaw("");
+                        if (!nameEdited) setName("");
+                      }}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="game-name" className="w-fit">
+                <CapsLabel>{Copy.create.name.label}</CapsLabel>
+              </Label>
+              <Input
+                id="game-name"
+                type="text"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setNameEdited(e.target.value.trim() !== "");
+                }}
+                placeholder={Copy.create.name.placeholder}
+                maxLength={80}
+              />
+            </div>
+            {desk !== null && !none && (
               <Button
                 type="button"
                 variant="quietLink"
-                className="font-normal"
-                onClick={() => setPasteOpen((v) => !v)}
-              >
-                {pasteOpen ? Copy.create.paste.hide : Copy.create.paste.show}
-              </Button>
-            </div>
-          )}
-          {!loaded && pasteOpen && (
-            <>
-              <textarea
-                value={raw}
-                onChange={(e) => {
-                  setRaw(e.target.value);
-                  if (phase.kind === "error") setPhase({ kind: "idle" });
+                className="self-start"
+                onClick={() => {
+                  setUploading(false);
+                  setPhase({ kind: "idle" });
                 }}
-                spellCheck={false}
-                rows={6}
-                placeholder={JSON_SKELETON}
-                className="field w-full p-2 font-mono text-caption resize-y"
-              />
-              {meta !== null && (
-                <PuzzlePreview
-                  meta={meta}
-                  fileName={null}
-                  kb={Math.max(1, Math.round(raw.length / 1024))}
-                  onClear={() => {
-                    setRaw("");
-                    if (!nameEdited) setName("");
-                  }}
-                />
-              )}
-            </>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="game-name" className="w-fit">
-            <CapsLabel>{Copy.create.name.label}</CapsLabel>
-          </Label>
-          <Input
-            id="game-name"
-            type="text"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setNameEdited(e.target.value.trim() !== "");
-            }}
-            placeholder={Copy.create.name.placeholder}
-            maxLength={80}
+              >
+                {Copy.crews.newGame.pickInstead}
+              </Button>
+            )}
+          </>
+        )}
+        {desk !== null && (
+          <WithPicker
+            desk={desk}
+            after={after}
+            chosen={withWhom}
+            opened={crewId}
+            onChoose={setChosen}
           />
-        </div>
+        )}
 
         {phase.kind === "error" && (
           <p role="alert" className="m-0 text-ui text-danger-text">
@@ -548,10 +684,14 @@ function CreateForm({
         </Button>
         <Button
           variant="default"
-          onClick={() => void submit()}
-          disabled={raw.trim() === "" || creating}
+          onClick={() => void (picking ? startPicked() : submit())}
+          disabled={(picking ? picked === null : raw.trim() === "") || creating}
         >
-          {creating ? Copy.create.creating : Copy.create.submit}
+          {creating
+            ? Copy.create.creating
+            : desk === null
+              ? Copy.create.submit
+              : Copy.crews.newGame.start}
         </Button>
       </div>
     </DialogCard>

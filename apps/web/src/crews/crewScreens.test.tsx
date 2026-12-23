@@ -59,6 +59,7 @@ const page = (identity = maya()) =>
       onCrew={went.crew}
       onRoom={went.room}
       onHome={went.home}
+      onStart={vi.fn()}
     />,
   );
 async function openCrew(it: Crew, more: Answers = {}) {

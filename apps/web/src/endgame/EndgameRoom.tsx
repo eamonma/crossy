@@ -157,6 +157,7 @@ export function EndgameRoom({
   quietFinish = false,
   finish = null,
   marquee = null,
+  foot = null,
 }: {
   form: EndgameForm;
   puzzle: Puzzle;
@@ -180,6 +181,8 @@ export function EndgameRoom({
    * keeps the solve's frame: on a desktop it stands in the tray's row under the board, on a phone
    * at the top of the column under it, where the moments' strip stands in play. */
   marquee?: ReactNode;
+  /** Under the column, in room of its own: what comes after this puzzle. */
+  foot?: ReactNode;
 }) {
   const engine = useMaybeEngine();
   const glaze = useRestGlaze();
@@ -345,6 +348,7 @@ export function EndgameRoom({
               onClues={openClues}
               onCloseClues={closeClues}
               head={desktop || showSolve ? null : marquee}
+              foot={showSolve ? null : foot}
             />
             {showSolve && (
               <div className="er-handover er-handover-dock" aria-hidden>

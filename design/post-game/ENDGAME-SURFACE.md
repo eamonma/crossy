@@ -886,6 +886,11 @@ board keeps its place. Paper, Story and the clue page are one column in one fram
 - A header line, set only by Story and the clue page. Paper's rows and margin rule run to
   the column's top; its name is spoken only.
 - The margin rule, with the times hung right-aligned before it and the content past it.
+- Under the column, once the titles are over and only for an account with crews, stands what
+  comes next: the invitation that follows this finish, or the next puzzle for the same people
+  (`crews/FinishOffer.tsx`, PROTOCOL.md section 12d). The column's own frame is measured without
+  it, so the rows keep their line. On a phone it is there only while the room rests on its
+  finished board, as the titles' row is.
 - The tick: a short ink stroke out of the column's edge at the line, at about half the
   page's height. It never moves.
 - The caption room over the top of the page (2.5) on a desktop; on a phone the one-line

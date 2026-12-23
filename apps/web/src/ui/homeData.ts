@@ -74,6 +74,9 @@ export interface GameSummary {
    * value or a solution (INV-6-safe). The list is ordered by this field, most recent first.
    */
   lastActivityAt: string | null;
+  /** The crew this room is of, for someone in that crew (PROTOCOL.md section 12d). Absent from an
+   * older server. */
+  crew?: { crewId: string; name: string | null } | null;
   /** `title` is the puzzle's display title (never solution content), null when it has none. */
   puzzle: {
     puzzleId: string;

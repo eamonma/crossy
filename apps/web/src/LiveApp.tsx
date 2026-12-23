@@ -130,7 +130,15 @@ import { AbandonedNotice } from "./ui/AbandonedNotice";
 import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
-import { homeHref, settingsHref, togglePartyHref } from "./nav";
+import {
+  createHref,
+  crewHref,
+  homeHref,
+  settingsHref,
+  togglePartyHref,
+} from "./nav";
+import type { CrewBrief } from "@crossy/protocol";
+import { FinishOffer, maskOf, useStandAtFinish } from "./crews/FinishOffer";
 import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
 import { JOIN_BEAT_MS, JoinWatch, headerBlink } from "./crosstopher/joinBlink";
 import { spotlight } from "./crosstopher/spotlight";
@@ -161,6 +169,8 @@ interface GameView {
   // Optional so an older server (absent fields) reads as null, display-only, never a solution.
   puzzleTitle?: string | null;
   puzzleAuthor?: string | null;
+  /** The crew the room is of, for someone in that crew (PROTOCOL.md section 12d). */
+  crew?: CrewBrief | null;
 }
 
 /** Decode a claim off the token payload without a dependency, for both the identity session and
@@ -206,6 +216,7 @@ export interface Ready {
    * untitled document): the share card's masthead, with the room name as fallback. */
   puzzleTitle: string | null;
   puzzleAuthor: string | null;
+  crew: CrewBrief | null;
 }
 
 type LoadState =
@@ -428,6 +439,7 @@ export function LiveApp({
           members: view.members,
           puzzleTitle: view.puzzleTitle ?? null,
           puzzleAuthor: view.puzzleAuthor ?? null,
+          crew: view.crew ?? null,
         },
       });
     })().catch(() => {
@@ -1429,6 +1441,24 @@ export function LiveGame({
   // panel, its sheet, its titles and its share action, untouched below, until 18.7 retires them.
   const endgameOn = useMemo(() => !endgameOptedOut(params), [params]);
   const showEndgame = endgameOn && boardCompleted;
+  // The finish, as crews see it: an invitation that follows this puzzle stands under the column once
+  // the titles are over, and the count never gives it away before (crews/FinishOffer.tsx).
+  const [titlesPlaying, setTitlesPlaying] = useState(true);
+  const completedAt = store.completedAt;
+  const finished = useMemo(
+    () =>
+      showEndgame && inShell && completedAt !== null
+        ? {
+            gameId,
+            completedAt,
+            mask: maskOf(puzzle),
+            people: members,
+            crew: ready.crew,
+          }
+        : null,
+    [showEndgame, inShell, completedAt, gameId, puzzle, members, ready.crew],
+  );
+  useStandAtFinish(finished, titlesPlaying);
   const endgame = useEndgameData({
     source: analysisSource,
     enabled: showEndgame,
@@ -1689,6 +1719,18 @@ export function LiveGame({
             finishAt={caughtUpAt(store.finalCell !== null, store.completedAt)}
             selfId={ready.selfId}
             tvInRoom={tvInRoom}
+            onTitles={setTitlesPlaying}
+            foot={
+              finished !== null &&
+              ready.selfId !== null && (
+                <FinishOffer
+                  room={finished}
+                  you={ready.selfId}
+                  onNext={(withWhom) => navigate(createHref(params, withWhom))}
+                  onCrew={(crewId) => navigate(crewHref(crewId, params))}
+                />
+              )
+            }
             handover={
               bloomOnCompletion
                 ? {

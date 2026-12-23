@@ -64,6 +64,9 @@ import { roomCommands } from "./roomCommands";
 import { ShowOnTv, ShowOnTvDialog } from "../party/remote/ShowOnTv";
 import { copyWithToast } from "./copyToast";
 import { useCommands } from "../commands/CommandMenuProvider";
+import { BackCount } from "../crews/WaitingCount";
+import { useWaitingCount } from "../crews/InvitationsProvider";
+import { joinSeries } from "./listJoin";
 import { useOpenShortcuts } from "../shortcuts/opener";
 import { useNavPrefs } from "./useNavPrefs";
 import { useTheme } from "./useTheme";
@@ -1290,6 +1293,7 @@ export function GameToolbar({
   const isDark = theme === "dark";
   const openShortcuts = useOpenShortcuts();
   const remove = useRemove(admin);
+  const waiting = useWaitingCount();
   const hostHere = isHost(members, selfId);
   // One link per room link and mint (solvedShare.ts), which the share panels and the command
   // menu's rows all carry, so the mint survives a panel closing and reopening.
@@ -1343,10 +1347,19 @@ export function GameToolbar({
         size="icon-sm"
         data-part="back"
         onClick={onBack}
-        aria-label={Copy.room.back}
+        aria-label={
+          waiting === 0
+            ? Copy.room.back
+            : joinSeries([
+                Copy.room.back,
+                Copy.crews.waiting.count({ count: waiting }),
+              ])
+        }
         className="hit-target-y"
       >
         <ChevronLeftIcon />
+        {/* On a phone there is no rail to hold the count. Nothing about crews comes over a board. */}
+        <BackCount />
       </Button>
 
       {/* The room's name is the room's door. It truncates before anything else yields; it never

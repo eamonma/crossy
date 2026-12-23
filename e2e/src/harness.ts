@@ -152,7 +152,11 @@ function staticServer(distDir: string): Promise<Server> {
         if (pathname === "/") pathname = "/index.html";
         let filePath = join(distDir, pathname);
         if (!filePath.startsWith(distDir) || !existsSync(filePath)) {
-          filePath = join(distDir, "index.html");
+          // As nginx does: the page behind a crew's link has a head of its own.
+          filePath = join(
+            distDir,
+            pathname.startsWith("/crew/") ? "crew.html" : "index.html",
+          );
         }
         const body = await readFile(filePath);
         res.writeHead(200, {
@@ -454,22 +458,14 @@ export class SmokeHarness {
   /** Create a game through the REST API: host (full account) plus a joined second player.
    * `grid` overrides the 5 by 5's 25 squares (a letter, or "." for a black square); the clue
    * labels stay across 1/6/7/8/9, down 1-5, so a grid must keep that numbering. */
-  async createGame(grid?: readonly string[]): Promise<CreatedGame> {
-    const hostToken = await this.mint(randomUUID(), false);
-    const bToken = await this.mint(randomUUID(), false);
-    // XWord Info document shape (G1 ingestion ACL): the grid carries the solution letters
-    // ("ABCDE" per row), numbering derives from geometry (across 1/6/7/8/9, down 1-5).
-    const puzzle = {
-      size: { rows: 5, cols: 5 },
-      grid: grid ?? Array.from({ length: 25 }, (_, i) => "ABCDE"[i % 5]),
-      clues: {
-        across: ["1. row 1", "6. row 2", "7. row 3", "8. row 4", "9. row 5"],
-        down: ["1. col 1", "2. col 2", "3. col 3", "4. col 4", "5. col 5"],
-      },
-    };
-    const p = (await this.postJson("/puzzles", hostToken, puzzle)) as {
-      puzzleId: string;
-    };
+  async createGame(
+    grid?: readonly string[],
+    /** Whose room it is, and who joins; two people nobody has met without. */
+    who?: { readonly host: string; readonly other: string },
+  ): Promise<CreatedGame> {
+    const hostToken = who?.host ?? (await this.mint(randomUUID(), false));
+    const bToken = who?.other ?? (await this.mint(randomUUID(), false));
+    const p = await this.createPuzzle(hostToken, { grid });
     const g = (await this.postJson("/games", hostToken, {
       puzzleId: p.puzzleId,
     })) as { gameId: string; inviteCode: string };
@@ -477,6 +473,27 @@ export class SmokeHarness {
       code: g.inviteCode,
     });
     return { gameId: g.gameId, hostToken, bToken, inviteCode: g.inviteCode };
+  }
+
+  /** Add a 5 by 5 to somebody's puzzles. */
+  async createPuzzle(
+    token: string,
+    { grid, title }: { grid?: readonly string[] | undefined; title?: string },
+  ): Promise<{ puzzleId: string }> {
+    // XWord Info document shape (G1 ingestion ACL): the grid carries the solution letters
+    // ("ABCDE" per row), numbering derives from geometry (across 1/6/7/8/9, down 1-5).
+    const puzzle = {
+      ...(title === undefined ? {} : { title }),
+      size: { rows: 5, cols: 5 },
+      grid: grid ?? Array.from({ length: 25 }, (_, i) => "ABCDE"[i % 5]),
+      clues: {
+        across: ["1. row 1", "6. row 2", "7. row 3", "8. row 4", "9. row 5"],
+        down: ["1. col 1", "2. col 2", "3. col 3", "4. col 4", "5. col 5"],
+      },
+    };
+    return (await this.postJson("/puzzles", token, puzzle)) as {
+      puzzleId: string;
+    };
   }
 
   /** A full account that has a name, so nothing asks for one. */

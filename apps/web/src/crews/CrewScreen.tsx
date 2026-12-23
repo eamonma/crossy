@@ -2,6 +2,7 @@
 // name and its link; what these people have solved together; and what the reader can change. The table
 // stands beside the words where there is room and between them where there is not (crews.css).
 import { useState } from "react";
+import { PlusIcon } from "@radix-ui/react-icons";
 import type { Crew, CrewPuzzleOn } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
@@ -72,11 +73,14 @@ export function CrewScreen({
   crewId,
   onRoom,
   onHome,
+  onStart,
 }: {
   desk: CrewsDesk;
   crewId: string;
   onRoom: (gameId: string) => void;
   onHome: () => void;
+  /** To New game, with this crew chosen. */
+  onStart: (crewId: string) => void;
 }) {
   const { api, you } = desk;
   const { state, refresh, retry, patch, older } = useCrewPage(api, crewId);
@@ -215,6 +219,8 @@ export function CrewScreen({
                 <TableMiddle
                   on={on}
                   busy={joining}
+                  first={crew.lastSolvedAt === null}
+                  onStart={() => onStart(crewId)}
                   onEnter={(puzzle) => void enter(puzzle)}
                 />
               }
@@ -319,17 +325,25 @@ export function CrewMissing({ onHome }: { onHome: () => void }) {
 function TableMiddle({
   on,
   busy,
+  first,
+  onStart,
   onEnter,
 }: {
   on: CrewPuzzleOn | null;
   busy: boolean;
+  /** The crew has solved nothing yet. */
+  first: boolean;
+  onStart: () => void;
   onEnter: (puzzle: CrewPuzzleOn) => void;
 }) {
   if (on === null)
     return (
       <>
         <span className="crew-top-blank" aria-hidden />
-        <span className="text-ui text-text-muted">{C.page.nothingOn}</span>
+        <Button onClick={onStart}>
+          <PlusIcon />
+          {first ? C.page.startFirst : C.page.start}
+        </Button>
       </>
     );
   return (
