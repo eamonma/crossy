@@ -94,6 +94,10 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "Autofill's animation in the Studio, while it is watched: any key skips it, and Escape stops a search that is still under way.",
   },
+  "studio/motion/replay/useReplayInput.ts": {
+    widget:
+      "A replay of an autofill run in the Studio: Space plays and pauses, the arrows step (Shift to the next word that doesn't work), Home and End go to its ends, and Escape ends it. The controls are drawn under the grid.",
+  },
   "studio/panels/FillWords.tsx": {
     widget:
       "The Studio's words that fit an entry: arrows move between them, and Enter in the field above uses the first.",

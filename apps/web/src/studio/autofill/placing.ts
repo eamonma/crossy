@@ -1,6 +1,7 @@
 // How a result and a fix go into the puzzle, as commands. Run together they are one undo step.
 import type {
   AutofillRun,
+  BuildAroundRequest,
   BuildResult,
   Command,
   FilledSquares,
@@ -8,6 +9,7 @@ import type {
   StudioState,
 } from "../contracts";
 import { suggestedIn } from "./request";
+import type { Asked } from "./request";
 
 const split = (letters: FilledSquares) => ({
   squares: letters.map(([square]) => square),
@@ -64,6 +66,32 @@ export function builtGrid(
     blocks: new Set(squares.flatMap((s, i) => (s === "#" ? [i] : []))),
     letters: squares.flatMap((s, i) => (s === "#" ? [] : [[i, s] as const])),
     theme,
+  };
+}
+
+/** The fill of a grid autofill made: the theme entries in their places, and every other square
+ * empty. */
+export function madeRequest(
+  { blocks, letters, theme }: BuiltGrid,
+  asked: Omit<BuildAroundRequest, "requestId" | "budgetMs" | "seed">,
+): Asked & { readonly themeEntries: readonly string[] } {
+  const { size, themeEntries, wordLists, minScore, excluded, ownWords } = asked;
+  const drawn = Array.from({ length: size * size }, (_, i): string =>
+    blocks.has(i) ? "#" : ".",
+  );
+  for (const [square, letter] of letters)
+    if (theme.has(square)) drawn[square] = letter;
+  return {
+    themeEntries,
+    wordLists,
+    minScore,
+    excluded,
+    crude: asked.crude ?? false,
+    ownWords,
+    locked: [],
+    pattern: Array.from({ length: size }, (_, r) =>
+      drawn.slice(r * size, (r + 1) * size).join(""),
+    ),
   };
 }
 

@@ -27,6 +27,14 @@ export interface Failure {
   repeated: boolean;
 }
 
+/** Hears what a change does as it is carried out, and may keep it to some slots. */
+export interface Watch {
+  /** 1 for each slot the change may reach. */
+  readonly through: Uint8Array;
+  /** `to` is losing words to `from`. */
+  cut(from: number, to: number): void;
+}
+
 export interface ProblemOptions {
   minScore: number;
   excluded?: Iterable<string>;
@@ -259,7 +267,7 @@ export class Problem {
   }
 
   /** Carry changes out from these slots until nothing more follows. Null when every slot keeps a word. */
-  propagate(from: number[]): Failure | null {
+  propagate(from: number[], watch?: Watch): Failure | null {
     const slots = this.slots;
     const queued = new Uint8Array(slots.length);
     const queue = from.slice();
@@ -276,6 +284,8 @@ export class Problem {
         for (let o = 0; o < slots.length; o++) {
           if (o === i || slots[o]!.L !== s.L) continue;
           if (!hasBit(this.dom[o]!, w)) continue;
+          if (watch?.through[o] === 0) continue;
+          watch?.cut(i, o);
           if (this.count(o) === 1)
             return { slot: o, via: i, square: -1, repeated: true };
           this.strike(o, w);
@@ -287,7 +297,9 @@ export class Problem {
       }
       const ms = this.masks(i);
       for (const x of s.cross) {
+        if (watch?.through[x.t] === 0) continue;
         if (!this.restrict(x.t, x.q, ms[x.p]!)) continue;
+        watch?.cut(i, x.t);
         if (this.count(x.t) === 0) {
           this.weight[x.t]! += 1;
           this.weight[i]! += 1;

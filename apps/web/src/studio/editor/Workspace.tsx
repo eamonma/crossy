@@ -41,6 +41,7 @@ import {
   sizeColumn,
 } from "../layout/format";
 import type { Layout } from "../layout/format";
+import { besideGrid } from "../layout/beside";
 import type { LayoutStore } from "../layout/layoutStore";
 import { placeInWords } from "../layout/moveWords";
 import { nearest, placeAt, placesFor } from "../layout/moving";
@@ -163,6 +164,16 @@ export function Workspace(props: WorkspaceProps) {
     () => (desk === null || phone ? null : solve(layout, desk)),
     [desk, layout, phone],
   );
+
+  // For a replay, which speaks over the panels and gives them back.
+  const [main, setMain] = useState<HTMLElement | null>(null);
+  const [list, setList] = useState<HTMLElement | null>(null);
+  const besides = useMemo(
+    () =>
+      solved === null ? null : besideGrid(solved, shape.cols / shape.rows),
+    [solved, shape],
+  );
+  const beside = useMemo(() => ({ main, list }), [main, list]);
 
   const { phoneTab, typing } = props;
   const held = useMemo(
@@ -579,7 +590,7 @@ export function Workspace(props: WorkspaceProps) {
           services={panelProps.services}
           form={form}
           strip={held?.strip ?? null}
-          {...(phone && { messageIn: message })}
+          {...(phone ? { messageIn: message } : { beside })}
           {...props.board}
         />
       </PanelRoot>
@@ -644,6 +655,21 @@ export function Workspace(props: WorkspaceProps) {
           ref={setMessage}
           className="st-phone-message"
           style={at(held.front)}
+        />
+      )}
+
+      {besides?.main != null && (
+        <div
+          ref={setMain}
+          className="st-beside"
+          style={at(besides.main, top)}
+        />
+      )}
+      {besides?.list != null && (
+        <div
+          ref={setList}
+          className="st-beside"
+          style={at(besides.list, top)}
         />
       )}
 

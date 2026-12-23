@@ -736,6 +736,17 @@ has been through, one at a time, and says how many there were; when it ends, the
 lasted, in the order they went in, and every step of the fill, quickly where a word was taken out
 and slowly where a letter stayed.
 
+**A replay is a run that can be stood at** (`motion/replay`). `TraceHistory` and `BuildHistory` in
+`packages/fill` keep a state every 128 steps, so any step is a short walk from one, forward or back.
+Each step has a picture, worked out from the state before it and after it, and the canvas eases from
+one picture to the next. A colour means one thing: amber is the entry in hand, teal is how few words
+are left, red is where none are. While it plays there is one sentence beside the grid. Held, there is
+also why: over the panels at the right, with the words so far over those at the left, and under the
+controls on a phone. The panels stay mounted under it and come back as they were. The grid is at one
+place and one size throughout: the controls stand in the room that is always kept under the grid, and
+beside the grid where there is none. With less motion asked for, a replay starts held and goes in
+steps.
+
 ## 11. Access
 
 **A grid that is read** (the TV, the share card, the stage at rest) is a picture:

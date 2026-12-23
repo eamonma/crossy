@@ -1,6 +1,13 @@
 // The Studio's board with autofill's animation over it and its bar beneath, or on a phone under the
 // tabs. It takes the board's own props, so the frame mounts it where it would mount the board.
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { useSource } from "../../grid/source";
 import { StudioBoard } from "../board";
@@ -9,6 +16,8 @@ import { AutofillBar } from "./AutofillBar";
 import { conductorOf } from "./conductor";
 import type { Conductor } from "./conductor";
 import { laterDialog } from "../later";
+import { Beside } from "./replay/Beside";
+import { useReplayInput } from "./replay/useReplayInput";
 import { fitAbove } from "./room";
 import { StageCanvas } from "./StageCanvas";
 import "./motion.css";
@@ -35,11 +44,17 @@ export function AutofillBoard(
   const root = useRef<HTMLDivElement>(null);
   const drawn = "drawing" in showing ? showing : null;
   const playing = drawn !== null && !drawn.leaving;
-  // Only the first search and a replay are watched. Letters under a search are not in the way.
-  const watched = playing && showing.show !== "live";
-  useSkipping(watched, conductor, session);
-  useQuietPanels(root, playing && showing.show === "replay");
-  useRoomForBar(root);
+  // Only the first search is watched. Letters under a search are not in the way, and a replay has
+  // keys of its own.
+  useSkipping(playing && showing.show === "first", conductor, session);
+  const replay = playing && showing.show === "replay" ? showing.replay : null;
+  const end = useCallback(() => conductor.skip(), [conductor]);
+  useReplayInput(root, replay, end);
+  useQuietPanels(root, replay !== null);
+  const roomUnder = useRoomForBar(root);
+  const { beside } = props;
+  // Where nothing is kept free under the grid, the controls go beside it: it never moves for them.
+  const aside = !roomUnder && beside?.main != null;
   const bar = (
     <AutofillBar
       studio={studio}
@@ -47,6 +62,15 @@ export function AutofillBoard(
       conductor={conductor}
       onShowFill={props.onShowFill}
       under={messageIn === undefined ? "grid" : "tabs"}
+      replay={
+        messageIn !== undefined
+          ? "whole"
+          : aside
+            ? "nothing"
+            : beside?.main == null
+              ? "sentence"
+              : "controls"
+      }
     />
   );
 
@@ -57,6 +81,7 @@ export function AutofillBoard(
       data-form={form}
       // The drawing has every letter on it, the maker's own too, so the board's are not drawn twice.
       data-drawn={(playing && !drawn.drawing.whole) || undefined}
+      data-replaying={replay !== null || undefined}
     >
       <div className="st-autofill-grid">
         <StudioBoard
@@ -76,12 +101,18 @@ export function AutofillBoard(
         open={explaining}
         onOpenChange={conductor.explaining.set}
       />
+      {replay !== null && beside !== undefined && (
+        <Beside replay={replay} beside={beside} controls={aside} onEnd={end} />
+      )}
       {messageIn === undefined
         ? bar
         : messageIn !== null && createPortal(bar, messageIn)}
     </div>
   );
 }
+
+/** Under a narrower grid than this, a replay's controls leave no line to drag. */
+const CONTROLS_WIDTH = 480;
 
 /** Any key or press ends what is being watched. */
 function useSkipping(
@@ -128,7 +159,8 @@ function useSkipping(
   }, [on, conductor, session]);
 }
 
-/** While a run is played again the panels beside the grid go quiet, since the answers are in them. */
+/** While a run is played again the panels beside the grid go quiet: the answers are in them, and the
+ * replay speaks in their place. */
 function useQuietPanels(
   root: React.RefObject<HTMLDivElement | null>,
   quiet: boolean,
@@ -144,8 +176,10 @@ function useQuietPanels(
   }, [root, quiet]);
 }
 
-/** Written straight to the page: neither the bar's height nor the grid's size is React's to know. */
-function useRoomForBar(root: React.RefObject<HTMLDivElement | null>) {
+/** Written straight to the page: neither the bar's height nor the grid's size is React's to know.
+ * Returns whether there is always room under the grid for a replay's controls. */
+function useRoomForBar(root: React.RefObject<HTMLDivElement | null>): boolean {
+  const [kept, setKept] = useState(false);
   useLayoutEffect(() => {
     const el = root.current;
     const grid = el?.querySelector<HTMLElement>(".st-autofill-grid");
@@ -153,7 +187,10 @@ function useRoomForBar(root: React.RefObject<HTMLDivElement | null>) {
     if (el == null || grid == null || bar == null) return;
     const fit = () => {
       // A grid with a column to itself always keeps the room under it (motion.css).
-      if (getComputedStyle(grid).getPropertyValue("--room-kept") !== "") {
+      const always =
+        getComputedStyle(grid).getPropertyValue("--room-kept") !== "";
+      setKept(always && el.clientWidth >= CONTROLS_WIDTH);
+      if (always) {
         grid.style.transform = "";
         return;
       }
@@ -177,4 +214,5 @@ function useRoomForBar(root: React.RefObject<HTMLDivElement | null>) {
     sizes.observe(bar);
     return () => sizes.disconnect();
   }, [root]);
+  return kept;
 }

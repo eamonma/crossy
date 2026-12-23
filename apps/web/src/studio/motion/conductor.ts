@@ -12,17 +12,31 @@ import type {
 import { FirstSearch } from "./firstSearch";
 import type { Stage } from "./firstSearch";
 import { Following } from "./following";
-import { Replay } from "./replay";
+import { createPainter } from "./paint";
+import type { Painter } from "./paint";
+import { Replay } from "./replay/replay";
+import { Run } from "./replay/run";
 import type { Scene } from "./scene";
 
 /** Something being drawn over the grid. */
 export interface Drawing {
-  readonly scene: Scene;
   /** It is the whole grid, not letters over one that is there. */
   readonly whole: boolean;
   /** Move it on by `ms`. */
   tick(ms: number): void;
+  /** What draws it on this canvas. */
+  painter(on: CanvasRenderingContext2D): Painter;
 }
+/** A drawing of a scene. */
+export const drawingOf = (
+  scene: Scene,
+  whole: boolean,
+  tick: (ms: number) => void,
+): Drawing => ({
+  whole,
+  tick,
+  painter: (on) => createPainter(on, scene, { whole }),
+});
 
 interface Drawn {
   readonly drawing: Drawing;
@@ -43,8 +57,6 @@ const WAITING: Showing = { show: "waiting" };
 const QUICK_MS = 250;
 /** A frame that took longer than this is counted as this long, so nothing jumps after a stall. */
 const LONGEST_FRAME = 50;
-/** The finished grid is held this long at the end of a replay. */
-const REPLAY_REST_MS = 900;
 
 export interface Conductor {
   readonly showing: Source<Showing>;
@@ -91,6 +103,7 @@ export function createConductor(deps: ConductorDeps): Conductor {
   const leave = () => {
     clearTimeout(timer);
     const now = showing.read();
+    if (now.show === "replay") now.replay.close();
     if (!("drawing" in now)) showing.set(NOTHING);
     else if (!now.leaving) showing.set({ ...now, leaving: true });
   };
@@ -115,22 +128,18 @@ export function createConductor(deps: ConductorDeps): Conductor {
   const first = (run: Working): Showing => {
     const { shape } = studio.read().view.slices;
     const search = new FirstSearch(shape, run.kind, run.trace, own);
-    const drawing: Drawing = {
-      scene: search.scene,
-      whole: search.whole,
-      tick(ms) {
-        const state = session.run.read();
-        search.tick(
-          Math.min(ms, LONGEST_FRAME),
-          state.status === "ended" ? state.ending : null,
-        );
-        const now = showing.read();
-        if (now.show !== "first" || now.leaving) return;
-        if (search.stage === "done") land();
-        else if (search.stage !== now.stage)
-          showing.set({ ...now, stage: search.stage });
-      },
-    };
+    const drawing = drawingOf(search.scene, search.whole, (ms) => {
+      const state = session.run.read();
+      search.tick(
+        Math.min(ms, LONGEST_FRAME),
+        state.status === "ended" ? state.ending : null,
+      );
+      const now = showing.read();
+      if (now.show !== "first" || now.leaving) return;
+      if (search.stage === "done") land();
+      else if (search.stage !== now.stage)
+        showing.set({ ...now, stage: search.stage });
+    });
     return { show: "first", stage: search.stage, drawing, leaving: false };
   };
 
@@ -148,11 +157,9 @@ export function createConductor(deps: ConductorDeps): Conductor {
       show: "live",
       heat,
       leaving: false,
-      drawing: {
-        scene: drawing.scene,
-        whole: run.kind === "build",
-        tick: (ms) => drawing.tick(Math.min(ms, LONGEST_FRAME), null),
-      },
+      drawing: drawingOf(drawing.scene, run.kind === "build", (ms) =>
+        drawing.tick(Math.min(ms, LONGEST_FRAME), null),
+      ),
     };
   };
 
@@ -195,20 +202,21 @@ export function createConductor(deps: ConductorDeps): Conductor {
     if (run.status !== "ended" || !run.replayable || !run.placed || run.stale)
       return;
     const { shape } = studio.read().view.slices;
-    const played = new Replay(shape, run.trace, own);
-    let rest = 0;
+    const played = new Replay(
+      new Run(shape, run.trace, {
+        // A grid that was made has none of the maker's own letters under it.
+        ...(run.kind === "fill" && { own, area: run.squares }),
+      }),
+      { ask: session.explainStep, still: deps.still() },
+    );
     showing.set({
       show: "replay",
       replay: played,
       leaving: false,
       drawing: {
-        scene: played.scene,
-        whole: played.whole,
-        tick(ms) {
-          played.tick(Math.min(ms, LONGEST_FRAME));
-          const { over, playing } = played.state.read();
-          if (over && playing && (rest += ms) > REPLAY_REST_MS) leave();
-        },
+        whole: run.kind === "build",
+        tick: (ms) => played.tick(Math.min(ms, LONGEST_FRAME)),
+        painter: played.painter,
       },
     });
   };

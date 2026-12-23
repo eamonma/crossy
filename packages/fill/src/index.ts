@@ -7,11 +7,28 @@ export {
   type BuildTraceChunk,
   type BuildTraceOpen,
 } from "./buildTrace";
+export { BuildHistory, type BuildState, type BuildStep } from "./buildHistory";
 export { CandidatesJob, type CandidatesRequest } from "./candidates";
 export { FixesJob, type FixesRequest } from "./fixes";
 export type { Direction, Place, Rebus, Symmetry } from "./grid";
+export {
+  copyState,
+  TraceHistory,
+  type Decision,
+  type Held,
+  type SlotHistory,
+  type Stay,
+  type TraceState,
+  type TraceStep,
+} from "./history";
 export { Lexicon } from "./lexicon";
 export { findWords, scoresOf } from "./lookup";
+export {
+  explainStep,
+  type StepAnswer,
+  type StepCause,
+  type StepRequest,
+} from "./step";
 export { survey } from "./survey";
 export {
   nextRecord,

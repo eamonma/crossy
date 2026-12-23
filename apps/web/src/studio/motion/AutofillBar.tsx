@@ -27,7 +27,9 @@ import type {
 } from "../contracts";
 import { buildText, endingText, errorText, filledText } from "../fill/wording";
 import type { Conductor, Showing } from "./conductor";
-import type { Replay } from "./replay";
+import { Told } from "./replay/Beside";
+import { Controls } from "./replay/Controls";
+import type { Replay } from "./replay/replay";
 import { StepLog } from "./stepLog";
 import { Figures } from "../Figures";
 
@@ -39,6 +41,7 @@ export function AutofillBar({
   conductor,
   onShowFill,
   under = "grid",
+  replay: replayHere = "sentence",
 }: {
   studio: StudioStore;
   session: AutofillSession;
@@ -46,6 +49,9 @@ export function AutofillBar({
   onShowFill?: (() => void) | undefined;
   /** `tabs`: a phone, where it stands in place of what is under the tabs. */
   under?: "grid" | "tabs";
+  /** How much of a replay is here: its controls, with the sentence, or all of what it says. The rest
+   * is beside the grid. */
+  replay?: "nothing" | "controls" | "sentence" | "whole";
 }) {
   const run = useSource(session.run);
   const showing = useSource(conductor.showing);
@@ -69,8 +75,7 @@ export function AutofillBar({
 
   let spoken = "";
   let body: ReactNode = null;
-  if (replaying)
-    body = <ReplayBar replay={showing.replay} onEnd={conductor.skip} />;
+  if (replaying) body = null;
   else if (mode === "working" && run.status === "working") {
     const [label, count] = working(run);
     spoken = label;
@@ -110,14 +115,12 @@ export function AutofillBar({
       <>
         <Said label={spoken} />
         <WayOn run={run} session={session} onShowFill={onShowFill} />
-        {run.replayable &&
-          (still ? (
-            <StepsButton conductor={conductor} />
-          ) : (
-            <Button variant="outline" size="lg" onClick={conductor.replay}>
-              {words.bar.replay}
-            </Button>
-          ))}
+        {run.replayable && still && <StepsButton conductor={conductor} />}
+        {run.replayable && (
+          <Button variant="outline" size="lg" onClick={conductor.replay}>
+            {words.bar.replay}
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon-lg"
@@ -143,7 +146,17 @@ export function AutofillBar({
       className="st-autofill"
       data-autofill-bar
       data-under={under}
-      data-takes={body === null ? undefined : line ? "line" : "place"}
+      data-takes={
+        replaying
+          ? replayHere === "nothing"
+            ? undefined
+            : "place"
+          : body === null
+            ? undefined
+            : line
+              ? "line"
+              : "place"
+      }
       ref={bar}
     >
       {/* Always there, so what arrives in it is heard. A replay says its own. */}
@@ -151,6 +164,13 @@ export function AutofillBar({
         <p className="sr-only" role="status">
           {spoken}
         </p>
+      )}
+      {replaying && replayHere !== "nothing" && (
+        <ReplayHere
+          replay={showing.replay}
+          says={replayHere}
+          onEnd={conductor.skip}
+        />
       )}
       {body !== null && (
         <section className="st-autofill-card" aria-label={words.bar.name}>
@@ -288,44 +308,31 @@ function Said({ label, more = "" }: { label: string; more?: string }) {
   );
 }
 
-function ReplayBar({ replay, onEnd }: { replay: Replay; onEnd: () => void }) {
-  const { sentence, playing, skipping, over } = useSource(replay.state);
-  const line =
-    skipping === null ? sentence : words.replay.skipping({ ...skipping });
+/** A replay under the grid. */
+function ReplayHere({
+  replay,
+  says,
+  onEnd,
+}: {
+  replay: Replay;
+  says: "controls" | "sentence" | "whole";
+  onEnd: () => void;
+}) {
+  const state = useSource(replay.state);
   return (
-    <>
-      <span className="st-autofill-tag">{words.replay.label}</span>
-      <p className="st-autofill-said" data-steady>
-        <span>
-          <Figures>{line}</Figures>
-        </span>
-      </p>
-      {/* While it plays the sentences go by too fast to be read out, so only a step that is held on
-          is spoken, and the last. */}
-      <span className="sr-only" role="status">
-        {!playing || over ? sentence : words.replay.label}
-      </span>
-      <Button
-        variant="ghost"
-        size="lg"
-        data-first
-        disabled={over}
-        onClick={() => (playing ? replay.pause() : replay.play())}
-      >
-        {playing ? words.replay.pause : words.replay.play}
-      </Button>
-      <Button
-        variant="ghost"
-        size="lg"
-        disabled={over}
-        onClick={() => replay.next()}
-      >
-        {words.replay.next}
-      </Button>
-      <Button variant="outline" size="lg" data-last onClick={onEnd}>
-        {words.replay.end}
-      </Button>
-    </>
+    <section
+      className="rp-here"
+      data-says={says}
+      data-replay-part
+      aria-label={words.replay.label}
+    >
+      <Controls {...{ replay, state, onEnd }} says={says === "sentence"} />
+      {says === "whole" && (
+        <div className="rp-under">
+          <Told {...{ replay, state }} withList />
+        </div>
+      )}
+    </section>
   );
 }
 

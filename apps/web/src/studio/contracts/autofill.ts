@@ -9,6 +9,8 @@ import type {
   FillErrorCode,
   FillResult,
   FoundWords,
+  StepAnswer,
+  StepRequest,
   SuggestedFix,
   Survey,
   TraceChunk,
@@ -61,6 +63,9 @@ export interface AutofillSession {
   /** Look through the word list itself (contracts/fill.ts, `findWords`), leaving out what this
    * puzzle may not use. */
   findWords(pattern: string, limit: number): Promise<FoundWords>;
+  /** Ask about a step of the last run, for whoever plays it again. Null when it can't be told: the
+   * run is not that one any more, or the word list is not here. */
+  explainStep(step: StepQuestion): Promise<StepAnswer | null>;
   /**
    * Draw how a full grid came about before the puzzle has it. `show` is called when a run ends
    * "filled", and the letters go in when it calls `place`: one undo step, and safe to call twice.
@@ -71,6 +76,13 @@ export interface AutofillSession {
    */
   present(show: (place: () => void) => void): () => void;
 }
+
+/** A step of the last run: what was decided by then, the entry in hand, and the word that failed
+ * there. Entries are named by their place in the trace. */
+export type StepQuestion = Pick<
+  StepRequest,
+  "decided" | "entry" | "failed" | "limit"
+>;
 
 export interface WordsQuestion {
   readonly entry: Place;

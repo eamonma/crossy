@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { useSource } from "../../grid/source";
-import { useReducedMotion } from "../../ui/settings/useReducedMotion";
 import type { AutofillSession } from "../contracts";
 import { conductorFor } from "./conductor";
 import type { Conductor } from "./conductor";
@@ -36,23 +35,12 @@ function Replay({
     autofill.run,
     (run) => run.status === "ended" && run.replayable && run.placed,
   );
-  const steps = useSource(conductor.steps);
-  const still = useReducedMotion();
   const ref = useSeen(conductor);
   return (
     <span ref={ref} className="st-replay">
       {can && (
-        <Button
-          variant="secondary"
-          size="lg"
-          onClick={still ? () => conductor.steps.set(!steps) : conductor.replay}
-          aria-expanded={still ? steps : undefined}
-        >
-          {!still
-            ? words.bar.replay
-            : steps
-              ? words.steps.hide
-              : words.steps.show}
+        <Button variant="secondary" size="lg" onClick={conductor.replay}>
+          {words.bar.replay}
         </Button>
       )}
     </span>

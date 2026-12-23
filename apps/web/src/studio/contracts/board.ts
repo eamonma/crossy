@@ -34,6 +34,13 @@ export interface MenuRequest {
   readonly byKey?: true;
 }
 
+/** Places beside the grid, over the panels there, for a replay to say why in. Each is null while
+ * there is no room on that side. */
+export interface BesideGrid {
+  readonly main: HTMLElement | null;
+  readonly list: HTMLElement | null;
+}
+
 export interface StudioBoardProps {
   readonly studio: StudioStore;
   readonly services: StudioServices;
@@ -57,5 +64,7 @@ export interface StudioBoardProps {
   /** Where the board says what autofill is doing, when that is not under the grid: on a phone, in
    * the place under the tabs, so the grid never moves for it. Null until the page has it. */
   readonly messageIn?: HTMLElement | null;
+  /** Where a replay says why. Absent on a phone, where that is under the tabs too. */
+  readonly beside?: BesideGrid;
 }
 export type StudioBoardComponent = ComponentType<StudioBoardProps>;

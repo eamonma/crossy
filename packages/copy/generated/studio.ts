@@ -3570,34 +3570,551 @@ export const studioMotion = {
   replay: {
     /**
      * Replay
-     * Note: A small label at the start of the bar, so a replay is never taken for a search under way.
+     * Note: A small label where a replay is shown, so it is never taken for a search under way.
      */
     label: "Replay",
     /**
      * Pause
-     * Note: Button. Holds the replay where it is.
+     * Note: Spoken name of the button that holds the replay where it is.
      */
     pause: "Pause",
     /**
      * Play
-     * Note: Button. Goes on with the replay.
+     * Note: Spoken name of the button that goes on with the replay.
      */
     play: "Play",
     /**
+     * Play again
+     * Note: Spoken name of the same button once the replay is over. Starts it from the beginning.
+     */
+    again: "Play again",
+    /**
+     * Step back
+     * Note: Spoken name and tooltip of a button. Holds the replay and shows the step before.
+     */
+    back: "Step back",
+    /**
      * Next step
-     * Note: Button. Holds the replay and shows the next thing autofill did.
+     * Note: Spoken name and tooltip of a button. Holds the replay and shows the next thing autofill did.
      */
     next: "Next step",
+    /**
+     * Next word that doesn't work
+     * Note: Spoken name and tooltip of a button. Holds the replay at the next word that left another entry with no words, or the next grid pattern that was given up.
+     */
+    nextDead: "Next word that doesn’t work",
     /**
      * End replay
      * Note: Button. Goes back to the filled grid.
      */
     end: "End replay",
     /**
-     * Skipping ahead. Step {step} of {steps}.
-     * Note: Shown while the replay goes quickly through the middle of a long run. Numbers are how many steps autofill took.
+     * Where the replay is
+     * Note: Spoken name of the line under the grid that shows the whole run. Drag it to go to any step.
      */
-    skipping: (args: { step: number; steps: number }): string => "Skipping ahead. Step " + integer.format(args.step) + " of " + integer.format(args.steps) + ".",
+    track: "Where the replay is",
+    /**
+     * Step {step} of {steps}
+     * Note: Under the line that shows the whole run. Numbers are how many steps autofill took.
+     */
+    at: (args: { step: number; steps: number }): string => "Step " + integer.format(args.step) + " of " + integer.format(args.steps),
+    /**
+     * Words in the grid
+     * Note: What the height of the line under the grid means. The line goes up as words go in and down as they come out.
+     */
+    wordsInGrid: "Words in the grid",
+    /**
+     * Black squares, then words in the grid
+     * Note: What the height of the line under the grid means when autofill made the grid. The first half is black squares and the second half is words.
+     */
+    squaresThenWords: "Black squares, then words in the grid",
+    /**
+     * Words left for {entry}
+     * Note: What the height of the line under the grid means while one entry is followed. entry is an entry's name, such as 51 Down.
+     */
+    wordsLeftFor: (args: { entry: string }): string => "Words left for " + args.entry,
+    /**
+     * Fast forward
+     * Note: A small label over the sentence while the replay goes too quickly to show every step.
+     */
+    fast: "Fast forward",
+    /**
+     * {count, plural, one {# step skipped} other {# steps skipped}}
+     * Note: A small label over the sentence for people who asked for less motion, when the replay leaves out steps to get here.
+     */
+    skipped: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " step skipped";
+        default:
+          return integer.format(args.count) + " steps skipped";
+      }
+    },
+    /**
+     * {count, plural, one {# word tried so far.} other {# words tried so far.}}
+     * Note: The sentence while the replay goes quickly through a fill.
+     */
+    wordsTried: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " word tried so far.";
+        default:
+          return integer.format(args.count) + " words tried so far.";
+      }
+    },
+    /**
+     * {count, plural, one {# way of placing the theme entries tried so far.} other {# ways of placing the theme entries tried so far.}}
+     * Note: The sentence while the replay goes quickly through the making of a grid.
+     */
+    waysTried: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " way of placing the theme entries tried so far.";
+        default:
+          return integer.format(args.count) + " ways of placing the theme entries tried so far.";
+      }
+    },
+    /**
+     * {count, plural, one {# entry is left to fill.} other {# entries are left to fill.}}
+     * Note: The sentence before the first step of a fill.
+     */
+    toFill: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " entry is left to fill.";
+        default:
+          return integer.format(args.count) + " entries are left to fill.";
+      }
+    },
+    /**
+     * Autofill starts with an empty grid.
+     * Note: The sentence before the first step of making a grid.
+     */
+    emptyGrid: "Autofill starts with an empty grid.",
+    /**
+     * Pause to see why
+     * Note: Quiet button under a sentence that says a word left an entry with no words. Holds the replay, and the reasons show below.
+     */
+    why: "Pause to see why",
+    /**
+     * Follow {entry}
+     * Note: Spoken name of an entry's name where pressing the name follows that entry through the run. entry is an entry's name, such as 51 Down.
+     */
+    follow: (args: { entry: string }): string => "Follow " + args.entry,
+    /**
+     * Following {entry}
+     * Note: Shown while the replay stops only at steps about one entry. entry is an entry's name, such as 51 Down.
+     */
+    following: (args: { entry: string }): string => "Following " + args.entry,
+    /**
+     * {count, plural, one {# word was tried there.} other {# words were tried there.}}
+     * Note: After Following 51 Down. How many words autofill tried in that entry in the whole run.
+     */
+    followed: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " word was tried there.";
+        default:
+          return integer.format(args.count) + " words were tried there.";
+      }
+    },
+    /**
+     * {count, plural, one {The entry was left with no words once.} other {The entry was left with no words # times.}}
+     * Note: After Following 51 Down. How often a word tried in another entry left this entry with no words.
+     */
+    emptied: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The entry was left with no words once.";
+        default:
+          return "The entry was left with no words " + integer.format(args.count) + " times.";
+      }
+    },
+    /**
+     * No word was tried there. The last word left went in.
+     * Note: After Following 51 Down, for an entry autofill never had to choose a word for.
+     */
+    notChosen: "No word was tried there. The last word left went in.",
+    /**
+     * Stop following
+     * Note: Button. Goes back to every step.
+     */
+    stopFollowing: "Stop following",
+  },
+  why: {
+    /**
+     * Why {entry} can't be filled
+     * Note: Heading over the reasons, while the replay is paused. entry is an entry's name, such as 51 Down.
+     */
+    title: (args: { entry: string }): string => "Why " + args.entry + " can’t be filled",
+    /**
+     * Where they cross, {entry} needs one of these letters.
+     * Note: Over the alphabet with some letters marked. entry is an entry's name, such as 51 Down.
+     */
+    needs: (args: { entry: string }): string => "Where they cross, " + args.entry + " needs one of these letters.",
+    /**
+     * {entry} can only have one of these there.
+     * Note: Over a second alphabet, for the other entry. entry is an entry's name, such as 51 Down.
+     */
+    gives: (args: { entry: string }): string => args.entry + " can only have one of these there.",
+    /**
+     * {word} puts this letter there.
+     * Note: Over a second alphabet with one letter marked, when the word that was tried is in the other entry.
+     */
+    puts: (args: { word: string }): string => args.word + " puts this letter there.",
+    /**
+     * No letter is in both rows.
+     * Note: Under the two alphabets. The reason the entry can't be filled.
+     */
+    neither: "No letter is in both rows.",
+    /**
+     * Where they cross, {entry} needs {needs}. {other} can only have {gives}. No letter is in both.
+     * Note: The two alphabets, spoken. entry and other are entries' names. needs and gives are lists of letters.
+     */
+    spoken: (args: { entry: string; needs: string; other: string; gives: string }): string => "Where they cross, " + args.entry + " needs " + args.needs + ". " + args.other + " can only have " + args.gives + ". No letter is in both.",
+    /**
+     * {count, plural, one {The last word for {entry}} other {The last # words for {entry}}}
+     * Note: Heading over the words that fitted an entry until then, struck through. entry is an entry's name, such as 51 Down.
+     */
+    lastWords: (args: { count: number; entry: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The last word for " + args.entry;
+        default:
+          return "The last " + integer.format(args.count) + " words for " + args.entry;
+      }
+    },
+    /**
+     * and {count} more
+     * Note: At the end of a list of words that is cut short.
+     */
+    more: (args: { count: number }): string => "and " + integer.format(args.count) + " more",
+    /**
+     * The only word left for {entry} is {word}, which is in the grid already. Autofill uses no word twice.
+     * Note: The reason an entry can't be filled. entry is an entry's name, such as 51 Down. word is in capitals.
+     */
+    repeated: (args: { entry: string; word: string }): string => "The only word left for " + args.entry + " is " + args.word + ", which is in the grid already. Autofill uses no word twice.",
+    /**
+     * How {word} reaches {entry}
+     * Note: Heading over a table of the entries a change went through. entry is an entry's name, such as 51 Down.
+     */
+    reaches: (args: { word: string; entry: string }): string => "How " + args.word + " reaches " + args.entry,
+    /**
+     * Entry
+     * Note: Heading of a column of entries' names.
+     */
+    entry: "Entry",
+    /**
+     * Crossing entry
+     * Note: Heading of a column of the names of entries that cross the word.
+     */
+    crossingEntry: "Crossing entry",
+    /**
+     * Words before
+     * Note: Heading of a column of numbers. How many words fitted each entry before the word went in.
+     */
+    wordsBefore: "Words before",
+    /**
+     * With {word}
+     * Note: Heading of a column of numbers. How many words fit each entry with the word in.
+     */
+    with: (args: { word: string }): string => "With " + args.word,
+    /**
+     * Words now
+     * Note: Heading of a column of numbers. How many words fit each entry now, or the word when only one does.
+     */
+    wordsNow: "Words now",
+    /**
+     * Words for {entry}
+     * Note: Heading over the words for the entry in hand. The ones that didn't work are struck through. entry is an entry's name, such as 51 Down.
+     */
+    wordsFor: (args: { entry: string }): string => "Words for " + args.entry,
+    /**
+     * {count} left
+     * Note: Beside Words for 51 Down. How many words autofill can still try there.
+     */
+    left: (args: { count: number }): string => integer.format(args.count) + " left",
+    /**
+     * None left
+     * Note: Beside Words for 51 Down, when every word was tried.
+     */
+    noneLeft: "None left",
+    /**
+     * {count} more didn't work
+     * Note: In the list of words for an entry, when too many were tried to list.
+     */
+    moreTried: (args: { count: number }): string => integer.format(args.count) + " more didn’t work",
+    /**
+     * {word} didn't work. Show why.
+     * Note: Spoken name of a word that is struck through. Pressing the word goes to the step that tried the word.
+     */
+    struck: (args: { word: string }): string => args.word + " didn’t work. Show why.",
+    /**
+     * The numbers are scores. Higher scores go first, with a little shuffling.
+     * Note: Under the words for an entry.
+     */
+    scores: "The numbers are scores. Higher scores go first, with a little shuffling.",
+    /**
+     * The hardest entries
+     * Note: Heading over a table, when an entry is chosen.
+     */
+    hardest: "The hardest entries",
+    /**
+     * of {count} not filled
+     * Note: Beside The hardest entries.
+     */
+    ofNotFilled: (args: { count: number }): string => "of " + integer.format(args.count) + " not filled",
+    /**
+     * Words left
+     * Note: Heading of a column of numbers.
+     */
+    wordsLeft: "Words left",
+    /**
+     * Ran out
+     * Note: Heading of a column of numbers. How often words ran out where the entry crosses another.
+     */
+    ranOut: "Ran out",
+    /**
+     * Result
+     * Note: Heading of a column of numbers. Words left, divided by ran out plus 1.
+     */
+    result: "Result",
+    /**
+     * The lowest result goes next: words left, divided by ran out plus 1. The longest entry breaks a tie. Ran out is how often words ran out where the entry crosses another.
+     * Note: Under the table of the hardest entries. Result and Ran out are columns of the table.
+     */
+    hardestNote: "The lowest result goes next: words left, divided by ran out plus 1. The longest entry breaks a tie. Ran out is how often words ran out where the entry crosses another.",
+    /**
+     * What {word} does to its crossing entries
+     * Note: Heading over a table of the entries that cross a word that just went in.
+     */
+    does: (args: { word: string }): string => "What " + args.word + " does to its crossing entries",
+    /**
+     * {count, plural, one {# more crossing entry changed too.} other {# more crossing entries changed too.}}
+     * Note: Under the table of crossing entries, when there are too many to list.
+     */
+    moreCrossings: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " more crossing entry changed too.";
+        default:
+          return integer.format(args.count) + " more crossing entries changed too.";
+      }
+    },
+    /**
+     * {count, plural, one {# entry that {word} doesn't cross lost words too.} other {# entries that {word} doesn't cross lost words too.}}
+     * Note: Under the table of crossing entries.
+     */
+    further: (args: { count: number; word: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " entry that " + args.word + " doesn’t cross lost words too.";
+        default:
+          return integer.format(args.count) + " entries that " + args.word + " doesn’t cross lost words too.";
+      }
+    },
+    /**
+     * {count, plural, one {# entry has one word left, so that word is in too.} other {# entries have one word left each, so those words are in too.}}
+     * Note: Under the table of crossing entries.
+     */
+    settled: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " entry has one word left, so that word is in too.";
+        default:
+          return integer.format(args.count) + " entries have one word left each, so those words are in too.";
+      }
+    },
+  },
+  sofar: {
+    /**
+     * Words so far
+     * Note: Heading of the list of words autofill has chosen, beside the grid while the replay is paused.
+     */
+    words: "Words so far",
+    /**
+     * Newest first.
+     * Note: Under Words so far.
+     */
+    newest: "Newest first.",
+    /**
+     * {count, plural, one {# more word followed from these.} other {# more words followed from these.}}
+     * Note: Under Words so far. Entries with only one word left are filled without a choice.
+     */
+    followed: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " more word followed from these.";
+        default:
+          return integer.format(args.count) + " more words followed from these.";
+      }
+    },
+    /**
+     * {count} didn't work
+     * Note: Beside a word in the list. How many other words were tried in that entry.
+     */
+    didNotWork: (args: { count: number }): string => integer.format(args.count) + " didn’t work",
+    /**
+     * Theme entries
+     * Note: Heading of the list of theme entries and where they are, beside the grid while the replay is paused.
+     */
+    theme: "Theme entries",
+    /**
+     * No place yet
+     * Note: Under a theme entry that is not in the grid at this step.
+     */
+    noPlace: "No place yet",
+    /**
+     * Across, from row {row}, column {column}
+     * Note: Under a theme entry. Where the entry starts.
+     */
+    across: (args: { row: number; column: number }): string => "Across, from row " + integer.format(args.row) + ", column " + integer.format(args.column),
+    /**
+     * Down, from row {row}, column {column}
+     * Note: Under a theme entry. Where the entry starts.
+     */
+    down: (args: { row: number; column: number }): string => "Down, from row " + integer.format(args.row) + ", column " + integer.format(args.column),
+    /**
+     * So far
+     * Note: Heading over two counts, while the making of a grid is paused.
+     */
+    title: "So far",
+    /**
+     * Ways of placing the theme entries
+     * Note: Beside a number.
+     */
+    ways: "Ways of placing the theme entries",
+    /**
+     * Complete grid patterns tried
+     * Note: Beside a number. A grid pattern is where the black squares go.
+     */
+    patterns: "Complete grid patterns tried",
+    /**
+     * Given up, and why
+     * Note: Heading over a table of reasons with how often each was the reason.
+     */
+    givenUp: "Given up, and why",
+    /**
+     * Words ran out most often at the marked entry.
+     * Note: Under Given up, and why, when an entry is marked red in the grid.
+     */
+    marked: "Words ran out most often at the marked entry.",
+    /**
+     * The grid pattern can't be filled
+     * Note: A reason a grid pattern was given up.
+     */
+    cannotBeFilled: "The grid pattern can’t be filled",
+    /**
+     * The grid pattern took too long to fill
+     * Note: A reason a grid pattern was given up.
+     */
+    tooLong: "The grid pattern took too long to fill",
+    /**
+     * No black squares work there
+     * Note: A reason a way of placing the theme entries was given up.
+     */
+    noBlackSquares: "No black squares work there",
+    /**
+     * Enough grid patterns were tried there
+     * Note: A reason a way of placing the theme entries was given up.
+     */
+    movedOn: "Enough grid patterns were tried there",
+    /**
+     * {count, plural, one {# step was not recorded, to keep the record small.} other {# steps were not recorded, to keep the record small.}}
+     * Note: Under the counts, while the making of a grid is paused.
+     */
+    notRecorded: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " step was not recorded, to keep the record small.";
+        default:
+          return integer.format(args.count) + " steps were not recorded, to keep the record small.";
+      }
+    },
+  },
+  sum: {
+    /**
+     * {count, plural, one {word tried} other {words tried}}
+     * Note: Beside the number, large, when the replay is over.
+     */
+    tried: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "word tried";
+        default:
+          return "words tried";
+      }
+    },
+    /**
+     * {count, plural, one {of them stayed} other {of them stayed}}
+     * Note: Beside the number, large, when the replay is over. Words tried that are in the finished grid.
+     */
+    stayed: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "of them stayed";
+        default:
+          return "of them stayed";
+      }
+    },
+    /**
+     * {count, plural, one {more followed, with only one word left} other {more followed, with only one word left for each}}
+     * Note: Beside the number, large, when the replay is over. Entries filled without a choice.
+     */
+    followed: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "more followed, with only one word left";
+        default:
+          return "more followed, with only one word left for each";
+      }
+    },
+    /**
+     * {count, plural, one {entry filled at most} other {entries filled at most}}
+     * Note: Beside the number, large, when a run ended without filling the grid.
+     */
+    best: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "entry filled at most";
+        default:
+          return "entries filled at most";
+      }
+    },
+    /**
+     * {count, plural, one {way of placing the theme entries} other {ways of placing the theme entries}}
+     * Note: Beside the number, large, when the replay is over.
+     */
+    ways: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "way of placing the theme entries";
+        default:
+          return "ways of placing the theme entries";
+      }
+    },
+    /**
+     * {count, plural, one {complete grid pattern} other {complete grid patterns}}
+     * Note: Beside the number, large, when the replay is over.
+     */
+    patterns: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "complete grid pattern";
+        default:
+          return "complete grid patterns";
+      }
+    },
+    /**
+     * Where words ran out most
+     * Note: Heading over the entries that gave the most trouble in the whole run.
+     */
+    ranOut: "Where words ran out most",
+    /**
+     * Press an entry to follow it through the run.
+     * Note: Under those entries.
+     */
+    follow: "Press an entry to follow it through the run.",
   },
   step: {
     /**
@@ -3618,25 +4135,25 @@ export const studioMotion = {
      */
     goesIn: (args: { word: string; entry: string }): string => args.word + " goes in at " + args.entry + ".",
     /**
-     * With {word} at {entry}, {crossing} can't be filled. Trying another word.
+     * With {word} at {entry}, {crossing} can't be filled.
      * Note: A step of autofill. The word was put in and left a crossing entry with no words, so it came out. entry and crossing are entries' names, such as 51 Down.
      */
-    deadEnd: (args: { word: string; entry: string; crossing: string }): string => "With " + args.word + " at " + args.entry + ", " + args.crossing + " can’t be filled. Trying another word.",
+    deadEnd: (args: { word: string; entry: string; crossing: string }): string => "With " + args.word + " at " + args.entry + ", " + args.crossing + " can’t be filled.",
     /**
-     * {word} doesn't work at {entry}. Trying another word.
+     * {word} doesn't work at {entry}.
      * Note: A step of autofill, when it is not known which other entry was left with no words. entry is an entry's name, such as 51 Down.
      */
-    wordFails: (args: { word: string; entry: string }): string => args.word + " doesn’t work at " + args.entry + ". Trying another word.",
+    wordFails: (args: { word: string; entry: string }): string => args.word + " doesn’t work at " + args.entry + ".",
     /**
      * {word} comes out of {entry}.
      * Note: A step of autofill. A word that was in the grid is taken out again. entry is an entry's name, such as 51 Down.
      */
     comesOut: (args: { word: string; entry: string }): string => args.word + " comes out of " + args.entry + ".",
     /**
-     * No word works at {entry}. Going back to the previous entry.
+     * No word works at {entry}.
      * Note: A step of autofill. Every word was tried there, so an earlier word must be wrong. entry is an entry's name, such as 51 Down.
      */
-    noneLeft: (args: { entry: string }): string => "No word works at " + args.entry + ". Going back to the previous entry.",
+    noneLeft: (args: { entry: string }): string => "No word works at " + args.entry + ".",
     /**
      * Starting again from the beginning.
      * Note: A step of autofill. It takes out every word it put in and tries a different way.
@@ -3648,17 +4165,72 @@ export const studioMotion = {
      */
     filled: "Every entry is filled.",
     /**
-     * Every way was tried. This grid can't be filled.
+     * Every way was tried, and this grid can't be filled.
      * Note: The last step of autofill, when no fill exists with this word list and minimum score.
      */
-    cannotBeFilled: "Every way was tried. This grid can’t be filled.",
+    cannotBeFilled: "Every way was tried, and this grid can’t be filled.",
     /**
      * Autofill ran out of time.
      * Note: The last step of autofill, when it stopped before it knew.
      */
     outOfTime: "Autofill ran out of time.",
+    /**
+     * {word} is the only word left for {entry}.
+     * Note: A step of autofill. Every other word there was tried, so this one goes in. entry is an entry's name, such as 51 Down.
+     */
+    onlyWord: (args: { word: string; entry: string }): string => args.word + " is the only word left for " + args.entry + ".",
+    /**
+     * The area you chose is filled.
+     * Note: The last step of autofill, when it was asked for some squares and not the whole grid.
+     */
+    areaFilled: "The area you chose is filled.",
   },
   build: {
+    /**
+     * Starting again with an empty grid.
+     * Note: A step of making a grid.
+     */
+    startsAgain: "Starting again with an empty grid.",
+    /**
+     * {word} goes in.
+     * Note: A step of making a grid. word is a theme entry, in capitals.
+     */
+    goesIn: (args: { word: string }): string => args.word + " goes in.",
+    /**
+     * {word} comes out.
+     * Note: A step of making a grid. word is a theme entry, in capitals.
+     */
+    comesOut: (args: { word: string }): string => args.word + " comes out.",
+    /**
+     * Black squares go in.
+     * Note: A step of making a grid.
+     */
+    squaresGoIn: "Black squares go in.",
+    /**
+     * Black squares come out.
+     * Note: A step of making a grid.
+     */
+    squaresComeOut: "Black squares come out.",
+    /**
+     * This grid pattern is complete.
+     * Note: A step of making a grid. Every black square has a place, and autofill looks for words next.
+     */
+    complete: "This grid pattern is complete.",
+    /**
+     * This grid pattern took too long to fill.
+     * Note: Why autofill gave up a pattern of black squares. It may still be possible.
+     */
+    patternTooLong: "This grid pattern took too long to fill.",
+    /**
+     * Enough grid patterns were tried with the theme entries here.
+     * Note: Why autofill gave up a way of placing the theme entries. It may still be possible.
+     */
+    movedOn: "Enough grid patterns were tried with the theme entries here.",
+    /**
+     * This grid pattern works.
+     * Note: A step of making a grid. The words go in next.
+     */
+    patternWorks: "This grid pattern works.",
     /**
      * The theme entries go in.
      * Note: The first step of making a grid around the maker's theme entries.
@@ -3703,7 +4275,7 @@ export const studioMotion = {
   steps: {
     /**
      * Show steps
-     * Note: Button. Opens a list of what autofill did, one sentence a step. Takes the place of Replay for people who asked their system for less motion.
+     * Note: Button. Opens a list of what autofill did, one sentence a step. For people who asked their system for less motion.
      */
     show: "Show steps",
     /**

@@ -25,6 +25,9 @@ import type {
   PuzzleView,
   RunProgress,
   RunState,
+  StepAnswer,
+  StepQuestion,
+  StepRequest,
   StudioStore,
   SurveyState,
   TraceChunk,
@@ -33,7 +36,14 @@ import type {
 } from "../contracts";
 import { FILLER } from "../fill/lists";
 import { samePlace } from "./entries";
-import { builtGrid, fixCommand, placeFill, placeGrid, takes } from "./placing";
+import {
+  builtGrid,
+  fixCommand,
+  madeRequest,
+  placeFill,
+  placeGrid,
+  takes,
+} from "./placing";
 import {
   buildRequest,
   cannotBuild,
@@ -112,6 +122,8 @@ interface Current {
   readonly area: readonly number[] | undefined;
   /** What a fill was asked, for fixes to start from. */
   readonly asked: FillRequest | null;
+  /** The grid whose fill is in the trace, and the words it could use: as asked, or as made. */
+  searched: Omit<StepRequest, keyof StepQuestion> | null;
   /** The grid it was asked about. A run fills this pattern and no other. */
   readonly view: PuzzleView;
   /** Puts letters that are waiting in the grid. */
@@ -353,7 +365,16 @@ export function createAutofillSession({
     const first =
       !searched.has(state.id) &&
       Object.keys(state.document.autofill.runs).length === 0;
-    current = { id, seed, chunks, area, asked, view: state.view, place: null };
+    current = {
+      id,
+      seed,
+      chunks,
+      area,
+      asked,
+      searched: asked,
+      view: state.view,
+      place: null,
+    };
     run.set({
       status: "working",
       kind,
@@ -532,6 +553,11 @@ export function createAutofillSession({
       }),
       (said) => {
         const grid = builtGrid(said as BuildResult, asked.themeEntries);
+        if (grid !== null)
+          mine.searched = {
+            ...madeRequest(grid, asked),
+            requestId: id,
+          };
         over(mine, said, new Map(grid?.letters), () =>
           grid === null ? [] : placeGrid(studio.read(), grid, record(mine)),
         );
@@ -569,6 +595,21 @@ export function createAutofillSession({
     });
     function fresh(): void {
       start(mine.area === undefined ? {} : { squares: mine.area }, MORE_MS);
+    }
+  }
+
+  async function explainStep(step: StepQuestion): Promise<StepAnswer | null> {
+    const mine = current;
+    if (mine === null || mine.searched === null) return null;
+    try {
+      const answer = await fill.explainStep({
+        ...mine.searched,
+        ...step,
+        requestId: newId("step"),
+      });
+      return mine === current ? answer : null;
+    } catch {
+      return null;
     }
   }
 
@@ -641,6 +682,7 @@ export function createAutofillSession({
         ...wordsRequest(studio.read().document, pattern, limit, rules()),
         requestId: newId("find"),
       }),
+    explainStep,
     start: (options) => start(options),
     build,
     cannotBuild: () => cannotBuild(studio.read().document),

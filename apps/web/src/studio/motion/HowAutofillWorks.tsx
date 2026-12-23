@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { useSource } from "../../grid/source";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
-import type { Drawing } from "./conductor";
+import { drawingOf } from "./conductor";
 import { EXPLAIN_STEPS, Explaining } from "./explaining";
 import { unpackRun } from "./recorded/format";
 import type { PackedRun } from "./recorded/format";
@@ -60,13 +60,12 @@ function Playing() {
       }),
   );
   const { step, playing } = useSource(it.state);
-  const drawing = useMemo<Drawing>(
-    () => ({
-      scene: it.scene,
-      whole: true,
+  const drawing = useMemo(
+    () =>
       // With less motion a step is there at once: a long step of the clock is every ease's end.
-      tick: (ms) => it.tick(still ? 3000 : Math.min(ms, 50)),
-    }),
+      drawingOf(it.scene, true, (ms) =>
+        it.tick(still ? 3000 : Math.min(ms, 50)),
+      ),
     [it, still],
   );
   return (

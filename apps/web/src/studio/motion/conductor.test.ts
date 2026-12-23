@@ -191,8 +191,12 @@ describe("a replay", () => {
     const it = filled();
     it.conductor.replay();
     expect(it.showing()).toMatchObject({ show: "replay", leaving: false });
-    it.play(12_000);
-    expect(it.showing()).toMatchObject({ show: "replay", leaving: true });
+    it.play(120_000);
+    // Its end stays, with what the run took, until the maker ends it.
+    const showing = it.showing();
+    if (showing.show !== "replay") throw new Error("no replay");
+    expect(showing.leaving).toBe(false);
+    expect(showing.replay.state.read().over).toBe(true);
     expect(it.place).toHaveBeenCalledTimes(1);
   });
 

@@ -139,8 +139,12 @@ const press = (key: string, on: Element = document.body, more = {}) => {
   act(() => void on.dispatchEvent(e));
   return e;
 };
+const nameOf = (b: Element) => b.getAttribute("aria-label") ?? b.textContent;
 const button = (name: string) =>
-  [...page.querySelectorAll("button")].find((b) => b.textContent === name)!;
+  [
+    ...page.querySelectorAll("button"),
+    ...under.querySelectorAll("button"),
+  ].find((b) => nameOf(b) === name)!;
 const click = (el: HTMLElement) =>
   act(() => {
     el.focus();
@@ -282,13 +286,63 @@ describe("a replay on the page", () => {
     expect(document.activeElement).toBe(button("Replay"));
   });
 
-  it("is ended by Escape, and a press in the bar is not a press to skip", () => {
+  it("is ended by Escape and by a press on anything else, and not by its own controls", () => {
     filled();
-    click(button("Replay"));
+    const again = () => click(button("Replay"));
+    again();
     press(" ", button("Pause"));
     expect(button("End replay")).toBeDefined();
     press("Escape", button("Pause"));
     expect(button("End replay")).toBeUndefined();
+    again();
+    click(page.querySelector("#stop")!);
+    expect(button("End replay")).toBeUndefined();
+    // A shortcut ends it and does what it does.
+    again();
+    expect(press("z", document.body, { metaKey: true }).defaultPrevented).toBe(
+      false,
+    );
+    expect(button("End replay")).toBeUndefined();
+  });
+
+  it("is held, stepped and searched by keys, and no other key reaches the grid", () => {
+    filled();
+    click(button("Replay"));
+    const at = () =>
+      Number(
+        page.querySelector('[role="slider"]')!.getAttribute("aria-valuenow"),
+      );
+    press(" ");
+    expect(button("Play")).toBeDefined();
+    press("ArrowRight");
+    press("ArrowRight");
+    expect(at()).toBe(2);
+    expect(spoken()).toMatch(/ goes in at /);
+    press("ArrowLeft");
+    expect(at()).toBe(1);
+    press("ArrowRight", document.body, { shiftKey: true });
+    expect(spoken()).toMatch(/ can.t be filled\.$/);
+    press("End");
+    expect(spoken()).toBe("Every entry is filled.");
+    expect(button("Play again")).toBeDefined();
+    press("Home");
+    expect(at()).toBe(0);
+    expect(press("q").defaultPrevented).toBe(true);
+    expect(at()).toBe(0);
+    expect(studio.read().view.slices.letters.get(LETTERS[0]![0])).toBe("A");
+  });
+
+  it("says why under the controls on a phone, once it is held", () => {
+    filled({ phone: true });
+    act(() => conductorFor(session)!.replay());
+    expect(button("Pause")).toBeDefined();
+    expect(under.querySelector("h2")!.textContent).toMatch(/left to fill/);
+    expect(under.querySelector(".rp-why")).toBeNull();
+    press("ArrowRight");
+    expect(under.querySelector(".rp-why")).not.toBeNull();
+    expect(
+      under.querySelector('.rp-said [role="status"]')!.textContent,
+    ).toMatch(/ is next, with /);
   });
 
   it("a later fill at work is said once: not in the bar while a panel says it", () => {
@@ -362,12 +416,16 @@ describe("with less motion asked for", () => {
     expect(spoken()).toBe("Autofilling the grid…");
     end();
     expect(place).toHaveBeenCalledTimes(1);
-    expect(button("Replay")).toBeUndefined();
     click(button("Show steps"));
     const steps = page.querySelectorAll('[aria-label="What autofill did"] li');
     expect(steps.length).toBeGreaterThan(5);
     expect([...steps].at(-1)!.textContent).toBe("Every entry is filled.");
     click(button("Hide steps"));
     expect(page.querySelector('[aria-label="What autofill did"]')).toBeNull();
+    // A replay is steps too, and waits to be asked for each.
+    click(button("Replay"));
+    expect(button("Play")).toBeDefined();
+    click(button("Next step"));
+    expect(spoken()).toMatch(/ is next, with /);
   });
 });

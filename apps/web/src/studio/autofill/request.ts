@@ -31,7 +31,7 @@ const wordsOf = (
   ownWords: own.revision,
 });
 
-type Asked = Omit<FillRequest, "requestId">;
+export type Asked = Omit<FillRequest, "requestId">;
 
 /** The grid as rows, with `blank` squares left empty and the letters of `put` in it. A void is a black square the filler may not
  * take out (contracts/fill.ts). */

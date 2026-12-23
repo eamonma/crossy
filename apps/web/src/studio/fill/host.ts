@@ -5,6 +5,7 @@ import {
   AutofillJob,
   BuildJob,
   CandidatesJob,
+  explainStep,
   FixesJob,
   findWords,
   scoresOf,
@@ -63,6 +64,8 @@ export function createHost({ post, load, clock, later }: HostOptions) {
         return findWords(lex, ask.request);
       case "scores":
         return scoresOf(lex, ask.words);
+      case "step":
+        return explainStep(lex, ask.request);
       default:
         return null;
     }
