@@ -1,6 +1,6 @@
 // The one way into a room (DESIGN.md §7, §8). The join routes come here through crews/rooms.ts, which
 // tells the room's crew, if it has one; an invitation's Join comes here too.
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import type { Role } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
@@ -30,12 +30,16 @@ export type SeatResult =
  * upgrades via the self-upgrade endpoint). Only a new row gets the role-by-account seating. No
  * session notify: a fresh join has no live socket to update (unlike a role change or kick); the
  * joiner connects afterward and the session reads authoritative membership on `hello`.
+ *
+ * `after` puts several people seated in one transaction in an order: the database's clock stands still
+ * inside one, and the order of `joined_at` is who came first. Each is that many milliseconds after it.
  */
 export async function seatJoiner(
   db: Db | DbTx,
   gameId: string,
   userId: string,
   isAnonymous: boolean,
+  after = 0,
 ): Promise<SeatResult> {
   const denied = await db
     .select({ userId: schema.gameDenylist.userId })
@@ -54,7 +58,14 @@ export async function seatJoiner(
   const seatRole: Role = isAnonymous ? "spectator" : "solver";
   const added = await db
     .insert(schema.memberships)
-    .values({ gameId, userId, role: seatRole })
+    .values({
+      gameId,
+      userId,
+      role: seatRole,
+      ...(after > 0 && {
+        joinedAt: sql`now() + ${after}::int * interval '1 millisecond'`,
+      }),
+    })
     .onConflictDoNothing({
       target: [schema.memberships.gameId, schema.memberships.userId],
     });

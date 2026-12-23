@@ -5,6 +5,9 @@
 // A row can be retired: out of `GET /puzzles`, and no new game starts on it. Only a row that came
 // from the Studio ever is. `source.kind` says which it is, and an upload of the same content makes a
 // Studio row the maker's upload from then on.
+//
+// A puzzle Slop made (PROTOCOL.md section 12e) is a source of its own. `made_by` says so, and neither
+// that label nor its byline is changed by an upload or a publish that finds the row.
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { schema } from "@crossy/db";
@@ -27,7 +30,11 @@ export interface LibraryPuzzle {
 
 export type LibrarySource =
   | { readonly kind: "upload"; readonly format: string }
-  | { readonly kind: "studio" };
+  | { readonly kind: "studio" }
+  | { readonly kind: "slop" };
+
+/** The author of a puzzle Slop made, before whoever it was made for. */
+export const SLOP_AUTHOR = "Slop";
 
 export type LibraryResult =
   | { readonly ok: true; readonly puzzleId: string; readonly added: boolean }
@@ -72,6 +79,7 @@ export async function addToLibrary(
       title,
       author,
       contentDigest,
+      ...(source.kind === "slop" && { madeBy: "slop" }),
     })
     .onConflictDoNothing({
       target: [puzzles.createdBy, puzzles.contentDigest],
@@ -100,11 +108,24 @@ export async function addToLibrary(
       .update(puzzles)
       .set({ source, retiredAt: null })
       .where(and(own(ownerId, puzzleId), fromTheStudio));
+  else if (source.kind === "slop")
+    // Slop made what they have already. It is theirs as it is, and there to be played.
+    await db
+      .update(puzzles)
+      .set({ retiredAt: null })
+      .where(own(ownerId, puzzleId));
   // An edition brings what the digest leaves out up to date: title, byline and the styling of clues.
+  // The byline of a puzzle Slop made is not the maker's to change.
   else
     await db
       .update(puzzles)
-      .set({ data: puzzle, features, title, author, retiredAt: null })
+      .set({
+        data: puzzle,
+        features,
+        title,
+        author: sql`case when ${puzzles.madeBy} is null then ${author} else ${puzzles.author} end`,
+        retiredAt: null,
+      })
       .where(own(ownerId, puzzleId));
   return { ok: true, puzzleId, added: false };
 }
@@ -138,7 +159,15 @@ export async function sameButForClues(
   return rows[0]!.grids === 1;
 }
 
-/** Take the byline off some of the account's puzzles. */
+/** Take whoever they were made for off every puzzle Slop made for an account. */
+export async function forgetAsker(tx: DbTx, ownerId: string): Promise<void> {
+  await tx
+    .update(puzzles)
+    .set({ author: SLOP_AUTHOR })
+    .where(and(eq(puzzles.createdBy, ownerId), eq(puzzles.madeBy, "slop")));
+}
+
+/** Take the byline off some of the account's puzzles, but for one that says Slop made it. */
 export async function clearBylines(
   tx: DbTx,
   ownerId: string,
@@ -152,6 +181,7 @@ export async function clearBylines(
       and(
         eq(puzzles.createdBy, ownerId),
         inArray(puzzles.puzzleId, [...puzzleIds]),
+        isNull(puzzles.madeBy),
       ),
     );
 }

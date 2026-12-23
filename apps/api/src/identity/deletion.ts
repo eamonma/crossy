@@ -11,7 +11,7 @@
 // event log stays contiguous through deletion (DESIGN.md §9). Host succession (DESIGN.md §7)
 // runs for every game the departing user hosts; a game with no eligible successor is
 // auto-abandoned so it is never left unadministrable.
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import type { AppDeps } from "../context";
 import type { DbTx } from "../db/client";
@@ -34,10 +34,12 @@ export interface DeleteAccountResult {
 }
 
 /**
- * Delete `userId`'s account: succeed or auto-abandon every game they host, remove their
- * membership and denylist rows, run the other modules' `cleanups`, tombstone the mirror row, then
- * remove the vendor identity.
- * The DB writes are one transaction. Auto-abandons are signaled before the vendor call so a
+ * Delete `userId`'s account: run the other modules' `cleanups`, succeed or auto-abandon every game
+ * they host, remove their membership and denylist rows, tombstone the mirror row, then remove the
+ * vendor identity.
+ * The DB writes are one transaction. The cleanups come first because one of them can hold off a game
+ * that is about to be made for this person (a waiting room, D38): once it has its locks, every game
+ * they will ever host is there to be read. Auto-abandons are signaled before the vendor call so a
  * vendor fault cannot strand an unadministrable game. A configured vendor port that throws
  * propagates, so the caller surfaces INTERNAL; an absent port (M3a local) is a skip.
  *
@@ -54,24 +56,23 @@ export async function deleteAccount(
   userId: string,
   cleanups: readonly AccountCleanup[] = [],
 ): Promise<DeleteAccountResult> {
-  // Games the user currently hosts, by the authoritative membership role (not games.created_by,
-  // which stays the historical creator).
-  const memberships = await deps.db
-    .select({
-      gameId: schema.memberships.gameId,
-      role: schema.memberships.role,
-    })
-    .from(schema.memberships)
-    .where(eq(schema.memberships.userId, userId));
-  const hostGameIds = memberships
-    .filter((m) => m.role === "host")
-    .map((m) => m.gameId);
-
   const abandoned: string[] = [];
   let successions = 0;
 
   await deps.db.transaction(async (tx) => {
-    for (const gameId of hostGameIds) {
+    for (const cleanup of cleanups) await cleanup(tx, userId);
+    // Games the user currently hosts, by the authoritative membership role (not games.created_by,
+    // which stays the historical creator).
+    const hosted = await tx
+      .select({ gameId: schema.memberships.gameId })
+      .from(schema.memberships)
+      .where(
+        and(
+          eq(schema.memberships.userId, userId),
+          eq(schema.memberships.role, "host"),
+        ),
+      );
+    for (const { gameId } of hosted) {
       const successor = await succeedHost(tx, gameId, userId);
       if (successor === null) abandoned.push(gameId);
       else successions += 1;
@@ -83,7 +84,6 @@ export async function deleteAccount(
     await tx
       .delete(schema.gameDenylist)
       .where(eq(schema.gameDenylist.userId, userId));
-    for (const cleanup of cleanups) await cleanup(tx, userId);
     // Tombstone: scrub PII, keep the stable id. cell_events is left untouched (DESIGN.md §9).
     await tx
       .update(schema.users)
