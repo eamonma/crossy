@@ -21,17 +21,23 @@ export async function purgeTrash(db: Db, now: Date): Promise<number> {
   }
 }
 
-/** Purge now and every hour, one run at a time. The answer stops it. */
-export function startUpkeep(purge: () => Promise<number>): () => void {
+/**
+ * Do a job now and every hour, one run at a time. It answers with how many rows it changed, and `name`
+ * is what the log calls it. The answer stops it.
+ */
+export function startUpkeep(
+  work: () => Promise<number>,
+  name = "Studio trash",
+): () => void {
   let running = false;
   const run = async (): Promise<void> => {
     if (running) return;
     running = true;
     try {
-      const purged = await purge();
-      if (purged > 0) console.log(`Studio trash: ${purged} puzzles purged`);
+      const changed = await work();
+      if (changed > 0) console.log(`${name}: ${changed} rows tidied`);
     } catch (error) {
-      console.error("Studio trash purge failed:", faultForLog(error));
+      console.error(`${name}: tidying failed:`, faultForLog(error));
     } finally {
       running = false;
     }
