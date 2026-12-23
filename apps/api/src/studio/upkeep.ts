@@ -2,7 +2,7 @@
 // versions (PROTOCOL.md section 12c, "The trash"). Each API instance runs it. Two at once are safe,
 // and so is a run that is cut short: the next one goes on.
 import type { Db } from "../db/client";
-import { faultForLog } from "./errors";
+import { faultForLog } from "../http/fault";
 import { deleteOldTrash } from "./repository";
 
 const TRASH_KEPT_MS = 30 * 24 * 60 * 60_000;
@@ -22,12 +22,13 @@ export async function purgeTrash(db: Db, now: Date): Promise<number> {
 }
 
 /**
- * Do a job now and every hour, one run at a time. It answers with how many rows it changed, and `name`
- * is what the log calls it. The answer stops it.
+ * Do a job now and every hour, or as often as `everyMs` says, one run at a time. It answers with how
+ * many rows it changed, and `name` is what the log calls it. The answer stops it.
  */
 export function startUpkeep(
   work: () => Promise<number>,
   name = "Studio trash",
+  everyMs = UPKEEP_EVERY_MS,
 ): () => void {
   let running = false;
   const run = async (): Promise<void> => {
@@ -43,6 +44,6 @@ export function startUpkeep(
     }
   };
   void run();
-  const timer = setInterval(() => void run(), UPKEEP_EVERY_MS);
+  const timer = setInterval(() => void run(), everyMs);
   return () => clearInterval(timer);
 }

@@ -12,7 +12,7 @@ import type {
 } from "@crossy/protocol";
 import type { AppDeps } from "../context";
 import type { Db } from "../db/client";
-import { crewLink } from "./link";
+import { secretLink } from "../http/secret-link";
 import { unknownPresence } from "./presence";
 import type { Here } from "./presence";
 import {
@@ -150,7 +150,7 @@ export async function crewPage(
     crewGames(deps, viewer, crewId, null),
   ]);
   if (games === null) return null;
-  return { crew, link: crewLink(deps, token), ...games };
+  return { crew, link: secretLink(deps, "crew", token), ...games };
 }
 
 /** A crew as it stands beside a room, or null for someone who is not in it. */

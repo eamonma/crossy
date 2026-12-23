@@ -30,7 +30,7 @@ import type {
 } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
 import type { CreatedGame } from "../games/create";
-import { mintCrewToken } from "./link";
+import { mintToken } from "../http/secret-link";
 
 const {
   crewInvitations: invitations,
@@ -570,7 +570,7 @@ async function addLink(
   createdBy: string,
   now: Date,
 ): Promise<string> {
-  const token = mintCrewToken();
+  const token = mintToken();
   await tx
     .insert(crewLinks)
     .values({ token, crewId, createdBy, createdAt: now });
