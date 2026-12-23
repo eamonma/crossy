@@ -51,6 +51,8 @@ import { phoneTabs } from "../layout/presets";
 import { dragLine, rangeOf, solve } from "../layout/solve";
 import { standInFor } from "../layout/standIn";
 import type { Desk, Landed, Line, Rect } from "../layout/solve";
+import { Notice } from "../Notice";
+import type { NoticeLine } from "../Notice";
 import { BOOK, PANELS, panelTitle } from "../panels";
 import { CellChrome } from "./CellChrome";
 import { MoveWithKeys } from "./MoveWithKeys";
@@ -85,6 +87,8 @@ export interface WorkspaceProps {
   registry: ActionRegistry;
   /** Say something to a screen reader. */
   say: (text: string) => void;
+  /** What is said at the foot of the grid. */
+  notices: NoticeLine;
   onClosed: (panel: PanelId) => void;
   /** What the grid also shows, and who opens its menu. */
   board: Omit<StudioBoardProps, "studio" | "services" | "form">;
@@ -675,6 +679,13 @@ export function Workspace(props: WorkspaceProps) {
 
       {room !== null && props.over(held?.front ?? null)}
 
+      <Notice
+        notices={props.notices}
+        under={phone ? "tabs" : "grid"}
+        waits={moving !== null && moving.pointer === null}
+        style={footOf(held?.front ?? rects.get("grid"), phone ? 0 : top)}
+      />
+
       {solved?.lines.map((line) => {
         const range = line.live ? rangeOf(state.layout, solved, line) : null;
         const of = line.kind === "column" ? solved.width : solved.height;
@@ -835,6 +846,10 @@ export function Workspace(props: WorkspaceProps) {
     </div>
   );
 }
+
+/** Where the foot of the grid is, or of the room while another panel has it all. */
+const footOf = (rect: Rect | undefined, top: number) =>
+  rect === undefined ? { inset: 0 } : at(rect, top);
 
 function PanelRoot({
   id,

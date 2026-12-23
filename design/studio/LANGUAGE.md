@@ -132,6 +132,10 @@ Published, or Publish the changes.
 10. **Read it cold.** A reading-level score does not catch bad copy. "The road. 12 stops, 1 stuck."
     scores as easy. Show the line alone to someone who has not seen the screen, and ask what it
     means and what they would do next.
+11. **One place, one at a time.** What is said at the foot of the grid stands in one place: under the
+    grid, or on a phone under the tabs. A new message stands where the last one stood. One that
+    offers something is not lost to one that does not: it comes back. A list that opens and says a
+    thing is enough; no message says it again.
 
 ### Patterns
 

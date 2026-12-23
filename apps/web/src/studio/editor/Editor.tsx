@@ -29,8 +29,7 @@ import type {
 import type { StudioDevice } from "../device";
 import { createLayoutStore } from "../layout/layoutStore";
 import { useInShell, useMain } from "../inShell";
-import { Notice } from "../Notice";
-import type { NoticeMessage } from "../Notice";
+import { useNotices } from "../Notice";
 import { useAutofill } from "../autofill";
 import { AutofillBoard, motionActions } from "../motion";
 import { boardInput } from "../board";
@@ -80,6 +79,7 @@ const isPhone = (): boolean => window.matchMedia(PHONE).matches;
 
 /** Where typing starts in a panel. */
 const FIELDS = '[contenteditable="true"], input:not([type="hidden"]), textarea';
+const LISTED = '[data-panel="problems"]:not([hidden])';
 /** The grid has the keyboard, or nothing does. */
 const isGrid = (target: EventTarget | null): boolean =>
   target === document.body ||
@@ -145,7 +145,8 @@ export function Editor({
   const inShell = useInShell();
   const main = useRef<HTMLDivElement>(null);
   const typing = useTyping(main, phone);
-  const [notice, setNotice] = useState<NoticeMessage | null>(null);
+  const notices = useNotices();
+  const { say: notify } = notices;
   const [dialog, setDialog] = useState<
     "layouts" | "settings" | "autofill" | "shortcuts" | null
   >(null);
@@ -233,13 +234,13 @@ export function Editor({
         const { text, unlock } = refused;
         const label = controlWords.refused.unlock;
         const run = (): void => store.run({ type: "unlock", squares: unlock });
-        setNotice({ text, action: { label, run } });
+        notify({ text, action: { label, run } });
       },
       session: store.session,
       undo: timeline.undo,
       redo: timeline.redo,
     }),
-    [store, timeline],
+    [store, timeline, notify],
   );
   const canUndo = useStudio(store, () => timeline.canUndo());
   const canRedo = useStudio(store, () => timeline.canRedo());
@@ -271,10 +272,10 @@ export function Editor({
       reset() {
         if (!layouts.read().changed) return;
         layouts.reset();
-        setNotice({ text: Copy.studio.said.reset, undo: timeline.undo });
+        notify({ text: Copy.studio.said.reset, undo: timeline.undo });
       },
     }),
-    [layouts, timeline, studio],
+    [layouts, timeline, studio, notify],
   );
   useEffect(() => {
     // A phone has no steps.
@@ -348,11 +349,11 @@ export function Editor({
       e.preventDefault();
       const can = action.enabled(context);
       if (can === true) action.run(context);
-      else setNotice({ text: can });
+      else notify({ text: can });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [registry, context, mac]);
+  }, [registry, context, mac, notify]);
 
   // ---- leaving with something unsaved
   useEffect(() => {
@@ -380,8 +381,25 @@ export function Editor({
     if (!isPhone()) layouts.select("review");
     // Even in Review the list may be folded away or closed.
     controls.show("problems");
-    if (findingsOf(document, view).errors.length > 0)
-      setNotice({ text: Copy.studio.editor.publishLeft });
+    const count = findingsOf(document, view).errors.length;
+    if (count === 0) return;
+    // Once the list is on the page. It says so itself, and is read out: the keyboard goes to it, which
+    // only says its name. A window too narrow for the list says it here, and gives the list the room.
+    requestAnimationFrame(() => {
+      const { notReady, toDoFirst } = Copy.studioWords.problems;
+      if (main.current?.querySelector(LISTED) !== null)
+        setSaid(`${notReady}. ${toDoFirst({ count })}`);
+      else
+        notify({
+          text: Copy.studio.editor.publishLeft,
+          action: {
+            label: Copy.studio.actions.showPanel({
+              panel: panelTitle("problems"),
+            }),
+            run: () => layouts.maximize("problems"),
+          },
+        });
+    });
   };
   // ---- the grid's menu, its marks, and the bar beside an area
   const [reviewing] = useState(() => createSource(false));
@@ -514,6 +532,7 @@ export function Editor({
         onPhoneTab={setPhoneTab}
         typing={typing}
         say={setSaid}
+        notices={notices}
         board={boardProps}
         over={(front) =>
           hasArea && (
@@ -530,7 +549,7 @@ export function Editor({
           )
         }
         onClosed={(panel) =>
-          setNotice({
+          notify({
             text: Copy.studio.said.closed({ panel: panelTitle(panel) }),
             undo: timeline.undo,
           })
@@ -540,10 +559,6 @@ export function Editor({
         {said}
       </span>
       <ProblemsAnnouncer studio={studio} services={services} />
-      <Notice
-        message={notice}
-        onDone={useCallback(() => setNotice(null), [])}
-      />
       <GridMenu
         request={asked}
         onClose={() => setAsked(null)}

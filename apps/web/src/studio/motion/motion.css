@@ -209,7 +209,10 @@
 .st-work[data-form="phone"] {
   --st-line: 60px;
 }
-.st-work:has([data-under="tabs"][data-takes="line"]) {
+.st-work:has(
+  [data-under="tabs"][data-takes="line"],
+  > .st-notice[data-under="tabs"] > .st-notice-card
+) {
   & .st-phone-tools {
     visibility: hidden;
   }
