@@ -15,7 +15,7 @@ import type { OnlineDeps } from "./account/openOnline";
 import { whoeverIsHere } from "./account/whoever";
 import { createMakerPuzzles } from "./account/makerPuzzles";
 import type { MakerPuzzles } from "./account/makerPuzzles";
-import { pageMoments } from "./account/moments";
+import { pageMoments } from "../net/moments";
 import { createSessionSource } from "./account/session";
 import { createPressStore } from "./publishing/pressStore";
 import { createDeviceRepository } from "./storage/deviceRepository";

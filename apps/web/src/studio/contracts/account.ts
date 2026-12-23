@@ -228,6 +228,4 @@ export interface SessionSource {
   /** Told when any of it changes. */
   subscribe(listener: () => void): () => void;
 }
-/** A good moment to ask the account again. `tick`: now and then while the page can be seen. `look`:
- * someone came back to it. `online`: a call that failed may work now. */
-export type Moment = "tick" | "look" | "online";
+export type { Moment } from "../../net/moments";
