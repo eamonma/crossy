@@ -13,8 +13,8 @@ import { DefinitionCredits } from "./DefinitionSources";
 import { headline, NoDefinition, SenseText } from "./DefinitionStrip";
 import type { KnownDefinitions } from "./definitionStore";
 import { kindText } from "./definitionText";
-import { spell } from "./meaning";
-import type { Definition, DefinitionSourceId } from "./types";
+import { spell } from "@crossy/definitions";
+import type { Definition, DefinitionSourceId } from "@crossy/definitions";
 
 const text = Copy.studioClues.definition;
 

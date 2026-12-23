@@ -872,6 +872,8 @@ tried to break it (section 13).
 | INV-S14 | A written answer spells exactly the letters it is stored under                                                                               | check D6; spike P11                                                  |
 | INV-S15 | A field a client does not know survives its edits                                                                                            | property; spike P9                                                   |
 
+**INV-S12 and Slop.** In the Studio a person accepts. A puzzle Slop makes (`design/slop/ARCHITECTURE.md`) is accepted by Slop's own checks before `compile` sees it, and `puzzles.made_by` says so for good.
+
 The document checks behind INV-S4 (`validate`), run by the server on every save: grid size and length (D1);
 a block or void carries only its kind (D2); a fill is 1 to 10 letters of the alphabet, and
 suggested, locked and given need a fill (D3); a run names an existing autofill run (D4); a bar
@@ -1129,8 +1131,10 @@ filler, and only there, an entry's place is called a slot.
 | `packages/studio`              | the document's rules: check, derive, commands, changes, merge, upgrade, publish checks and compile | how entries are found, how a merge decides, every past schema | `protocol`, `engine`                                                                          |
 | `packages/studio-formats`      | reading and writing ipuz, .puz, .jpz, .xd                                                          | each format's bytes                                           | `studio`, `protocol`                                                                          |
 | `packages/fill`                | search: survey, candidates, autofill, fixes, building around theme entries                         | the algorithm, the word index                                 | nothing; the clock and the seed are passed in                                                 |
+| `packages/clues`               | what can be said of a clue without judging it: warnings, how an answer is written, references      | how each warning is found                                     | `studio`, `protocol`, `definitions`                                                           |
+| `packages/definitions`         | what words mean: reading a definition, and the one file that holds them all                        | how the file is cut, packed and served                        | `studio`, `protocol`                                                                          |
 | `apps/api/src/studio`          | routes, the one repository, publishing                                                             | SQL, the tables                                               | `packages/studio`, `protocol`, `db`, and the API's `puzzles` module for its checks and digest |
-| `apps/web/src/studio`          | the Studio's screens, its store, device storage, sync, the fill worker                             | IndexedDB, the save loop                                      | the three packages above and shared grid pieces                                               |
+| `apps/web/src/studio`          | the Studio's screens, its store, device storage, sync, the fill worker                             | IndexedDB, the save loop                                      | the packages above and shared grid pieces                                                     |
 
 Inside `packages/studio`: `derive` imports nothing but `protocol` and `engine`; `commands`
 imports `derive`; `merge` imports `changes` and `derive`; `publish` imports `derive`; nothing

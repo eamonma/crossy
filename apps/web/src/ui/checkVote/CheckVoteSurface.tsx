@@ -91,7 +91,7 @@ function ProposerAvatar({ view }: { view: CheckVoteView }) {
   );
 }
 
-/** The verb pair. "Check it" is visually primary; both are substantial and keyboard-reachable. On a
+/** The verb pair. "Check puzzle" is visually primary; both are substantial and keyboard-reachable. On a
  * cast the pair disables and fades IN PLACE (it never unmounts mid-click, which slid the chips), and
  * a locally-expired vote disables the verbs so a live verb never sits on an invisible ring (both via
  * `view.verbsDisabled`). The Check label rides a dark ink on the gold fill for AA (Wave 15.7). */

@@ -538,7 +538,7 @@ private fun BallotMark(approved: Boolean, ground: GridGround) {
     }
 }
 
-/** The two verbs (U1): "Keep solving" quiet on a faint ink wash, "Check it" primary in the warm gold
+/** The two verbs (U1): "Keep solving" quiet on a faint ink wash, "Check puzzle" primary in the warm gold
  *  (never an identity color, so a verb can never be mistaken for a voter). Both settle disabled while
  *  a ballot is in flight so a double-tap cannot send a second doomed ballot. */
 @Composable

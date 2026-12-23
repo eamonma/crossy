@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { countStates, groupEntries, nextWithoutClue, step } from "./order";
-import type { ClueState } from "./answers";
-import { entriesOf } from "./testGrid";
+import type { ClueState } from "@crossy/clues";
+import { entriesOf } from "@crossy/clues/testing";
 
 const entries = entriesOf(["ABC", "DEF", "GHI"], {
   DEF: { clues: [], themeEntry: true },

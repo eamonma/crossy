@@ -16,7 +16,7 @@ import {
 import { createStaticDefinitionSource } from "../../definitions";
 import { createClueBook } from "../clueBook";
 import { ClueEditor, CluesPanel } from "../ClueEditor";
-import { linkReferences } from "../clueText";
+import { linkReferences } from "@crossy/clues";
 import { entryAtCursor } from "../useClueDesk";
 import { CLUES, REVEALER, ROWS, SAVED, THEME, TITLE } from "./sample";
 import "../../../styles.css";

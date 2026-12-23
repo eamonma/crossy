@@ -3,7 +3,7 @@ import { fileURLToPath, URL } from "node:url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vitest/config";
-import { definitions } from "./scripts/definitions/vitePlugin";
+import { definitions } from "./scripts/definitions";
 
 // The copy catalog's pseudo-locale (docs/design/copy-catalog.md §6): with CROSSY_COPY_PSEUDO=1
 // (`pnpm dev:pseudo`), the web app reads the accented, lengthened table that

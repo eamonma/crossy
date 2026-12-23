@@ -24,20 +24,26 @@ import {
   hasText,
   isFinal,
   offeredClue,
+  plainText,
   readWrittenForm,
   recordOf,
+  runsOf,
+  seeClue,
   wordLengths,
   writtenForm,
-  type WrittenForm,
-} from "./answers";
+} from "@crossy/clues";
+import type {
+  AnswerRecord,
+  Clue,
+  EntryView,
+  Letters,
+  WrittenForm,
+} from "@crossy/clues";
 import { ClueField, type ClueFieldHandle } from "./ClueField";
 import { offersFrom } from "./clueBook";
-import { plainText, runsOf } from "./clueText";
 import { ClueLine, difficultyText, StateMark } from "./marks";
-import type { AnswerRecord, Clue, EntryView, Letters } from "./model";
 import { useNaming } from "./naming";
 import { SavedClueRow } from "./SavedClues";
-import { seeClue } from "./splits";
 import { themeReferences, useClueDesk } from "./useClueDesk";
 import { entryName } from "./warningText";
 import { Warnings } from "./Warnings";

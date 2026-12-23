@@ -4,11 +4,11 @@
 // or "With " at the start.
 import { useCallback, useEffect, useRef } from "react";
 import type { KeyboardEvent, RefObject } from "react";
+import { asksForEntry, placeKey, printedName } from "@crossy/clues";
+import type { EntryView } from "@crossy/clues";
 import { useSource } from "../../grid/source";
 import type { EntryAsk } from "../board";
 import type { ClueFieldHandle } from "./ClueField";
-import { asksForEntry, placeKey, printedName } from "./clueText";
-import type { EntryView } from "./model";
 
 export interface Naming {
   /** The grid listens. */

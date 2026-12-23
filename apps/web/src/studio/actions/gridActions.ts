@@ -6,9 +6,9 @@ import { squaresAround } from "../autofill";
 import { clueText } from "@crossy/studio";
 import { boardInput, entryAsk, locksInTheWay } from "../board";
 import { DEFAULT_NAV_PREFS } from "../../input/prefs";
-import { recordOf, shownClue } from "../clues/answers";
-import { restOf, seeClue, writeSee } from "../clues/splits";
-import { setStars, starsIn } from "../clues/stars";
+import { recordOf, restOf, seeClue, shownClue, starsIn } from "@crossy/clues";
+import { writeSee } from "../clues/splits";
+import { setStars } from "../clues/stars";
 import { writeClue } from "../clues/view";
 import { joinList } from "../../ui/listJoin";
 import type {

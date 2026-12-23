@@ -633,7 +633,7 @@ The game `name` is optional user content shown back verbatim. It is never normal
 
 **Reaction set (`GET /me`, `PATCH /me`).** Every account carries a personal reaction set, the five emoji its client offers to send (section 9). `GET /me` returns `reactionSet`, either an array of five graphemes in slot order or null; null means the default five (section 9) and is the state of every account until it chooses otherwise, so a client with no stored preference renders the defaults without a write, and a fresh guest reads null like any account. `PATCH /me` is the single write path: `reactionSet` accepts null, which resets to the defaults, or an array of exactly five entries, each exactly one RGI emoji grapheme within the section 9 shape bound (matches `/^\p{RGI_Emoji}$/v`, at most 32 UTF-8 bytes), and all five distinct. There is no curated catalog: any emoji may fill a slot, the same posture the send gate takes (section 9). The set is account-synced, not device-local, so it follows a user across web and iOS, and it works for a guest, whose durable `users` row (the JIT upsert, DESIGN.md section 8) holds the column like any account's. Distinctness compares the exact grapheme strings: two entries that render alike but differ in code points (a variation selector, a skin-tone modifier) are distinct. A malformed body (wrong type, not an array of strings) is 400 `VALIDATION`; a well-formed body whose set violates a rule returns a named 422 in the style of the `NAME_*` codes, `REACTION_SET_LENGTH` (not exactly five), `REACTION_SET_INVALID` (an entry is not one RGI emoji grapheme within the bound), or `REACTION_SET_DUPLICATE` (a repeated entry). The API is the single writer of `users` (INV-7), so the set lives in one column it owns; the session service never reads it, since a `react` carries the grapheme itself (section 9). Both routes are additive and bump no version (section 14).
 
-**Features (`GET /me`, `PATCH /me`).** A feature is a part of Crossy that is on for some accounts and off for the rest. Both routes return `features`, an array of the names on for the caller, each at most once, in no promised order. The names are a closed list this document owns: `studio` (the Studio, for making crosswords) and `crews` (section 12d, which also names it for anyone in a crew or asked into one). The API decides and the client only reads. The array holds only what is on: a feature that is off, or that the server could not decide in time, is absent, and a guest's array is always empty. A client MUST treat a missing `features` as empty and ignore a name it does not know. `features` tells a client what to show; it never grants access. The API checks again on every route a feature gates, and answers an authenticated caller without the feature exactly as it answers an unknown route, `404` with the same body, so no error code is added. A change to who has a feature may take up to a minute to appear. The field is additive and bumps no version (section 14).
+**Features (`GET /me`, `PATCH /me`).** A feature is a part of Crossy that is on for some accounts and off for the rest. Both routes return `features`, an array of the names on for the caller, each at most once, in no promised order. The names are a closed list this document owns: `studio` (the Studio, for making crosswords), `crews` (section 12d, which also names it for anyone in a crew or asked into one), and `slop` and `slopmaking` (section 12e). The API decides and the client only reads. The array holds only what is on: a feature that is off, or that the server could not decide in time, is absent, and a guest's array is always empty. A client MUST treat a missing `features` as empty and ignore a name it does not know. `features` tells a client what to show; it never grants access. The API checks again on every route a feature gates, and answers an authenticated caller without the feature exactly as it answers an unknown route, `404` with the same body, so no error code is added. A change to who has a feature may take up to a minute to appear. The field is additive and bumps no version (section 14).
 
 The puzzle `title` and `author` are display metadata parsed from the uploaded document at ingestion. They are shown back verbatim and are never normalized or compared, so INV-1 casing does not apply, and they are not solutions, so INV-6 is untouched; ingestion entity-decodes, trims, and caps each at 200 characters, and absent, null, empty, or non-string all read as null. One exception (owner ruling 2026-07-12, #186): a titleless NYT daily is named at ingest from the document's `publicationDate`, formatted "Weekday, Month D, YYYY" (e.g. "Sunday, July 12, 2026") from hardcoded English names, never locale-aware formatting, so the string is deterministic across servers and locales (the INV-1 spirit applied to display metadata). An explicit title always wins over synthesis. The date is parsed strictly (`YYYY-MM-DD`, round-trip validated, so a rolled-over date like `2026-02-30` is rejected); a malformed or absent date falls back to null and the client's "Untitled" rendering. Naming is display metadata and MUST NOT reject the puzzle. They live on the `puzzles` row (not on `ClientPuzzle`/`ServerPuzzle`, which the solve screen does not need), so they surface only where a client shows them back: `title` and `author` on `GET /puzzles`, `title` in the `puzzle` summary on `GET /games`, and both as the additive top-level `puzzleTitle`/`puzzleAuthor` on the `GET /games/{id}` view (the share card's masthead reads them there; the fields sit beside `puzzle`, which stays exactly `ClientPuzzle`).
 
@@ -643,7 +643,7 @@ The member `avatarUrl` is resolved server-side, exactly once, at the same place 
 
 Unlike every WebSocket message in this document, the puzzle payload carries no literal example here, by design: it is a REST payload owned by ingestion (DESIGN.md section 7), and its full schema (image clues, cross-references, per-cell numbering) is ingestion's to pin. A literal `ClientPuzzle`/`ServerPuzzle` example and its serialization golden land with the ingestion slice (DESIGN.md section 7), not in this document; the load-bearing fact here is only the solution split (INV-6).
 
-**REST error vocabulary.** These codes are the API's own contract (`apps/api/src/http/errors.ts`), listed here so this document reads standalone. Every REST failure returns a small JSON body `{ error, message }` plus the matching HTTP status, so a client keys on a stable string, never on prose. The surface reuses the section 11 names that carry the same meaning across the wire and adds the REST-only codes it needs (sections 12c and 12d list the Studio's and the crews' own):
+**REST error vocabulary.** These codes are the API's own contract (`apps/api/src/http/errors.ts`), listed here so this document reads standalone. Every REST failure returns a small JSON body `{ error, message }` plus the matching HTTP status, so a client keys on a stable string, never on prose. The surface reuses the section 11 names that carry the same meaning across the wire and adds the REST-only codes it needs (sections 12c, 12d and 12e list the Studio's, the crews' and Slop's own):
 
 | code                    | HTTP | meaning                                                        |
 | ----------------------- | ---- | ------------------------------------------------------------- |
@@ -1098,6 +1098,175 @@ Section 12's error body, `{error, message}`, with these codes added:
 | `CREW_FULL` | 422 | every chair is taken |
 | `CREW_LIMIT` | 422 | the caller is in twenty crews |
 
+## 12e. Slop
+
+**Slop** makes a crossword from a few typed words. The person who asks opens a **waiting room**: a page with its own link, where friends gather and watch the puzzle being made. When the puzzle has passed every check it becomes an ordinary game with everyone who is waiting already seated, and their screens go to it. From there on nothing about the room is new. `packages/protocol/src/slop` holds the type of every body below and the rules the vectors pin (`vectors/slop/`); `design/slop/ARCHITECTURE.md` holds the service that makes the puzzles, the tables and the reasons.
+
+A waiting room is not a game. There is never a game without a puzzle, so everything sections 2 to 10 say of a game stays true, and the session service never hears of a wait.
+
+**What may be known before the game (INV-6).** The person who asked is about to solve the puzzle too, so they are told no more of it than anyone. `SlopWait` is all that any screen is sent during the wait. It has no field for a letter or a clue, and neither has any other answer on these routes.
+
+| Stage | `state` | Everyone in the waiting room reads | What stays on the server |
+| ----- | ------- | ---------------------------------- | ------------------------ |
+| in the line, then finding words | `queued`, `words` | who is here, who is asking, how many asks are ahead. The person who asked also reads their own words | the words, until they have been read and passed; every word found |
+| the title is up | `words`, `grid` | the words unless they are kept, the title, the idea, and what the words were turned into | the theme answers. Neither line gives one away |
+| placing squares | `grid` | the last eight patterns tried, as black squares | the letters in each |
+| the pattern is settled | `clues` | the pattern, and how many clues it has. Anyone may pick a square to start on | the answers |
+| checking | `checks` | the same | every draft of a clue: a draft can hold its own answer, which is one thing the checks look for |
+| ready | `ready` | `gameId` | the clues come with `ClientPuzzle`, like any puzzle's |
+
+`vectors/slop/wait.json` pins every row for both readers, and what a screen draws for it.
+
+### Routes
+
+Every route takes a bearer token, but the one public read. "Asks" needs a full account (`FULL_ACCOUNT_REQUIRED`) with the `slop` feature (section 12). Everything else in a waiting room is for guests too and is behind no feature, so a friend needs nothing but the link. A screen seat reads none of it (section 12b). A waiting room that does not exist and one the caller is not in are answered alike, `404 SLOP_NOT_FOUND`, and so are an ask that does not exist and someone else's.
+
+| Route | Who | Behavior |
+| ----- | --- | -------- |
+| `POST /slop/rooms` | asks | `{words, size, level, wordsPrivate?}` opens a waiting room with the ask in it; `201`, `SlopWait` |
+| `POST /slop/rooms/{id}/asks` | who opened it | the same body, for another try in the same room; `200`, `SlopWait`. When the room has a game already, nothing is asked and the answer says where the game is |
+| `GET /slop/rooms/{id}` | in it | `SlopWait` as it is now for this reader |
+| `PATCH /slop/rooms/{id}/me` | in it | `{start}`, the square to start on, or null; `204`. A square that is not on the pattern showing is not kept |
+| `DELETE /slop/rooms/{id}/ask` | who opened it | stop the ask that is running; `200`, `SlopWait`. When the puzzle was first, the answer has its `gameId` |
+| `GET /slop/link/{token}` | public | `{state, host, people, title, words, wordsPrivate}`, or `404 SLOP_LINK_NOT_FOUND` |
+| `POST /slop/link/{token}/join` | any authenticated user, guests included | `200 {waitingRoomId}` or `200 {gameId}`; "The link" below |
+| `GET /slop?before=` | asks | the gallery: `{ask, running, pictures, nextBefore}` |
+| `PATCH /slop/asks/{id}` | who asked | `{wordsPrivate?, onWall?, inHouse?}`; `204` |
+
+```json
+{
+  "waitingRoomId": "...",
+  "link": "https://crossy.party/slop/{token}",
+  "host": "<userId>",
+  "people": [ { "userId": "...", "name": "Mara", "avatarUrl": null, "here": true, "start": 14 } ],
+  "ask": {
+    "askId": "...", "size": 9, "level": "medium", "askedAt": "2026-12-22T20:00:00.000Z", "usuallySeconds": null,
+    "state": "grid", "why": null, "ahead": 0,
+    "words": "a pigeon's five year plan", "wordsPrivate": false, "namesSomeone": false,
+    "title": "Coo d'État", "idea": "...", "turned": null,
+    "tries": [ { "n": 6, "mask": ["....#....", "..."] } ], "mask": null, "entries": null
+  },
+  "gameId": null
+}
+```
+
+- `size` is 9 or 15, squares a side. `level` is `easy`, `medium` or `hard`.
+- `host` is the person who asked. `people` are in the order they came, which is the order they are seated in. `here` is who has asked for the waiting room in the last ten seconds.
+- `ask` is the latest. A waiting room holds one at a time. When one ends with no puzzle the next takes its place, and the link and the people stay. A square picked on the last one's pattern does not carry over.
+- `usuallySeconds` is the middle time of recent puzzles of that size, null until enough have been made to say. An app MUST NOT show a time of its own invention.
+- `mask` is section 12's silhouette. A client drops one that has any other character in it.
+
+**When to ask.** `GET /slop/rooms/{id}` has an `ETag`, `Cache-Control: private, no-cache`, and is `304` to a matching `If-None-Match`. An app asks every 2 seconds while its person is looking at it, and never from the background. Every other answer is `no-store`. There is no alert when a puzzle is ready, so no words may promise one: a person who leaves finds the game among their rooms.
+
+**One at a time.** A person has one ask running. A second is `409 SLOP_RUNNING` with the `waitingRoomId` where the first can be watched. The same words, size and level again within a minute answer with that waiting room, `200`.
+
+**The turn into a game.** The puzzle goes into the asker's library, a game is made, the asker is its host, and everyone in `people` is seated: full accounts as `solver`, guests as `spectator`, as section 12's join seats them. All of that and the waiting room's `gameId` are written together, or none of it is. A stop that comes first wins; one that comes later finds the game. The game's timer starts with its first letter, as always. The puzzle's author reads "Slop, for Mara", so an app that prints "By" before an author is right with no change.
+
+### Words
+
+`words` is one line of 3 to 140 characters (`SLOP_WORDS`, `422`, with `no`: `short`, `long` or `characters`), in the form `vectors/slop/words.json` pins.
+
+**Read before they are shown.** Until Slop has read the words and passed them, only the person who typed them reads them. A friend reads that somebody is asking. Then the friends read them too, unless they are **kept**:
+
+- the person who asked kept them, at the ask or at any time since; or
+- they name someone, and the person who asked has not chosen. That is a person who is not in public life, or any real person when Slop turned the words. `namesSomeone` says so to that person alone, so an app can offer the choice.
+
+Of kept words a friend reads `wordsPrivate: true` and nothing about why. If Slop turned kept words into something else, only the person who asked is told: `turned` would say what the words were like. `wordsPrivate` can be changed at any time, on or off, and every answer follows it. In a request to ask, only true is a choice.
+
+**Lines about the puzzle.** The title, the idea and `turned` are written by a model, so each is held to `passes` in `words.json` before it is stored where the API can read it: it gives no answer away, and when the words name someone it does not say the name. The words themselves may be one answer in the grid. The person typed that, and a puzzle about a cat called Biscuit wants BISCUIT.
+
+### When there is no puzzle
+
+| `state` | `why` | What happened | Who reads it |
+| ------- | ----- | ------------- | ------------ |
+| `stopped` | | the person who asked stopped it | everyone |
+| `failed` | `noCrossword` | the words gave nothing a crossword can be made of | everyone |
+| `failed` | `unfinished` | it could not be finished | everyone |
+| `refused` | | Slop will not make that | the person who asked. Everyone else reads `failed`, `unfinished` |
+
+The title and the pattern go, because they were of a puzzle that will never be. The words stay for whoever was reading them, so the next try can start from them. A client that reads a `state` it does not know treats it as `words`.
+
+### The link
+
+`https://crossy.party/slop/{token}`, whole, as `link`. `token` is 128 random bits as 22 characters of base64url (`^[A-Za-z0-9_-]{22}$`). It works for as long as the waiting room is kept.
+
+| When | `state` | The page says | `join` |
+| ---- | ------- | ------------- | ------ |
+| a puzzle is being made, or the last try ended under an hour ago | `waiting` | who is waiting, the title, the words unless kept or not yet read | into the waiting room |
+| the game is on | `on` | who has a seat, the title, the words unless kept | a seat in the game |
+| the puzzle was solved | `solved` | who solved it, the title, the words unless kept | a person who had a seat goes back to the room. For anyone else `409 SLOP_OVER`, `how: "solved"`, with the `puzzleId` that `POST /games` takes to start a room of their own |
+| the game was closed unsolved | `closed` | the title | `409 SLOP_OVER`, `how: "closed"`, but for a person who had a seat |
+| no puzzle, and an hour has gone by, or the account that asked is gone | `neverMade` | nothing about anyone | `409 SLOP_OVER`, `how: "neverMade"`, but for a person already waiting while the account is there |
+
+**No seat is ever made in a room that is over (INV-6):** a finished board is the answer. Having waited is not having had a seat. Someone the room's host removed is `403 DENIED`.
+
+The page names people by first name, gives no id and no picture, and is what a stranger may read. A chat's preview of the link is fixed words and a fixed picture: no name, no words, no title.
+
+### How hard
+
+A level is a promise about the whole board, kept by measuring every clue before the puzzle is finished. A small model tries each clue knowing only its length, then with half its letters. A clue it never gets is **hard**. What is counted is how many come at once, how many are hard, and how many hard ones hang together through squares they share, since those hold one another's letters back.
+
+- **Easy** is a Monday: at least seven in ten at once.
+- **Medium** is a Wednesday's mix: about half at once, and the hard ones apart or nearly.
+- **Hard** is at least as tough as the first board in `vectors/slop/level.json`, where four hard clues of thirty are all joined.
+
+At every level each part of the board has a way in, and two names that a good many solvers would not know never cross. The numbers are in one file, `packages/protocol/src/slop/levels.ts`, and are expected to change with play. A puzzle that is not of the level asked for is not shipped as that level.
+
+### The gallery
+
+`GET /slop` answers with the wall of one person: twenty pictures, newest first, and `nextBefore`, which is the next page's `before`. A picture is on it for the first of these that fits, as `from`:
+
+| `from` | Which |
+| ------ | ----- |
+| `you` | the person asked for it. The only one that still shows when it is off the wall |
+| `room` | they have a seat in a room that played it |
+| `crew` | someone in a crew with them asked for it (section 12d) |
+| `house` | it was hung for everyone |
+
+Having once shared a room is not enough: a room's code can be passed on, and one evening would open everything a person ever asks for.
+
+| | Who reads it |
+| --- | --- |
+| title, pattern, size, level, who asked, how many rooms have played it | everyone whose wall it is on |
+| the words | the same, unless they are kept: then the person who asked |
+| who was first right in each square, as `painting` | a person who had a seat when their room solved it |
+| any letter or clue | nobody |
+
+- `painting` is `{people: [{userId, name, slot}], squares}`: for each square an index into `people`, or null. It is the first-correct map of `GET /games/{id}/analysis` and no letter. Without one an app draws the pattern.
+- `ask` is `{can, why}`: whether this person can ask now. `why` is `closed`, `busy` or `running`, and null when they can. A `why` an app does not know is still a no. `running` is their waiting room while an ask runs.
+- Playing one is `POST /games` with its `puzzleId`, or going back to `room.gameId`.
+- `PATCH /slop/asks/{id}` with `onWall: false` takes a picture off everyone else's wall. Rooms playing it go on. `inHouse` hangs it for everyone, and is `FORBIDDEN` to every account but the one the API is told of.
+
+### What changes elsewhere
+
+- **`GET /games/{id}`** gains `slop`, `{askId, level, askedBy, words, wordsPrivate}`, or null for a puzzle Slop did not make. The words follow the rules above for this reader.
+- **`GET /me`** can name `slop`, which opens the gallery and asking, and `slopmaking`, which has to be on as well for anything new to be made. No client needs the second: `ask` says what can be done.
+
+All additive (section 14). A Slop game is an ordinary game to an app that knows nothing of Slop.
+
+**Not here yet.** Asking from the Studio, opening a finished puzzle in the Studio, reporting a clue, saying how hard a puzzle felt, and asking with a crew each add routes to this section when they are built. An invitation to a waiting room will be section 12d's, with the same id from the wait to the game.
+
+### Limits and errors
+
+| what | keyed by | limit |
+| ---- | -------- | ----- |
+| asks running | user | 1 |
+| `POST /slop/rooms`, `POST /slop/rooms/{id}/asks` | user | 10 per 10 minutes, together |
+| `GET /slop/link/{token}` | client IP | 60 per minute |
+| `POST /slop/link/{token}/join` | user | 30 per minute |
+
+The last three are per instance and answer `429 RATE_LIMITED` with `Retry-After`, as in section 12b, whose rule for a client IP applies. Section 12's error body, `{error, message}`, with these codes added. No message, and no log line, holds the words, a title or anything of a puzzle.
+
+| Code | HTTP | Meaning |
+| ---- | ---- | ------- |
+| `SLOP_NOT_FOUND` | 404 | no such waiting room that the caller is in, or no such ask of theirs |
+| `SLOP_LINK_NOT_FOUND` | 404 | no waiting room has this link |
+| `SLOP_RUNNING` | 409 | the caller has an ask running; carries `waitingRoomId` |
+| `SLOP_OVER` | 409 | there is nothing to join; carries `how`, and `puzzleId` with `solved` |
+| `SLOP_WORDS` | 422 | the words cannot be taken; carries `no` |
+| `SLOP_BUSY` | 503 | too many asks are waiting. Trying again in a few minutes is worth it |
+| `SLOP_CLOSED` | 503 | nothing new is being made for now. The gallery stays open |
+
 ## 13. Conformance vectors
 
 Location: `vectors/` at the repo root. JSON files, one per behavior cluster, each an array of cases. Two runners consume the same files in CI: vitest for the TypeScript engine, XCTest for the Swift port. A divergence between runners, or between a runner and this document, is a build failure. Vectors are normative over this prose.
@@ -1209,6 +1378,8 @@ Planned additions under the same fixture: word-bounds cases, next-word (Tab) and
 
 **Crew vectors** (`vectors/crews/`, a top-level family outside `vectors/v1/`): `state.json` pins an invitation's state, whether it holds a chair, what Join does and what a person's list holds (section 12d); `quiet.json` who is asked when a puzzle starts, when a crew goes quiet and what starts it again; `placement.json` where each invitation shows, from the list and the place; `names.json` what a crew nobody named is called; `table.json` the order of chairs, where each is drawn and who has been in longest. `packages/protocol` runs every case. The API imports the first two and the parts of the last two it needs; the web imports the rest, and iOS and Android port them, each reading the file by path. `vectors/crews/README.md` holds every case shape and rule.
 
+**Slop vectors** (`vectors/slop/`, a top-level family outside `vectors/v1/`): `wait.json` pins what each person is sent at each stage of a wait, who is there, what the link does, what its page is sent, and what a screen draws (section 12e); `words.json` what may be typed and which answers a line gives away; `level.json` a measured board against each level. `packages/protocol` runs every case. The API and the service that makes the puzzles import what they need; iOS and Android port `wait.json`'s `screen`, reading the file by path. `vectors/slop/README.md` holds every case shape and rule.
+
 ## 14. Versioning
 
 - `protocolVersion` bumps on any breaking change: removing or retyping a field, changing semantics, adding a required field. Additive optional fields do not bump; clients already ignore unknowns.
@@ -1217,4 +1388,4 @@ Planned additions under the same fixture: word-bounds cases, next-word (Tab) and
 
 **Pre-release amendments.** While v1 is the only version ever deployed and every client deploys continuously from main, v1 may be amended in place, including breaking changes such as a new sequenced event, by owner ruling (2026-07-15). The bump discipline above starts at the first externally frozen release.
 
-Changelog: v1, 2026-07-07, initial. Amended 2026-07-15 (pre-release, owner ruling): room check lands as the sequenced `puzzleChecked` plus the `checkPuzzle` command, `GRID_NOT_FULL`, and the board payload's `checkedWrongCells`/`checkCount`; the never-implemented per-user `checkRequest`/`checkResult` pair is removed (the room check is the only check). Amended 2026-07-18 (pre-release, owner ruling): the room check passes through an attributed majority vote (D32). `checkPuzzle` now proposes a check rather than checking immediately; three sequenced events join the wire (`checkVoteOpened`, `checkVoteCast`, `checkVoteClosed`), `puzzleChecked` gains `by` and fires only as the immediate successor of a passing close, the `castCheckVote` command and the `VOTE_PENDING`/`NO_VOTE_OPEN`/`NOT_ELECTOR`/`ALREADY_VOTED` errors are added, and the board payload gains `checkVote`; wire neutrality is overturned, the check is now fully attributed. Amended 2026-12-15 (additive, no version bump): pencil (D33). `placeLetter` gains optional `pencil`, `cellSet` gains optional `pencil`, the board cell gains optional `p`, a non-boolean `pencil` is `INVALID_VALUE`, the overlay entry carries `pencil`, and the conflict flash also fires on a change of pencil state. An older client ignores both flags and renders pencil as ink. Amended 2026-12-15 (additive, no version bump): room playback (section 9a). The `movePlayback` command, the `playback` notice and the board payload's `playback` join the wire. Every invalid `movePlayback` is a silent drop, so no error code is added; an older client ignores the notice and the field. Amended 2026-12-15 (additive, no version bump): screen seats (section 12b). A `hello` may carry `seat` in place of `token`, a seat's `welcome.self` is `{kind: "screen", seatId}`, and the seat gate, the `screens` notice and the board payload's `screens` join the wire, with the pairing and seat routes on REST. Close `1013` (a seat told to try again later) and `4001` (a seat socket opened elsewhere) join the close codes. No wire error code is added: a seat's refusals reuse `UNAUTHORIZED`, `GAME_NOT_FOUND`, `NOT_PARTICIPANT`, `DENIED` and `ROLE_FORBIDDEN`. Only the web's TV view speaks the seat side; a member client ignores the notice and the field. Amended 2026-12-15 (additive, no version bump): showing a word (section 9a). A `paused` press may carry `word`, and `board.playback` and the `playback` notice carry it while it is up; the step's context gains the puzzle's words. No command, notice or error code is added. An older client ignores the field and sees a pause. Amended 2026-12-16 (REST only, additive, no version bump): picker version 3. Each pick of `GET /games/{id}/picks` gains `tier` (`"full"` or `"beat"`) and `short`, its one-line short form, and new kinds, slots and sentence keys join the lists the client already treats as open. An older client ignores both fields, reads every pick as a full one by its sentences, and keeps a row with its squares lit for a key it does not know. Amended 2026-12-18 (REST only, additive, no version bump): titles. `GET /games/{id}/picks` gains `titles`, the room's reveal of up to five titles in playing order, absent for a room stored before them, each a name and a line, with keys under `endgame.title.` and one new value type, `numeral`. An older client ignores the field. Amended 2026-12-15 (REST only, owner ruling): a game takes a screen however long ago it ended, and a seat expires 12 hours after pairing, whenever its game ends. The bound of 2 hours after the game ended is gone, and with it the REST code `SCREEN_WINDOW_CLOSED`. An older client that maps the code simply never receives it. Amended 2026-12-19 (additive, no version bump): reactions recorded for the replay, and the finish spam (D34). `react` gains optional `count` (1 to 20, absent is 1) and `reaction` carries it when above 1; a non-integer `count` is malformed and one out of range drops the `react` silently, so no error code is added. The session records reactions (section 9), and `GET /games/{id}/keystrokes` gains `reactions` and an `ETag`. An older client ignores both fields, draws one sticker per `reaction` and replays without reactions. Amended 2026-12-19 (additive, no version bump): screen options (section 9b). The `setScreenOptions` command, the `screenOptions` notice and the board payload's `screenOptions` join the wire, and the seat gate drops a seat's `setScreenOptions`. Every invalid `setScreenOptions` is a silent drop, so no error code is added. While the join code is on, `board.screenOptions` and the notice carry the room's invite code, so a screen seat learns it outside the lobby. An older client ignores the notice and the field. Amended 2026-12-20 (additive, no version bump): the flare (section 9). The `flare` command and the `flare` notice join the wire as presence: no `seq`, never in a snapshot, never recorded, at most one per user per 5 seconds, and every invalid `flare` a silent drop, so no error code is added. The seat gate drops a seat's `flare`. An older client ignores the notice (section 3); an older server answers a `flare` with the non-fatal `UNKNOWN_TYPE`. Amended 2026-12-21 (REST only, additive, no version bump): `GET /me` and `PATCH /me` return `features`, the names of the features on for the caller (section 12, "Features"). An older client ignores the field; an older server omits it, which reads as none. Amended 2026-12-21 (REST only, additive, no version bump): section 12c, the Studio's routes for keeping a puzzle being made in its maker's account, and for publishing it to rooms. `GET /puzzles` leaves out an edition that was withdrawn or replaced, and `POST /games` answers `PUZZLE_NOT_FOUND` for one; nothing uploaded is ever either.
+Changelog: v1, 2026-07-07, initial. Amended 2026-07-15 (pre-release, owner ruling): room check lands as the sequenced `puzzleChecked` plus the `checkPuzzle` command, `GRID_NOT_FULL`, and the board payload's `checkedWrongCells`/`checkCount`; the never-implemented per-user `checkRequest`/`checkResult` pair is removed (the room check is the only check). Amended 2026-07-18 (pre-release, owner ruling): the room check passes through an attributed majority vote (D32). `checkPuzzle` now proposes a check rather than checking immediately; three sequenced events join the wire (`checkVoteOpened`, `checkVoteCast`, `checkVoteClosed`), `puzzleChecked` gains `by` and fires only as the immediate successor of a passing close, the `castCheckVote` command and the `VOTE_PENDING`/`NO_VOTE_OPEN`/`NOT_ELECTOR`/`ALREADY_VOTED` errors are added, and the board payload gains `checkVote`; wire neutrality is overturned, the check is now fully attributed. Amended 2026-12-15 (additive, no version bump): pencil (D33). `placeLetter` gains optional `pencil`, `cellSet` gains optional `pencil`, the board cell gains optional `p`, a non-boolean `pencil` is `INVALID_VALUE`, the overlay entry carries `pencil`, and the conflict flash also fires on a change of pencil state. An older client ignores both flags and renders pencil as ink. Amended 2026-12-15 (additive, no version bump): room playback (section 9a). The `movePlayback` command, the `playback` notice and the board payload's `playback` join the wire. Every invalid `movePlayback` is a silent drop, so no error code is added; an older client ignores the notice and the field. Amended 2026-12-15 (additive, no version bump): screen seats (section 12b). A `hello` may carry `seat` in place of `token`, a seat's `welcome.self` is `{kind: "screen", seatId}`, and the seat gate, the `screens` notice and the board payload's `screens` join the wire, with the pairing and seat routes on REST. Close `1013` (a seat told to try again later) and `4001` (a seat socket opened elsewhere) join the close codes. No wire error code is added: a seat's refusals reuse `UNAUTHORIZED`, `GAME_NOT_FOUND`, `NOT_PARTICIPANT`, `DENIED` and `ROLE_FORBIDDEN`. Only the web's TV view speaks the seat side; a member client ignores the notice and the field. Amended 2026-12-15 (additive, no version bump): showing a word (section 9a). A `paused` press may carry `word`, and `board.playback` and the `playback` notice carry it while it is up; the step's context gains the puzzle's words. No command, notice or error code is added. An older client ignores the field and sees a pause. Amended 2026-12-16 (REST only, additive, no version bump): picker version 3. Each pick of `GET /games/{id}/picks` gains `tier` (`"full"` or `"beat"`) and `short`, its one-line short form, and new kinds, slots and sentence keys join the lists the client already treats as open. An older client ignores both fields, reads every pick as a full one by its sentences, and keeps a row with its squares lit for a key it does not know. Amended 2026-12-18 (REST only, additive, no version bump): titles. `GET /games/{id}/picks` gains `titles`, the room's reveal of up to five titles in playing order, absent for a room stored before them, each a name and a line, with keys under `endgame.title.` and one new value type, `numeral`. An older client ignores the field. Amended 2026-12-15 (REST only, owner ruling): a game takes a screen however long ago it ended, and a seat expires 12 hours after pairing, whenever its game ends. The bound of 2 hours after the game ended is gone, and with it the REST code `SCREEN_WINDOW_CLOSED`. An older client that maps the code simply never receives it. Amended 2026-12-19 (additive, no version bump): reactions recorded for the replay, and the finish spam (D34). `react` gains optional `count` (1 to 20, absent is 1) and `reaction` carries it when above 1; a non-integer `count` is malformed and one out of range drops the `react` silently, so no error code is added. The session records reactions (section 9), and `GET /games/{id}/keystrokes` gains `reactions` and an `ETag`. An older client ignores both fields, draws one sticker per `reaction` and replays without reactions. Amended 2026-12-19 (additive, no version bump): screen options (section 9b). The `setScreenOptions` command, the `screenOptions` notice and the board payload's `screenOptions` join the wire, and the seat gate drops a seat's `setScreenOptions`. Every invalid `setScreenOptions` is a silent drop, so no error code is added. While the join code is on, `board.screenOptions` and the notice carry the room's invite code, so a screen seat learns it outside the lobby. An older client ignores the notice and the field. Amended 2026-12-20 (additive, no version bump): the flare (section 9). The `flare` command and the `flare` notice join the wire as presence: no `seq`, never in a snapshot, never recorded, at most one per user per 5 seconds, and every invalid `flare` a silent drop, so no error code is added. The seat gate drops a seat's `flare`. An older client ignores the notice (section 3); an older server answers a `flare` with the non-fatal `UNKNOWN_TYPE`. Amended 2026-12-21 (REST only, additive, no version bump): `GET /me` and `PATCH /me` return `features`, the names of the features on for the caller (section 12, "Features"). An older client ignores the field; an older server omits it, which reads as none. Amended 2026-12-21 (REST only, additive, no version bump): section 12c, the Studio's routes for keeping a puzzle being made in its maker's account, and for publishing it to rooms. `GET /puzzles` leaves out an edition that was withdrawn or replaced, and `POST /games` answers `PUZZLE_NOT_FOUND` for one; nothing uploaded is ever either. Amended 2026-12-22 (REST only, additive, no version bump): section 12e, Slop's waiting rooms, link and gallery. `GET /games/{id}` gains `slop`; an older client ignores the field, and an older server omits it, which reads as null.

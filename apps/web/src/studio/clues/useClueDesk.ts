@@ -26,12 +26,35 @@ import {
 import {
   canBeFinal,
   hasText,
+  linkReferences,
+  NO_REST,
+  numberLookup,
   offeredClue,
+  PRINTED,
   recordOf,
+  referenceTo,
+  restOf,
+  runsOf,
   shownClue,
-  type ClueState,
-} from "./answers";
-import { warningId, type ClueWarning } from "./checks";
+  starsIn,
+  tidyParts,
+  warningId,
+} from "@crossy/clues";
+import type {
+  AnswerRecord,
+  Answers,
+  Clue,
+  CluePart,
+  ClueState,
+  ClueWarning,
+  EntryView,
+  Letters,
+  NumberLookup,
+  Place,
+  Rest,
+  Stars,
+  TextPart,
+} from "@crossy/clues";
 import { clueChecks } from "./clueWarnings";
 import {
   offersFrom,
@@ -39,25 +62,6 @@ import {
   type ClueBookState,
   type SavedClue,
 } from "./clueBook";
-import {
-  linkReferences,
-  numberLookup,
-  PRINTED,
-  referenceTo,
-  runsOf,
-  tidyParts,
-  type NumberLookup,
-} from "./clueText";
-import type {
-  AnswerRecord,
-  Answers,
-  Clue,
-  CluePart,
-  EntryView,
-  Letters,
-  Place,
-  TextPart,
-} from "./model";
 import {
   countStates,
   groupEntries,
@@ -70,10 +74,8 @@ import {
 } from "./order";
 import { entryAsk } from "../board";
 import type { EntryAsk } from "../board";
-import { NO_REST, restOf, writeSee } from "./splits";
-import type { Rest } from "./splits";
-import { setStars, starsIn } from "./stars";
-import type { Stars } from "./stars";
+import { writeSee } from "./splits";
+import { setStars } from "./stars";
 import type { ClueView } from "./view";
 
 export interface ClueDesk {

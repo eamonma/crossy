@@ -1,10 +1,18 @@
 // An answer in more than one entry: what a clue says about it, and "See 17-Across" written for the
 // rest without touching a clue somebody wrote.
+import {
+  linkReferences,
+  numberLookup,
+  plainText,
+  restIn,
+  restOf,
+  seeClue,
+  seeIn,
+} from "@crossy/clues";
 import { describe, expect, it } from "vitest";
 import { parseClueRefs } from "../../ui/clueRefs";
 import { drawn, fakeStudio } from "../contracts/fakes";
-import { plainText, linkReferences, numberLookup } from "./clueText";
-import { restIn, restOf, seeClue, seeIn, writeSee } from "./splits";
+import { writeSee } from "./splits";
 
 // 1A STAR, 5A TOES, 6A ODDS, 7A ARMS, and 1D to 4D.
 const ROWS = ["STAR", "TOES", "ODDS", "ARMS"];

@@ -2,8 +2,8 @@
 // removes a clue (INV-S2): it waits with its answer and comes back when the answer does. The Fill
 // panel and autofill's review show this line beside a word that would replace a clued one.
 import { Copy } from "@crossy/copy/studio";
-import { recordOf, shownClue } from "./answers";
-import type { Answers, EntryView, Letters } from "./model";
+import { recordOf, shownClue } from "@crossy/clues";
+import type { Answers, EntryView, Letters } from "@crossy/clues";
 
 /** The answers with clues that these entries would lose, given what each would spell. */
 export function keptAnswers(

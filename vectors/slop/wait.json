@@ -1,0 +1,2727 @@
+{
+  "purpose": "The wait: what each person is sent at each stage, who is there, what the link does, and what a screen draws (PROTOCOL.md section 12e). No letter and no clue is in any of it (INV-6). Shapes and rules: README.md.",
+  "ask": [
+    {
+      "name": "queued: a friend reads how many are ahead, and not the words, which nobody has checked",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ahead": 2
+        }
+      },
+      "then": {
+        "state": "queued",
+        "ahead": 2
+      }
+    },
+    {
+      "name": "queued: the person who asked reads their own words",
+      "given": {
+        "yours": true,
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ahead": 2
+        }
+      },
+      "then": {
+        "state": "queued",
+        "ahead": 2,
+        "words": "a pigeon's five year plan"
+      }
+    },
+    {
+      "name": "queued, words kept: a friend reads that they are kept",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "wordsPrivate": true
+        }
+      },
+      "then": {
+        "state": "queued",
+        "wordsPrivate": true
+      }
+    },
+    {
+      "name": "queued, words kept: the person who asked still reads them",
+      "given": {
+        "yours": true,
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "wordsPrivate": true
+        }
+      },
+      "then": {
+        "state": "queued",
+        "words": "a pigeon's five year plan",
+        "wordsPrivate": true
+      }
+    },
+    {
+      "name": "words: until the check of the words has passed, a friend does not read them",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "words"
+        }
+      },
+      "then": {
+        "state": "words"
+      }
+    },
+    {
+      "name": "words: the place in the line is gone once the ask is being made",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ahead": 2
+        },
+        "making": {
+          "state": "words"
+        }
+      },
+      "then": {
+        "state": "words"
+      }
+    },
+    {
+      "name": "words: checked, and the title still to come. Now a friend reads the words",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "words",
+          "checked": true
+        }
+      },
+      "then": {
+        "state": "words",
+        "words": "a pigeon's five year plan"
+      }
+    },
+    {
+      "name": "a title that arrived without the check is shown to nobody, and the words stay unread",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "words",
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame.",
+          "turned": "This one is about bosses in general."
+        }
+      },
+      "then": {
+        "state": "words"
+      }
+    },
+    {
+      "name": "the same, for the person who asked: their words and nothing else",
+      "given": {
+        "yours": true,
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "words",
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame.",
+          "turned": "This one is about bosses in general.",
+          "namesSomeone": true
+        }
+      },
+      "then": {
+        "state": "words",
+        "words": "a pigeon's five year plan"
+      }
+    },
+    {
+      "name": "title: the words, the title and the idea",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "grid",
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "grid",
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame."
+      }
+    },
+    {
+      "name": "title, words kept: a friend reads the title and the idea, and that the words are kept",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "wordsPrivate": true
+        },
+        "making": {
+          "state": "grid",
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "grid",
+        "wordsPrivate": true,
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame."
+      }
+    },
+    {
+      "name": "the words name someone and nobody has said what to do with them: a friend reads that they are kept, and never why",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "grid",
+          "namesSomeone": true,
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "grid",
+        "wordsPrivate": true,
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame."
+      }
+    },
+    {
+      "name": "the words name someone: the person who asked is told that this is why they are kept",
+      "given": {
+        "yours": true,
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "grid",
+          "namesSomeone": true,
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "grid",
+        "words": "a pigeon's five year plan",
+        "wordsPrivate": true,
+        "namesSomeone": true,
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame."
+      }
+    },
+    {
+      "name": "the words name someone and the person who asked chose to show them: a friend reads them",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "wordsPrivate": false
+        },
+        "making": {
+          "state": "grid",
+          "namesSomeone": true,
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "grid",
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame."
+      }
+    },
+    {
+      "name": "words shown by choice are still not read before the check",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "wordsPrivate": false
+        },
+        "making": {
+          "state": "words"
+        }
+      },
+      "then": {
+        "state": "words"
+      }
+    },
+    {
+      "name": "turned: a friend reads the words and what Slop made of them",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "grid",
+          "turned": "This one is about bosses in general.",
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "grid",
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame.",
+        "turned": "This one is about bosses in general."
+      }
+    },
+    {
+      "name": "turned, words kept: a friend is not told that Slop turned them, which would say what they were like",
+      "given": {
+        "ask": {
+          "words": "why my boss Dave is useless"
+        },
+        "making": {
+          "state": "grid",
+          "turned": "This one is about bosses in general.",
+          "namesSomeone": true,
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "grid",
+        "wordsPrivate": true,
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame."
+      }
+    },
+    {
+      "name": "turned, words kept: the person who asked is told",
+      "given": {
+        "yours": true,
+        "ask": {
+          "words": "why my boss Dave is useless"
+        },
+        "making": {
+          "state": "grid",
+          "turned": "This one is about bosses in general.",
+          "namesSomeone": true,
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "grid",
+        "words": "why my boss Dave is useless",
+        "wordsPrivate": true,
+        "namesSomeone": true,
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame.",
+        "turned": "This one is about bosses in general."
+      }
+    },
+    {
+      "name": "placing: each pattern tried, black squares alone, in the order they were tried",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "grid",
+          "tries": [
+            {
+              "n": 1,
+              "mask": [
+                "....#....",
+                "....#....",
+                "....#....",
+                "........#",
+                "###...###",
+                "#........",
+                "....#....",
+                "....#....",
+                "....#...."
+              ]
+            },
+            {
+              "n": 2,
+              "mask": [
+                "....##...",
+                "....#....",
+                "....#....",
+                ".........",
+                "###...###",
+                ".........",
+                "....#....",
+                "....#....",
+                "...##...."
+              ]
+            }
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "grid",
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame.",
+        "tries": [
+          {
+            "n": 1,
+            "mask": [
+              "....#....",
+              "....#....",
+              "....#....",
+              "........#",
+              "###...###",
+              "#........",
+              "....#....",
+              "....#....",
+              "....#...."
+            ]
+          },
+          {
+            "n": 2,
+            "mask": [
+              "....##...",
+              "....#....",
+              "....#....",
+              ".........",
+              "###...###",
+              ".........",
+              "....#....",
+              "....#....",
+              "...##...."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "placing: the last eight of ten",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "grid",
+          "tries": [
+            {
+              "n": 1,
+              "mask": [
+                "....##...",
+                "....#....",
+                "....#....",
+                ".........",
+                "###...###",
+                ".........",
+                "....#....",
+                "....#....",
+                "...##...."
+              ]
+            },
+            {
+              "n": 2,
+              "mask": [
+                "...#.....",
+                "...#.....",
+                "...#.....",
+                ".........",
+                "###...###",
+                ".........",
+                ".....#...",
+                ".....#...",
+                ".....#..."
+              ]
+            },
+            {
+              "n": 3,
+              "mask": [
+                "....#....",
+                "....#....",
+                "....#....",
+                "........#",
+                "###...###",
+                "#........",
+                "....#....",
+                "....#....",
+                "....#...."
+              ]
+            },
+            {
+              "n": 4,
+              "mask": [
+                "....##...",
+                "....#....",
+                "....#....",
+                ".........",
+                "###...###",
+                ".........",
+                "....#....",
+                "....#....",
+                "...##...."
+              ]
+            },
+            {
+              "n": 5,
+              "mask": [
+                "...#.....",
+                "...#.....",
+                "...#.....",
+                ".........",
+                "###...###",
+                ".........",
+                ".....#...",
+                ".....#...",
+                ".....#..."
+              ]
+            },
+            {
+              "n": 6,
+              "mask": [
+                "....#....",
+                "....#....",
+                "....#....",
+                "........#",
+                "###...###",
+                "#........",
+                "....#....",
+                "....#....",
+                "....#...."
+              ]
+            },
+            {
+              "n": 7,
+              "mask": [
+                "....##...",
+                "....#....",
+                "....#....",
+                ".........",
+                "###...###",
+                ".........",
+                "....#....",
+                "....#....",
+                "...##...."
+              ]
+            },
+            {
+              "n": 8,
+              "mask": [
+                "...#.....",
+                "...#.....",
+                "...#.....",
+                ".........",
+                "###...###",
+                ".........",
+                ".....#...",
+                ".....#...",
+                ".....#..."
+              ]
+            },
+            {
+              "n": 9,
+              "mask": [
+                "....#....",
+                "....#....",
+                "....#....",
+                "........#",
+                "###...###",
+                "#........",
+                "....#....",
+                "....#....",
+                "....#...."
+              ]
+            },
+            {
+              "n": 10,
+              "mask": [
+                "....##...",
+                "....#....",
+                "....#....",
+                ".........",
+                "###...###",
+                ".........",
+                "....#....",
+                "....#....",
+                "...##...."
+              ]
+            }
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "grid",
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame.",
+        "tries": [
+          {
+            "n": 3,
+            "mask": [
+              "....#....",
+              "....#....",
+              "....#....",
+              "........#",
+              "###...###",
+              "#........",
+              "....#....",
+              "....#....",
+              "....#...."
+            ]
+          },
+          {
+            "n": 4,
+            "mask": [
+              "....##...",
+              "....#....",
+              "....#....",
+              ".........",
+              "###...###",
+              ".........",
+              "....#....",
+              "....#....",
+              "...##...."
+            ]
+          },
+          {
+            "n": 5,
+            "mask": [
+              "...#.....",
+              "...#.....",
+              "...#.....",
+              ".........",
+              "###...###",
+              ".........",
+              ".....#...",
+              ".....#...",
+              ".....#..."
+            ]
+          },
+          {
+            "n": 6,
+            "mask": [
+              "....#....",
+              "....#....",
+              "....#....",
+              "........#",
+              "###...###",
+              "#........",
+              "....#....",
+              "....#....",
+              "....#...."
+            ]
+          },
+          {
+            "n": 7,
+            "mask": [
+              "....##...",
+              "....#....",
+              "....#....",
+              ".........",
+              "###...###",
+              ".........",
+              "....#....",
+              "....#....",
+              "...##...."
+            ]
+          },
+          {
+            "n": 8,
+            "mask": [
+              "...#.....",
+              "...#.....",
+              "...#.....",
+              ".........",
+              "###...###",
+              ".........",
+              ".....#...",
+              ".....#...",
+              ".....#..."
+            ]
+          },
+          {
+            "n": 9,
+            "mask": [
+              "....#....",
+              "....#....",
+              "....#....",
+              "........#",
+              "###...###",
+              "#........",
+              "....#....",
+              "....#....",
+              "....#...."
+            ]
+          },
+          {
+            "n": 10,
+            "mask": [
+              "....##...",
+              "....#....",
+              "....#....",
+              ".........",
+              "###...###",
+              ".........",
+              "....#....",
+              "....#....",
+              "...##...."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "placing: a pattern with anything but squares in it is left out, and so is one of another size (INV-6)",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "grid",
+          "tries": [
+            {
+              "n": 1,
+              "mask": [
+                "o...#....",
+                "....#....",
+                "....#....",
+                "........#",
+                "###...###",
+                "#........",
+                "....#....",
+                "....#....",
+                "....#...."
+              ]
+            },
+            {
+              "n": 2,
+              "mask": [
+                "....#....",
+                "....#....",
+                "....#....",
+                "........#",
+                "###...###",
+                "#........",
+                "....#....",
+                "....#...."
+              ]
+            },
+            {
+              "n": 3,
+              "mask": [
+                "....#.....",
+                "....#.....",
+                "....#.....",
+                "........#.",
+                "###...###.",
+                "#.........",
+                "....#.....",
+                "....#.....",
+                "....#....."
+              ]
+            },
+            {
+              "n": 4,
+              "mask": [
+                "....##...",
+                "....#....",
+                "....#....",
+                ".........",
+                "###...###",
+                ".........",
+                "....#....",
+                "....#....",
+                "...##...."
+              ]
+            }
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "grid",
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame.",
+        "tries": [
+          {
+            "n": 4,
+            "mask": [
+              "....##...",
+              "....#....",
+              "....#....",
+              ".........",
+              "###...###",
+              ".........",
+              "....#....",
+              "....#....",
+              "...##...."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the pattern is settled: its entries are counted, and the ones tried are gone",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "clues",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "tries": [
+            {
+              "n": 1,
+              "mask": [
+                "....##...",
+                "....#....",
+                "....#....",
+                ".........",
+                "###...###",
+                ".........",
+                "....#....",
+                "....#....",
+                "...##...."
+              ]
+            },
+            {
+              "n": 2,
+              "mask": [
+                "...#.....",
+                "...#.....",
+                "...#.....",
+                ".........",
+                "###...###",
+                ".........",
+                ".....#...",
+                ".....#...",
+                ".....#..."
+              ]
+            }
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "clues",
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame.",
+        "mask": [
+          "....#....",
+          "....#....",
+          "....#....",
+          "........#",
+          "###...###",
+          "#........",
+          "....#....",
+          "....#....",
+          "....#...."
+        ],
+        "entries": 30
+      }
+    },
+    {
+      "name": "a settled pattern with anything but squares in it is no pattern (INV-6)",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "clues",
+          "mask": [
+            "o...#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "clues",
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame."
+      }
+    },
+    {
+      "name": "words kept: the pattern is still everybody's",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "wordsPrivate": true
+        },
+        "making": {
+          "state": "clues",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "clues",
+        "wordsPrivate": true,
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame.",
+        "mask": [
+          "....#....",
+          "....#....",
+          "....#....",
+          "........#",
+          "###...###",
+          "#........",
+          "....#....",
+          "....#....",
+          "....#...."
+        ],
+        "entries": 30
+      }
+    },
+    {
+      "name": "checking: nothing new to read. That a clue has been drafted is all anyone knows of it",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "checks",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "checks",
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame.",
+        "mask": [
+          "....#....",
+          "....#....",
+          "....#....",
+          "........#",
+          "###...###",
+          "#........",
+          "....#....",
+          "....#....",
+          "....#...."
+        ],
+        "entries": 30
+      }
+    },
+    {
+      "name": "finished, and the game not made yet: still checking",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "done",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "checks",
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame.",
+        "mask": [
+          "....#....",
+          "....#....",
+          "....#....",
+          "........#",
+          "###...###",
+          "#........",
+          "....#....",
+          "....#....",
+          "....#...."
+        ],
+        "entries": 30
+      }
+    },
+    {
+      "name": "ready: the game is made, and the pattern stays for the screen to open into",
+      "given": {
+        "landed": true,
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ended": "landed"
+        },
+        "making": {
+          "state": "done",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "ready",
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame.",
+        "mask": [
+          "....#....",
+          "....#....",
+          "....#....",
+          "........#",
+          "###...###",
+          "#........",
+          "....#....",
+          "....#....",
+          "....#...."
+        ],
+        "entries": 30
+      }
+    },
+    {
+      "name": "ready, words kept: the game does not open the words",
+      "given": {
+        "landed": true,
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "wordsPrivate": true,
+          "ended": "landed"
+        },
+        "making": {
+          "state": "done",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "ready",
+        "wordsPrivate": true,
+        "title": "Coo d'État",
+        "idea": "A pigeon with goals, a calendar and no shame.",
+        "mask": [
+          "....#....",
+          "....#....",
+          "....#....",
+          "........#",
+          "###...###",
+          "#........",
+          "....#....",
+          "....#....",
+          "....#...."
+        ],
+        "entries": 30
+      }
+    },
+    {
+      "name": "stopped in the line: a friend never reads the words",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ended": "stopped"
+        }
+      },
+      "then": {
+        "state": "stopped"
+      }
+    },
+    {
+      "name": "stopped with the pattern up: the words stay, and what was made of them goes",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ended": "stopped"
+        },
+        "making": {
+          "state": "clues",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "stopped",
+        "words": "a pigeon's five year plan"
+      }
+    },
+    {
+      "name": "stopped, and the maker failed or finished after that: still stopped",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ended": "stopped"
+        },
+        "making": {
+          "state": "failed",
+          "failed": "unfinished",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "stopped",
+        "words": "a pigeon's five year plan"
+      }
+    },
+    {
+      "name": "failed before the words were checked: a friend never reads them",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ended": "failed"
+        },
+        "making": {
+          "state": "failed",
+          "failed": "unfinished"
+        }
+      },
+      "then": {
+        "state": "failed",
+        "why": "unfinished"
+      }
+    },
+    {
+      "name": "failed with friends watching: the words stay for another try, and no title or pattern of a puzzle that will never be",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ended": "failed"
+        },
+        "making": {
+          "state": "failed",
+          "failed": "unfinished",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "tries": [
+            {
+              "n": 1,
+              "mask": [
+                "....##...",
+                "....#....",
+                "....#....",
+                ".........",
+                "###...###",
+                ".........",
+                "....#....",
+                "....#....",
+                "...##...."
+              ]
+            },
+            {
+              "n": 2,
+              "mask": [
+                "...#.....",
+                "...#.....",
+                "...#.....",
+                ".........",
+                "###...###",
+                ".........",
+                ".....#...",
+                ".....#...",
+                ".....#..."
+              ]
+            }
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "failed",
+        "why": "unfinished",
+        "words": "a pigeon's five year plan"
+      }
+    },
+    {
+      "name": "failed, words kept: a friend reads that they are kept",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "wordsPrivate": true,
+          "ended": "failed"
+        },
+        "making": {
+          "state": "failed",
+          "failed": "unfinished",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "failed",
+        "why": "unfinished",
+        "wordsPrivate": true
+      }
+    },
+    {
+      "name": "the maker says it failed and the API has not written that down yet: failed",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "failed",
+          "failed": "unfinished",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "failed",
+        "why": "unfinished",
+        "words": "a pigeon's five year plan"
+      }
+    },
+    {
+      "name": "failed, and the maker's row is gone: failed, with nothing to read",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ended": "failed"
+        }
+      },
+      "then": {
+        "state": "failed",
+        "why": "unfinished"
+      }
+    },
+    {
+      "name": "no crossword in the words: the person who asked",
+      "given": {
+        "yours": true,
+        "ask": {
+          "words": "the",
+          "ended": "failed"
+        },
+        "making": {
+          "state": "failed",
+          "failed": "noCrossword"
+        }
+      },
+      "then": {
+        "state": "failed",
+        "why": "noCrossword",
+        "words": "the"
+      }
+    },
+    {
+      "name": "no crossword in the words: a friend is told, and does not read words that never passed",
+      "given": {
+        "ask": {
+          "words": "the",
+          "ended": "failed"
+        },
+        "making": {
+          "state": "failed",
+          "failed": "noCrossword"
+        }
+      },
+      "then": {
+        "state": "failed",
+        "why": "noCrossword"
+      }
+    },
+    {
+      "name": "no grid would take them, found out after the check: a friend had read the words and still does",
+      "given": {
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ended": "failed"
+        },
+        "making": {
+          "state": "failed",
+          "failed": "noCrossword",
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "failed",
+        "why": "noCrossword",
+        "words": "a pigeon's five year plan"
+      }
+    },
+    {
+      "name": "refused: the person who asked is told so",
+      "given": {
+        "yours": true,
+        "ask": {
+          "words": "something Slop will not make",
+          "ended": "failed"
+        },
+        "making": {
+          "state": "failed",
+          "failed": "refused"
+        }
+      },
+      "then": {
+        "state": "refused",
+        "words": "something Slop will not make"
+      }
+    },
+    {
+      "name": "refused: a friend reads what a failure looks like, and not that the words were refused",
+      "given": {
+        "ask": {
+          "words": "something Slop will not make",
+          "ended": "failed"
+        },
+        "making": {
+          "state": "failed",
+          "failed": "refused"
+        }
+      },
+      "then": {
+        "state": "failed",
+        "why": "unfinished"
+      }
+    },
+    {
+      "name": "refused: choosing to show the words shows them to nobody",
+      "given": {
+        "ask": {
+          "words": "something Slop will not make",
+          "wordsPrivate": false,
+          "ended": "failed"
+        },
+        "making": {
+          "state": "failed",
+          "failed": "refused",
+          "checked": true
+        }
+      },
+      "then": {
+        "state": "failed",
+        "why": "unfinished"
+      }
+    },
+    {
+      "name": "the person who asked has deleted their account: no words, for anyone",
+      "given": {
+        "ask": {
+          "words": null,
+          "ended": "stopped"
+        },
+        "making": {
+          "state": "clues",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "stopped"
+      }
+    }
+  ],
+  "people": [
+    {
+      "name": "in the order they came, which is the order they are seated in",
+      "given": {
+        "now": "2026-12-22T20:01:00.000Z",
+        "reader": "mara",
+        "people": [
+          {
+            "userId": "ivo",
+            "name": "Ivo",
+            "joinedAt": "2026-12-22T20:00:20.000Z",
+            "seenAt": "2026-12-22T20:00:58.000Z"
+          },
+          {
+            "userId": "mara",
+            "name": "Mara",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T20:00:59.000Z"
+          },
+          {
+            "userId": "priya",
+            "name": null,
+            "joinedAt": "2026-12-22T20:00:20.000Z",
+            "seenAt": "2026-12-22T20:00:59.000Z"
+          }
+        ]
+      },
+      "then": [
+        {
+          "userId": "mara",
+          "name": "Mara",
+          "here": true
+        },
+        {
+          "userId": "ivo",
+          "name": "Ivo",
+          "here": true
+        },
+        {
+          "userId": "priya",
+          "name": null,
+          "here": true
+        }
+      ]
+    },
+    {
+      "name": "here is who has asked in the last ten seconds, the tenth included, and whoever is asking now",
+      "given": {
+        "now": "2026-12-22T20:01:00.000Z",
+        "reader": "mara",
+        "people": [
+          {
+            "userId": "mara",
+            "name": "Mara",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T20:00:00.000Z"
+          },
+          {
+            "userId": "ivo",
+            "name": "Ivo",
+            "joinedAt": "2026-12-22T20:00:10.000Z",
+            "seenAt": "2026-12-22T20:00:50.000Z"
+          },
+          {
+            "userId": "lena",
+            "name": "Lena",
+            "joinedAt": "2026-12-22T20:00:20.000Z",
+            "seenAt": "2026-12-22T20:00:49.999Z"
+          }
+        ]
+      },
+      "then": [
+        {
+          "userId": "mara",
+          "name": "Mara",
+          "here": true
+        },
+        {
+          "userId": "ivo",
+          "name": "Ivo",
+          "here": true
+        },
+        {
+          "userId": "lena",
+          "name": "Lena",
+          "here": false
+        }
+      ]
+    },
+    {
+      "name": "times are compared as times, never as text",
+      "given": {
+        "now": "2026-12-22T20:01:00.000Z",
+        "reader": "ivo",
+        "people": [
+          {
+            "userId": "ivo",
+            "name": "Ivo",
+            "joinedAt": "2026-12-22T13:00:30.000-07:00",
+            "seenAt": "2026-12-22T13:00:55.000-07:00"
+          },
+          {
+            "userId": "mara",
+            "name": "Mara",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T12:00:55.000-08:00"
+          }
+        ]
+      },
+      "then": [
+        {
+          "userId": "mara",
+          "name": "Mara",
+          "here": true
+        },
+        {
+          "userId": "ivo",
+          "name": "Ivo",
+          "here": true
+        }
+      ]
+    },
+    {
+      "name": "a starting square is shown on the pattern it was picked on, and a black square is none",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "reader": "mara",
+        "askId": "a2",
+        "people": [
+          {
+            "userId": "ivo",
+            "name": "Ivo",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T20:00:00.000Z",
+            "start": {
+              "askId": "a2",
+              "cell": 13
+            }
+          },
+          {
+            "userId": "mara",
+            "name": "Mara",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T20:00:00.000Z",
+            "start": {
+              "askId": "a2",
+              "cell": 14
+            }
+          }
+        ],
+        "mask": [
+          "....#....",
+          "....#....",
+          "....#....",
+          "........#",
+          "###...###",
+          "#........",
+          "....#....",
+          "....#....",
+          "....#...."
+        ]
+      },
+      "then": [
+        {
+          "userId": "ivo",
+          "name": "Ivo",
+          "here": true
+        },
+        {
+          "userId": "mara",
+          "name": "Mara",
+          "here": true,
+          "start": 14
+        }
+      ]
+    },
+    {
+      "name": "the same square twice",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "reader": "mara",
+        "askId": "a2",
+        "people": [
+          {
+            "userId": "ivo",
+            "name": "Ivo",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T20:00:00.000Z",
+            "start": {
+              "askId": "a2",
+              "cell": 0
+            }
+          },
+          {
+            "userId": "mara",
+            "name": "Mara",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T20:00:00.000Z",
+            "start": {
+              "askId": "a2",
+              "cell": 0
+            }
+          }
+        ],
+        "mask": [
+          "....#....",
+          "....#....",
+          "....#....",
+          "........#",
+          "###...###",
+          "#........",
+          "....#....",
+          "....#....",
+          "....#...."
+        ]
+      },
+      "then": [
+        {
+          "userId": "ivo",
+          "name": "Ivo",
+          "here": true,
+          "start": 0
+        },
+        {
+          "userId": "mara",
+          "name": "Mara",
+          "here": true,
+          "start": 0
+        }
+      ]
+    },
+    {
+      "name": "a square picked on the last ask's pattern is not one on this",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "reader": "mara",
+        "askId": "a2",
+        "people": [
+          {
+            "userId": "ivo",
+            "name": "Ivo",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T20:00:00.000Z",
+            "start": {
+              "askId": "a1",
+              "cell": 0
+            }
+          },
+          {
+            "userId": "mara",
+            "name": "Mara",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T20:00:00.000Z",
+            "start": {
+              "askId": "a2",
+              "cell": 80
+            }
+          }
+        ],
+        "mask": [
+          "....#....",
+          "....#....",
+          "....#....",
+          "........#",
+          "###...###",
+          "#........",
+          "....#....",
+          "....#....",
+          "....#...."
+        ]
+      },
+      "then": [
+        {
+          "userId": "ivo",
+          "name": "Ivo",
+          "here": true
+        },
+        {
+          "userId": "mara",
+          "name": "Mara",
+          "here": true,
+          "start": 80
+        }
+      ]
+    },
+    {
+      "name": "no pattern, no starting squares",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "reader": "mara",
+        "askId": "a2",
+        "people": [
+          {
+            "userId": "ivo",
+            "name": "Ivo",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T20:00:00.000Z",
+            "start": {
+              "askId": "a2",
+              "cell": 0
+            }
+          }
+        ]
+      },
+      "then": [
+        {
+          "userId": "ivo",
+          "name": "Ivo",
+          "here": true
+        }
+      ]
+    },
+    {
+      "name": "a square off the board is none",
+      "given": {
+        "now": "2026-12-22T20:00:00.000Z",
+        "reader": "mara",
+        "askId": "a2",
+        "people": [
+          {
+            "userId": "ivo",
+            "name": "Ivo",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T20:00:00.000Z",
+            "start": {
+              "askId": "a2",
+              "cell": 81
+            }
+          },
+          {
+            "userId": "lena",
+            "name": "Lena",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T20:00:00.000Z",
+            "start": {
+              "askId": "a2",
+              "cell": -1
+            }
+          },
+          {
+            "userId": "mara",
+            "name": "Mara",
+            "joinedAt": "2026-12-22T20:00:00.000Z",
+            "seenAt": "2026-12-22T20:00:00.000Z",
+            "start": {
+              "askId": "a2",
+              "cell": 1.5
+            }
+          }
+        ],
+        "mask": [
+          "....#....",
+          "....#....",
+          "....#....",
+          "........#",
+          "###...###",
+          "#........",
+          "....#....",
+          "....#....",
+          "....#...."
+        ]
+      },
+      "then": [
+        {
+          "userId": "ivo",
+          "name": "Ivo",
+          "here": true
+        },
+        {
+          "userId": "lena",
+          "name": "Lena",
+          "here": true
+        },
+        {
+          "userId": "mara",
+          "name": "Mara",
+          "here": true
+        }
+      ]
+    }
+  ],
+  "join": [
+    {
+      "name": "the link while a puzzle is being made: into the waiting room",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z"
+      },
+      "then": {
+        "join": "wait"
+      }
+    },
+    {
+      "name": "again, by someone already waiting: the same",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "waiting": true
+      },
+      "then": {
+        "join": "wait"
+      }
+    },
+    {
+      "name": "between tries: the last one failed ten minutes ago and the room is still open",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "endedAt": "2026-12-22T20:50:00.000Z"
+      },
+      "then": {
+        "join": "wait"
+      }
+    },
+    {
+      "name": "an hour since the last try ended, to the instant: over",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "endedAt": "2026-12-22T20:00:00.000Z"
+      },
+      "then": {
+        "join": "over",
+        "how": "neverMade"
+      }
+    },
+    {
+      "name": "a millisecond before that: open",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "endedAt": "2026-12-22T20:00:00.001Z"
+      },
+      "then": {
+        "join": "wait"
+      }
+    },
+    {
+      "name": "someone who was waiting is still in the room after the hour: the person who asked may try again",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "waiting": true,
+        "endedAt": "2026-12-22T19:00:00.000Z"
+      },
+      "then": {
+        "join": "wait"
+      }
+    },
+    {
+      "name": "the person who asked has deleted their account: over at once, for everyone",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "waiting": true,
+        "closedAt": "2026-12-22T20:59:59.000Z"
+      },
+      "then": {
+        "join": "over",
+        "how": "neverMade"
+      }
+    },
+    {
+      "name": "late: the game is on, and the link gives a seat in it",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "game": {}
+      },
+      "then": {
+        "join": "game"
+      }
+    },
+    {
+      "name": "late, and was waiting when it began: they have a seat already",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "waiting": true,
+        "game": {
+          "seated": true
+        }
+      },
+      "then": {
+        "join": "game"
+      }
+    },
+    {
+      "name": "the game is on, however long ago the ask ended",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "endedAt": "2026-12-22T10:00:00.000Z",
+        "game": {}
+      },
+      "then": {
+        "join": "game"
+      }
+    },
+    {
+      "name": "after the solve, never in it: no seat, because a finished board is the answer (INV-6)",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "game": {
+          "completedAt": "2026-12-22T20:30:00.000Z"
+        }
+      },
+      "then": {
+        "join": "over",
+        "how": "solved"
+      }
+    },
+    {
+      "name": "after the solve, was in it: back to the finished board",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "waiting": true,
+        "game": {
+          "completedAt": "2026-12-22T20:30:00.000Z",
+          "seated": true
+        }
+      },
+      "then": {
+        "join": "game"
+      }
+    },
+    {
+      "name": "after the solve, was waiting and has no seat: waiting is not a seat (INV-6)",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "waiting": true,
+        "game": {
+          "completedAt": "2026-12-22T20:30:00.000Z"
+        }
+      },
+      "then": {
+        "join": "over",
+        "how": "solved"
+      }
+    },
+    {
+      "name": "the game was closed unsolved: no seat",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "game": {
+          "abandonedAt": "2026-12-22T20:30:00.000Z"
+        }
+      },
+      "then": {
+        "join": "over",
+        "how": "closed"
+      }
+    },
+    {
+      "name": "the game was closed unsolved, was in it: as any room they were in",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "game": {
+          "abandonedAt": "2026-12-22T20:30:00.000Z",
+          "seated": true
+        }
+      },
+      "then": {
+        "join": "game"
+      }
+    },
+    {
+      "name": "the room's host removed them: denied",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "waiting": true,
+        "game": {
+          "barred": true
+        }
+      },
+      "then": {
+        "join": "denied"
+      }
+    },
+    {
+      "name": "removed, then solved: denied comes first, and says nothing of the solve",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "game": {
+          "barred": true,
+          "completedAt": "2026-12-22T20:30:00.000Z"
+        }
+      },
+      "then": {
+        "join": "denied"
+      }
+    },
+    {
+      "name": "the account that asked is gone and the game is on: the game goes on",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "closedAt": "2026-12-22T20:30:00.000Z",
+        "game": {}
+      },
+      "then": {
+        "join": "game"
+      }
+    }
+  ],
+  "link": [
+    {
+      "name": "signed out, words not checked yet: a first name, and nothing of what was asked",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo", null],
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "words"
+        }
+      },
+      "then": {
+        "state": "waiting",
+        "host": "Mara",
+        "people": ["Mara", "Ivo", null]
+      }
+    },
+    {
+      "name": "the title is up: the words and the title, as a friend reads them, and no idea, pattern or picture",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo", null],
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "grid",
+          "turned": "This one is about bosses in general.",
+          "tries": [
+            {
+              "n": 1,
+              "mask": [
+                "....##...",
+                "....#....",
+                "....#....",
+                ".........",
+                "###...###",
+                ".........",
+                "....#....",
+                "....#....",
+                "...##...."
+              ]
+            }
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "waiting",
+        "host": "Mara",
+        "people": ["Mara", "Ivo", null],
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État"
+      }
+    },
+    {
+      "name": "words kept",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo", null],
+        "ask": {
+          "words": "a pigeon's five year plan"
+        },
+        "making": {
+          "state": "clues",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "namesSomeone": true,
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "waiting",
+        "host": "Mara",
+        "people": ["Mara", "Ivo", null],
+        "wordsPrivate": true,
+        "title": "Coo d'État"
+      }
+    },
+    {
+      "name": "refused: the page says what it says of any room between tries",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo", null],
+        "ask": {
+          "words": "something Slop will not make",
+          "ended": "failed"
+        },
+        "endedAt": "2026-12-22T20:59:00.000Z",
+        "making": {
+          "state": "failed",
+          "failed": "refused"
+        }
+      },
+      "then": {
+        "state": "waiting",
+        "host": "Mara",
+        "people": ["Mara", "Ivo", null]
+      }
+    },
+    {
+      "name": "the game is on",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo", null],
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ended": "landed"
+        },
+        "game": {},
+        "making": {
+          "state": "done",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "on",
+        "host": "Mara",
+        "people": ["Mara", "Ivo", null],
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État"
+      }
+    },
+    {
+      "name": "solved: who had a seat, and no letter of it (INV-6)",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo"],
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ended": "landed"
+        },
+        "game": {
+          "completedAt": "2026-12-22T20:30:00.000Z"
+        },
+        "making": {
+          "state": "done",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "solved",
+        "host": "Mara",
+        "people": ["Mara", "Ivo"],
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État"
+      }
+    },
+    {
+      "name": "closed unsolved: the title, and nobody's name but the one who asked",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo", null],
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ended": "landed"
+        },
+        "game": {
+          "abandonedAt": "2026-12-22T20:30:00.000Z"
+        },
+        "making": {
+          "state": "done",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "closed",
+        "host": "Mara",
+        "words": "a pigeon's five year plan",
+        "title": "Coo d'État"
+      }
+    },
+    {
+      "name": "never made: nobody's name and nobody's words",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo", null],
+        "ask": {
+          "words": "a pigeon's five year plan",
+          "ended": "failed"
+        },
+        "endedAt": "2026-12-22T19:59:00.000Z",
+        "making": {
+          "state": "failed",
+          "failed": "unfinished",
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "neverMade"
+      }
+    },
+    {
+      "name": "the account that asked is gone and the game is on: no name for it",
+      "given": {
+        "now": "2026-12-22T21:00:00.000Z",
+        "host": null,
+        "people": ["Ivo"],
+        "ask": {
+          "words": null,
+          "ended": "landed"
+        },
+        "closedAt": "2026-12-22T20:30:00.000Z",
+        "game": {},
+        "making": {
+          "state": "done",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "checked": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "state": "on",
+        "host": null,
+        "people": ["Ivo"],
+        "title": "Coo d'État"
+      }
+    }
+  ],
+  "screen": [
+    {
+      "name": "in the line, a friend: who is asking, and how many are ahead",
+      "given": {
+        "ask": {
+          "state": "queued",
+          "ahead": 1
+        }
+      },
+      "then": {
+        "stage": "asking",
+        "line": "ahead"
+      }
+    },
+    {
+      "name": "next in the line: the line is not mentioned",
+      "given": {
+        "ask": {
+          "state": "queued"
+        }
+      },
+      "then": {
+        "stage": "asking",
+        "line": "finding"
+      }
+    },
+    {
+      "name": "in the line, the person who asked: their words on the stage, and a way to stop or keep them",
+      "given": {
+        "yours": true,
+        "ask": {
+          "state": "queued",
+          "ahead": 1,
+          "words": "a pigeon's five year plan"
+        }
+      },
+      "then": {
+        "stage": "words",
+        "line": "ahead",
+        "may": ["stop", "keepWords"]
+      }
+    },
+    {
+      "name": "the words arrive for a friend",
+      "given": {
+        "ask": {
+          "state": "words",
+          "words": "a pigeon's five year plan"
+        }
+      },
+      "then": {
+        "stage": "words",
+        "line": "finding"
+      }
+    },
+    {
+      "name": "words kept, a friend: he reads a note nobody else can see",
+      "given": {
+        "ask": {
+          "state": "words",
+          "wordsPrivate": true
+        }
+      },
+      "then": {
+        "stage": "note",
+        "line": "finding"
+      }
+    },
+    {
+      "name": "words kept, the person who asked: their words, and a way to show them",
+      "given": {
+        "yours": true,
+        "ask": {
+          "state": "words",
+          "words": "a pigeon's five year plan",
+          "wordsPrivate": true
+        }
+      },
+      "then": {
+        "stage": "words",
+        "line": "finding",
+        "may": ["stop", "showWords"]
+      }
+    },
+    {
+      "name": "placing, and nothing tried yet: no board before there is a pattern, the words stand on the stage",
+      "given": {
+        "ask": {
+          "state": "grid",
+          "words": "a pigeon's five year plan",
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "stage": "words",
+        "line": "placing"
+      }
+    },
+    {
+      "name": "placing, words kept, nothing tried yet: the note still",
+      "given": {
+        "ask": {
+          "state": "grid",
+          "wordsPrivate": true,
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame."
+        }
+      },
+      "then": {
+        "stage": "note",
+        "line": "placing"
+      }
+    },
+    {
+      "name": "placing: the patterns tried",
+      "given": {
+        "ask": {
+          "state": "grid",
+          "words": "a pigeon's five year plan",
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame.",
+          "tries": [
+            {
+              "n": 1,
+              "mask": [
+                "....#....",
+                "....#....",
+                "....#....",
+                "........#",
+                "###...###",
+                "#........",
+                "....#....",
+                "....#....",
+                "....#...."
+              ]
+            }
+          ]
+        }
+      },
+      "then": {
+        "stage": "tries",
+        "line": "placing"
+      }
+    },
+    {
+      "name": "the pattern is settled: anyone may pick a square to start on",
+      "given": {
+        "ask": {
+          "state": "clues",
+          "words": "a pigeon's five year plan",
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame.",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "entries": 30
+        }
+      },
+      "then": {
+        "stage": "pattern",
+        "line": "writing",
+        "may": ["start"]
+      }
+    },
+    {
+      "name": "checking, the person who asked",
+      "given": {
+        "yours": true,
+        "ask": {
+          "state": "checks",
+          "words": "a pigeon's five year plan",
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame.",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "entries": 30
+        }
+      },
+      "then": {
+        "stage": "pattern",
+        "line": "checking",
+        "may": ["start", "stop", "keepWords"]
+      }
+    },
+    {
+      "name": "ready: every screen goes to the game, and nothing else can be pressed",
+      "given": {
+        "yours": true,
+        "gameId": "g1",
+        "ask": {
+          "state": "ready",
+          "words": "a pigeon's five year plan",
+          "title": "Coo d'État",
+          "idea": "A pigeon with goals, a calendar and no shame.",
+          "mask": [
+            "....#....",
+            "....#....",
+            "....#....",
+            "........#",
+            "###...###",
+            "#........",
+            "....#....",
+            "....#....",
+            "....#...."
+          ],
+          "entries": 30
+        }
+      },
+      "then": {
+        "stage": "pattern",
+        "line": "ready",
+        "open": "g1"
+      }
+    },
+    {
+      "name": "a game is where to go, whatever else the answer says",
+      "given": {
+        "gameId": "g1",
+        "ask": {
+          "state": "queued",
+          "words": "a pigeon's five year plan"
+        }
+      },
+      "then": {
+        "stage": "words",
+        "line": "ready",
+        "open": "g1"
+      }
+    },
+    {
+      "name": "stopped, a friend: the words are still there, and nothing to press",
+      "given": {
+        "ask": {
+          "state": "stopped",
+          "words": "a pigeon's five year plan"
+        }
+      },
+      "then": {
+        "stage": "words",
+        "line": "stopped"
+      }
+    },
+    {
+      "name": "stopped, the person who asked: ask again, in the same room",
+      "given": {
+        "yours": true,
+        "ask": {
+          "state": "stopped",
+          "words": "a pigeon's five year plan"
+        }
+      },
+      "then": {
+        "stage": "words",
+        "line": "stopped",
+        "may": ["again", "keepWords"]
+      }
+    },
+    {
+      "name": "failed, three friends watching: what each of them sees",
+      "given": {
+        "ask": {
+          "state": "failed",
+          "why": "unfinished",
+          "words": "a pigeon's five year plan"
+        }
+      },
+      "then": {
+        "stage": "words",
+        "line": "unfinished"
+      }
+    },
+    {
+      "name": "failed before the words were checked: a friend still reads only who is asking",
+      "given": {
+        "ask": {
+          "state": "failed",
+          "why": "unfinished"
+        }
+      },
+      "then": {
+        "stage": "asking",
+        "line": "unfinished"
+      }
+    },
+    {
+      "name": "failed, words kept",
+      "given": {
+        "ask": {
+          "state": "failed",
+          "why": "unfinished",
+          "wordsPrivate": true
+        }
+      },
+      "then": {
+        "stage": "note",
+        "line": "unfinished"
+      }
+    },
+    {
+      "name": "no crossword in the words",
+      "given": {
+        "yours": true,
+        "ask": {
+          "state": "failed",
+          "why": "noCrossword",
+          "words": "the"
+        }
+      },
+      "then": {
+        "stage": "words",
+        "line": "noCrossword",
+        "may": ["again", "keepWords"]
+      }
+    },
+    {
+      "name": "refused: ask again. There is no showing words that Slop would not take",
+      "given": {
+        "yours": true,
+        "ask": {
+          "state": "refused",
+          "words": "something Slop will not make"
+        }
+      },
+      "then": {
+        "stage": "words",
+        "line": "refused",
+        "may": ["again"]
+      }
+    },
+    {
+      "name": "an account with no words left to read",
+      "given": {
+        "ask": {
+          "state": "stopped"
+        }
+      },
+      "then": {
+        "stage": "asking",
+        "line": "stopped"
+      }
+    }
+  ]
+}

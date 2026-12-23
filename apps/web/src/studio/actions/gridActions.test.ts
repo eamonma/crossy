@@ -18,7 +18,7 @@ import type {
   Survey,
   Symmetry,
 } from "../contracts";
-import { linkReferences } from "../clues/clueText";
+import { linkReferences } from "@crossy/clues";
 import { gridActions } from "./gridActions";
 import { actionForKey, titleOf } from "./registry";
 

@@ -1,11 +1,21 @@
 // Stars on theme clues, held to what a solver's board makes of them (ui/clueRefs.ts, D26).
+import {
+  isStarred,
+  linkReferences,
+  namesStarred,
+  starsIn,
+  withStar,
+} from "@crossy/clues";
 import { compile } from "@crossy/studio";
 import { describe, expect, it } from "vitest";
 import type { Clue } from "../../domain/types";
-import { referencedKeys } from "../../ui/clueRefs";
+import {
+  isStarredClue,
+  referencedKeys,
+  referencesStarredClues,
+} from "../../ui/clueRefs";
 import { drawn, fakeStudio } from "../contracts/fakes";
-import { linkReferences } from "./clueText";
-import { isStarred, namesStarred, setStars, starsIn, withStar } from "./stars";
+import { setStars } from "./stars";
 
 const ROWS = ["STAR", "TOES", "ODDS", "ARMS"];
 function open(clues: Record<string, string>) {
@@ -54,6 +64,30 @@ describe("a star", () => {
   it("is what a revealer speaks of, and an actor is not", () => {
     expect(namesStarred([{ t: "Hint to the starred clues" }])).toBe(true);
     expect(namesStarred([{ t: "Starred in a film" }])).toBe(false);
+  });
+});
+
+describe("a star and the words for one", () => {
+  it.each([
+    "*Night light",
+    "  * Night light",
+    "Night * light",
+    "\u00a0*Night light",
+    "Hint to the starred clues",
+    "What each starred-clue has",
+    "ASTERISKED ANSWERS, together",
+    "The starred entry",
+    "The starred entries",
+    "Starred squares",
+    "Starred in a film",
+    "A starred review of clues",
+    "Unstarred clues",
+    "",
+  ])("mean to the Studio what they mean to a solver's board: %j", (text) => {
+    expect(isStarred([{ t: text }])).toBe(
+      isStarredClue({ number: 1, direction: "across", text, cells: [] }),
+    );
+    expect(namesStarred([{ t: text }])).toBe(referencesStarredClues(text));
   });
 });
 

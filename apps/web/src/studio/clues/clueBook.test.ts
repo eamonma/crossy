@@ -1,7 +1,7 @@
 // The maker's saved clues, kept on this device.
 import { describe, expect, it, vi } from "vitest";
 import { createClueBook, offersFrom, type KeyValueStorage } from "./clueBook";
-import { clueOf } from "./testGrid";
+import { clueOf } from "@crossy/clues/testing";
 
 function storage(initial: string | null = null): KeyValueStorage & {
   value: string | null;

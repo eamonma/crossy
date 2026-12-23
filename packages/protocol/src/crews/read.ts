@@ -4,7 +4,23 @@
 // Answers are read forgivingly (section 14). A field nobody knows is dropped, so a letter a wrong
 // server sent goes no further (INV-6). A row that does not read is dropped alone, since a newer server
 // may send a kind this build has never heard of. An answer that is not the right shape at all is null.
-import type { Mask } from "../puzzle";
+import {
+  attempt,
+  check,
+  fields,
+  isCount,
+  isFlag,
+  isSeconds,
+  isText,
+  isTexts,
+  isTime,
+  mask,
+  optional,
+  orNull,
+  rows,
+  Unreadable,
+} from "../reading";
+import type { Fields } from "../reading";
 import { SLOT_COUNT } from "../room-colors";
 import { CREW_TOKEN } from "./wire";
 import type {
@@ -37,66 +53,7 @@ import type {
   WaitingInvitation,
 } from "./wire";
 
-type Fields = Readonly<Record<string, unknown>>;
-
-/** Thrown inside a read and caught at its edge, so each reader says only what it wants. */
-class Unreadable extends Error {}
-
-function attempt<T>(read: () => T): T | null {
-  try {
-    return read();
-  } catch (error) {
-    if (error instanceof Unreadable) return null;
-    throw error;
-  }
-}
-
-function fields(value: unknown): Fields {
-  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
-    return value as Fields;
-  }
-  throw new Unreadable();
-}
-
-function check<T>(value: unknown, is: (v: unknown) => v is T): T {
-  if (is(value)) return value;
-  throw new Unreadable();
-}
-
-const isText = (v: unknown): v is string => typeof v === "string";
-const isFlag = (v: unknown): v is boolean => typeof v === "boolean";
-const isCount = (v: unknown): v is number =>
-  Number.isInteger(v) && Number(v) >= 0;
-const isSeconds = (v: unknown): v is number =>
-  typeof v === "number" && Number.isFinite(v) && v >= 0;
-const isTime = (v: unknown): v is string =>
-  isText(v) && !Number.isNaN(Date.parse(v));
 const isSlot = (v: unknown): v is number => isCount(v) && v < SLOT_COUNT;
-const isTexts = (v: unknown): v is string[] =>
-  Array.isArray(v) && v.every(isText);
-const orNull =
-  <T>(is: (v: unknown) => v is T) =>
-  (v: unknown): v is T | null =>
-    v === null || is(v);
-
-/** Every row that reads. */
-function rows<T>(value: unknown, read: (row: unknown) => T): T[] {
-  if (!Array.isArray(value)) throw new Unreadable();
-  return value.flatMap((row: unknown) => {
-    const one = attempt(() => read(row));
-    return one === null ? [] : [one];
-  });
-}
-
-/** The black squares, and nothing else: any other character is not a mask (INV-6). */
-function mask(value: unknown, rowCount: number, cols: number): Mask {
-  const lines = check(value, isTexts);
-  const fits =
-    lines.length === rowCount &&
-    lines.every((line) => line.length === cols && /^[#.]*$/.test(line));
-  if (!fits) throw new Unreadable();
-  return lines;
-}
 
 function person(value: unknown): CrewPerson {
   const o = fields(value);
@@ -328,11 +285,6 @@ export function readJoinedInvitation(value: unknown): JoinedInvitation | null {
 
 // Requests. A field that is present and wrong is null, which the API answers 400 VALIDATION; whether a
 // name is allowed and whether the people were together are the API's to decide.
-
-const optional =
-  <T>(is: (v: unknown) => v is T) =>
-  (v: unknown): v is T | undefined =>
-    v === undefined || is(v);
 
 /** `POST /crews`. People can only be asked from a room, so `people` needs `fromGameId`. */
 export function readMakeCrew(value: unknown): MakeCrewRequest | null {

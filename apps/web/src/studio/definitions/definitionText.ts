@@ -1,7 +1,7 @@
 // A definition's codes in words. The definitions themselves are the dictionaries' own text.
 import { Copy } from "@crossy/copy/studio";
-import { formOf } from "./meaning";
-import type { Definition, WordForm, WordKind } from "./types";
+import { formOf } from "@crossy/definitions";
+import type { Definition, WordForm, WordKind } from "@crossy/definitions";
 
 const text = Copy.studioClues.definition;
 

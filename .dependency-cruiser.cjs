@@ -120,6 +120,64 @@ module.exports = {
       },
     },
     {
+      name: "definitions-is-pure",
+      comment:
+        "packages/definitions is what words mean: how a definition is read and shown, and the file " +
+        "that holds them all. Its source imports itself, the plain letters of protocol and the " +
+        "letters rule of packages/studio. Only pack.ts and local.ts, which open that file, may use " +
+        "node builtins, and nothing a browser loads imports either. Test files and the scripts that " +
+        "make the file may import more.",
+      severity: "error",
+      from: {
+        path: "^packages/definitions/src",
+        pathNot: "(\\.test|/pack|/local)\\.ts$",
+      },
+      to: {
+        pathNot:
+          "^(packages/definitions/src/(?!pack\\.|local\\.)|packages/(protocol|studio)/src|@crossy/(protocol|studio)$)",
+      },
+    },
+    {
+      name: "clues-is-pure",
+      comment:
+        "packages/clues is what can be said of a clue without judging it: its warnings, how an answer " +
+        "is written, the references in its text. Pure, INV-9's posture, so the Studio runs it as " +
+        "somebody types and a service runs it over a whole puzzle. Definitions and the width of print " +
+        "are handed in. Test files may import more.",
+      severity: "error",
+      from: { path: "^packages/clues/src", pathNot: "\\.test\\.ts$" },
+      to: {
+        pathNot:
+          "^(packages/(clues|definitions|protocol|studio)/src|@crossy/(definitions|protocol(/studio)?|studio)$)",
+      },
+    },
+    {
+      name: "clues-and-definitions-stay-off-solvers-pages",
+      comment:
+        "Of the web app only the Studio imports either package, so a page a person solves on never " +
+        "loads a clue check, and a definition is asked for only there. scripts/definitions.ts puts " +
+        "the definitions beside the build.",
+      severity: "error",
+      from: {
+        path: "^apps/web/",
+        pathNot: "^apps/web/(src/studio/|scripts/definitions\\.ts$)",
+      },
+      to: {
+        path: "^(packages/(clues|definitions)/|@crossy/(clues|definitions)(/|$))",
+      },
+    },
+    {
+      name: "definitions-file-stays-out-of-the-browser",
+      comment:
+        "The file of every definition is megabytes. The site serves it in small parts; no module of " +
+        "the app may hold it whole.",
+      severity: "error",
+      from: { path: "^apps/web/src/", pathNot: "\\.test\\.tsx?$" },
+      to: {
+        path: "^(packages/definitions/src/(pack|local)\\.|@crossy/definitions/(pack|local)$)",
+      },
+    },
+    {
       name: "studio-document-stays-in-the-studio",
       comment:
         "INV-S10: a puzzle being made holds letters no solver may see, so only Studio code can " +
@@ -130,7 +188,7 @@ module.exports = {
       from: {
         path: "^(packages|apps)/",
         pathNot:
-          "^(packages/(studio|studio-formats)/|packages/protocol/src/studio/|packages/protocol/src/inv6-no-solution-leak\\.test\\.ts$|apps/(web|api)/src/studio/)",
+          "^(packages/(studio|studio-formats|clues)/|packages/protocol/src/studio/|packages/protocol/src/inv6-no-solution-leak\\.test\\.ts$|apps/(web|api)/src/studio/)",
       },
       to: { path: "^(packages/protocol/src/studio/|@crossy/protocol/studio$)" },
     },
@@ -142,7 +200,7 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/session/" },
       to: {
-        path: "^(packages/(studio|studio-formats|fill)/|@crossy/(studio|studio-formats|fill)(/|$)|packages/protocol/src/studio/|@crossy/protocol/studio$)",
+        path: "^(packages/(studio|studio-formats|fill|clues)/|@crossy/(studio|studio-formats|fill|clues)(/|$)|packages/protocol/src/studio/|@crossy/protocol/studio$)",
         reachable: true,
       },
     },
@@ -152,15 +210,15 @@ module.exports = {
         "INV-S10: no module of the API that answers solvers can reach the Studio's code or its " +
         "repository, by any chain of imports; identity is among them, and is handed its cleanup " +
         "instead. Only app.ts, which composes the modules, index.ts and server.ts reach it. Test " +
-        "files build the whole app, so they are left out.",
+        "files, and a suite's shared testing.ts, build the whole app, so they are left out.",
       severity: "error",
       from: {
         path: "^apps/api/src/",
         pathNot:
-          "(^apps/api/src/(studio/|(app|index|server)\\.ts$)|\\.test\\.ts$)",
+          "(^apps/api/src/(studio/|(app|index|server)\\.ts$)|(\\.test|/testing)\\.ts$)",
       },
       to: {
-        path: "^(apps/api/src/studio/|packages/studio/|@crossy/studio(/|$))",
+        path: "^(apps/api/src/studio/|packages/(studio|clues)/|@crossy/(studio|clues)(/|$))",
         reachable: true,
       },
     },

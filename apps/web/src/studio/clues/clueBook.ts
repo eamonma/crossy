@@ -1,8 +1,8 @@
 // The clue book: clues this maker has used, by answer, offered again when the answer comes back
 // (ARCHITECTURE.md, section 6.2). It is kept on this device and sent nowhere. A server's version
 // would answer the same calls. In the interface these are "saved clues".
-import { plainText } from "./clueText";
-import type { AnswerRecord, Letters, TextPart } from "./model";
+import { plainText } from "@crossy/clues";
+import type { AnswerRecord, Letters, TextPart } from "@crossy/clues";
 
 export interface SavedClue {
   /** Styled text. A reference is kept as words: a number means nothing in the next puzzle. */

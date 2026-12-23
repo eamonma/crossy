@@ -1,8 +1,8 @@
 // Who wrote the definitions and under what license. The two CC BY licenses ask for this wherever
 // their text is shown: a short line under a definition, and the full credits here.
 import { Copy } from "@crossy/copy/studio";
-import { DEFINITION_FILES } from "./definitionSet";
-import type { DefinitionSourceId } from "./types";
+import { DEFINITION_FILES } from "@crossy/definitions";
+import type { DefinitionSourceId } from "@crossy/definitions";
 
 interface Credit {
   /** A proper name, the same in every language. */

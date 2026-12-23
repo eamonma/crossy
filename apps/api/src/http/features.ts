@@ -1,6 +1,7 @@
 // Which features are on for a caller, and the guard for a route behind one (PROTOCOL.md section 12,
 // "Features"). `/me` and every gated route read the same answer here, so the two cannot disagree
-// about the rule: a guest has none, and with no flags wired nobody does.
+// about the rule: a guest has none, and with no flags wired nobody does. `/me` names crews for the
+// people they have reached as well, which opens no gated route (identity/me.ts).
 import type { Identity } from "@crossy/auth";
 import type { Feature } from "@crossy/protocol";
 import type { MiddlewareHandler } from "hono";
