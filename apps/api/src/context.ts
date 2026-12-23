@@ -6,6 +6,7 @@
 import type { AuthPort, Identity } from "@crossy/auth";
 import type { Analytics } from "./analytics/analytics";
 import type { FeatureFlags } from "./analytics/feature-flags";
+import type { RoomPresence } from "./crews/presence";
 import type { Db } from "./db/client";
 
 /**
@@ -80,6 +81,11 @@ export interface AppDeps {
    */
   readonly membershipNotifier?: MembershipNotifier;
   /**
+   * Who has a room open now, asked of the session for crews (DESIGN.md section 6, D37). Omit and it is
+   * unknown, which a client says nothing about. The composition root sets it with the notifier.
+   */
+  readonly roomPresence?: RoomPresence;
+  /**
    * Vendor identity admin port for account deletion. Omit to skip the vendor call (the
    * API-owned tombstone still runs); the composition root sets the real adapter at M3b.
    */
@@ -130,8 +136,8 @@ export interface AppDeps {
    */
   readonly starterSeedEnabled?: boolean;
   /**
-   * The clock the screen seat routes read (PROTOCOL.md section 12b): pairing and seat lifetimes,
-   * the collection grace and their rate-limit windows. Omit for the wall clock; tests pin it.
+   * The clock the screen seats, the Studio and crews read (PROTOCOL.md sections 12b, 12c and 12d):
+   * lifetimes, days and rate-limit windows. Omit for the wall clock; tests pin it.
    */
   readonly clock?: () => Date;
 }

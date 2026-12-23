@@ -2627,6 +2627,79 @@ describe("membership-changed internal endpoint auth (DESIGN.md §6)", () => {
   });
 });
 
+// Who has a room open, asked by the API for a crew's page and its invitations (DESIGN.md section 6,
+// D37). A read, answered from rooms already in memory.
+describe("presence internal endpoint (DESIGN.md section 6, D37)", () => {
+  const ask = (
+    body: unknown,
+    bearer: string | null = INTERNAL_BEARER,
+    base = HTTP_BASE(),
+  ): Promise<Response> =>
+    fetch(`${base}/internal/games/presence`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(bearer !== null ? { authorization: `Bearer ${bearer}` } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+  const room = (userIds: readonly string[]): Promise<string> =>
+    seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: userIds.map((userId) => ({ userId, role: "solver" as const })),
+    });
+
+  it("names who has each room open, not who has a seat in it", async () => {
+    const [here, away] = [randomUUID(), randomUUID()];
+    const gameId = await room([here, away]);
+    const { client } = await connectAndHello(gameId, here);
+    const res = await ask({ gameIds: [gameId] });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ here: { [gameId]: [here] } });
+
+    client.close();
+    await expect
+      .poll(async () => (await ask({ gameIds: [gameId] })).json())
+      .toEqual({ here: { [gameId]: [] } });
+  });
+
+  it("leaves a sleeping room asleep, and says nobody is in it", async () => {
+    const gameId = await room([randomUUID()]);
+    const unknown = randomUUID();
+    const before = server.liveActorCount();
+    const res = await ask({ gameIds: [gameId, unknown] });
+    expect(await res.json()).toEqual({
+      here: { [gameId]: [], [unknown]: [] },
+    });
+    expect(server.liveActorCount()).toBe(before);
+  });
+
+  it("takes fifty rooms and no more, and refuses a body that is not a list of ids", async () => {
+    const ids = Array.from({ length: 51 }, () => randomUUID());
+    expect((await ask({ gameIds: ids.slice(1) })).status).toBe(200);
+    for (const body of [{ gameIds: ids }, { gameIds: [7] }, {}, null])
+      expect((await ask(body)).status).toBe(400);
+  });
+
+  it("is on the private listener alone, behind the same bearer", async () => {
+    expect((await ask({ gameIds: [] }, null)).status).toBe(401);
+    expect((await ask({ gameIds: [] }, "wrong")).status).toBe(403);
+    const split = await createSessionServer({
+      authPort: auth,
+      pool: sessionPool,
+      internalBearer: INTERNAL_BEARER,
+      internalPort: 0,
+    });
+    try {
+      const base = split.url.replace(/^ws:/, "http:");
+      const res = await ask({ gameIds: [] }, INTERNAL_BEARER, base);
+      expect(res.status).toBe(404);
+    } finally {
+      await split.close();
+    }
+  });
+});
+
 // The live-activity welcome internal endpoint (PROTOCOL.md 12a). A recording fake emitter proves
 // the notice routes through the same shared internal listener and bearer as membership-changed, and
 // that the emitter's onWelcome is fed the game's current facts even for a passivated game (no live

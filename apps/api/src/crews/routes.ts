@@ -1,0 +1,343 @@
+// The crews routes (PROTOCOL.md section 12d): HTTP and nothing else. A handler reads the request, asks
+// one use case, and answers. A crew's link is a secret, so nothing here logs a token.
+import { createHash } from "node:crypto";
+import { Hono } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
+import {
+  firstName,
+  isCrewToken,
+  readCrewMe,
+  readJoinCrew,
+  readMarkInvitation,
+  readMakeCrew,
+  readNameCrew,
+} from "@crossy/protocol";
+import type {
+  CrewAnswer,
+  CrewLink,
+  CrewLinkView,
+  CrewList,
+  JoinedCrew,
+  JoinedGame,
+} from "@crossy/protocol";
+import { authMiddleware } from "../auth/middleware";
+import type { ApiEnv, AppDeps } from "../context";
+import { fail } from "../http/errors";
+import { requireFeature } from "../http/features";
+import { parseBefore } from "../http/pagination";
+import { clientIpKey, createRateLimiter, rateLimit } from "../http/rate-limit";
+import { joinCrewGame, joinInvitation, markInvitation } from "./answering";
+import { isRefusal, refuse } from "./errors";
+import type { Refusal } from "./errors";
+import { invitationsFor } from "./invitations";
+import { crewLink } from "./link";
+import { makeCrew } from "./making";
+import { joinByLink, leaveCrew, removePerson } from "./people";
+import { chairsIn, crewOfLink, isFull } from "./repository";
+import {
+  nameCrew,
+  replaceCrewLink,
+  sayRemovalTold,
+  setInvitations,
+} from "./settings";
+import { crewGames, crewPage, crewSeenBy, crewsSeenBy } from "./view";
+
+const MINUTE_MS = 60_000;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** An id as Postgres writes it, or null for a string that is none. */
+const readId = (raw: string): string | null =>
+  UUID.test(raw) ? raw.toLowerCase() : null;
+
+/** The body as JSON. A body that will not parse reads as undefined, which every reader refuses. */
+const readBody = (c: Context): Promise<unknown> =>
+  c.req.json().catch(() => undefined);
+
+const noStore: MiddlewareHandler<ApiEnv> = (c, next) => {
+  c.header("cache-control", "no-store");
+  return next();
+};
+
+/** Crews are for full accounts: a crew needs to know who it asks, and a guest is one device. */
+const fullAccount: MiddlewareHandler<ApiEnv> = async (c, next) =>
+  c.get("identity").isAnonymous
+    ? fail(c, "FULL_ACCOUNT_REQUIRED", "crews need a full account")
+    : next();
+
+const byUser = (c: Context<ApiEnv>): string => c.get("identity").userId;
+const noCrew: Refusal = { error: "CREW_NOT_FOUND" };
+
+/** `/crews` and `/invitations`, made together because they share one budget for joining. */
+export function crewsRoutes(deps: AppDeps): {
+  readonly crews: Hono<ApiEnv>;
+  readonly invitations: Hono<ApiEnv>;
+} {
+  const now = (): Date => deps.clock?.() ?? new Date();
+  const limit: Limit = (count, windowMs, key) =>
+    rateLimit(
+      createRateLimiter({
+        limit: count,
+        windowMs,
+        now: () => now().getTime(),
+      }),
+      key,
+    );
+  // One budget for every way of joining something of a crew's (section 12d, "Limits and errors").
+  const limitJoins = limit(30, MINUTE_MS, byUser);
+  return {
+    crews: crewRoutes(deps, now, limit, limitJoins),
+    invitations: invitationRoutes(deps, now, limitJoins),
+  };
+}
+
+type Limit = (
+  count: number,
+  windowMs: number,
+  key: (c: Context<ApiEnv>) => string,
+) => MiddlewareHandler<ApiEnv>;
+
+function crewRoutes(
+  deps: AppDeps,
+  now: () => Date,
+  limit: Limit,
+  limitJoins: MiddlewareHandler<ApiEnv>,
+): Hono<ApiEnv> {
+  const app = new Hono<ApiEnv>();
+  app.use("*", noStore);
+
+  // Public, so it stands before the bearer check. INV-6 aside, it tells a stranger who holds the link
+  // no id, no picture and nobody who was only asked.
+  app.get("/link/:token", limit(60, MINUTE_MS, clientIpKey), async (c) => {
+    const token = c.req.param("token");
+    const link = isCrewToken(token) ? await crewOfLink(deps.db, token) : null;
+    if (link === null) return refuse(c, { error: "CREW_LINK_NOT_FOUND" });
+    if (link.replaced) return refuse(c, { error: "CREW_LINK_REPLACED" });
+    const chairs = await chairsIn(deps.db, link.crewId);
+    return c.json({
+      name: link.name,
+      people: chairs
+        .filter((chair) => chair.joinedAt !== null)
+        .map((chair) => ({
+          firstName: firstName(chair.name),
+          slot: chair.slot,
+        })),
+      full: isFull(chairs),
+    } satisfies CrewLinkView);
+  });
+
+  app.use("*", authMiddleware(deps), fullAccount);
+
+  app.get("/", async (c) =>
+    c.json({
+      crews: await crewsSeenBy(deps, byUser(c)),
+    } satisfies CrewList),
+  );
+
+  app.post("/", requireFeature(deps, "crews"), async (c) => {
+    const request = readMakeCrew(await readBody(c));
+    if (request === null) return fail(c, "VALIDATION", "not a crew to make");
+    // An id no game or person could have is one nobody shared a room with.
+    const fromGameId =
+      request.fromGameId === undefined ? undefined : readId(request.fromGameId);
+    const people = (request.people ?? []).map(readId);
+    if (fromGameId === null || people.includes(null))
+      return refuse(c, { error: "NOT_TOGETHER" });
+    const maker = byUser(c);
+    const made = await makeCrew(
+      deps.db,
+      maker,
+      {
+        name: request.name ?? null,
+        ...(fromGameId === undefined ? {} : { fromGameId }),
+        people: [...new Set(people as string[])],
+      },
+      now(),
+    );
+    if (isRefusal(made)) return refuse(c, made);
+    if (made.made)
+      deps.analytics?.capture({
+        distinctId: maker,
+        event: "crew_made",
+        properties: { crewId: made.crewId },
+      });
+    const crew = await crewSeenBy(deps, maker, made.crewId);
+    if (crew === null) return refuse(c, noCrew);
+    return c.json({ crew } satisfies CrewAnswer, made.made ? 201 : 200);
+  });
+
+  app.post("/join", limitJoins, async (c) => {
+    const request = readJoinCrew(await readBody(c));
+    if (request === null) return fail(c, "VALIDATION", "token is required");
+    const joined = await joinByLink(deps.db, byUser(c), request.token, now());
+    if (isRefusal(joined)) return refuse(c, joined);
+    if (joined.isNew)
+      deps.analytics?.capture({
+        distinctId: byUser(c),
+        event: "crew_joined",
+        properties: { crewId: joined.crewId, by: "link" },
+      });
+    return c.json({ crewId: joined.crewId } satisfies JoinedCrew);
+  });
+
+  app.get("/:id", async (c) => {
+    const crewId = readId(c.req.param("id"));
+    const page =
+      crewId === null ? null : await crewPage(deps, byUser(c), crewId);
+    return page === null ? refuse(c, noCrew) : c.json(page);
+  });
+
+  app.get("/:id/games", async (c) => {
+    const crewId = readId(c.req.param("id"));
+    const cursor = parseBefore(c.req.query("before"));
+    if (!cursor.ok) return fail(c, "VALIDATION", "before must be a time");
+    const page =
+      crewId === null
+        ? null
+        : await crewGames(deps, byUser(c), crewId, cursor.before);
+    return page === null ? refuse(c, noCrew) : c.json(page);
+  });
+
+  // Come into the crew's puzzle without an invitation.
+  app.post("/:id/games/:gameId/join", limitJoins, async (c) => {
+    const crewId = readId(c.req.param("id"));
+    if (crewId === null) return refuse(c, noCrew);
+    const joined = await joinCrewGame(
+      deps.db,
+      crewId,
+      // An id no game has is one that is not this crew's.
+      readId(c.req.param("gameId")) ?? NOBODY,
+      byUser(c),
+      now(),
+    );
+    if (isRefusal(joined)) return refuse(c, joined);
+    return c.json(joined satisfies JoinedGame);
+  });
+
+  app.patch("/:id", limit(20, 10 * MINUTE_MS, byUser), async (c) => {
+    const crewId = readId(c.req.param("id"));
+    const request = readNameCrew(await readBody(c));
+    if (request === null) return fail(c, "VALIDATION", "name is required");
+    if (crewId === null) return refuse(c, noCrew);
+    const refusal = await nameCrew(deps.db, crewId, byUser(c), request.name);
+    if (refusal !== null) return refuse(c, refusal);
+    const crew = await crewSeenBy(deps, byUser(c), crewId);
+    if (crew === null) return refuse(c, noCrew);
+    return c.json({ crew } satisfies CrewAnswer);
+  });
+
+  app.patch("/:id/me", async (c) => {
+    const crewId = readId(c.req.param("id"));
+    const request = readCrewMe(await readBody(c));
+    if (request === null)
+      return fail(c, "VALIDATION", "invitations or seen is required");
+    if (crewId === null) return refuse(c, noCrew);
+    const refusal =
+      "seen" in request && request.seen === "removed"
+        ? await sayRemovalTold(deps.db, crewId, byUser(c), now())
+        : await setInvitations(
+            deps.db,
+            crewId,
+            byUser(c),
+            "seen" in request
+              ? "seen"
+              : request.invitations === "on"
+                ? "on"
+                : "mute",
+            now(),
+          );
+    return refusal === null ? c.body(null, 204) : refuse(c, refusal);
+  });
+
+  // Leaving is the same answer for someone already out, so nothing is looked up first.
+  app.delete("/:id/me", async (c) => {
+    const crewId = readId(c.req.param("id"));
+    if (crewId !== null) await leaveCrew(deps.db, crewId, byUser(c), now());
+    return c.body(null, 204);
+  });
+
+  app.delete("/:id/people/:userId", async (c) => {
+    const crewId = readId(c.req.param("id"));
+    if (crewId === null) return refuse(c, noCrew);
+    const refusal = await removePerson(
+      deps.db,
+      crewId,
+      byUser(c),
+      // An id nobody has is somebody who is not there.
+      readId(c.req.param("userId")) ?? NOBODY,
+      now(),
+    );
+    return refusal === null ? c.body(null, 204) : refuse(c, refusal);
+  });
+
+  app.post("/:id/link", limit(10, 60 * MINUTE_MS, byUser), async (c) => {
+    const crewId = readId(c.req.param("id"));
+    if (crewId === null) return refuse(c, noCrew);
+    const made = await replaceCrewLink(deps.db, crewId, byUser(c), now());
+    if (isRefusal(made)) return refuse(c, made);
+    return c.json({ link: crewLink(deps, made.token) } satisfies CrewLink);
+  });
+
+  return app;
+}
+
+function invitationRoutes(
+  deps: AppDeps,
+  now: () => Date,
+  limitJoins: MiddlewareHandler<ApiEnv>,
+): Hono<ApiEnv> {
+  const app = new Hono<ApiEnv>();
+  app.use("*", noStore, authMiddleware(deps), fullAccount);
+  const none: Refusal = { error: "INVITATION_NOT_FOUND" };
+
+  // Every open app of someone in a crew asks this every thirty seconds, and mostly nothing has changed.
+  app.get("/", async (c) => {
+    const body = JSON.stringify(await invitationsFor(deps, byUser(c), now()));
+    const tag = `"${createHash("sha256").update(body).digest("base64url")}"`;
+    c.header("cache-control", "private, no-cache");
+    c.header("etag", tag);
+    if (names(c.req.header("if-none-match"), tag)) return c.body(null, 304);
+    c.header("content-type", "application/json");
+    return c.body(body);
+  });
+
+  app.post("/:id/join", limitJoins, async (c) => {
+    const id = readId(c.req.param("id"));
+    if (id === null) return refuse(c, none);
+    const joined = await joinInvitation(deps.db, id, byUser(c), now());
+    if (isRefusal(joined)) return refuse(c, joined);
+    if ("gameId" in joined) return c.json(joined satisfies JoinedGame);
+    if (joined.isNew)
+      deps.analytics?.capture({
+        distinctId: byUser(c),
+        event: "crew_joined",
+        properties: { crewId: joined.crewId, by: "asked" },
+      });
+    return c.json({ crewId: joined.crewId } satisfies JoinedCrew);
+  });
+
+  app.patch("/:id", async (c) => {
+    const id = readId(c.req.param("id"));
+    const request = readMarkInvitation(await readBody(c));
+    if (request === null) return fail(c, "VALIDATION", "mark is required");
+    if (id === null) return refuse(c, none);
+    const refusal = await markInvitation(
+      deps.db,
+      id,
+      byUser(c),
+      request.mark,
+      now(),
+    );
+    return refusal === null ? c.body(null, 204) : refuse(c, refusal);
+  });
+
+  return app;
+}
+
+/** Whether an `If-None-Match` names a tag. One that a proxy weakened still counts. */
+const names = (header: string | undefined, tag: string): boolean =>
+  (header ?? "")
+    .split(",")
+    .some((one) => one.trim().replace(/^W\//, "") === tag);
+
+/** An id Postgres will take and nobody has. */
+const NOBODY = "00000000-0000-0000-0000-000000000000";

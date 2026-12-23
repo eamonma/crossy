@@ -375,7 +375,7 @@ export const studio = {
     notSaved: "Not saved",
     /**
      * This puzzle isn't ready to publish. Errors and warnings lists what is left.
-     * Note: Said when Publish puzzle is pressed and the puzzle still has errors. The Review step opens with the list.
+     * Note: Said when Publish puzzle is pressed, the puzzle still has errors, and the window is too narrow to show the list. A button beside it opens the list. Where the list shows, the list says it.
      */
     publishLeft: "This puzzle isn’t ready to publish. Errors and warnings lists what is left.",
     tool: {

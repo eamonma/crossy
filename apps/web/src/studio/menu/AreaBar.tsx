@@ -187,10 +187,15 @@ function Standing({
     observer.observe(room);
     const svg = room.querySelector("svg.board");
     if (svg !== null) observer.observe(svg);
+    // What is said at the foot of the grid comes and goes, and the bar never covers it.
+    const words = new MutationObserver(again);
+    for (const place of room.querySelectorAll(".st-notice, .st-autofill"))
+      words.observe(place, { childList: true });
     // The grid pans when its squares would be too small to read.
     room.addEventListener("scroll", again, { capture: true, passive: true });
     return () => {
       observer.disconnect();
+      words.disconnect();
       room.removeEventListener("scroll", again, { capture: true });
     };
   }, []);
@@ -219,7 +224,7 @@ function Standing({
       letters: letters.keys(),
       panels: [
         ...room.querySelectorAll(
-          '.st-panel:not([hidden]):not([data-panel="grid"])',
+          '.st-panel:not([hidden]):not([data-panel="grid"]), .st-notice-card, .st-autofill > section',
         ),
       ].map(boxIn),
       sizes,

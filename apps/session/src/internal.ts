@@ -15,6 +15,8 @@
 //  - A screen change (a seat revoked, PROTOCOL.md §12b) re-reads the row of every seat connected
 //    to the LIVE actor and acts on what it finds, never on the body. The hint is a shortcut: the
 //    30 s re-read closes a revoked seat without it. A passivated game has no seat sockets.
+//
+// The other internal read is presence (D37): who has a room open now, for the API's crews.
 import type { Pool } from "pg";
 import type { ActorRegistry } from "./registry";
 import { findRole, isDenied } from "./repo";
@@ -88,4 +90,35 @@ export async function applyMembershipChange(
     if (role === null) actor.disconnectUser(userId, "no longer a member");
     else actor.setUserRole(userId, role);
   }
+}
+
+/** The most rooms one presence request asks about. */
+const PRESENCE_MAX_GAMES = 50;
+
+/** The game ids of a presence request, or null if it is malformed or asks about too many. */
+export function parsePresenceBody(raw: unknown): readonly string[] | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { gameIds } = raw as { gameIds?: unknown };
+  return Array.isArray(gameIds) &&
+    gameIds.length <= PRESENCE_MAX_GAMES &&
+    gameIds.every((id) => typeof id === "string")
+    ? (gameIds as string[])
+    : null;
+}
+
+/**
+ * Who has each of these rooms open now, by game id. Read from actors in memory alone, so asking never
+ * hydrates one: a passivated room has nobody in it.
+ */
+export async function whoIsHere(
+  registry: ActorRegistry,
+  gameIds: readonly string[],
+): Promise<Record<string, string[]>> {
+  const rooms = await Promise.all(
+    gameIds.map(async (gameId): Promise<[string, string[]]> => {
+      const actor = await registry.getIfLive(gameId);
+      return [gameId, actor === null ? [] : [...actor.connectedUserIds()]];
+    }),
+  );
+  return Object.fromEntries(rooms);
 }

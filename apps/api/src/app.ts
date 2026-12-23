@@ -17,6 +17,9 @@ import { shareRoutes } from "./share/routes";
 import { inviteHostMiddleware } from "./invite-host/routes";
 import { seatCredentialGate } from "./screens/seat-gate";
 import { pairingRoutes, roomScreenRoutes } from "./screens/routes";
+import { crewsRoutes } from "./crews/routes";
+import { leaveEveryCrew } from "./crews/people";
+import { hasCrews } from "./crews/repository";
 import { deleteMakersWork } from "./studio/publishing";
 import { studioRoutes } from "./studio/routes";
 
@@ -119,9 +122,25 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   // The Studio (PROTOCOL.md section 12c): a maker's own puzzles, answers included, to that maker
   // alone. No other module reads it (INV-S10); the deletion of an account clears it.
   app.route("/studio", studioRoutes(deps));
-  app.route("/account", identityRoutes(deps, [deleteMakersWork]));
+  // Crews (PROTOCOL.md section 12d): people who keep solving together, and their one secret link.
+  const { crews, invitations } = crewsRoutes(deps);
+  app.route("/crews", crews);
+  app.route("/invitations", invitations);
+  app.route(
+    "/account",
+    identityRoutes(deps, [
+      deleteMakersWork,
+      (tx, userId) => leaveEveryCrew(tx, userId, deps.clock?.() ?? new Date()),
+    ]),
+  );
   // Self display identity (DESIGN.md name-onboarding, PROTOCOL.md §12): the caller's own name
   // read + write, in the identity module for cohesion. Works before any game exists.
-  app.route("/me", meRoutes(deps));
+  // Crews are named there for anyone a crew has something to say to, whatever their flag says.
+  app.route(
+    "/me",
+    meRoutes(deps, async (userId) =>
+      (await hasCrews(deps.db, userId)) ? ["crews"] : [],
+    ),
+  );
   return app;
 }

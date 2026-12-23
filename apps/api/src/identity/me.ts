@@ -17,6 +17,7 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type { Identity } from "@crossy/auth";
 import { schema } from "@crossy/db";
+import { FEATURES } from "@crossy/protocol";
 import type { Feature } from "@crossy/protocol";
 import type { AppDeps, ApiEnv } from "../context";
 import { authMiddleware } from "../auth/middleware";
@@ -45,12 +46,23 @@ export interface MePayload {
   readonly features: readonly Feature[];
 }
 
+/**
+ * The features that already have something for an account, whatever its flags say. Somebody asked into
+ * a crew by a person with the flag has to be able to see it (ANALYTICS.md, "Feature flags"). `app.ts`
+ * composes it, so this module knows none of the modules behind it. Guests are never asked about.
+ */
+export type ReachedBy = (userId: string) => Promise<readonly Feature[]>;
+
 /** SELECT the caller's display identity from `users` and shape the `/me` payload. The row
  * always exists: authMiddleware ran jitUpsertUser first, so there is no not-found here. The
  * features are read beside it; that read never rejects and its wait is bounded. */
-async function readMe(deps: AppDeps, identity: Identity): Promise<MePayload> {
+async function readMe(
+  deps: AppDeps,
+  identity: Identity,
+  reachedBy: ReachedBy,
+): Promise<MePayload> {
   const { userId } = identity;
-  const [rows, features] = await Promise.all([
+  const [rows, flagged, reached] = await Promise.all([
     deps.db
       .select({
         displayName: schema.users.displayName,
@@ -61,6 +73,9 @@ async function readMe(deps: AppDeps, identity: Identity): Promise<MePayload> {
       .from(schema.users)
       .where(eq(schema.users.userId, userId)),
     featuresOf(deps, identity),
+    identity.isAnonymous
+      ? Promise.resolve<readonly Feature[]>([])
+      : reachedBy(userId),
   ]);
   const row = rows[0];
   const displayName = row?.displayName ?? null;
@@ -72,7 +87,9 @@ async function readMe(deps: AppDeps, identity: Identity): Promise<MePayload> {
     avatarUrl: row?.avatar ?? null,
     needsName: !isAnonymous && displayName === null,
     reactionSet: row?.reactionSet ?? null,
-    features,
+    features: FEATURES.filter(
+      (feature) => flagged.includes(feature) || reached.includes(feature),
+    ),
   };
 }
 
@@ -84,14 +101,17 @@ const PROFILE_WRITE_LIMIT = 20;
 const PROFILE_WRITE_WINDOW_MS = 10 * 60_000;
 
 /** Build the `/me` identity routes: `GET /me` (self read) and `PATCH /me` (name write). */
-export function meRoutes(deps: AppDeps): Hono<ApiEnv> {
+export function meRoutes(
+  deps: AppDeps,
+  reachedBy: ReachedBy = () => Promise.resolve([]),
+): Hono<ApiEnv> {
   const app = new Hono<ApiEnv>();
   app.use("*", authMiddleware(deps));
 
   // GET /me: self display identity. Errors: UNAUTHORIZED only (the row always exists).
   app.get("/", async (c) => {
     const identity = c.get("identity");
-    return c.json(await readMe(deps, identity));
+    return c.json(await readMe(deps, identity, reachedBy));
   });
 
   // Keyed on the authenticated user (set by authMiddleware above), the same keying idiom the
@@ -162,7 +182,7 @@ export function meRoutes(deps: AppDeps): Hono<ApiEnv> {
       .set(update)
       .where(eq(schema.users.userId, identity.userId));
 
-    return c.json(await readMe(deps, identity));
+    return c.json(await readMe(deps, identity, reachedBy));
   });
 
   return app;

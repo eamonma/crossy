@@ -1018,32 +1018,77 @@
   color: var(--color-text-muted);
 }
 
-/* ---- The line with an Undo ---- */
+/* ---- One place for words ----
+   What the Studio says at the foot of the grid stands in one place: under the grid, or on a phone
+   under the tabs. Autofill's line (studio/motion) and a notice (Notice.tsx) are the same size there,
+   and one shows at a time. The notice is the newer, so autofill's line waits behind it with its
+   buttons, keeping its room, and is there again when the notice goes. Moving a panel by keys has the
+   place before both. */
 .st-notice {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 20px;
+  pointer-events: none;
+}
+/* The list of puzzles has no grid. */
+.st-notice[data-under="page"] {
   position: fixed;
   z-index: var(--z-toast);
-  right: var(--spacing-3);
-  bottom: calc(env(safe-area-inset-bottom) + var(--spacing-5));
-  left: var(--spacing-3);
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
+  right: 0;
+  bottom: env(safe-area-inset-bottom);
+  left: 0;
 }
 .st-notice-card {
   display: flex;
   align-items: center;
-  gap: var(--spacing-3);
+  gap: var(--spacing-2);
   max-width: 100%;
-  padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) var(--spacing-4);
+  min-height: 48px;
+  padding: var(--spacing-1) var(--spacing-2) var(--spacing-1) var(--spacing-4);
   border-radius: var(--radius-5);
   background: var(--color-panel);
-  box-shadow:
-    inset 0 0 0 1px var(--color-border),
-    var(--shadow-lg);
+  box-shadow: inset 0 0 0 1px var(--color-border);
   font-size: var(--text-ui);
   line-height: 1.25rem;
   pointer-events: auto;
   animation: st-arrive var(--duration-base) var(--ease-out);
+}
+.st-notice[data-under="page"] > .st-notice-card {
+  box-shadow:
+    inset 0 0 0 1px var(--color-border),
+    var(--shadow-lg);
+}
+.st-notice[data-under="tabs"] {
+  align-items: flex-start;
+  padding: 0;
+  & > .st-notice-card {
+    width: 100%;
+    min-height: var(--st-line);
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  & button {
+    min-height: 44px;
+  }
+}
+.st-notice[data-waits],
+.st-work:has(> .st-notice:not([data-waits]) > .st-notice-card)
+  :is(.st-autofill-card, .st-autofill > .rp-here),
+.st-work:has(> .st-move) :is(.st-autofill-card, .st-autofill > .rp-here) {
+  visibility: hidden;
+}
+/* A phone's strip of commands for an area stands there too, and waits the same way. */
+.st-work:has(
+    > .st-notice[data-under="tabs"] > .st-notice-card,
+    [data-under="tabs"][data-takes]
+  )
+  > .st-area {
+  visibility: hidden;
 }
 @keyframes st-arrive {
   from {

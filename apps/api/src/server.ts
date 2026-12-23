@@ -18,6 +18,8 @@ import {
   createPosthogFeatureFlags,
 } from "./analytics/feature-flags";
 import { buildApp, corsOrigins } from "./app";
+import { createHttpRoomPresence } from "./crews/presence";
+import { tidyCrews } from "./crews/upkeep";
 import { createDb } from "./db/client";
 import { createHttpMembershipNotifier } from "./identity/http-notifier";
 import { createSupabaseAdminIdentity } from "./identity/supabase-admin";
@@ -89,16 +91,18 @@ async function main(): Promise<void> {
   // reconnect via the denylist), with the live disconnect and abandon deferred to M3b deploy.
   const internalBase = process.env["SESSION_INTERNAL_BASE"];
   const internalBearer = process.env["INTERNAL_BEARER_TOKEN"];
-  const membershipNotifier =
+  const session =
     internalBase !== undefined &&
     internalBase !== "" &&
     internalBearer !== undefined &&
     internalBearer !== ""
-      ? createHttpMembershipNotifier({
-          baseUrl: internalBase,
-          bearer: internalBearer,
-        })
+      ? { baseUrl: internalBase, bearer: internalBearer }
       : undefined;
+  const membershipNotifier =
+    session === undefined ? undefined : createHttpMembershipNotifier(session);
+  // Who has a crew's room open is asked of the same endpoint (D37). Without one it is unknown.
+  const roomPresence =
+    session === undefined ? undefined : createHttpRoomPresence(session);
   if (membershipNotifier === undefined) {
     console.warn(
       "membership notifier disabled: set SESSION_INTERNAL_BASE and INTERNAL_BEARER_TOKEN " +
@@ -162,6 +166,7 @@ async function main(): Promise<void> {
     ...(inviteHost !== undefined && inviteHost !== "" ? { inviteHost } : {}),
     ...(webOrigin !== undefined && webOrigin !== "" ? { webOrigin } : {}),
     ...(membershipNotifier !== undefined ? { membershipNotifier } : {}),
+    ...(roomPresence !== undefined ? { roomPresence } : {}),
     ...(vendorIdentity !== undefined ? { vendorIdentity } : {}),
   });
 
@@ -169,7 +174,10 @@ async function main(): Promise<void> {
   const server = serve({ fetch: app.fetch, port });
   console.log(`core API listening on :${port}`);
 
-  const stopUpkeep = startUpkeep(() => purgeTrash(db, new Date()));
+  const upkeep = [
+    startUpkeep(() => purgeTrash(db, new Date())),
+    startUpkeep(() => tidyCrews(db, new Date()), "Crews"),
+  ];
 
   // Graceful shutdown: stop accepting connections, flush the analytics buffer, stop the
   // ports. The analytics client buffers events in memory, so exiting on the bare signal
@@ -182,7 +190,7 @@ async function main(): Promise<void> {
     void (async () => {
       try {
         server.close();
-        stopUpkeep();
+        for (const stop of upkeep) stop();
         await analytics.shutdown();
         authPort.stop();
         await pool.end();

@@ -1339,6 +1339,183 @@ describe("studio_editions and puzzles.retired_at (0021; INV-7, INV-S8, INV-S10; 
   });
 });
 
+describe("the crews tables: the API's alone (0022; INV-7, INV-6; design/crews/ARCHITECTURE.md section 1)", () => {
+  const TABLES = [
+    "crew_invitations",
+    "crew_links",
+    "crew_members",
+    "crew_removals",
+    "crews",
+  ] as const;
+  const crewId = randomUUID();
+  const other = randomUUID();
+  const link = (character: string): string => character.repeat(22);
+
+  /** A second person, and one crew with the seeded person in it, written as the API writes them. */
+  async function seedCrew(): Promise<void> {
+    await asRole("crossy_api", async (c) => {
+      await c.query(
+        "insert into users (user_id, display_name) values ($1, 'Theo') on conflict do nothing",
+        [other],
+      );
+      await c.query(
+        "insert into crews (crew_id, created_by, created_at) values ($1, $2, now())",
+        [crewId, seed.userId],
+      );
+      await c.query(
+        `insert into crew_members (crew_id, user_id, slot, joined_at, counting_from)
+         values ($1, $2, 0, now(), now())`,
+        [crewId, seed.userId],
+      );
+      await c.query(
+        "insert into crew_links (token, crew_id, created_by, created_at) values ($1, $2, $3, now())",
+        [link("a"), crewId, seed.userId],
+      );
+    });
+  }
+  /** An invitation to `other`: a question with no game. */
+  const ask = (gameId: string | null, slot: number | null = 1) =>
+    pool.query(
+      `insert into crew_invitations (crew_id, game_id, user_id, asked_by, slot, asked_at)
+       values ($1, $2, $3, $4, $5, now())`,
+      [crewId, gameId, other, seed.userId, slot],
+    );
+
+  it("INV-7: gives the session and a browser's own role nothing, since a link is a secret in plain text", async () => {
+    for (const role of ["crossy_session", "authenticated"])
+      for (const table of TABLES) {
+        const { rows } = await pool.query<{ held: boolean }>(
+          `select bool_or(has_any_column_privilege($1, $2, privilege)) as held
+             from unnest(array['SELECT', 'INSERT', 'UPDATE', 'REFERENCES']) as privilege`,
+          [role, `public.${table}`],
+        );
+        expect(rows[0]?.held, `${role} on ${table}`).toBe(false);
+        for (const statement of ["select 1 from", "delete from"])
+          await expect(
+            asRole(role, (c) => c.query(`${statement} ${table}`)),
+            `${role}: ${statement} ${table}`,
+          ).rejects.toThrow(/permission denied/i);
+      }
+  });
+
+  it("carries the deny-all RLS tripwire on each (§7)", async () => {
+    const { rows } = await pool.query<{ relname: string }>(
+      "select relname from pg_class where relrowsecurity and relname = any($1) order by relname",
+      [TABLES],
+    );
+    expect(rows.map((r) => r.relname)).toEqual([...TABLES]);
+  });
+
+  it("lets the api role make a crew and lock it, and never change who made it or whose chair is whose", async () => {
+    await seedCrew();
+    await asRole("crossy_api", async (c) => {
+      await c.query("begin");
+      await c.query("select 1 from crews where crew_id = $1 for update", [
+        crewId,
+      ]);
+      await c.query("update crews set name = 'Sunday crew'");
+      await c.query("commit");
+    });
+    for (const [table, column] of [
+      ["crews", "created_by"],
+      ["crew_members", "slot"],
+      ["crew_members", "joined_at"],
+      ["crew_links", "token"],
+      ["crew_removals", "removed_by"],
+      ["crew_invitations", "user_id"],
+      ["crew_invitations", "asked_at"],
+    ])
+      await expect(
+        asRole("crossy_api", (c) =>
+          c.query(`update ${table} set ${column} = ${column}`),
+        ),
+        `${table}.${column}`,
+      ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("gives no two people in a crew one colour, and has twelve of them", async () => {
+    const sit = (slot: number) =>
+      pool.query(
+        `insert into crew_members (crew_id, user_id, slot, joined_at, counting_from)
+         values ($1, $2, $3, now(), now())`,
+        [crewId, other, slot],
+      );
+    await expect(sit(0)).rejects.toThrow(/crew_members_crew_id_slot_key/);
+    await expect(sit(12)).rejects.toThrow(/crew_members_slot/);
+    await expect(sit(-1)).rejects.toThrow(/crew_members_slot/);
+  });
+
+  it("keeps one live link a crew, beside the ones it replaced", async () => {
+    const add = (token: string) =>
+      pool.query(
+        "insert into crew_links (token, crew_id, created_by, created_at) values ($1, $2, $3, now())",
+        [token, crewId, seed.userId],
+      );
+    await expect(add(link("b"))).rejects.toThrow(/crew_links_live_crew_key/);
+    await expect(add("short")).rejects.toThrow(/crew_links_token/);
+    await asRole("crossy_api", (c) =>
+      c.query("update crew_links set replaced_at = now() where token = $1", [
+        link("a"),
+      ]),
+    );
+    await add(link("b"));
+  });
+
+  it("asks one person once for one puzzle, and has one open question to a person", async () => {
+    await ask(null);
+    await expect(ask(null)).rejects.toThrow(
+      /crew_invitations_open_question_key/,
+    );
+    await asRole("crossy_api", (c) =>
+      c.query("update crew_invitations set ended_at = now()"),
+    );
+    await ask(null);
+    await ask(seed.gameId, null);
+    await expect(ask(seed.gameId, null)).rejects.toThrow(
+      /crew_invitations_game_id_user_id_key/,
+    );
+    // A question holds a chair, so it has a colour. A puzzle holds none.
+    await asRole("crossy_api", (c) =>
+      c.query("update crew_invitations set ended_at = now()"),
+    );
+    await expect(ask(null, null)).rejects.toThrow(/crew_invitations_slot/);
+    await expect(ask(null, 12)).rejects.toThrow(/crew_invitations_slot/);
+  });
+
+  it("takes everything of a crew's with it and leaves its room, and never goes with a person (§8)", async () => {
+    await pool.query(
+      `insert into crew_removals (crew_id, user_id, removed_by, removed_at)
+       values ($1, $2, $3, now())`,
+      [crewId, other, seed.userId],
+    );
+    await asRole("crossy_api", async (c) => {
+      await c.query(
+        "update games set crew_id = $1, crew_slots = $2 where game_id = $3",
+        [crewId, { [seed.userId]: 0 }, seed.gameId],
+      );
+      await c.query("delete from crews where crew_id = $1", [crewId]);
+    });
+    for (const table of TABLES) {
+      const left = await pool.query(`select 1 from ${table}`);
+      expect(left.rowCount, table).toBe(0);
+    }
+    const { rows } = await pool.query<{ crew_id: string | null }>(
+      "select crew_id from games where game_id = $1",
+      [seed.gameId],
+    );
+    expect(rows).toEqual([{ crew_id: null }]);
+    await pool.query("update games set crew_slots = null");
+
+    const { rows: kept } = await pool.query<{ confdeltype: string }>(
+      `select distinct confdeltype from pg_constraint
+        where contype = 'f' and confrelid = 'users'::regclass
+          and conrelid::regclass::text = any($1)`,
+      [TABLES],
+    );
+    expect(kept.map((r) => r.confdeltype)).toEqual(["a"]);
+  });
+});
+
 describe("deny-all RLS tripwire (DESIGN.md §7)", () => {
   it("enables row-level security with zero policies on every table (§7)", async () => {
     const { rows } = await pool.query<{

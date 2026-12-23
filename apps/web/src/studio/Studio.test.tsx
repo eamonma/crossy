@@ -451,7 +451,24 @@ describe("the frame", () => {
     await find(step("Review"), '[role="radio"][aria-checked="true"]');
     expect(panel("problems").hidden).toBe(false);
     expect(panel("problems").textContent).toContain("The puzzle needs a title");
-    await find(/isn’t ready to publish/, "span");
+    // The list says so. Nothing says it a second time, over what else is at the foot of the grid.
+    await find("Not ready to publish", "h2");
+    expect(document.querySelector(".st-notice-card")).toBeNull();
+    await find(/^Not ready to publish\. \d+ things to do first\.$/, ".sr-only");
+  });
+
+  it("keeps a message that offers something behind one that does not", async () => {
+    await newPuzzle();
+    (await find("To do panel")).focus();
+    await key("Delete");
+    await find("To do panel closed.", ".st-notice span");
+    await key("z", { ctrlKey: true, shiftKey: true });
+    await find("Nothing to redo", ".st-notice span");
+    expect(document.querySelectorAll(".st-notice-card")).toHaveLength(1);
+    await press("Close message", ".st-notice button");
+    await press("Undo", ".st-notice button");
+    expect(panel("todo").hidden).toBe(false);
+    expect(document.querySelector(".st-notice-card")).toBeNull();
   });
 
   it("on a phone: the grid with tabs under it, and nothing to move", async () => {
