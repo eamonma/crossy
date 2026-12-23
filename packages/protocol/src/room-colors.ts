@@ -13,7 +13,7 @@
 // content (INV-6 untouched).
 
 /** How many identity slots the roster holds (vectors/identity/roster.json, frozen). */
-const SLOT_COUNT = 12;
+export const SLOT_COUNT = 12;
 
 /**
  * Pairwise perceptual distance between roster slots: OKLab deltaE over the LIGHT-ground hexes of
@@ -139,10 +139,18 @@ function compareAscii(a: string, b: string): number {
  *   minimum distance to every *other* claimed slot, so the first duplicate lands on the most
  *   isolated color rather than piling anywhere.
  *
- * Deterministic in the member set alone; the given order never matters. Returns userId to slot.
+ * `given` holds colours decided before anyone came in (D37): a crew's people each keep one slot in
+ * the crew's rooms, userId to slot. Every slot in it is claimed first, whether or not its person is a
+ * member yet, so nobody else takes a colour whose person is still on their way and has to be
+ * repainted when they arrive. A value that is no slot counts as not given. With nothing given the
+ * result is the rule above, case for case.
+ *
+ * Deterministic in the member set and `given` alone; the given order never matters. Returns userId
+ * to slot, for members only.
  */
 export function assignRoomSlots(
   members: readonly RoomMember[],
+  given: Readonly<Record<string, number>> = {},
 ): ReadonlyMap<string, number> {
   const ordered = [...members].sort((a, b) => {
     const byJoin = compareAscii(a.joinedAt, b.joinedAt);
@@ -150,7 +158,18 @@ export function assignRoomSlots(
   });
   const claims: number[] = new Array<number>(SLOT_COUNT).fill(0);
   const slots = new Map<string, number>();
+  const kept = new Map(
+    Object.entries(given).filter(
+      ([, slot]) => Number.isInteger(slot) && slot >= 0 && slot < SLOT_COUNT,
+    ),
+  );
+  for (const slot of kept.values()) claims[slot]! += 1;
   for (const member of ordered) {
+    const own = kept.get(member.userId);
+    if (own !== undefined) {
+      slots.set(member.userId, own);
+      continue;
+    }
     const preferred = preferredSlot(member.userId);
     const slot = claims[preferred] === 0 ? preferred : spreadSlot(claims);
     claims[slot]! += 1;
@@ -206,12 +225,14 @@ export function wireColorForSlot(userId: string, slot: number): string {
  * The one call the emitters make (PROTOCOL.md §4 participants, §6 playerConnected, the Live
  * Activity content-state): room-aware wire colors for every member, userId to `#RRGGBB`. A kept
  * preferred slot emits today's exact hash bytes; a reassigned one buckets to the assigned slot.
+ * `given` is `assignRoomSlots`'s: a crew's colours, claimed first (D37).
  */
 export function assignRoomColors(
   members: readonly RoomMember[],
+  given: Readonly<Record<string, number>> = {},
 ): ReadonlyMap<string, string> {
   const colors = new Map<string, string>();
-  for (const [userId, slot] of assignRoomSlots(members)) {
+  for (const [userId, slot] of assignRoomSlots(members, given)) {
     colors.set(userId, wireColorForSlot(userId, slot));
   }
   return colors;

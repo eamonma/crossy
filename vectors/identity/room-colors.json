@@ -1,5 +1,5 @@
 {
-  "purpose": "Room-aware color spread (DESIGN.md D28, PROTOCOL.md sections 4 and 6). The server assigns each room member a roster slot before emitting the wire color: members are processed in join order (joinedAt ascending, userId ascending on ties, ASCII byte order, INV-1); a member keeps their hash-preferred slot ((fnv1a(userId) & 0xffffff) % 12) when it is unclaimed, else takes the free slot maximizing the minimum OKLab deltaE to every claimed slot (packages/protocol room-colors.ts table; ties to the lower slot index). Past twelve members the candidates become the least-claimed slots, same rule against the other claimed slots. The emitted wire color is the exact hash bytes when the preferred slot is kept, else the hash minimally adjusted so (value % 12) equals the assigned slot (value - value%12 + slot, minus 12 on 24-bit overflow). Client bucketing (roster.json slotForWireColor) is unchanged. `given.members` may be listed in any order; the assignment sorts. `then.assigned` lists every member: `slot` is always asserted, `wire` only where present (the assertion rule).",
+  "purpose": "Room-aware color spread (DESIGN.md D28, PROTOCOL.md sections 4 and 6). The server assigns each room member a roster slot before emitting the wire color: members are processed in join order (joinedAt ascending, userId ascending on ties, ASCII byte order, INV-1); a member keeps their hash-preferred slot ((fnv1a(userId) & 0xffffff) % 12) when it is unclaimed, else takes the free slot maximizing the minimum OKLab deltaE to every claimed slot (packages/protocol room-colors.ts table; ties to the lower slot index). Past twelve members the candidates become the least-claimed slots, same rule against the other claimed slots. The emitted wire color is the exact hash bytes when the preferred slot is kept, else the hash minimally adjusted so (value % 12) equals the assigned slot (value - value%12 + slot, minus 12 on 24-bit overflow). Client bucketing (roster.json slotForWireColor) is unchanged. `given.members` may be listed in any order; the assignment sorts. `then.assigned` lists every member: `slot` is always asserted, `wire` only where present (the assertion rule). Colours given first (crews, PROTOCOL.md section 12d): `given.slots`, when present, maps a userId to the slot that person wears in this room. Every slot in the map is claimed before anyone is processed, whether or not its person is among the members, so a colour is held for someone still on their way. A member in the map wears that slot, with the wire minimally adjusted to it; the rest are processed in join order as above. Absent or empty, the result is the one above, case for case.",
   "assignRoomColors": [
     {
       "name": "distinct preferred slots are kept and the wire is today's exact hash bytes",
@@ -105,6 +105,149 @@
           { "userId": "u-mae", "slot": 4, "wire": "#09B0D4" },
           { "userId": "u-ned", "slot": 9, "wire": "#273711" },
           { "userId": "u-uma", "slot": 4, "wire": "#AB05A4" }
+        ]
+      }
+    },
+    {
+      "name": "given first: no colours given is today's answer, wire and all",
+      "given": {
+        "members": [
+          { "userId": "u-fox", "joinedAt": "2026-12-22T20:00:01Z" },
+          { "userId": "u-gus", "joinedAt": "2026-12-22T20:00:02Z" }
+        ],
+        "slots": {}
+      },
+      "then": {
+        "assigned": [
+          { "userId": "u-fox", "slot": 0, "wire": "#9F6744" },
+          { "userId": "u-gus", "slot": 4, "wire": "#D691F8" }
+        ]
+      }
+    },
+    {
+      "name": "given first: a given colour is worn whatever the hash prefers, and its wire buckets to it",
+      "given": {
+        "members": [{ "userId": "u-fox", "joinedAt": "2026-12-22T20:00:01Z" }],
+        "slots": { "u-fox": 4 }
+      },
+      "then": {
+        "assigned": [{ "userId": "u-fox", "slot": 4, "wire": "#9F6748" }]
+      }
+    },
+    {
+      "name": "given first: it beats an earlier join. u-fox came in first and prefers 0, which is u-gus's",
+      "given": {
+        "members": [
+          { "userId": "u-fox", "joinedAt": "2026-12-22T20:00:01Z" },
+          { "userId": "u-gus", "joinedAt": "2026-12-22T20:00:02Z" }
+        ],
+        "slots": { "u-gus": 0 }
+      },
+      "then": {
+        "assigned": [
+          { "userId": "u-fox", "slot": 4, "wire": "#9F6748" },
+          { "userId": "u-gus", "slot": 0, "wire": "#D691F4" }
+        ]
+      }
+    },
+    {
+      "name": "given first: two given colours stand as given even when they look alike (0 violet and 5 cobalt)",
+      "given": {
+        "members": [
+          { "userId": "u-fox", "joinedAt": "2026-12-22T20:00:01Z" },
+          { "userId": "u-gus", "joinedAt": "2026-12-22T20:00:02Z" }
+        ],
+        "slots": { "u-fox": 0, "u-gus": 5 }
+      },
+      "then": {
+        "assigned": [
+          { "userId": "u-fox", "slot": 0, "wire": "#9F6744" },
+          { "userId": "u-gus", "slot": 5, "wire": "#D691F9" }
+        ]
+      }
+    },
+    {
+      "name": "given first: a colour is held for someone who has not come in. u-rae prefers 5, which is u-ben's, and u-ben is not listed",
+      "given": {
+        "members": [
+          { "userId": "u-ana", "joinedAt": "2026-12-22T20:00:01Z" },
+          { "userId": "u-rae", "joinedAt": "2026-12-22T20:00:02Z" }
+        ],
+        "slots": { "u-ana": 3, "u-ben": 5 }
+      },
+      "then": {
+        "assigned": [
+          { "userId": "u-ana", "slot": 3, "wire": "#C26F4F" },
+          { "userId": "u-rae", "slot": 6, "wire": "#8CB57E" }
+        ]
+      }
+    },
+    {
+      "name": "given first: and when that person comes in, nobody repaints",
+      "given": {
+        "members": [
+          { "userId": "u-ana", "joinedAt": "2026-12-22T20:00:01Z" },
+          { "userId": "u-rae", "joinedAt": "2026-12-22T20:00:02Z" },
+          { "userId": "u-ben", "joinedAt": "2026-12-22T20:00:03Z" }
+        ],
+        "slots": { "u-ana": 3, "u-ben": 5 }
+      },
+      "then": {
+        "assigned": [
+          { "userId": "u-ana", "slot": 3, "wire": "#C26F4F" },
+          { "userId": "u-rae", "slot": 6, "wire": "#8CB57E" },
+          { "userId": "u-ben", "slot": 5, "wire": "#D9E005" }
+        ]
+      }
+    },
+    {
+      "name": "given first: the others keep their own colour where it is free and spread where it is not, in join order",
+      "given": {
+        "members": [
+          { "userId": "u-ana", "joinedAt": "2026-12-22T20:00:01Z" },
+          { "userId": "u-hal", "joinedAt": "2026-12-22T20:00:02Z" },
+          { "userId": "u-kip", "joinedAt": "2026-12-22T20:00:03Z" },
+          { "userId": "u-ben", "joinedAt": "2026-12-22T20:00:04Z" },
+          { "userId": "u-ned", "joinedAt": "2026-12-22T20:00:05Z" }
+        ],
+        "slots": { "u-ana": 3, "u-ben": 0, "u-cai": 2 }
+      },
+      "then": {
+        "assigned": [
+          { "userId": "u-ana", "slot": 3, "wire": "#C26F4F" },
+          { "userId": "u-hal", "slot": 4, "wire": "#24802C" },
+          { "userId": "u-kip", "slot": 1, "wire": "#2872A5" },
+          { "userId": "u-ben", "slot": 0, "wire": "#D9E000" },
+          { "userId": "u-ned", "slot": 11, "wire": "#273713" }
+        ]
+      }
+    },
+    {
+      "name": "given first: twelve given, none of them in yet but one: a stranger doubles the most isolated colour (4 ochre)",
+      "given": {
+        "members": [
+          { "userId": "u-uma", "joinedAt": "2026-12-22T20:00:01Z" },
+          { "userId": "u-ana", "joinedAt": "2026-12-22T20:00:02Z" }
+        ],
+        "slots": {
+          "u-ana": 3,
+          "u-ben": 0,
+          "u-cai": 2,
+          "u-dot": 6,
+          "u-eve": 7,
+          "u-ivy": 11,
+          "u-kip": 1,
+          "u-lu": 8,
+          "u-oz": 10,
+          "u-rae": 5,
+          "u-mae": 4,
+          "u-ned": 9
+        }
+      },
+      "then": {
+        "assigned": [
+          { "userId": "u-uma", "slot": 4, "wire": "#AB05A4" },
+          { "userId": "u-ana", "slot": 3, "wire": "#C26F4F" }
         ]
       }
     }
