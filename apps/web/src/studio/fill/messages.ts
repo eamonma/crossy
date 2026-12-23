@@ -5,6 +5,7 @@ import type {
   CandidatesRequest,
   FillRequest,
   FixesRequest,
+  StepRequest,
   WordsRequest,
 } from "@crossy/fill";
 import type { FillErrorCode } from "../contracts/fill";
@@ -14,6 +15,7 @@ export type Ask =
   | { op: "survey"; request: FillRequest }
   | { op: "words"; request: WordsRequest }
   | { op: "scores"; words: readonly string[] }
+  | { op: "step"; request: StepRequest }
   | { op: "candidates"; request: CandidatesRequest }
   | { op: "autofill"; request: AutofillRequest }
   | { op: "resume"; requestId: string; budgetMs: number }

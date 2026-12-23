@@ -54,6 +54,7 @@ export function fakeAutofill(): FakeAutofill {
     askWords: () => {},
     surveyWith: () => new Promise(() => {}),
     findWords: () => Promise.resolve({ requestId: "", total: 0, words: [] }),
+    explainStep: () => new Promise(() => {}),
     present(show) {
       present = show;
       return () => {

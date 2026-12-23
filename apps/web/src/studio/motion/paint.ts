@@ -4,6 +4,7 @@
 import { rebusFace } from "../../grid/parts/rebusFace";
 import { PLACE } from "../../grid/corners";
 import { UNIT, xOf, yOf } from "../../grid/units";
+import type { Shape } from "../../grid/units";
 import type { Scene, Tile } from "./scene";
 
 const FACE = rebusFace("A");
@@ -45,23 +46,27 @@ const NAMES = {
   ring: "--autofill-ring",
 } as const;
 
-/** The board's paints as they are where `at` stands, in this look. */
-export function readPaints(at: HTMLElement): Paints {
+/** Colours by the names of their tokens, as they are where `at` stands, in this look. */
+export function readColors<K extends string>(
+  at: HTMLElement,
+  names: Readonly<Record<K, string>>,
+): Record<K, string> {
   // A token can point at another, so the browser is asked for the colour, not the text.
   const probe = at.ownerDocument.createElement("i");
   probe.style.display = "none";
   at.append(probe);
-  const read = (name: string) => {
-    probe.style.color = `var(${name})`;
-    return getComputedStyle(probe).color;
-  };
-  const paints = Object.fromEntries(
-    Object.entries(NAMES).map(([key, name]) => [key, read(name)]),
-  ) as Record<keyof typeof NAMES, string>;
-  const font = getComputedStyle(at).fontFamily;
+  const out = {} as Record<K, string>;
+  for (const key in names) {
+    probe.style.color = `var(${names[key]})`;
+    out[key] = getComputedStyle(probe).color;
+  }
   probe.remove();
-  return { ...paints, font };
+  return out;
 }
+export const readPaints = (at: HTMLElement): Paints => ({
+  ...readColors(at, NAMES),
+  font: getComputedStyle(at).fontFamily,
+});
 
 /** From one colour to another in a few steps: a letter cools through them as it settles. */
 const STEPS = 12;
@@ -78,9 +83,29 @@ const washed = ({ light, dead, heat, ink }: Scene, q: number): number =>
   Math.max(light[q]!, dead[q]!, heat[q]! * (1 - ink[q]!));
 
 export interface Painter {
-  draw(scene: Scene): void;
+  draw(): void;
   /** Take the board's paints and the canvas's size again. */
   refresh(): void;
+}
+
+/** Keep a canvas as sharp as its size on the page. `fit` gives the scale from the grid's units to
+ * its own, or 0 while it has no size. */
+export function fitCanvas(canvas: HTMLCanvasElement, { cols, rows }: Shape) {
+  let measured = 0;
+  return {
+    again: () => void (measured = 0),
+    fit(): number {
+      const width = canvas.clientWidth;
+      if (width === 0) return 0;
+      if (measured !== width) {
+        measured = width;
+        const ratio = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round((width * ratio * rows) / cols);
+      }
+      return canvas.width / (cols * UNIT);
+    },
+  };
 }
 
 /**
@@ -89,19 +114,21 @@ export interface Painter {
  */
 export function createPainter(
   g: CanvasRenderingContext2D,
+  scene: Scene,
   { whole }: { whole: boolean },
 ): Painter {
   const { canvas } = g;
   let paints: Paints;
   let inks: string[];
   let shadow: HTMLCanvasElement | null = null;
-  let measured = 0;
+  let drawn = 0;
+  const size = fitCanvas(canvas, scene.shape);
 
   const refresh = () => {
     paints = readPaints(canvas);
     inks = ramp(paints.ink, paints.suggestion);
     shadow = null;
-    measured = 0;
+    size.again();
   };
   refresh();
 
@@ -145,20 +172,14 @@ export function createPainter(
 
   return {
     refresh,
-    draw(scene) {
+    draw() {
       const { shape } = scene;
-      const width = canvas.clientWidth;
-      if (width === 0) return;
-      if (measured !== width) {
-        measured = width;
-        const ratio = Math.min(2, window.devicePixelRatio || 1);
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round((width * ratio * shape.rows) / shape.cols);
-        shadow = null;
-      }
+      const scale = size.fit();
+      if (scale === 0) return;
+      if (scale !== drawn) shadow = null;
+      drawn = scale;
       const W = shape.cols * UNIT;
       const H = shape.rows * UNIT;
-      const scale = canvas.width / W;
       g.setTransform(scale, 0, 0, scale, 0, 0);
       g.clearRect(0, 0, W, H);
       g.globalAlpha = 1;

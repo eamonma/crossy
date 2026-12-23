@@ -18,6 +18,8 @@ import type {
   FillResult,
   FixesRequest,
   FoundWords,
+  StepAnswer,
+  StepRequest,
   SuggestedFix,
   Survey,
   WordsRequest,
@@ -39,6 +41,9 @@ export type {
   FillResult,
   FixesRequest,
   FoundWords,
+  StepAnswer,
+  StepCause,
+  StepRequest,
   SuggestedFix,
   Survey,
   TraceChunk,
@@ -73,6 +78,8 @@ export interface FillPort {
   findWords(request: WordsRequest): Promise<FoundWords>;
   /** Each word's score, or null when the word list does not have it. */
   scores(words: readonly string[]): Promise<readonly (number | null)[]>;
+  /** One step of a run that is over: the words that were left, and why a word failed. */
+  explainStep(request: StepRequest): Promise<StepAnswer>;
   /** Stop. A search ends with a result of "stopped" that keeps what it had. Leaving a `for await`
    * early does the same without the result. */
   cancel(requestId: string): void;

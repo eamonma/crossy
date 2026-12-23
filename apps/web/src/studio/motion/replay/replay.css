@@ -1,0 +1,479 @@
+/* A replay of a run (studio/motion/replay): its controls under the grid, and what it says beside the
+   grid, in the place of the panels, or under the tabs on a phone. The grid is never moved for any
+   of it. */
+.st-beside {
+  position: absolute;
+  z-index: 2;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--color-panel);
+}
+.st-beside:empty {
+  display: none;
+}
+/* What belongs to the panels under it. */
+.st-work[data-replaying] > :is(.st-strip, .st-handle, .st-collapsed) {
+  visibility: hidden;
+}
+/* The entry the cursor is in, the errors and the counts of letters are the puzzle's now, not the
+   run's then. */
+.st-autofill-board[data-replaying]
+  :is([data-layer="cursor"], [data-layer="marks"], [data-layer="corners"]) {
+  visibility: hidden;
+}
+
+.rp-beside {
+  max-width: 30rem;
+  padding: var(--spacing-4) var(--spacing-5) var(--spacing-5);
+}
+.rp-beside[data-list] {
+  padding-inline: var(--spacing-4);
+}
+
+/* ---- What is said ---- */
+.rp-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  height: 24px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-ui);
+}
+.rp-tag {
+  padding: 2px var(--spacing-2);
+  border-radius: var(--radius-2);
+  background: var(--color-fill-quiet);
+  font-size: var(--text-caption);
+  line-height: 1.25rem;
+}
+/* Two lines are kept, so what is under them stays where it is from step to step. */
+.rp-sentence {
+  min-height: 4.5rem;
+  margin: var(--spacing-3) 0 0;
+  font-size: var(--text-title);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--text-title--letter-spacing);
+  line-height: 2.25rem;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.rp-sentence[data-fast] {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+.rp-following {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-3);
+  padding-bottom: var(--spacing-3);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+}
+.rp-following > p {
+  margin: 0;
+}
+.rp-following b {
+  display: block;
+  color: var(--autofill-ring);
+  font-weight: var(--font-weight-semibold);
+}
+.rp-following > button {
+  flex: none;
+}
+
+/* ---- Why ---- */
+.rp-why {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  margin-top: var(--spacing-3);
+}
+.rp-why > *,
+.rp-sofar {
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+@starting-style {
+  .rp-why > *,
+  .rp-sofar {
+    opacity: 0;
+  }
+}
+.rp-part > h3,
+.rp-sofar > h2 {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  margin: 0 0 var(--spacing-2);
+  font-size: var(--text-ui);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25rem;
+}
+.rp-part > h3 > span {
+  flex: none;
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+.rp-note {
+  margin: var(--spacing-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1.125rem;
+  text-wrap: pretty;
+}
+.rp-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-ui);
+  letter-spacing: 0.02em;
+  line-height: 1.625rem;
+  list-style: none;
+}
+.rp-words small {
+  margin-left: 4px;
+  font-size: var(--text-caption);
+  letter-spacing: 0;
+}
+.rp-words s {
+  text-decoration-color: var(--error-ink);
+  text-decoration-thickness: 1.5px;
+}
+.rp-words b {
+  color: var(--error-ink);
+  font-weight: 700;
+}
+.rp-words mark {
+  padding: 1px 6px;
+  border-radius: var(--radius-2);
+  background: var(--autofill-light);
+  color: var(--letter);
+  font-weight: var(--font-weight-semibold);
+}
+.rp-words mark[data-dead] {
+  background: var(--cell-error);
+}
+
+/* Two rows of the alphabet: a letter marked in both would have saved the word. */
+.rp-letters > p {
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+}
+.rp-letters > p:not(:first-child) {
+  margin-top: var(--spacing-3);
+}
+.rp-alphabet {
+  display: grid;
+  grid-template-columns: repeat(26, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: var(--spacing-1);
+}
+.rp-alphabet > span {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  border-radius: var(--radius-1);
+  color: var(--color-border-strong);
+  font-size: var(--text-caption);
+}
+.rp-alphabet > [data-on] {
+  color: var(--letter);
+  font-weight: 700;
+}
+.rp-alphabet[data-as="needs"] > [data-on] {
+  background: var(--cell-error);
+}
+.rp-alphabet[data-as="gives"] > [data-on] {
+  background: color-mix(in srgb, var(--autofill-heat) 55%, var(--cell-default));
+}
+
+.rp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+}
+.rp-table th {
+  padding: 0 0 var(--spacing-1) var(--spacing-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  font-weight: 400;
+  text-align: right;
+  vertical-align: bottom;
+}
+.rp-table td {
+  padding: 5px 0 5px var(--spacing-2);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  text-align: right;
+}
+.rp-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.rp-table td:first-child {
+  color: var(--color-text);
+}
+.rp-table td:last-child:not(:first-child) {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+.rp-table [data-dead] > td,
+.rp-table [data-dead] > td:last-child:not(:first-child) {
+  color: var(--error-ink);
+  font-weight: var(--font-weight-semibold);
+}
+.rp-table [data-this] > td {
+  font-weight: var(--font-weight-semibold);
+}
+/* The entry in hand has the grid's own amber here too. */
+.rp-table [data-hand] > td {
+  background: var(--autofill-light);
+  color: var(--letter);
+}
+.rp-table [data-hand] > td:first-child {
+  box-shadow: calc(-1 * var(--spacing-2)) 0 var(--autofill-light);
+}
+.rp-table [data-hand] > td:last-child {
+  box-shadow: var(--spacing-2) 0 var(--autofill-light);
+}
+.rp-name,
+.rp-words button,
+.rp-sofar button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-2);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  outline: none;
+}
+:is(.rp-name, .rp-words button, .rp-sofar button):focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+/* A finger's target is the row's height. */
+:is(.rp-name, .rp-words button)::after {
+  content: "";
+  position: absolute;
+  inset: -5px -6px;
+}
+@media (hover: hover) {
+  .rp-name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* What it all took, large. */
+.rp-sum {
+  display: grid;
+  gap: var(--spacing-2);
+  margin: 0;
+}
+.rp-sum > div {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--spacing-3);
+}
+.rp-sum dd {
+  flex: none;
+  min-width: 4rem;
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--text-title--letter-spacing);
+  line-height: 2.25rem;
+}
+.rp-sum dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-body);
+  line-height: 1.375rem;
+}
+
+/* ---- The words so far ---- */
+.rp-sofar > h2 {
+  margin-bottom: 0;
+}
+.rp-sofar > :is(ol, ul) {
+  margin: var(--spacing-2) calc(-1 * var(--spacing-2)) 0;
+  padding: 0;
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  list-style: none;
+}
+.rp-sofar button {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  gap: var(--spacing-1);
+  align-items: baseline;
+  width: 100%;
+  padding: var(--spacing-1) var(--spacing-2);
+}
+.rp-sofar :is(button > span, small) {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+.rp-sofar [data-hand] > button {
+  background: var(--autofill-light);
+  color: var(--letter);
+  font-weight: var(--font-weight-semibold);
+}
+.rp-sofar [data-hand] :is(span, small) {
+  color: inherit;
+}
+.rp-sofar ul > li {
+  padding: 6px var(--spacing-2);
+}
+.rp-sofar ul > li + li {
+  margin-top: 2px;
+}
+.rp-sofar ul small {
+  display: block;
+}
+.rp-sofar [data-theme] {
+  border-radius: var(--radius-2);
+  background: var(--cell-theme);
+  color: var(--letter);
+}
+.rp-sofar [data-theme] small {
+  color: inherit;
+}
+@media (hover: hover) {
+  .rp-sofar li:not([data-hand]) > button:hover {
+    background: var(--color-fill-quiet);
+  }
+}
+
+/* ---- The controls ---- */
+.rp-here {
+  width: min(100%, 44rem);
+  pointer-events: auto;
+}
+.rp-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+}
+.rp-controls [aria-disabled="true"] {
+  opacity: 0.4;
+}
+.rp-zero {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid currentcolor;
+  border-radius: var(--radius-1);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  line-height: 1;
+}
+.rp-run {
+  flex: 1;
+  min-width: 0;
+  margin: 0 var(--spacing-3) 0 var(--spacing-2);
+}
+.rp-line {
+  display: block;
+  width: 100%;
+  height: 32px;
+  cursor: ew-resize;
+  outline: none;
+  touch-action: none;
+}
+.rp-line:focus-visible {
+  border-radius: var(--radius-2);
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+.rp-run > p {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1rem;
+  white-space: nowrap;
+}
+.rp-run > p > span:last-child {
+  flex: none;
+}
+.rp-run > p > [data-said] {
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+}
+/* Away from the grid's foot there is less width and more height: the line has a row of its own. */
+:is(.rp-beside, .rp-here[data-says="whole"]) > .rp-controls {
+  flex-wrap: wrap;
+
+  & > .rp-run {
+    flex: 1 0 100%;
+    order: -1;
+    margin: 0 0 var(--spacing-1);
+  }
+  & > :last-child {
+    margin-left: auto;
+  }
+}
+/* They stay in reach while what is under them scrolls. */
+.rp-beside > .rp-controls {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin-bottom: var(--spacing-3);
+  padding-block: var(--spacing-1);
+  background: var(--color-panel);
+}
+
+/* A phone: the controls and the sentence under the tabs, and why under them. */
+.rp-here[data-says="whole"] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--color-panel);
+}
+.rp-here[data-says="whole"] > .rp-controls {
+  flex: none;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-bottom: 1px solid var(--color-border);
+}
+/* The other buttons under the tabs are a finger tall. These reach past themselves instead, so more of
+   what is said has room. */
+.st-autofill .rp-here[data-says="whole"] button {
+  min-height: 0;
+}
+.rp-here[data-says="whole"] .rp-under {
+  flex: 1;
+  min-height: 0;
+  padding: var(--spacing-3) var(--spacing-4) var(--spacing-5);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.rp-under .rp-sentence {
+  min-height: 3.125rem;
+  margin-top: var(--spacing-2);
+  font-size: var(--text-lead);
+  line-height: 1.5625rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-why > *,
+  .rp-sofar {
+    transition: none;
+  }
+}

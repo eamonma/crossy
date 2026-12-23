@@ -1,7 +1,6 @@
 // The canvas over the board while something is drawn there. It asks the drawing for the next frame
 // and paints it, so nothing in React renders while it plays.
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { createPainter } from "./paint";
 import type { Drawing } from "./conductor";
 
 export function StageCanvas({
@@ -20,12 +19,12 @@ export function StageCanvas({
     if (canvas === null) return;
     const context = canvas.getContext("2d");
     if (context === null) return;
-    const painter = createPainter(context, { whole: drawing.whole });
+    const painter = drawing.painter(context);
     let last: number | null = null;
     let frame = requestAnimationFrame(function draw(now) {
       drawing.tick(last === null ? 0 : now - last);
       last = now;
-      painter.draw(drawing.scene);
+      painter.draw();
       frame = requestAnimationFrame(draw);
     });
     // Another look, or another theme, while it plays.

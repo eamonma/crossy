@@ -217,9 +217,11 @@ export function StudioBoard({
                 paint="var(--cell-word)"
               />
             </Named>
-            <Tint squares={squares} paint="var(--cell-area)" />
-            <Tint squares={marks.errors} paint="var(--cell-error)" />
-            <Tint squares={marks.changed ?? null} paint="var(--cell-area)" />
+            <Named layer="marks">
+              <Tint squares={squares} paint="var(--cell-area)" />
+              <Tint squares={marks.errors} paint="var(--cell-error)" />
+              <Tint squares={marks.changed ?? null} paint="var(--cell-area)" />
+            </Named>
             <Named layer="cursor">
               <CursorSquare square={cursor} paint="var(--cell-current)" />
             </Named>
@@ -258,23 +260,31 @@ export function StudioBoard({
               </Named>
             )}
             {/* A line as well as a ground: a black square hides its ground. */}
-            <Outline
-              squares={marks.changed ?? squares}
-              paint="var(--area-edge)"
-            />
+            <Named layer="marks">
+              <Outline
+                squares={marks.changed ?? squares}
+                paint="var(--area-edge)"
+              />
+            </Named>
             {/* A black square covers the cursor's ground, so there the cursor is a ring. */}
             {pattern.blocks.has(cursor) && (
-              <Ring square={cursor} paint="var(--cell-current)" />
+              <Named layer="cursor">
+                <Ring square={cursor} paint="var(--cell-current)" />
+              </Named>
             )}
             {composing !== undefined && (
-              <Ring square={composing.cell} paint="var(--color-focus-ring)" />
+              <Named layer="cursor">
+                <Ring square={composing.cell} paint="var(--color-focus-ring)" />
+              </Named>
             )}
             <Frame pattern={pattern} />
             {/* Over the frame, which would hide it along the grid's edge. */}
-            <Outline
-              squares={marks.wrong ?? null}
-              paint="var(--color-danger-border)"
-            />
+            <Named layer="marks">
+              <Outline
+                squares={marks.wrong ?? null}
+                paint="var(--color-danger-border)"
+              />
+            </Named>
           </GridHost>
         </AccessGrid>
         {over !== undefined && (
@@ -283,7 +293,10 @@ export function StudioBoard({
           </div>
         )}
         {composing !== undefined && (
-          <div className="board-wrap pointer-events-none absolute inset-0">
+          <div
+            className="board-wrap pointer-events-none absolute inset-0"
+            data-layer="cursor"
+          >
             <RebusLens
               cols={shape.cols}
               rows={shape.rows}

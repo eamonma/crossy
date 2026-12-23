@@ -1,6 +1,12 @@
 // The page's side of the autofill worker. The worker starts, and the word list is fetched, on the
 // first `ready` or the first question, which is when a puzzle opens.
-import type { BuildResult, FillResult, FoundWords, Survey } from "@crossy/fill";
+import type {
+  BuildResult,
+  FillResult,
+  FoundWords,
+  StepAnswer,
+  Survey,
+} from "@crossy/fill";
 import type { Ask, FromWorker, ToWorker } from "./messages";
 import { FillError, type FillPort } from "../contracts/fill";
 
@@ -233,6 +239,8 @@ export function createFillClient({
     findWords: (request) =>
       once<FoundWords>(request.requestId, { op: "words", request }),
     scores: (words) => once("scores", { op: "scores", words }),
+    explainStep: (request) =>
+      once<StepAnswer>(request.requestId, { op: "step", request }),
     candidates: (request) =>
       typed(ask(request.requestId, { op: "candidates", request })),
     autofill: (request) =>

@@ -2,10 +2,23 @@
 // state, moved on a record at a time.
 export {
   BuildCode,
+  BuildHistory,
   BuildTracePlayer,
+  copyState,
   GaveUp,
   nextRecord,
   TraceCode,
+  TraceHistory,
   TracePlayer,
 } from "@crossy/fill";
-export type { BuildTraceOpen, TraceOpen } from "@crossy/fill";
+export type {
+  BuildState,
+  BuildStep,
+  BuildTraceOpen,
+  Decision,
+  Held,
+  SlotHistory,
+  TraceOpen,
+  TraceState,
+  TraceStep,
+} from "@crossy/fill";

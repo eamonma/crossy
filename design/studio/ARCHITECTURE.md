@@ -1061,6 +1061,8 @@ interface FillPort {
   findWords(req: WordsRequest): Promise<FoundWords>;
   /** Each word's score, or null when the list lacks it. */
   scores(words: string[]): Promise<(number | null)[]>;
+  /** One step of a run that is over: the words that were left, and why a word failed. */
+  explainStep(req: StepRequest): Promise<StepAnswer>;
   /** Stop. A search ends with a result of "stopped" that keeps what it had. */
   cancel(requestId: string): void;
 }
@@ -1092,6 +1094,15 @@ batches with each progress: every step of an autofill (`packages/fill/src/trace.
 build the states it held (`buildTrace.ts`). It is off by default, never changes a decision, costs a
 few percent, and is plain numbers, so a run can be drawn live or kept and played again. A drawing
 must be made from the trace and claim no more than it holds.
+
+**Why a step went as it did** is worked out when someone asks, and nothing is recorded for it.
+`explainStep` (`packages/fill/src/step.ts`) is given what the trace says was decided by then: the
+words put in and the words ruled out. It makes those decisions on the same grid with the same word
+list, all at once, since carrying them out ends in one place whatever their order. It answers with
+the best words left, and for a word that failed, the entries the change went through, the letters
+each of the last two entries could have where they cross, and the words that were ruled out last. It
+also gives the words left in every entry. The trace has those too, and an answer that does not agree
+with the trace is not shown.
 
 **The first word list** is a file in `packages/fill/words`, beside its licence, which also travels
 inside the file. A script builds it from a pinned download, leaves out slurs and marks crude words,

@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- A replay in the whole Studio, on a real search with the word list: `pnpm --filter @crossy/web
+     dev`, then /src/studio/motion/lab/replay.html. The dev server alone serves this page; no build
+     holds it. `?run=` is easy, hard, sunday or build, and `&theme=dark` is dark. The search starts
+     by itself with a seed that finds something worth watching; then press Replay. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Replay lab</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./ReplayLab.tsx"></script>
+  </body>
+</html>

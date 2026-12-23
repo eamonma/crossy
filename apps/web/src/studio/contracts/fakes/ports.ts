@@ -55,6 +55,7 @@ export function fakeFill(words: readonly string[] = []): FillPort {
         total: words.length,
         words: words.slice(0, limit).map((word) => ({ word, score: 50 })),
       }),
+    explainStep: () => Promise.resolve({ counts: [], words: [], cause: null }),
     scores: (asked) =>
       Promise.resolve(asked.map((word) => (words.includes(word) ? 50 : null))),
     async *buildAround({ requestId }) {
