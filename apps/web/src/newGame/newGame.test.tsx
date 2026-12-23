@@ -823,7 +823,7 @@ describe("who has what", () => {
       { "GET /puzzles": pages([]) },
       { identity: mayaWith(["slop"]) },
     );
-    expect(page.text()).toContain("Slop makes a crossword from the words.");
+    expect(page.text()).toContain("Slop makes a crossword from your words.");
     await page.press("Make a puzzle");
     expect(navigate).toHaveBeenCalledWith("/slop");
   });

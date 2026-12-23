@@ -345,7 +345,7 @@ messages:
     text: Type a few words
     note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
   slop.newGame.body:
-    text: Slop makes a crossword from the words.
+    text: Slop makes a crossword from your words.
     note: Line under Type a few words. Slop is a name; keep the name as is.
 
   # The page behind a waiting room's link

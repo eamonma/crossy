@@ -7230,10 +7230,10 @@ export const slop = {
      */
     title: "Type a few words",
     /**
-     * Slop makes a crossword from the words.
+     * Slop makes a crossword from your words.
      * Note: Line under Type a few words. Slop is a name; keep the name as is.
      */
-    body: "Slop makes a crossword from the words.",
+    body: "Slop makes a crossword from your words.",
   },
   link: {
     /**
