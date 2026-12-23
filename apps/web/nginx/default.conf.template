@@ -119,13 +119,14 @@ server {
         add_header Cache-Control "no-store";
     }
 
-    # A crew's link, /crew/<token> (PROTOCOL.md section 12d). The same app as below on a second page,
-    # crew.html (scripts/crewPage.ts), so a chat's preview is that page's fixed words and picture and
+    # The links that are secrets: a crew's, /crew/<token> (PROTOCOL.md section 12d), and a waiting
+    # room's, /slop/<token> (section 12e). The same app as below on a page of its own, crew.html or
+    # slop.html (scripts/linkPages.ts), so a chat's preview is that page's fixed words and picture and
     # names nobody. The address is a secret: nothing indexes it, no other site is sent it, and it is
-    # left out of this server's log.
-    location /crew/ {
+    # left out of this server's log. /slop itself, with nothing after it, is an ordinary page below.
+    location ~ ^/(crew|slop)/ {
         access_log off;
-        try_files /crew.html =404;
+        try_files /$1.html =404;
         add_header Cache-Control "no-cache";
         add_header Referrer-Policy "no-referrer";
         add_header X-Robots-Tag "noindex";

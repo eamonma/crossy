@@ -1164,7 +1164,7 @@ function PhaseTrigger({
 type Door = "room" | "game" | "people" | "phase" | "self";
 
 /** The bar's row: 24px controls in a py-1.5 gutter, 36px at rest. */
-const TOOLBAR_ROW =
+export const TOOLBAR_ROW =
   "flex min-h-[calc(1.5rem+0.75rem)] items-center gap-2 px-2 py-1.5 sm:px-3";
 /**
  * The bar holds still from the loading shell to a finished room (e2e/src/roomLayout.spec.ts):

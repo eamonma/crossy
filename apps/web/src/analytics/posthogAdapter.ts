@@ -32,16 +32,16 @@ function swallow(fn: () => void): void {
   }
 }
 
-/** Addresses that hold what may not be sent, and how each may be: a Studio puzzle's id (INV-S11) and
- * the token of a crew's link, which lets whoever has it join. The second may also stand percent-encoded
- * inside another address, as where to come back to after signing in. */
+/** Addresses that hold what may not be sent, and how each may be: a Studio puzzle's id (INV-S11), and
+ * the token of a crew's link or a waiting room's, which lets whoever has it join. A token may also stand
+ * percent-encoded inside another address, as where to come back to after signing in. */
 const SECRET_ADDRESSES: readonly (readonly [RegExp, string])[] = [
   [/\/studio\/[^/?#\s"]+/g, "/studio"],
-  [/(\/|%2F)crew(?:\/|%2F)[^/?#&\s"%]+/gi, "$1crew"],
+  [/(\/|%2F)(crew|slop)(?:\/|%2F)[^/?#&\s"%]+/gi, "$1$2"],
 ];
 
 /**
- * An event as it may be sent (ANALYTICS.md, "The Studio" and "Crews"). Every event carries the page's
+ * An event as it may be sent (ANALYTICS.md, "The Studio", "Crews" and "Slop"). Every event carries the page's
  * address and where it came from, and a heatmap is keyed by one, so names are read as values are.
  */
 export function withoutSecretAddresses<T>(event: T): T {

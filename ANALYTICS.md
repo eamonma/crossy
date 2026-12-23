@@ -92,8 +92,8 @@ puzzle becomes is `room_created`, like any other, and coming into it is `room_jo
   are private to the person who asked (PROTOCOL.md section 12e).
 - Nobody waiting sends an event. Who was there is not a question we have.
 - The address of a waiting room's link, `/slop/{token}`, is a secret. The web adapter takes the token off
-  every address before an event is sent, as it does a crew's. That line ships in the same change as the
-  page. The words, the title and the patterns are under `ph-no-capture`.
+  every address before an event is sent, as it does a crew's. The words, the title and the patterns are
+  under `ph-no-capture`, and the browser tab's title never holds one, since it goes with every pageview.
 - The maker sends no event. What it logs is ids, a step, a code and times (INV-S11).
 
 ## The port standard

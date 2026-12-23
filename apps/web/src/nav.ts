@@ -4,7 +4,8 @@
 // play intent, D22), `/new` (create), `/studio` and `/studio/<id>` (the Studio, for making crosswords:
 // open to anyone with the address, linked for an account with the feature), `/crews` and `/crews/<id>`
 // (your crews and one of them), `/crew/<token>` (a crew's link, which lets whoever has it join: never
-// built here, since only the server's answer holds one), `/game/<id>` (the live game, with
+// built here, since only the server's answer holds one), `/slop` (asking Slop for a puzzle) and
+// `/slop/<token>` (a waiting room's link, and the waiting room itself), `/game/<id>` (the live game, with
 // `?code=` riding along on invite links). Old query-routed URLs (`?game=`, `?puzzles=1`,
 // `?create=1`) still parse to the same routes and are canonicalized once via replaceState
 // (`canonicalHref`), so invite links in the wild keep working. The dev/smoke overrides
@@ -14,8 +15,12 @@
 // without importing App (which imports them), keeping the dependency graph acyclic (the
 // boundary lint forbids cycles).
 
-/** Push a new location (path plus optional query), e.g. `/game/abc?code=X`. */
-export type Navigate = (to: string) => void;
+/** Push a new location (path plus optional query), e.g. `/game/abc?code=X`. `replace` puts it in the
+ * place of this one, for a page that turned into another: going back then skips it. */
+export type Navigate = (
+  to: string,
+  how?: { readonly replace?: boolean },
+) => void;
 
 /** The parsed surface. `demo` is the dev-only fake-session board behind `?demo=1`; `loupe-lab`
  * is the web word-lens material study behind `?loupe=1`; `endgame-lab` is the endgame surface on
@@ -45,6 +50,8 @@ export type Route =
   | { readonly kind: "studio"; readonly puzzleId?: string }
   | { readonly kind: "crews"; readonly crewId?: string }
   | { readonly kind: "crew-link"; readonly token: string }
+  | { readonly kind: "slop" }
+  | { readonly kind: "slop-link"; readonly token: string }
   | { readonly kind: "game"; readonly gameId: string; readonly party?: boolean }
   | { readonly kind: "auth-confirm" }
   | { readonly kind: "loupe-lab" }
@@ -114,6 +121,19 @@ export function crewsHref(params: URLSearchParams): string {
 /** A crew's page. */
 export function crewHref(crewId: string, params: URLSearchParams): string {
   return `/crews/${encodeURIComponent(crewId)}${qs(preservedParams(params))}`;
+}
+
+/** Where Slop is asked for a puzzle. */
+export function slopHref(params: URLSearchParams): string {
+  return `/slop${qs(preservedParams(params))}`;
+}
+
+/** A waiting room, by the token of the link the server gave. */
+export function waitingRoomHref(
+  token: string,
+  params: URLSearchParams,
+): string {
+  return `/slop/${encodeURIComponent(token)}${qs(preservedParams(params))}`;
 }
 
 /** A game link: overrides survive, and extras (the invite `code`) ride the query string. */
@@ -227,6 +247,12 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   }
   if (segments[0] === "crew")
     return { kind: "crew-link", token: decoded(segments[1]) ?? "" };
+  if (segments[0] === "slop") {
+    // Unlike a crew's, the address with no token is a page of its own.
+    return segments[1] === undefined
+      ? { kind: "slop" }
+      : { kind: "slop-link", token: decoded(segments[1]) ?? "" };
+  }
   // The magic-link landing (`/auth/confirm`): the token_hash and type ride the query string, read
   // in the view. It renders for signed-out and signed-in alike (a link clicked while already signed
   // in still lands here), so it is dispatched before the signed-in gate.

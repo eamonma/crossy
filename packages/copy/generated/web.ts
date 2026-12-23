@@ -6621,10 +6621,659 @@ export const site = {
     image: {
       /**
        * A wall of white crossword squares. One square is black with two big eyes, and a gold square is pulled out of the wall toward you.
-       * Note: The spoken description of the picture in the link preview of a crew's link (og-invite.jpg, the picture of a room's invite link) for a person using a screen reader. The picture has no words. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
+       * Note: The spoken description of the picture in the link previews of a crew's link and of a waiting room's link (og-invite.jpg, the picture of a room's invite link) for a person using a screen reader. The picture has no words. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
        */
       alt: "A wall of white crossword squares. One square is black with two big eyes, and a gold square is pulled out of the wall toward you.",
     },
+  },
+  slop: {
+    /**
+     * Slop · Crossy
+     * Note: The browser tab's title on the page behind a waiting room's link (crossy.party/slop/), before the page has loaded. Slop is the name of the part of Crossy that makes a crossword from a few typed words; keep the name as is. Uses the middle dot separator matching share pages.
+     */
+    tabTitle: "Slop · Crossy",
+    /**
+     * You're invited to a crossword on Crossy
+     * Note: The title in the link preview of a waiting room's link, sent to a friend while a crossword is being made, and still in the chat once the crossword is being solved or is over. Names nobody, and says nothing of the words the crossword is made from or of the crossword's title, since a preview is read by whole chats and kept by their servers. Previews cut titles past about 60 characters.
+     */
+    title: "You’re invited to a crossword on Crossy",
+    /**
+     * Slop makes a crossword from a few words. Open the link to join.
+     * Note: The description in the link preview of a waiting room's link. The same for every waiting room. Slop is a name; keep the name as is. Previews cut descriptions past about 150 characters.
+     */
+    description: "Slop makes a crossword from a few words. Open the link to join.",
+  },
+} as const;
+
+export const slop = {
+  /**
+   * Slop
+   * Note: The name of the part of Crossy that makes crosswords from a few typed words. The heading of the page where someone asks, and the row in the sidebar that opens the page. A name; keep the name as is.
+   */
+  name: "Slop",
+  ask: {
+    /**
+     * Leave Slop
+     * Note: Button at the top of the page where someone asks for a puzzle. Goes to the home page.
+     */
+    leave: "Leave Slop",
+    /**
+     * What should the puzzle be about?
+     * Note: Label over the field where someone types a few words for the puzzle to be made from. A question; the words typed are the answer.
+     */
+    words: "What should the puzzle be about?",
+    /**
+     * a pigeon's five year plan
+     * Note: Shown in the empty field as an example of what to type. Lower case, as people type. Any small, particular, slightly silly subject works; naming a thing in particular is the point.
+     */
+    example: "a pigeon’s five year plan",
+    /**
+     * AI writes the puzzle from your words. Nobody sees the answers, including you.
+     * Note: Under the field where someone types the words, before they ask. The one place that says a machine writes the puzzle, and that the person who asks does not see the answers either, since they are about to solve the puzzle.
+     */
+    about: "AI writes the puzzle from your words. Nobody sees the answers, including you.",
+    /**
+     * {count} of {max} characters
+     * Note: Beside the field as the words come near the limit or go past the limit. max is 140 today.
+     */
+    count: (args: { count: number; max: number }): string => integer.format(args.count) + " of " + integer.format(args.max) + " characters",
+    /**
+     * One word works. Naming a person, a place or a thing works better.
+     * Note: Under the field when only one or two words are typed. The three buttons after the sentence add a word to what was typed.
+     */
+    vague: "One word works. Naming a person, a place or a thing works better.",
+    /**
+     * {words} with…
+     * Note: Button that adds the word with to what was typed and puts the cursor after, for example "cheese with…". The dots stand for what the person types next.
+     */
+    vagueWith: (args: { words: string }): string => args.words + " with…",
+    /**
+     * {words} in…
+     * Note: Button that adds the word in to what was typed and puts the cursor after, for example "cheese in…". The dots stand for what the person types next.
+     */
+    vagueIn: (args: { words: string }): string => args.words + " in…",
+    /**
+     * {words} but…
+     * Note: Button that adds the word but to what was typed and puts the cursor after, for example "cheese but…". The dots stand for what the person types next.
+     */
+    vagueBut: (args: { words: string }): string => args.words + " but…",
+    /**
+     * Size
+     * Note: Label of the choice between 9 by 9 and 15 by 15 squares.
+     */
+    size: "Size",
+    /**
+     * Difficulty
+     * Note: Label of the choice between Easy, Medium and Hard.
+     */
+    level: "Difficulty",
+    /**
+     * Easy
+     * Note: The easiest of three levels of difficulty for a puzzle.
+     */
+    easy: "Easy",
+    /**
+     * Medium
+     * Note: The middle of three levels of difficulty for a puzzle. Chosen to begin with.
+     */
+    medium: "Medium",
+    /**
+     * Hard
+     * Note: The hardest of three levels of difficulty for a puzzle.
+     */
+    hard: "Hard",
+    /**
+     * Keep the words private
+     * Note: Switch, when asking and in the waiting room. On, only the person who typed the words can read the words.
+     */
+    keep: "Keep the words private",
+    /**
+     * Friends see the puzzle's title and never see the words.
+     * Note: Under the switch Keep the words private, while the switch is on.
+     */
+    keepOn: "Friends see the puzzle’s title and never see the words.",
+    /**
+     * Friends in the waiting room can read the words.
+     * Note: Under the switch Keep the words private, while the switch is off.
+     */
+    keepOff: "Friends in the waiting room can read the words.",
+    /**
+     * Make the puzzle
+     * Note: Button that sends the words and opens a waiting room while the puzzle is made. At most 24 characters.
+     */
+    make: "Make the puzzle",
+    /**
+     * Opening the room…
+     * Note: The button Make the puzzle, once pressed, until the waiting room opens.
+     */
+    making: "Opening the room…",
+  },
+  no: {
+    /**
+     * Type at least 3 characters.
+     * Note: Under the field when the words are too short to make a puzzle from.
+     */
+    short: "Type at least 3 characters.",
+    /**
+     * Use 140 characters or fewer.
+     * Note: Under the field when the words are too long.
+     */
+    long: "Use 140 characters or fewer.",
+    /**
+     * The words have a character Crossy can't show. Take the character out and try again.
+     * Note: Under the field when the words hold a hidden or control character, usually from pasted text.
+     */
+    characters: "The words have a character Crossy can’t show. Take the character out and try again.",
+    /**
+     * Slop has too many puzzles to make. Try again in a few minutes. Your words stay in the field.
+     * Note: Over the field when too many people are waiting for a puzzle and no more are taken for now.
+     */
+    busy: "Slop has too many puzzles to make. Try again in a few minutes. Your words stay in the field.",
+    /**
+     * Slop is closed for now. Your words stay in the field.
+     * Note: Over the field when no new puzzles are being made, for a reason that is not the person's and with no time when making starts again.
+     */
+    closed: "Slop is closed for now. Your words stay in the field.",
+    /**
+     * You've asked for a lot of puzzles. Try again in a few minutes.
+     * Note: Over the field when one person has asked more than 10 times in 10 minutes.
+     */
+    often: "You’ve asked for a lot of puzzles. Try again in a few minutes.",
+    /**
+     * Your account can't ask Slop for puzzles yet. You can still join a waiting room with a link.
+     * Note: Over the field when asking is not open to the person's account.
+     */
+    notOpen: "Your account can’t ask Slop for puzzles yet. You can still join a waiting room with a link.",
+    /**
+     * You're using Crossy as a guest. Sign in to ask Slop for a puzzle.
+     * Note: Over the field when a guest asks. A guest can wait with friends and watch a puzzle being solved.
+     */
+    guest: "You’re using Crossy as a guest. Sign in to ask Slop for a puzzle.",
+  },
+  wait: {
+    /**
+     * Waiting room
+     * Note: Name of the page where people gather while a puzzle is made, in the bar at the top until the puzzle has a title, and heading of the list of people on the page.
+     */
+    title: "Waiting room",
+    /**
+     * Opening the waiting room…
+     * Note: Spoken by a screen reader while the waiting room loads.
+     */
+    loading: "Opening the waiting room…",
+    /**
+     * The waiting room didn't load.
+     * Note: Heading in place of the waiting room when loading failed. A sentence with the reason follows, and a button to try again.
+     */
+    failed: "The waiting room didn’t load.",
+    /**
+     * Try again
+     * Note: Button that loads the waiting room, or the page behind a waiting room's link, once more.
+     */
+    retry: "Try again",
+    /**
+     * Go to home page
+     * Note: Spoken label of the arrow at the start of the bar. Leaves the waiting room for the home page while the puzzle goes on being made.
+     */
+    back: "Go to home page",
+    /**
+     * By Slop, for {name}
+     * Note: After the puzzle's title in the bar of the waiting room, as the puzzle's author is credited in the room the puzzle opens in. Slop is the name of the maker; name is the person who asked.
+     */
+    byline: (args: { name: string }): string => "By Slop, for " + args.name,
+    /**
+     * Copy room link
+     * Note: Button in the bar of the waiting room, always there. Copies the link friends open to wait together. At most 24 characters.
+     */
+    copyLink: "Copy room link",
+    /**
+     * Link copied
+     * Note: The button Copy room link, for a moment after the link was copied.
+     */
+    linkCopied: "Link copied",
+    /**
+     * Only you so far. Send the room link to friends and wait together.
+     * Note: Under the list of people while nobody else is in the waiting room.
+     */
+    alone: "Only you so far. Send the room link to friends and wait together.",
+    /**
+     * Here
+     * Note: Beside a person who has the waiting room open.
+     */
+    here: "Here",
+    /**
+     * Away
+     * Note: Beside a person who came into the waiting room and has closed the page or gone to another tab. They still have a seat when the puzzle is ready.
+     */
+    away: "Away",
+    /**
+     * Starting at {number} {direction, select, across {across} other {down}}
+     * Note: Beside a person who picked the square to start on, with the clue the square is in, for example: Starting at 16 across.
+     */
+    starting: (args: { number: number; direction: string }): string => {
+      switch (args.direction) {
+        case "across":
+          return "Starting at " + integer.format(args.number) + " across";
+        default:
+          return "Starting at " + integer.format(args.number) + " down";
+      }
+    },
+    /**
+     * Pick a square to start on
+     * Note: Over the empty crossword once its pattern of black squares is final. Each person may press a white square, which is where their cursor starts. The clues are still being written.
+     */
+    pick: "Pick a square to start on",
+    /**
+     * Usually takes about {time}
+     * Note: At the end of the line that says what is being done. time is slop.time, measured from recent puzzles of the same size.
+     */
+    usual: (args: { time: string }): string => "Usually takes about " + args.time,
+    /**
+     * Taking longer than usual
+     * Note: In place of slop.wait.usual once the wait has been longer than recent puzzles took.
+     */
+    long: "Taking longer than usual",
+    /**
+     * You're offline. The puzzle is still being made.
+     * Note: In place of the line that says what is being done, when the connection is lost. The puzzle is made by the server either way.
+     */
+    offline: "You’re offline. The puzzle is still being made.",
+    /**
+     * Slop changed the subject. {line}
+     * Note: Under the title when Slop would not make a puzzle about the words as typed and made a puzzle about something near instead. line is one sentence saying what the puzzle is about now, written for each puzzle, for example "The puzzle is about bosses in general."
+     */
+    turned: (args: { line: string }): string => "Slop changed the subject. " + args.line,
+    /**
+     * Private because the words name someone. Turn the switch off to let friends read the words.
+     * Note: Under the switch Keep the words private when Slop turned the switch on by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
+     */
+    namesSomeone: "Private because the words name someone. Turn the switch off to let friends read the words.",
+    /**
+     * Change the words
+     * Note: Button for the person who asked. Opens the field with the words in place, to ask for a different puzzle in the same waiting room. At most 24 characters.
+     */
+    change: "Change the words",
+    /**
+     * Try the same words
+     * Note: Button for the person who asked, after a puzzle was stopped or could not be finished. Asks again with the same words, size and difficulty. At most 24 characters.
+     */
+    sameWords: "Try the same words",
+    /**
+     * Keep the current puzzle
+     * Note: Button that closes the field opened by Change the words while a puzzle is still being made, with nothing changed. At most 24 characters.
+     */
+    keepPuzzle: "Keep the current puzzle",
+    /**
+     * Cancel
+     * Note: Button that closes the field opened by Change the words when no puzzle is being made.
+     */
+    cancel: "Cancel",
+    /**
+     * Making a new puzzle stops the puzzle being made now. Everyone stays in the waiting room.
+     * Note: Over the field opened by Change the words, while a puzzle is still being made.
+     */
+    changeNote: "Making a new puzzle stops the puzzle being made now. Everyone stays in the waiting room.",
+    /**
+     * Stop making the puzzle
+     * Note: Button for the person who asked. The puzzle is dropped and everyone stays in the waiting room. At most 24 characters.
+     */
+    stop: "Stop making the puzzle",
+    /**
+     * Leave the waiting room
+     * Note: Button that goes to the home page while the puzzle goes on being made. At most 24 characters.
+     */
+    leave: "Leave the waiting room",
+    /**
+     * The finished puzzle will be in your rooms.
+     * Note: Beside the button Leave the waiting room. Everyone who came in gets a seat, so the puzzle shows among their rooms on the home page. Never promise to tell the person.
+     */
+    leaveNote: "The finished puzzle will be in your rooms.",
+  },
+  line: {
+    /**
+     * {count, plural, one {# puzzle ahead of yours} other {# puzzles ahead of yours}}
+     * Note: While other people's puzzles are made before the puzzle in the waiting room is started. count is how many.
+     */
+    ahead: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " puzzle ahead of yours";
+        default:
+          return integer.format(args.count) + " puzzles ahead of yours";
+      }
+    },
+    /**
+     * Finding words to fit
+     * Note: The first step. Slop is looking for answers on the subject. Everyone reads the line.
+     */
+    finding: "Finding words to fit",
+    /**
+     * Placing the black squares
+     * Note: The second step, before any pattern of black squares has been tried.
+     */
+    placing: "Placing the black squares",
+    /**
+     * Placing the black squares, try {n}
+     * Note: The second step, while patterns of black squares are tried one after another. n counts the patterns.
+     */
+    placingTry: (args: { n: number }): string => "Placing the black squares, try " + integer.format(args.n),
+    /**
+     * {count, plural, one {Writing # clue} other {Writing # clues}}
+     * Note: The third step. count is how many clues the puzzle has.
+     */
+    writing: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Writing " + integer.format(args.count) + " clue";
+        default:
+          return "Writing " + integer.format(args.count) + " clues";
+      }
+    },
+    /**
+     * Checking every clue
+     * Note: The last step before the puzzle is ready.
+     */
+    checking: "Checking every clue",
+    /**
+     * The puzzle is ready
+     * Note: As the clues arrive and the waiting room turns into the puzzle's room.
+     */
+    ready: "The puzzle is ready",
+    /**
+     * {name} asked Slop for a puzzle
+     * Note: Large, on the stage, for a friend, until Slop has read the words and the friend may read the words too.
+     */
+    asked: (args: { name: string }): string => args.name + " asked Slop for a puzzle",
+    /**
+     * The words are private
+     * Note: Large, on the stage, for a friend, when the person who asked keeps the words private. Slop's character stands by reading a note.
+     */
+    kept: "The words are private",
+  },
+  over: {
+    /**
+     * {name} stopped the puzzle
+     * Note: For a friend, when the person who asked stopped the puzzle being made.
+     */
+    stopped: (args: { name: string }): string => args.name + " stopped the puzzle",
+    /**
+     * You stopped the puzzle
+     * Note: For the person who asked, after they stopped the puzzle being made.
+     */
+    stoppedYou: "You stopped the puzzle",
+    /**
+     * Slop couldn't finish the puzzle
+     * Note: For everyone, when the puzzle could not be made. Friends also read the line when Slop refused the words, which is never said to friends.
+     */
+    unfinished: "Slop couldn’t finish the puzzle",
+    /**
+     * Slop couldn't make a crossword from the words
+     * Note: For everyone, when the words gave nothing a crossword can be made of, such as "the".
+     */
+    noCrossword: "Slop couldn’t make a crossword from the words",
+    /**
+     * Slop won't make a puzzle from the words
+     * Note: For the person who asked and nobody else, when the words ask for something hateful or harmful.
+     */
+    refused: "Slop won’t make a puzzle from the words",
+    /**
+     * Ask with different words. Your friends aren't told the reason.
+     * Note: Under slop.over.refused. Friends read slop.over.unfinished instead.
+     */
+    refusedBody: "Ask with different words. Your friends aren’t told the reason.",
+    /**
+     * Name a person, a place or an event, then ask again.
+     * Note: Under slop.over.noCrossword, for the person who asked.
+     */
+    noCrosswordBody: "Name a person, a place or an event, then ask again.",
+    /**
+     * Try the same words again, or change the words. Everyone can stay in the waiting room.
+     * Note: Under slop.over.stoppedYou and slop.over.unfinished, for the person who asked.
+     */
+    againBody: "Try the same words again, or change the words. Everyone can stay in the waiting room.",
+    /**
+     * {name} can ask again. Stay in the waiting room to see the next puzzle.
+     * Note: For a friend, under the line saying there is no puzzle. name is the person who asked.
+     */
+    friendBody: (args: { name: string }): string => args.name + " can ask again. Stay in the waiting room to see the next puzzle.",
+  },
+  say: {
+    /**
+     * Title: {title}
+     * Note: Spoken by a screen reader when the puzzle gets a title. Nothing is shown.
+     */
+    title: (args: { title: string }): string => "Title: " + args.title,
+    /**
+     * The pattern is done. Pick a square to start on with the arrow keys.
+     * Note: Spoken by a screen reader when the pattern of black squares is final. Nothing is shown.
+     */
+    pattern: "The pattern is done. Pick a square to start on with the arrow keys.",
+    /**
+     * Black squares moving as patterns are tried
+     * Note: Spoken description of the picture while patterns of black squares are tried.
+     */
+    trying: "Black squares moving as patterns are tried",
+    /**
+     * The empty crossword, {cols} by {rows}. Pick a square to start on with the arrow keys.
+     * Note: Spoken description of the finished pattern, which takes the arrow keys to pick a square.
+     */
+    board: (args: { cols: number; rows: number }): string => "The empty crossword, " + integer.format(args.cols) + " by " + integer.format(args.rows) + ". Pick a square to start on with the arrow keys.",
+  },
+  time: {
+    /**
+     * {count, plural, one {# second} other {# seconds}}
+     * Note: How long recent puzzles took, inside slop.wait.usual, rounded to ten seconds. Under two minutes.
+     */
+    seconds: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " second";
+        default:
+          return integer.format(args.count) + " seconds";
+      }
+    },
+    /**
+     * {count, plural, one {# minute} other {# minutes}}
+     * Note: How long recent puzzles took, inside slop.wait.usual, from two minutes up.
+     */
+    minutes: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " minute";
+        default:
+          return integer.format(args.count) + " minutes";
+      }
+    },
+  },
+  tab: {
+    /**
+     * Making a puzzle · Crossy
+     * Note: The browser tab's title while the waiting room is open. Never holds the words or the puzzle's title.
+     */
+    making: "Making a puzzle · Crossy",
+    /**
+     * Puzzle ready · Crossy
+     * Note: The browser tab's title once the puzzle is ready, until the person looks.
+     */
+    ready: "Puzzle ready · Crossy",
+  },
+  card: {
+    /**
+     * Slop is making a puzzle
+     * Note: Name of the card on the home page before the puzzle has a title.
+     */
+    title: "Slop is making a puzzle",
+    /**
+     * Open the waiting room for {title}
+     * Note: Spoken label of the card on the home page. title is the puzzle's title, or slop.card.untitled before there is a title.
+     */
+    label: (args: { title: string }): string => "Open the waiting room for " + args.title,
+    /**
+     * the new puzzle
+     * Note: Inside slop.card.label before the puzzle has a title.
+     */
+    untitled: "the new puzzle",
+    /**
+     * {title} is ready
+     * Note: Message at the bottom of the home page when the puzzle is finished while the home page is open. A button to open the puzzle is in the message.
+     */
+    ready: (args: { title: string }): string => args.title + " is ready",
+    /**
+     * Open puzzle
+     * Note: Button in the message slop.card.ready. At most 24 characters.
+     */
+    play: "Open puzzle",
+  },
+  newGame: {
+    /**
+     * Make a puzzle from a few words
+     * Note: Row in New game that opens Slop, for someone with no crossword of their own to upload.
+     */
+    make: "Make a puzzle from a few words",
+  },
+  link: {
+    /**
+     * Opening the room link…
+     * Note: Spoken by a screen reader while the page behind a waiting room's link loads.
+     */
+    loading: "Opening the room link…",
+    /**
+     * A puzzle is being made
+     * Note: Heading of the page behind a waiting room's link until the puzzle has a title.
+     */
+    making: "A puzzle is being made",
+    /**
+     * {name} asked Slop for a crossword.
+     * Note: Under the heading. name is a first name. Slop is the name of the part of Crossy that makes crosswords.
+     */
+    asked: (args: { name: string }): string => args.name + " asked Slop for a crossword.",
+    /**
+     * {name} asked Slop for a crossword about “{words}”.
+     * Note: Under the heading, when the words are not private. words is what the person typed.
+     */
+    askedAbout: (args: { name: string; words: string }): string => args.name + " asked Slop for a crossword about “" + args.words + "”.",
+    /**
+     * {count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}
+     * Note: Who is waiting for the puzzle to be made. names is a list of first names.
+     */
+    waiting: (args: { names: string; count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.names + " is in the waiting room.";
+        default:
+          return args.names + " are in the waiting room.";
+      }
+    },
+    /**
+     * {count, plural, one {{names} is solving.} other {{names} are solving.}}
+     * Note: Who has a seat in the room while the puzzle is being solved. names is a list of first names.
+     */
+    solving: (args: { names: string; count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.names + " is solving.";
+        default:
+          return args.names + " are solving.";
+      }
+    },
+    /**
+     * {count, plural, one {{names} solved the puzzle.} other {{names} solved the puzzle.}}
+     * Note: Who solved the puzzle, once the puzzle is over. names is a list of first names.
+     */
+    solved: (args: { names: string; count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.names + " solved the puzzle.";
+        default:
+          return args.names + " solved the puzzle.";
+      }
+    },
+    /**
+     * Start a room of your own to solve the puzzle.
+     * Note: Under slop.link.solved. The finished room is never shown to someone who was not there, since the finished puzzle holds the answers.
+     */
+    solvedBody: "Start a room of your own to solve the puzzle.",
+    /**
+     * The room was closed before the puzzle was solved.
+     * Note: On the page behind a waiting room's link, when the person who asked ended the game early.
+     */
+    closed: "The room was closed before the puzzle was solved.",
+    neverMade: {
+      /**
+       * The puzzle was never made
+       * Note: Heading of the page behind a waiting room's link when no puzzle came of the words and more than an hour has gone by.
+       */
+      title: "The puzzle was never made",
+      /**
+       * Ask whoever sent the link for a new link.
+       * Note: Under slop.link.neverMade.title. Nobody is named, since the page may be read long after.
+       */
+      body: "Ask whoever sent the link for a new link.",
+    },
+    notFound: {
+      /**
+       * The room link doesn't work
+       * Note: Heading when no waiting room has the link, usually because part of the address was cut off.
+       */
+      title: "The room link doesn’t work",
+      /**
+       * Part of the link may be missing. Ask for the link again.
+       * Note: Under slop.link.notFound.title.
+       */
+      body: "Part of the link may be missing. Ask for the link again.",
+    },
+    denied: {
+      /**
+       * You can't join the room
+       * Note: Heading when the person who asked had removed the reader from the room.
+       */
+      title: "You can’t join the room",
+      /**
+       * The host of the room removed you.
+       * Note: Under slop.link.denied.title.
+       */
+      body: "The host of the room removed you.",
+    },
+    /**
+     * The room link didn't load
+     * Note: Heading when the page behind a waiting room's link could not load. A sentence with the reason follows.
+     */
+    failed: "The room link didn’t load",
+    /**
+     * Join the waiting room
+     * Note: Button for someone signed in, or a guest, while the puzzle is being made. At most 24 characters.
+     */
+    join: "Join the waiting room",
+    /**
+     * Join the puzzle
+     * Note: Button for someone signed in, or a guest, while the puzzle is being solved. At most 24 characters.
+     */
+    joinPuzzle: "Join the puzzle",
+    /**
+     * Solve the puzzle
+     * Note: Button once the puzzle has been solved by others. Starts a new room with the same puzzle, or goes back to the finished room for someone who was there. At most 24 characters.
+     */
+    play: "Solve the puzzle",
+    /**
+     * Sign in to wait with friends and solve the puzzle.
+     * Note: Over the sign-in buttons while the puzzle is being made. Signing in comes back to the page.
+     */
+    signInWait: "Sign in to wait with friends and solve the puzzle.",
+    /**
+     * Sign in to join the puzzle.
+     * Note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page.
+     */
+    signInSolve: "Sign in to join the puzzle.",
+    /**
+     * Sign in to start a room and solve the puzzle.
+     * Note: Over the sign-in buttons once the puzzle has been solved by others.
+     */
+    signInPlay: "Sign in to start a room and solve the puzzle.",
+    /**
+     * Go to Crossy
+     * Note: Button on a page behind a waiting room's link with nothing left to join.
+     */
+    home: "Go to Crossy",
   },
 } as const;
 
@@ -7080,6 +7729,6 @@ export const titles = {
 } as const;
 
 /** Every web string, in English. */
-export const Copy = { analysis, arrival, check, command, common, completion, create, crews, endgame, join, keyboard, party, puzzles, remote, room, rooms, settings, share, shell, site, solve, titles } as const;
+export const Copy = { analysis, arrival, check, command, common, completion, create, crews, endgame, join, keyboard, party, puzzles, remote, room, rooms, settings, share, shell, site, slop, solve, titles } as const;
 
 export type CopyTable = typeof Copy;

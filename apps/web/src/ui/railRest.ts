@@ -13,7 +13,8 @@ export const overPuzzle = (route: Route): boolean =>
 
 /** A grid has this page, so the rail rests as icons. */
 export const railRests = (route: Route): boolean =>
-  route.kind === "game" || overPuzzle(route);
+  // A waiting room turns into a room where it stands, so its rail rests as a room's does.
+  route.kind === "game" || route.kind === "slop-link" || overPuzzle(route);
 
 export function railOpen(input: {
   route: Route;

@@ -81,11 +81,16 @@ import {
   gameHref,
   homeHref,
   parseRoute,
+  waitingRoomHref,
 } from "./nav";
 import { CrewLinkPage } from "./crews/CrewLinkPage";
 import { CrewsRoute } from "./crews/CrewsRoute";
 import { CrewsDeskProvider } from "./crews/desk";
 import { InvitationsProvider } from "./crews/InvitationsProvider";
+import { useFeature } from "./hooks/useFeature";
+import type { Arrival } from "./slop/arrival";
+import { HomeSlop } from "./slop/HomeSlop";
+import { latelyIn } from "./slop/lately";
 
 // Crosstopher's bench loads only behind `?demo=crosstopher`, and him with it.
 const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
@@ -104,6 +109,10 @@ const StudioGridLab = import.meta.env.DEV
 // The Studio, for making crosswords, at `/studio`. It loads only when opened, so the solving product
 // never downloads it. The shell links to it for an account that has the feature.
 const Studio = lazy(() => import("./studio/Studio"));
+
+// Slop, which makes crosswords from a few typed words: asking at `/slop`, and a waiting room at its link,
+// `/slop/<token>`. It loads only when opened, its art with it.
+const Slop = lazy(() => import("./slop/SlopPages"));
 
 type Theme = "light" | "dark";
 
@@ -174,8 +183,10 @@ function Router({
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const navigate = useCallback<Navigate>((to) => {
-    window.history.pushState({}, "", to === "" ? "/" : to);
+  const navigate = useCallback<Navigate>((to, how) => {
+    const url = to === "" ? "/" : to;
+    if (how?.replace === true) window.history.replaceState({}, "", url);
+    else window.history.pushState({}, "", url);
     setLoc(readLocation());
     window.scrollTo(0, 0);
   }, []);
@@ -196,6 +207,24 @@ function Router({
   const account = identity.getSession();
   const studioInShell = account !== null && !account.isAnonymous;
 
+  // A waiting room's address is the page behind its link until this browser is in the room, and then the
+  // room. Coming in or going out changes nothing about the address, so it asks to be looked at again.
+  const slopOn = useFeature(identity, "slop");
+  const [, moved] = useState(0);
+  const onMoved = useCallback(() => moved((n) => n + 1), []);
+  const waitingIn =
+    route.kind === "slop-link" && account !== null
+      ? latelyIn(account.userId).find((room) => room.token === route.token)
+      : undefined;
+  // The room a waiting room just became, which opens where the waiting room stood.
+  const [arrival, setArrival] = useState<Arrival | null>(null);
+  // Once: coming back to the room later is an ordinary visit.
+  if (
+    arrival !== null &&
+    !(route.kind === "game" && route.gameId === arrival.gameId)
+  )
+    setArrival(null);
+
   // The recents read (GET /games) backs both the sidebar and the home panel, so it lives
   // here and is fetched once. It re-reads on every surface change (routeEpoch) so a game
   // created or joined a moment ago shows up without a manual refresh; one first-page read.
@@ -209,9 +238,11 @@ function Router({
         : route.kind;
   const [games, reloadGames] = useResource<GameSummary[]>(
     // The Studio without the shell has no sidebar, and no rooms to list.
-    // Nor has the page behind a crew's link.
+    // Nor has the page behind a crew's link, or a waiting room's, or where a puzzle is asked for.
     signedIn &&
       route.kind !== "crew-link" &&
+      !(route.kind === "slop" && slopOn) &&
+      (route.kind !== "slop-link" || waitingIn !== undefined) &&
       (route.kind !== "studio" || studioInShell)
       ? () => fetchGames(apiBase, bearer)
       : null,
@@ -323,7 +354,11 @@ function Router({
     >
       <InvitationsProvider
         epoch={routeEpoch}
-        board={route.kind === "game" || overPuzzle(route)}
+        board={
+          route.kind === "game" ||
+          route.kind === "slop-link" ||
+          overPuzzle(route)
+        }
         onRoom={(gameId) => navigate(gameHref(gameId, params))}
         onCrew={(crewId) => navigate(crewHref(crewId, params))}
       >
@@ -348,6 +383,45 @@ function Router({
       </InvitationsProvider>
     </CrewsDeskProvider>
   );
+
+  const slop = (
+    at: React.ComponentProps<typeof Slop>["at"],
+    fallback: React.ReactNode,
+  ): React.ReactNode => (
+    <Suspense fallback={fallback}>
+      <Slop
+        at={at}
+        identity={identity}
+        config={config}
+        apiBase={apiBase}
+        bearer={bearer}
+        // In the place of the page it came from: going back leaves, and never bounces off a page that
+        // leads straight here again.
+        onRoom={(token) =>
+          navigate(waitingRoomHref(token, params), { replace: true })
+        }
+        onGame={(gameId) =>
+          navigate(gameHref(gameId, params), { replace: true })
+        }
+        onArrive={(next) => {
+          setArrival(next);
+          navigate(gameHref(next.gameId, params), { replace: true });
+        }}
+        onMoved={onMoved}
+        onHome={() => navigate(homeHref(params))}
+      />
+    </Suspense>
+  );
+  if (route.kind === "slop-link")
+    return waitingIn === undefined
+      ? slop({ page: "link", token: route.token }, null)
+      : shell(slop({ page: "wait", roomId: waitingIn.roomId }, <PageFrame />));
+  // For an account without Slop the address is like any that is not there, which is home.
+  if (route.kind === "slop" && slopOn)
+    return slop(
+      { page: "ask" },
+      <div className="min-h-dvh bg-slop-wall" aria-busy />,
+    );
 
   if (route.kind === "game") {
     // The projector screen (`?party=1`) owns the whole viewport: no sidebar shell, so nothing on
@@ -374,6 +448,7 @@ function Router({
         inShell={signedIn && !party}
         onWontOpen={onWontOpen}
         party={party}
+        arrival={arrival?.gameId === route.gameId ? arrival : undefined}
       />
     );
     return signedIn && !party ? shell(live) : live;
@@ -466,6 +541,16 @@ function Router({
       onCreate={() => navigate(createHref(params))}
       onCrew={(crewId) => navigate(crewHref(crewId, params))}
       onAllCrews={() => navigate(crewsHref(params))}
+      making={
+        <HomeSlop
+          identity={identity}
+          apiBase={apiBase}
+          bearer={bearer}
+          onRoom={(token) => navigate(waitingRoomHref(token, params))}
+          onGame={(gameId) => navigate(gameHref(gameId, params))}
+          onReady={reloadGames}
+        />
+      }
     />,
   );
 }

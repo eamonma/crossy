@@ -9,10 +9,10 @@ import { variantFor } from "./tree";
 import { webText } from "./typography";
 
 export type WebPage =
-  "index" | "ios" | "privacy" | "terms" | "crew" | "authCallback";
+  "index" | "ios" | "privacy" | "terms" | "crew" | "slop" | "authCallback";
 
 export interface PreviewPageBinding {
-  /** Null for the one page that stands behind many secret addresses. */
+  /** Null for a page that stands behind many secret addresses. */
   readonly url: string | null;
   readonly imageUrl: string;
   readonly tabTitleKey: string;
@@ -88,7 +88,7 @@ export const WEB_PAGES: Record<WebPage, WebPageConfig> = {
     imageAltKey: "site.image.alt",
   }),
   // The page behind a crew's link. The build puts this head on a second copy of the index page
-  // (apps/web/scripts/crewPage.ts), and its address names no crew: a preview is the same for all.
+  // (apps/web/scripts/linkPages.ts), and its address names no crew: a preview is the same for all.
   crew: previewPage("apps/web/crew.head.html", {
     url: null,
     imageUrl: `${SITE_ORIGIN}/og-invite.jpg`,
@@ -96,6 +96,16 @@ export const WEB_PAGES: Record<WebPage, WebPageConfig> = {
     siteNameKey: "common.appName",
     titleKey: "site.crew.title",
     descriptionKey: "site.crew.description",
+    imageAltKey: "site.crew.image.alt",
+  }),
+  // The page behind a waiting room's link, made the same way. It says nothing of the puzzle.
+  slop: previewPage("apps/web/slop.head.html", {
+    url: null,
+    imageUrl: `${SITE_ORIGIN}/og-invite.jpg`,
+    tabTitleKey: "site.slop.tabTitle",
+    siteNameKey: "common.appName",
+    titleKey: "site.slop.title",
+    descriptionKey: "site.slop.description",
     imageAltKey: "site.crew.image.alt",
   }),
   authCallback: {

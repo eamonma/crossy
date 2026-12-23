@@ -27,6 +27,7 @@ import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import { stopContainer } from "@crossy/db/testing";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { SignJWT, exportJWK, generateKeyPair } from "jose";
+import pg from "pg";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const repoRoot = resolve(here, "../..");
@@ -152,11 +153,9 @@ function staticServer(distDir: string): Promise<Server> {
         if (pathname === "/") pathname = "/index.html";
         let filePath = join(distDir, pathname);
         if (!filePath.startsWith(distDir) || !existsSync(filePath)) {
-          // As nginx does: the page behind a crew's link has a head of its own.
-          filePath = join(
-            distDir,
-            pathname.startsWith("/crew/") ? "crew.html" : "index.html",
-          );
+          // As nginx does: the page behind a secret link has a head of its own.
+          const link = /^\/(crew|slop)\//.exec(pathname)?.[1];
+          filePath = join(distDir, `${link ?? "index"}.html`);
         }
         const body = await readFile(filePath);
         res.writeHead(200, {
@@ -368,11 +367,15 @@ export class SmokeHarness {
     return `http://127.0.0.1:${this.jwksPort}`;
   }
 
-  /** `features`: on for every full account. `maker`: Slop's maker too, against a stand-in model. */
+  /** `features`: on for every full account. `maker`: Slop's maker too, against a stand-in model, which
+   * may take `pauseMs` over each answer so that a wait can be watched. */
   async start({
     features = [],
     maker = false,
-  }: { features?: readonly string[]; maker?: boolean } = {}): Promise<void> {
+  }: {
+    features?: readonly string[];
+    maker?: boolean | { readonly pauseMs: number };
+  } = {}): Promise<void> {
     if (!existsSync(webDist)) {
       throw new Error(
         `web build not found at ${webDist}; run \`pnpm --filter @crossy/web build\` first (pnpm smoke does this).`,
@@ -429,14 +432,16 @@ export class SmokeHarness {
       `http://127.0.0.1:${this.sessionPort}/`,
     );
     await serviceUp(this.api, "api", `${this.apiUrl}/health`);
-    if (maker) await this.startMaker();
+    if (maker !== false)
+      await this.startMaker(maker === true ? 0 : maker.pauseMs);
   }
 
   /** As its own role, which can write its three tables and read what was asked, and no more. */
-  private async startMaker(): Promise<void> {
+  private async startMaker(pauseMs: number): Promise<void> {
     const [port, modelPort] = (await reservePorts(2)) as [number, number];
     this.model = spawnService("model", fakeModelEntry, {
       PORT: String(modelPort),
+      PAUSE_MS: String(pauseMs),
     });
     const price = "in=1 out=1 read=1 write=1";
     this.maker = spawnService("maker", makerEntry, {
@@ -494,6 +499,24 @@ export class SmokeHarness {
     return (await this.postJson("/puzzles", token, puzzle)) as {
       puzzleId: string;
     };
+  }
+
+  /** What goes in each square of a game, and null for a black one: the server's own copy, which no route
+   * gives anybody (INV-6). */
+  async solutionOf(gameId: string): Promise<readonly (string | null)[]> {
+    const db = new pg.Client({ connectionString: this.dbUrl });
+    await db.connect();
+    try {
+      const { rows } = await db.query<{
+        solution: readonly (string | null)[];
+      }>(
+        "select puzzle_snapshot->'solution' as solution from games where game_id = $1",
+        [gameId],
+      );
+      return rows[0]!.solution;
+    } finally {
+      await db.end();
+    }
   }
 
   /** A full account that has a name, so nothing asks for one. */
