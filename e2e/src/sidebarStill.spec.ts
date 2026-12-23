@@ -14,6 +14,7 @@ import type { Browser, ElementHandle, Locator, Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { serveWeb } from "./harness";
+import { settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -92,6 +93,8 @@ async function signIn(reducedMotion: "reduce" | "no-preference") {
     page.locator('[data-slot="sidebar-content"] svg').first(),
   ).toBeAttached();
   await page.mouse.move(900, 450);
+  // A font that arrives while the frames are recorded changes the wordmark's width.
+  await settle(page);
   return page;
 }
 
