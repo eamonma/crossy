@@ -42,6 +42,7 @@ import {
 import {
   linkReferences,
   numberLookup,
+  PRINTED,
   referenceTo,
   runsOf,
   tidyParts,
@@ -617,14 +618,12 @@ export function themeReferences(
   );
   return theme.flatMap((entry, i): CluePart[] => {
     const next = theme[i + 1];
-    // Print's own words, so they are English whatever language Crossy is in.
-    const name = next?.dir === entry.dir ? "-" : NAMED[entry.dir];
+    const name = next?.dir === entry.dir ? "-" : PRINTED[entry.dir];
     const join =
       next === undefined ? "" : i === theme.length - 2 ? " and " : ", ";
     return [referenceTo(entry), { t: name + join }];
   });
 }
-const NAMED = { across: "-Across", down: "-Down" } as const;
 
 const DeskContext = createContext<ClueDesk | null>(null);
 export const ClueDeskProvider = DeskContext.Provider;

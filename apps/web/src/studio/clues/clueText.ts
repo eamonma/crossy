@@ -208,6 +208,23 @@ export const referenceTo = (entry: EntryView): ReferencePart => ({
   short: true,
 });
 
+/** After an entry's number in a clue. Print's own words, so they are English whatever language Crossy
+ * is in. */
+export const PRINTED = { across: "-Across", down: "-Down" } as const;
+/** An entry's name as a clue has it: "122-Across". */
+export const printedName = (entry: Pick<EntryView, "number" | "dir">): string =>
+  `${entry.number}${PRINTED[entry.dir]}`;
+
+/** Words that can only go on with an entry's name: "See ", "With " at the start, "17-Across and ". */
+const ASKS = [
+  /(?:^[\s*]*|[(,;]\s*)(?:see|with)\s$/i,
+  /[0-9?](?:-|[-\s](?:across|down))\s*(?:,?\s*and|&)\s$/i,
+  /[0-9?]-,\s$/,
+];
+/** Whether a clue, as far as the caret, waits for the name of an entry. */
+export const asksForEntry = (before: string): boolean =>
+  ASKS.some((words) => words.test(before));
+
 /** Names left as text because no entry in the grid has them. */
 export function unlinkedReferences(
   parts: readonly CluePart[],

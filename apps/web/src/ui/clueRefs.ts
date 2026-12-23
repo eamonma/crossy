@@ -80,8 +80,11 @@ const STARRED_MARK = /^\s*\*/;
  * A clue with no text is not starred.
  */
 export function isStarredClue(clue: Clue): boolean {
-  return clue.text !== undefined && STARRED_MARK.test(clue.text);
+  return clue.text !== undefined && isStarred(clue.text);
 }
+
+/** The same of a clue's text alone, for the Studio, which writes the star. */
+export const isStarred = (text: string): boolean => STARRED_MARK.test(text);
 
 /**
  * Whether a clue's text is a revealer, meaning it names the starred clues collectively. The link
