@@ -165,8 +165,14 @@ describe("the maker as it is run", () => {
       .entries.map((entry) => entry.letters!)
       .filter((letters) => letters.length > 3 && !ours.includes(letters));
     expect(answers.length).toBeGreaterThan(8);
+    // The title, the idea and the ask's id are meant to be read, and each can hold an answer by chance:
+    // THIN is in "Everything".
+    const rest = [TITLE, IDEA, askId].reduce(
+      (text, known) => text.replaceAll(known, " "),
+      readable(job),
+    );
     for (const secret of [...answers, "Xq1"])
-      for (const text of [told, readable(job)])
+      for (const text of [told.replaceAll(askId, " "), rest])
         expect(text.toUpperCase()).not.toContain(secret.toUpperCase());
     for (const secret of [WORDS, TITLE, IDEA, KEY, "maker@"])
       expect(told).not.toContain(secret);
