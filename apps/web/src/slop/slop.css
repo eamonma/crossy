@@ -214,6 +214,8 @@
   align-self: flex-start;
 }
 .slop-hero {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
@@ -448,7 +450,7 @@
   .slop-stage {
     height: 100%;
     min-height: 0;
-    padding: 24px;
+    padding: var(--spacing-6);
     justify-content: center;
     overflow: hidden;
   }
@@ -755,7 +757,8 @@
       --mascot: 72px;
     }
   }
-  .slop-panel:has(.slop-side > .slop-mascot) .slop-about {
+  /* His place is kept before he comes to it. */
+  .slop-room[data-stage="board"] .slop-about {
     min-height: 96px;
     padding-right: 80px;
   }
@@ -929,6 +932,7 @@
 
 /* The page behind a waiting room's link: him on his wall, where the other pages have their plate. */
 .slop-plate {
+  container-type: size;
   position: relative;
   display: grid;
   place-items: end center;
@@ -938,8 +942,8 @@
   overflow: hidden;
 
   & > .slop-mascot {
-    --mascot: min(46%, 24svh);
-    margin-bottom: 6%;
+    --mascot: min(46cqw, 66cqh);
+    margin-bottom: 6cqh;
   }
 }
 @media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
@@ -951,7 +955,7 @@
     place-items: center;
 
     & > .slop-mascot {
-      --mascot: min(58%, 52svh);
+      --mascot: min(58cqw, 52cqh);
       margin-bottom: 0;
     }
   }
@@ -1025,6 +1029,17 @@
   }
 }
 
+/* The waiting room as it last stood is drawn anew while the room loads, and nothing in it comes in
+   twice (arrival.ts). */
+.slop-room[inert] {
+  & :is(.slop-about, .slop-number, .slop-bill) {
+    animation: none;
+  }
+  & .slop-block {
+    transition: none;
+  }
+}
+
 /* The clues land. The board stays where it is; what was beside it goes, the clues come in down the
    lists, and on a phone the keys come up. */
 @media (prefers-reduced-motion: no-preference) {
@@ -1064,7 +1079,22 @@
     }
   }
   [data-arrival] .keys {
+    position: relative;
+    z-index: 1;
     animation: slop-up 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+  /* A phone's wall goes down as the keys come up: all that is under the bar, the clue and a board as
+     wide as the page. */
+  @media (max-width: 47.99rem) {
+    [data-arrival] > div::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: calc(100% - 100vw - 2.25rem - 2.625rem - 1px);
+      background: var(--color-slop-wall);
+      pointer-events: none;
+      animation: slop-down 420ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    }
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1088,6 +1118,12 @@
 @keyframes slop-away {
   to {
     transform: translateX(101%);
+  }
+}
+@keyframes slop-down {
+  to {
+    transform: translateY(100%);
+    visibility: hidden;
   }
 }
 @keyframes slop-up {

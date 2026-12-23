@@ -209,6 +209,8 @@ test("in two browsers: she asks, he has only the link, and the clues land on the
   ];
   await hers.grantPermissions(["clipboard-read", "clipboard-write"]);
   const [her, him] = [await hers.newPage(), await his.newPage()];
+  // He is on a phone.
+  await him.setViewportSize({ width: 390, height: 844 });
   const heard = [heardBy(her), heardBy(him)];
 
   // She asks.
@@ -258,7 +260,10 @@ test("in two browsers: she asks, he has only the link, and the clues land on the
   await expect(
     him.getByRole("listitem").filter({ hasText: "Mara" }),
   ).toContainText("Starting at");
-  const stood = await boxOf(her, "[data-testid=slop-pattern] svg");
+  const stood = [
+    await boxOf(her, "[data-testid=slop-pattern] svg"),
+    await boxOf(him, "[data-testid=slop-pattern] svg"),
+  ];
   const memories = [await memoryOf(her), await memoryOf(him)];
   const before = heard.map((all) => all.join("\n"));
   // Both were read while there was no game.
@@ -273,9 +278,11 @@ test("in two browsers: she asks, he has only the link, and the clues land on the
       .toBe("live");
   }
   const gameId = new URL(her.url()).pathname.split("/")[2]!;
-  const landed = await boxOf(her, "[data-testid=grid] svg");
-  for (const side of ["x", "y", "width", "height"] as const)
-    expect(Math.abs(landed[side] - stood[side]), side).toBeLessThan(0.5);
+  for (const [i, page] of [her, him].entries()) {
+    const landed = await boxOf(page, "[data-testid=grid] svg");
+    for (const side of ["x", "y", "width", "height"] as const)
+      expect(Math.abs(landed[side] - stood[i]![side]), side).toBeLessThan(0.5);
+  }
   // Her first cursor is the square she picked, and the board has the keys.
   await expect(
     her.locator(`[data-testid=grid] [data-square="${start}"]`),
