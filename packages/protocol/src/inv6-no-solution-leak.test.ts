@@ -22,6 +22,13 @@ import type {
   GameCrewName,
   Invitations,
 } from "./crews";
+import type {
+  GameSlop,
+  SlopErrorBody,
+  SlopLinkView,
+  SlopWait,
+  SlopWall,
+} from "./slop";
 import {
   toFill,
   type EditionList,
@@ -89,6 +96,13 @@ function structuralProof(): void {
   const crewInvitations: IsFalse<ContainsAnswers<Invitations>> = true;
   const crewOfGame: IsFalse<ContainsAnswers<GameCrewName>> = true;
   const crewError: IsFalse<ContainsAnswers<CrewErrorBody>> = true;
+  // What someone is sent about a puzzle Slop is making, or made (PROTOCOL.md section 12e). The person who
+  // asked is about to solve it like everyone else.
+  const slopWait: IsFalse<ContainsAnswers<SlopWait>> = true;
+  const slopLink: IsFalse<ContainsAnswers<SlopLinkView>> = true;
+  const slopWall: IsFalse<ContainsAnswers<SlopWall>> = true;
+  const slopOfGame: IsFalse<ContainsAnswers<GameSlop>> = true;
+  const slopError: IsFalse<ContainsAnswers<SlopErrorBody>> = true;
   // INV-S10: a maker's letter cannot ride out in a string field such as a clue's text.
   // @ts-expect-error a Fill is not a string
   const text: string = toFill("CAT");
@@ -118,6 +132,11 @@ function structuralProof(): void {
     crewInvitations,
     crewOfGame,
     crewError,
+    slopWait,
+    slopLink,
+    slopWall,
+    slopOfGame,
+    slopError,
     text,
     fill,
   ];

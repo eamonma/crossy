@@ -10,6 +10,10 @@ describe("features (PROTOCOL.md section 12)", () => {
   it("reads the names it knows", () => {
     expect(readFeatures(["studio"])).toEqual(["studio"]);
     expect(readFeatures(["crews", "studio"])).toEqual(["studio", "crews"]);
+    expect(readFeatures(["slopmaking", "slop"])).toEqual([
+      "slop",
+      "slopmaking",
+    ]);
     expect(readFeatures([])).toEqual([]);
   });
 
