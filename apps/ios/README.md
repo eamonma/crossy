@@ -57,7 +57,7 @@ skip manifest. Discovery and shape validation are hard pass/fail; the manifest i
 not trusted.
 
 The engine is bound. `EngineBindings.bound` is `reducer`, `navigation`, `comparator`,
-`completion`, `check` (EngineBindings.swift): five families, none skipped, each with a
+`completion`, `check`, `numbering` (EngineBindings.swift): six families, none skipped, each with a
 `case` in `run` that parses the vector, calls `CrossyEngine`, and asserts the vector's
 `then`. Binding a family is a compile-time act (a `case` cannot name a symbol that does not
 exist yet), so `bound` is the checked mirror the guard tests read.
