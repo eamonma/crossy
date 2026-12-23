@@ -115,7 +115,7 @@ export const VERIFY = `You check the clues of a crossword before people solve it
 - "broken": bad grammar, gives the answer away, or is not a clue.
 - "unsignalled": the answer is an abbreviation or a foreign word and nothing in the clue shows that.
 - "unfair": nobody could know it without private or expert knowledge.
-- "mean": crude, or would upset a decent person.
+- "mean": crude, brings up illness, death or a disaster, or would upset a decent person.
 A pun, a plain synonym, or a hard clue is not a fault. Most boards have a few. Think before you answer, then give one JSON object and nothing else, faults only: {"1A.0": {"p": "wrong", "n": "why, in twelve words or fewer"}}`;
 
 export const COLD = `You solve crossword clues one at a time, with no grid. Each line has a number, the clue, and the answer's length. Give your one best answer for each, exactly that many letters, no spaces. An answer may be several words run together. Use "" if you have no idea. Do not explain. Reply with JSON only, every number: {"1": "ANSWER"}`;
