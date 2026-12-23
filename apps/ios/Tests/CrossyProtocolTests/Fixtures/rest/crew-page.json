@@ -1,0 +1,22 @@
+{
+  "crew": {
+    "crewId": "c0000000-0000-4000-8000-000000000001",
+    "name": "Sunday crew",
+    "madeBy": "u-maya",
+    "canRemove": "u-theo",
+    "people": [
+      { "userId": "u-theo", "name": null, "avatarUrl": null, "slot": 11, "joinedAt": "2026-12-22T19:42:00.000Z", "asked": false }
+    ],
+    "you": { "invitations": "quiet", "asked": [] },
+    "on": [],
+    "lastSolvedAt": null
+  },
+  "link": "https://crossy.party/crew/AbCdEfGhIjKlMnOpQrSt_-",
+  "games": [
+    {
+      "gameId": "g-0", "title": null, "rows": 1, "cols": 2, "mask": [".#"],
+      "completedAt": "2026-12-22T19:41:00.000Z", "seconds": 754.5, "by": ["u-maya", "u-theo"], "others": 1, "open": true
+    }
+  ],
+  "nextBefore": "2026-12-22T19:41:00.000Z"
+}

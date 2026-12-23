@@ -1,0 +1,548 @@
+// The crews routes' bodies (PROTOCOL.md section 12d): the Swift twin of
+// packages/protocol/src/crews/wire.ts, read as read.ts beside it reads them. Times stay ISO 8601
+// strings (WireTime compares them).
+//
+// INV-6: a crew's puzzle is seen by people who are not in its room and may still want to solve it. No
+// type here has a field for a letter, a clue or a room's invite code. A mask holding anything but
+// squares does not read, and a field nobody knows is dropped.
+
+/// The limits of section 12d.
+public enum CrewLimits {
+    /// The most chairs a crew has: its people and the questions not yet answered.
+    public static let chairs = 12
+    /// The most crews one person is in.
+    public static let crewsEach = 20
+}
+
+/// The names in `MeResponse.features` this app looks for. Any other is ignored.
+public enum AccountFeature {
+    public static let crews = "crews"
+}
+
+// MARK: - The link
+
+/// The secret in a crew's link: 128 random bits as 22 characters of base64url. It never reaches a log
+/// or an analytics event, so nothing prints it.
+public struct CrewToken: Sendable, Hashable, Unprinted {
+    public let value: String
+
+    /// Nil for a string that could not be one, which is then sent nowhere.
+    public init?(_ text: String) {
+        let bytes = text.utf8
+        guard bytes.count == 22, bytes.allSatisfy(Self.isBase64url) else { return nil }
+        value = text
+    }
+
+    private static func isBase64url(_ byte: UInt8) -> Bool {
+        switch byte {
+        case 0x30...0x39, 0x41...0x5A, 0x61...0x7A: return true
+        default: return byte == UInt8(ascii: "-") || byte == UInt8(ascii: "_")
+        }
+    }
+}
+
+/// A crew's link, whole, to share. Not printed, as the token in it is not.
+public struct CrewLink: Sendable, Equatable, Unprinted {
+    public let address: String
+
+    public init(address: String) {
+        self.address = address
+    }
+}
+
+// MARK: - People
+
+/// Someone with a chair at the table.
+public struct CrewPerson: Sendable, Equatable, Codable {
+    public let userId: String
+    /// Nil for an account that has not chosen a name, which the app reads "Someone".
+    public let name: String?
+    public let avatarUrl: String?
+    /// Their colour in this crew, a roster slot from 0 to 11.
+    public let slot: Int
+    /// Nil for someone who has not answered.
+    public let joinedAt: String?
+    /// They have been asked and have not come in. Never says whether they have pressed Not now.
+    public let asked: Bool
+
+    public init(
+        userId: String, name: String?, avatarUrl: String?, slot: Int, joinedAt: String?, asked: Bool
+    ) {
+        self.userId = userId
+        self.name = name
+        self.avatarUrl = avatarUrl
+        self.slot = slot
+        self.joinedAt = joinedAt
+        self.asked = asked
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        userId = try o.decode(String.self, forKey: .userId)
+        name = try o.decodeIfPresent(String.self, forKey: .name)
+        avatarUrl = try o.decodeIfPresent(String.self, forKey: .avatarUrl)
+        slot = try o.slot(forKey: .slot)
+        joinedAt = try o.timeIfPresent(forKey: .joinedAt)
+        asked = try o.decode(Bool.self, forKey: .asked)
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// A colour in the identity roster, 0 to 11.
+    fileprivate func slot(forKey key: Key) throws -> Int {
+        let slot = try decode(Int.self, forKey: key)
+        guard (0..<12).contains(slot) else { throw unreadable(key, "not a slot") }
+        return slot
+    }
+}
+
+/// A crew as it is named and drawn beside something else.
+public struct CrewBrief: Sendable, Equatable, Codable {
+    public let crewId: String
+    /// Nil when nobody named it. The app then says its people (CrossyCrews `crewTitle`).
+    public let name: String?
+    /// In the order their chairs were set.
+    public let people: [CrewPerson]
+
+    public init(crewId: String, name: String?, people: [CrewPerson]) {
+        self.crewId = crewId
+        self.name = name
+        self.people = people
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        crewId = try o.decode(String.self, forKey: .crewId)
+        name = try o.decodeIfPresent(String.self, forKey: .name)
+        people = try o.rows(forKey: .people)
+    }
+}
+
+/// A crew by its name alone: on a row of `GET /games`, and for somebody removed from it.
+public struct CrewName: Sendable, Equatable, Codable {
+    public let crewId: String
+    public let name: String?
+
+    public init(crewId: String, name: String?) {
+        self.crewId = crewId
+        self.name = name
+    }
+}
+
+// MARK: - Puzzles
+
+/// A puzzle as someone outside its room may see it: its name and its pattern of black squares.
+public struct CrewPuzzleFace: Sendable, Equatable, Decodable {
+    public let gameId: String
+    public let title: String?
+    public let rows: Int
+    public let cols: Int
+    /// `#` a block and `.` a square, a string for each row.
+    public let mask: [String]
+
+    public init(gameId: String, title: String?, rows: Int, cols: Int, mask: [String]) {
+        self.gameId = gameId
+        self.title = title
+        self.rows = rows
+        self.cols = cols
+        self.mask = mask
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case gameId, title, rows, cols, mask
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        gameId = try o.decode(String.self, forKey: .gameId)
+        title = try o.decodeIfPresent(String.self, forKey: .title)
+        rows = try o.decode(Int.self, forKey: .rows)
+        cols = try o.decode(Int.self, forKey: .cols)
+        mask = try o.decode([String].self, forKey: .mask)
+        let width = cols
+        let squares = mask.allSatisfy { line in
+            line.utf8.count == width && line.utf8.allSatisfy { $0 == 0x23 || $0 == 0x2E }
+        }
+        guard mask.count == rows, squares else { throw o.unreadable(.mask, "not a mask") }
+    }
+}
+
+/// A crew's puzzle that is being solved.
+public struct CrewPuzzleOn: Sendable, Equatable, Decodable {
+    public let face: CrewPuzzleFace
+    public let startedBy: String
+    public let startedAt: String
+    /// The crew's people who have the room open. Nil when the API could not find out, which is not
+    /// nobody.
+    public let here: [String]?
+    /// The caller has a seat in the room.
+    public let inRoom: Bool
+
+    public init(
+        face: CrewPuzzleFace, startedBy: String, startedAt: String, here: [String]?, inRoom: Bool
+    ) {
+        self.face = face
+        self.startedBy = startedBy
+        self.startedAt = startedAt
+        self.here = here
+        self.inRoom = inRoom
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case startedBy, startedAt, here, inRoom
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        face = try CrewPuzzleFace(from: decoder)
+        startedBy = try o.decode(String.self, forKey: .startedBy)
+        startedAt = try o.time(forKey: .startedAt)
+        here = try o.decodeIfPresent([String].self, forKey: .here)
+        inRoom = try o.decode(Bool.self, forKey: .inRoom)
+    }
+}
+
+/// How a puzzle was solved, as someone who was not there may know it.
+public struct CrewSolve: Sendable, Equatable, Decodable {
+    /// Active seconds, or the wall clock for a room from before they were counted. Nil if unknown.
+    public let seconds: Double?
+    /// Which of the crew's people had a seat when it was solved.
+    public let by: [String]
+    /// How many others had one. They are not named.
+    public let others: Int
+
+    public init(seconds: Double?, by: [String], others: Int) {
+        self.seconds = seconds
+        self.by = by
+        self.others = others
+    }
+}
+
+/// One of "Puzzles together".
+public struct CrewPuzzleSolved: Sendable, Equatable, Decodable {
+    public let face: CrewPuzzleFace
+    public let solve: CrewSolve
+    public let completedAt: String
+    /// The caller has a seat in the room and can go in.
+    public let open: Bool
+
+    public init(face: CrewPuzzleFace, solve: CrewSolve, completedAt: String, open: Bool) {
+        self.face = face
+        self.solve = solve
+        self.completedAt = completedAt
+        self.open = open
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case completedAt, open
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        face = try CrewPuzzleFace(from: decoder)
+        solve = try CrewSolve(from: decoder)
+        completedAt = try o.time(forKey: .completedAt)
+        open = try o.decode(Bool.self, forKey: .open)
+    }
+}
+
+// MARK: - Crews
+
+/// What a person's switch says. About the caller alone, and told to nobody else.
+public enum CrewInvitations: Sendable, Equatable, Decodable {
+    case on
+    case muted
+    case quiet
+    /// Something a newer server says. The crew still reads.
+    case other(String)
+
+    public init(from decoder: any Decoder) throws {
+        let word = try decoder.singleValueContainer().decode(String.self)
+        switch word {
+        case "on": self = .on
+        case "muted": self = .muted
+        case "quiet": self = .quiet
+        default: self = .other(word)
+        }
+    }
+}
+
+public struct Crew: Sendable, Equatable, Decodable {
+    public struct You: Sendable, Equatable, Decodable {
+        public let invitations: CrewInvitations
+        /// The people the caller asked who have not answered, and may take back.
+        public let asked: [String]
+
+        public init(invitations: CrewInvitations, asked: [String]) {
+            self.invitations = invitations
+            self.asked = asked
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case invitations, asked
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let o = try decoder.container(keyedBy: CodingKeys.self)
+            invitations = try o.decode(CrewInvitations.self, forKey: .invitations)
+            // A server from before people could be added does not say.
+            asked = try o.decodeIfPresent([String].self, forKey: .asked) ?? []
+        }
+    }
+
+    public let brief: CrewBrief
+    /// Who made it, who may have left since.
+    public let madeBy: String
+    /// Who can remove people: whoever has been in longest.
+    public let canRemove: String
+    public let you: You
+    /// Puzzles being solved, newest first.
+    public let on: [CrewPuzzleOn]
+    public let lastSolvedAt: String?
+
+    public var crewId: String { brief.crewId }
+    public var name: String? { brief.name }
+    public var people: [CrewPerson] { brief.people }
+
+    public init(
+        brief: CrewBrief, madeBy: String, canRemove: String, you: You, on: [CrewPuzzleOn],
+        lastSolvedAt: String?
+    ) {
+        self.brief = brief
+        self.madeBy = madeBy
+        self.canRemove = canRemove
+        self.you = you
+        self.on = on
+        self.lastSolvedAt = lastSolvedAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case madeBy, canRemove, you, on, lastSolvedAt
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        brief = try CrewBrief(from: decoder)
+        madeBy = try o.decode(String.self, forKey: .madeBy)
+        canRemove = try o.decode(String.self, forKey: .canRemove)
+        you = try o.decode(You.self, forKey: .you)
+        on = try o.rows(forKey: .on)
+        lastSolvedAt = try o.timeIfPresent(forKey: .lastSolvedAt)
+    }
+}
+
+/// `GET /crews`: the caller's, most recently played first.
+public struct CrewList: Sendable, Equatable, Decodable {
+    public let crews: [Crew]
+
+    public init(crews: [Crew]) {
+        self.crews = crews
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case crews
+    }
+
+    public init(from decoder: any Decoder) throws {
+        crews = try decoder.container(keyedBy: CodingKeys.self).rows(forKey: .crews)
+    }
+}
+
+/// `GET /crews/{id}/games`: solved puzzles, newest first, ten at a time.
+public struct CrewGames: Sendable, Equatable, Decodable {
+    public let games: [CrewPuzzleSolved]
+    /// Pass it as `before` for the next page. Nil on the last.
+    public let nextBefore: String?
+
+    public init(games: [CrewPuzzleSolved], nextBefore: String?) {
+        self.games = games
+        self.nextBefore = nextBefore
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case games, nextBefore
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        games = try o.rows(forKey: .games)
+        nextBefore = try o.timeIfPresent(forKey: .nextBefore)
+    }
+}
+
+/// `GET /crews/{id}`: the crew's page.
+public struct CrewPage: Sendable, Equatable, Decodable {
+    public let crew: Crew
+    /// Only this and a new link's answer carry it.
+    public let link: CrewLink
+    /// The ten latest.
+    public let games: [CrewPuzzleSolved]
+    public let nextBefore: String?
+
+    public init(crew: Crew, link: CrewLink, games: [CrewPuzzleSolved], nextBefore: String?) {
+        self.crew = crew
+        self.link = link
+        self.games = games
+        self.nextBefore = nextBefore
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case crew
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        crew = try o.decode(Crew.self, forKey: .crew)
+        link = try CrewLinkAnswer(from: decoder).link
+        let page = try CrewGames(from: decoder)
+        games = page.games
+        nextBefore = page.nextBefore
+    }
+}
+
+/// `POST /crews`, `PATCH /crews/{id}`, `POST /crews/{id}/people`.
+public struct CrewAnswer: Sendable, Equatable, Decodable {
+    public let crew: Crew
+}
+
+/// `POST /crews/{id}/link`.
+public struct CrewLinkAnswer: Sendable, Equatable, Decodable {
+    public let link: CrewLink
+
+    private enum CodingKeys: String, CodingKey {
+        case link
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        link = CrewLink(address: try o.decode(String.self, forKey: .link))
+    }
+}
+
+/// `GET /crews/link/{token}`, to anyone who holds the link, signed out included.
+public struct CrewLinkView: Sendable, Equatable, Decodable {
+    public let name: String?
+    /// The people in it, not those only asked: they have not said they are part of this.
+    public let people: [CrewLinkPerson]
+    /// No chair is free.
+    public let full: Bool
+
+    public init(name: String?, people: [CrewLinkPerson], full: Bool) {
+        self.name = name
+        self.people = people
+        self.full = full
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name, people, full
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        name = try o.decodeIfPresent(String.self, forKey: .name)
+        people = try o.rows(forKey: .people)
+        full = try o.decode(Bool.self, forKey: .full)
+    }
+}
+
+/// No id and no picture: a picture's address can be made from an email.
+public struct CrewLinkPerson: Sendable, Equatable, Decodable {
+    public let firstName: String?
+    public let slot: Int
+
+    public init(firstName: String?, slot: Int) {
+        self.firstName = firstName
+        self.slot = slot
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case firstName, slot
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        firstName = try o.decodeIfPresent(String.self, forKey: .firstName)
+        slot = try o.slot(forKey: .slot)
+    }
+}
+
+// MARK: - Requests
+
+/// `POST /crews`. People can only be asked from a finished room, so `people` needs `fromGameId`.
+public struct MakeCrewRequest: Sendable, Equatable, Encodable {
+    public let name: String?
+    public let fromGameId: String?
+    public let people: [String]?
+
+    public init(name: String? = nil, fromGameId: String? = nil, people: [String]? = nil) {
+        self.name = name
+        self.fromGameId = fromGameId
+        self.people = people
+    }
+}
+
+/// `POST /crews/{id}/people`: ask people from a finished room into a crew that exists.
+public struct AddPeopleRequest: Sendable, Equatable, Encodable {
+    public let fromGameId: String
+    /// May be empty: the room then joins the crew's puzzles and nobody is asked.
+    public let people: [String]
+
+    public init(fromGameId: String, people: [String]) {
+        self.fromGameId = fromGameId
+        self.people = people
+    }
+}
+
+/// `PATCH /crews/{id}`. Nil takes the name off, and is sent as null: leaving it out would not.
+public struct NameCrewRequest: Sendable, Equatable, Encodable {
+    public let name: String?
+
+    public init(name: String?) {
+        self.name = name
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case name
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var o = encoder.container(keyedBy: CodingKeys.self)
+        try o.encode(name, forKey: .name)
+    }
+}
+
+/// `PATCH /crews/{id}/me`: the switch, or that home has said something.
+public enum CrewMeRequest: Sendable, Equatable, Encodable {
+    case invitations(on: Bool)
+    case seen(CrewNotice.Kind)
+
+    private enum CodingKeys: String, CodingKey {
+        case invitations, seen
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var o = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .invitations(let on): try o.encode(on ? "on" : "muted", forKey: .invitations)
+        case .seen(let kind): try o.encode(kind.rawValue, forKey: .seen)
+        }
+    }
+}
+
+/// `POST /crews/join`.
+public struct JoinCrewRequest: Sendable, Equatable, Encodable {
+    public let token: CrewToken
+
+    public init(token: CrewToken) {
+        self.token = token
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case token
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var o = encoder.container(keyedBy: CodingKeys.self)
+        try o.encode(token.value, forKey: .token)
+    }
+}
