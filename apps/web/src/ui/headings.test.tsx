@@ -56,6 +56,8 @@ describe("the page titles take the masthead", () => {
           onOpenGame={() => {}}
           onStartGame={() => {}}
           onCreate={() => {}}
+          onCrew={() => {}}
+          onAllCrews={() => {}}
         />
       </SidebarProvider>,
     );

@@ -1,7 +1,8 @@
 // The signed-in shell: one sidebar around one content frame, the claude.ai shape on the v2
 // language. Pinned on top: the wordmark (home), New game (the one accent action), Search (the
 // command menu, its chord at the trailing edge), Puzzles (the library) and, for an account that has it,
-// Studio. The middle is the recent-games list off GET /games: live games
+// Studio. The middle is the account's crews, if it has any (crews/SidebarCrews.tsx), over the
+// recent-games list off GET /games: live games
 // first, ordered by when they were last touched (COALESCE(lastActivityAt, createdAt), the
 // same coalesce rule the shelf uses), a small muted check ahead of any finished one; then a
 // collapsed "Solved" disclosure gathers the finished games out of the main flow (completedAt
@@ -46,6 +47,8 @@ import type { Identity, IdentitySession } from "../identity";
 import type { Navigate, Route } from "../nav";
 import {
   createHref,
+  crewHref,
+  crewsHref,
   gameHref,
   homeHref,
   puzzlesHref,
@@ -73,6 +76,7 @@ import { overPuzzle, railOpen, railRests } from "./railRest";
 import { OverPuzzle } from "./OverPuzzle";
 import { accountMenuEntries } from "./accountMenu";
 import type { SidebarPref } from "./railRest";
+import { SidebarCrews } from "../crews/SidebarCrews";
 import { ShortcutsOpener } from "../shortcuts/opener";
 import { shellCommands } from "./shellCommands";
 import { CommandMenu } from "../commands/CommandMenu";
@@ -155,7 +159,9 @@ export function AppShell({
       ? `game:${route.gameId}`
       : route.kind === "studio"
         ? `studio:${route.puzzleId ?? ""}`
-        : route.kind;
+        : route.kind === "crews"
+          ? `crews:${route.crewId ?? ""}`
+          : route.kind;
   const [lastRouteKey, setLastRouteKey] = useState(routeKey);
   if (routeKey !== lastRouteKey) {
     setLastRouteKey(routeKey);
@@ -498,6 +504,14 @@ function CrossySidebar({
       <SidebarContent>
         <SidebarGroup className="sidebar-dissolve w-(--sidebar-width) p-2 group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0">
           <SidebarGroupContent>
+            <SidebarCrews
+              activeCrewId={
+                route.kind === "crews" ? (route.crewId ?? null) : null
+              }
+              allActive={route.kind === "crews" && route.crewId === undefined}
+              onOpen={(crewId) => go(crewHref(crewId, params))}
+              onAll={() => go(crewsHref(params))}
+            />
             <RecentGames
               games={games}
               onReload={onReloadGames}

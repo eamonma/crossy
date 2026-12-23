@@ -47,8 +47,8 @@ messages:
     note: Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt.
   common.errors.unauthorized:
     text: Your sign-in expired. Sign in again.
-    platforms: [ios, android, extension]
-    note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, or adding a crossword from the browser extension.
+    platforms: [web, ios, android, extension]
+    note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, changing a crew, or adding a crossword from the browser extension.
   common.errors.fullAccountRequired:
     text: This needs a signed-in account.
     platforms: [ios, android, extension]

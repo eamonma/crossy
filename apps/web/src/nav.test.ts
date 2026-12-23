@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalHref,
   createHref,
+  crewHref,
+  crewsHref,
   gameHref,
   homeHref,
   parseRoute,
@@ -47,6 +49,28 @@ describe("parseRoute (paths select the surface)", () => {
     expect(parseRoute("/auth/confirm", p("?token_hash=x&type=email"))).toEqual({
       kind: "auth-confirm",
     });
+  });
+
+  it("tells a crew's page from its link: one address is safe to show, the other lets people in", () => {
+    expect(parseRoute("/crews", p(""))).toEqual({ kind: "crews" });
+    expect(parseRoute("/crews/c-1", p(""))).toEqual({
+      kind: "crews",
+      crewId: "c-1",
+    });
+    expect(parseRoute("/crews/%", p(""))).toEqual({ kind: "crews" });
+    expect(parseRoute("/crew/abc", p(""))).toEqual({
+      kind: "crew-link",
+      token: "abc",
+    });
+    // No token is a link with a piece missing, and the page says so.
+    expect(parseRoute("/crew", p(""))).toEqual({
+      kind: "crew-link",
+      token: "",
+    });
+    expect(crewsHref(p(""))).toBe("/crews");
+    expect(crewHref("a/b", p("?api=http://a&code=X"))).toBe(
+      "/crews/a%2Fb?api=http%3A%2F%2Fa",
+    );
   });
 
   it("tolerates trailing slashes and falls back to home on unknown paths", () => {

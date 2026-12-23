@@ -3,7 +3,10 @@
 // adapter's contract (token and host pass-through, replay off, autocapture and pageviews
 // on, best-effort calls) without a vendor or a socket.
 import { describe, expect, it, vi } from "vitest";
-import { createPosthogAnalytics, withoutPuzzleAddress } from "./posthogAdapter";
+import {
+  createPosthogAnalytics,
+  withoutSecretAddresses,
+} from "./posthogAdapter";
 import type { PosthogAnalyticsDeps } from "./posthogAdapter";
 
 type FakeClient = {
@@ -74,7 +77,7 @@ describe("posthog analytics adapter", () => {
       string,
       Record<string, unknown>,
     ];
-    expect(config["before_send"]).toBe(withoutPuzzleAddress);
+    expect(config["before_send"]).toBe(withoutSecretAddresses);
     const at = new Date(0);
     const event = {
       event: "$pageview",
@@ -86,7 +89,7 @@ describe("posthog analytics adapter", () => {
         nested: [{ href: "/studio/5f0c/x" }, null, 4],
       },
     };
-    expect(withoutPuzzleAddress(event)).toEqual({
+    expect(withoutSecretAddresses(event)).toEqual({
       event: "$pageview",
       timestamp: at,
       properties: {
@@ -96,7 +99,50 @@ describe("posthog analytics adapter", () => {
         nested: [{ href: "/studio/x" }, null, 4],
       },
     });
-    expect(withoutPuzzleAddress(null)).toBeNull();
+    expect(withoutSecretAddresses(null)).toBeNull();
+  });
+
+  it("never sends a crew's link: the token goes from every address an event holds", () => {
+    const token = "Zk3_9-abcdefghijklmnop";
+    const event = {
+      event: "$pageview",
+      properties: {
+        $current_url: `https://crossy.party/crew/${token}?api=x#top`,
+        $pathname: `/crew/${token}`,
+        $prev_pageview_pathname: `/crew/${token}/`,
+        $referrer: `https://crossy.party/crew/${token}`,
+        $elements_chain: `a:href="https://crossy.party/crew/${token}"nth-child="1"`,
+        // A heatmap keys what it saw by the page it was on.
+        $heatmap_data: { [`https://crossy.party/crew/${token}`]: [{ x: 1 }] },
+        back: `https://id.example/authorize?redirect_to=https%3A%2F%2Fcrossy.party%2Fcrew%2F${token}&scope=x`,
+        app: `crossy://crew/${token}`,
+        page: "https://crossy.party/crews/77",
+      },
+      $set_once: { $initial_current_url: `https://crossy.party/crew/${token}` },
+    };
+    const sent = withoutSecretAddresses(event);
+    expect(JSON.stringify(sent)).not.toContain(token);
+    expect(sent.properties.$current_url).toBe(
+      "https://crossy.party/crew?api=x#top",
+    );
+    expect(sent.properties.$heatmap_data).toEqual({
+      "https://crossy.party/crew": [{ x: 1 }],
+    });
+    expect(sent.properties.back).toBe(
+      "https://id.example/authorize?redirect_to=https%3A%2F%2Fcrossy.party%2Fcrew&scope=x",
+    );
+    // A crew's own page is not a secret.
+    expect(sent.properties.page).toBe("https://crossy.party/crews/77");
+  });
+
+  it("asks PostHog for no flags: that request carries a person's first address past before_send", () => {
+    const client = makeClient();
+    createPosthogAnalytics({ token: "phc_test", client: asDep(client) });
+    const [, config] = client.init.mock.calls[0] as [
+      string,
+      Record<string, unknown>,
+    ];
+    expect(config["advanced_disable_feature_flags"]).toBe(true);
   });
 
   it("keeps autocapture on and pageviews riding history changes (SPA routing)", () => {

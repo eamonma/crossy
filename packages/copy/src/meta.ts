@@ -33,8 +33,11 @@ export interface PreviewMeta {
   readonly title: string;
   /** `description`, `og:description`, and `twitter:description`. */
   readonly description: string;
-  /** Canonical page URL (`og:url`). */
-  readonly url: string;
+  /**
+   * Canonical page URL (`og:url`), or null to leave the tag out: for one page served at many secret
+   * addresses, where any canonical address would send a reader somewhere other than the link.
+   */
+  readonly url: string | null;
   /** The 1200x630 OpenGraph / Twitter image. */
   readonly image: PreviewImage;
   /** OpenGraph `og:type` (default `"website"`). */
@@ -101,7 +104,9 @@ export function renderPreviewMeta(
     ["name", "description", meta.description],
     ["property", "og:type", type],
     ["property", "og:site_name", meta.siteName],
-    ["property", "og:url", meta.url],
+    ...(meta.url === null
+      ? []
+      : [["property", "og:url", meta.url] as [string, string, string]]),
     ["property", "og:title", meta.title],
     ["property", "og:description", meta.description],
     ["property", "og:image", meta.image.url],

@@ -18,7 +18,7 @@
 /* Shown when the person saved their name or reactions too often in a short time, in Settings or the first-run name prompt. */
 "common.errors.rateLimited" = "Too many changes. Wait a moment and try again.";
 
-/* Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, or adding a crossword from the browser extension. */
+/* Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, changing a crew, or adding a crossword from the browser extension. */
 "common.errors.unauthorized" = "Your sign-in expired. Sign in again.";
 
 /* Shown when a guest tried something only a full account can do, such as adding a crossword from the browser extension. Guests can watch a game but not start one. */

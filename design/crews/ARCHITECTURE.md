@@ -253,7 +253,7 @@ home, the toast and the count, on every platform. Nothing runs in the background
 
 | Choice                                  | How late                  | Costs                                                                                                                                                   |
 | --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ask every 30 s while visible**        | 15 s on average           | One small route. The Studio's timer on the web (`apps/web/src/studio/account/moments.ts`), and a timer on each phone.                                   |
+| **Ask every 30 s while visible**        | 15 s on average           | One small route. The Studio's timer on the web (`apps/web/src/net/moments.ts`), and a timer on each phone.                                              |
 | A stream from the API                   | About a second            | A connection held for each open app, on a service that holds none. Three clients to write, since a browser's `EventSource` cannot send a sign-in token. |
 | A second socket on the session          | About a second            | The same, and a second meaning for a service that knows only rooms.                                                                                     |
 | A message on the room's socket          | About a second, in a room | A protocol change, and home still needs one of the others.                                                                                              |

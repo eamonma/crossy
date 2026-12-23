@@ -32,20 +32,31 @@ function swallow(fn: () => void): void {
   }
 }
 
+/** Addresses that hold what may not be sent, and how each may be: a Studio puzzle's id (INV-S11) and
+ * the token of a crew's link, which lets whoever has it join. The second may also stand percent-encoded
+ * inside another address, as where to come back to after signing in. */
+const SECRET_ADDRESSES: readonly (readonly [RegExp, string])[] = [
+  [/\/studio\/[^/?#\s"]+/g, "/studio"],
+  [/(\/|%2F)crew(?:\/|%2F)[^/?#&\s"%]+/gi, "$1crew"],
+];
+
 /**
- * An event as it may be sent: a Studio puzzle's address becomes the Studio's (INV-S11,
- * ANALYTICS.md "The Studio"). Every event carries the page's address and where it came from.
+ * An event as it may be sent (ANALYTICS.md, "The Studio" and "Crews"). Every event carries the page's
+ * address and where it came from, and a heatmap is keyed by one, so names are read as values are.
  */
-export function withoutPuzzleAddress<T>(event: T): T {
+export function withoutSecretAddresses<T>(event: T): T {
   if (typeof event === "string")
-    return event.replace(/\/studio\/[^/?#\s"]+/g, "/studio") as T;
-  if (Array.isArray(event)) return event.map(withoutPuzzleAddress) as T;
+    return SECRET_ADDRESSES.reduce(
+      (text: string, [address, sent]) => text.replace(address, sent),
+      event,
+    ) as T;
+  if (Array.isArray(event)) return event.map(withoutSecretAddresses) as T;
   if (event === null || Object.getPrototypeOf(event) !== Object.prototype)
     return event;
   return Object.fromEntries(
     Object.entries(event as object).map(([key, value]) => [
-      key,
-      withoutPuzzleAddress(value),
+      withoutSecretAddresses(key),
+      withoutSecretAddresses(value),
     ]),
   ) as T;
 }
@@ -61,7 +72,10 @@ export function createPosthogAnalytics(deps: PosthogAnalyticsDeps): Analytics {
       autocapture: true,
       // The SPA routes by pushState (App.tsx), so pageviews ride history changes.
       capture_pageview: "history_change",
-      before_send: withoutPuzzleAddress,
+      before_send: withoutSecretAddresses,
+      // Features come from GET /me, never from here. PostHog's own flag request is not an event, so
+      // before_send does not see it, and it carries the first address a person arrived at.
+      advanced_disable_feature_flags: true,
     }),
   );
   return {

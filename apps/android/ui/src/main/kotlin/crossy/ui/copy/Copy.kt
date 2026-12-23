@@ -605,7 +605,7 @@ object Copy {
 
             /**
              * Your sign-in expired. Sign in again.
-             * Note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, or adding a crossword from the browser extension.
+             * Note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, changing a crew, or adding a crossword from the browser extension.
              */
             val unauthorized: String get() = CopyRuntime.string(R.string.common_errors_unauthorized)
 

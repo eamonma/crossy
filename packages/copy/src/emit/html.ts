@@ -8,10 +8,12 @@ import { escapeHtml, renderPreviewMeta } from "../meta";
 import { variantFor } from "./tree";
 import { webText } from "./typography";
 
-export type WebPage = "index" | "ios" | "privacy" | "terms" | "authCallback";
+export type WebPage =
+  "index" | "ios" | "privacy" | "terms" | "crew" | "authCallback";
 
 export interface PreviewPageBinding {
-  readonly url: string;
+  /** Null for the one page that stands behind many secret addresses. */
+  readonly url: string | null;
   readonly imageUrl: string;
   readonly tabTitleKey: string;
   readonly siteNameKey: string;
@@ -84,6 +86,17 @@ export const WEB_PAGES: Record<WebPage, WebPageConfig> = {
     titleKey: "site.terms.title",
     descriptionKey: "site.terms.description",
     imageAltKey: "site.image.alt",
+  }),
+  // The page behind a crew's link. The build puts this head on a second copy of the index page
+  // (apps/web/scripts/crewPage.ts), and its address names no crew: a preview is the same for all.
+  crew: previewPage("apps/web/crew.head.html", {
+    url: null,
+    imageUrl: `${SITE_ORIGIN}/og-invite.jpg`,
+    tabTitleKey: "site.crew.tabTitle",
+    siteNameKey: "common.appName",
+    titleKey: "site.crew.title",
+    descriptionKey: "site.crew.description",
+    imageAltKey: "site.crew.image.alt",
   }),
   authCallback: {
     path: "apps/web/public/auth-ext-callback.html",

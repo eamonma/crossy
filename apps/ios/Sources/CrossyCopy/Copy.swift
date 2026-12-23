@@ -398,7 +398,7 @@ public enum Copy {
             public static var rateLimited: String { CopyTable.string("common.errors.rateLimited", "Common") }
 
             /// Your sign-in expired. Sign in again.
-            /// Note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, or adding a crossword from the browser extension.
+            /// Note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, changing a crew, or adding a crossword from the browser extension.
             public static var unauthorized: String { CopyTable.string("common.errors.unauthorized", "Common") }
 
             /// This needs a signed-in account.

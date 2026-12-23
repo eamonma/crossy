@@ -61,6 +61,10 @@ describe("sceneFor: the shell each signed-out page wears", () => {
     }
   });
 
+  it("shows no seat beside him where a crew's link has nothing behind it", () => {
+    expect(sceneFor("crewGone").plate).toBe("gone");
+  });
+
   it("gives a phone's top less of the screen where the page has more to do", () => {
     expect(sceneFor("landing").band).toBe("full");
     // The invite gives the most back: its sign-in stays above a phone's fold under Safari's bars.
@@ -70,7 +74,7 @@ describe("sceneFor: the shell each signed-out page wears", () => {
 
   it("covers every page the shell serves; a room that won't open is the Lost Plinth's, not the Scene's", () => {
     expect([...SCENE_PAGES].sort()).toEqual(
-      ["confirm", "invite", "landing"].sort(),
+      ["confirm", "crewGone", "invite", "landing"].sort(),
     );
   });
 });

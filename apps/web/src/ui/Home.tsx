@@ -44,6 +44,8 @@ import {
   type PuzzleSummary,
   type Bearer,
 } from "./homeData";
+import { useCrewsDesk } from "../crews/desk";
+import { HomeCrews } from "../crews/HomeCrews";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
@@ -61,6 +63,8 @@ export function Home({
   onOpenGame,
   onStartGame,
   onCreate,
+  onCrew,
+  onAllCrews,
 }: {
   surface: HomeSurface;
   /** The pending play intent (`?play=<puzzleId>`, D22): the library puzzle to preselect for
@@ -76,6 +80,8 @@ export function Home({
   /** A fresh game just created from a puzzle row: open it, carrying its invite code. */
   onStartGame: (gameId: string, code: string) => void;
   onCreate: () => void;
+  onCrew: (crewId: string) => void;
+  onAllCrews: () => void;
 }) {
   return (
     <PageFrame>
@@ -88,6 +94,8 @@ export function Home({
           session={session}
           onOpen={onOpenGame}
           onCreate={onCreate}
+          onCrew={onCrew}
+          onAllCrews={onAllCrews}
         />
       ) : (
         <PuzzlesPanel
@@ -208,6 +216,8 @@ function GamesPanel({
   session,
   onOpen,
   onCreate,
+  onCrew,
+  onAllCrews,
 }: {
   apiBase: string;
   bearer: Bearer;
@@ -216,8 +226,19 @@ function GamesPanel({
   session: IdentitySession | null;
   onOpen: (gameId: string) => void;
   onCreate: () => void;
+  onCrew: (crewId: string) => void;
+  onAllCrews: () => void;
 }) {
   const empty = state.phase === "ready" && state.data.length === 0;
+  const desk = useCrewsDesk();
+  const crews = desk !== null && (
+    <div className="px-3 pt-3 md:px-5 md:pt-4">
+      <HomeCrews desk={desk} onOpen={onCrew} onAll={onAllCrews} />
+    </div>
+  );
+  // An empty home is about its first room, unless there are already people to solve with.
+  const crewsLead =
+    !empty || (desk?.crews.phase === "ready" && desk.crews.data.length > 0);
   return (
     <PanelShell
       title={welcome(session)}
@@ -233,6 +254,7 @@ function GamesPanel({
         </div>
       }
     >
+      {crewsLead && crews}
       {state.phase === "error" && (
         <PanelError
           label={Copy.rooms.loadFailed}
@@ -251,6 +273,7 @@ function GamesPanel({
           />
         )
       )}
+      {!crewsLead && crews}
     </PanelShell>
   );
 }
@@ -262,7 +285,8 @@ type CardProps = {
   selfId: string | undefined;
 };
 
-function Crew({
+/** The people with a seat in a room, as faces, or as the bar of their colours under a solved one. */
+function RoomPeople({
   game,
   selfId,
   bar = false,
@@ -329,7 +353,7 @@ export function RoomCard({
   kind,
 }: { kind: "live" | "recent" | "row" } & CardProps) {
   const title = gameTitle(game);
-  const crew = <Crew game={game} selfId={selfId} />;
+  const people = <RoomPeople game={game} selfId={selfId} />;
   const link = canCopyInvite(game)
     ? buildShareUrl({ code: game.inviteCode ?? null })
     : null;
@@ -358,12 +382,12 @@ export function RoomCard({
         <span className="flex items-center gap-3">
           <span className="flex w-16 shrink-0 flex-col gap-1">
             <Silhouette mask={game.puzzle.mask} className="size-16" />
-            <Crew game={game} selfId={selfId} bar />
+            <RoomPeople game={game} selfId={selfId} bar />
           </span>
           <span className="flex min-w-0 flex-col gap-1">
             {name}
             <span className="text-caption text-text-muted">{time}</span>
-            {crew}
+            {people}
           </span>
         </span>
         <span className="flex border-t border-dashed border-gold-6 pt-2">
@@ -407,7 +431,7 @@ export function RoomCard({
             )}
           {!row && (
             <span className="flex min-h-5 flex-wrap items-center justify-between gap-1">
-              {crew}
+              {people}
               {!link && (
                 <span className="font-mono text-caption text-text-muted">
                   {age}
@@ -419,12 +443,12 @@ export function RoomCard({
         {row &&
           (link ? (
             <>
-              {crew}
+              {people}
               <span className="w-28 shrink-0" />
             </>
           ) : (
             <>
-              {crew}
+              {people}
               <span className="min-w-6 text-right font-mono text-caption text-text-muted">
                 {age}
               </span>

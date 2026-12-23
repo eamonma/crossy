@@ -1,6 +1,9 @@
-// When to ask the account again, from the page: coming back to it, coming back online, and every
-// half minute while it can be seen. There is no push channel.
-import type { Moment } from "../contracts";
+// When to ask the server again, from the page: coming back to it, coming back online, and every
+// half minute while it can be seen. There is no push channel. The Studio's account and crews share it.
+
+/** A good moment to ask again. `tick`: now and then while the page can be seen. `look`: someone came
+ * back to it. `online`: a call that failed may work now. */
+export type Moment = "tick" | "look" | "online";
 
 export const TICK_MS = 30_000;
 

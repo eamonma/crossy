@@ -1,0 +1,583 @@
+/*
+ * Crews: the table (CrewTable.tsx), its small mark, a crew's page and the page behind its link.
+ *
+ * The table is drawn in shares of its own width, so one drawing serves a 44px mark and a 600px page.
+ * A white top and shell chairs, seen from above: Eames by day, and by night the same table with the
+ * lights off. Everything is made of the tokens, so each palette's table is that palette's.
+ */
+:root {
+  --table-lit: var(--color-panel);
+  --table-turned: var(--color-gold-3);
+  --table-edge: var(--color-gold-5);
+  --table-shadow: rgb(30 27 20 / 0.16);
+  --chair-shadow: rgb(30 27 20 / 0.2);
+  /* The seat inside a shell: lighter than the shell by day, deeper by night. */
+  --chair-seat-toward: var(--color-panel);
+  /* The floor the table stands on, on the page behind a link. */
+  --crew-floor: var(--color-gold-4);
+}
+
+[data-theme="dark"] {
+  --table-lit: var(--color-sand-6);
+  --table-turned: var(--color-sand-3);
+  --table-edge: var(--color-sand-7);
+  --table-shadow: rgb(0 0 0 / 0.55);
+  --chair-shadow: rgb(0 0 0 / 0.4);
+  --chair-seat-toward: black;
+  --crew-floor: color-mix(in srgb, var(--color-sand-1), black 24%);
+}
+
+.crew-table {
+  position: relative;
+  flex: none;
+  width: var(--table-size, 100%);
+  aspect-ratio: 1;
+  container-type: inline-size;
+  --top: 0.285;
+  --chair: 0.132;
+  /* How far a chair stands out from the edge of the top, in chairs. */
+  --out: 0.42;
+  --out-back: 0.74;
+  --out-far: 0.92;
+}
+.crew-table[data-many] {
+  --top: 0.3;
+  --chair: 0.112;
+}
+.crew-table[data-size="small"] {
+  --top: 0.33;
+  --chair: 0.2;
+  --out: 0.2;
+  --out-back: 0.4;
+  --out-far: 0.72;
+}
+.crew-table[data-size="small"][data-many] {
+  --top: 0.35;
+  --chair: 0.145;
+}
+
+.crew-seats {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 0.8cqw 1cqw var(--chair-shadow));
+}
+.crew-seat {
+  --here: var(--out);
+  --chair-size: calc(var(--chair) * 100cqw);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--turn))
+    translateY(calc(-100cqw * (var(--top) + var(--chair) * var(--here))));
+  transition: transform 620ms cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+.crew-seat:is([data-chair="back"], [data-chair="asked"]) {
+  --here: var(--out-back);
+}
+.crew-seat[data-chair="yours"] {
+  --here: var(--out-far);
+  --person: var(--chair-yours) !important;
+}
+
+.crew-chair {
+  position: absolute;
+  display: block;
+  width: var(--chair-size);
+  height: var(--chair-size);
+  left: calc(var(--chair-size) / -2);
+  top: calc(var(--chair-size) / -2);
+  overflow: visible;
+}
+.crew-chair-shell {
+  fill: var(--person);
+  transition: fill 400ms var(--ease-standard);
+}
+.crew-chair-seat {
+  fill: color-mix(in oklab, var(--person) 72%, var(--chair-seat-toward));
+  transition: fill 400ms var(--ease-standard);
+}
+/* Standing back: the colour steps toward the ground it stands on (--crew-ground). */
+.crew-seat[data-chair="back"] .crew-chair-shell {
+  fill: color-mix(
+    in oklab,
+    var(--person) 72%,
+    var(--crew-ground, var(--color-panel))
+  );
+}
+.crew-seat[data-chair="back"] .crew-chair-seat {
+  fill: color-mix(
+    in oklab,
+    var(--person) 45%,
+    var(--crew-ground, var(--color-panel))
+  );
+}
+.crew-table[data-size="small"] .crew-seat[data-chair="back"] .crew-chair-shell {
+  fill: color-mix(
+    in oklab,
+    var(--person) 50%,
+    var(--crew-ground, var(--color-panel))
+  );
+}
+.crew-table[data-size="small"] .crew-seat[data-chair="back"] .crew-chair-seat {
+  fill: color-mix(
+    in oklab,
+    var(--person) 24%,
+    var(--crew-ground, var(--color-panel))
+  );
+}
+.crew-seat[data-chair="asked"] .crew-chair-shell {
+  fill: var(--crew-ground, var(--color-panel));
+  stroke: var(--person);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 4;
+}
+.crew-table[data-size="small"]
+  .crew-seat[data-chair="asked"]
+  .crew-chair-shell {
+  stroke-width: 5;
+  stroke-dasharray: 9 7;
+}
+.crew-seat[data-chair="asked"] .crew-chair-seat {
+  fill: none;
+}
+
+/* A face in its person's colour: in a chair, in a row of faces, beside a person's name. */
+.crew-face {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--face);
+  height: var(--face);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--person);
+  color: white;
+  font-weight: 600;
+  line-height: 1;
+}
+[data-theme="dark"] .crew-face {
+  color: var(--color-sand-1);
+}
+.crew-chair-face {
+  --face: calc(var(--chair-size) * 0.58);
+  position: absolute;
+  left: calc(var(--face) / -2);
+  top: calc(var(--face) / -2);
+  font-size: calc(var(--face) * 0.42);
+  /* Sat forward in the chair, so the seat shows behind it, and upright whichever way the chair turns. */
+  transform: translateY(calc(var(--chair-size) * 0.1))
+    rotate(calc(-1 * var(--turn)));
+  transition: opacity var(--duration-slow) var(--ease-standard);
+}
+.crew-seat[data-chair="back"] .crew-chair-face {
+  opacity: 0.72;
+}
+
+/* A chair's ring stands over the top it is pulled up to. */
+.crew-seats:has(:focus-visible) {
+  z-index: 1;
+}
+/* Turned back upright, so the ring round it is a circle and not a diamond's. */
+.crew-chair-press {
+  position: absolute;
+  width: max(44px, var(--chair-size));
+  height: max(44px, var(--chair-size));
+  transform: translate(-50%, -50%) rotate(calc(-1 * var(--turn)));
+  border-radius: 50%;
+  outline: none;
+}
+.crew-chair-press:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--color-panel),
+    0 0 0 4px var(--color-text);
+}
+
+.crew-top {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--top) * 200cqw);
+  height: calc(var(--top) * 200cqw);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4cqw;
+  text-align: center;
+  background: radial-gradient(
+    circle at 34% 26%,
+    var(--table-lit),
+    var(--table-turned) 78%
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--table-edge),
+    inset 0 0 0 0.8cqw var(--table-lit),
+    0 2cqw 5cqw var(--table-shadow);
+}
+
+.crew-name {
+  --x: var(--beside-x);
+  --y: var(--beside-y);
+  --holds-x: var(--beside-holds-x);
+  --holds-y: var(--beside-holds-y);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: 9rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1rem;
+  text-align: center;
+  pointer-events: none;
+  transform: translate(calc(var(--x) * 100cqw), calc(var(--y) * 100cqw))
+    translate(var(--holds-x), var(--holds-y));
+  transition: transform 620ms cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+.crew-name[data-beside="start"] {
+  text-align: left;
+}
+.crew-name[data-beside="end"] {
+  text-align: right;
+}
+.crew-name-who {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+.crew-name-note {
+  display: block;
+  white-space: nowrap;
+}
+@container (max-width: 27rem) {
+  .crew-name {
+    --x: var(--stacked-x);
+    --y: var(--stacked-y);
+    --holds-x: var(--stacked-holds-x);
+    --holds-y: var(--stacked-holds-y);
+    max-width: 5.5rem;
+    text-align: center !important;
+  }
+}
+
+.crew-glyph {
+  display: block;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.crew-glyph-top {
+  fill: var(--table-turned);
+  stroke: var(--table-edge);
+  stroke-width: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crew-seat,
+  .crew-name,
+  .crew-chair-shell,
+  .crew-chair-seat,
+  .crew-chair-face {
+    transition: none;
+  }
+}
+
+/* ---- On home and in lists ---- */
+
+/* Words that may hold a name of any length: a short measure, and no name so long that it runs out. */
+.crew-words {
+  max-width: 44ch;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+h1.crew-words {
+  max-width: none;
+  text-wrap: balance;
+}
+
+.crew-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0 var(--spacing-3);
+}
+.crew-card {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-width: 0;
+  min-height: 5.5rem;
+  padding: var(--spacing-1) var(--spacing-2) var(--spacing-1) 0;
+  border-radius: var(--radius-5);
+  text-align: left;
+  outline: none;
+  --table-size: 5.25rem;
+}
+.crew-card[data-empty] {
+  --table-size: 6.5rem;
+  gap: var(--spacing-4);
+}
+.crew-card-puzzle {
+  width: 30cqw;
+  height: 30cqw;
+}
+@media (max-width: 39.99rem) {
+  .crew-cards[data-strip] {
+    display: flex;
+    gap: var(--spacing-1);
+    margin-inline: calc(-1 * var(--spacing-3));
+    padding: 0 var(--spacing-2) var(--spacing-1);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .crew-cards[data-strip] > .crew-card {
+    flex: none;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: var(--spacing-1);
+    width: 7.5rem;
+    padding: var(--spacing-1);
+    text-align: center;
+    scroll-snap-align: start;
+    --table-size: 6rem;
+  }
+  .crew-cards[data-strip] > .crew-card > span {
+    width: 100%;
+  }
+}
+button.crew-card,
+button.crew-row,
+.crew-item {
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+@media (hover: hover) {
+  button.crew-card:hover,
+  button.crew-row:hover,
+  .crew-item:hover {
+    background: var(--color-fill-quiet);
+    --crew-ground: var(--color-fill-quiet);
+  }
+}
+:is(.crew-card, .crew-row, .crew-item):focus-visible {
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+
+/* A row of faces. The ring that parts two overlapped faces is the ground they stand on. */
+.crew-faces {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.crew-row-face {
+  --face: 1.375rem;
+  font-size: var(--text-caption);
+  box-shadow: 0 0 0 2px var(--crew-ground, var(--color-panel));
+}
+.crew-faces .crew-row-face + .crew-row-face {
+  margin-left: -0.3125rem;
+}
+.crew-row-face[data-size="lg"] {
+  --face: 2.25rem;
+  font-size: var(--text-body);
+}
+.crew-row-face[data-self] {
+  border-radius: 18%;
+}
+.crew-row-face[data-asked] {
+  background: none;
+  border: 1.5px dashed var(--person);
+  color: var(--color-text) !important;
+}
+.crew-faces-more {
+  padding-left: 0.4375rem;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+.crew-bar {
+  display: flex;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.crew-bar > span {
+  flex: 1;
+  background: var(--person);
+}
+
+/* ---- A crew's page ---- */
+
+.crew-page {
+  height: 100%;
+  overflow-y: auto;
+  container: crew-page / size;
+}
+.crew-page-parts {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.crew-page-head {
+  padding: var(--spacing-4) var(--spacing-4) 0;
+}
+.crew-page-table {
+  display: grid;
+  justify-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  --table-size: min(100%, 27.5rem);
+}
+.crew-page-rest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  padding: var(--spacing-3) var(--spacing-4) var(--spacing-6);
+}
+.crew-page-names {
+  display: none;
+  margin: 0;
+  max-width: 34ch;
+  color: var(--color-text-muted);
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  text-align: center;
+  text-wrap: balance;
+}
+/* Eight or more names do not fit round a phone's table, so they are written under it. */
+@container (max-width: 27rem) {
+  .crew-table[data-many] > .crew-name {
+    display: none;
+  }
+}
+@container crew-page (max-width: 29rem) {
+  .crew-page-names {
+    display: block;
+  }
+}
+
+/* The sidebar's toggle stands over the page's corner (PageFrame, bleed), so the name starts under it. */
+@media (min-width: 48rem) {
+  .crew-page-head {
+    padding-top: 2.75rem;
+  }
+}
+/* Beside the words: the table on its own ground, there while the words scroll past it. */
+@container crew-page (min-width: 56rem) {
+  .crew-page-parts {
+    display: grid;
+    grid-template: "table head" auto "table rest" 1fr / minmax(0, 1fr) 25rem;
+  }
+  .crew-page-table {
+    grid-area: table;
+    position: sticky;
+    top: 0;
+    height: 100cqh;
+    align-content: center;
+    background: var(--color-background);
+    border-right: 1px dashed var(--color-border-dashed);
+    --crew-ground: var(--color-background);
+    --table-size: min(37.5rem, 100% - 5rem, 100cqh - 6rem);
+  }
+  .crew-page-head {
+    grid-area: head;
+    padding: var(--spacing-5) var(--spacing-5) 0;
+  }
+  .crew-page-rest {
+    grid-area: rest;
+    padding: var(--spacing-5);
+  }
+}
+
+/* What lies on the table. */
+.crew-top-puzzle {
+  width: 21cqw;
+  height: 21cqw;
+}
+.crew-top-title {
+  max-width: 44cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+.crew-top-blank {
+  width: 13cqw;
+  height: 13cqw;
+  border: 1.5px dashed var(--color-border-dashed);
+  border-radius: var(--radius-3);
+}
+
+/* Rows of puzzles, and of things to change. */
+.crew-rows {
+  display: grid;
+  margin: var(--spacing-1) calc(-1 * var(--spacing-2)) 0;
+  padding: 0;
+  list-style: none;
+}
+.crew-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  width: 100%;
+  min-width: 0;
+  padding: var(--spacing-2);
+  border-radius: var(--radius-4);
+  text-align: left;
+  outline: none;
+}
+.crew-row-puzzle {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.crew-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 2.75rem;
+  margin: 0 calc(-1 * var(--spacing-2));
+  padding: 0 var(--spacing-2);
+  border-radius: var(--radius-3);
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  text-align: left;
+  outline: none;
+}
+.crew-item > svg {
+  color: var(--color-text-muted);
+}
+.crew-item[data-grave],
+.crew-item[data-grave] > svg {
+  color: var(--color-danger-text);
+}
+
+/* ---- The page behind a crew's link ---- */
+
+.crew-floor {
+  display: grid;
+  place-items: center;
+  padding: var(--spacing-4);
+  overflow: hidden;
+  background: var(--crew-floor);
+  --crew-ground: var(--crew-floor);
+  /* A phone's sign-in stays in reach under it. */
+  --table-size: min(100%, 19rem, 36svh);
+}
+@media (min-width: 64rem) and (min-aspect-ratio: 5/4) {
+  .crew-floor {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    --table-size: min(41rem, 92%, 86svh);
+  }
+}
