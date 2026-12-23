@@ -14,6 +14,7 @@ import type {
   ClientPuzzle,
   CrewBrief,
   GameCrewName,
+  GameSlop,
   Mask,
   ServerPuzzle,
 } from "@crossy/protocol";
@@ -28,6 +29,7 @@ import { isRefusal, refuse } from "../crews/errors";
 import { comeIntoRoom } from "../crews/rooms";
 import { startForCrew } from "../crews/starting";
 import { crewBriefFor } from "../crews/view";
+import { slopOf } from "../slop/of-game";
 import { createGameWithHost } from "./create";
 import type { CreatedGame } from "./create";
 import { findGameByInviteCode } from "./lookup";
@@ -154,6 +156,11 @@ export interface GameView {
    * a room of no crew, and for a member who is not in it: they are not told that there is one.
    */
   readonly crew: CrewBrief | null;
+  /**
+   * Who asked Slop for this puzzle, and for what, by the rules for this reader (PROTOCOL.md section
+   * 12e). Null for a puzzle Slop did not make, and on a TV: what somebody typed was to the people here.
+   */
+  readonly slop: GameSlop | null;
 }
 
 /**
@@ -317,6 +324,8 @@ export async function loadGameView(
       crewId: schema.games.crewId,
       puzzleTitle: schema.puzzles.title,
       puzzleAuthor: schema.puzzles.author,
+      puzzleId: schema.games.puzzleId,
+      madeBy: schema.puzzles.madeBy,
     })
     .from(schema.games)
     .innerJoin(
@@ -369,6 +378,10 @@ export async function loadGameView(
       game.crewId === null || viewer === null
         ? null
         : await crewBriefFor(deps.db, game.crewId, viewer),
+    slop:
+      game.madeBy === null || viewer === null
+        ? null
+        : await slopOf(deps.db, game.puzzleId, viewer),
   };
   return view;
 }

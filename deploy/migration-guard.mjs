@@ -170,6 +170,17 @@ export const ALLOWLIST = new Map([
       "(PROTOCOL.md section 12d).",
   ],
   [
+    "0023_slop.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the column-level " +
+      "UPDATE grants to the API and the grants to the maker on its own tables, the known false " +
+      "positive of 0020 to 0022 and those before them. With its GRANT lines removed the file trips " +
+      "no rule. It adds seven tables with their FKs, indexes and CHECKs, one nullable column on " +
+      "puzzles with one CHECK, the maker's role without a login, grants and RLS; it drops, renames, " +
+      "retypes and backfills nothing. The API needs UPDATE to lock a waiting room and close it, to " +
+      "write who is there and how an ask ended; the maker, to save a job step by step and to say " +
+      "that it is running. Reviewed as expand-only 2026-12-23 (PROTOCOL.md section 12e).",
+  ],
+  [
     "0009_starter_features_backfill.sql",
     "Data-only backfill, deliberately riding the pipeline. The signup starter seed inserted " +
       "the starter puzzle without `features`, landing rows on the column default '{}'::jsonb, " +

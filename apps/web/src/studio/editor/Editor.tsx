@@ -30,9 +30,10 @@ import type { StudioDevice } from "../device";
 import { createLayoutStore } from "../layout/layoutStore";
 import { useInShell, useMain } from "../inShell";
 import { useNotices } from "../Notice";
+import type { NoticeMessage } from "../Notice";
 import { useAutofill } from "../autofill";
 import { AutofillBoard, motionActions } from "../motion";
-import { boardInput } from "../board";
+import { boardInput, entryAsk } from "../board";
 import { BOOK, panelTitle } from "../panels";
 import { AutofillOptions } from "../panels/AutofillOptions";
 import { findingsOf } from "../panels/findings";
@@ -47,7 +48,7 @@ import { actionForKey, createActionRegistry } from "../actions/registry";
 import { createTimeline } from "../actions/timeline";
 import { whereIs } from "../actions/where";
 import { whereChanged } from "../actions/whereChanged";
-import { words as controlWords } from "../actions/words";
+import { entryName, words as controlWords } from "../actions/words";
 import { AreaBar, CommandRows, GridMenu, Toolbar } from "../menu";
 import { readClues, writeClue } from "../clues/view";
 import { boardMarks } from "./boardMarks";
@@ -95,6 +96,38 @@ const isField = (target: EventTarget | null): boolean =>
 function showCluesFor(layout: string, studio: StudioStore): void {
   if (layout === "review") readClues(studio, "all");
   else if (layout === "clues") writeClue(studio);
+}
+
+/** What is said while a press in the grid names an entry for the clue being written, and once it has
+ * named one that was not the only one it could have meant. */
+function useAsking(
+  studio: StudioStore,
+  notify: (message: NoticeMessage) => void,
+): NoticeMessage | null {
+  const ask = entryAsk(studio);
+  const by = useSource(ask.now, (asked) => asked?.by ?? null);
+  const keys = useSource(ask.now, (asked) => asked?.keys === true);
+  const named = useSource(ask.named);
+  const words = Copy.studioClues.naming;
+  useEffect(() => {
+    if (named === null) return;
+    notify({
+      text: words.added({ entry: entryName(named.entry) }),
+      action: {
+        label: words.instead({ entry: entryName(named.or) }),
+        run: named.swap,
+      },
+    });
+  }, [named, notify, words]);
+  return useMemo(() => {
+    if (by === null) return null;
+    const text = words.ask({ entry: entryName(by) });
+    const typed = keys && !window.matchMedia("(pointer: coarse)").matches;
+    return {
+      text: typed ? `${text} ${words.keys}` : text,
+      action: { label: words.cancel, run: ask.end },
+    };
+  }, [by, keys, ask, words]);
 }
 
 const NOWHERE: FrameSlots = {};
@@ -422,6 +455,7 @@ export function Editor({
     }),
     [studio, autofill, services, reviewing, controls, losing],
   );
+  const asking = useAsking(studio, notify);
   const giveGrid = useCallback(() => focusGrid(document), []);
   const openCommands = (from: HTMLElement | null): void =>
     menu.openMenu(from ?? document.querySelector<HTMLElement>(GRID));
@@ -533,6 +567,7 @@ export function Editor({
         typing={typing}
         say={setSaid}
         notices={notices}
+        standing={asking}
         board={boardProps}
         over={(front) =>
           hasArea && (

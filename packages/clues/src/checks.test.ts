@@ -229,6 +229,74 @@ describe("references", () => {
   });
 });
 
+/** Clues as they are typed: a name in one is a reference to its entry. */
+const typed = (
+  clues: Record<string, string>,
+  records: Record<string, Partial<AnswerRecord>> = {},
+  definitions?: (letters: string) => Definition | null,
+) =>
+  check(
+    Object.fromEntries(
+      Object.entries(clues).map(([letters, text]) => [
+        letters,
+        clueOf(linkReferences([{ t: text }], entriesOf(rows), [])),
+      ]),
+    ),
+    { records, ...(definitions && { definitions }) },
+  );
+
+describe("an answer in more than one entry", () => {
+  const WITH = "With 5- and 6-Across, a long answer";
+  it("has nothing wrong with it when every part says See", () => {
+    expect(
+      typed(
+        { STAR: WITH, TOES: "See 1-Across", ODDS: "See 1-Across" },
+        {},
+        define(plural),
+      ),
+    ).toEqual({});
+  });
+  it("says so where a clue says See and the clue there does not say this entry", () => {
+    expect(
+      typed({
+        STAR: "With 5-Across, a pair",
+        TOES: "See 1-Across",
+        ODDS: "See 1-Across",
+      }),
+    ).toEqual({ ODDS: [{ code: "seeUnanswered", entry: 0 }] });
+    // Nor is a clue for the whole answer about the part of it that is here.
+    expect(
+      typed({ TOES: "With 6-Across, a long answer" }, {}, define(plural)),
+    ).toEqual({});
+    // With no clue there yet, that is what is missing.
+    expect(typed({ TOES: "See 1-Across" })).toEqual({});
+  });
+});
+
+describe("the starred clues", () => {
+  const revealer = "What the starred clues have";
+  const theme = {
+    STAR: { themeEntry: true },
+    TOES: { themeEntry: true },
+  } as const;
+  it("says how many theme clues have no star", () => {
+    expect(
+      typed({ STAR: "*Lead", TOES: "Digits", ARMS: revealer }, theme),
+    ).toEqual({
+      ARMS: [{ code: "starsMissing", count: 1, none: false }],
+    });
+    expect(
+      typed({ STAR: "*Lead", TOES: "*Digits", ARMS: revealer }, theme),
+    ).toEqual({});
+  });
+  it("says when no clue has one, and nothing where stars were put by hand alone", () => {
+    expect(typed({ ARMS: revealer })).toEqual({
+      ARMS: [{ code: "starsMissing", count: 0, none: true }],
+    });
+    expect(typed({ ODDS: "*Chances", ARMS: revealer })).toEqual({});
+  });
+});
+
 describe("how clues are written", () => {
   it("leaves off the last period, but not an abbreviation’s", () => {
     expect(codes(check({ STAR: "Lead in the cast." })["STAR"])).toEqual([

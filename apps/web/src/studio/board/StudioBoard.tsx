@@ -36,12 +36,13 @@ import { useReducedMotion } from "../../ui/settings/useReducedMotion";
 import { useNavPrefs } from "../../ui/useNavPrefs";
 import { useSession, useStudio } from "../contracts";
 import type { EntryView, SessionState, StudioBoardProps } from "../contracts";
+import { entryAimed, entryAsk } from "./asking";
 import { studioClaims } from "./claims";
 import { copied, pasted } from "./clipboard";
 import { studioGlyphs } from "./glyphs";
 import { boardInput } from "./input";
 import type { StudioIntent } from "./intents";
-import { Losing, Ring, SymmetryPreview } from "./layers";
+import { Aimed, Losing, Ring, SymmetryPreview } from "./layers";
 import { NO_MARKS } from "./marks";
 import type { BoardMarks } from "../contracts";
 import { useStrip } from "./useStrip";
@@ -69,6 +70,8 @@ export function StudioBoard({
   const marks = useSource(marksSource);
   const input = boardInput(studio);
   const rebus = useSource(input.rebus);
+  const ask = entryAsk(studio);
+  const asked = useSource(ask.now);
   const { prefs } = useNavPrefs();
   const still = useReducedMotion();
 
@@ -108,13 +111,22 @@ export function StudioBoard({
         : new Map(slices.letters).set(composing.cell, composing.letters),
     [slices.letters, composing],
   );
-  const line = useAnnouncement(entry, session);
+  // Where the keys have got to while the grid is asked for an entry, the cursor staying where it is.
+  const aim = asked?.aim ?? null;
+  const aimed = asked && aim ? entryAimed(entries, aim, asked.by) : null;
+  const line = useAnnouncement(aimed ?? entry, session);
+  const at = aim?.square ?? cursor;
 
+  const keepsKeyboard = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
-  useBoardFollow(stage, pattern, cursor, direction, strip === null);
-  useStrip(stage, strip, shape, cursor, entry?.squares, still);
+  useBoardFollow(stage, pattern, at, direction, strip === null);
+  useStrip(stage, strip, shape, at, (aimed ?? entry)?.squares, still);
 
   const perform = (intent: StudioIntent) => {
+    if (asked !== null) {
+      if (intent.type === "placeCursor") ask.press(intent.square);
+      return;
+    }
     input.send(intent);
     if (intent.type !== "openMenu") return;
     onMenu?.({
@@ -136,6 +148,11 @@ export function StudioBoard({
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
+    if (ask.key(e, prefs)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     const intents = input.read(e, prefs);
     if (intents === null) return;
     e.preventDefault();
@@ -172,6 +189,15 @@ export function StudioBoard({
       ref={stage}
       className="ph-no-capture flex size-full min-h-0 overflow-auto overscroll-contain"
       style={{ containerType: "size" }}
+      data-asked={asked !== null || undefined}
+      // Whoever asks for an entry keeps the keyboard, and the caret in the clue. A finger's mousedown
+      // comes after its press has been answered.
+      onPointerDown={() => {
+        keepsKeyboard.current = asked !== null;
+      }}
+      onMouseDown={(e) => {
+        if (keepsKeyboard.current) e.preventDefault();
+      }}
     >
       <div
         className="board-fit relative m-auto shrink-0"
@@ -202,9 +228,15 @@ export function StudioBoard({
           <GridHost
             shape={shape}
             label={null}
-            tool={input.tools[tool]}
+            tool={input.tools[asked === null ? tool : "select"]}
             onIntent={perform}
-            className={tool === "select" ? "cursor-cell" : "cursor-crosshair"}
+            className={
+              asked !== null
+                ? "cursor-copy"
+                : tool === "select"
+                  ? "cursor-cell"
+                  : "cursor-crosshair"
+            }
           >
             <Paper pattern={pattern} />
             <Tint squares={slices.shaded} paint="var(--cell-shaded)" />
@@ -225,10 +257,13 @@ export function StudioBoard({
             <Named layer="cursor">
               <CursorSquare square={cursor} paint="var(--cell-current)" />
             </Named>
+            <Named layer="aimed">
+              <Aimed ask={ask} entries={entries} />
+            </Named>
             <Blocks pattern={pattern} />
             <SymmetryPreview
               slices={slices}
-              tool={tool}
+              tool={asked === null ? tool : "select"}
               stroke={input.stroke}
             />
             <Rules pattern={pattern} />
@@ -278,6 +313,9 @@ export function StudioBoard({
               </Named>
             )}
             <Frame pattern={pattern} />
+            <Named layer="aimed">
+              <Aimed ask={ask} entries={entries} edge />
+            </Named>
             {/* Over the frame, which would hide it along the grid's edge. */}
             <Named layer="marks">
               <Outline

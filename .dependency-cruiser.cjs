@@ -92,13 +92,14 @@ module.exports = {
     {
       name: "fill-only-in-the-studio",
       comment:
-        "Only the Studio's autofill folder imports packages/fill, so a page a person solves on " +
-        "never loads the filler or its word list. The rest of the Studio asks through FillPort, " +
+        "In an app only the Studio's autofill folder imports packages/fill, so a page a person " +
+        "solves on never loads the filler or its word list. packages/slop builds with it, off any " +
+        "page (slop-only-in-its-service). The rest of the Studio asks through FillPort, " +
         "whose types come from the package (contracts/fill.ts).",
       severity: "error",
       from: {
         pathNot:
-          "^(packages/fill/|apps/web/src/studio/(fill/|contracts/fill\\.ts$))",
+          "^(packages/(fill|slop)/|apps/web/src/studio/(fill/|contracts/fill\\.ts$))",
       },
       to: { path: "^(packages/fill/|@crossy/fill(/|$))" },
     },
@@ -178,6 +179,37 @@ module.exports = {
       },
     },
     {
+      name: "slop-is-pure",
+      comment:
+        "packages/slop makes a puzzle from a few typed words (design/slop/ARCHITECTURE.md section 2). " +
+        "The model, the threads, the words, the clock and the seed are handed to its steps, so a " +
+        "service can save after each and a test can run the whole with no model. Only src/node, which " +
+        "opens files and threads, may use node builtins, and no step imports it. Test files and the " +
+        "command in scripts may import more.",
+      severity: "error",
+      from: {
+        path: "^packages/slop/src",
+        pathNot: "^packages/slop/src/node/|\\.test\\.ts$",
+      },
+      to: {
+        pathNot:
+          "^(packages/slop/src/(?!node/)|packages/(clues|definitions|fill|protocol|studio)/src/(?!pack\\.|local\\.)|@crossy/(clues|definitions|fill|protocol(/studio)?|studio)$)",
+      },
+    },
+    {
+      name: "slop-only-in-its-service",
+      comment:
+        "INV-6: packages/slop holds the answers and the clues of a puzzle nobody has solved. Its own " +
+        "service, apps/slop, is the one app that may import it. No other app and no other package " +
+        "does, so nothing a browser loads and nothing that answers a solver can reach it.",
+      severity: "error",
+      from: {
+        path: "^(packages|apps)/",
+        pathNot: "^(packages|apps)/slop/",
+      },
+      to: { path: "^(packages/slop/|@crossy/slop(/|$))" },
+    },
+    {
       name: "studio-document-stays-in-the-studio",
       comment:
         "INV-S10: a puzzle being made holds letters no solver may see, so only Studio code can " +
@@ -188,7 +220,7 @@ module.exports = {
       from: {
         path: "^(packages|apps)/",
         pathNot:
-          "^(packages/(studio|studio-formats|clues)/|packages/protocol/src/studio/|packages/protocol/src/inv6-no-solution-leak\\.test\\.ts$|apps/(web|api)/src/studio/)",
+          "^(packages/(studio|studio-formats|clues|slop)/|packages/protocol/src/studio/|packages/protocol/src/inv6-no-solution-leak\\.test\\.ts$|apps/(web|api)/src/studio/)",
       },
       to: { path: "^(packages/protocol/src/studio/|@crossy/protocol/studio$)" },
     },
@@ -200,7 +232,7 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/session/" },
       to: {
-        path: "^(packages/(studio|studio-formats|fill|clues)/|@crossy/(studio|studio-formats|fill|clues)(/|$)|packages/protocol/src/studio/|@crossy/protocol/studio$)",
+        path: "^(packages/(studio|studio-formats|fill|clues|slop)/|@crossy/(studio|studio-formats|fill|clues|slop)(/|$)|packages/protocol/src/studio/|@crossy/protocol/studio$)",
         reachable: true,
       },
     },
@@ -209,18 +241,49 @@ module.exports = {
       comment:
         "INV-S10: no module of the API that answers solvers can reach the Studio's code or its " +
         "repository, by any chain of imports; identity is among them, and is handed its cleanup " +
-        "instead. Only app.ts, which composes the modules, index.ts and server.ts reach it. Test " +
-        "files, and a suite's shared testing.ts, build the whole app, so they are left out.",
+        "instead. Only app.ts, which composes the modules, index.ts and server.ts reach it. Slop " +
+        "compiles what its maker finished, so it reaches the package and has two rules of its own " +
+        "below; what the games module reads of Slop is held to this one. Test files, and a suite's " +
+        "shared testing.ts, build the whole app, so they are left out.",
       severity: "error",
       from: {
         path: "^apps/api/src/",
         pathNot:
-          "(^apps/api/src/(studio/|(app|index|server)\\.ts$)|(\\.test|/testing)\\.ts$)",
+          "(^apps/api/src/((studio|slop)/|(app|index|server)\\.ts$)|(\\.test|/testing)\\.ts$)",
       },
       to: {
         path: "^(apps/api/src/studio/|packages/(studio|clues)/|@crossy/(studio|clues)(/|$))",
         reachable: true,
       },
+    },
+    {
+      name: "slop-never-reads-a-makers-puzzle",
+      comment:
+        "INV-S10: Slop's routes answer people about to solve, and what a person is making in the " +
+        "Studio is nothing to do with them. Slop takes the compiler from packages/studio and reaches " +
+        "nothing of the API's Studio module, by any chain of imports.",
+      severity: "error",
+      from: {
+        path: "^apps/api/src/slop/",
+        pathNot: "(\\.test|/testing)\\.ts$",
+      },
+      to: {
+        path: "^(apps/api/src/studio/|packages/clues/|@crossy/clues(/|$))",
+        reachable: true,
+      },
+    },
+    {
+      name: "slop-reads-letters-in-one-file",
+      comment:
+        "INV-6: a finished puzzle's letters have one way out, into the library and the game " +
+        "(design/slop/ARCHITECTURE.md). landing.ts is that way, and no other file of the module can " +
+        "open a document.",
+      severity: "error",
+      from: {
+        path: "^apps/api/src/slop/",
+        pathNot: "(/landing|\\.test|/testing)\\.ts$",
+      },
+      to: { path: "^(packages/studio/|@crossy/studio(/|$))" },
     },
     {
       name: "share-never-reads-keystrokes",

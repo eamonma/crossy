@@ -23,6 +23,8 @@ import { tidyCrews } from "./crews/upkeep";
 import { createDb } from "./db/client";
 import { createHttpMembershipNotifier } from "./identity/http-notifier";
 import { createSupabaseAdminIdentity } from "./identity/supabase-admin";
+import { landFinished } from "./slop/landing";
+import { LAND_EVERY_MS, tidySlop } from "./slop/upkeep";
 import { purgeTrash, startUpkeep } from "./studio/upkeep";
 
 // The JWK Set shape the auth port expects, named without importing `jose` (a service never
@@ -177,6 +179,13 @@ async function main(): Promise<void> {
   const upkeep = [
     startUpkeep(() => purgeTrash(db, new Date())),
     startUpkeep(() => tidyCrews(db, new Date()), "Crews"),
+    startUpkeep(() => tidySlop(db, new Date()), "Slop"),
+    // A puzzle becomes a game whether or not anyone is still looking (PROTOCOL.md section 12e).
+    startUpkeep(
+      () => landFinished({ db, analytics }, new Date()),
+      "Slop, finished asks",
+      LAND_EVERY_MS,
+    ),
   ];
 
   // Graceful shutdown: stop accepting connections, flush the analytics buffer, stop the

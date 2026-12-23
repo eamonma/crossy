@@ -27,12 +27,16 @@ import {
   canBeFinal,
   hasText,
   linkReferences,
+  NO_REST,
   numberLookup,
   offeredClue,
+  PRINTED,
   recordOf,
   referenceTo,
+  restOf,
   runsOf,
   shownClue,
+  starsIn,
   tidyParts,
   warningId,
 } from "@crossy/clues";
@@ -47,6 +51,8 @@ import type {
   Letters,
   NumberLookup,
   Place,
+  Rest,
+  Stars,
   TextPart,
 } from "@crossy/clues";
 import { clueChecks } from "./clueWarnings";
@@ -66,6 +72,10 @@ import {
   type ClueOrder,
   type EntryGroup,
 } from "./order";
+import { entryAsk } from "../board";
+import type { EntryAsk } from "../board";
+import { writeSee } from "./splits";
+import { setStars } from "./stars";
 import type { ClueView } from "./view";
 
 export interface ClueDesk {
@@ -88,6 +98,11 @@ export interface ClueDesk {
   readonly book: ClueBookState;
   readonly preferences: StudioPreferences;
   readonly printedLines: (text: string) => number;
+  /** The rest of this answer, going by the clue in the field. */
+  readonly rest: Rest;
+  readonly stars: Stars;
+  /** The grid, to ask for an entry. */
+  readonly ask: EntryAsk;
   readonly act: ClueActions;
 }
 
@@ -98,8 +113,8 @@ export interface ClueActions {
   /** Go to the next entry that needs a clue. False when there is none. */
   nextWithoutClue(): boolean;
   setOrder(order: ClueOrder): void;
-  /** The field's text changed. The first letters start the clue. */
-  write(runs: readonly TextPart[]): void;
+  /** The field's text changed. The first letters start the clue. `step`: an undo step of its own. */
+  write(runs: readonly TextPart[], step?: string): void;
   /** The maker left the field: tidy the spaces, and drop a draft with no words. */
   leave(): void;
   useDraft(clueId: string): void;
@@ -126,6 +141,10 @@ export interface ClueActions {
   setRevealer(on: boolean): void;
   /** Add the theme entries' names to the end of the clue: "20-, 35- and 53-Across". */
   addThemeReferences(): void;
+  /** Write "See 17-Across" for the rest of this answer, where there is no clue. */
+  writeSee(): void;
+  /** Star every theme clue, or take every star off. */
+  setStars(on: boolean): void;
   wantDefinitions(letters: readonly string[]): void;
   setShowDefinitions(on: boolean): void;
   undo(): void;
@@ -218,6 +237,14 @@ export function useClueDeskState(
     [entries, states, order],
   );
   const counts = useMemo(() => countStates(states), [states]);
+  const rest = useMemo(
+    () =>
+      entry === null || clue === null
+        ? NO_REST
+        : restOf(entries, answers, entry, clue.parts),
+    [entries, answers, entry, clue],
+  );
+  const stars = useMemo(() => starsIn(entries, answers), [entries, answers]);
 
   // The actions read the moment they run, so they can stay the same object for every render.
   const now = useRef({ chosen, groups, states });
@@ -316,7 +343,7 @@ export function useClueDeskState(
         return to !== null;
       },
       setOrder,
-      write(runs) {
+      write(runs, step) {
         const at = here();
         if (at === null || !studio.read().editable) return;
         const { letters, clue: known } = at;
@@ -324,7 +351,7 @@ export function useClueDeskState(
         let clueId = known?.id;
         if (clueId === undefined) {
           if (parts.length === 0) return;
-          clueId = add(at.entry, letters, { parts, source: "maker" });
+          clueId = add(at.entry, letters, { parts, source: "maker" }, step);
           choose(letters, clueId);
         } else
           studio.run(
@@ -335,7 +362,7 @@ export function useClueDeskState(
               parts,
               at: placeOf(at.entry),
             },
-            { join: `clue:${clueId}` },
+            { join: step ?? `clue:${clueId}` },
           );
         typing.current = { letters, clueId };
       },
@@ -556,6 +583,15 @@ export function useClueDeskState(
             at: placeOf(at.entry),
           });
       },
+      writeSee() {
+        actions.leave();
+        const at = here();
+        if (at?.clue != null) writeSee(studio, at.entry, at.clue.parts);
+      },
+      setStars(on) {
+        actions.leave();
+        setStars(studio, on);
+      },
       wantDefinitions: (letters) => definitions.want(letters),
       setShowDefinitions: (on) =>
         services.preferences.set({ showDefinitions: on }),
@@ -585,6 +621,9 @@ export function useClueDeskState(
     book,
     preferences,
     printedLines,
+    rest,
+    stars,
+    ask: entryAsk(studio),
     act,
   };
 }
@@ -616,14 +655,12 @@ export function themeReferences(
   );
   return theme.flatMap((entry, i): CluePart[] => {
     const next = theme[i + 1];
-    // Print's own words, so they are English whatever language Crossy is in.
-    const name = next?.dir === entry.dir ? "-" : NAMED[entry.dir];
+    const name = next?.dir === entry.dir ? "-" : PRINTED[entry.dir];
     const join =
       next === undefined ? "" : i === theme.length - 2 ? " and " : ", ";
     return [referenceTo(entry), { t: name + join }];
   });
 }
-const NAMED = { across: "-Across", down: "-Down" } as const;
 
 const DeskContext = createContext<ClueDesk | null>(null);
 export const ClueDeskProvider = DeskContext.Provider;
