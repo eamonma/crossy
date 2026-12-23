@@ -58,6 +58,7 @@ runs in Node as it does in a browser's worker. The maker keeps two threads, each
 | A third                              | Waits, and is told how many are ahead.                                                                                                                  |
 | Ten waiting                          | A new ask is refused, `SLOP_BUSY`.                                                                                                                      |
 | No maker is running                  | It writes a heartbeat every 10 seconds. When the last is over a minute old the API refuses new asks, `SLOP_CLOSED`, and does not queue them for nobody. |
+| No maker comes back to an ask        | Ten minutes after it was asked the API ends it as failed, or whoever asked could never ask again.                                                       |
 
 **What stops a runaway.** One running ask for each person, held by the database. A setting for the most
 one puzzle may use of the model, looked at before every call: past it the ask fails. The flag

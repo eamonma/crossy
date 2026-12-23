@@ -7,7 +7,7 @@ import type { AppDeps } from "../context";
 import type { Db } from "../db/client";
 import { secretLink } from "../http/secret-link";
 import type { Refusal } from "./errors";
-import { isFinished, settleRoom } from "./landing";
+import { isToSettle, settleRoom } from "./landing";
 import {
   aheadOf,
   byId,
@@ -87,7 +87,7 @@ async function factsFor(
     },
     making,
     usuallySeconds: await usualSeconds(db, ask.size),
-    finished: room.gameId === null && isFinished(latest),
+    finished: room.gameId === null && isToSettle(latest, now),
   };
 }
 

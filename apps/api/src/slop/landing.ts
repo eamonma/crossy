@@ -2,7 +2,8 @@
 // failure is copied, and a puzzle becomes a game with everyone in the waiting room seated: the puzzle in
 // the asker's library, the game, its seats and where it is, all in one transaction under the waiting
 // room's lock, or none of it. Anyone's screen asking does this, and so does the API by itself every five
-// seconds, so a puzzle that everybody walked away from still lands.
+// seconds, so a puzzle that everybody walked away from still lands. An ask whose maker left it, with no
+// other come to carry on, is ended here too, or whoever asked could never ask again.
 //
 // INV-6: this is the one place in the module that reads a letter. It goes from the maker's document to
 // the library and the game's snapshot, and nothing here returns, logs or reports one.
@@ -18,6 +19,8 @@ import {
   byId,
   documentOf,
   endAsk,
+  isFinished,
+  isForsaken,
   latestAsk,
   lockRoom,
   nameOf,
@@ -37,12 +40,11 @@ export interface Ended {
   readonly game?: { readonly gameId: string; readonly puzzleId: string };
 }
 
-/** Whether the maker has finished an ask that is still running by our own rows. */
-export const isFinished = ({ ask, making }: AskWithJob): boolean =>
-  ask.endedAt === null &&
-  (making?.state === "done" || making?.state === "failed");
+/** Whether there is an end to write down: the maker's, or ours for an ask it left (`isForsaken`). */
+export const isToSettle = (latest: AskWithJob, now: Date): boolean =>
+  isFinished(latest) || isForsaken(latest, now);
 
-/** Write down how a waiting room's ask ended, if its maker has finished. Its lock is held. */
+/** Write down how a waiting room's ask ended, if it has. Its lock is held. */
 async function settle(
   tx: DbTx,
   roomId: string,
@@ -50,12 +52,13 @@ async function settle(
 ): Promise<Ended | null> {
   // One that became a game, or whose account has gone, has no ask still running.
   const latest = await latestAsk(tx, roomId);
-  if (!isFinished(latest)) return null;
+  if (!isToSettle(latest, now)) return null;
   const { ask, making, finishedAt } = latest;
   const failed = async (at: Date): Promise<Ended> => {
     await endAsk(tx, ask.askId, "failed", at);
     return { ask, how: "failed", at };
   };
+  if (isForsaken(latest, now)) return failed(now);
   if (making!.state === "failed") return failed(finishedAt ?? now);
 
   const compiled = compiledFrom(await documentOf(tx, ask.askId), ask.askId);
@@ -125,10 +128,10 @@ export async function settleRoom(
 /** Waiting rooms settled in one go. More are left for the next, five seconds on. */
 const AT_ONCE = 50;
 
-/** Settle every waiting room whose maker has finished. How many were; one that fails stops no other. */
+/** Settle every waiting room with an end to write. How many were; one that fails stops no other. */
 export async function landFinished(deps: Deps, now: Date): Promise<number> {
   let settled = 0;
-  for (const roomId of await roomsToSettle(deps.db, AT_ONCE))
+  for (const roomId of await roomsToSettle(deps.db, now, AT_ONCE))
     try {
       await settleRoom(deps, roomId, now);
       settled += 1;
