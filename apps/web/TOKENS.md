@@ -743,7 +743,7 @@ headline, the Lost Plinth, the wordmark, the party view and the Completion card.
 - **text-lead** (20px): the one line a surface leads with.
   Use: the active clue, the on-screen keys, section headings, a stat's figure, a page's subline.
 - **text-title** (28px): a heading inside a surface, below the page's name.
-  Use: the finished room's heading and the avatar initial.
+  Use: the finished room's heading, the avatar initial, and a puzzle's name too long for the masthead on New game.
 - **text-masthead** (fluid, 36px to 44px): a signed-in page's name, in the serif at regular weight.
   Use: Home, New game and Settings, through `PageTitle`.
 - **text-display** (fluid, 38px to 60px): the hero.

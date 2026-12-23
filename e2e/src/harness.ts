@@ -501,6 +501,20 @@ export class SmokeHarness {
     };
   }
 
+  /** Leave somebody with no puzzles at all. A new account is given one to start with. */
+  async takePuzzles(userId: string): Promise<void> {
+    const db = new pg.Client({ connectionString: this.dbUrl });
+    await db.connect();
+    try {
+      await db.query(
+        "update puzzles set retired_at = now() where created_by = $1",
+        [userId],
+      );
+    } finally {
+      await db.end();
+    }
+  }
+
   /** What goes in each square of a game, and null for a black one: the server's own copy, which no route
    * gives anybody (INV-6). */
   async solutionOf(gameId: string): Promise<readonly (string | null)[]> {

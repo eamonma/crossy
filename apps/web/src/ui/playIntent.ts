@@ -2,8 +2,8 @@
 // the extension opens `/puzzles?play=<puzzleId>`; the puzzles panel consumes that intent once,
 // preselects the named puzzle for room creation, and strips the param so a refresh does not
 // re-fire it. Everything here is pure: resolution reads the library that is already fetched and
-// never calls the server, so landing on the URL can never mint a game. The one POST /games stays
-// behind the panel's explicit New game click.
+// never calls the server, so landing on the URL can never mint a game. The panel's New game opens
+// the New game page with the puzzle chosen, and the one POST /games stays behind Start game there.
 import type { PuzzleSummary } from "./homeData";
 import type { Resource } from "./useResource";
 

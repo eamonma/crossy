@@ -339,8 +339,14 @@ messages:
     text: Open puzzle
     note: Button in the message slop.card.ready. At most 24 characters.
   slop.newGame.make:
-    text: Make a puzzle from a few words
-    note: Row in New game that opens Slop, for someone with no crossword of their own to upload.
+    text: Make a puzzle
+    note: Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword.
+  slop.newGame.title:
+    text: Type a few words
+    note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
+  slop.newGame.body:
+    text: Slop makes a crossword from your words.
+    note: Line under Type a few words. Slop is a name; keep the name as is.
 
   # The page behind a waiting room's link
 

@@ -102,8 +102,8 @@
   };
   var create = {
     error: {
-      invalidPuzzle: "This doesn't look like a crossword Crossy can read.",
-      unsolvableSquare: "This puzzle has a square no letter can fill, so it can't be solved here.",
+      invalidPuzzle: "Crossy couldn't read a crossword from the page.",
+      unsolvableSquare: "The puzzle has a square no letter can fill, so the puzzle can't be solved in Crossy.",
       rebusTooLong: (args) => {
         switch (plural.select(args.max)) {
           case "one":
@@ -112,12 +112,12 @@
             return "One answer is longer than Crossy supports. The cap is " + integer.format(args.max) + " characters per square.";
         }
       },
-      oversizeGrid: (args) => "This grid is bigger than " + integer.format(args.size) + " by " + integer.format(args.size) + ", which Crossy doesn't support yet.",
-      ambiguousSolution: "This puzzle has more than one answer per square, which Crossy can't represent yet.",
-      degenerateGrid: "This grid has no playable squares.",
-      diagramless: "This is a diagramless puzzle, which Crossy doesn't support yet.",
-      solutionMissing: "This crossword's answers aren't published yet, so Crossy can't add it.",
-      unknownFormat: "Crossy can't read crosswords from this site yet."
+      oversizeGrid: (args) => "The grid is bigger than " + integer.format(args.size) + " by " + integer.format(args.size) + ", the largest size Crossy supports.",
+      ambiguousSolution: "The puzzle has more than one answer for a square, which Crossy doesn't support yet.",
+      degenerateGrid: "The grid has no squares to fill.",
+      diagramless: "The puzzle is diagramless, which Crossy doesn't support yet.",
+      solutionMissing: "The crossword's answers aren't published yet, so Crossy can't add the crossword.",
+      unknownFormat: "Crossy can't read crosswords from the site yet."
     }
   };
   var pill = {

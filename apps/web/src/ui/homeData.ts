@@ -274,21 +274,6 @@ export async function deleteAccount(
   return { ok: false, reason: "unknown" };
 }
 
-/** Start a fresh game from an existing puzzle: the reusability story (replay with a new group). */
-export async function startGameFromPuzzle(
-  apiBase: string,
-  bearer: Bearer,
-  puzzleId: string,
-): Promise<{ gameId: string; inviteCode: string }> {
-  const res = await authedFetch(bearer, `${apiBase}/games`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ puzzleId }),
-  });
-  if (!res.ok) throw new Error(`POST /games ${res.status}`);
-  return (await res.json()) as { gameId: string; inviteCode: string };
-}
-
 /** The board geometry as the system writes it, cols by rows (common.geometry). */
 export function geometry(cols: number, rows: number): string {
   return Copy.common.geometry({ cols, rows });

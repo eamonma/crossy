@@ -7,7 +7,7 @@
     <string name="puzzles_empty">No puzzles yet. Puzzles you upload on the web show up here.</string>
     <!-- A puzzle's name when its file gave none. cols is the grid's width in squares, rows its height. × reads "by". -->
     <string name="puzzles_untitled">%1$,d × %2$,d crossword</string>
-    <!-- Button on each puzzle that starts a new game from it and opens the game's room. -->
+    <!-- Button on each puzzle. In the apps it starts a new game from the puzzle and opens the game's room; on web it opens New game with the puzzle chosen. -->
     <string name="puzzles_start">New game</string>
     <!-- Label of a puzzle's New game button while the game is being started. -->
     <string name="puzzles_starting">Starting…</string>

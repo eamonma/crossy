@@ -9,7 +9,7 @@
 /* A puzzle's name when its file gave none. cols is the grid's width in squares, rows its height. × reads "by". */
 "puzzles.untitled" = "%1$lld × %2$lld crossword";
 
-/* Button on each puzzle that starts a new game from it and opens the game's room. */
+/* Button on each puzzle. In the apps it starts a new game from the puzzle and opens the game's room; on web it opens New game with the puzzle chosen. */
 "puzzles.start" = "New game";
 
 /* Label of a puzzle's New game button while the game is being started. */

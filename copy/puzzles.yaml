@@ -50,10 +50,11 @@ messages:
         why: The web library shows each puzzle's size in its own column or line, so the name does not repeat it.
   puzzles.start:
     text: New game
-    note: Button on each puzzle that starts a new game from it and opens the game's room.
+    note: Button on each puzzle. In the apps it starts a new game from the puzzle and opens the game's room; on web it opens New game with the puzzle chosen.
   puzzles.starting:
     text: Starting…
     inProgress: true
+    platforms: [ios, android]
     note: Label of a puzzle's New game button while the game is being started.
   puzzles.startLabel:
     text: "New game: {title}"

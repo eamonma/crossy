@@ -1100,112 +1100,191 @@ export const create = {
     signedOut: "Upload a puzzle and share the link. Hosting takes an account.",
   },
   /**
-   * Upload a crossword and get one link your friends can join.
-   * Note: Line under the title of the new game page.
+   * Add your first puzzle
+   * Note: The New game page's heading for someone who has no puzzles, where the chosen puzzle's name stands for everyone else. The ways to add a puzzle follow.
    */
-  hint: "Upload a crossword and get one link your friends can join.",
-  puzzle: {
+  first: "Add your first puzzle",
+  /**
+   * Your puzzles
+   * Note: Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game. On web, also the spoken name of the row of puzzles.
+   */
+  yourPuzzles: "Your puzzles",
+  all: {
     /**
-     * Puzzle
-     * Note: Label over the place to drop or choose the crossword file. Styling shows it in capitals; write it in sentence case.
+     * Show all puzzles
+     * Note: Button beside the row of puzzles. It opens every puzzle the person has, with a search.
      */
-    label: "Puzzle",
+    show: "Show all puzzles",
+    /**
+     * Close puzzles
+     * Note: Button that closes the list Show all puzzles opened.
+     */
+    close: "Close puzzles",
   },
-  drop: {
+  search: {
     /**
-     * Drop a crossword here, or browse
-     * Note: The main line of the drop area for a crossword file. Clicking it opens a file picker, which is what browse means.
+     * Search your puzzles
+     * Note: Spoken label of the search field over every puzzle.
      */
-    title: "Drop a crossword here, or browse",
+    label: "Search your puzzles",
     /**
-     * Crossword JSON files
-     * Note: Smaller line under Drop a crossword here, naming the kind of file it takes. JSON is a file format; keep it as is.
+     * Search puzzles
+     * Note: Shown in the empty search field. The search looks at titles, authors and sizes.
      */
-    hint: "Crossword JSON files",
+    placeholder: "Search puzzles",
+    /**
+     * No puzzle matches “{words}”.
+     * Note: Shown in place of the puzzles when none has the words in the search field. words is what the person typed.
+     */
+    none: (args: { words: string }): string => "No puzzle matches “" + args.words + "”.",
+    /**
+     * Clear search
+     * Note: Button under No puzzle matches. It empties the search field.
+     */
+    clear: "Clear search",
   },
-  paste: {
+  /**
+   * Couldn't load the rest of your puzzles.
+   * Note: After the last puzzle shown, when a long library stopped loading part of the way. A Try again button follows.
+   */
+  restFailed: "Couldn’t load the rest of your puzzles.",
+  played: {
     /**
-     * Or paste the JSON
-     * Note: Link under the drop area that opens a box for pasting the crossword's text instead of a file.
+     * Not started
+     * Note: Heading over the puzzles nobody has started a game with.
      */
-    show: "Or paste the JSON",
+    not: "Not started",
     /**
-     * Hide the paste box
-     * Note: The same link while the paste box is open. It closes the box.
+     * In progress
+     * Note: Heading over the puzzles being solved in a room, and a fact beside such a puzzle's size and author.
      */
-    hide: "Hide the paste box",
+    live: "In progress",
+    /**
+     * Solved
+     * Note: Heading over the puzzles solved already. Starting a game with one again is fine.
+     */
+    solved: "Solved",
+    /**
+     * Solved {ago}
+     * Note: A fact beside a solved puzzle's size and author. ago is how long ago, as "2 days ago".
+     */
+    solvedAgo: (args: { ago: string }): string => "Solved " + args.ago,
   },
-  preview: {
+  /**
+   * The puzzle you opened isn't in your puzzles. If you just added the puzzle, check which account you're signed in to.
+   * Note: Shown when a link to New game names a puzzle the account does not have. The page offers the person's own newest puzzle instead.
+   */
+  missing: "The puzzle you opened isn’t in your puzzles. If you just added the puzzle, check which account you’re signed in to.",
+  add: {
     /**
-     * Pasted puzzle
-     * Note: Stands in for the title of a pasted crossword that names none.
+     * Add a puzzle
+     * Note: Button beside the row of puzzles. It opens the ways to add one, a file, pasted text or the browser extension. Also the spoken name of that place.
      */
-    pasted: "Pasted puzzle",
+    show: "Add a puzzle",
     /**
-     * By {author}
-     * Note: Byline under the title of the loaded crossword. author is the name the file gives as its author.
+     * Close Add a puzzle
+     * Note: Spoken label of the small × that closes the ways to add a puzzle.
      */
-    byAuthor: (args: { author: string }): string => "By " + args.author,
+    close: "Close Add a puzzle",
     /**
-     * Edited by {editor}
-     * Note: Byline under the title of the loaded crossword when the file names only an editor. editor is that name.
+     * Adding puzzle…
+     * Note: Shown while a dropped, chosen or pasted puzzle is being added.
      */
-    byEditor: (args: { editor: string }): string => "Edited by " + args.editor,
-    /**
-     * By {author} · Edited by {editor}
-     * Note: Byline under the title of the loaded crossword when the file names both. author and editor are the names it gives.
-     */
-    byBoth: (args: { author: string; editor: string }): string => "By " + args.author + " · Edited by " + args.editor,
-    /**
-     * {count, plural, one {# clue} other {# clues}}
-     * Note: Small chip describing the loaded crossword. count is how many clues it has, across and down together.
-     */
-    clues: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " clue";
-        default:
-          return integer.format(args.count) + " clues";
-      }
+    adding: "Adding puzzle…",
+    file: {
+      /**
+       * Add a file
+       * Note: Heading of the first way to add a puzzle.
+       */
+      title: "Add a file",
+      /**
+       * A crossword JSON file.
+       * Note: Line under Add a file, naming the kind of file. JSON is a file format; keep it as is.
+       */
+      body: "A crossword JSON file.",
+      /**
+       * You can also drop the file anywhere on the page.
+       * Note: Follows the line under Add a file, on a computer with a mouse.
+       */
+      drop: "You can also drop the file anywhere on the page.",
+      /**
+       * Choose puzzle file
+       * Note: Button that opens the computer's file picker.
+       */
+      choose: "Choose puzzle file",
+      /**
+       * Puzzle file
+       * Note: Spoken label of the file field behind Choose puzzle file.
+       */
+      label: "Puzzle file",
     },
     /**
-     * {kb} KB
-     * Note: The loaded file's size, in kilobytes. KB abbreviates kilobytes; use your language's abbreviation.
+     * Drop the file to add the puzzle
+     * Note: Over the whole page while the person drags a file across the page.
      */
-    size: (args: { kb: number }): string => integer.format(args.kb) + " KB",
-    /**
-     * Remove puzzle
-     * Note: Spoken label of the small × button that clears the loaded crossword.
-     */
-    remove: "Remove puzzle",
+    dropping: "Drop the file to add the puzzle",
+    paste: {
+      /**
+       * Paste a puzzle
+       * Note: Heading of the way to add a puzzle by pasting text.
+       */
+      title: "Paste a puzzle",
+      /**
+       * The text of a crossword JSON file.
+       * Note: Line under Paste a puzzle. JSON is a file format; keep it as is.
+       */
+      body: "The text of a crossword JSON file.",
+      /**
+       * Paste puzzle JSON
+       * Note: Button that opens a field for the pasted text.
+       */
+      show: "Paste puzzle JSON",
+      /**
+       * Puzzle JSON
+       * Note: Spoken label of the field for the pasted text.
+       */
+      label: "Puzzle JSON",
+      /**
+       * Add pasted puzzle
+       * Note: Button under the pasted text. It adds the puzzle.
+       */
+      submit: "Add pasted puzzle",
+      /**
+       * Cancel pasting
+       * Note: Button beside Add pasted puzzle. It closes the field and forgets the text.
+       */
+      cancel: "Cancel pasting",
+    },
+    site: {
+      /**
+       * Use the browser extension
+       * Note: Heading of the last way to add a puzzle, with the Crossy browser extension.
+       */
+      title: "Use the browser extension",
+      /**
+       * On a crossword site, press the Crossy button. The crossword on the page is added to your puzzles.
+       * Note: Line under Use the browser extension. The Crossy button is the extension's, in the browser's toolbar and on the page.
+       */
+      body: "On a crossword site, press the Crossy button. The crossword on the page is added to your puzzles.",
+    },
   },
   name: {
     /**
      * Room name
-     * Note: Label of the field for naming the new room. Optional; other players see the name. On web, styling shows it in capitals; write it in sentence case.
+     * Note: Label of the field for naming the new room. Optional; other players see the name. On web, optional stands beside the label.
      */
     label: "Room name",
     /**
-     * Optional. The puzzle's title fills in here.
-     * Note: Shown in the empty room name field. When a crossword with a title loads, the title fills the field.
+     * optional
+     * Note: Beside the Room name label, in quieter type. Lowercase, since the word continues the label. The empty field shows the puzzle's title, which is the room's name when nothing is typed.
      */
-    placeholder: "Optional. The puzzle’s title fills in here.",
+    optional: "optional",
   },
   /**
-   * Cancel
-   * Note: Button that leaves without starting a game.
+   * Start game
+   * Note: The New game page's main button. It starts the game and opens the room. A small ring turns beside the words while the game starts.
    */
-  cancel: "Cancel",
-  /**
-   * Create
-   * Note: Button that starts the game and opens its room.
-   */
-  submit: "Create",
-  /**
-   * Creating…
-   * Note: Label of the Create button while the game is being created.
-   */
-  creating: "Creating…",
+  start: "Start game",
   error: {
     /**
      * Starting a game needs a signed-in account.
@@ -1218,25 +1297,40 @@ export const create = {
      */
     unauthorized: "Your sign-in expired. Sign in again, then start the game.",
     /**
+     * The puzzle is no longer available.
+     * Note: Shown when the puzzle was deleted before the game could start, under the puzzle in the apps' library and over Start game on web.
+     */
+    puzzleNotFound: "The puzzle is no longer available.",
+    /**
      * Couldn't start the game. Try again.
      * Note: Shown when starting a game failed for any other reason.
      */
     unknown: "Couldn’t start the game. Try again.",
     /**
-     * That file couldn't be read. Try pasting the JSON instead.
+     * Couldn't add the puzzle. Try again.
+     * Note: Shown when adding a puzzle failed for a reason the page has no better sentence for.
+     */
+    notAdded: "Couldn’t add the puzzle. Try again.",
+    /**
+     * {file}: {why}
+     * Note: Why a file was not added, with the file's name first. why is one of the sentences about puzzles below, as in "monday.json, The grid has no squares to fill."
+     */
+    inFile: (args: { file: string; why: string }): string => args.file + ": " + args.why,
+    /**
+     * Couldn't read the file. Try pasting the puzzle's JSON instead.
      * Note: Shown when the browser could not read the dropped or chosen file. JSON is a file format; keep it as is.
      */
-    fileRead: "That file couldn’t be read. Try pasting the JSON instead.",
+    fileRead: "Couldn’t read the file. Try pasting the puzzle’s JSON instead.",
     /**
-     * That doesn't look like a crossword Crossy can read. Check the JSON and try again.
+     * Crossy couldn't find a crossword in the JSON. Check the JSON and try again.
      * Note: Shown when the file or pasted text is not a crossword in a format Crossy reads. JSON is a file format; keep it as is.
      */
-    invalidPuzzle: "That doesn’t look like a crossword Crossy can read. Check the JSON and try again.",
+    invalidPuzzle: "Crossy couldn’t find a crossword in the JSON. Check the JSON and try again.",
     /**
-     * This puzzle has a square no letter can fill, so it can't be solved here.
+     * The puzzle has a square no letter can fill, so the puzzle can't be solved in Crossy.
      * Note: Shown when the crossword has a square whose answer cannot be typed.
      */
-    unsolvableSquare: "This puzzle has a square no letter can fill, so it can’t be solved here.",
+    unsolvableSquare: "The puzzle has a square no letter can fill, so the puzzle can’t be solved in Crossy.",
     /**
      * One answer is longer than Crossy supports. The cap is {max, plural, one {# character} other {# characters}} per square.
      * Note: Shown when one square's answer has more characters than Crossy allows. max is that limit (10 today).
@@ -1250,25 +1344,35 @@ export const create = {
       }
     },
     /**
-     * This grid is bigger than {size} by {size}, which Crossy doesn't support yet.
+     * The grid is bigger than {size} by {size}, the largest size Crossy supports.
      * Note: Shown when the crossword is wider or taller than Crossy allows. size is the limit in squares on each side (25 today).
      */
-    oversizeGrid: (args: { size: number }): string => "This grid is bigger than " + integer.format(args.size) + " by " + integer.format(args.size) + ", which Crossy doesn’t support yet.",
+    oversizeGrid: (args: { size: number }): string => "The grid is bigger than " + integer.format(args.size) + " by " + integer.format(args.size) + ", the largest size Crossy supports.",
     /**
-     * This puzzle has more than one answer per square, which Crossy can't represent yet.
+     * The puzzle has more than one answer for a square, which Crossy doesn't support yet.
      * Note: Shown when a square in the crossword has more than one accepted answer.
      */
-    ambiguousSolution: "This puzzle has more than one answer per square, which Crossy can’t represent yet.",
+    ambiguousSolution: "The puzzle has more than one answer for a square, which Crossy doesn’t support yet.",
     /**
-     * This grid has no playable squares.
+     * The grid has no squares to fill.
      * Note: Shown when the crossword has no squares to fill.
      */
-    degenerateGrid: "This grid has no playable squares.",
+    degenerateGrid: "The grid has no squares to fill.",
     /**
-     * This is a diagramless puzzle, which Crossy doesn't support yet.
+     * The puzzle is diagramless, which Crossy doesn't support yet.
      * Note: Shown for a diagramless crossword, one printed without its black squares, which the solver must place.
      */
-    diagramless: "This is a diagramless puzzle, which Crossy doesn’t support yet.",
+    diagramless: "The puzzle is diagramless, which Crossy doesn’t support yet.",
+    /**
+     * The crossword's answers aren't published yet, so Crossy can't add the crossword.
+     * Note: Shown when a crossword comes without its answers, as a prize crossword does until its deadline passes. Crossy needs the answers to check the grid.
+     */
+    solutionMissing: "The crossword’s answers aren’t published yet, so Crossy can’t add the crossword.",
+    /**
+     * Crossy can't read the kind of crossword in the JSON yet.
+     * Note: Shown in the browser extension when the server does not know the kind of crossword the extension found on the page, which happens when the extension is newer than the server.
+     */
+    unknownFormat: "Crossy can’t read the kind of crossword in the JSON yet.",
   },
 } as const;
 
@@ -2204,35 +2308,35 @@ export const crews = {
   },
   newGame: {
     /**
-     * Choose a puzzle and who to play with.
-     * Note: Line under New game, for someone who has crews.
-     */
-    hint: "Choose a puzzle and who to play with.",
-    /**
-     * Your puzzles
-     * Note: Label over the puzzles the reader has added, to pick one for the new game.
-     */
-    yourPuzzles: "Your puzzles",
-    /**
-     * Upload a puzzle
-     * Note: Button that swaps the reader's puzzles for the place to drop a crossword file.
-     */
-    upload: "Upload a puzzle",
-    /**
-     * Choose from your puzzles
-     * Note: Button that goes back from the place to drop a crossword file.
-     */
-    pickInstead: "Choose from your puzzles",
-    /**
-     * No puzzles yet. Upload a crossword file, or add puzzles from crossword sites with the Crossy browser extension.
-     * Note: In place of the reader's puzzles when there are none. The place to drop a file follows.
-     */
-    none: "No puzzles yet. Upload a crossword file, or add puzzles from crossword sites with the Crossy browser extension.",
-    /**
      * Play with
      * Note: Heading over the choice of who a new game is with.
      */
     with: "Play with",
+    /**
+     * Show all {count} crews
+     * Note: Under the five crews played most recently, when there are more. It lists the rest. count is always more than five.
+     */
+    showAll: (args: { count: number }): string => "Show all " + integer.format(args.count) + " crews",
+    /**
+     * Play with {who}. Change who to play with.
+     * Note: Spoken label of the button at the foot of New game on a phone, which shows Play with and the choice. It opens every choice. who is a crew's name, Anyone with the link, or Everyone from the last puzzle.
+     */
+    change: (args: { who: string }): string => "Play with " + args.who + ". Change who to play with.",
+    /**
+     * Who to play with
+     * Note: Spoken name of the panel that button opens.
+     */
+    who: "Who to play with",
+    /**
+     * Back to New game
+     * Note: Button at the foot of that panel. The choices are kept.
+     */
+    back: "Back to New game",
+    /**
+     * You're not in the crew you opened.
+     * Note: Over Start game when a link to New game names a crew the reader is not in, or one that has ended. Another choice is made for the reader.
+     */
+    missing: "You’re not in the crew you opened.",
     /**
      * Anyone with the link
      * Note: The choice of a room for nobody in particular.
@@ -2264,15 +2368,10 @@ export const crews = {
      */
     anyoneLine: "You get a room link to share as soon as the game starts.",
     /**
-     * Start game
-     * Note: Button that starts the new game.
-     */
-    start: "Start game",
-    /**
-     * This crew has started a lot of puzzles today. Try again later.
+     * The crew has started a lot of puzzles today. Try again later.
      * Note: Shown when starting a game for a crew is refused because of how many there have been.
      */
-    tooMany: "This crew has started a lot of puzzles today. Try again later.",
+    tooMany: "The crew has started a lot of puzzles today. Try again later.",
     /**
      * Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.
      * Note: Shown when starting a game with everyone from the last puzzle is refused because another person made them a crew, or added the reader to one, a moment before.
@@ -4669,14 +4768,9 @@ export const puzzles = {
   untitled: (args: { cols: number; rows: number }): string => "Untitled",
   /**
    * New game
-   * Note: Button on each puzzle that starts a new game from it and opens the game's room.
+   * Note: Button on each puzzle. In the apps it starts a new game from the puzzle and opens the game's room; on web it opens New game with the puzzle chosen.
    */
   start: "New game",
-  /**
-   * Starting…
-   * Note: Label of a puzzle's New game button while the game is being started.
-   */
-  starting: "Starting…",
   /**
    * Archive
    * Note: Label over the older uploads, listed below the four newest. Styling shows it in capitals; write it in sentence case.
@@ -7126,10 +7220,20 @@ export const slop = {
   },
   newGame: {
     /**
-     * Make a puzzle from a few words
-     * Note: Row in New game that opens Slop, for someone with no crossword of their own to upload.
+     * Make a puzzle
+     * Note: Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword.
      */
-    make: "Make a puzzle from a few words",
+    make: "Make a puzzle",
+    /**
+     * Type a few words
+     * Note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
+     */
+    title: "Type a few words",
+    /**
+     * Slop makes a crossword from your words.
+     * Note: Line under Type a few words. Slop is a name; keep the name as is.
+     */
+    body: "Slop makes a crossword from your words.",
   },
   link: {
     /**

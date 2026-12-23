@@ -9,7 +9,5 @@ export const labelMeta = {
       instead: "CapsLabel from ui/primitives.tsx.",
     },
   ],
-  example: `<Label htmlFor="game-name" className="w-fit">
-  <CapsLabel>{Copy.create.name.label}</CapsLabel>
-</Label>`,
+  example: `<Label htmlFor="game-name">{Copy.create.name.label}</Label>`,
 } satisfies ComponentMeta;

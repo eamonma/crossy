@@ -719,10 +719,16 @@ object Copy {
     }
 
     object create {
+        /**
+         * Your puzzles
+         * Note: Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game. On web, also the spoken name of the row of puzzles.
+         */
+        val yourPuzzles: String get() = CopyRuntime.string(R.string.create_your_puzzles)
+
         object name {
             /**
              * Room name (optional)
-             * Note: Label of the field for naming the new room. Optional; other players see the name. On web, styling shows it in capitals; write it in sentence case.
+             * Note: Label of the field for naming the new room. Optional; other players see the name. On web, optional stands beside the label.
              */
             val label: String get() = CopyRuntime.string(R.string.create_name_label)
         }
@@ -732,12 +738,6 @@ object Copy {
          * Note: Floating label of the field for pasting a puzzle's id, the identifier a puzzle gets when uploaded. Tapping a puzzle in the list below fills it.
          */
         val puzzleId: String get() = CopyRuntime.string(R.string.create_puzzle_id)
-
-        /**
-         * Your puzzles
-         * Note: Label over the list of puzzles the person uploaded. Tapping one chooses it for the new game.
-         */
-        val yourPuzzles: String get() = CopyRuntime.string(R.string.create_your_puzzles)
 
         /**
          * Cancel
@@ -771,8 +771,8 @@ object Copy {
             val unauthorized: String get() = CopyRuntime.string(R.string.create_error_unauthorized)
 
             /**
-             * That puzzle is no longer available.
-             * Note: Shown under a puzzle in the library when the puzzle was deleted before the game could start.
+             * The puzzle is no longer available.
+             * Note: Shown when the puzzle was deleted before the game could start, under the puzzle in the apps' library and over Start game on web.
              */
             val puzzleNotFound: String get() = CopyRuntime.string(R.string.create_error_puzzle_not_found)
 
@@ -2338,7 +2338,7 @@ object Copy {
 
         /**
          * New game
-         * Note: Button on each puzzle that starts a new game from it and opens the game's room.
+         * Note: Button on each puzzle. In the apps it starts a new game from the puzzle and opens the game's room; on web it opens New game with the puzzle chosen.
          */
         val start: String get() = CopyRuntime.string(R.string.puzzles_start)
 

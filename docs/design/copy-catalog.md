@@ -850,8 +850,9 @@ buttons and their failure line (`arrival.welcome`), the puzzle rejections (`crea
 stand-in for an unknown name (`room.unnamedPerson`). `common`, `arrival`, `create` and `room` gained
 `extension` in their headers, and every key the extension does not read says
 `platforms: [web, ios, android]`, the precedent `analysis` set for the server. `create.error`
-gained the two rejections only the extension meets, `solutionMissing` and `unknownFormat`, and
-`invalidPuzzle` has an extension override that mentions no JSON, since the person never saw any.
+gained two rejections for it, `solutionMissing` and `unknownFormat`, which web's New game page
+reads too since it says every refusal `POST /puzzles` can give, and `invalidPuzzle` has an
+extension override that mentions no JSON, since the person never saw any.
 Wording reconciled the way the lobby was, with the pill's network line kept short to fit the
 button.
 
@@ -964,7 +965,7 @@ on a new Settings literal, each with a known gap:
   spoken and read attributes, the Settings grammar's copy props), pinned by
   `copyRatchet.test.ts`, over a file list per surface: `Settings.tsx` and
   `ui/settings/**/*.tsx`, then arrival and shell, then the lobby (`AppShell.tsx`, `Home.tsx`,
-  `CreateGame.tsx`), then the room (`LiveApp.tsx`, `GameToolbar.tsx`, `Clues.tsx`,
+  `CreateGame.tsx`, `newGame/**/*.tsx`), then the room (`LiveApp.tsx`, `GameToolbar.tsx`, `Clues.tsx`,
   `ui/checkVote/*.tsx` and the rest). Misses prose a function returns, so a second scan in the
   same test keeps prose literals out of the room's string-returning helpers (`roomLines.ts`,
   `roomActions.ts`, `voteView.ts` and their neighbours). Post-game adoption added the panel's

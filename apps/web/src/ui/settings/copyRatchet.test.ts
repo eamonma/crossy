@@ -129,7 +129,13 @@ describe("the Settings copy ratchet", () => {
     });
 
   // The lobby (19.3): the shell's recent rooms, the home and puzzles panels, the new game page.
-  const lobby = ["ui/AppShell.tsx", "ui/Home.tsx", "ui/CreateGame.tsx"];
+  const lobby = [
+    "ui/AppShell.tsx",
+    "ui/Home.tsx",
+    "ui/CreateGame.tsx",
+    "newGame/NewGamePage.tsx",
+    "newGame/AddPuzzle.tsx",
+  ];
   for (const file of lobby)
     it(`fails on the lobby's ${file}`, async () => {
       const path = `${ROOT}apps/web/src/${file}`;

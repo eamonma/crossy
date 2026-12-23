@@ -6,12 +6,9 @@ export const inputMeta = {
   example: `<Input
   id="game-name"
   type="text"
-  value={name}
-  onChange={(e) => {
-    setName(e.target.value);
-    setNameEdited(e.target.value.trim() !== "");
-  }}
-  placeholder={Copy.create.name.placeholder}
+  value={game.name}
+  onChange={(e) => game.setName(e.target.value)}
+  placeholder={game.chosen?.title ?? ""}
   maxLength={80}
 />`,
 } satisfies ComponentMeta;
