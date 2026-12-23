@@ -264,6 +264,10 @@ describe("an answer in more than one entry", () => {
         ODDS: "See 1-Across",
       }),
     ).toEqual({ ODDS: [{ code: "seeUnanswered", entry: 0 }] });
+    // Nor is a clue for the whole answer about the part of it that is here.
+    expect(
+      typed({ TOES: "With 6-Across, a long answer" }, {}, define(plural)),
+    ).toEqual({});
     // With no clue there yet, that is what is missing.
     expect(typed({ TOES: "See 1-Across" })).toEqual({});
   });

@@ -12,7 +12,7 @@ import {
   unlinkedReferences,
 } from "./clueText";
 import type { Answers, Clue, Dir, EntryView, Letters } from "./model";
-import { seeIn } from "./splits";
+import { restIn, seeIn } from "./splits";
 import { namesStarred, starsIn } from "./stars";
 
 /** `entry` and `entries` are indexes into the puzzle's entries. */
@@ -302,13 +302,15 @@ export function checkClues(input: ClueCheckInput): ClueWarning[][] {
       });
     }
 
-    const always = says ? onlyForm(definition) : null;
+    // Nor is the clue for a whole answer about the part of it that is here.
+    const whole = says && restIn(clue.parts).length === 0;
+    const always = whole ? onlyForm(definition) : null;
     if (always === "plural" && !readsPlural(checked))
       found.push({ code: "notPlural", letters });
     if (always === "past" && !readsPast(checked))
       found.push({ code: "notPast", letters });
     if (
-      says &&
+      whole &&
       (SHORT_FORMS.has(letters) || !/[AEIOUY]/.test(letters)) &&
       !SHORT_HINT.test(text) &&
       !/\babbr\.?\s*$/i.test(text)
