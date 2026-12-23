@@ -76,6 +76,12 @@ export function warningText(
       });
     case "referenceMissing":
       return text.referenceMissing({ entry: entryName(warning) });
+    case "seeUnanswered":
+      return text.seeUnanswered({ entry: entryName(entries[warning.entry]!) });
+    case "starsMissing":
+      return warning.count > 0
+        ? text.starsMissing({ count: warning.count })
+        : text.starsNone;
     case "endsWithPeriod":
       return text.endsWithPeriod;
     case "startsLowerCase":
@@ -102,6 +108,7 @@ export function warningTarget(warning: ClueWarning): number | null {
       return warning.entries[0] ?? null;
     case "namesAnswer":
     case "referenceChanged":
+    case "seeUnanswered":
       return warning.entry;
     default:
       return null;

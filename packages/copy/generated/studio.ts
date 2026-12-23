@@ -2114,6 +2114,28 @@ export const studioClues = {
      */
     referenceMissing: (args: { entry: string }): string => "The clue refers to " + args.entry + ", which is not in this grid.",
     /**
+     * This clue sends the solver to {entry}, but the clue there doesn't mention this entry.
+     * Note: Warning beside a clue that only says See and an entry's name, such as See 17-Across.
+     */
+    seeUnanswered: (args: { entry: string }): string => "This clue sends the solver to " + args.entry + ", but the clue there doesn’t mention this entry.",
+    /**
+     * {count, plural, one {The clue mentions the starred clues, but # theme clue has no star.} other {The clue mentions the starred clues, but # theme clues have no star.}}
+     * Note: Warning beside a clue that says something like the starred clues. A star is an asterisk at the start of a clue.
+     */
+    starsMissing: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "The clue mentions the starred clues, but " + integer.format(args.count) + " theme clue has no star.";
+        default:
+          return "The clue mentions the starred clues, but " + integer.format(args.count) + " theme clues have no star.";
+      }
+    },
+    /**
+     * The clue mentions the starred clues, but no clue has a star.
+     * Note: The same warning when no clue in the puzzle starts with an asterisk and no theme clue is written yet.
+     */
+    starsNone: "The clue mentions the starred clues, but no clue has a star.",
+    /**
      * Clues do not usually end with a period.
      * Note: Warning beside a clue.
      */

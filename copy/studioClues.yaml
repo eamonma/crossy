@@ -440,6 +440,17 @@ messages:
     text: The clue refers to {entry}, which is not in this grid.
     args: { entry: string }
     note: Warning beside a clue.
+  studioClues.warning.seeUnanswered:
+    text: This clue sends the solver to {entry}, but the clue there doesn't mention this entry.
+    args: { entry: string }
+    note: Warning beside a clue that only says See and an entry's name, such as See 17-Across.
+  studioClues.warning.starsMissing:
+    text: "{count, plural, one {The clue mentions the starred clues, but # theme clue has no star.} other {The clue mentions the starred clues, but # theme clues have no star.}}"
+    args: { count: number }
+    note: Warning beside a clue that says something like the starred clues. A star is an asterisk at the start of a clue.
+  studioClues.warning.starsNone:
+    text: The clue mentions the starred clues, but no clue has a star.
+    note: The same warning when no clue in the puzzle starts with an asterisk and no theme clue is written yet.
   studioClues.warning.endsWithPeriod:
     text: Clues do not usually end with a period.
     note: Warning beside a clue.
