@@ -50,6 +50,7 @@ export function PatternBoard({
   mask,
   picked,
   onPick,
+  playing = false,
 }: {
   size: number;
   blocks: readonly Block[];
@@ -57,6 +58,8 @@ export function PatternBoard({
   mask: Mask | null;
   picked: readonly Picked[];
   onPick: ((cell: number) => void) | null;
+  /** There is a game on the board, which has the arrow keys. A square can still be pressed. */
+  playing?: boolean;
 }) {
   const shape = { cols: size, rows: size };
   const numbers = useMemo(
@@ -108,12 +111,14 @@ export function PatternBoard({
       aria-label={
         mask === null
           ? Copy.slop.say.trying
-          : Copy.slop.say.board({ cols: size, rows: size })
+          : playing
+            ? Copy.slop.say.snakeBoard({ cols: size, rows: size })
+            : Copy.slop.say.board({ cols: size, rows: size })
       }
       data-testid="slop-pattern"
       data-picks={picks || undefined}
       tabIndex={picks ? 0 : undefined}
-      onKeyDown={picks ? key : undefined}
+      onKeyDown={picks && !playing ? key : undefined}
     >
       <svg
         aria-hidden

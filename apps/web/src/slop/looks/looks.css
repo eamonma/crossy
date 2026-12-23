@@ -185,7 +185,7 @@
   .slop-room[data-dressed] {
     & .slop-slab {
       gap: 8px;
-      max-height: 84%;
+      max-height: 100%;
       padding: 12px 14px max(12px, env(safe-area-inset-bottom));
       border-top: 1px solid var(--color-border);
 

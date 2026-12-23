@@ -5,7 +5,13 @@
 //
 // A look (looks/look.ts) fills the places round all of this with art and changes none of it: the bar, the
 // line, the board, who is here and the presses are the same elements with a look on and without.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronLeftIcon } from "@radix-ui/react-icons";
 import { assignRoomColors, waitScreen } from "@crossy/protocol";
@@ -32,6 +38,8 @@ import { scenesFrom, stepOf } from "./looks/scenes";
 import { Mascot } from "./Mascot";
 import { blocksIn, PatternBoard } from "./PatternBoard";
 import type { Played } from "./patterns";
+import { SnakeBoard } from "./snake/SnakeBoard";
+import type { Facts, Table } from "./snake/table";
 import {
   fullName,
   hostName,
@@ -58,6 +66,21 @@ export interface WaitActions {
   readonly busy: boolean;
 }
 
+/** Snake, on the pattern while the clues are written. */
+export interface Play {
+  readonly table: Table;
+  /** Put away, it is as it was left. */
+  readonly on: boolean;
+  readonly toggle: (on: boolean) => void;
+  /** The snake has stood where it stopped, and goes. */
+  readonly leaving?: boolean;
+}
+const NOTHING = { subscribe: () => () => {}, getSnapshot: () => null };
+/** Whether there is a finger rather than a keyboard. */
+const byTouch = (): boolean =>
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(pointer: coarse)").matches;
+
 /** The art of a waiting room, and how far it has come. */
 export interface Dress {
   readonly look: Look;
@@ -82,6 +105,7 @@ export function WaitView({
   notice = null,
   actions,
   dress = null,
+  play = null,
 }: {
   wait: SlopWait;
   you: string;
@@ -102,6 +126,7 @@ export function WaitView({
   /** Null once the puzzle is ready: there is nothing left to press. */
   actions: WaitActions | null;
   dress?: Dress | null;
+  play?: Play | null;
 }) {
   const { ask } = wait;
   const yours = wait.host === you;
@@ -111,7 +136,12 @@ export function WaitView({
   const board = screen.stage === "tries" || screen.stage === "pattern";
   const line: WaitScreen["line"] =
     screen.stage === "pattern" && !settled ? "placing" : screen.line;
-  const picking = actions !== null && settled && screen.may.includes("start");
+  // The snake has the board and the arrow keys until it is put away. A square can be pressed under it.
+  const playing = play !== null && play.on && settled;
+  const { subscribe, getSnapshot } = play?.table ?? NOTHING;
+  const game = useSyncExternalStore<Facts | null>(subscribe, getSnapshot);
+  const mayPick = actions !== null && settled && screen.may.includes("start");
+  const picking = mayPick && !playing;
   const over = isOver(line);
   const doing = sayLine(line, { wait, yours, tryNumber: played.n });
   const time = long
@@ -120,7 +150,22 @@ export function WaitView({
       ? W.usual({ time: sayUsual(ask.usuallySeconds) })
       : null;
   const ready = line === "ready";
-  const aside = ready || over ? null : settled ? (long ? W.long : doing) : time;
+  const how =
+    playing && game?.moved !== true
+      ? byTouch()
+        ? S.snake.touch
+        : S.snake.keys
+      : null;
+  const aside =
+    ready || over
+      ? null
+      : playing
+        ? (how ?? (long ? W.long : null))
+        : settled
+          ? long
+            ? W.long
+            : doing
+          : time;
   const members = useMembers(wait);
   const isDark = useTheme().theme === "dark";
 
@@ -177,6 +222,7 @@ export function WaitView({
       data-line={line}
       data-stage={board ? "board" : "words"}
       data-settled={settled || undefined}
+      data-playing={(playing && !ready) || undefined}
       data-writing={form !== undefined || undefined}
       data-dressed={dress !== null ? art : undefined}
       data-still={still || undefined}
@@ -245,10 +291,13 @@ export function WaitView({
                     size={ask.size}
                     blocks={played.blocks}
                     mask={settled ? ask.mask : null}
+                    playing={playing}
                     picked={
                       settled
                         ? wait.people.flatMap((person) =>
-                            person.start === null
+                            person.start === null ||
+                            // The snake is on it.
+                            (playing && person.userId === you)
                               ? []
                               : [
                                   {
@@ -263,8 +312,23 @@ export function WaitView({
                           )
                         : []
                     }
-                    onPick={picking ? actions.pick : null}
+                    onPick={
+                      !mayPick
+                        ? null
+                        : playing
+                          ? (cell) => {
+                              if (play.table.press(cell)) actions.pick(cell);
+                            }
+                          : actions.pick
+                    }
                   />
+                  {playing && (
+                    <SnakeBoard
+                      table={play.table}
+                      color={identityColor(members.get(you)!.color, isDark)}
+                      leaving={play.leaving === true}
+                    />
+                  )}
                   {!settled && (
                     <OverBoard
                       act={act}
@@ -326,6 +390,7 @@ export function WaitView({
                     you={you}
                     members={members}
                     dark={isDark}
+                    snake={playing && game?.moved === true ? game.best : null}
                   />
                   {notice !== null && (
                     <p className="slop-notice" role="alert">
@@ -338,6 +403,7 @@ export function WaitView({
                       screen={screen}
                       settled={settled}
                       actions={actions}
+                      play={settled ? play : null}
                     />
                   )}
                 </>
@@ -554,11 +620,14 @@ function People({
   you,
   members,
   dark,
+  snake,
 }: {
   wait: SlopWait;
   you: string;
   members: ReadonlyMap<string, StackMember>;
   dark: boolean;
+  /** How long your snake has been, once you have steered it. Nobody is sent anyone else's. */
+  snake: number | null;
 }) {
   return (
     <div className="slop-people">
@@ -571,7 +640,10 @@ function People({
               key={person.userId}
               data-away={!person.here || undefined}
               data-just-here={
-                (person.here && person.start === null) || undefined
+                (person.here &&
+                  person.start === null &&
+                  !(self && snake !== null)) ||
+                undefined
               }
             >
               {self ? (
@@ -582,7 +654,11 @@ function People({
               <b className="ph-no-capture">
                 {self ? Copy.crews.you : nameOf(person)}
               </b>
-              <span>{whereabouts(person, wait)}</span>
+              <span>
+                {self && snake !== null
+                  ? S.snake.longest({ count: snake })
+                  : whereabouts(person, wait)}
+              </span>
             </li>
           );
         })}
@@ -614,11 +690,13 @@ function Presses({
   screen,
   settled,
   actions,
+  play,
 }: {
   wait: SlopWait;
   screen: WaitScreen;
   settled: boolean;
   actions: WaitActions;
+  play: Play | null;
 }) {
   const { may, line } = screen;
   const again = may.includes("again");
@@ -670,6 +748,15 @@ function Presses({
             onClick={actions.stop}
           >
             {W.stop}
+          </Button>
+        )}
+        {play !== null && may.includes("start") && (
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={() => play.toggle(!play.on)}
+          >
+            {play.on ? S.snake.instead : S.snake.play}
           </Button>
         )}
       </div>

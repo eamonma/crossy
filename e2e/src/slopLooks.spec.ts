@@ -158,6 +158,29 @@ for (const look of LOOKS)
       ),
     ).toBe(0);
 
+    // She steers the snake, and where its head stops is where her cursor starts. He is given no snake.
+    const snake = her.getByTestId("slop-snake");
+    await expect(him.getByTestId("slop-snake")).toHaveCount(0);
+    await expect(
+      him.getByText("Pick a square to start on").first(),
+    ).toBeVisible();
+    await expect(her.getByText("Longest snake:")).toHaveCount(0);
+    for (const turn of ["ArrowDown", "ArrowRight", "ArrowDown", "ArrowLeft"]) {
+      await her.keyboard.press(turn);
+      await her.waitForTimeout(300);
+    }
+    await expect(her.getByText(/^Longest snake: \d+$/)).toBeVisible();
+    await expect(room(her)).toHaveAttribute("data-line", "ready", {
+      timeout: 60_000,
+    });
+    const at = await snake
+      .locator("[data-part=head]")
+      .first()
+      .getAttribute("transform");
+    const [col, row] = at!
+      .match(/-?[\d.]+/g)!
+      .map((n) => (Math.round(Number(n) / 36 - 0.5) + 9) % 9);
+
     for (const page of [her, him]) {
       await page.waitForURL(/\/game\//, { timeout: 60_000 });
       await expect(page.getByTestId("grid")).toBeVisible();
@@ -165,6 +188,10 @@ for (const look of LOOKS)
     const landed = await boxOf(her, "[data-testid=grid] svg");
     for (const side of ["x", "y", "width", "height"] as const)
       expect(Math.abs(landed[side] - board[side]), side).toBeLessThan(0.5);
+    await expect(
+      her.locator(`[data-testid=grid] [data-square="${row! * 9 + col!}"]`),
+    ).toHaveAttribute("fill", "var(--cell-current)");
+    await expect(her.getByTestId("grid")).toBeFocused();
     // All the art has gone.
     for (const page of [her, him]) {
       await expect(art(page)).toHaveCount(0);

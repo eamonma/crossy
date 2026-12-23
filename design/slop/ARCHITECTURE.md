@@ -298,3 +298,9 @@ them.
 - **When it goes.** All of it, before the solving starts, and the board does not move as it does.
 
 `looks.test.tsx` draws every look in the list at every stage of `wait.json` and holds it to these.
+
+**Snake, on the web.** Once the pattern is settled a person can play Snake on it, whichever look is on,
+with the black squares for walls (`apps/web/src/slop/snake/`). Nothing moves before the first key or swipe.
+When the puzzle is ready the snake stops, and the square its head is on is where that person's cursor
+starts. The square goes to nobody, and nor does the snake's length: only a square that is picked is sent.
+A white square can still be pressed, the snake can be put away, and with less motion there is none.

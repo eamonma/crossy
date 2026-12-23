@@ -1,7 +1,7 @@
 // The waiting room for someone who is in it (PROTOCOL.md section 12e). It asks for what is true, plays
 // it, and once there is a game hands the room over as it stands. Nobody presses anything for that. A room
 // with a look on lets the art take a bow and go first, so what is handed over is the plain room.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AskSlopRequest, SlopWait } from "@crossy/protocol";
 import { waitScreen } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
@@ -22,6 +22,7 @@ import { useLook } from "./looks/useLook";
 import type { Dressed } from "./looks/useLook";
 import { hasNext, heard, step as nextPattern } from "./patterns";
 import { isOver, sayLine, sayWhyNot } from "./say";
+import { Table } from "./snake/table";
 import { sayMaking, sayNothing, sayReady } from "./tabTitle";
 import { useLong, usePlayed, useSince, useWait } from "./useWait";
 import type { WaitStore } from "./waitStore";
@@ -109,7 +110,12 @@ export function WaitingRoom({
   );
 }
 
-/** The puzzle is ready and the art takes its bow; then it goes. */
+const focusBoard = (): void =>
+  document
+    .querySelector<HTMLElement>("[data-testid=slop-pattern]")
+    ?.focus({ preventScroll: true });
+
+/** The puzzle is ready: the snake stands where it stopped, and the art takes its bow; then it goes. */
 const BOW_MS = 1_000;
 const GO_MS = 750;
 
@@ -149,6 +155,17 @@ function Waiting({
   );
   const scenes = useScenes(ask.askId, step, still);
   const { look, broke } = dressed;
+
+  // A game of Snake while the clues are written, one for each pattern. With less motion a square is picked.
+  const table = useMemo(
+    () =>
+      settled && !still && ask.mask !== null
+        ? new Table(ask.mask, Math.random)
+        : null,
+    // A mask is settled once for an ask, whichever answer it is read from.
+    [ask.askId, settled, still],
+  );
+  const [plays, setPlays] = useState(true);
 
   // Pressing
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -210,12 +227,17 @@ function Waiting({
     sayReady();
     let last = heard(played, ask);
     while (hasNext(last)) last = nextPattern(last);
+    // Where the snake's head stops is where this person starts, if they played.
+    const head = plays ? (table?.freeze() ?? null) : null;
     const give = (): void => {
       landed.current = true;
       forget(you, waitingRoomId);
       hand.current({
         gameId,
-        start: wait.people.find(({ userId }) => userId === you)?.start ?? null,
+        start:
+          head ??
+          wait.people.find(({ userId }) => userId === you)?.start ??
+          null,
         plain: look !== null,
         still: last.settled ? (
           <>
@@ -239,13 +261,15 @@ function Waiting({
         ) : null,
       });
     };
-    // Nobody is kept waiting for art they cannot see.
+    // Nobody is kept waiting for what they cannot see.
     const bows =
-      look !== null && settled && document.visibilityState === "visible";
+      (look !== null || head !== null) &&
+      settled &&
+      document.visibilityState === "visible";
     if (!bows) return give();
     const timers = [
       setTimeout(() => setGoing(true), BOW_MS),
-      setTimeout(give, BOW_MS + GO_MS),
+      setTimeout(give, BOW_MS + (look === null ? 0 : GO_MS)),
     ];
     return () => timers.forEach(clearTimeout);
     // Once, with what was true when the game came.
@@ -254,10 +278,7 @@ function Waiting({
   // The board takes the keys as soon as there is one to pick a square on, unless someone is typing.
   const canPick = settled && gameId === null;
   useEffect(() => {
-    if (canPick && document.activeElement === document.body)
-      document
-        .querySelector<HTMLElement>("[data-testid=slop-pattern]")
-        ?.focus({ preventScroll: true });
+    if (canPick && document.activeElement === document.body) focusBoard();
   }, [canPick]);
 
   return (
@@ -265,6 +286,7 @@ function Waiting({
       <Said
         title={ask.title}
         settled={settled}
+        snake={table !== null && plays}
         over={
           over ? sayLine(screen.line, { wait, yours, tryNumber: null }) : null
         }
@@ -312,6 +334,17 @@ function Waiting({
           )
         }
         dress={look && { look, scenes, broke, art: going ? "leaving" : "up" }}
+        play={
+          table && {
+            table,
+            on: plays,
+            toggle: (on) => {
+              setPlays(on);
+              focusBoard();
+            },
+            leaving: going,
+          }
+        }
         actions={
           gameId !== null
             ? null
@@ -347,11 +380,14 @@ function Waiting({
 function Said({
   title,
   settled,
+  snake,
   over,
   ready,
 }: {
   title: string | null;
   settled: boolean;
+  /** The snake has the arrow keys. */
+  snake: boolean;
   over: string | null;
   ready: boolean;
 }) {
@@ -359,7 +395,7 @@ function Said({
     <div className="sr-only ph-no-capture" aria-live="polite">
       {ready && <p>{Copy.slop.line.ready}</p>}
       {title !== null && <p>{Copy.slop.say.title({ title })}</p>}
-      {settled && <p>{Copy.slop.say.pattern}</p>}
+      {settled && <p>{snake ? Copy.slop.say.snake : Copy.slop.say.pattern}</p>}
       {over !== null && <p>{over}</p>}
     </div>
   );

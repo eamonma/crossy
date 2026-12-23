@@ -738,6 +738,15 @@
       display: none;
     }
   }
+  /* How to play is too long for the band, and is said under the board until somebody has. */
+  .slop-room[data-playing] {
+    & .slop-band > .slop-aside {
+      display: none;
+    }
+    & .slop-aside-below {
+      display: block;
+    }
+  }
   .slop-body {
     display: flex;
     flex-direction: column;
