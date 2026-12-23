@@ -1,5 +1,6 @@
 // The crews routes (PROTOCOL.md section 12d): HTTP and nothing else. A handler reads the request, asks
 // one use case, and answers. A crew's link is a secret, so nothing here logs a token.
+import { createHash } from "node:crypto";
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import {
@@ -7,6 +8,7 @@ import {
   isCrewToken,
   readCrewMe,
   readJoinCrew,
+  readMarkInvitation,
   readMakeCrew,
   readNameCrew,
 } from "@crossy/protocol";
@@ -16,6 +18,7 @@ import type {
   CrewLinkView,
   CrewList,
   JoinedCrew,
+  JoinedGame,
 } from "@crossy/protocol";
 import { authMiddleware } from "../auth/middleware";
 import type { ApiEnv, AppDeps } from "../context";
@@ -23,8 +26,10 @@ import { fail } from "../http/errors";
 import { requireFeature } from "../http/features";
 import { parseBefore } from "../http/pagination";
 import { clientIpKey, createRateLimiter, rateLimit } from "../http/rate-limit";
+import { joinCrewGame, joinInvitation, markInvitation } from "./answering";
 import { isRefusal, refuse } from "./errors";
 import type { Refusal } from "./errors";
+import { invitationsFor } from "./invitations";
 import { crewLink } from "./link";
 import { makeCrew } from "./making";
 import { joinByLink, leaveCrew, removePerson } from "./people";
@@ -59,14 +64,16 @@ const fullAccount: MiddlewareHandler<ApiEnv> = async (c, next) =>
     ? fail(c, "FULL_ACCOUNT_REQUIRED", "crews need a full account")
     : next();
 
-export function crewRoutes(deps: AppDeps): Hono<ApiEnv> {
-  const app = new Hono<ApiEnv>();
+const byUser = (c: Context<ApiEnv>): string => c.get("identity").userId;
+const noCrew: Refusal = { error: "CREW_NOT_FOUND" };
+
+/** `/crews` and `/invitations`, made together because they share one budget for joining. */
+export function crewsRoutes(deps: AppDeps): {
+  readonly crews: Hono<ApiEnv>;
+  readonly invitations: Hono<ApiEnv>;
+} {
   const now = (): Date => deps.clock?.() ?? new Date();
-  const limit = (
-    count: number,
-    windowMs: number,
-    key: (c: Context<ApiEnv>) => string,
-  ): MiddlewareHandler<ApiEnv> =>
+  const limit: Limit = (count, windowMs, key) =>
     rateLimit(
       createRateLimiter({
         limit: count,
@@ -75,9 +82,27 @@ export function crewRoutes(deps: AppDeps): Hono<ApiEnv> {
       }),
       key,
     );
-  const byUser = (c: Context<ApiEnv>): string => c.get("identity").userId;
-  const noCrew: Refusal = { error: "CREW_NOT_FOUND" };
+  // One budget for every way of joining something of a crew's (section 12d, "Limits and errors").
+  const limitJoins = limit(30, MINUTE_MS, byUser);
+  return {
+    crews: crewRoutes(deps, now, limit, limitJoins),
+    invitations: invitationRoutes(deps, now, limitJoins),
+  };
+}
 
+type Limit = (
+  count: number,
+  windowMs: number,
+  key: (c: Context<ApiEnv>) => string,
+) => MiddlewareHandler<ApiEnv>;
+
+function crewRoutes(
+  deps: AppDeps,
+  now: () => Date,
+  limit: Limit,
+  limitJoins: MiddlewareHandler<ApiEnv>,
+): Hono<ApiEnv> {
+  const app = new Hono<ApiEnv>();
   app.use("*", noStore);
 
   // Public, so it stands before the bearer check. INV-6 aside, it tells a stranger who holds the link
@@ -140,9 +165,6 @@ export function crewRoutes(deps: AppDeps): Hono<ApiEnv> {
     return c.json({ crew } satisfies CrewAnswer, made.made ? 201 : 200);
   });
 
-  // One budget for every way of joining something of a crew's (section 12d, "Limits and errors").
-  const limitJoins = limit(30, MINUTE_MS, byUser);
-
   app.post("/join", limitJoins, async (c) => {
     const request = readJoinCrew(await readBody(c));
     if (request === null) return fail(c, "VALIDATION", "token is required");
@@ -173,6 +195,22 @@ export function crewRoutes(deps: AppDeps): Hono<ApiEnv> {
         ? null
         : await crewGames(deps, byUser(c), crewId, cursor.before);
     return page === null ? refuse(c, noCrew) : c.json(page);
+  });
+
+  // Come into the crew's puzzle without an invitation.
+  app.post("/:id/games/:gameId/join", limitJoins, async (c) => {
+    const crewId = readId(c.req.param("id"));
+    if (crewId === null) return refuse(c, noCrew);
+    const joined = await joinCrewGame(
+      deps.db,
+      crewId,
+      // An id no game has is one that is not this crew's.
+      readId(c.req.param("gameId")) ?? NOBODY,
+      byUser(c),
+      now(),
+    );
+    if (isRefusal(joined)) return refuse(c, joined);
+    return c.json(joined satisfies JoinedGame);
   });
 
   app.patch("/:id", limit(20, 10 * MINUTE_MS, byUser), async (c) => {
@@ -242,4 +280,64 @@ export function crewRoutes(deps: AppDeps): Hono<ApiEnv> {
   return app;
 }
 
+function invitationRoutes(
+  deps: AppDeps,
+  now: () => Date,
+  limitJoins: MiddlewareHandler<ApiEnv>,
+): Hono<ApiEnv> {
+  const app = new Hono<ApiEnv>();
+  app.use("*", noStore, authMiddleware(deps), fullAccount);
+  const none: Refusal = { error: "INVITATION_NOT_FOUND" };
+
+  // Every open app of someone in a crew asks this every thirty seconds, and mostly nothing has changed.
+  app.get("/", async (c) => {
+    const body = JSON.stringify(await invitationsFor(deps, byUser(c), now()));
+    const tag = `"${createHash("sha256").update(body).digest("base64url")}"`;
+    c.header("cache-control", "private, no-cache");
+    c.header("etag", tag);
+    if (names(c.req.header("if-none-match"), tag)) return c.body(null, 304);
+    c.header("content-type", "application/json");
+    return c.body(body);
+  });
+
+  app.post("/:id/join", limitJoins, async (c) => {
+    const id = readId(c.req.param("id"));
+    if (id === null) return refuse(c, none);
+    const joined = await joinInvitation(deps.db, id, byUser(c), now());
+    if (isRefusal(joined)) return refuse(c, joined);
+    if ("gameId" in joined) return c.json(joined satisfies JoinedGame);
+    if (joined.isNew)
+      deps.analytics?.capture({
+        distinctId: byUser(c),
+        event: "crew_joined",
+        properties: { crewId: joined.crewId, by: "asked" },
+      });
+    return c.json({ crewId: joined.crewId } satisfies JoinedCrew);
+  });
+
+  app.patch("/:id", async (c) => {
+    const id = readId(c.req.param("id"));
+    const request = readMarkInvitation(await readBody(c));
+    if (request === null) return fail(c, "VALIDATION", "mark is required");
+    if (id === null) return refuse(c, none);
+    const refusal = await markInvitation(
+      deps.db,
+      id,
+      byUser(c),
+      request.mark,
+      now(),
+    );
+    return refusal === null ? c.body(null, 204) : refuse(c, refusal);
+  });
+
+  return app;
+}
+
+/** Whether an `If-None-Match` names a tag. One that a proxy weakened still counts. */
+const names = (header: string | undefined, tag: string): boolean =>
+  (header ?? "")
+    .split(",")
+    .some((one) => one.trim().replace(/^W\//, "") === tag);
+
+/** An id Postgres will take and nobody has. */
 const NOBODY = "00000000-0000-0000-0000-000000000000";

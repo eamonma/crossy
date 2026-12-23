@@ -4,16 +4,19 @@
 import { longestIn } from "@crossy/protocol";
 import type {
   Crew,
+  CrewBrief,
   CrewGames,
   CrewPage,
   CrewPuzzleSolved,
   CrewSolve,
 } from "@crossy/protocol";
 import type { AppDeps } from "../context";
+import type { Db } from "../db/client";
 import { crewLink } from "./link";
 import { unknownPresence } from "./presence";
 import type { Here } from "./presence";
 import {
+  chairsIn,
   chairsOf,
   crewsWithSwitch,
   lastSolved,
@@ -148,4 +151,16 @@ export async function crewPage(
   ]);
   if (games === null) return null;
   return { crew, link: crewLink(deps, token), ...games };
+}
+
+/** A crew as it stands beside a room, or null for someone who is not in it. */
+export async function crewBriefFor(
+  db: Db,
+  crewId: string,
+  viewer: string,
+): Promise<CrewBrief | null> {
+  const [crew] = await crewsWithSwitch(db, viewer, [crewId]);
+  if (crew === undefined) return null;
+  const chairs = await chairsIn(db, crewId);
+  return { crewId, name: crew.name, people: chairs.map(personOf) };
 }

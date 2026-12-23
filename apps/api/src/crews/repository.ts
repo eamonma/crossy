@@ -2,7 +2,17 @@
 // their only writer (INV-7). `lockCrew` comes before every change to a crew, inside one transaction:
 // that is the whole answer to races on a chair, on removal and on starting a puzzle. A path that locks
 // more than one kind of row takes them in this order: a game, a crew, a person.
-import { and, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  sql,
+} from "drizzle-orm";
 import { schema } from "@crossy/db";
 import {
   CREW_MAX_CHAIRS,
@@ -11,8 +21,15 @@ import {
   crewInvitations,
   deriveMask,
 } from "@crossy/protocol";
-import type { CrewPerson, CrewPuzzleFace, CrewSwitch } from "@crossy/protocol";
+import type {
+  CrewPerson,
+  CrewPuzzleFace,
+  CrewSwitch,
+  InvitationFacts,
+  Role,
+} from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
+import type { CreatedGame } from "../games/create";
 import { mintCrewToken } from "./link";
 
 const {
@@ -21,6 +38,7 @@ const {
   crewMembers,
   crewRemovals,
   crews,
+  gameDenylist,
   gameState,
   games,
   memberships,
@@ -176,7 +194,8 @@ export function slotFor(
 
 // People
 
-const isOpenQuestion = and(
+/** A question nobody has answered with Join and nobody has taken back. */
+export const isOpenQuestion = and(
   isNull(invitations.gameId),
   isNull(invitations.joinedAt),
   isNull(invitations.endedAt),
@@ -208,6 +227,18 @@ export async function switchOf(
     .from(crewMembers)
     .where(isMember(crewId, userId));
   return rows[0] === undefined ? null : switchFrom(rows[0]);
+}
+
+/** Everyone in a crew with their own switch, for who is asked at a start. */
+export async function switchesOf(
+  db: Reader,
+  crewId: string,
+): Promise<readonly (CrewSwitch & { readonly userId: string })[]> {
+  const rows = await db
+    .select()
+    .from(crewMembers)
+    .where(eq(crewMembers.crewId, crewId));
+  return rows.map((row) => ({ userId: row.userId, ...switchFrom(row) }));
 }
 
 export const switchFrom = (
@@ -720,6 +751,39 @@ export interface RoomSolved extends SolveFacts {
   readonly open: boolean;
 }
 
+/** The puzzles one person has a seat in, of these crews, that are still being solved. */
+export async function solvingIn(
+  db: Reader,
+  userId: string,
+  crewIds: readonly string[],
+): Promise<readonly { gameId: string; crewId: string; startedAt: string }[]> {
+  if (crewIds.length === 0) return [];
+  const rows = await db
+    .select({
+      gameId: games.gameId,
+      crewId: games.crewId,
+      startedAt: games.createdAt,
+    })
+    .from(games)
+    .innerJoin(
+      memberships,
+      and(eq(memberships.gameId, games.gameId), eq(memberships.userId, userId)),
+    )
+    .leftJoin(gameState, eq(gameState.gameId, games.gameId))
+    .where(
+      and(
+        inArray(games.crewId, [...crewIds]),
+        isNull(gameState.completedAt),
+        isNull(gameState.abandonedAt),
+      ),
+    );
+  return rows.map((row) => ({
+    gameId: row.gameId,
+    crewId: row.crewId!,
+    startedAt: row.startedAt.toISOString(),
+  }));
+}
+
 /** A crew's solved puzzles, newest first, solved before a time when one is given. */
 export async function roomsSolved(
   db: Reader,
@@ -782,6 +846,57 @@ export async function lastSolved(
   );
 }
 
+/** Games a crew started since `after`, newest first, `limit` at most. A room it was made from is none. */
+export async function startsOf(
+  db: Reader,
+  crewId: string,
+  after: Date,
+  limit: number,
+): Promise<readonly Date[]> {
+  const rows = await db
+    .select({ at: games.createdAt })
+    .from(games)
+    .where(
+      and(
+        eq(games.crewId, crewId),
+        gt(games.createdAt, after),
+        isNotNull(games.crewSlots),
+      ),
+    )
+    .orderBy(desc(games.createdAt))
+    .limit(limit);
+  return rows.map((row) => row.at);
+}
+
+/** The game this person started of this puzzle for this crew since `after`, or null. */
+export async function sameStart(
+  db: Reader,
+  crewId: string,
+  startedBy: string,
+  puzzleId: string,
+  after: Date,
+): Promise<CreatedGame | null> {
+  const rows = await db
+    .select({
+      gameId: games.gameId,
+      inviteCode: games.inviteCode,
+      name: games.name,
+    })
+    .from(games)
+    .where(
+      and(
+        eq(games.crewId, crewId),
+        eq(games.createdBy, startedBy),
+        eq(games.puzzleId, puzzleId),
+        gt(games.createdAt, after),
+        isNotNull(games.crewSlots),
+      ),
+    )
+    .orderBy(games.createdAt)
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 /** These crews, with one person's own switch for each. Only crews that person is in. */
 export async function crewsWithSwitch(
   db: Reader,
@@ -808,4 +923,140 @@ export async function crewsWithSwitch(
     ...crew,
     invitations: crewInvitations(switchFrom(member)),
   }));
+}
+
+/** A crew home has something to say about once, and when that came about. */
+interface Said {
+  readonly crewId: string;
+  readonly name: string | null;
+  readonly at: number;
+}
+
+/** What home has still to say to a person that is not an invitation. */
+export async function noticesOf(
+  db: Reader,
+  userId: string,
+): Promise<{
+  readonly quiet: readonly Said[];
+  readonly removed: readonly Said[];
+}> {
+  const quiet = await db
+    .select({
+      crewId: crews.crewId,
+      name: crews.name,
+      at: crewMembers.quietAt,
+    })
+    .from(crewMembers)
+    .innerJoin(crews, eq(crews.crewId, crewMembers.crewId))
+    .where(
+      and(
+        eq(crewMembers.userId, userId),
+        isNotNull(crewMembers.quietAt),
+        isNull(crewMembers.quietToldAt),
+        // Somebody who muted it already knows why nothing comes.
+        isNull(crewMembers.mutedAt),
+      ),
+    );
+  const removed = await db
+    .select({
+      crewId: crews.crewId,
+      name: crews.name,
+      at: crewRemovals.removedAt,
+    })
+    .from(crewRemovals)
+    .innerJoin(crews, eq(crews.crewId, crewRemovals.crewId))
+    .where(and(eq(crewRemovals.userId, userId), isNull(crewRemovals.toldAt)));
+  return {
+    quiet: quiet.map((row) => ({ ...row, at: row.at!.getTime() })),
+    removed: removed.map((row) => ({ ...row, at: row.at.getTime() })),
+  };
+}
+
+export interface InvitedTo {
+  readonly face: CrewPuzzleFace;
+  /** Null until it is solved. */
+  readonly solve: SolveFacts | null;
+  /** Null when the room has no host left. */
+  readonly hostId: string | null;
+}
+
+/** The puzzles behind some invitations. */
+export async function puzzlesOf(
+  db: Reader,
+  gameIds: readonly string[],
+): Promise<ReadonlyMap<string, InvitedTo>> {
+  if (gameIds.length === 0) return new Map();
+  const rows = await db
+    .select({
+      ...faceColumns,
+      ...solveColumns,
+      completedAt: gameState.completedAt,
+      hostId: memberships.userId,
+    })
+    .from(games)
+    .innerJoin(puzzles, eq(puzzles.puzzleId, games.puzzleId))
+    .leftJoin(gameState, eq(gameState.gameId, games.gameId))
+    .leftJoin(
+      memberships,
+      and(eq(memberships.gameId, games.gameId), eq(memberships.role, "host")),
+    )
+    .where(inArray(games.gameId, [...gameIds]));
+  return new Map(
+    rows.map((row) => [
+      row.gameId,
+      {
+        face: faceOf(row),
+        solve:
+          row.completedAt === null
+            ? null
+            : { seconds: row.seconds, seated: row.seated },
+        hostId: row.hostId,
+      },
+    ]),
+  );
+}
+
+/** What one person may do about one of a crew's puzzles now. Null when it is not this crew's. */
+export async function roomFacts(
+  tx: DbTx,
+  crewId: string,
+  gameId: string,
+  userId: string,
+): Promise<Pick<
+  InvitationFacts,
+  "in" | "barred" | "completedAt" | "abandonedAt"
+> | null> {
+  const rows = await tx
+    .select({
+      in: hasSeat(userId),
+      barred: sql<boolean>`exists (select 1 from ${gameDenylist}
+        where ${gameDenylist.gameId} = ${games.gameId} and ${gameDenylist.userId} = ${userId})`,
+      completedAt: gameState.completedAt,
+      abandonedAt: gameState.abandonedAt,
+    })
+    .from(games)
+    .leftJoin(gameState, eq(gameState.gameId, games.gameId))
+    .where(and(eq(games.gameId, gameId), eq(games.crewId, crewId)));
+  const row = rows[0];
+  return row === undefined
+    ? null
+    : {
+        in: row.in,
+        barred: row.barred,
+        completedAt: iso(row.completedAt),
+        abandonedAt: iso(row.abandonedAt),
+      };
+}
+
+/** A person's role in a room, or null. */
+export async function seatOf(
+  tx: DbTx,
+  gameId: string,
+  userId: string,
+): Promise<Role | null> {
+  const rows = await tx
+    .select({ role: memberships.role })
+    .from(memberships)
+    .where(and(eq(memberships.gameId, gameId), eq(memberships.userId, userId)));
+  return rows[0]?.role ?? null;
 }

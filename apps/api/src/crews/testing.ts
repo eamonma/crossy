@@ -12,7 +12,7 @@ import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import { createFakeAuthProvider } from "@crossy/auth";
 import { applyMigrations } from "@crossy/db";
 import { endPools, stopContainer } from "@crossy/db/testing";
-import type { Crew } from "@crossy/protocol";
+import type { Crew, Invitations } from "@crossy/protocol";
 import type { AnalyticsEvent } from "../analytics/analytics";
 import { createFakeFeatureFlags } from "../analytics/fake-feature-flags";
 import { buildApp } from "../app";
@@ -78,6 +78,18 @@ export interface Harness {
   close(gameId: string): Promise<void>;
   /** A crew of these people, all of them in it, made from a finished room. */
   crew(...people: Person[]): Promise<Crew & { readonly token: string }>;
+  /** The same, of whom the others have only been asked. The room they were asked at comes with it. */
+  asked(
+    maker: Person,
+    others: readonly Person[],
+  ): Promise<{ crew: Crew; gameId: string; token: string }>;
+  /** Start a puzzle for a crew through the route. The game, and its invite code. */
+  start(
+    who: Person,
+    crewId: string,
+    puzzleId?: string,
+  ): Promise<{ gameId: string; inviteCode: string }>;
+  invitations(who: Person): Promise<Invitations>;
   tokenOf(crewId: string, who: Person): Promise<string>;
   rows(sql: string, values?: unknown[]): Promise<Record<string, unknown>[]>;
   /** Later than now, for the API and for what this writes. */
@@ -127,7 +139,8 @@ export async function startHarness(): Promise<Harness> {
   const db = createDb(api);
   const auth = await createFakeAuthProvider();
   const flags = createFakeFeatureFlags();
-  const clock = { now: Date.parse("2026-12-22T20:00:00.000Z") };
+  // From now on, since a seat taken through a route is timed by the database.
+  const clock = { now: Date.now() };
   const rooms = new Map<string, Here>();
   const events: AnalyticsEvent[] = [];
 
@@ -205,18 +218,18 @@ export async function startHarness(): Promise<Harness> {
     },
     async puzzle() {
       const puzzleId = randomUUID();
-      const solution = ["Z", "Q", null, "X", "J", "K", null, "V", "A"];
+      // Squares that hold several letters, so a leaked one is easy to look for.
+      const solution = ["ZQX", "JKV", null, "X", "J", "K", null, "V", "A"];
       const data = {
         rows: FACE.rows,
         cols: FACE.cols,
         blocks: [2, 6],
         circles: [],
         clues: {
-          across: [{ number: 1, text: "secret clue", cells: [0, 1] }],
+          across: [{ number: 1, text: "secret clue", cellIndices: [0, 1] }],
           down: [],
         },
         solution,
-        answers: ["ZQX", "JKV"],
       };
       await admin.query(
         "insert into puzzles (puzzle_id, data, title) values ($1, $2, $3)",
@@ -294,6 +307,30 @@ export async function startHarness(): Promise<Harness> {
       harness.wait(1_000);
       return { ...crew, token };
     },
+    async asked(maker, others) {
+      const gameId = await harness.room([maker, ...others]);
+      const { crew } = await harness.ok<{ crew: Crew }>(
+        maker,
+        "POST",
+        "/crews",
+        { fromGameId: gameId, people: others.map((p) => p.id) },
+      );
+      // Two people who came in at one instant are told apart by id, so nobody comes in at this one.
+      harness.wait(1_000);
+      return { crew, gameId, token: await harness.tokenOf(crew.crewId, maker) };
+    },
+    async start(who, crewId, puzzleId) {
+      const game = await harness.ok<{ gameId: string; inviteCode: string }>(
+        who,
+        "POST",
+        "/games",
+        { puzzleId: puzzleId ?? (await harness.puzzle()), crewId },
+        201,
+      );
+      harness.wait(1_000);
+      return game;
+    },
+    invitations: (who) => harness.ok(who, "GET", "/invitations"),
     async tokenOf(crewId, who) {
       const { link } = await harness.ok<{ link: string }>(
         who,
