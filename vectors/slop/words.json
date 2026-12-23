@@ -1,0 +1,461 @@
+{
+  "purpose": "What may be typed, and which answers a line would give away (PROTOCOL.md section 12e). The answers here were made up for these cases and are in no puzzle. Shapes and rules: README.md.",
+  "asked": [
+    {
+      "name": "as typed",
+      "given": "a pigeon's five year plan",
+      "then": {
+        "words": "a pigeon's five year plan"
+      }
+    },
+    {
+      "name": "space at the ends goes, and a run of space inside is one",
+      "given": "  shrimp   law ",
+      "then": {
+        "words": "shrimp law"
+      }
+    },
+    {
+      "name": "a pasted list is one line",
+      "given": "ham\n\tbread\r\nmustard",
+      "then": {
+        "words": "ham bread mustard"
+      }
+    },
+    {
+      "name": "other scripts' spaces are spaces",
+      "given": "shrimp\u00a0law\u3000",
+      "then": {
+        "words": "shrimp law"
+      }
+    },
+    {
+      "name": "composed, so one word is stored one way",
+      "given": "cafe\u0301",
+      "then": {
+        "words": "caf\u00e9"
+      }
+    },
+    {
+      "name": "casing is the asker's own (INV-1)",
+      "given": "DAD jokes",
+      "then": {
+        "words": "DAD jokes"
+      }
+    },
+    {
+      "name": "three characters is enough",
+      "given": "ham",
+      "then": {
+        "words": "ham"
+      }
+    },
+    {
+      "name": "two is not",
+      "given": "ok",
+      "then": {
+        "no": "short"
+      }
+    },
+    {
+      "name": "nothing",
+      "given": "   ",
+      "then": {
+        "no": "short"
+      }
+    },
+    {
+      "name": "three that nobody can see are not three",
+      "given": "\u200b\u200b\u200b",
+      "then": {
+        "no": "short"
+      }
+    },
+    {
+      "name": "characters are counted as code points, never as UTF-16 units",
+      "given": "\ud83c\udf55\ud83c\udf55",
+      "then": {
+        "no": "short"
+      }
+    },
+    {
+      "name": "a picture is a topic",
+      "given": "\ud83c\udf55\ud83e\uddc0\ud83e\udd6b",
+      "then": {
+        "words": "\ud83c\udf55\ud83e\uddc0\ud83e\udd6b"
+      }
+    },
+    {
+      "name": "140 characters",
+      "given": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "then": {
+        "words": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "name": "141",
+      "given": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "then": {
+        "no": "long"
+      }
+    },
+    {
+      "name": "counted after the space has gone",
+      "given": "                                                  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "then": {
+        "words": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "name": "140 pictures are 140 characters",
+      "given": "\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55",
+      "then": {
+        "words": "\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55\ud83c\udf55"
+      }
+    },
+    {
+      "name": "a control character",
+      "given": "ham\u0007 law",
+      "then": {
+        "no": "characters"
+      }
+    },
+    {
+      "name": "text turned round to read as something else",
+      "given": "ham \u202elaw",
+      "then": {
+        "no": "characters"
+      }
+    },
+    {
+      "name": "Arabic and Hebrew are not that",
+      "given": "\u062d\u0645\u0627\u0645\u0629",
+      "then": {
+        "words": "\u062d\u0645\u0627\u0645\u0629"
+      }
+    }
+  ],
+  "gives": [
+    {
+      "name": "the answer itself, whatever its case",
+      "given": {
+        "line": "Office Party",
+        "answers": ["PARTY", "MEETING"]
+      },
+      "then": ["PARTY"]
+    },
+    {
+      "name": "across a space",
+      "given": {
+        "line": "The Ice Cream Social",
+        "answers": ["ICECREAM"]
+      },
+      "then": ["ICECREAM"]
+    },
+    {
+      "name": "across a hyphen, and a dash",
+      "given": {
+        "line": "T-Shirt Weather\u2014Again",
+        "answers": ["TSHIRT", "WEATHERAGAIN"]
+      },
+      "then": ["TSHIRT", "WEATHERAGAIN"]
+    },
+    {
+      "name": "an apostrophe does not end a word",
+      "given": {
+        "line": "It's Nobody's Fault",
+        "answers": ["ITS", "NOBODYSFAULT"]
+      },
+      "then": ["ITS", "NOBODYSFAULT"]
+    },
+    {
+      "name": "a curly one neither",
+      "given": {
+        "line": "Don\u2019t Look",
+        "answers": ["DONT"]
+      },
+      "then": ["DONT"]
+    },
+    {
+      "name": "the owner of a thing is the thing",
+      "given": {
+        "line": "The Pigeon's Plan",
+        "answers": ["PIGEON"]
+      },
+      "then": ["PIGEON"]
+    },
+    {
+      "name": "an accent comes off before letters are read",
+      "given": {
+        "line": "D\u00e9j\u00e0 Brew",
+        "answers": ["DEJA"]
+      },
+      "then": ["DEJA"]
+    },
+    {
+      "name": "letters that are not a plain one with an accent",
+      "given": {
+        "line": "Stra\u00dfe to Sm\u00f8rrebr\u00f8d",
+        "answers": ["STRASSE", "SMORREBROD"]
+      },
+      "then": ["STRASSE", "SMORREBROD"]
+    },
+    {
+      "name": "ASCII casing: a dotless i is an i, and so is a dotted capital one (INV-1)",
+      "given": {
+        "line": "D\u0131m \u0130stanbul",
+        "answers": ["DIM", "ISTANBUL"]
+      },
+      "then": ["DIM", "ISTANBUL"]
+    },
+    {
+      "name": "a plural gives its singular",
+      "given": {
+        "line": "Bad Movies Only",
+        "answers": ["MOVIE"]
+      },
+      "then": ["MOVIE"]
+    },
+    {
+      "name": "and a singular its plural",
+      "given": {
+        "line": "One Bad Movie",
+        "answers": ["MOVIES", "ONES"]
+      },
+      "then": ["MOVIES", "ONES"]
+    },
+    {
+      "name": "plurals in ES",
+      "given": {
+        "line": "Best in Boxes",
+        "answers": ["BOX", "BEST"]
+      },
+      "then": ["BOX", "BEST"]
+    },
+    {
+      "name": "plurals in IES",
+      "given": {
+        "line": "Party Animal, Canaries Welcome",
+        "answers": ["PARTIES", "CANARY"]
+      },
+      "then": ["PARTIES", "CANARY"]
+    },
+    {
+      "name": "a long answer inside a longer word",
+      "given": {
+        "line": "Cheesecake Weather",
+        "answers": ["CHEESE"]
+      },
+      "then": ["CHEESE"]
+    },
+    {
+      "name": "a short one inside a longer word is an accident",
+      "given": {
+        "line": "Scattered Showers",
+        "answers": ["CAT", "SHOW"]
+      },
+      "then": []
+    },
+    {
+      "name": "letters that run together across the middle of two words are an accident",
+      "given": {
+        "line": "Nice Creamery",
+        "answers": ["ICECREAM"]
+      },
+      "then": []
+    },
+    {
+      "name": "a word that is part of an answer gives nothing",
+      "given": {
+        "line": "Feline Court",
+        "answers": ["COURTROOM", "FELINECOURTESY"]
+      },
+      "then": []
+    },
+    {
+      "name": "numbers are letters here",
+      "given": {
+        "line": "Route 66 Diner",
+        "answers": ["ROUTE66"]
+      },
+      "then": ["ROUTE66"]
+    },
+    {
+      "name": "in the order the answers are given, each once",
+      "given": {
+        "line": "Ham, Ham and Eggs",
+        "answers": ["EGGS", "HAM"]
+      },
+      "then": ["EGGS", "HAM"]
+    },
+    {
+      "name": "nothing given",
+      "given": {
+        "line": "Coo d'\u00c9tat",
+        "answers": ["PIGEON", "BREADCRUMBS", "STATUE"]
+      },
+      "then": []
+    },
+    {
+      "name": "no answers",
+      "given": {
+        "line": "Coo d'\u00c9tat",
+        "answers": []
+      },
+      "then": []
+    },
+    {
+      "name": "a line in another script",
+      "given": {
+        "line": "\u6a5f\u5185\u98df",
+        "answers": ["PLANE"]
+      },
+      "then": []
+    },
+    {
+      "name": "a title of no words",
+      "given": {
+        "line": "!?",
+        "answers": ["PLANE"]
+      },
+      "then": []
+    }
+  ],
+  "passes": [
+    {
+      "name": "a title that gives nothing away",
+      "given": {
+        "as": "title",
+        "line": "Coo d'\u00c9tat",
+        "answers": ["PIGEON", "STATUE"]
+      },
+      "then": true
+    },
+    {
+      "name": "a title that gives one away",
+      "given": {
+        "as": "title",
+        "line": "Pigeon Holes",
+        "answers": ["PIGEON", "STATUE"]
+      },
+      "then": false
+    },
+    {
+      "name": "an idea that gives one away",
+      "given": {
+        "as": "idea",
+        "line": "Every answer is something a pigeon wants.",
+        "answers": ["PIGEON", "STATUE"]
+      },
+      "then": false
+    },
+    {
+      "name": "when the words are kept because they name someone, that name is given with the answers: a title may not say it",
+      "given": {
+        "as": "title",
+        "line": "Priya Rows On",
+        "answers": ["REGATTA", "PRIYA"]
+      },
+      "then": false
+    },
+    {
+      "name": "the same title when it does not",
+      "given": {
+        "as": "title",
+        "line": "Forty and Rowing",
+        "answers": ["REGATTA", "PRIYA"]
+      },
+      "then": true
+    },
+    {
+      "name": "the line about a topic that was turned is held to the same",
+      "given": {
+        "as": "turned",
+        "line": "This one is about bosses in general.",
+        "answers": ["BOSS", "MEETING"]
+      },
+      "then": false
+    },
+    {
+      "name": "the words asked for may be one answer: my cat is in its own puzzle",
+      "given": {
+        "as": "words",
+        "line": "my cat Biscuit is judging me",
+        "answers": ["BISCUIT", "CATNAP", "LITTERBOX"]
+      },
+      "then": true
+    },
+    {
+      "name": "and no more than one",
+      "given": {
+        "as": "words",
+        "line": "Priya's 40th. She rows, hates coriander, once got locked in a lighthouse",
+        "answers": ["CORIANDER", "LIGHTHOUSE", "REGATTA"]
+      },
+      "then": false
+    },
+    {
+      "name": "one word that gives two answers is two",
+      "given": {
+        "as": "words",
+        "line": "ham",
+        "answers": ["HAM", "HAMS"]
+      },
+      "then": false
+    },
+    {
+      "name": "no line at all",
+      "given": {
+        "as": "words",
+        "line": "",
+        "answers": ["HAM"]
+      },
+      "then": true
+    },
+    {
+      "name": "too long for a title",
+      "given": {
+        "as": "title",
+        "line": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "answers": []
+      },
+      "then": false
+    },
+    {
+      "name": "as long as a title may be",
+      "given": {
+        "as": "title",
+        "line": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "answers": []
+      },
+      "then": true
+    },
+    {
+      "name": "too long for an idea",
+      "given": {
+        "as": "idea",
+        "line": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "answers": []
+      },
+      "then": false
+    },
+    {
+      "name": "a title is one line",
+      "given": {
+        "as": "title",
+        "line": "Coo\nd'\u00c9tat",
+        "answers": []
+      },
+      "then": false
+    },
+    {
+      "name": "an empty title is none",
+      "given": {
+        "as": "title",
+        "line": " ",
+        "answers": []
+      },
+      "then": false
+    }
+  ]
+}
