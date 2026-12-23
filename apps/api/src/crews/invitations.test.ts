@@ -242,7 +242,8 @@ describe("one start is one card", () => {
     h.wait(MINUTE);
     await h.solve(gameId);
     const question = await waitingFor(theo!);
-    expect(question.kind).toBe("crew");
+    // The finish it now belongs to is this one, so the screen he is looking at can show it.
+    expect(question).toMatchObject({ kind: "crew", fromGameId: gameId });
     expect(await (await join(theo!, question.invitationId)).json()).toEqual({
       crewId: crew.crewId,
     });

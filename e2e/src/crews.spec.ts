@@ -144,15 +144,16 @@ test("from one finish to the next: one asks, the other is asked where they are, 
   await button(him, "Join puzzle").click();
   await him.waitForURL(new RegExp(next));
 
-  // Joining a puzzle is not joining a crew. The question is held back while they solve, and when they
-  // have it is counted here and answered at home (vectors/crews/placement.json: a question belongs to
-  // the finish it was asked at).
+  // Joining a puzzle is not joining a crew. The question is held back while they solve, and comes back at
+  // this finish, once the titles have played.
   await inRoom(him);
   await expect(count(him)).toHaveCount(0);
   await solve(her, PUZZLES["Second Breakfast"]);
-  await expect(count(him).first()).toBeVisible({ timeout: 90_000 });
-  await count(him).first().click();
-  await says(him, "Maya asked you into a crew");
+  await expect(
+    him.getByText("Maya asked you into a crew", { exact: true }).first(),
+  ).toBeVisible({ timeout: 90_000 });
+  expect(gameOf(him)).toBe(next);
+  await expect(count(him)).toHaveCount(0);
   await button(him, "Join crew").click();
   await him.waitForURL(/\/crews\//);
   await expect(him.getByRole("heading", { level: 1 })).toHaveText("Maya");

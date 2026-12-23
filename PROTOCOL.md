@@ -1051,7 +1051,7 @@ An invitation is to a puzzle (`kind: "puzzle"`) or to the crew itself (`kind: "c
 - `game` is null on a question. `askedBy` is null when that account is gone; `inCrew` is false when they have left.
 - `toast` is true until the invitation is put aside or seen. A `passed` row has `keptUntil`, null for a puzzle.
 - An `ended` row has `how`. With `solved`, `solve` is `{seconds, by, others}` as above. With `closed`, `closedBy` is the room's host when they are one of the crew, else null.
-- `fromGameId` is for someone who is not in the crew: the finished room their question was asked at, on the question and on the crew's puzzle for them, so a finish that is still on screen can show what follows it. For someone in the crew it is null.
+- `fromGameId` is for someone who is not in the crew: the finished room their question was asked at, on the question and on the crew's puzzle for them, so a finish that is still on screen can show what follows it. Once they have played one of the crew's puzzles, the question names the last of those instead, and so comes back at its finish. For someone in the crew it is null.
 - `notices` are said once and are not invitations: `{kind: "quiet", crew}`, and `{kind: "removed", crew: {crewId, name}}`, which names nobody. `PATCH /crews/{id}/me` with `seen` answers each.
 - The answer has an `ETag`, `Cache-Control: private, no-cache`, and is `304` to a matching `If-None-Match`.
 

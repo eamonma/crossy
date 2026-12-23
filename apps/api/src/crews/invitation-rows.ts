@@ -16,6 +16,7 @@ const {
   crewMembers,
   crews,
   gameDenylist,
+  games,
   gameState,
   memberships,
   users,
@@ -25,6 +26,7 @@ const {
 export interface Asked extends InvitationRow {
   readonly userId: string;
   readonly gameId: string | null;
+  /** The finished room this follows: where they were asked, or the crew's puzzle they played since. */
   readonly fromGameId: string | null;
   readonly slot: number | null;
   readonly crewName: string | null;
@@ -45,6 +47,15 @@ const isIn = (userId: typeof invitations.userId | typeof invitations.askedBy) =>
   sql<boolean>`exists (select 1 from ${crewMembers}
     where ${crewMembers.crewId} = ${invitations.crewId} and ${crewMembers.userId} = ${userId})`;
 
+/** The last of the crew's puzzles, started since they were asked, that a question's person came into. */
+const lastPlayed = sql<
+  string | null
+>`case when ${invitations.gameId} is null then (
+  select ${games.gameId} from ${games}
+    join ${memberships} on ${memberships.gameId} = ${games.gameId} and ${memberships.userId} = ${invitations.userId}
+   where ${games.crewId} = ${invitations.crewId} and ${games.createdAt} >= ${invitations.askedAt}
+   order by ${games.createdAt} desc limit 1) end`;
+
 async function read(
   db: Reader,
   where: SQL | undefined,
@@ -62,6 +73,7 @@ async function read(
       askerName: users.displayName,
       askerAvatar: users.avatar,
       askerInCrew: isIn(invitations.askedBy),
+      lastPlayed,
     })
     .from(invitations)
     .innerJoin(crews, eq(crews.crewId, invitations.crewId))
@@ -79,7 +91,7 @@ async function read(
       crewId: row.crewId,
       userId: row.userId,
       gameId: row.gameId,
-      fromGameId: row.fromGameId,
+      fromGameId: now.lastPlayed ?? row.fromGameId,
       slot: row.slot,
       crewName: now.crewName,
       askedBy: gone ? null : row.askedBy,
