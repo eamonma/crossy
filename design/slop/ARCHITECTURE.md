@@ -188,7 +188,7 @@ Seven tables and one nullable column. One writer each (INV-7).
 | `slop_asks`      | API    | `ask_id`, `room_id`, `asked_by`, `words` (null once erased), `words_private` (null while nobody has chosen), `size`, `level`, `asked_at`, `ended_at`, `ended_how` (`landed`, `stopped`, `failed`), `puzzle_id`, `on_wall`, `house_at` |
 | `slop_paintings` | API    | `game_id`, who was first right in each square, no letters. Written once, on the first look after the solve                                                                                                                            |
 | `slop_jobs`      | maker  | `ask_id` (key), `state`, `leased_until`, `tries_by_step`, `checked`, `names_someone`, `title`, `idea`, `turned`, `patterns`, `mask`, `failed`, `finished_at`, `document`, and `work`: words, grid and clues so far                    |
-| `slop_calls`     | maker  | one row a model call: `ask_id`, `step`, `model`, tokens in, out and cached, `ms`, `ended`. No text                                                                                                                                    |
+| `slop_calls`     | maker  | one row a model call: `ask_id`, `step`, `model`, tokens in, out and cached, `ms`, `ended`, `at`. No text, and kept when the waiting room goes                                                                                         |
 | `slop_maker`     | maker  | one row: `beat_at`                                                                                                                                                                                                                    |
 
 `puzzles.made_by` is null, or `slop`: the label, kept where no change of a title or a byline reaches.

@@ -213,7 +213,20 @@ api     : postgresql://crossy_api:<api_pw>@<pooler-host>:5432/postgres
 session : postgresql://crossy_session:<session_pw>@<pooler-host>:5432/postgres
 ```
 
-`migrate.ts` and `bind-service-roles.sh` must never run over the TRANSACTION pooler (port
+The maker (`apps/slop`, D38) connects as a third role, `crossy_slop`, made by migration 0023 without
+a login. Give it one before the maker first runs. The command sets the password of that role and of
+no other, so the api and the session keep theirs:
+
+```
+export MIGRATION_DATABASE_URL='postgresql://postgres:...@db.<ref>.supabase.co:5432/postgres'
+export CROSSY_SLOP_DB_PASSWORD="$(openssl rand -hex 24)"
+psql "$MIGRATION_DATABASE_URL" -v slop_password="$CROSSY_SLOP_DB_PASSWORD" -f deploy/bind-slop-role.sql
+```
+
+Its `DATABASE_URL` is then
+`postgresql://crossy_slop:<slop_pw>@<pooler-host>:5432/postgres`.
+
+`migrate.ts`, `bind-service-roles.sh` and `bind-slop-role.sql` must never run over the TRANSACTION pooler (port
 6543: advisory locks + DDL break there). The DIRECT connection and the SESSION pooler (port
 5432 on the pooler host) both work; from an IPv4-only environment only the session pooler
 does. The services use the pooler.
