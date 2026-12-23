@@ -505,10 +505,12 @@ describe("the page behind the link", () => {
 describe("the ways in", () => {
   const making = waiting({ state: "words", words: "shrimp law" });
 
-  it("a row in the sidebar, a row in New game, and a card on home that leads back", async () => {
-    const { page } = await open("/new", signedInAs("mara"), {});
+  it("a row in the sidebar, a button in New game, and a card on home that leads back", async () => {
+    const { page } = await open("/new", signedInAs("mara"), {
+      "GET /puzzles": { json: { puzzles: [] } },
+    });
     expect(page.find("Slop")).toBeDefined();
-    await page.press("Make a puzzle from a few words");
+    await page.press("Make a puzzle");
     expect(window.location.pathname).toBe("/slop");
     await page.close();
 
@@ -549,9 +551,12 @@ describe("the ways in", () => {
       const { page, calls } = await open(
         path,
         signedInAs("mara", { features: [] }),
-        { [READ]: { json: making } },
+        {
+          [READ]: { json: making },
+          "GET /puzzles": { json: { puzzles: [] } },
+        },
       );
-      expect(page.text()).not.toMatch(/slop|few words/i);
+      expect(page.text()).not.toMatch(/slop|few words|make a puzzle/i);
       expect(slopCalls(calls)).toEqual([]);
       await page.close();
     }

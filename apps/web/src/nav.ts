@@ -45,6 +45,8 @@ export type Route =
       readonly crewId?: string;
       /** The finished room whose people it is for. */
       readonly afterGameId?: string;
+      /** The puzzle the page opens on. */
+      readonly puzzleId?: string;
     }
   | { readonly kind: "settings" }
   | { readonly kind: "studio"; readonly puzzleId?: string }
@@ -89,14 +91,19 @@ export function puzzlesHref(params: URLSearchParams): string {
   return `/puzzles${qs(preservedParams(params))}`;
 }
 
-/** New game, with nobody chosen, or with a crew or the people of a finished room. */
+/** New game, with nothing chosen, or with a crew, the people of a finished room, or a puzzle. */
 export function createHref(
   params: URLSearchParams,
-  withWhom: { readonly crewId?: string; readonly afterGameId?: string } = {},
+  chosen: {
+    readonly crewId?: string;
+    readonly afterGameId?: string;
+    readonly puzzleId?: string;
+  } = {},
 ): string {
   const p = preservedParams(params);
-  if (withWhom.crewId !== undefined) p.set("crew", withWhom.crewId);
-  if (withWhom.afterGameId !== undefined) p.set("after", withWhom.afterGameId);
+  if (chosen.crewId !== undefined) p.set("crew", chosen.crewId);
+  if (chosen.afterGameId !== undefined) p.set("after", chosen.afterGameId);
+  if (chosen.puzzleId !== undefined) p.set("puzzle", chosen.puzzleId);
   return `/new${qs(p)}`;
 }
 
@@ -228,10 +235,12 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   if (segments[0] === "new") {
     const crewId = params.get("crew");
     const afterGameId = params.get("after");
+    const puzzleId = params.get("puzzle");
     return {
       kind: "create",
       ...(crewId ? { crewId } : {}),
       ...(afterGameId ? { afterGameId } : {}),
+      ...(puzzleId ? { puzzleId } : {}),
     };
   }
   if (segments[0] === "settings") return { kind: "settings" };

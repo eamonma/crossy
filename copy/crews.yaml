@@ -23,6 +23,12 @@ banned:
   question: Say invitation.
   asked: Say invited.
   that: Point at nothing. Name the crew, the puzzle, the room or the link.
+  it: Name the crew, the puzzle, the room or the link.
+  its: Name the crew, the puzzle, the room or the link.
+  them: Name the people.
+  those: Point at nothing. Name the people or the puzzles.
+  this one: Name the crew or the puzzle.
+  another one: Name the crew or the puzzle.
 messages:
   crews.title:
     text: Crews
@@ -613,24 +619,26 @@ messages:
 
   # Choosing who a new game is with
 
-  crews.newGame.hint:
-    text: Choose a puzzle and who to play with.
-    note: Line under New game, for someone who has crews.
-  crews.newGame.yourPuzzles:
-    text: Your puzzles
-    note: Label over the puzzles the reader has added, to pick one for the new game.
-  crews.newGame.upload:
-    text: Upload a puzzle
-    note: Button that swaps the reader's puzzles for the place to drop a crossword file.
-  crews.newGame.pickInstead:
-    text: Choose from your puzzles
-    note: Button that goes back from the place to drop a crossword file.
-  crews.newGame.none:
-    text: No puzzles yet. Upload a crossword file, or add puzzles from crossword sites with the Crossy browser extension.
-    note: In place of the reader's puzzles when there are none. The place to drop a file follows.
   crews.newGame.with:
     text: Play with
     note: Heading over the choice of who a new game is with.
+  crews.newGame.showAll:
+    text: "Show all {count} crews"
+    args: { count: number }
+    note: Under the five crews played most recently, when there are more. It lists the rest. count is always more than five.
+  crews.newGame.change:
+    text: "Play with {who}. Change who to play with."
+    args: { who: string }
+    note: Spoken label of the button at the foot of New game on a phone, which shows Play with and the choice. It opens every choice. who is a crew's name, Anyone with the link, or Everyone from the last puzzle.
+  crews.newGame.who:
+    text: Who to play with
+    note: Spoken name of the panel that button opens.
+  crews.newGame.back:
+    text: Back to New game
+    note: Button at the foot of that panel. The choices are kept.
+  crews.newGame.missing:
+    text: You're not in the crew you opened.
+    note: Over Start game when a link to New game names a crew the reader is not in, or one that has ended. Another choice is made for the reader.
   crews.newGame.anyone:
     text: Anyone with the link
     note: The choice of a room for nobody in particular.
@@ -649,11 +657,8 @@ messages:
   crews.newGame.anyoneLine:
     text: You get a room link to share as soon as the game starts.
     note: What starting does when Anyone with the link is chosen.
-  crews.newGame.start:
-    text: Start game
-    note: Button that starts the new game.
   crews.newGame.tooMany:
-    text: This crew has started a lot of puzzles today. Try again later.
+    text: The crew has started a lot of puzzles today. Try again later.
     note: Shown when starting a game for a crew is refused because of how many there have been.
   crews.newGame.keptFirst:
     text: Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.

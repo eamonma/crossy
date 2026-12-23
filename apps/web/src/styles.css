@@ -47,6 +47,10 @@
 /* Crews: the table, its mark, and the pages it stands on (crews/CrewTable.tsx). */
 @import "./crews/crews.css";
 
+/* New game: the chosen puzzle large, a place for each person, and every puzzle on a wall
+   (newGame/NewGamePage.tsx). It draws its chairs with the crews' sheet above. */
+@import "./newGame/newGame.css";
+
 /* Toasts: the look and the clocks of the system Toaster (components/ui/sonner.tsx). */
 @import "./components/ui/sonner.css";
 

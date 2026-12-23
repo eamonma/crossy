@@ -71,7 +71,5 @@ describe("@crossy/copy/extension", () => {
     expect(Web.pill).toBeUndefined();
     // @ts-expect-error the popup is the extension's
     expect(Web.browserExtension).toBeUndefined();
-    // @ts-expect-error a rejection only the extension can meet
-    expect(Web.create.error.solutionMissing).toBeUndefined();
   });
 });

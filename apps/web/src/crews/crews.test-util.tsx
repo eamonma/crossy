@@ -59,24 +59,38 @@ export const maya = (features: readonly "crews"[] = ["crews"]): Identity =>
     },
   });
 
-/** Answers by "METHOD /path". A function sees the body. What is not here is a 404 with no code. */
+/** Answers by "METHOD /path". A function sees the body and what the address asked for. What is not here is
+ * a 404 with no code. */
 export type Answers = Record<
   string,
   | { status?: number; json?: unknown }
-  | ((body: unknown) => { status?: number; json?: unknown })
+  | ((
+      body: unknown,
+      asked: URLSearchParams,
+    ) => { status?: number; json?: unknown })
 >;
+
+/** What was sent, parsed where it can be: the API reads a body that is not JSON too, and refuses it. */
+function readBody(body: unknown): unknown {
+  try {
+    return JSON.parse(String(body ?? "null"));
+  } catch {
+    return body;
+  }
+}
 
 export function stubApi(answers: Answers): { readonly calls: string[] } {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn((input: string, init?: RequestInit) => {
-      const key = `${init?.method ?? "GET"} ${new URL(input).pathname}`;
+      const { pathname, searchParams } = new URL(input);
+      const key = `${init?.method ?? "GET"} ${pathname}`;
       calls.push(key);
       const found = answers[key];
       const answer =
         typeof found === "function"
-          ? found(JSON.parse(String(init?.body ?? "null")))
+          ? found(readBody(init?.body), searchParams)
           : (found ?? { status: 404, json: { error: "NOT_FOUND" } });
       const status = answer.status ?? 200;
       return Promise.resolve(

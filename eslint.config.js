@@ -152,6 +152,7 @@ export default tseslint.config(
       "apps/web/src/ui/CopyButton.tsx",
       "apps/web/src/share/ShareCardButton.tsx",
       "apps/web/src/crews/**/*.tsx",
+      "apps/web/src/newGame/**/*.tsx",
     ],
 
     ignores: ["apps/web/src/**/*.test.tsx", "apps/web/src/**/*.test-util.tsx"],

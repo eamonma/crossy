@@ -496,8 +496,8 @@ public enum Copy {
             /// Note: Shown when starting a game failed because the person's sign-in expired.
             public static var unauthorized: String { CopyTable.string("create.error.unauthorized", "Create") }
 
-            /// That puzzle is no longer available.
-            /// Note: Shown under a puzzle in the library when the puzzle was deleted before the game could start.
+            /// The puzzle is no longer available.
+            /// Note: Shown when the puzzle was deleted before the game could start, under the puzzle in the apps' library and over Start game on web.
             public static var puzzleNotFound: String { CopyTable.string("create.error.puzzleNotFound", "Create") }
 
             /// Couldn't start the game. Try again.
@@ -1917,7 +1917,7 @@ public enum Copy {
         }
 
         /// New game
-        /// Note: Button on each puzzle that starts a new game from it and opens the game's room.
+        /// Note: Button on each puzzle. In the apps it starts a new game from the puzzle and opens the game's room; on web it opens New game with the puzzle chosen.
         public static var start: String { CopyTable.string("puzzles.start", "Puzzles") }
 
         /// Starting…

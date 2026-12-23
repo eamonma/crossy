@@ -54,7 +54,7 @@ describe("the page titles take the masthead", () => {
           games={{ phase: "ready", data: [] }}
           reloadGames={() => {}}
           onOpenGame={() => {}}
-          onStartGame={() => {}}
+          onNewGame={() => {}}
           onCreate={() => {}}
           onCrew={() => {}}
           onAllCrews={() => {}}

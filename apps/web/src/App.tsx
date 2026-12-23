@@ -481,10 +481,11 @@ function Router({
         navigate={navigate}
         params={params}
         inShell={signedIn}
-        // Who the game is with is chosen once, by the link that opened the page.
-        key={`${route.crewId ?? ""}:${route.afterGameId ?? ""}`}
+        // What the address chooses is chosen once: another address is another page.
+        key={[route.crewId, route.afterGameId, route.puzzleId].join()}
         crewId={route.crewId}
         afterGameId={route.afterGameId}
+        puzzleId={route.puzzleId}
         games={games}
       />
     );
@@ -535,9 +536,7 @@ function Router({
       games={games}
       reloadGames={reloadGames}
       onOpenGame={(gameId) => navigate(gameHref(gameId, params))}
-      onStartGame={(gameId, code) =>
-        navigate(gameHref(gameId, params, { code }))
-      }
+      onNewGame={(puzzleId) => navigate(createHref(params, { puzzleId }))}
       onCreate={() => navigate(createHref(params))}
       onCrew={(crewId) => navigate(crewHref(crewId, params))}
       onAllCrews={() => navigate(crewsHref(params))}

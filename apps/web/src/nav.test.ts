@@ -53,6 +53,18 @@ describe("parseRoute (paths select the surface)", () => {
     });
   });
 
+  it("carries the puzzle a new game is for, beside who it is with", () => {
+    const href = createHref(p("?api=x"), { puzzleId: "p-1", crewId: "c-1" });
+    expect(href).toBe("/new?api=x&crew=c-1&puzzle=p-1");
+    expect(parseRoute("/new", p("?crew=c-1&puzzle=p-1"))).toEqual({
+      kind: "create",
+      crewId: "c-1",
+      puzzleId: "p-1",
+    });
+    expect(parseRoute("/new", p("?puzzle="))).toEqual({ kind: "create" });
+    expect(homeHref(p("?puzzle=p-1"))).toBe("/");
+  });
+
   it("carries who a new game is with, and drops it from every other link", () => {
     const href = createHref(p("?api=x"), { crewId: "c-1" });
     expect(href).toBe("/new?api=x&crew=c-1");

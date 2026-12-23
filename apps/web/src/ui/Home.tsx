@@ -39,7 +39,6 @@ import {
   puzzleTitle,
   relativeTime,
   roomState,
-  startGameFromPuzzle,
   type GameSummary,
   type PuzzleSummary,
   type Bearer,
@@ -68,7 +67,7 @@ export function Home({
   games,
   reloadGames,
   onOpenGame,
-  onStartGame,
+  onNewGame,
   onCreate,
   onCrew,
   onAllCrews,
@@ -85,8 +84,8 @@ export function Home({
   games: Resource<GameSummary[]>;
   reloadGames: () => void;
   onOpenGame: (gameId: string) => void;
-  /** A fresh game just created from a puzzle row: open it, carrying its invite code. */
-  onStartGame: (gameId: string, code: string) => void;
+  /** To New game, with a puzzle from the library chosen. */
+  onNewGame: (puzzleId: string) => void;
   onCreate: () => void;
   onCrew: (crewId: string) => void;
   onAllCrews: () => void;
@@ -113,7 +112,7 @@ export function Home({
           playIntent={playIntent}
           apiBase={apiBase}
           bearer={bearer}
-          onNewGame={onStartGame}
+          onNewGame={onNewGame}
           onCreate={onCreate}
         />
       )}
@@ -638,10 +637,9 @@ function PuzzlesPanel({
   playIntent: string | null;
   apiBase: string;
   bearer: Bearer;
-  onNewGame: (gameId: string, code: string) => void;
+  onNewGame: (puzzleId: string) => void;
   onCreate: () => void;
 }) {
-  const [starting, setStarting] = useState<string | null>(null);
   // The intent is consumed into state at mount and the `?play=` param is stripped below, so a
   // refresh or a copied address never reopens the flow; dismissing it clears the state copy.
   const [intent, setIntent] = useState(playIntent);
@@ -668,21 +666,6 @@ function PuzzlesPanel({
       writeSkeletonCount("puzzles", state.data.length);
   }, [state]);
 
-  async function start(p: PuzzleSummary): Promise<void> {
-    setStarting(p.puzzleId);
-    try {
-      const { gameId, inviteCode } = await startGameFromPuzzle(
-        apiBase,
-        bearer,
-        p.puzzleId,
-      );
-      onNewGame(gameId, inviteCode);
-    } catch {
-      // Stay on the list and let the row's button recover; a toast would be noise here.
-      setStarting(null);
-    }
-  }
-
   return (
     <PanelShell title={Copy.shell.nav.puzzles} subtitle={Copy.puzzles.hint}>
       {state.phase === "loading" && <PuzzlesLoading />}
@@ -696,8 +679,7 @@ function PuzzlesPanel({
       {resolution.kind === "found" && (
         <PlayIntentLead
           puzzle={resolution.puzzle}
-          starting={starting === resolution.puzzle.puzzleId}
-          onStart={start}
+          onNewGame={onNewGame}
           onDismiss={() => setIntent(null)}
         />
       )}
@@ -712,11 +694,7 @@ function PuzzlesPanel({
             onAction={onCreate}
           />
         ) : (
-          <PuzzlesLibrary
-            puzzles={state.data}
-            starting={starting}
-            onStart={start}
-          />
+          <PuzzlesLibrary puzzles={state.data} onNewGame={onNewGame} />
         ))}
     </PanelShell>
   );
@@ -725,17 +703,15 @@ function PuzzlesPanel({
 /**
  * The play intent's landing (D22): the extension ingests, opens `/puzzles?play=<id>`, and the
  * named puzzle waits here preselected above the library. The one action is the same New game
- * click every row has; landing on the URL never creates anything by itself.
+ * click every row has, which opens New game with the puzzle chosen; nothing here creates a room.
  */
 function PlayIntentLead({
   puzzle,
-  starting,
-  onStart,
+  onNewGame,
   onDismiss,
 }: {
   puzzle: PuzzleSummary;
-  starting: boolean;
-  onStart: (p: PuzzleSummary) => void;
+  onNewGame: (puzzleId: string) => void;
   onDismiss: () => void;
 }) {
   const features = featureLabels(puzzle.features);
@@ -768,10 +744,9 @@ function PlayIntentLead({
           <Button
             variant="default"
             size="sm"
-            disabled={starting}
-            onClick={() => onStart(puzzle)}
+            onClick={() => onNewGame(puzzle.puzzleId)}
           >
-            {starting ? Copy.puzzles.starting : Copy.puzzles.start}
+            {Copy.puzzles.start}
           </Button>
         </div>
       </div>
@@ -837,17 +812,15 @@ const puzzleCard = {
 
 /**
  * One recent upload as a larger silhouette card. The face leads; the parsed title, the byline,
- * and size sit beneath; the one action starts a fresh game. Same behavior as an index row, given
+ * and size sit beneath; the one action opens New game with the puzzle chosen. Same behavior as an index row, given
  * the gallery's larger frame.
  */
 function PuzzleCard({
   puzzle,
-  starting,
-  onStart,
+  onNewGame,
 }: {
   puzzle: PuzzleSummary;
-  starting: boolean;
-  onStart: (p: PuzzleSummary) => void;
+  onNewGame: (puzzleId: string) => void;
 }) {
   const features = featureLabels(puzzle.features);
   return (
@@ -882,10 +855,9 @@ function PuzzleCard({
           variant="secondary"
           size="sm"
           className="w-full"
-          disabled={starting}
-          onClick={() => onStart(puzzle)}
+          onClick={() => onNewGame(puzzle.puzzleId)}
         >
-          {starting ? Copy.puzzles.starting : Copy.puzzles.start}
+          {Copy.puzzles.start}
         </Button>
       </div>
     </div>
@@ -933,18 +905,17 @@ function PuzzlesLoading() {
 /**
  * The library, the hybrid gallery: the most recent uploads lead as larger silhouette cards, then
  * the deeper archive follows as the tight index (date-led, byline, size). Desktop is a columned
- * table, mobile stacks each row so it never clips. Every entry's one action starts a fresh game.
+ * table, mobile stacks each row so it never clips. Every entry's one action opens New game with
+ * the puzzle chosen.
  * When there are only a few uploads, they are all gallery cards and the index simply does not
  * render, so a small library reads as a clean wall of faces rather than a table of one row.
  */
 function PuzzlesLibrary({
   puzzles,
-  starting,
-  onStart,
+  onNewGame,
 }: {
   puzzles: readonly PuzzleSummary[];
-  starting: string | null;
-  onStart: (p: PuzzleSummary) => void;
+  onNewGame: (puzzleId: string) => void;
 }) {
   const gallery = puzzles.slice(0, GALLERY_COUNT);
   const archive = puzzles.slice(GALLERY_COUNT);
@@ -952,12 +923,7 @@ function PuzzlesLibrary({
     <div className={SHELF}>
       <div className={GALLERY_GRID}>
         {gallery.map((p) => (
-          <PuzzleCard
-            key={p.puzzleId}
-            puzzle={p}
-            starting={starting === p.puzzleId}
-            onStart={onStart}
-          />
+          <PuzzleCard key={p.puzzleId} puzzle={p} onNewGame={onNewGame} />
         ))}
       </div>
       {archive.length > 0 && (
@@ -965,11 +931,7 @@ function PuzzlesLibrary({
           <CapsLabel className="text-text-subtle">
             {Copy.puzzles.archive}
           </CapsLabel>
-          <PuzzlesIndex
-            puzzles={archive}
-            starting={starting}
-            onStart={onStart}
-          />
+          <PuzzlesIndex puzzles={archive} onNewGame={onNewGame} />
         </section>
       )}
     </div>
@@ -979,16 +941,14 @@ function PuzzlesLibrary({
 /**
  * The deeper archive as tight index rows: desktop a columned table led by the parsed title and
  * author, mobile a stacked list so a row never clips. Unchanged behavior from the prior uploads
- * table; every row's one action starts a fresh game from that puzzle.
+ * table; every row's one action opens New game with the puzzle chosen.
  */
 function PuzzlesIndex({
   puzzles,
-  starting,
-  onStart,
+  onNewGame,
 }: {
   puzzles: readonly PuzzleSummary[];
-  starting: string | null;
-  onStart: (p: PuzzleSummary) => void;
+  onNewGame: (puzzleId: string) => void;
 }) {
   const now = new Date();
   return (
@@ -1049,12 +1009,9 @@ function PuzzlesIndex({
                   <Button
                     variant="secondary"
                     size="sm"
-                    disabled={starting === p.puzzleId}
-                    onClick={() => onStart(p)}
+                    onClick={() => onNewGame(p.puzzleId)}
                   >
-                    {starting === p.puzzleId
-                      ? Copy.puzzles.starting
-                      : Copy.puzzles.start}
+                    {Copy.puzzles.start}
                   </Button>
                 </td>
               </tr>
@@ -1089,12 +1046,9 @@ function PuzzlesIndex({
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={starting === p.puzzleId}
-                onClick={() => onStart(p)}
+                onClick={() => onNewGame(p.puzzleId)}
               >
-                {starting === p.puzzleId
-                  ? Copy.puzzles.starting
-                  : Copy.puzzles.start}
+                {Copy.puzzles.start}
               </Button>
             </li>
           );

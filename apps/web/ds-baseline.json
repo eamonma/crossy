@@ -125,13 +125,6 @@
       "text-gold-11": 1
     }
   },
-  "apps/web/src/ui/CreateGame.tsx": {
-    "primitive-for-role": {
-      "bg-gold-3": 2,
-      "bg-gold-4": 2,
-      "text-gold-11": 2
-    }
-  },
   "apps/web/src/ui/DisplayNameOnboarding.tsx": {
     "primitive-for-role": {
       "bg-gold-4": 1,

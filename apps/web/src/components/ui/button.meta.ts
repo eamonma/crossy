@@ -46,14 +46,11 @@ export const buttonMeta = {
     maxLabelChars: 24,
     maxPerView: { prop: "variant", value: "default", max: 1 },
   },
-  example: `<Button variant="ghost" onClick={() => navigate(homeHref(params))}>
-  {Copy.create.cancel}
+  example: `<Button type="button" variant="secondary" onClick={() => setAll(true)}>
+  {Copy.create.all.show}
 </Button>
-<Button
-  variant="default"
-  onClick={() => void submit()}
-  disabled={raw.trim() === "" || creating}
->
-  {creating ? Copy.create.creating : Copy.create.submit}
+<Button type="submit" variant="default" disabled={game.starting}>
+  {game.starting && <Spinner />}
+  {Copy.create.start}
 </Button>`,
 } satisfies ComponentMeta;
