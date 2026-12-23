@@ -26,12 +26,29 @@ import {
 import {
   canBeFinal,
   hasText,
+  linkReferences,
+  numberLookup,
   offeredClue,
   recordOf,
+  referenceTo,
+  runsOf,
   shownClue,
-  type ClueState,
-} from "./answers";
-import { warningId, type ClueWarning } from "./checks";
+  tidyParts,
+  warningId,
+} from "@crossy/clues";
+import type {
+  AnswerRecord,
+  Answers,
+  Clue,
+  CluePart,
+  ClueState,
+  ClueWarning,
+  EntryView,
+  Letters,
+  NumberLookup,
+  Place,
+  TextPart,
+} from "@crossy/clues";
 import { clueChecks } from "./clueWarnings";
 import {
   offersFrom,
@@ -39,24 +56,6 @@ import {
   type ClueBookState,
   type SavedClue,
 } from "./clueBook";
-import {
-  linkReferences,
-  numberLookup,
-  referenceTo,
-  runsOf,
-  tidyParts,
-  type NumberLookup,
-} from "./clueText";
-import type {
-  AnswerRecord,
-  Answers,
-  Clue,
-  CluePart,
-  EntryView,
-  Letters,
-  Place,
-  TextPart,
-} from "./model";
 import {
   countStates,
   groupEntries,

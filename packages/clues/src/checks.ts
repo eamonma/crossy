@@ -1,8 +1,8 @@
 // The clue checks: what a proofreader would notice without judging whether a clue is good. Each
-// warning is a code with its facts, and every one can be ignored. warningText.ts words them. Pure:
+// warning is a code with its facts, and every one can be ignored. the app words them. Pure:
 // definitions and the width of print are passed in.
-import { formOf, senses, wordsOf } from "../definitions/meaning";
-import type { Definition, DefinitionSourceId } from "../definitions/types";
+import { formOf, senses, wordsOf } from "@crossy/definitions";
+import type { Definition, DefinitionSourceId } from "@crossy/definitions";
 import { recordOf, shownClue, writtenForm } from "./answers";
 import {
   isReference,

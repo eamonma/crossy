@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDefinition } from "../definitions/meaning";
+import { buildDefinition } from "@crossy/definitions";
 import {
   canBeFinal,
   clueState,

@@ -1,4 +1,4 @@
-// Reading definitions from files named by first letters. definitionPack.test.ts reads the real ones.
+// Reading definitions from files named by first letters. pack.test.ts reads the real ones.
 import { describe, expect, it, vi } from "vitest";
 import { createStaticDefinitionSource } from "./staticSource";
 

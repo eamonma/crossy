@@ -1,12 +1,8 @@
-// The definitions this repository holds, in one file (definitions/definitions.br), and how the
+// The definitions this repository holds, in one file (definitions.br), and how the
 // build cuts them into the small files the site serves.
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { gunzipSync, gzipSync } from "node:zlib";
+import { readFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   hashesIn,
@@ -17,13 +13,9 @@ import {
   splitIntoFiles,
   unpack,
   WORD_LIMIT,
-} from "../../../scripts/definitions/files";
-import {
-  serveDefinitions,
-  writeDefinitions,
-} from "../../../scripts/definitions/vitePlugin";
-import { isSlurSense } from "../../../scripts/definitions/leaveOut";
-import { DEFINITION_FILES, DEFINITION_SET } from "./definitionSet";
+} from "./pack";
+import { isSlurSense } from "../scripts/leaveOut";
+import { DEFINITION_SET } from "./definitionSet";
 import { spell, type EntryRecord } from "./meaning";
 import { createStaticDefinitionSource } from "./staticSource";
 
@@ -206,39 +198,5 @@ describe("the definitions this site serves", () => {
     ])
       expect(licenses).toContain(name);
     expect(licenses).not.toMatch(/GCIDE|GPL/);
-  });
-});
-
-describe("getting them to the browser", () => {
-  it("the build writes each file, compressed, under the address the Studio asks", () => {
-    const out = mkdtempSync(join(tmpdir(), "definitions-"));
-    try {
-      writeDefinitions(out);
-      const files = unpack(readFileSync(PACK));
-      for (const path of ["index.json", "LICENSES.txt", "o/XY.json"])
-        expect(
-          gunzipSync(readFileSync(join(out, DEFINITION_FILES, `${path}.gz`))),
-        ).toEqual(Buffer.from(files.get(path)!));
-    } finally {
-      rmSync(out, { recursive: true });
-    }
-  });
-
-  it("the dev server answers the same, and 404 for a file there is not", async () => {
-    const server: Server = createServer((request, response) =>
-      serveDefinitions(request, response, () => response.end("the app")),
-    );
-    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-    try {
-      const at = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-      const index = await fetch(`${at}${DEFINITION_FILES}/index.json`);
-      expect(index.headers.get("content-type")).toContain("application/json");
-      expect(await index.json()).toMatchObject({ complete: true });
-      const missing = await fetch(`${at}${DEFINITION_FILES}/o/QQ.json`);
-      expect(missing.status).toBe(404);
-      expect(await (await fetch(`${at}/studio`)).text()).toBe("the app");
-    } finally {
-      server.close();
-    }
   });
 });

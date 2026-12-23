@@ -1,7 +1,7 @@
 // From a definition file's record to a Definition, and the rules for showing one: which senses come
 // first and what the entry is a form of. Pure: staticSource.ts fetches, definitionText.ts words.
+import { plain } from "@crossy/protocol";
 import { lettersOf } from "@crossy/studio";
-import { plain } from "../written";
 import type {
   Caution,
   Definition,

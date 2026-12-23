@@ -2,9 +2,8 @@
 // of a clue with its italics. A shape always has its name beside it, seen or spoken.
 import { Copy } from "@crossy/copy/studio";
 import { ClueText } from "../../ui/ClueText";
-import type { ClueState } from "./answers";
-import { runsOf, plainText, type NumberLookup } from "./clueText";
-import type { Clue } from "./model";
+import { plainText, runsOf } from "@crossy/clues";
+import type { Clue, ClueState, NumberLookup } from "@crossy/clues";
 
 export const stateText = (state: ClueState): string =>
   Copy.studioClues.state[state];

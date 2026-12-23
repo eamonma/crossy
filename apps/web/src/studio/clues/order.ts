@@ -1,6 +1,6 @@
 // The orders a maker can work through clues in, and what is left to do.
-import { clueState, recordOf, type ClueState } from "./answers";
-import type { Answers, EntryView } from "./model";
+import { clueState, recordOf } from "@crossy/clues";
+import type { Answers, ClueState, EntryView } from "@crossy/clues";
 
 export type ClueOrder = "number" | "toWrite" | "theme";
 export const CLUE_ORDERS: readonly ClueOrder[] = ["number", "toWrite", "theme"];

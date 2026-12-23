@@ -4,9 +4,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
+import { PACK, unpack, zip, type Files } from "@crossy/definitions/pack";
+import { DEFINITION_FILES } from "@crossy/definitions/set";
 import type { Plugin } from "vite";
-import { DEFINITION_FILES } from "../../src/studio/definitions/definitionSet";
-import { PACK, unpack, zip, type Files } from "./files";
 
 export function writeDefinitions(out: string): void {
   for (const [path, file] of unpack(readFileSync(PACK))) {

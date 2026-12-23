@@ -1,13 +1,13 @@
-// Make definitions/definitions.br, the definitions the Studio serves.
+// Make definitions.br, the definitions the Studio serves.
 //
-//   pnpm --filter @crossy/web definitions <folder>
+//   pnpm --filter @crossy/definitions definitions <folder>
 //
 // The folder holds the words of the Collaborative Word List resolved against the dictionaries: a
-// folder for each source (o, w, n, r; definitions/LICENSES.txt says what each is), and in it files
+// folder for each source (o, w, n, r; LICENSES.txt says what each is), and in it files
 // of entries by letters. Its content is checked against a pinned hash. This leaves out the slurs
-// (leaveOut.ts), cuts the rest into files (files.ts) and packs them. The same input always gives
+// (leaveOut.ts), cuts the rest into files (src/pack.ts) and packs them. The same input always gives
 // the same bytes. It prints counts and hashes, never a word: put them in
-// src/studio/definitions/definitionSet.ts.
+// src/definitionSet.ts.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,7 +20,7 @@ import {
   splitIntoFiles,
   zip,
   type DefinitionSet,
-} from "./files";
+} from "../src/pack";
 import { leaveOut } from "./leaveOut";
 
 const SOURCE_SHA256 =
@@ -57,7 +57,7 @@ if (counts.listed === 0)
 
 const words = SOURCE_WORDS - counts.listed - counts.emptied - counts.phrases;
 const licenses = readFileSync(
-  new URL("../../definitions/LICENSES.txt", import.meta.url),
+  new URL("../LICENSES.txt", import.meta.url),
   "utf8",
 );
 const files = splitIntoFiles(kept, { words, licenses });

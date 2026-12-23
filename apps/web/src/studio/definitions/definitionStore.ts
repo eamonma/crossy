@@ -1,7 +1,11 @@
 // Definitions already asked for, so a screen can read one while it draws. It asks the source for
 // each entry once, holds the answer while the puzzle is open, and tells React when one arrives.
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import type { Definition, DefinitionCoverage, DefinitionSource } from "./types";
+import type {
+  Definition,
+  DefinitionCoverage,
+  DefinitionSource,
+} from "@crossy/definitions";
 
 export type DefinitionState =
   | { readonly status: "loading" }

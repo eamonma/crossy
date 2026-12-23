@@ -1,12 +1,9 @@
 // What is left out of the definitions: slurs, by the hashed list the word lists use too
 // (packages/fill/words/excluded.txt), and by what the dictionaries say themselves. A word with an
 // ordinary sense as well keeps that one. Crude words that are not slurs stay, with their labels.
-import type {
-  EntryRecord,
-  GroupRecord,
-} from "../../src/studio/definitions/meaning";
-import { spell } from "../../src/studio/definitions/meaning";
-import type { DefinitionSet } from "./files";
+import type { EntryRecord, GroupRecord } from "../src/meaning";
+import { spell } from "../src/meaning";
+import type { DefinitionSet } from "../src/pack";
 
 /** Words for a people, a faith, an orientation or a disability, as the dictionaries write them. */
 const PEOPLE =

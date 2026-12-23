@@ -7,8 +7,12 @@ import { Button } from "@/components/ui/button";
 import { CapsLabel, cx } from "../../ui/primitives";
 import type { DefinitionState } from "./definitionStore";
 import { formLine, kindText } from "./definitionText";
-import { senses, type SenseLine } from "./meaning";
-import type { Definition, DefinitionCoverage } from "./types";
+import { senses } from "@crossy/definitions";
+import type {
+  Definition,
+  DefinitionCoverage,
+  SenseLine,
+} from "@crossy/definitions";
 import "./definitions.css";
 
 const text = Copy.studioClues.definition;

@@ -2,8 +2,7 @@
 import { Copy } from "@crossy/copy/studio";
 import { Copy as Shared } from "@crossy/copy/web";
 import { joinList } from "../../ui/listJoin";
-import type { ClueWarning } from "./checks";
-import type { EntryView } from "./model";
+import type { ClueWarning, EntryView } from "@crossy/clues";
 
 const text = Copy.studioClues.warning;
 

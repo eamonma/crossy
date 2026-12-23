@@ -10,13 +10,16 @@ import type {
   DefinitionStore,
   KnownDefinitions,
 } from "../definitions/definitionStore";
-import type { DefinitionSource } from "../definitions/types";
+import type { DefinitionSource } from "@crossy/definitions";
 import { useStudio } from "../contracts";
 import type { StudioStore } from "../contracts";
-import { recordOf, shownClue } from "./answers";
-import { checkClues } from "./checks";
-import type { ClueCheckInput, ClueWarning } from "./checks";
-import type { Answers, EntryView } from "./model";
+import { checkClues, recordOf, shownClue } from "@crossy/clues";
+import type {
+  Answers,
+  ClueCheckInput,
+  ClueWarning,
+  EntryView,
+} from "@crossy/clues";
 import { createPrintedLines } from "./printedLines";
 
 /** By entry index. */
