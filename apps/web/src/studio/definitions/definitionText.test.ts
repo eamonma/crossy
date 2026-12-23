@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formLine } from "./definitionText";
-import { buildDefinition } from "./meaning";
+import { buildDefinition } from "@crossy/definitions";
 
 describe("what an entry is a form of, in words", () => {
   it("gives both readings", () => {

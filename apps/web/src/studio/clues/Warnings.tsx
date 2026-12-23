@@ -2,7 +2,8 @@
 // it names.
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
-import { warningId, type ClueWarning } from "./checks";
+import { warningId } from "@crossy/clues";
+import type { ClueWarning } from "@crossy/clues";
 import { useClueDesk } from "./useClueDesk";
 import { entryName, warningTarget, warningText } from "./warningText";
 

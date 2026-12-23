@@ -1,8 +1,8 @@
 // The clue field's page side: styled runs to elements and back, and the selection as character
 // offsets. The field is a contenteditable, so a browser may leave any markup in it; reading keeps
 // the text and the styles a clue can have, and drops everything else.
-import type { TextPart, TextStyle } from "./model";
-import { mergeRuns } from "./clueText";
+import { mergeRuns } from "@crossy/clues";
+import type { TextPart, TextStyle } from "@crossy/clues";
 
 const TAG: Record<TextStyle, string> = {
   b: "b",

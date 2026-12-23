@@ -1,5 +1,5 @@
 // The definitions as files: how a set is cut into the small ones the site serves, and how all of
-// them are kept in this repository as one, definitions/definitions.br.
+// them are kept in this repository as one, definitions.br. For Node alone.
 //
 // The packed file is brotli over a line of JSON, [[path, bytes], ...], then the files' bytes in
 // that order. The same files always give the same bytes.
@@ -13,13 +13,13 @@ import {
   constants,
   gzipSync,
 } from "node:zlib";
-// Types only: vite.config.ts loads this file, and cannot load the packages the app is made of.
-import type { EntryRecord } from "../../src/studio/definitions/meaning";
+// Types only: the web's vite.config.ts loads this file in plain Node, which cannot follow our imports.
+import type { EntryRecord } from "./meaning";
 
 export type Shard = "o" | "w" | "n" | "r";
 export const SHARDS: readonly Shard[] = ["o", "w", "n", "r"];
 
-/** Every entry, by source. The records are the ones the site serves (definitions/meaning.ts). */
+/** Every entry, by source. The records are the ones the site serves (meaning.ts). */
 export interface DefinitionSet {
   readonly o: Readonly<Record<string, EntryRecord>>;
   readonly w: Readonly<Record<string, EntryRecord>>;
@@ -31,7 +31,7 @@ export interface DefinitionSet {
 
 const require = createRequire(import.meta.url);
 export const PACK = fileURLToPath(
-  new URL("../../definitions/definitions.br", import.meta.url),
+  new URL("../definitions.br", import.meta.url),
 );
 
 /** The most one word may load, compressed, over every source. */
@@ -111,7 +111,7 @@ function partsOf(
   }
 }
 
-/** The files the site serves, in the layout definitions/staticSource.ts reads. */
+/** The files the site serves, in the layout staticSource.ts reads. */
 export function splitIntoFiles(
   set: DefinitionSet,
   about: { readonly words: number; readonly licenses: string },

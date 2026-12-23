@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entriesOf } from "./testGrid";
+import { entriesOf } from "@crossy/clues/testing";
 import { warningTarget, warningText } from "./warningText";
 
 const entries = entriesOf(["STAR", "TOES", "ODDS", "ARMS"]);

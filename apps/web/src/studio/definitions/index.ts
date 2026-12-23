@@ -1,5 +1,5 @@
 // What the rest of the Studio uses of the definitions.
-export { createStaticDefinitionSource } from "./staticSource";
+export { createStaticDefinitionSource } from "@crossy/definitions";
 export {
   createDefinitionStore,
   useDefinitions,

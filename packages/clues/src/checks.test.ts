@@ -1,8 +1,8 @@
-// The clue checks. Each gives a code and its facts; warningText.ts words them. None judges whether
+// The clue checks. Each gives a code and its facts; the app words them. None judges whether
 // a clue is good.
 import { describe, expect, it } from "vitest";
-import { buildDefinition } from "../definitions/meaning";
-import type { Definition } from "../definitions/types";
+import { buildDefinition } from "@crossy/definitions";
+import type { Definition } from "@crossy/definitions";
 import { checkClues, sharedWords, warningId, type ClueWarning } from "./checks";
 import type { AnswerRecord, Answers, Clue } from "./model";
 import { linkReferences } from "./clueText";

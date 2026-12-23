@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createDefinitionStore } from "./definitionStore";
-import { buildDefinition } from "./meaning";
-import type { DefinitionSource } from "./types";
+import { buildDefinition } from "@crossy/definitions";
+import type { DefinitionSource } from "@crossy/definitions";
 
 const tarot = buildDefinition("TAROT", {
   o: { g: [["tarot", "n", "", [["cards"]]]] },

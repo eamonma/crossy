@@ -1,9 +1,9 @@
 // What the maker has written about an answer: which clue an entry shows, what state it is in, how
 // the answer is written, and what counts as done. Pure readings of the document.
+import { spell, wordsOf } from "@crossy/definitions";
+import type { Definition } from "@crossy/definitions";
+import { plain } from "@crossy/protocol";
 import { isBlank, shownClue as shownOf } from "@crossy/studio";
-import { spell, wordsOf } from "../definitions/meaning";
-import type { Definition } from "../definitions/types";
-import { plain } from "../written";
 import type { AnswerRecord, Answers, Clue, EntryView, Letters } from "./model";
 
 export const hasText = (clue: Clue): boolean => !isBlank(clue);

@@ -1,8 +1,8 @@
-// What the build leaves out of the definitions (scripts/definitions/leaveOut.ts). The words here
+// What the build leaves out of the definitions (scripts/leaveOut.ts). The words here
 // are made up: this repository holds no readable slur.
 import { describe, expect, it } from "vitest";
-import { isSlurSense, leaveOut } from "../../../scripts/definitions/leaveOut";
-import type { DefinitionSet } from "../../../scripts/definitions/files";
+import { isSlurSense, leaveOut } from "../scripts/leaveOut";
+import type { DefinitionSet } from "./pack";
 
 const listed = (word: string): boolean => word === "ZORB" || word === "ZORBS";
 const set = (some: Partial<DefinitionSet>): DefinitionSet => ({

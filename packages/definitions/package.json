@@ -1,0 +1,28 @@
+{
+  "name": "@crossy/definitions",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./set": "./src/definitionSet.ts",
+    "./pack": "./src/pack.ts",
+    "./local": "./src/local.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "definitions": "tsx scripts/build.ts"
+  },
+  "dependencies": {
+    "@crossy/fill": "workspace:*",
+    "@crossy/protocol": "workspace:*",
+    "@crossy/studio": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0"
+  }
+}

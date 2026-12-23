@@ -35,7 +35,7 @@ server {
         add_header Cache-Control "public, max-age=31536000, immutable";
     }
 
-    # The Studio's definitions (scripts/definitions). The build stores each file compressed only,
+    # The Studio's definitions (scripts/definitions.ts). The build stores each file compressed only,
     # as <name>.gz, and gzip_static sends it as it is; gunzip unpacks it for the rare client that
     # does not take gzip. The address holds the set's own digest, so a file never changes under it.
     # No try_files: it would look for the uncompressed file, and a file there is not must be a 404,

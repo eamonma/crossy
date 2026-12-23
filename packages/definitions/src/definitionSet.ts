@@ -1,6 +1,6 @@
-// The set of definitions the site serves. Its files are packed in definitions/definitions.br;
-// scripts/definitions/build.ts makes that file and prints these numbers, and
-// definitionPack.test.ts holds the two together.
+// The set of definitions the site serves. Its files are packed in definitions.br;
+// scripts/build.ts makes that file and prints these numbers, and pack.test.ts holds the two together.
+// Imports nothing: the web's vite.config.ts loads it in plain Node, which cannot follow our imports.
 export const DEFINITION_SET = {
   /** SHA-256 of the packed file. */
   sha256: "54492935eefd4146d31610141be2555c504c8cf46f6489671d6157c4c8eaa88d",

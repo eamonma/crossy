@@ -17,7 +17,8 @@ import { FontItalicIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import { isMacPlatform } from "../../shortcuts/chords";
 import { CapsLabel, cx } from "../../ui/primitives";
-import { hasStyle, insertedRange, replaceRange, setStyle } from "./clueText";
+import { hasStyle, insertedRange, replaceRange, setStyle } from "@crossy/clues";
+import type { TextPart } from "@crossy/clues";
 import {
   readPasted,
   readRuns,
@@ -26,7 +27,6 @@ import {
   writeRuns,
   writeSelection,
 } from "./fieldDom";
-import type { TextPart } from "./model";
 
 export interface ClueFieldHandle {
   /** Put the caret at the end of the clue. */

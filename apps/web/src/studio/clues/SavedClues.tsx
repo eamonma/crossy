@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ClueText } from "../../ui/ClueText";
-import { spell } from "../definitions/meaning";
+import { spell } from "@crossy/definitions";
 import type { SavedClue } from "./clueBook";
-import type { TextPart } from "./model";
+import type { TextPart } from "@crossy/clues";
 import { useClueDesk } from "./useClueDesk";
 import "./clues.css";
 

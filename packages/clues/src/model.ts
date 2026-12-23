@@ -9,7 +9,7 @@ export type {
   Letters,
   Place,
 } from "@crossy/protocol/studio";
-export type { EntryView } from "../contracts";
+export type { EntryView } from "@crossy/studio";
 
 export type TextPart = Extract<CluePart, { t: string }>;
 export type TextStyle = NonNullable<TextPart["s"]>[number];

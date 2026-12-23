@@ -6,17 +6,16 @@ import { Copy as Shared } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "../../ui/settings/layout";
 import { CapsLabel, cx } from "../../ui/primitives";
-import {
-  hasText,
-  offeredClue,
-  recordOf,
-  shownClue,
-  type ClueState,
-} from "./answers";
+import { hasText, offeredClue, recordOf, shownClue } from "@crossy/clues";
+import type {
+  Clue,
+  ClueState,
+  EntryView,
+  Letters,
+  NumberLookup,
+} from "@crossy/clues";
 import { offersFrom } from "./clueBook";
-import type { NumberLookup } from "./clueText";
 import { ClueLine, Difficulty, stateText, StateMark } from "./marks";
-import type { Clue, EntryView, Letters } from "./model";
 import { CLUE_ORDERS, type ClueCounts, type GroupId } from "./order";
 import { useClueDesk } from "./useClueDesk";
 import { entryTag } from "./warningText";

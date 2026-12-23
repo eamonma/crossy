@@ -185,9 +185,15 @@ importers:
 
   apps/web:
     dependencies:
+      '@crossy/clues':
+        specifier: workspace:*
+        version: link:../../packages/clues
       '@crossy/copy':
         specifier: workspace:*
         version: link:../../packages/copy
+      '@crossy/definitions':
+        specifier: workspace:*
+        version: link:../../packages/definitions
       '@crossy/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -351,6 +357,28 @@ importers:
         specifier: ^3.0.0
         version: 3.2.7(@types/node@24.13.2)(happy-dom@21.0.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.0)(yaml@2.9.0)
 
+  packages/clues:
+    dependencies:
+      '@crossy/definitions':
+        specifier: workspace:*
+        version: link:../definitions
+      '@crossy/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@crossy/studio':
+        specifier: workspace:*
+        version: link:../studio
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.2
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@24.13.2)(happy-dom@21.0.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.0)(yaml@2.9.0)
+
   packages/copy:
     devDependencies:
       '@types/node':
@@ -393,6 +421,31 @@ importers:
       testcontainers:
         specifier: ^10.28.0
         version: 10.28.0
+      typescript:
+        specifier: ^5.8.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.0.0
+        version: 3.2.7(@types/node@24.13.2)(happy-dom@21.0.4)(jiti@2.7.0)(lightningcss@1.32.0)(tsx@4.23.0)(yaml@2.9.0)
+
+  packages/definitions:
+    dependencies:
+      '@crossy/fill':
+        specifier: workspace:*
+        version: link:../fill
+      '@crossy/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@crossy/studio':
+        specifier: workspace:*
+        version: link:../studio
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.2
+      tsx:
+        specifier: ^4.19.0
+        version: 4.23.0
       typescript:
         specifier: ^5.8.0
         version: 5.9.3

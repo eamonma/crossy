@@ -3,8 +3,7 @@
 import { Copy } from "@crossy/copy/studio";
 import type { ReactNode } from "react";
 import { CapsLabel, cx } from "../../ui/primitives";
-import { recordOf, shownClue } from "./answers";
-import { sharedWords } from "./checks";
+import { recordOf, sharedWords, shownClue } from "@crossy/clues";
 import { ClueLine, StateMark } from "./marks";
 import { useClueDesk } from "./useClueDesk";
 import { entryTag } from "./warningText";
