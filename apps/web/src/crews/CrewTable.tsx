@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/popover";
 import { IDENTITY_ROSTER } from "../ui/identityRoster";
 import { useTheme } from "../ui/useTheme";
-import { nameBeside, nameStacked, shapeFor } from "./tableLayout";
-import type { ChairStands, NamePlace } from "./tableLayout";
+import { nameAt, shapeFor } from "./tableLayout";
+import type { ChairStands } from "./tableLayout";
 
 export type ChairState =
   /** Pulled up: they have the room open, or there is no room to be in. */
@@ -157,68 +157,58 @@ export function CrewTable({
       </div>
       <div className="crew-top">{middle}</div>
       {names &&
-        seats.map(({ chair, angle }) => (
-          <div
-            key={chair.id}
-            className="crew-name"
-            style={
-              {
-                ...placed(
-                  "--beside",
-                  nameBeside(angle, shape, STANDS[chair.state]),
-                ),
-                ...placed(
-                  "--stacked",
-                  nameStacked(angle, shape, STANDS[chair.state]),
-                ),
-              } as CSSProperties
-            }
-            data-beside={nameBeside(angle, shape, STANDS[chair.state]).holds}
-          >
-            <span className="crew-name-who">{chair.name}</span>
-            {chair.note !== undefined && (
-              <span className="crew-name-note">{chair.note}</span>
-            )}
-          </div>
-        ))}
+        seats.map(({ chair, angle }) => {
+          const { x, y, below, room, outward } = nameAt(
+            angle,
+            shape,
+            STANDS[chair.state],
+          );
+          return (
+            <div
+              key={chair.id}
+              className="crew-name"
+              style={
+                {
+                  "--x": x.toFixed(4),
+                  "--y": y.toFixed(4),
+                  "--rises": below ? "0%" : "-100%",
+                  "--room": room.toFixed(4),
+                } as CSSProperties
+              }
+              data-outward={outward}
+            >
+              <span className="crew-name-who">{chair.name}</span>
+              {chair.note !== undefined && (
+                <span className="crew-name-note">{chair.note}</span>
+              )}
+            </div>
+          );
+        })}
     </div>
   );
 }
 
-const HOLDS: Record<NamePlace["holds"], string> = {
-  start: "0%",
-  middle: "-50%",
-  end: "-100%",
-};
-
-/** One of the two places a name can stand, as the properties crews.css reads. */
-function placed(name: string, place: NamePlace): Record<string, string> {
-  return {
-    [`${name}-x`]: place.x.toFixed(4),
-    [`${name}-y`]: place.y.toFixed(4),
-    [`${name}-holds-x`]: HOLDS[place.holds],
-    [`${name}-holds-y`]:
-      place.holds === "middle" ? (place.below ? "0%" : "-100%") : "-50%",
-  };
-}
-
-/** A shell chair from above: the back and arms, and the seat inside them. */
-function ShellChair() {
+/**
+ * A shell chair from above, turned to face the table at its foot: the back and arms, and the seat inside
+ * them, open at the front. Its middle is the middle of the drawing (36, 36), and the back and arms go
+ * round the seat as a circle round that middle, so a face there has the seat evenly round it.
+ */
+export function ShellChair() {
   return (
     <svg className="crew-chair" viewBox="0 0 72 72" aria-hidden>
       <path
         className="crew-chair-shell"
-        d="M7 42C2 15 16 3 36 3s34 12 29 39c-2 15-12 22-29 22S9 57 7 42z"
+        d="M5 38C4 16 15 5 36 5s32 11 31 33c-.4 9-2 17-6 23-2 3-5 5-9 5.6-3 .4-6 .4-16 .4s-13 0-16-.4c-4-.6-7-2.6-9-5.6-4-6-5.6-14-6-23z"
       />
       <path
         className="crew-chair-seat"
-        d="M16 42c-3-19 6-28 20-28s23 9 20 28c-1 10-8 14-20 14s-19-4-20-14z"
+        d="M13 36a23 23 0 0 1 46 0v25q0 6-6 6H19q-6 0-6-6z"
       />
     </svg>
   );
 }
 
-function ChairFace({
+export function ChairFace({
   initial,
   avatarUrl,
 }: {
