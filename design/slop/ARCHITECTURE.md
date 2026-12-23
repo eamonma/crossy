@@ -63,8 +63,8 @@ runs in Node as it does in a browser's worker. The maker keeps two threads, each
 one puzzle may use of the model, looked at before every call: past it the ask fails. The flag
 `slopmaking`, which stops new puzzles within a minute with no deploy and lets the ones being made finish.
 
-**The model is a setting,** `SLOP_MODEL`, Opus 5.5 unless it says otherwise. Whatever is set is pinned to
-one exact version, since the level of a board is measured against how one model writes.
+**The model is a setting,** `SLOP_MODEL`, pinned to one exact version, since the level of a board is
+measured against how one model writes.
 
 ## 2. The steps
 
