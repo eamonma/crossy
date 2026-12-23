@@ -159,6 +159,17 @@ export const ALLOWLIST = new Map([
       "Reviewed as expand-only 2026-12-21 (PROTOCOL.md section 12c).",
   ],
   [
+    "0022_crews.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the API's " +
+      "column-level UPDATE grants on the five crews tables, the known false positive of 0020, " +
+      "0021 and those before them. With its GRANT lines removed the file trips no rule. It adds " +
+      "five tables with their FKs, indexes and CHECKs, two nullable columns on games with one FK " +
+      "and one partial index, the API's grants and RLS; it drops, renames, retypes and backfills " +
+      "nothing. The API needs UPDATE to lock a crew, name it and end it, to keep a person's own " +
+      "switch, to replace a link and to write down an answer. Reviewed as expand-only 2026-12-22 " +
+      "(PROTOCOL.md section 12d).",
+  ],
+  [
     "0009_starter_features_backfill.sql",
     "Data-only backfill, deliberately riding the pipeline. The signup starter seed inserted " +
       "the starter puzzle without `features`, landing rows on the column default '{}'::jsonb, " +
