@@ -349,7 +349,7 @@ messages:
     note: Shown when making or joining a crew is refused because the reader is in too many.
   crews.error.full:
     text: This crew is full.
-    note: Shown when joining a crew is refused because it has twelve people.
+    note: Shown when joining a crew, or adding people to one, is refused because it would have more than twelve people.
   crews.error.notYet:
     text: Your account can't make crews yet. You can still join a crew when someone invites you.
     note: Shown when a person who was invited to a crew tries to make one of their own before crews are open to everyone.
@@ -639,7 +639,7 @@ messages:
     note: Under Anyone with the link.
   crews.newGame.same:
     text: Everyone from the last puzzle
-    note: The choice of the people the reader has just solved with, who are not a crew yet.
+    note: The choice of the people the reader has just solved with, who are not exactly a crew yet. When they are nearly one of the reader's crews, that crew is chosen first.
   crews.newGame.crewLine:
     text: Everyone in the crew can join. You can start solving right away.
     note: What starting does when a crew is chosen. It does not say who is asked, since some people have the crew muted.
@@ -656,8 +656,8 @@ messages:
     text: This crew has started a lot of puzzles today. Try again later.
     note: Shown when starting a game for a crew is refused because of how many there have been.
   crews.newGame.keptFirst:
-    text: Someone else just made a crew with the same people. Answer the invitation on your home page, then start the game with the crew.
-    note: Shown when starting a game with everyone from the last puzzle is refused because another person made them a crew a moment before.
+    text: Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.
+    note: Shown when starting a game with everyone from the last puzzle is refused because another person made them a crew, or added the reader to one, a moment before.
 
   # The finish
 
@@ -670,16 +670,51 @@ messages:
     note: Under Make a crew with these people. What a crew is for.
   crews.finish.again:
     text: Solve another puzzle?
-    note: Heading of the same place when these people are a crew.
+    note: Heading of the same place in a crew's room, for someone alone in a crew nobody has named.
+  crews.finish.againWith:
+    text: "Solve another puzzle with {crew}?"
+    args: { crew: string }
+    note: Heading of the same place when the people who solved this puzzle are a crew, or some of one. crew is its name, or its people's names.
   crews.finish.againBody:
     text: Everyone in the crew can join.
     note: Under Solve another puzzle?
+  crews.finish.add:
+    text: "Add {names} to {crew}?"
+    args: { names: string, crew: string }
+    note: Heading of the same place when these people are a crew with a name and somebody new. names is the new people.
+  crews.finish.addUnnamed:
+    text: "Add {names} to your crew with {crew}?"
+    args: { names: string, crew: string }
+    note: The same heading for a crew nobody has named. crew is its people's names, as in "Add Oskar to your crew with Theo and Priya?"
+  crews.finish.addAlone:
+    text: "Add {names} to your crew?"
+    args: { names: string }
+    note: The same heading in the room of a crew nobody has named, for someone alone in that crew.
+  crews.finish.addBody:
+    text: "{count, plural, one {{names} gets an invitation to the crew.} other {Each new person gets an invitation to the crew.}}"
+    args: { names: string, count: number }
+    note: Under Add these people to the crew? names is the new people, count how many.
+  crews.finish.addPeople:
+    text: "{count, plural, one {Add {names}} other {Add # people}}"
+    args: { names: string, count: number }
+    note: Main button under that heading. It sends the invitations. names is the new person, count how many new people there are.
+  crews.finish.newCrew:
+    text: Make a new crew
+    note: Third and quietest button under that heading. It opens the dialog that makes a crew of everyone who solved this puzzle, and the crew in the heading stays as it is.
+  crews.finish.invited:
+    text: "Invitation sent to {names}."
+    args: { names: string }
+    note: Under Solve another puzzle after adding people to the crew, before Everyone in the crew can join. names is the people invited.
+  crews.finish.notInvited:
+    text: "Couldn't invite {names} to the crew."
+    args: { names: string }
+    note: Shown at the finish when someone could not be added to the crew. It gives no reason, because the reason may be private.
   crews.finish.pick:
     text: Choose next puzzle
     note: Second button at the finish. It opens New game with everyone from this puzzle chosen, and starting that game makes the crew too.
   crews.finish.next:
     text: Choose next puzzle
-    note: Button that opens New game with this crew chosen.
+    note: Button that opens New game with this crew chosen. The second button when there is somebody to add.
   crews.finish.keep:
     text: Make a crew
     note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
@@ -689,6 +724,14 @@ messages:
   crews.finish.name.body:
     text: Each person gets an invitation to the crew. To leave someone out, select their picture.
     note: Under the field for the crew's name.
+  crews.finish.name.near:
+    text: "You already have a crew with most of these people: {crew}."
+    args: { crew: string }
+    note: In the dialog that makes a crew, when the people in it are nearly one of the reader's crews. crew is its name, or its people's names.
+  crews.finish.name.same:
+    text: "You already have a crew with these people: {crew}."
+    args: { crew: string }
+    note: In the same place when the people in the dialog are exactly one of the reader's crews. Make a crew is then off.
   crews.finish.name.leaveOut:
     text: "Leave {name} out"
     args: { name: string }
@@ -701,5 +744,5 @@ messages:
     text: not invited
     note: Under the name of someone who has been left out.
   crews.finish.name.kept:
-    text: Someone else just made a crew with the same people. Your invitation will appear in a moment.
-    note: Shown at the finish when another person made these people a crew first.
+    text: Someone else just invited you to a crew. Your invitation will appear in a moment.
+    note: Shown at the finish when another person made these people a crew first, or added the reader to one.

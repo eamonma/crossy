@@ -1793,7 +1793,7 @@ export const crews = {
     limit: "You’re in 20 crews, the most anyone can be in. Leave a crew first.",
     /**
      * This crew is full.
-     * Note: Shown when joining a crew is refused because it has twelve people.
+     * Note: Shown when joining a crew, or adding people to one, is refused because it would have more than twelve people.
      */
     full: "This crew is full.",
     /**
@@ -2245,7 +2245,7 @@ export const crews = {
     anyoneNote: "Share the room link yourself",
     /**
      * Everyone from the last puzzle
-     * Note: The choice of the people the reader has just solved with, who are not a crew yet.
+     * Note: The choice of the people the reader has just solved with, who are not exactly a crew yet. When they are nearly one of the reader's crews, that crew is chosen first.
      */
     same: "Everyone from the last puzzle",
     /**
@@ -2274,10 +2274,10 @@ export const crews = {
      */
     tooMany: "This crew has started a lot of puzzles today. Try again later.",
     /**
-     * Someone else just made a crew with the same people. Answer the invitation on your home page, then start the game with the crew.
-     * Note: Shown when starting a game with everyone from the last puzzle is refused because another person made them a crew a moment before.
+     * Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.
+     * Note: Shown when starting a game with everyone from the last puzzle is refused because another person made them a crew, or added the reader to one, a moment before.
      */
-    keptFirst: "Someone else just made a crew with the same people. Answer the invitation on your home page, then start the game with the crew.",
+    keptFirst: "Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.",
   },
   finish: {
     /**
@@ -2292,14 +2292,73 @@ export const crews = {
     body: "When someone in the crew starts a puzzle, everyone else gets an invitation.",
     /**
      * Solve another puzzle?
-     * Note: Heading of the same place when these people are a crew.
+     * Note: Heading of the same place in a crew's room, for someone alone in a crew nobody has named.
      */
     again: "Solve another puzzle?",
+    /**
+     * Solve another puzzle with {crew}?
+     * Note: Heading of the same place when the people who solved this puzzle are a crew, or some of one. crew is its name, or its people's names.
+     */
+    againWith: (args: { crew: string }): string => "Solve another puzzle with " + args.crew + "?",
     /**
      * Everyone in the crew can join.
      * Note: Under Solve another puzzle?
      */
     againBody: "Everyone in the crew can join.",
+    /**
+     * Add {names} to {crew}?
+     * Note: Heading of the same place when these people are a crew with a name and somebody new. names is the new people.
+     */
+    add: (args: { names: string; crew: string }): string => "Add " + args.names + " to " + args.crew + "?",
+    /**
+     * Add {names} to your crew with {crew}?
+     * Note: The same heading for a crew nobody has named. crew is its people's names, as in "Add Oskar to your crew with Theo and Priya?"
+     */
+    addUnnamed: (args: { names: string; crew: string }): string => "Add " + args.names + " to your crew with " + args.crew + "?",
+    /**
+     * Add {names} to your crew?
+     * Note: The same heading in the room of a crew nobody has named, for someone alone in that crew.
+     */
+    addAlone: (args: { names: string }): string => "Add " + args.names + " to your crew?",
+    /**
+     * {count, plural, one {{names} gets an invitation to the crew.} other {Each new person gets an invitation to the crew.}}
+     * Note: Under Add these people to the crew? names is the new people, count how many.
+     */
+    addBody: (args: { names: string; count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.names + " gets an invitation to the crew.";
+        default:
+          return "Each new person gets an invitation to the crew.";
+      }
+    },
+    /**
+     * {count, plural, one {Add {names}} other {Add # people}}
+     * Note: Main button under that heading. It sends the invitations. names is the new person, count how many new people there are.
+     */
+    addPeople: (args: { names: string; count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "Add " + args.names;
+        default:
+          return "Add " + integer.format(args.count) + " people";
+      }
+    },
+    /**
+     * Make a new crew
+     * Note: Third and quietest button under that heading. It opens the dialog that makes a crew of everyone who solved this puzzle, and the crew in the heading stays as it is.
+     */
+    newCrew: "Make a new crew",
+    /**
+     * Invitation sent to {names}.
+     * Note: Under Solve another puzzle after adding people to the crew, before Everyone in the crew can join. names is the people invited.
+     */
+    invited: (args: { names: string }): string => "Invitation sent to " + args.names + ".",
+    /**
+     * Couldn't invite {names} to the crew.
+     * Note: Shown at the finish when someone could not be added to the crew. It gives no reason, because the reason may be private.
+     */
+    notInvited: (args: { names: string }): string => "Couldn’t invite " + args.names + " to the crew.",
     /**
      * Choose next puzzle
      * Note: Second button at the finish. It opens New game with everyone from this puzzle chosen, and starting that game makes the crew too.
@@ -2307,7 +2366,7 @@ export const crews = {
     pick: "Choose next puzzle",
     /**
      * Choose next puzzle
-     * Note: Button that opens New game with this crew chosen.
+     * Note: Button that opens New game with this crew chosen. The second button when there is somebody to add.
      */
     next: "Choose next puzzle",
     /**
@@ -2327,6 +2386,16 @@ export const crews = {
        */
       body: "Each person gets an invitation to the crew. To leave someone out, select their picture.",
       /**
+       * You already have a crew with most of these people: {crew}.
+       * Note: In the dialog that makes a crew, when the people in it are nearly one of the reader's crews. crew is its name, or its people's names.
+       */
+      near: (args: { crew: string }): string => "You already have a crew with most of these people: " + args.crew + ".",
+      /**
+       * You already have a crew with these people: {crew}.
+       * Note: In the same place when the people in the dialog are exactly one of the reader's crews. Make a crew is then off.
+       */
+      same: (args: { crew: string }): string => "You already have a crew with these people: " + args.crew + ".",
+      /**
        * Leave {name} out
        * Note: Spoken label of a chair in that dialog.
        */
@@ -2342,10 +2411,10 @@ export const crews = {
        */
       leftOut: "not invited",
       /**
-       * Someone else just made a crew with the same people. Your invitation will appear in a moment.
-       * Note: Shown at the finish when another person made these people a crew first.
+       * Someone else just invited you to a crew. Your invitation will appear in a moment.
+       * Note: Shown at the finish when another person made these people a crew first, or added the reader to one.
        */
-      kept: "Someone else just made a crew with the same people. Your invitation will appear in a moment.",
+      kept: "Someone else just invited you to a crew. Your invitation will appear in a moment.",
     },
   },
 } as const;

@@ -18,13 +18,15 @@ import type { WhyNot } from "./api";
 import { CrewGlyph } from "./CrewGlyph";
 import { CREWS_SHOWN } from "./desk";
 import type { CrewsDesk } from "./desk";
+import { crewNear } from "./nearCrew";
+import type { CrewAtFinish } from "./nearCrew";
 import { calledAtTable, crewName, sayPeople, sayWhyNot } from "./words";
 
 const C = Copy.crews.newGame;
 
 export type WithWhom =
   | { readonly kind: "crew"; readonly crewId: string }
-  /** The people of a finished room, who are not a crew yet. Starting makes them one. */
+  /** The people of a finished room, who are not exactly a crew yet. Starting makes them one. */
   | { readonly kind: "same" }
   | { readonly kind: "anyone" };
 
@@ -37,17 +39,26 @@ export const peopleAfter = (
     (member) => member.role !== "spectator" && member.userId !== you,
   );
 
+/** The reader's crew that a finished room's people are, or nearly are. */
+const crewAfter = (
+  desk: CrewsDesk | null,
+  after: GameSummary | undefined,
+): CrewAtFinish | null =>
+  desk?.crews.phase === "ready" && after !== undefined
+    ? crewNear(desk.you, membersOf(after), desk.crews.data)
+    : null;
+
 /** What is chosen before anybody chooses. */
 export function openingChoice(
   crewId: string | undefined,
   after: GameSummary | undefined,
+  desk: CrewsDesk | null,
 ): WithWhom {
-  if (crewId !== undefined) return { kind: "crew", crewId };
-  if (after === undefined) return { kind: "anyone" };
-  // Somebody has kept these people since, and the reader is in that crew.
-  return after.crew
-    ? { kind: "crew", crewId: after.crew.crewId }
-    : { kind: "same" };
+  // The room is a crew's, or its people are nearly one, and the reader is in that crew.
+  const theirs =
+    crewId ?? after?.crew?.crewId ?? crewAfter(desk, after)?.crewId;
+  if (theirs !== undefined) return { kind: "crew", crewId: theirs };
+  return after === undefined ? { kind: "anyone" } : { kind: "same" };
 }
 
 export function whyNotStarted(problem: WhyNot, forCrew: boolean): string {
@@ -167,7 +178,11 @@ export function WithPicker({
   const crews = all.filter(
     (crew, i) => i < CREWS_SHOWN || crew.crewId === keep,
   );
-  const same = after === undefined || after.crew ? [] : peopleAfter(after, you);
+  // Everyone from the last puzzle, unless that is one of the crews below.
+  const same =
+    after === undefined || after.crew || crewAfter(desk, after)?.same === true
+      ? []
+      : peopleAfter(after, you);
   return (
     <fieldset className="crew-choice">
       <legend>

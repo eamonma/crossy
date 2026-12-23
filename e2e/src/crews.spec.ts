@@ -157,7 +157,7 @@ test("from one finish to the next: one asks, the other is asked where they are, 
   await button(him, "Join crew").click();
   await him.waitForURL(/\/crews\//);
   await expect(him.getByRole("heading", { level: 1 })).toHaveText("Maya");
-  await says(her, "Solve another puzzle?");
+  await says(her, "Solve another puzzle with Theo?");
 });
 
 test("away from a finish: a toast that stays, a count on a board, and home", async () => {
@@ -238,4 +238,91 @@ test("a crew's link: a page of its own that names nobody to a chat, and a chair 
     "Maya and Theo",
   );
   await context.close();
+});
+
+test("a crew of two and somebody who came by the room's link: added at the finish, and in the crew", async () => {
+  test.setTimeout(240_000);
+  const [ines, omar, oskar] = [
+    await harness.account("Ines Duarte"),
+    await harness.account("Omar Haddad"),
+    await harness.account("Oskar Berg"),
+  ];
+  const api = async <T>(
+    who: { token: string },
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<T> => {
+    const answer = await fetch(`${harness.apiUrl}${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${who.token}`,
+        "content-type": "application/json",
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    expect(answer.ok).toBe(true);
+    return (await answer.json()) as T;
+  };
+  const { crew } = await api<{ crew: { crewId: string } }>(
+    ines,
+    "POST",
+    "/crews",
+    {},
+  );
+  const { link } = await api<{ link: string }>(
+    ines,
+    "GET",
+    `/crews/${crew.crewId}`,
+  );
+  await api(omar, "POST", "/crews/join", { token: link.split("/").at(-1) });
+  await harness.createPuzzle(ines.token, {
+    title: "Slow Burn",
+    grid: Array.from(
+      { length: 25 },
+      (_, cell) => PUZZLES["Slow Burn"][cell % 5]!,
+    ),
+  });
+
+  const contexts = [
+    await signedIn(browser, harness, ines, errors),
+    await signedIn(browser, harness, oskar, errors),
+  ];
+  const [host, guest] = [
+    await contexts[0]!.newPage(),
+    await contexts[1]!.newPage(),
+  ];
+  await host.goto(`${harness.webUrl}/crews/${crew.crewId}`);
+  await button(host, "Start the first puzzle").click();
+  await start(host, "Slow Burn");
+  // The crew's own room, and he has its link and is not in the crew.
+  await guest.goto(host.url());
+  await inRoom(guest);
+  await solve(host, PUZZLES["Slow Burn"]);
+  await solved(guest);
+
+  await expect(
+    host.getByRole("heading", { name: "Add Oskar to your crew with Omar?" }),
+  ).toBeVisible({ timeout: 90_000 });
+  // He is told nothing of a crew he is not in.
+  await expect(
+    guest.getByRole("heading", { name: "Make a crew with Ines?" }),
+  ).toBeVisible({ timeout: 90_000 });
+  await expect(guest.getByText("Omar")).toHaveCount(0);
+
+  await button(host, "Add Oskar").click();
+  await expect(
+    host.getByRole("heading", {
+      name: "Solve another puzzle with Omar and Oskar?",
+    }),
+  ).toBeVisible();
+  await expect(button(host, "Choose next puzzle")).toBeFocused();
+
+  await says(guest, "Ines invited you to a crew");
+  await button(guest, "Join crew").click();
+  await guest.waitForURL(new RegExp(crew.crewId));
+  await expect(guest.getByRole("heading", { level: 1 })).toHaveText(
+    "Ines and Omar",
+  );
+  for (const context of contexts) await context.close();
 });

@@ -308,7 +308,7 @@ function CreateForm({
   // this is the upload it has always been.
   const desk = useCrewsDesk();
   const [chosen, setChosen] = useState<WithWhom | null>(null);
-  const withWhom: WithWhom = chosen ?? openingChoice(crewId, after);
+  const withWhom: WithWhom = chosen ?? openingChoice(crewId, after, desk);
   const [uploading, setUploading] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [raw, setRaw] = useState("");

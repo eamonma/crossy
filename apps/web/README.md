@@ -99,7 +99,8 @@ repo's, never anything else on those ports.
   names, and `desk.tsx` reads the crews once for every screen, or nothing at all for an account
   without the feature. Invitations are one read too: `invitationStore.ts` says when to ask and what an
   answer does at once, `placeInvitations` (`vectors/crews/placement.json`) says where each shows, and
-  a screen only says where the person is (`useStandAt`): home, a finish, a board or anywhere else. `scripts/linkPages.ts` gives the link's page its own head.
+  a screen only says where the person is (`useStandAt`): home, a finish, a board or anywhere else. `nearCrew.ts` finds the reader's crew that the people at a
+  finish are, or nearly are (`vectors/crews/nearest.json`). `scripts/linkPages.ts` gives the link's page its own head.
 - `src/slop/` - Slop (PROTOCOL.md section 12e): asking for a puzzle, the waiting room, the page behind
   its link, and the card on home. `SlopPages.tsx` is the one door to its pages and `MakingCard.tsx` to its
   card, each loaded when opened, with `slop.css`. `waitStore.ts` asks for the waiting room every two

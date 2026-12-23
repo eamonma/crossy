@@ -5,6 +5,7 @@ import type { Context, MiddlewareHandler } from "hono";
 import {
   firstName,
   isCrewToken,
+  readAddPeople,
   readCrewMe,
   readJoinCrew,
   readMarkInvitation,
@@ -34,6 +35,7 @@ import {
   readId,
 } from "../http/request";
 import { secretLink } from "../http/secret-link";
+import { addPeople } from "./adding";
 import { joinCrewGame, joinInvitation, markInvitation } from "./answering";
 import { isRefusal, refuse } from "./errors";
 import type { Refusal } from "./errors";
@@ -239,6 +241,30 @@ function crewRoutes(
     const crewId = readId(c.req.param("id"));
     if (crewId !== null) await leaveCrew(deps.db, crewId, byUser(c), now());
     return c.body(null, 204);
+  });
+
+  // Ask people from a finished room. Nothing but making a crew asks for the feature.
+  app.post("/:id/people", limit(30, 60 * MINUTE_MS, byUser), async (c) => {
+    const crewId = readId(c.req.param("id"));
+    const request = readAddPeople(await readBody(c));
+    if (request === null)
+      return fail(c, "VALIDATION", "fromGameId and people are required");
+    if (crewId === null) return refuse(c, noCrew);
+    const refusal = await addPeople(
+      deps.db,
+      crewId,
+      byUser(c),
+      {
+        // An id nobody could have is one nobody shared a room with.
+        fromGameId: readId(request.fromGameId) ?? NOBODY,
+        people: [...new Set(request.people.map((id) => readId(id) ?? NOBODY))],
+      },
+      now(),
+    );
+    if (refusal !== null) return refuse(c, refusal);
+    const crew = await crewSeenBy(deps, byUser(c), crewId);
+    if (crew === null) return refuse(c, noCrew);
+    return c.json({ crew } satisfies CrewAnswer);
   });
 
   app.delete("/:id/people/:userId", async (c) => {

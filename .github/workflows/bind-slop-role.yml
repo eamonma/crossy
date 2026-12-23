@@ -1,0 +1,34 @@
+name: Bind the maker's database role
+
+# Gives the role crossy_slop its login (deploy/bind-slop-role.sql), by hand, once and whenever its
+# password is turned over. The privileged DSN is here already for migrations, so nobody has to hold it on a
+# laptop. The new password is the secret SLOP_DB_PASSWORD, set just before a run and deleted after:
+# the only other copy is in the maker's own DATABASE_URL. The script names that role and no other.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bind-slop-role
+
+jobs:
+  bind:
+    name: Give crossy_slop its login
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bind the role
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          SLOP_DB_PASSWORD: ${{ secrets.SLOP_DB_PASSWORD }}
+        run: |
+          for name in MIGRATION_DATABASE_URL SLOP_DB_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::${name} is not set as a GitHub Actions secret." >&2
+              exit 1
+            fi
+          done
+          psql "$MIGRATION_DATABASE_URL" -v slop_password="$SLOP_DB_PASSWORD" -f deploy/bind-slop-role.sql

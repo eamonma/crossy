@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { crewTitle, firstName } from "./names";
 import type { CrewTitle, NamedPerson } from "./names";
+import { nearestCrew } from "./nearest";
+import type { NearCrew, NearestInput } from "./nearest";
 import { placeInvitations } from "./placement";
 import type { Placement, PlacementInput } from "./placement";
 import { afterCrewAct, askOnStart } from "./quiet";
@@ -60,6 +62,7 @@ it("reads every file of vectors/crews", () => {
   expect(readdirSync(folder).sort()).toEqual([
     "README.md",
     "names.json",
+    "nearest.json",
     "placement.json",
     "quiet.json",
     "state.json",
@@ -150,6 +153,16 @@ each("crews/names.json: crew", names.crew, 15, ({ given, then }) => {
 each("crews/names.json: first", names.first, 12, (c) => {
   expect(firstName(c.input)).toBe(c.then);
 });
+
+each(
+  "crews/nearest.json",
+  read<{ nearest: Case<NearestInput, NearCrew | null>[] }>("nearest.json")
+    .nearest,
+  28,
+  ({ given, then }) => {
+    expect(nearestCrew(given)).toEqual(then);
+  },
+);
 
 const table = read<{
   order: Case<{ people: ChairFacts[] }, string[]>[];

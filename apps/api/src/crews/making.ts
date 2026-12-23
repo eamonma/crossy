@@ -12,6 +12,7 @@ import { readName } from "./names";
 import {
   addCrew,
   addQuestions,
+  askedAtFinish,
   chairsIn,
   chairsOf,
   crewIdsOf,
@@ -46,29 +47,19 @@ export async function makeCrew(
     if (fromGameId === undefined)
       return start(tx, maker, named.name, null, [], now);
 
-    const room = await lockRoom(tx, fromGameId);
-    const people = (request.people ?? []).filter((id) => id !== maker);
-    const seated = new Set(room?.seats.map((seat) => seat.userId));
-    if (room === null || ![maker, ...people].every((id) => seated.has(id)))
-      return { error: "NOT_TOGETHER" };
-    if (!room.completed) return { error: "GAME_NOT_FOUND" };
-
-    // A guest cannot be in a crew. The answer shows who was asked.
-    const guests = new Set(
-      room.seats.filter((seat) => seat.guest).map((seat) => seat.userId),
-    );
-    const asked = people.filter((id) => !guests.has(id));
+    const found = await lockRoom(tx, fromGameId);
+    const able = whoCanBeAsked(found, maker, request.people ?? []);
+    if ("error" in able) return able;
+    const { room, people: asked } = able;
 
     const same = await crewOfThese(tx, maker, asked, room.crewId);
     if (same !== null) {
       await giveRoom(tx, fromGameId, same);
       return { crewId: same, made: false };
     }
-    if (room.crewId !== null) {
-      const kept = await chairsIn(tx, room.crewId);
-      if (kept.some((chair) => chair.userId === maker))
-        return { error: "CREW_KEPT", crewId: room.crewId };
-    }
+    // Somebody else pressed first and asked the maker, who is shown that in place of a second crew.
+    const kept = await askedAtFinish(tx, maker, fromGameId, room.crewId);
+    if (kept !== null) return { error: "CREW_KEPT", crewId: kept };
     return start(
       tx,
       maker,
@@ -78,6 +69,25 @@ export async function makeCrew(
       now,
     );
   });
+}
+
+/**
+ * Which of these people somebody may ask from a room: all of them were in it together, it is solved, and
+ * a guest cannot be in a crew. The answer shows who was asked.
+ */
+export function whoCanBeAsked(
+  found: TogetherRoom | null,
+  by: string,
+  named: readonly string[],
+):
+  | { readonly room: TogetherRoom; readonly people: readonly string[] }
+  | { readonly error: "NOT_TOGETHER" | "GAME_NOT_FOUND" } {
+  const people = named.filter((id) => id !== by);
+  const guest = new Map(found?.seats.map((seat) => [seat.userId, seat.guest]));
+  if (found === null || ![by, ...people].every((id) => guest.has(id)))
+    return { error: "NOT_TOGETHER" };
+  if (!found.completed) return { error: "GAME_NOT_FOUND" };
+  return { room: found, people: people.filter((id) => !guest.get(id)) };
 }
 
 async function start(
@@ -157,23 +167,25 @@ async function crewOfThese(
 }
 
 /**
- * The colours these people had in the room. With more than twelve in a room two can wear one colour
- * there, and then the later of them takes the free one furthest from the rest.
+ * The colours these people had in the room, beside the chairs a crew has already. Where one is taken, by
+ * a chair or since two of more than twelve in a room can wear one colour there, the later person takes
+ * the free one furthest from the rest.
  */
-function coloured(
+export function coloured(
   people: readonly string[],
   room: TogetherRoom | null,
+  there: readonly Pick<Chair, "userId" | "slot">[] = [],
 ): readonly Pick<Chair, "userId" | "slot">[] {
   const inRoom =
     room === null
       ? new Map<string, number>()
       : assignRoomSlots(room.seats, room.crewSlots);
-  const chairs: Pick<Chair, "userId" | "slot">[] = [];
+  const chairs = [...there];
   for (const userId of people) {
     const theirs = inRoom.get(userId);
     const free =
       theirs !== undefined && !chairs.some((chair) => chair.slot === theirs);
     chairs.push({ userId, slot: free ? theirs : slotFor(userId, chairs) });
   }
-  return chairs;
+  return chairs.slice(there.length);
 }
