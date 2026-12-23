@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { SLOT_COUNT } from "../room-colors";
 import {
   isCrewToken,
+  readAddPeople,
   readCrewAnswer,
   readCrewGames,
   readCrewLink,
@@ -171,7 +172,7 @@ const CREW = {
   ...BRIEF,
   madeBy: "maya",
   canRemove: "maya",
-  you: { invitations: "quiet" },
+  you: { invitations: "quiet", asked: ["theo"] },
   on: [
     {
       ...FACE,
@@ -252,6 +253,14 @@ describe("reading answers (PROTOCOL.md section 12d)", () => {
     });
   });
 
+  it("reads a server that does not say whom the caller asked as having said nobody", () => {
+    const older = { ...CREW, you: { invitations: "on" } };
+    expect(readCrewAnswer({ crew: older })?.you).toEqual({
+      invitations: "on",
+      asked: [],
+    });
+  });
+
   it("drops a row it cannot read and keeps the rest, as a newer server may send one (section 14)", () => {
     const newer = {
       waiting: [{ ...PUZZLE, kind: "tournament" }, PUZZLE],
@@ -322,6 +331,27 @@ describe("reading requests (PROTOCOL.md section 12d)", () => {
     expect(readMakeCrew({ people: ["theo"] })).toBeNull();
     for (const bad of [null, [], { name: 3 }, { people: "theo" }]) {
       expect(readMakeCrew(bad)).toBeNull();
+    }
+  });
+
+  it("POST /crews/{id}/people: people from a finished room, or nobody", () => {
+    expect(
+      readAddPeople({ fromGameId: "g1", people: ["oskar", "oskar"] }),
+    ).toEqual({ fromGameId: "g1", people: ["oskar"] });
+    // The room joins the crew's puzzles and nobody is asked.
+    expect(readAddPeople({ fromGameId: "g1", people: [] })).toEqual({
+      fromGameId: "g1",
+      people: [],
+    });
+    for (const bad of [
+      null,
+      {},
+      { people: ["oskar"] },
+      { fromGameId: "g1" },
+      { fromGameId: "g1", people: "oskar" },
+      { fromGameId: 1, people: [] },
+    ]) {
+      expect(readAddPeople(bad)).toBeNull();
     }
   });
 

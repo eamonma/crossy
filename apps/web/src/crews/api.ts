@@ -13,6 +13,7 @@ import {
   readJoinedInvitation,
 } from "@crossy/protocol";
 import type {
+  AddPeopleRequest,
   Crew,
   CrewErrorBody,
   CrewErrorCode,
@@ -121,6 +122,8 @@ export interface CrewsApi {
   olderGames(crewId: string, before: string): Promise<Answer<CrewGames>>;
   /** A crew of one with a link to send, or of the people from a finished room. */
   make(request?: MakeCrewRequest): Promise<Answer<Crew>>;
+  /** Ask people from a finished room into a crew. Whoever could not be asked is not in the answer. */
+  addPeople(crewId: string, request: AddPeopleRequest): Promise<Answer<Crew>>;
   name(crewId: string, name: string | null): Promise<Answer<Crew>>;
   me(crewId: string, change: CrewMeRequest): Promise<Answer<true>>;
   leave(crewId: string): Promise<Answer<true>>;
@@ -191,6 +194,8 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
         readCrewGames,
       ),
     make: (request = {}) => ask("POST", "/crews", readCrewAnswer, request),
+    addPeople: (id, request) =>
+      ask("POST", `${crew(id)}/people`, readCrewAnswer, request),
     name: (id, name) => ask("PATCH", crew(id), readCrewAnswer, { name }),
     me: (id, change) => ask("PATCH", `${crew(id)}/me`, nothing, change),
     leave: (id) => ask("DELETE", `${crew(id)}/me`, nothing),

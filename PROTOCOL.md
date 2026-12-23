@@ -946,6 +946,7 @@ No crews route makes a membership in a game that is solved or closed, and every 
 | `PATCH /crews/{id}` | in it | `{name}`; null takes the name off; `200 {crew}` |
 | `PATCH /crews/{id}/me` | in it; `seen: "removed"` also from someone removed | `{invitations: "on" \| "muted"}`, or `{seen: "quiet" \| "removed"}` once home has said so; `204` |
 | `DELETE /crews/{id}/me` | full account | leave; `204`, and `204` again when already out |
+| `POST /crews/{id}/people` | in it | `{fromGameId, people}`: ask people from a finished room into the crew; `200 {crew}`; "Adding people" below |
 | `DELETE /crews/{id}/people/{userId}` | whoever has been in longest; for someone only asked, also whoever asked them | remove a person, or take a question back; `204`, also when they are not there; `FORBIDDEN` for anyone else, and for oneself |
 | `POST /crews/{id}/link` | in it | a new link; the old one stops at once; `200 {link}` |
 | `GET /crews/link/{token}` | public | `{name, people: [{firstName, slot}], full}`, or `410 CREW_LINK_REPLACED`, or `404 CREW_LINK_NOT_FOUND` |
@@ -965,7 +966,7 @@ No crews route makes a membership in a game that is solved or closed, and every 
     { "userId": "...", "name": "Maya", "avatarUrl": null, "slot": 0, "joinedAt": "2026-12-22T19:42:00.000Z", "asked": false },
     { "userId": "...", "name": "Theo", "avatarUrl": null, "slot": 3, "joinedAt": null, "asked": true }
   ],
-  "you": { "invitations": "on" },
+  "you": { "invitations": "on", "asked": ["<userId>"] },
   "on": [
     { "gameId": "...", "title": "Second Breakfast", "rows": 3, "cols": 3, "mask": ["..#", "...", "#.."],
       "startedBy": "<userId>", "startedAt": "2026-12-22T20:00:00.000Z", "here": ["<userId>"], "inRoom": false }
@@ -976,17 +977,27 @@ No crews route makes a membership in a game that is solved or closed, and every 
 
 A solved puzzle in `games` is `{gameId, title, rows, cols, mask, completedAt, seconds, by, others, open}`. `by` is which of the crew's people had a seat in the room when it was solved, `others` how many others did, and `open` whether the caller has a seat and can go in. `seconds` is `stats.activeSolveSeconds`, or `solveTimeSeconds` where that is absent (section 4), or null.
 
-**People and chairs.** `people` are the people in the crew and the people asked into it who have not come in, `asked: true` and `joinedAt: null`. Each has a chair, and there are at most twelve. A question holds its chair until its person joins or the question is taken back, whatever they pressed. The order is when each chair was set: when its person was asked, or came in without being asked; an answer does not move it. Each app draws the reader's own chair at the foot of the table and the rest round it in that order. `canRemove` is whoever has been in longest, by `joinedAt`: the maker, until they leave. `madeBy` may name someone who has left. `vectors/crews/table.json` pins all three.
+**People and chairs.** `people` are the people in the crew and the people asked into it who have not come in, `asked: true` and `joinedAt: null`. Each has a chair, and there are at most twelve. A question holds its chair until its person joins or the question is taken back, whatever they pressed. The order is when each chair was set: when its person was asked, or came in without being asked; an answer does not move it. Each app draws the reader's own chair at the foot of the table and the rest round it in that order. `you.asked` is the people the caller asked who have not come in, whose questions the caller can take back; nobody else is told who asked whom. `canRemove` is whoever has been in longest, by `joinedAt`: the maker, until they leave. `madeBy` may name someone who has left. `vectors/crews/table.json` pins all three.
 
 **Colours.** `slot` is the person's colour in this crew, 0 to 11 in the identity roster, and never a colour value. Section 4's rule chooses the slot when their chair is set, among the crew's other chairs, and the person keeps that slot for as long as they have a chair. A crew made from a room takes the colours that room gave these people. A room started for a crew gives its people these colours first and spreads anyone else around them; the people not in the room yet keep theirs waiting (`vectors/identity/room-colors.json`, "given first").
 
 **Names.** `name` is null until somebody names the crew. Then it is 1 to 40 characters by the display name's rules (section 12): the same canonical form, `NAME_TOO_LONG` and `NAME_INVALID`; an empty one is null. A crew with no name is called by its other people, as each reader sees them, so the server sends null and never a made-up name. `vectors/crews/names.json` pins which first names are said and when the rest are counted.
 
-**Making a crew.** Without `people` the crew is its maker alone, with a link. To ask anyone, the request names a finished room, `fromGameId`, and people. The caller and each of them must have a seat in it (`NOT_TOGETHER`, also for a room that does not exist), and it must be completed (`GAME_NOT_FOUND`); otherwise nothing is written. There is no other way to ask a person, so nobody can be asked by a stranger. Guests cannot be in a crew: one named in `people` is left out, and the answer shows who was asked. Each of the others gets one question.
+**Making a crew.** Without `people` the crew is its maker alone, with a link. To ask anyone, the request names a finished room, `fromGameId`, and people. The caller and each of them must have a seat in it (`NOT_TOGETHER`, also for a room that does not exist), and it must be completed (`GAME_NOT_FOUND`); otherwise nothing is written. A person can be asked only this way and by "Adding people" below, so nobody can be asked by a stranger. Guests cannot be in a crew: one named in `people` is left out, and the answer shows who was asked. Each of the others gets one question.
 
 - The room becomes the crew's first puzzle, if no crew has it. A game belongs to one crew or none, for good.
 - When the caller already has a crew with exactly these people at its table, that crew is answered, `200`, with this room among its puzzles, and nobody is asked again. A crew of one is never matched this way.
-- When the room already belongs to a crew that the caller is in or has been asked into, nothing is made: `409 CREW_KEPT` with that `crewId`. Two people press at one finish, and the second is shown the first one's crew. When the room belongs to a crew that did not ask the caller, their crew is made as usual and the room stays where it is. The answer does not mention the other crew.
+- When the caller has an open question that was asked at this room, or one into the room's own crew, nothing is made: `409 CREW_KEPT` with that crew's `crewId`. Two people press at one finish, and the second is shown the first one's crew. Someone who is in the room's crew has no such question, and making another is their choice: the crew is made and the room stays where it is. When the room belongs to a crew that did not ask the caller, their crew is made too, the room stays, and the answer does not mention the other crew.
+
+**Adding people.** `POST /crews/{id}/people` asks people from a finished room into a crew that exists, by the rules of making one. The caller must be in the crew (`CREW_NOT_FOUND`, before anything is said about the room). The caller and each person named must have a seat in the room (`NOT_TOGETHER`), and it must be completed (`GAME_NOT_FOUND`). Then:
+
+- Someone with a chair in the crew already, asked or in, is not asked again, and that is not an error. So a second press changes nothing, and neither does a second person who adds the same people at the same moment.
+- A guest, and someone who was removed from this crew, are left out. The answer shows who was asked and gives no reason for anyone who was not. Someone who left can be asked.
+- When the rest are more than the free chairs, nobody is asked: `CREW_FULL`.
+- Each gets one question, with the colour the room gave them where the crew has it free. "Asked again" below holds.
+- The room becomes one of the crew's puzzles, if no crew has it. `people` may be empty, and then that is all that happens.
+
+**At a finish.** A finish offers the crew that the people who solved the puzzle are, or nearly are, before it offers to make one (`vectors/crews/nearest.json`). A room's own crew comes first, for someone in it. Otherwise **a crew is near when more people are in both the crew and the room than are in only one of them**: the crew with the fewest differences, then the one that played last. A spectator did not solve, and so no guest did. Someone asked who has not answered is neither missing nor new. An app works this out from `GET /crews` and the room's own people, so the server tells nobody anything for it, and someone who is not in the room's crew still sees nothing of it. Whoever is new can be added there, and then the crew's next puzzle follows. New game after a finish starts with the same crew chosen.
 
 **The link.** `https://crossy.party/crew/{token}`, whole, as `link`. `token` is 128 random bits as 22 characters of base64url (`^[A-Za-z0-9_-]{22}$`). Only the page and a new link's answer carry it. One link works at a time; a replaced one is remembered, so that its reader is told so. A crew that has ended has no link. `GET /crews/link/{token}` answers anyone who holds it with the crew's `name`, the first name and `slot` of the people in it, and whether every chair is taken: no ids, no pictures (a picture's address can be made from an email), and nobody who has only been asked. A first name is the display name up to its first space, null for none. A link preview names nobody. `POST /crews/join` checks, in order: the token (`CREW_LINK_NOT_FOUND`, `CREW_LINK_REPLACED`), already in (`200`), removed from this crew (`403 DENIED`), how many crews the caller is in (`CREW_LIMIT`), and a free chair (`CREW_FULL`). Someone with an open question sits in the chair it holds.
 
@@ -1078,6 +1089,7 @@ A crew has at most 12 chairs and a person is in at most 20 crews. Past a rate li
 | `POST /crews` | user | 10 a day |
 | `PATCH /crews/{id}` | user | 20 per 10 minutes |
 | `POST /crews/{id}/link` | user | 10 an hour |
+| `POST /crews/{id}/people` | user | 30 an hour |
 | `GET /crews/link/{token}` | client IP | 60 per minute |
 | `POST /crews/join`, `POST /crews/{id}/games/{gameId}/join`, `POST /invitations/{id}/join` | user | 30 per minute, together |
 | `POST /games` with `crewId` | user | 10 an hour |
@@ -1090,7 +1102,7 @@ Section 12's error body, `{error, message}`, with these codes added:
 | `CREW_NOT_FOUND` | 404 | no such crew, or the caller is not in it |
 | `CREW_LINK_NOT_FOUND` | 404 | no crew has this link, or it has gone |
 | `INVITATION_NOT_FOUND` | 404 | no such invitation of the caller's |
-| `CREW_KEPT` | 409 | this room belongs to a crew that has a chair for the caller; carries `crewId` |
+| `CREW_KEPT` | 409 | the caller has been asked into a crew at this finish; carries `crewId` |
 | `GAME_ENDED` | 409 | the puzzle is over; carries `how`, `solved` or `closed` |
 | `INVITATION_ENDED` | 409 | there is nothing to join; carries `how`: `solved`, `closed`, `crewGone` or `withdrawn` |
 | `CREW_LINK_REPLACED` | 410 | someone in the crew made a new link |
@@ -1376,7 +1388,7 @@ Planned additions under the same fixture: word-bounds cases, next-word (Tab) and
 
 **Flare vectors** (`vectors/flare/`, a top-level family outside `vectors/v1/`): `relay.json` pins what the session does with a `flare` (section 9): the shape, the square, the sender's role, the game's status, the limit of one per user per 5 seconds across their connections, the exact notice and which connections receive it. `receive.json` pins the `flare` notice's shape. `relay.json`'s readers are `packages/protocol` (the codec and `stepFlare`) and the session (the seat gate and a game actor); `receive.json`'s are every decoder, web, iOS and Android. `vectors/flare/README.md` holds every case shape.
 
-**Crew vectors** (`vectors/crews/`, a top-level family outside `vectors/v1/`): `state.json` pins an invitation's state, whether it holds a chair, what Join does and what a person's list holds (section 12d); `quiet.json` who is asked when a puzzle starts, when a crew goes quiet and what starts it again; `placement.json` where each invitation shows, from the list and the place; `names.json` what a crew nobody named is called; `table.json` the order of chairs, where each is drawn and who has been in longest. `packages/protocol` runs every case. The API imports the first two and the parts of the last two it needs; the web imports the rest, and iOS and Android port them, each reading the file by path. `vectors/crews/README.md` holds every case shape and rule.
+**Crew vectors** (`vectors/crews/`, a top-level family outside `vectors/v1/`): `state.json` pins an invitation's state, whether it holds a chair, what Join does and what a person's list holds (section 12d); `quiet.json` who is asked when a puzzle starts, when a crew goes quiet and what starts it again; `placement.json` where each invitation shows, from the list and the place; `names.json` what a crew nobody named is called; `nearest.json` which crew the people of a finished room are, or nearly are; `table.json` the order of chairs, where each is drawn and who has been in longest. `packages/protocol` runs every case. The API imports the first two and the parts of `names.json` and `table.json` it needs; the web imports the rest, and iOS and Android port them, each reading the file by path. `vectors/crews/README.md` holds every case shape and rule.
 
 **Slop vectors** (`vectors/slop/`, a top-level family outside `vectors/v1/`): `wait.json` pins what each person is sent at each stage of a wait, who is there, what the link does, what its page is sent, and what a screen draws (section 12e); `words.json` what may be typed and which answers a line gives away; `level.json` a measured board against each level. `packages/protocol` runs every case. The API and the service that makes the puzzles import what they need; iOS and Android port `wait.json`'s `screen`, reading the file by path. `vectors/slop/README.md` holds every case shape and rule.
 

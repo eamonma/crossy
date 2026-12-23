@@ -5,6 +5,7 @@
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
+  Crew,
   EndedInvitation,
   Invitations,
   WaitingInvitation,
@@ -351,6 +352,7 @@ describe("a finish", () => {
 
   it("offers the next puzzle to the people who solved this one, and to no spectator", async () => {
     const { page } = await open(<Finish it={room()} playing={false} />, {
+      "GET /crews": crews(),
       "GET /invitations": list({}),
     });
     expect(said(page)).toContain("Make a crew with Theo");
@@ -358,6 +360,217 @@ describe("a finish", () => {
     expect(said(page)).not.toContain("Guest");
     await page.press("Choose next puzzle");
     expect(next).toHaveBeenCalledWith({ afterGameId: "g0" });
+  });
+
+  /** The reader's crews, and a room somebody new was in. */
+  const crews = (...some: Crew[]) => ({ json: { crews: some } });
+  const duo = (over: Partial<Crew> = {}) =>
+    crew({ people: [person("maya"), person("theo")], ...over });
+  const withOskar = room({
+    people: [
+      seat("maya", "host"),
+      seat("theo", "solver"),
+      seat("oskar", "solver"),
+      seat("guest", "spectator"),
+    ],
+  });
+  const oskarAsked = person("oskar", { asked: true, joinedAt: null });
+  const primary = (page: Screen) =>
+    [
+      ...page.host.querySelectorAll<HTMLElement>(".crew-ticket-buttons button"),
+    ].map((one) => one.textContent);
+
+  it("offers the crew these people are, and gives that crew the room", async () => {
+    const sent: unknown[] = [];
+    const { page } = await open(<Finish it={room()} playing={false} />, {
+      "GET /invitations": list({}),
+      "GET /crews": crews(duo()),
+      "POST /crews/c1/people": (body) => {
+        sent.push(body);
+        return { json: { crew: duo() } };
+      },
+    });
+    expect(said(page)).toContain("Solve another puzzle with Sunday crew?");
+    expect(primary(page)).toEqual(["Choose next puzzle"]);
+    await page.press("Choose next puzzle");
+    expect(next).toHaveBeenLastCalledWith({ crewId: "c1" });
+    expect(sent).toEqual([{ fromGameId: "g0", people: [] }]);
+  });
+
+  it("offers the crew when one of its people is missing, and tells it nothing of the room", async () => {
+    const { page, calls } = await open(<Finish it={room()} playing={false} />, {
+      "GET /invitations": list({}),
+      "GET /crews": crews(crew({ name: null })),
+    });
+    expect(said(page)).toContain("Solve another puzzle with Theo and Priya?");
+    await page.press("Choose next puzzle");
+    expect(next).toHaveBeenLastCalledWith({
+      crewId: "c1",
+      afterGameId: "g0",
+    });
+    expect(calls).not.toContain("POST /crews/c1/people");
+  });
+
+  it("offers to add whoever is extra, and then the next puzzle with all of them", async () => {
+    const sent: unknown[] = [];
+    let mine = duo({ name: null });
+    const { page } = await open(<Finish it={withOskar} playing={false} />, {
+      "GET /invitations": list({}),
+      "GET /crews": () => crews(mine),
+      "POST /crews/c1/people": (body) => {
+        sent.push(body);
+        mine = duo({ name: null, people: [...mine.people, oskarAsked] });
+        return { json: { crew: mine } };
+      },
+    });
+    expect(said(page)).toContain("Add Oskar to your crew with Theo?");
+    expect(said(page)).toContain("Oskar gets an invitation to the crew.");
+    expect(said(page)).not.toContain("Guest");
+    expect(primary(page)).toEqual([
+      "Add Oskar",
+      "Choose next puzzle",
+      "Make a new crew",
+    ]);
+    await page.press("Add Oskar");
+    expect(sent).toEqual([{ fromGameId: "g0", people: ["oskar"] }]);
+    expect(said(page)).toContain("Solve another puzzle with Theo and Oskar?");
+    expect(said(page)).toContain(
+      "Invitation sent to Oskar. Everyone in the crew can join.",
+    );
+    // The button that was pressed has gone, and the keyboard goes to the next one.
+    expect(document.activeElement?.textContent).toBe("Choose next puzzle");
+    await page.press("Choose next puzzle");
+    expect(next).toHaveBeenLastCalledWith({ crewId: "c1" });
+  });
+
+  it("names a crew that has a name, and counts several new people on the button", async () => {
+    const { page } = await open(
+      <Finish
+        it={room({
+          people: [...withOskar.people, seat("lena", "solver")],
+          crew: duo(),
+        })}
+        playing={false}
+      />,
+      { "GET /invitations": list({}), "GET /crews": crews(duo()) },
+    );
+    expect(said(page)).toContain("Add Oskar and Lena to Sunday crew?");
+    expect(said(page)).toContain(
+      "Each new person gets an invitation to the crew.",
+    );
+    expect(primary(page)[0]).toBe("Add 2 people");
+  });
+
+  it("offers a crew's own room its crew when the crews cannot be read", async () => {
+    const { page } = await open(
+      <Finish it={{ ...withOskar, crew: duo() }} playing={false} />,
+      {
+        "GET /invitations": list({}),
+        "GET /crews": { status: 503 },
+      },
+    );
+    expect(said(page)).toContain("Add Oskar to Sunday crew?");
+  });
+
+  it("adds somebody to a crew the reader is alone in, which has no name and nobody to name", async () => {
+    const mine = crew({ name: null, people: [person("maya")] });
+    const { page } = await open(
+      <Finish it={{ ...room(), crew: mine }} playing={false} />,
+      { "GET /invitations": list({}), "GET /crews": crews(mine) },
+    );
+    expect(said(page)).toContain("Add Theo to your crew?");
+  });
+
+  it("says who could not be added and gives no reason, and offers the crew all the same", async () => {
+    const { page } = await open(<Finish it={withOskar} playing={false} />, {
+      "GET /invitations": list({}),
+      "GET /crews": crews(duo()),
+      "POST /crews/c1/people": { json: { crew: duo() } },
+    });
+    await page.press("Add Oskar");
+    expect(document.querySelector("[role=alert]")?.textContent).toBe(
+      "Couldn’t invite Oskar to the crew.",
+    );
+    expect(primary(page)).toEqual(["Choose next puzzle", "Make a new crew"]);
+  });
+
+  it("keeps the offer when adding fails, and says why", async () => {
+    const { page } = await open(<Finish it={withOskar} playing={false} />, {
+      "GET /invitations": list({}),
+      "GET /crews": crews(duo()),
+      "POST /crews/c1/people": {
+        status: 422,
+        json: { error: "CREW_FULL", message: "" },
+      },
+    });
+    await page.press("Add Oskar");
+    expect(document.querySelector("[role=alert]")?.textContent).toBe(
+      "This crew is full.",
+    );
+    expect(primary(page)[0]).toBe("Add Oskar");
+    expect(document.activeElement?.textContent).toBe("Add Oskar");
+  });
+
+  it("offers nobody a chair in a crew with too few", async () => {
+    const twelve = Array.from({ length: 10 }, (_, i) => person(`extra${i}`));
+    const { page } = await open(
+      <Finish
+        it={{
+          ...withOskar,
+          crew: duo({ people: [...duo().people, ...twelve] }),
+        }}
+        playing={false}
+      />,
+      { "GET /invitations": list({}), "GET /crews": crews() },
+    );
+    expect(said(page)).toContain("Solve another puzzle with Sunday crew?");
+    expect(primary(page)).toEqual(["Choose next puzzle"]);
+  });
+
+  it("makes a new crew all the same, and says which crew these people nearly are", async () => {
+    let sent: unknown;
+    const { page } = await open(<Finish it={withOskar} playing={false} />, {
+      "GET /invitations": list({}),
+      "GET /crews": crews(duo()),
+      "POST /crews": (body) => {
+        sent = body;
+        return { status: 201, json: { crew: crew({ crewId: "new" }) } };
+      },
+    });
+    await page.press("Make a new crew");
+    expect(said(page)).toContain(
+      "You already have a crew with most of these people: Sunday crew.",
+    );
+    await page.press("Leave Oskar out");
+    expect(said(page)).toContain(
+      "You already have a crew with these people: Sunday crew.",
+    );
+    expect(page.find("Make a crew")).toHaveProperty("disabled", true);
+    await page.press("Include Oskar");
+    await page.press("Make a crew");
+    expect(sent).toEqual({
+      name: null,
+      fromGameId: "g0",
+      people: ["theo", "oskar"],
+    });
+  });
+
+  it("says nothing of a near crew when these people have none", async () => {
+    const { page } = await open(<Finish it={room()} playing={false} />, {
+      "GET /invitations": list({}),
+      "GET /crews": crews(),
+    });
+    await page.press("Make a crew");
+    expect(said(page)).not.toContain("You already have a crew");
+  });
+
+  it("shows the next puzzle of the crew these people are, though the room is not that crew's", async () => {
+    const { page } = await open(<Finish it={withOskar} playing={false} />, {
+      "GET /crews": crews(duo()),
+      "GET /invitations": list({ waiting: [invited()] }),
+    });
+    expect(said(page)).toContain("Theo started Second Breakfast");
+    expect(page.host.querySelector(".crew-count")).toBeNull();
   });
 
   it("offers nothing to someone who solved alone", async () => {
@@ -380,6 +593,7 @@ describe("a finish", () => {
   it("offers no second crew to somebody one of these people has asked into one", async () => {
     // Asked at an earlier finish, so it is counted here and answered at home.
     const { page } = await open(<Finish it={room()} playing={false} />, {
+      "GET /crews": crews(),
       "GET /invitations": list({
         waiting: [asked({ fromGameId: "an earlier room" })],
       }),
@@ -409,6 +623,7 @@ describe("a finish", () => {
         playing={false}
       />,
       {
+        "GET /crews": crews(),
         "GET /invitations": list({}),
         "POST /crews": (body) => {
           sent = body;
@@ -430,6 +645,7 @@ describe("a finish", () => {
   it("shows the question instead when somebody kept the table first", async () => {
     let theirs = list({});
     const { page } = await open(<Finish it={room()} playing={false} />, {
+      "GET /crews": crews(),
       "GET /invitations": () => theirs,
       "POST /crews": () => {
         theirs = list({ waiting: [asked({ fromGameId: "g0" })] });
@@ -516,6 +732,7 @@ describe("New game with crews", () => {
   it("makes the same people a crew and starts its puzzle in one press", async () => {
     const sent: unknown[] = [];
     const { page: shown } = await open(page({ afterGameId: "g0" }), {
+      "GET /crews": { json: { crews: [] } },
       "GET /invitations": list({}),
       "GET /puzzles": puzzles,
       "POST /crews": (body) => {
@@ -530,6 +747,28 @@ describe("New game with crews", () => {
       { fromGameId: "g0", people: ["theo"] },
       { puzzleId: "p1", crewId: "new" },
     ]);
+  });
+
+  it("chooses the crew the last puzzle's people nearly are, over everyone from it", async () => {
+    const duo = crew({ people: [person("maya"), person("theo")] });
+    for (const [crewed, everyone] of [
+      [crew(), true],
+      // Exactly these people: everyone from the last puzzle would be the same choice twice.
+      [duo, false],
+    ] as const) {
+      const { page: shown } = await open(page({ afterGameId: "g0" }), {
+        "GET /invitations": list({}),
+        "GET /puzzles": puzzles,
+        "GET /crews": { json: { crews: [crewed] } },
+      });
+      const checked = shown.host.querySelector('input[name="with"]:checked');
+      expect(checked?.closest("label")?.textContent).toContain("Sunday crew");
+      expect(said(shown).includes("Everyone from the last puzzle")).toBe(
+        everyone,
+      );
+      await shown.close();
+      screen = null;
+    }
   });
 
   it("says where puzzles come from to someone who has none, over the place to add one", async () => {

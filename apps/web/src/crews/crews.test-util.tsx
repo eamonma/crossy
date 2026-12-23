@@ -28,7 +28,7 @@ export const crew = (over: Partial<Crew> = {}): Crew => ({
   madeBy: MAYA,
   canRemove: MAYA,
   people: [person(MAYA), person("theo"), person("priya")],
-  you: { invitations: "on" },
+  you: { invitations: "on", asked: [] },
   on: [],
   lastSolvedAt: null,
   ...over,

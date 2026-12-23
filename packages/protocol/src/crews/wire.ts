@@ -91,8 +91,12 @@ export interface Crew extends CrewBrief {
   readonly madeBy: string;
   /** Who can remove people: whoever has been in longest. */
   readonly canRemove: string;
-  /** The caller's own switch, which nobody else is ever told. */
-  readonly you: { readonly invitations: CrewInvitations };
+  /** About the caller, and told to nobody else. */
+  readonly you: {
+    readonly invitations: CrewInvitations;
+    /** The people the caller asked who have not answered, and may take back. */
+    readonly asked: readonly string[];
+  };
   /** Puzzles being solved, newest first. */
   readonly on: readonly CrewPuzzleOn[];
   readonly lastSolvedAt: string | null;
@@ -125,7 +129,14 @@ export interface MakeCrewRequest {
   readonly people?: readonly string[];
 }
 
-/** `POST /crews`, `PATCH /crews/{id}`. */
+/** `POST /crews/{id}/people`: ask people from a finished room into a crew that exists. */
+export interface AddPeopleRequest {
+  readonly fromGameId: string;
+  /** May be empty: the room then joins the crew's puzzles and nobody is asked. */
+  readonly people: readonly string[];
+}
+
+/** `POST /crews`, `PATCH /crews/{id}`, `POST /crews/{id}/people`. */
 export interface CrewAnswer {
   readonly crew: Crew;
 }
@@ -304,7 +315,7 @@ export const CREW_ERRORS: Readonly<Record<CrewErrorCode, number>> = {
 export interface CrewErrorBody {
   readonly error: CrewErrorCode;
   readonly message: string;
-  /** `CREW_KEPT`: the crew that keeps this room and has a chair for the caller. */
+  /** `CREW_KEPT`: the crew somebody has asked the caller into. */
   readonly crewId?: string;
   /** `INVITATION_ENDED`, and `GAME_ENDED` with `solved` or `closed` alone. */
   readonly how?: InvitationEnd | "withdrawn";
