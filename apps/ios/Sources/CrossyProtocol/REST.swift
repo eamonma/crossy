@@ -57,6 +57,17 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
     case screenCodeInvalid = "SCREEN_CODE_INVALID"
     case screenLimit = "SCREEN_LIMIT"
     case screenPairingNotFound = "SCREEN_PAIRING_NOT_FOUND"
+    // Crews (§12d). Three carry more than the message: `crewId` or `how` on the envelope.
+    case crewNotFound = "CREW_NOT_FOUND"
+    case crewLinkNotFound = "CREW_LINK_NOT_FOUND"
+    case invitationNotFound = "INVITATION_NOT_FOUND"
+    case crewKept = "CREW_KEPT"
+    case gameEnded = "GAME_ENDED"
+    case invitationEnded = "INVITATION_ENDED"
+    case crewLinkReplaced = "CREW_LINK_REPLACED"
+    case notTogether = "NOT_TOGETHER"
+    case crewFull = "CREW_FULL"
+    case crewLimit = "CREW_LIMIT"
 
     /// The HTTP status the §12 tables pair with each code.
     public var httpStatus: Int {
@@ -64,6 +75,10 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
         case .unauthorized: return 401
         case .fullAccountRequired, .notParticipant, .denied, .forbidden: return 403
         case .gameNotFound, .puzzleNotFound, .screenPairingNotFound: return 404
+        case .crewNotFound, .crewLinkNotFound, .invitationNotFound: return 404
+        case .crewKept, .gameEnded, .invitationEnded: return 409
+        case .crewLinkReplaced: return 410
+        case .notTogether, .crewFull, .crewLimit: return 422
         case .validation: return 400
         case .internalError: return 500
         case .rateLimited: return 429
@@ -85,18 +100,38 @@ public struct APIErrorEnvelope: Sendable, Equatable, Codable {
     /// The stable code string, always present.
     public let error: String
     public let message: String
+    /// `CREW_KEPT` (§12d): the crew somebody has asked the caller into.
+    public let crewId: String?
+    /// `GAME_ENDED` and `INVITATION_ENDED` (§12d): `solved`, `closed`, `crewGone` or `withdrawn`.
+    public let how: String?
 
     /// The typed code, nil for a code this client does not know.
     public var code: APIErrorCode? { APIErrorCode(rawValue: error) }
 
-    public init(error: String, message: String) {
+    public init(error: String, message: String, crewId: String? = nil, how: String? = nil) {
         self.error = error
         self.message = message
+        self.crewId = crewId
+        self.how = how
     }
 
-    public init(code: APIErrorCode, message: String) {
-        self.error = code.rawValue
-        self.message = message
+    public init(
+        code: APIErrorCode, message: String, crewId: String? = nil, how: String? = nil
+    ) {
+        self.init(error: code.rawValue, message: message, crewId: crewId, how: how)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case error, message, crewId, how
+    }
+
+    /// What a code carries beside the message is read if it can be. It never costs the code.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        error = try container.decode(String.self, forKey: .error)
+        message = try container.decode(String.self, forKey: .message)
+        crewId = try? container.decode(String.self, forKey: .crewId)
+        how = try? container.decode(String.self, forKey: .how)
     }
 }
 
@@ -211,16 +246,19 @@ public struct PuzzlesListResponse: Sendable, Equatable, Codable {
 
 // MARK: - Games (PROTOCOL.md §12: POST /games, GET /games, joins, view, lifecycle)
 
-/// The `POST /games` request: `{puzzleId, name?}` (§12). `name` is an optional display
+/// The `POST /games` request: `{puzzleId, name?, crewId?}` (§12). `name` is an optional display
 /// label (trimmed and capped server-side at 80 chars; absent, null, or empty all read
-/// as unnamed), so absent-optional encoding is exact.
+/// as unnamed), so absent-optional encoding is exact. `crewId` starts it for a crew the
+/// caller is in, and each of the others is asked (§12d); absent, it is a room alone.
 public struct CreateGameRequest: Sendable, Equatable, Codable {
     public let puzzleId: String
     public let name: String?
+    public let crewId: String?
 
-    public init(puzzleId: String, name: String? = nil) {
+    public init(puzzleId: String, name: String? = nil, crewId: String? = nil) {
         self.puzzleId = puzzleId
         self.name = name
+        self.crewId = crewId
     }
 }
 
@@ -431,6 +469,10 @@ public struct GameSummary: Sendable, Equatable, Codable {
     /// creation time rather than sorting last. Additive and optional on the wire (§14): decoded
     /// with `decodeIfPresent` so an older server that omits it still decodes (nil = unplayed).
     public let lastActivityAt: String?
+    /// The room's crew (§12d). Nil for a room of no crew, and for a member who is not in it:
+    /// they are not told that there is one. Additive: an older server omits it, and whatever
+    /// is here that does not read never costs the row.
+    public let crew: CrewName?
     public let puzzle: PuzzleRef
 
     public init(
@@ -445,6 +487,7 @@ public struct GameSummary: Sendable, Equatable, Codable {
         completedAt: String?,
         abandonedAt: String?,
         lastActivityAt: String?,
+        crew: CrewName? = nil,
         puzzle: PuzzleRef
     ) {
         self.gameId = gameId
@@ -458,6 +501,7 @@ public struct GameSummary: Sendable, Equatable, Codable {
         self.completedAt = completedAt
         self.abandonedAt = abandonedAt
         self.lastActivityAt = lastActivityAt
+        self.crew = crew
         self.puzzle = puzzle
     }
 
@@ -473,6 +517,7 @@ public struct GameSummary: Sendable, Equatable, Codable {
         case completedAt
         case abandonedAt
         case lastActivityAt
+        case crew
         case puzzle
     }
 
@@ -494,6 +539,7 @@ public struct GameSummary: Sendable, Equatable, Codable {
         abandonedAt = try container.decodeIfPresent(String.self, forKey: .abandonedAt)
         // Optional and additive (§14): a server that omits it, or sends null, reads as unplayed.
         lastActivityAt = try container.decodeIfPresent(String.self, forKey: .lastActivityAt)
+        crew = try? container.decode(CrewName.self, forKey: .crew)
         puzzle = try container.decode(PuzzleRef.self, forKey: .puzzle)
     }
 
@@ -511,6 +557,7 @@ public struct GameSummary: Sendable, Equatable, Codable {
         try container.encode(completedAt, forKey: .completedAt)
         try container.encode(abandonedAt, forKey: .abandonedAt)
         try container.encode(lastActivityAt, forKey: .lastActivityAt)
+        try container.encodeIfPresent(crew, forKey: .crew)
         try container.encode(puzzle, forKey: .puzzle)
     }
 }
@@ -685,6 +732,8 @@ public struct GameView: Sendable, Equatable, Codable {
     public let puzzleAuthor: String?
     public let members: [Member]
     public let session: SessionEndpoint
+    /// The room's crew with its people, under the row's rule (`GameSummary.crew`, §12d).
+    public let crew: CrewBrief?
 
     public init(
         gameId: String,
@@ -696,7 +745,8 @@ public struct GameView: Sendable, Equatable, Codable {
         puzzleTitle: String? = nil,
         puzzleAuthor: String? = nil,
         members: [Member],
-        session: SessionEndpoint
+        session: SessionEndpoint,
+        crew: CrewBrief? = nil
     ) {
         self.gameId = gameId
         self.createdBy = createdBy
@@ -708,6 +758,7 @@ public struct GameView: Sendable, Equatable, Codable {
         self.puzzleAuthor = puzzleAuthor
         self.members = members
         self.session = session
+        self.crew = crew
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -721,6 +772,7 @@ public struct GameView: Sendable, Equatable, Codable {
         case puzzleAuthor
         case members
         case session
+        case crew
     }
 
     public init(from decoder: any Decoder) throws {
@@ -737,6 +789,7 @@ public struct GameView: Sendable, Equatable, Codable {
         puzzleAuthor = try container.decodeIfPresent(String.self, forKey: .puzzleAuthor)
         members = try container.decode([Member].self, forKey: .members)
         session = try container.decode(SessionEndpoint.self, forKey: .session)
+        crew = try? container.decode(CrewBrief.self, forKey: .crew)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -753,6 +806,7 @@ public struct GameView: Sendable, Equatable, Codable {
         try container.encode(puzzleAuthor, forKey: .puzzleAuthor)
         try container.encode(members, forKey: .members)
         try container.encode(session, forKey: .session)
+        try container.encodeIfPresent(crew, forKey: .crew)
     }
 }
 
@@ -1029,7 +1083,7 @@ public struct DeleteAccountResponse: Sendable, Equatable, Codable {
 /// trigger (`!isAnonymous && display_name IS NULL`, R3), the authoritative "are you
 /// nameless" answer the client acts on rather than re-deriving. Because `displayName` is
 /// an intentional null (not an absent user-content field), its Codable is the default:
-/// the key is present with a JSON null the synthesized optional decodes cleanly.
+/// the key is present with a JSON null, which reads as nil.
 public struct MeResponse: Sendable, Equatable, Codable {
     /// The caller's id (the token `sub`, mirrored). Always present.
     public let userId: String
@@ -1047,6 +1101,14 @@ public struct MeResponse: Sendable, Equatable, Codable {
     /// the key (null until an account chooses); the synthesized optional also tolerates
     /// an older server that omits it (§14), which reads the same as null: the defaults.
     public let reactionSet: [String]?
+    /// The features on for the caller (§12), usually none. An older server omits the key, which
+    /// reads the same.
+    public let features: [String]
+
+    /// Whether a feature is on (`AccountFeature` has the names this app knows).
+    public func has(_ feature: String) -> Bool {
+        features.contains(feature)
+    }
 
     public init(
         userId: String,
@@ -1054,7 +1116,8 @@ public struct MeResponse: Sendable, Equatable, Codable {
         isAnonymous: Bool,
         avatarUrl: String?,
         needsName: Bool,
-        reactionSet: [String]? = nil
+        reactionSet: [String]? = nil,
+        features: [String] = []
     ) {
         self.userId = userId
         self.displayName = displayName
@@ -1062,6 +1125,23 @@ public struct MeResponse: Sendable, Equatable, Codable {
         self.avatarUrl = avatarUrl
         self.needsName = needsName
         self.reactionSet = reactionSet
+        self.features = features
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case userId, displayName, isAnonymous, avatarUrl, needsName, reactionSet, features
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        userId = try container.decode(String.self, forKey: .userId)
+        displayName = try container.decodeIfPresent(String.self, forKey: .displayName)
+        isAnonymous = try container.decode(Bool.self, forKey: .isAnonymous)
+        avatarUrl = try container.decodeIfPresent(String.self, forKey: .avatarUrl)
+        needsName = try container.decode(Bool.self, forKey: .needsName)
+        reactionSet = try container.decodeIfPresent([String].self, forKey: .reactionSet)
+        // Whatever is here, a person still signs in: this read is what lets them past Welcome.
+        features = (try? container.rows(forKey: .features)) ?? []
     }
 }
 
