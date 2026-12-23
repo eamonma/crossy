@@ -155,7 +155,7 @@ You have a habit of writing the bad ones and liking them. These shapes are banne
 6. Coyness: things that wink, sneak, beg, reign, or are "guests of honor". Two things "alike". A joke that is only a tone of voice.
 7. A question mark on anything that is not a pun.
 8. A staged scene. An instance is good when everyone has met it and it could only be this. A scene you made up is not.
-9. A fact for experts. If half the people at a dinner table would not know it or guess it, use another.
+9. A fact for experts. If half the people at a dinner table would not know it or guess it, use another. "Element 89" and "Year of the Treaty of Ghent" are look-ups and not clues.
 10. A gap nobody can finish. The rest of the phrase must bring the word by itself.
 11. Illness, death, injury, war, bodily mess: people do this at breakfast.
 12. The same frame again and again. "What a ... does" is good once in twenty clues. So is "Where you ...". Drop the frame when you can: "Fluff on the dryer screen", not "What you peel off the dryer screen".

@@ -19,6 +19,7 @@ import {
   fixUser,
   HALF,
   PICK,
+  pickUser,
   VERIFY,
   wordsSystem,
   wordsUser,
@@ -219,7 +220,7 @@ const pick: RunStep = async (asked, work, { call, words: store, seed }) => {
     model: "main",
     effort: "low",
     system: PICK,
-    user: all.join("\n"),
+    user: pickUser(asked, all),
   });
   const bad = new Map(
     listOf(reply.bad).flatMap((row) =>

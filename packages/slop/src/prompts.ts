@@ -67,14 +67,14 @@ export function wordsUser(
   ].join("\n");
 }
 
-export const PICK = `You read the answers of some crossword grids before anyone writes clues. The answers of all the grids are in one list. An answer is an unbroken run of letters and may be several words (IGIVEUP is "I give up"). Make two lists.
+export const PICK = `You read the answers of some crossword grids before anyone writes clues. The answers of all the grids are in one list, under the level the board is to be. An answer is an unbroken run of letters and may be several words (IGIVEUP is "I give up"). Make two lists.
 
 "bad": answers no editor would print. Give a kind for each:
 - "crude": sexual, about toilets or bodies, a slur, drug slang, or a phrase people snigger at (CUTSONE). Read it aloud to a table with a grandmother and a ten-year-old at it.
 - "unpleasant": illness, death, violence, a cruel person from history: it would spoil a breakfast.
 - "not a phrase": people do not say or write it as one thing. It is words that happen to stand together (EATSOUP, BLUESHOE), or a verb phrase cut where nobody would cut it.
 - "forced form": a plural, prefix, tense or spelling nobody uses, though the base word is fine.
-- "unknown": a term or an abbreviation that most well-read grown-ups have never met.
+- "unknown": a term or an abbreviation that most well-read grown-ups have never met, or have met and could not say what it is (PROTACTINIUM, ETUI). When the board is to be easy, anything a twelve-year-old would not know as well.
 Do not name an ordinary word because it is dull, a short word solvers see every week, or a real idiom because it is informal. Most grids have from none to five.
 
 "names": the names of people, places, works, companies and characters that a good many solvers would not know. Ask of each: at a table of ten ordinary grown-ups who do the easy crossword, would three or more say "never heard of it"? Then it goes in, however well you know it yourself. The name of a country, a big city or anybody nearly everyone knows does not. First names that everyone has met (EMMA, OTTO) do not.
@@ -119,6 +119,11 @@ A pun, a plain synonym, or a hard clue is not a fault. Most boards have a few. T
 
 export const COLD = `You solve crossword clues one at a time, with no grid. Each line has a number, the clue, and the answer's length. Give your one best answer for each, exactly that many letters, no spaces. An answer may be several words run together. Use "" if you have no idea. Do not explain. Reply with JSON only, every number: {"1": "ANSWER"}`;
 export const HALF = `You solve crossword clues one at a time. Each line has a number, the clue, and the answer so far, with _ for each letter still missing. The letters shown are right. Give the one answer that fits both the clue and the letters, exactly that long, no spaces. An answer may be several words run together. Use "" if you have no idea. Do not explain. Reply with JSON only, every number: {"1": "ANSWER"}`;
+
+export const pickUser = (
+  { level }: Asked,
+  answers: readonly string[],
+): string => [`Level: ${level}`, "", ...answers].join("\n");
 
 const MEANS = 180;
 
