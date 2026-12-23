@@ -159,7 +159,10 @@ confirming the selected commit's checks passed.
 Once, in this order. Migration 0023 has to be in production first, which the merge that brings
 `apps/slop` sees to.
 
-1. Give the role its login: the `bind-slop-role.sql` command under "Migrations + roles" below.
+1. Give the role its login: set the secret `SLOP_DB_PASSWORD` in GitHub Actions, run the workflow
+   **Bind the maker's database role** from `main`, then delete the secret. The same password goes into
+   the service's `DATABASE_URL`. Or run the `bind-slop-role.sql` command under "Migrations + roles"
+   below.
 2. In the Railway project, **New**, then **GitHub Repo**, `eamonma/crossy`. Name the service `slop`.
 3. In its **Variables**, set the eight of the table above. Do this before the first deploy, or the
    deploy fails and says what is missing.
