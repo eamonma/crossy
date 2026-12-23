@@ -12,7 +12,8 @@ export type SkeletonList =
   | "rooms-solved"
   | "rooms-ended"
   | "puzzles"
-  | "recents";
+  | "recents"
+  | "crews";
 
 /** How a list's placeholder count is bounded: at most `cap`, `fallback` when nothing is known. */
 export interface SkeletonCountPolicy {

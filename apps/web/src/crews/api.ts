@@ -1,0 +1,198 @@
+// The crews routes from the browser (PROTOCOL.md section 12d). Each call answers with a value or with
+// why not, and never throws, so every screen has a sentence for every answer. The one place in crews
+// that knows a route or a status.
+import {
+  isCrewToken,
+  readCrewAnswer,
+  readCrewGames,
+  readCrewLink,
+  readCrewLinkView,
+  readCrewList,
+  readCrewPage,
+} from "@crossy/protocol";
+import type {
+  Crew,
+  CrewErrorBody,
+  CrewErrorCode,
+  CrewGames,
+  CrewLinkView,
+  CrewMeRequest,
+  CrewPage,
+  JoinedCrew,
+  JoinedGame,
+} from "@crossy/protocol";
+import { authedFetch } from "../net/authedFetch";
+import type { Bearer } from "../net/authedFetch";
+
+/** An answer that has not come by now is not waited for. The call may have landed all the same. */
+const WAIT_MS = 20_000;
+
+/** Why a call came to nothing. A code is the server's own word for it (section 12d, "Limits and
+ * errors", and the display name's codes for a crew's name). */
+export type WhyNot =
+  | { readonly why: CrewErrorCode; readonly body: Partial<CrewErrorBody> }
+  | {
+      readonly why:
+        | "DENIED"
+        | "NAME_TOO_LONG"
+        | "NAME_INVALID"
+        /** The network, or a server that did not answer. */
+        | "offline"
+        /** Asked too often. */
+        | "busy"
+        | "signedOut"
+        /** The route is not there for this account: only `POST /crews` asks for the feature. */
+        | "notOpen"
+        /** Nothing a screen has words for: a route that is not there, a body that cannot be read. */
+        | "unknown";
+    };
+
+export type Answer<T> =
+  { readonly ok: true; readonly value: T } | ({ readonly ok: false } & WhyNot);
+
+const KNOWN: ReadonlySet<string> = new Set([
+  "CREW_NOT_FOUND",
+  "CREW_LINK_NOT_FOUND",
+  "INVITATION_NOT_FOUND",
+  "CREW_KEPT",
+  "GAME_ENDED",
+  "INVITATION_ENDED",
+  "CREW_LINK_REPLACED",
+  "NOT_TOGETHER",
+  "CREW_FULL",
+  "CREW_LIMIT",
+  "DENIED",
+  "NAME_TOO_LONG",
+  "NAME_INVALID",
+]);
+
+async function refusalOf(response: Response): Promise<WhyNot> {
+  if (response.status === 401) return { why: "signedOut" };
+  if (response.status === 429) return { why: "busy" };
+  if (response.status >= 500) return { why: "offline" };
+  const body = (await response
+    .json()
+    .catch(() => ({}))) as Partial<CrewErrorBody>;
+  return body.error !== undefined && KNOWN.has(body.error)
+    ? { why: body.error, body }
+    : { why: response.status === 404 ? "notOpen" : "unknown" };
+}
+
+/** `read` answers null for a body that is not what the route promises. */
+async function answerOf<T>(
+  asked: Promise<Response>,
+  read: (body: unknown) => T | null,
+): Promise<Answer<T>> {
+  try {
+    const response = await asked;
+    if (!response.ok) return { ok: false, ...(await refusalOf(response)) };
+    const value = read(
+      response.status === 204 ? undefined : await response.json(),
+    );
+    return value === null ? { ok: false, why: "unknown" } : { ok: true, value };
+  } catch {
+    return { ok: false, why: "offline" };
+  }
+}
+
+/** For a route that answers with nothing. */
+const nothing = (): true => true;
+
+const joinedCrew = (body: unknown): JoinedCrew | null =>
+  typeof (body as JoinedCrew | null)?.crewId === "string"
+    ? (body as JoinedCrew)
+    : null;
+const joinedGame = (body: unknown): JoinedGame | null =>
+  typeof (body as JoinedGame | null)?.gameId === "string"
+    ? (body as JoinedGame)
+    : null;
+
+export interface CrewsApi {
+  list(): Promise<Answer<readonly Crew[]>>;
+  page(crewId: string): Promise<Answer<CrewPage>>;
+  olderGames(crewId: string, before: string): Promise<Answer<CrewGames>>;
+  /** A crew of one, with a link to send. */
+  make(): Promise<Answer<Crew>>;
+  name(crewId: string, name: string | null): Promise<Answer<Crew>>;
+  me(crewId: string, change: CrewMeRequest): Promise<Answer<true>>;
+  leave(crewId: string): Promise<Answer<true>>;
+  /** Remove a person, or take a question back. */
+  remove(crewId: string, userId: string): Promise<Answer<true>>;
+  newLink(crewId: string): Promise<Answer<string>>;
+  joinByLink(token: string): Promise<Answer<JoinedCrew>>;
+  /** Into the crew's puzzle, with no invitation. */
+  joinPuzzle(crewId: string, gameId: string): Promise<Answer<JoinedGame>>;
+}
+
+export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
+  const ask = <T>(
+    method: string,
+    path: string,
+    read: (body: unknown) => T | null,
+    body?: unknown,
+  ): Promise<Answer<T>> =>
+    answerOf(
+      authedFetch(bearer, `${apiBase}${path}`, {
+        method,
+        signal: AbortSignal.timeout(WAIT_MS),
+        ...(body === undefined
+          ? {}
+          : {
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(body),
+            }),
+      }),
+      read,
+    );
+  const crew = (id: string): string => `/crews/${encodeURIComponent(id)}`;
+  return {
+    list: () =>
+      ask("GET", "/crews", (body) => readCrewList(body)?.crews ?? null),
+    page: (id) => ask("GET", crew(id), readCrewPage),
+    olderGames: (id, before) =>
+      ask(
+        "GET",
+        `${crew(id)}/games?before=${encodeURIComponent(before)}`,
+        readCrewGames,
+      ),
+    make: () => ask("POST", "/crews", readCrewAnswer, {}),
+    name: (id, name) => ask("PATCH", crew(id), readCrewAnswer, { name }),
+    me: (id, change) => ask("PATCH", `${crew(id)}/me`, nothing, change),
+    leave: (id) => ask("DELETE", `${crew(id)}/me`, nothing),
+    remove: (id, userId) =>
+      ask(
+        "DELETE",
+        `${crew(id)}/people/${encodeURIComponent(userId)}`,
+        nothing,
+      ),
+    newLink: (id) => ask("POST", `${crew(id)}/link`, readCrewLink),
+    joinByLink: (token) => ask("POST", "/crews/join", joinedCrew, { token }),
+    joinPuzzle: (id, gameId) =>
+      ask(
+        "POST",
+        `${crew(id)}/games/${encodeURIComponent(gameId)}/join`,
+        joinedGame,
+      ),
+  };
+}
+
+/** Who a crew's link is from, for anyone who holds it. It asks as nobody: the answer is the same for
+ * everyone, and someone signed out has no token to send. */
+export function readCrewByLink(
+  apiBase: string,
+  token: string,
+): Promise<Answer<CrewLinkView>> {
+  // An address that could not be a link is not sent anywhere.
+  if (!isCrewToken(token))
+    return Promise.resolve({
+      ok: false,
+      why: "CREW_LINK_NOT_FOUND",
+      body: {},
+    });
+  return answerOf(
+    globalThis.fetch(`${apiBase}/crews/link/${token}`, {
+      signal: AbortSignal.timeout(WAIT_MS),
+    }),
+    readCrewLinkView,
+  );
+}

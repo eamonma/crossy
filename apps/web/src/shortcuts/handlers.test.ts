@@ -112,6 +112,9 @@ const HANDLERS: Record<string, Entry> = {
   "ui/PanelTabs.tsx": {
     widget: "A tab list: arrows move between tabs.",
   },
+  "crews/CrewNameForm.tsx": {
+    widget: "The field for a crew's name: Escape leaves the name as it was.",
+  },
   "ui/settings/layout.tsx": {
     widget: "Segmented, a radio group: arrows move the choice.",
   },

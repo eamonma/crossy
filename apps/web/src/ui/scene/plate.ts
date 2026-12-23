@@ -7,11 +7,15 @@ import type { Theme } from "../themeModel";
 
 /** The pages that wear the Scene shell. A room that won't open is the Lost Plinth's page
  *  (ui/arrivals/LostPlinth.tsx), not the Scene's. */
-export const SCENE_PAGES = ["landing", "invite", "confirm"] as const;
+export const SCENE_PAGES = [
+  "landing",
+  "invite",
+  "confirm",
+  "crewGone",
+] as const;
 export type ScenePage = (typeof SCENE_PAGES)[number];
 
-/** The cell beside him: the lit gold (someone's move), or no cell at all (nowhere to go). The
- *  `gone` stills stay with the set; no page wears them today. */
+/** The cell beside him: the lit gold (someone's move), or no cell at all (nowhere to go). */
 export type PlateState = "on" | "gone";
 
 /** How much of a phone's height the plate takes: less where the page has more to do. */
@@ -27,6 +31,8 @@ const SCENES: Record<ScenePage, Scene> = {
   // The invite's sign-in must stay above a phone's fold, Safari's bars and all: he takes less.
   invite: { plate: "on", band: "brief" },
   confirm: { plate: "on", band: "brief" },
+  // A crew's link with nothing behind it: no seat beside him.
+  crewGone: { plate: "gone", band: "brief" },
 };
 
 export function sceneFor(page: ScenePage): Scene {

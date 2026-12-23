@@ -868,6 +868,11 @@ export const common = {
      */
     rateLimited: "Too many changes. Wait a moment and try again.",
     /**
+     * Your sign-in expired. Sign in again.
+     * Note: Shown when an action failed because the person's sign-in expired, such as loading the rooms or puzzles, joining a room, changing a crew, or adding a crossword from the browser extension.
+     */
+    unauthorized: "Your sign-in expired. Sign in again.",
+    /**
      * Something went wrong. Try again.
      * Note: Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list, opening a room, or adding a crossword from the browser extension.
      */
@@ -1264,6 +1269,667 @@ export const create = {
      * Note: Shown for a diagramless crossword, one printed without its black squares, which the solver must place.
      */
     diagramless: "This is a diagramless puzzle, which Crossy doesn’t support yet.",
+  },
+} as const;
+
+export const crews = {
+  /**
+   * Crews
+   * Note: Heading over the crews on home, over those in the sidebar, and of the page that lists every crew.
+   */
+  title: "Crews",
+  /**
+   * All crews
+   * Note: Link under the six crews played most recently, on home and in the sidebar, when there are more. It opens the page that lists every crew.
+   */
+  all: "All crews",
+  /**
+   * New crew
+   * Note: Button that makes a crew of one, the person pressing, with a link to send. Also what a crew is called while its maker is alone in it and has not named it.
+   */
+  new: "New crew",
+  /**
+   * Loading your crews…
+   * Note: Spoken by screen readers while the crews first load. The placeholders on screen are silent.
+   */
+  loading: "Loading your crews…",
+  /**
+   * Couldn't load your crews.
+   * Note: Shown in place of the crews when they failed to load. A Try again button follows.
+   */
+  loadFailed: "Couldn’t load your crews.",
+  /**
+   * Try again
+   * Note: Button under a failure to load. It loads again.
+   */
+  retry: "Try again",
+  empty: {
+    /**
+     * No crews yet.
+     * Note: First line where the crews would be, for someone who is in none.
+     */
+    title: "No crews yet.",
+    /**
+     * A crew is people you solve with again and again. Make one and send its link.
+     * Note: Second line where the crews would be, for someone who is in none. A New crew button follows.
+     */
+    body: "A crew is people you solve with again and again. Make one and send its link.",
+  },
+  /**
+   * Open {crew}
+   * Note: Spoken label of a crew on home, which opens the crew's page. crew is its name, or its people's names.
+   */
+  openCrew: (args: { crew: string }): string => "Open " + args.crew,
+  /**
+   * Someone
+   * Note: A person who has not chosen a name, in a list of names or at a table.
+   */
+  someone: "Someone",
+  /**
+   * You
+   * Note: The reader's own name at a crew's table and in lists of its people.
+   */
+  you: "You",
+  /**
+   * {count} more
+   * Note: Last in a list of names when there are too many to say, as in "Maya, Theo, and 4 more". count is how many are left out.
+   */
+  more: (args: { count: number }): string => integer.format(args.count) + " more",
+  card: {
+    /**
+     * {title} is on
+     * Note: Line under a crew's name while its people are solving a puzzle. title is the puzzle's name.
+     */
+    on: (args: { title: string }): string => args.title + " is on",
+    /**
+     * Muted
+     * Note: Line under a crew's name when the reader has turned its invitations off. Only the reader sees this. Also the spoken label of the same mark in the sidebar.
+     */
+    muted: "Muted",
+    /**
+     * Quiet
+     * Note: Line under a crew's name when its invitations stopped because three in a row went by. Only the reader sees this.
+     */
+    quiet: "Quiet",
+    /**
+     * Last solved {ago}
+     * Note: Line under a crew's name. ago is how long ago its last puzzle was solved, as "2 days ago".
+     */
+    lastSolved: (args: { ago: string }): string => "Last solved " + args.ago,
+    /**
+     * No puzzles yet
+     * Note: Line under a crew's name when it has solved nothing.
+     */
+    none: "No puzzles yet",
+  },
+  sidebar: {
+    /**
+     * Puzzle on
+     * Note: Beside a crew in the sidebar while its people are solving a puzzle.
+     */
+    on: "Puzzle on",
+  },
+  page: {
+    /**
+     * Loading the crew…
+     * Note: Spoken by screen readers while a crew's page first loads.
+     */
+    loading: "Loading the crew…",
+    /**
+     * Couldn't load this crew.
+     * Note: Shown in place of a crew's page when the page failed to load. A Try again button follows.
+     */
+    loadFailed: "Couldn’t load this crew.",
+    missing: {
+      /**
+       * This crew isn't here.
+       * Note: Heading of a crew's page when there is no such crew, or the reader is not in it. The two are not told apart.
+       */
+      title: "This crew isn’t here.",
+      /**
+       * The crew may have ended, or you may not be in it. The rooms you solved in are still yours.
+       * Note: Line under This crew isn't here.
+       */
+      body: "The crew may have ended, or you may not be in it. The rooms you solved in are still yours.",
+      /**
+       * Back to your rooms
+       * Note: Button under This crew isn't here. It opens home.
+       */
+      back: "Back to your rooms",
+    },
+    /**
+     * The table
+     * Note: Spoken label of the picture of a crew as a round table with a chair for each person.
+     */
+    table: "The table",
+    /**
+     * Only you so far. Send the crew's link to the people you want at the table.
+     * Note: Line under a crew's name when its maker is alone in it. Copy crew link follows.
+     */
+    alone: "Only you so far. Send the crew’s link to the people you want at the table.",
+    /**
+     * {count, plural, one {# person} other {# people}} at this table.
+     * Note: Line under a crew's name when no puzzle is on. count is how many people are in the crew.
+     */
+    count: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " person at this table.";
+        default:
+          return integer.format(args.count) + " people at this table.";
+      }
+    },
+    /**
+     * {count, plural, one {{names} is in {title}.} other {{names} are in {title}.}}
+     * Note: Line under a crew's name while some of its people have a puzzle open. names is those people, count how many, title the puzzle's name.
+     */
+    here: (args: { names: string; count: number; title: string }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.names + " is in " + args.title + ".";
+        default:
+          return args.names + " are in " + args.title + ".";
+      }
+    },
+    /**
+     * {title} is on.
+     * Note: Line under a crew's name while a puzzle is being solved and nobody has the room open, or who does is not known. It never says that nobody is there.
+     */
+    on: (args: { title: string }): string => args.title + " is on.",
+    /**
+     * {count, plural, one {{names} has been asked.} other {{names} have been asked.}}
+     * Note: Line under a crew's name for people who were asked into it and have not come in. Never says whether they have answered.
+     */
+    asked: (args: { names: string; count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.names + " has been asked.";
+        default:
+          return args.names + " have been asked.";
+      }
+    },
+    together: {
+      /**
+       * Puzzles together
+       * Note: Heading over the puzzles a crew has solved.
+       */
+      title: "Puzzles together",
+      /**
+       * The puzzles you solve together are kept here.
+       * Note: In place of the list when a crew has solved nothing.
+       */
+      empty: "The puzzles you solve together are kept here.",
+      /**
+       * Solved {ago}
+       * Note: Line under a solved puzzle's name when how long it took is not known. ago is as "2 days ago".
+       */
+      solved: (args: { ago: string }): string => "Solved " + args.ago,
+      /**
+       * Solved {ago}, in {time}
+       * Note: Line under a solved puzzle's name. ago is as "2 days ago", time as "41 minutes".
+       */
+      solvedIn: (args: { ago: string; time: string }): string => "Solved " + args.ago + ", in " + args.time,
+      /**
+       * Solved by {names}
+       * Note: Spoken label of the faces beside a solved puzzle. names is the crew's people who were in the room, and how many others.
+       */
+      by: (args: { names: string }): string => "Solved by " + args.names,
+      /**
+       * {count, plural, one {# other} other {# others}}
+       * Note: Last in a list of who solved a puzzle, for people in the room who are not in the crew. count is how many.
+       */
+      others: (args: { count: number }): string => {
+        switch (plural.select(args.count)) {
+          case "one":
+            return integer.format(args.count) + " other";
+          default:
+            return integer.format(args.count) + " others";
+        }
+      },
+      /**
+       * Show older puzzles
+       * Note: Button under a crew's solved puzzles. It adds ten more to the list.
+       */
+      more: "Show older puzzles",
+    },
+    /**
+     * On now
+     * Note: Heading over a crew's puzzles that are being solved, when there is more than the one shown on the table.
+     */
+    onNow: "On now",
+    /**
+     * Join puzzle
+     * Note: Button that puts the reader in the room of a crew's puzzle, under the puzzle's name.
+     */
+    joinPuzzle: "Join puzzle",
+    /**
+     * Open puzzle
+     * Note: The same button when the reader is already in that room.
+     */
+    openPuzzle: "Open puzzle",
+    /**
+     * No puzzle on
+     * Note: In the middle of a crew's table when nothing is being solved.
+     */
+    nothingOn: "No puzzle on",
+  },
+  time: {
+    /**
+     * under a minute
+     * Note: How long a puzzle took, inside a sentence. "Solved 2 days ago, in under a minute."
+     */
+    underMinute: "under a minute",
+    /**
+     * {count, plural, one {# minute} other {# minutes}}
+     * Note: How long a puzzle took, inside a sentence. "Solved 2 days ago, in 41 minutes."
+     */
+    minutes: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " minute";
+        default:
+          return integer.format(args.count) + " minutes";
+      }
+    },
+    /**
+     * {count, plural, one {# hour} other {# hours}}
+     * Note: How long a puzzle took, inside a sentence, when it was whole hours.
+     */
+    hours: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " hour";
+        default:
+          return integer.format(args.count) + " hours";
+      }
+    },
+    /**
+     * {hours} {minutes}
+     * Note: How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes".
+     */
+    hoursMinutes: (args: { hours: string; minutes: string }): string => args.hours + " " + args.minutes,
+  },
+  person: {
+    /**
+     * About {name}
+     * Note: Spoken label of a chair at the table. Pressing the chair shows who the person is and what can be done.
+     */
+    show: (args: { name: string }): string => "About " + args.name,
+    /**
+     * here now
+     * Note: Under a person's name at the table while they have the crew's puzzle open.
+     */
+    here: "here now",
+    /**
+     * asked
+     * Note: Under a person's name at the table while they have been asked into the crew and are not in it.
+     */
+    asked: "asked",
+    /**
+     * Made the crew
+     * Note: Under the name of the person who made the crew, in their details.
+     */
+    madeCrew: "Made the crew",
+    /**
+     * Joined {ago}
+     * Note: Under a person's name in their details. ago is when they came into the crew, as "2 days ago".
+     */
+    joined: (args: { ago: string }): string => "Joined " + args.ago,
+    /**
+     * Asked, and not in the crew yet
+     * Note: Under a person's name in their details while they have been asked and have not come in. Never says whether they have answered.
+     */
+    notIn: "Asked, and not in the crew yet",
+    /**
+     * Remove from crew…
+     * Note: Button in a person's details. It opens a question before anything happens. Only the person who has been in longest has the button.
+     */
+    remove: "Remove from crew…",
+    /**
+     * Take back the question…
+     * Note: Button in the details of a person who has been asked into the crew. It opens a question before anything happens.
+     */
+    takeBack: "Take back the question…",
+  },
+  settings: {
+    /**
+     * This crew
+     * Note: Heading over what the reader can change about a crew. invitations, the link, the name, and leaving.
+     */
+    title: "This crew",
+    /**
+     * Invitations
+     * Note: Label of the switch that turns a crew's invitations on and off for the reader alone.
+     */
+    invitations: "Invitations",
+    /**
+     * One for each new puzzle
+     * Note: Under Invitations while they are on.
+     */
+    invitationsOn: "One for each new puzzle",
+    /**
+     * Muted. Nobody else in the crew can see that.
+     * Note: Under Invitations while the reader has them off.
+     */
+    invitationsMuted: "Muted. Nobody else in the crew can see that.",
+    /**
+     * Quiet, because three in a row went by. Join a puzzle or turn invitations on to get the next one.
+     * Note: Under Invitations when the server stopped sending them. The switch reads off.
+     */
+    invitationsQuiet: "Quiet, because three in a row went by. Join a puzzle or turn invitations on to get the next one.",
+    /**
+     * Copy crew link
+     * Note: Button that copies the crew's link to the clipboard. Anyone with the link can join.
+     */
+    copyLink: "Copy crew link",
+    /**
+     * Make a new link…
+     * Note: Button that replaces the crew's link. It opens a question before anything happens.
+     */
+    newLink: "Make a new link…",
+    /**
+     * Name this crew
+     * Note: Button that opens a field for a crew's name, when nobody has named it.
+     */
+    name: "Name this crew",
+    /**
+     * Rename crew
+     * Note: Button that opens a field for a crew's name.
+     */
+    rename: "Rename crew",
+    /**
+     * Leave crew…
+     * Note: Button that takes the reader out of a crew. It opens a question before anything happens.
+     */
+    leave: "Leave crew…",
+    /**
+     * Crew name
+     * Note: Spoken label of the field for a crew's name.
+     */
+    nameLabel: "Crew name",
+    /**
+     * Everyone in the crew sees this name. With no name, a crew is called by its people.
+     * Note: Under the field for a crew's name.
+     */
+    nameHint: "Everyone in the crew sees this name. With no name, a crew is called by its people.",
+    /**
+     * Save name
+     * Note: Button beside the field for a crew's name.
+     */
+    nameSave: "Save name",
+    /**
+     * Cancel
+     * Note: Button that leaves a crew's name, or a question, as it was.
+     */
+    cancel: "Cancel",
+  },
+  confirm: {
+    leave: {
+      /**
+       * Leave {crew}?
+       * Note: Heading of the question before leaving a crew.
+       */
+      title: (args: { crew: string }): string => "Leave " + args.crew + "?",
+      /**
+       * The rooms you solved in stay yours. The crew's link lets you back in.
+       * Note: Under Leave the crew?
+       */
+      body: "The rooms you solved in stay yours. The crew’s link lets you back in.",
+      /**
+       * After you, {name} has been in longest and can remove people.
+       * Note: Added under Leave the crew? when the reader is the one who can remove people. name is who can once they are gone.
+       */
+      successor: (args: { name: string }): string => "After you, " + args.name + " has been in longest and can remove people.",
+      /**
+       * The rooms you solved in stay yours. You are the only one in this crew, so the crew ends when you leave.
+       * Note: Under Leave the crew? for the last person in it.
+       */
+      last: "The rooms you solved in stay yours. You are the only one in this crew, so the crew ends when you leave.",
+      /**
+       * Leave crew
+       * Note: Button that leaves the crew.
+       */
+      yes: "Leave crew",
+    },
+    remove: {
+      /**
+       * Remove {name} from {crew}?
+       * Note: Heading of the question before removing a person from a crew.
+       */
+      title: (args: { name: string; crew: string }): string => "Remove " + args.name + " from " + args.crew + "?",
+      /**
+       * {name} stops getting invitations and is told once. The crew's link will not let {name} back in. The puzzles you solved together stay as they are.
+       * Note: Under Remove from the crew? There is no way to undo removing a person.
+       */
+      body: (args: { name: string }): string => args.name + " stops getting invitations and is told once. The crew’s link will not let " + args.name + " back in. The puzzles you solved together stay as they are.",
+      /**
+       * Remove {name}
+       * Note: Button that removes the person.
+       */
+      yes: (args: { name: string }): string => "Remove " + args.name,
+    },
+    takeBack: {
+      /**
+       * Take back the question to {name}?
+       * Note: Heading of the question before taking back an invitation into a crew.
+       */
+      title: (args: { name: string }): string => "Take back the question to " + args.name + "?",
+      /**
+       * The chair kept for {name} goes, and the question leaves their screen without a word. You can ask again after a puzzle you solve together, or send the crew's link.
+       * Note: Under Take back the question?
+       */
+      body: (args: { name: string }): string => "The chair kept for " + args.name + " goes, and the question leaves their screen without a word. You can ask again after a puzzle you solve together, or send the crew’s link.",
+      /**
+       * Take back the question
+       * Note: Button that takes the question back.
+       */
+      yes: "Take back the question",
+    },
+    newLink: {
+      /**
+       * Make a new link for {crew}?
+       * Note: Heading of the question before replacing a crew's link.
+       */
+      title: (args: { crew: string }): string => "Make a new link for " + args.crew + "?",
+      /**
+       * The old link stops working at once. Everyone in the crew stays in.
+       * Note: Under Make a new link?
+       */
+      body: "The old link stops working at once. Everyone in the crew stays in.",
+      /**
+       * Make a new link
+       * Note: Button that replaces the link.
+       */
+      yes: "Make a new link",
+    },
+  },
+  said: {
+    /**
+     * You left {crew}.
+     * Note: Toast on home after leaving a crew.
+     */
+    left: (args: { crew: string }): string => "You left " + args.crew + ".",
+    /**
+     * You are in {crew}.
+     * Note: Toast on a crew's page after joining by its link or by an invitation.
+     */
+    joined: (args: { crew: string }): string => "You are in " + args.crew + ".",
+    /**
+     * {name} is no longer in the crew.
+     * Note: Toast after removing a person from a crew.
+     */
+    removed: (args: { name: string }): string => args.name + " is no longer in the crew.",
+    /**
+     * The question to {name} is taken back.
+     * Note: Toast after taking back a question.
+     */
+    takenBack: (args: { name: string }): string => "The question to " + args.name + " is taken back.",
+    /**
+     * This crew has a new link.
+     * Note: Toast after replacing a crew's link.
+     */
+    newLink: "This crew has a new link.",
+  },
+  error: {
+    /**
+     * You are in twenty crews, which is the most one person can be in. Leave one first.
+     * Note: Shown when making or joining a crew is refused because the reader is in too many.
+     */
+    limit: "You are in twenty crews, which is the most one person can be in. Leave one first.",
+    /**
+     * Every chair at this table is taken.
+     * Note: Shown when joining a crew is refused because it has twelve people.
+     */
+    full: "Every chair at this table is taken.",
+    /**
+     * Making a crew isn't open to your account yet. You can join any crew that asks you.
+     * Note: Shown when a person who was asked into a crew tries to make one of their own before crews are open to everyone.
+     */
+    notYet: "Making a crew isn’t open to your account yet. You can join any crew that asks you.",
+    /**
+     * That puzzle is already solved.
+     * Note: Shown when joining a crew's puzzle comes too late.
+     */
+    puzzleSolved: "That puzzle is already solved.",
+    /**
+     * That room was closed before the puzzle was solved.
+     * Note: Shown when joining a crew's puzzle whose host closed the room.
+     */
+    puzzleClosed: "That room was closed before the puzzle was solved.",
+    /**
+     * Use 40 characters or fewer.
+     * Note: Under the field for a crew's name.
+     */
+    nameTooLong: "Use 40 characters or fewer.",
+    /**
+     * That name has a character Crossy can't show. Try another name.
+     * Note: Under the field for a crew's name.
+     */
+    nameInvalid: "That name has a character Crossy can’t show. Try another name.",
+  },
+  link: {
+    /**
+     * Opening the crew's link…
+     * Note: Spoken by screen readers while the page behind a crew's link loads.
+     */
+    loading: "Opening the crew’s link…",
+    /**
+     * There's a chair for you.
+     * Note: Heading of the page behind a crew's link. The picture beside it is the crew's table with one gold chair kept for the reader. One of the first lines a new person reads.
+     */
+    title: "There’s a chair for you.",
+    /**
+     * {crew} is {names}.
+     * Note: Under There's a chair for you, for a crew with a name. names is the first names of the people in it.
+     */
+    named: (args: { crew: string; names: string }): string => args.crew + " is " + args.names + ".",
+    /**
+     * {count, plural, one {{names} made a crew to solve crosswords with.} other {{names} solve crosswords together.}}
+     * Note: Under There's a chair for you, for a crew nobody has named. names is the first names of the people in it, count how many.
+     */
+    unnamed: (args: { names: string; count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.names + " made a crew to solve crosswords with.";
+        default:
+          return args.names + " solve crosswords together.";
+      }
+    },
+    /**
+     * One invitation each time someone in the crew starts a puzzle. Nothing else is sent. Mute the crew or leave whenever you like.
+     * Note: What joining means, on the page behind a crew's link.
+     */
+    reach: "One invitation each time someone in the crew starts a puzzle. Nothing else is sent. Mute the crew or leave whenever you like.",
+    /**
+     * A crew needs an account. Signing in does not join you yet.
+     * Note: Over the sign-in buttons on the page behind a crew's link. After signing in the reader comes back to the page and presses Join.
+     */
+    needsAccount: "A crew needs an account. Signing in does not join you yet.",
+    /**
+     * You are here as a guest. A crew needs an account, so the others know who they are asking.
+     * Note: Over the sign-in buttons on the page behind a crew's link, for a guest.
+     */
+    needsAccountGuest: "You are here as a guest. A crew needs an account, so the others know who they are asking.",
+    /**
+     * Join crew
+     * Note: Main button on the page behind a crew's link, for someone signed in.
+     */
+    join: "Join crew",
+    /**
+     * Not now
+     * Note: Button beside Join crew. It opens home and tells nobody.
+     */
+    notNow: "Not now",
+    full: {
+      /**
+       * Every chair is taken.
+       * Note: Heading of the page behind a crew's link when the crew has twelve people.
+       */
+      title: "Every chair is taken.",
+      /**
+       * This crew has twelve people, the most a crew can have. If one of the chairs is yours, you can still go in.
+       * Note: Under Every chair is taken. The page cannot tell who the reader is until they sign in or press the button.
+       */
+      body: "This crew has twelve people, the most a crew can have. If one of the chairs is yours, you can still go in.",
+      /**
+       * Go to the crew
+       * Note: Button under Every chair is taken, for someone signed in.
+       */
+      goIn: "Go to the crew",
+      /**
+       * Sign in to find your chair.
+       * Note: Over the sign-in buttons under Every chair is taken.
+       */
+      signIn: "Sign in to find your chair.",
+    },
+    replaced: {
+      /**
+       * This link has been replaced.
+       * Note: Heading of the page behind a crew's old link.
+       */
+      title: "This link has been replaced.",
+      /**
+       * Someone in the crew made a new link. Ask them to send you that one.
+       * Note: Under This link has been replaced.
+       */
+      body: "Someone in the crew made a new link. Ask them to send you that one.",
+    },
+    notFound: {
+      /**
+       * No crew has this link.
+       * Note: Heading of the page behind a crew's link that was never one, or whose crew has ended.
+       */
+      title: "No crew has this link.",
+      /**
+       * The crew may have ended, or part of the link may be missing. Ask for the link again.
+       * Note: Under No crew has this link.
+       */
+      body: "The crew may have ended, or part of the link may be missing. Ask for the link again.",
+    },
+    denied: {
+      /**
+       * This crew's link isn't open to you.
+       * Note: Heading after pressing Join crew, for someone who was removed from the crew.
+       */
+      title: "This crew’s link isn’t open to you.",
+      /**
+       * The rooms you solved in with these people are still yours.
+       * Note: Under This crew's link isn't open to you.
+       */
+      body: "The rooms you solved in with these people are still yours.",
+    },
+    failed: {
+      /**
+       * This link didn't load.
+       * Note: Heading of the page behind a crew's link when the server could not be reached. A Try again button follows.
+       */
+      title: "This link didn’t load.",
+    },
+    /**
+     * Go to Crossy
+     * Note: Button on the page behind a crew's link when there is nothing to join. It opens home.
+     */
+    home: "Go to Crossy",
   },
 } as const;
 
@@ -5450,6 +6116,30 @@ export const site = {
      */
     description: "The rules for using Crossy: play fair, don’t break the app for anyone, and know it’s a small free game, offered as is.",
   },
+  crew: {
+    /**
+     * Crew invite · Crossy
+     * Note: The browser tab's title on the page behind a crew's link (crossy.party/crew/), before the page has loaded. Uses the middle dot separator matching share pages.
+     */
+    tabTitle: "Crew invite · Crossy",
+    /**
+     * There's a chair for you
+     * Note: The title in the link preview of a crew's link, and the heading of the page behind it. Sent by someone in the crew. Names nobody, not the crew and not how many are in it, since a preview is read by whole chats and kept by their servers. Previews cut titles past about 60 characters.
+     */
+    title: "There’s a chair for you",
+    /**
+     * Some friends solve crosswords together on Crossy. Open the link to see who, and take a chair.
+     * Note: The description in the link preview of a crew's link. The same for every crew. Previews cut descriptions past about 150 characters.
+     */
+    description: "Some friends solve crosswords together on Crossy. Open the link to see who, and take a chair.",
+    image: {
+      /**
+       * A wall of white crossword squares, one of them black with two big eyes. Beside it, a gold square is pulled out of the wall toward you, like a chair from a table.
+       * Note: The spoken description of the picture in the link preview of a crew's link (og-invite.jpg, the picture of a room's invite link) for a person using a screen reader. The picture has no words. The square with eyes is Crosstopher, the brand character, but the picture does not name him.
+       */
+      alt: "A wall of white crossword squares, one of them black with two big eyes. Beside it, a gold square is pulled out of the wall toward you, like a chair from a table.",
+    },
+  },
 } as const;
 
 export const solve = {
@@ -5904,6 +6594,6 @@ export const titles = {
 } as const;
 
 /** Every web string, in English. */
-export const Copy = { analysis, arrival, check, command, common, completion, create, endgame, join, keyboard, party, puzzles, remote, room, rooms, settings, share, shell, site, solve, titles } as const;
+export const Copy = { analysis, arrival, check, command, common, completion, create, crews, endgame, join, keyboard, party, puzzles, remote, room, rooms, settings, share, shell, site, solve, titles } as const;
 
 export type CopyTable = typeof Copy;

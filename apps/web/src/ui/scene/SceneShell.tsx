@@ -68,11 +68,35 @@ export function SceneShell({
     reduce: useReducedMotion(),
   });
   return (
+    <SceneLayout
+      scene={page}
+      onHome={onHome}
+      picture={<Plate theme={theme} state={plate} band={band} live={live} />}
+    >
+      {children}
+    </SceneLayout>
+  );
+}
+
+/** The Scene's two halves without him: a picture, and the page beside it or under it. The page behind
+ *  a crew's link puts the crew's table where he would be (crews/CrewLinkPage.tsx). */
+export function SceneLayout({
+  scene,
+  picture,
+  onHome,
+  children,
+}: {
+  scene: string;
+  picture: ReactNode;
+  onHome?: (() => void) | undefined;
+  children: ReactNode;
+}) {
+  return (
     <div
-      data-scene={page}
+      data-scene={scene}
       className="grid min-h-svh grid-cols-1 grid-rows-[auto_1fr] bg-background split:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] split:grid-rows-1"
     >
-      <Plate theme={theme} state={plate} band={band} live={live} />
+      {picture}
       <div className="flex min-w-0 flex-col px-5 sm:px-8 split:pr-10 split:pl-14 xl:pl-[4.5rem]">
         <SceneHeader onHome={onHome} />
         <main className="enter flex flex-1 flex-col justify-start gap-6 pt-2 pb-8 split:justify-center split:pt-4">

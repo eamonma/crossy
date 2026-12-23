@@ -119,6 +119,18 @@ server {
         add_header Cache-Control "no-store";
     }
 
+    # A crew's link, /crew/<token> (PROTOCOL.md section 12d). The same app as below on a second page,
+    # crew.html (scripts/crewPage.ts), so a chat's preview is that page's fixed words and picture and
+    # names nobody. The address is a secret: nothing indexes it, no other site is sent it, and it is
+    # left out of this server's log.
+    location /crew/ {
+        access_log off;
+        try_files /crew.html =404;
+        add_header Cache-Control "no-cache";
+        add_header Referrer-Policy "no-referrer";
+        add_header X-Robots-Tag "noindex";
+    }
+
     # SPA shell. The client routes by path (/game/<id>, /puzzles, /new; legacy ?game= links
     # redirect client-side), so deep links MUST fall back to the single index.html here; a
     # 404 on /game/<id> would break every invite link. Optional ?api=/?token= overrides ride

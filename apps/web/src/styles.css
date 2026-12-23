@@ -44,6 +44,9 @@
 /* The arrival screens' windows onto his cell (ui/arrivals/arrivals.css). */
 @import "./ui/arrivals/arrivals.css";
 
+/* Crews: the table, its mark, and the pages it stands on (crews/CrewTable.tsx). */
+@import "./crews/crews.css";
+
 /* Toasts: the look and the clocks of the system Toaster (components/ui/sonner.tsx). */
 @import "./components/ui/sonner.css";
 

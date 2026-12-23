@@ -76,8 +76,11 @@ room is part of it. Coming into a crew's room is `room_joined`, like any other.
   who did them (PROTOCOL.md section 12d), and no question we have needs them.
 - A crew's name never rides an event, and nor does how many people were asked.
 - The address of a crew's link, `/crew/{token}`, is a secret. The web adapter takes the token off every
-  address before an event is sent, as it does a Studio puzzle's id. That line ships in the same change
-  as the page.
+  address before an event is sent, as it does a Studio puzzle's id, and off the names of an event's
+  fields too, since a heatmap is keyed by its page's address.
+- The web client asks PostHog for no feature flags (`advanced_disable_feature_flags`). That request is
+  not an event, so nothing takes an address off it, and it carries the first address a person arrived
+  at. Features come from `GET /me` ("Feature flags" below).
 
 ## Slop
 

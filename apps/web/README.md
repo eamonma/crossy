@@ -93,6 +93,11 @@ repo's, never anything else on those ports.
   cursor move through the engine ops (`getNextCell`, `wordBounds`, `tabTarget`,
   `typingAdvance`, `backspaceTarget`).
 - `src/demo/` - the fake session driving the store on the demo boards.
+- `src/crews/` - crews (PROTOCOL.md section 12d): the table (`CrewTable.tsx`, drawn by `crews.css` in
+  shares of its own width), a crew's page, the crews on home and in the sidebar, and the page behind
+  a crew's link. `api.ts` alone knows a route or a status, `words.ts` alone makes a sentence out of
+  names, and `desk.tsx` reads the crews once for every screen, or nothing at all for an account
+  without the feature. `scripts/crewPage.ts` gives the link's page its own head.
 - `src/grid/` - what every crossword board shares: the 36-unit square, path and hit-test
   maths, the corner rule, one pointer model, and a host with layers for a board built from
   them (`design/studio/GRID.md`). It imports the engine and no screen.

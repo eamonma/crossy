@@ -73,7 +73,18 @@ import { CommandMenuProvider } from "./commands/CommandMenuProvider";
 import type { AppConfig } from "./config/config";
 import type { Identity } from "./identity";
 import type { Navigate } from "./nav";
-import { canonicalHref, createHref, gameHref, parseRoute } from "./nav";
+import {
+  canonicalHref,
+  createHref,
+  crewHref,
+  crewsHref,
+  gameHref,
+  homeHref,
+  parseRoute,
+} from "./nav";
+import { CrewLinkPage } from "./crews/CrewLinkPage";
+import { CrewsRoute } from "./crews/CrewsRoute";
+import { CrewsDeskProvider } from "./crews/desk";
 
 // Crosstopher's bench loads only behind `?demo=crosstopher`, and him with it.
 const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
@@ -190,10 +201,17 @@ function Router({
   const apiBase = params.get("api") ?? config.apiBase;
   const bearer = useBearer(identity, params.get("token"));
   const routeEpoch =
-    route.kind === "game" ? `game:${route.gameId}` : route.kind;
+    route.kind === "game"
+      ? `game:${route.gameId}`
+      : route.kind === "crews"
+        ? `crews:${route.crewId ?? ""}`
+        : route.kind;
   const [games, reloadGames] = useResource<GameSummary[]>(
     // The Studio without the shell has no sidebar, and no rooms to list.
-    signedIn && (route.kind !== "studio" || studioInShell)
+    // Nor has the page behind a crew's link.
+    signedIn &&
+      route.kind !== "crew-link" &&
+      (route.kind !== "studio" || studioInShell)
       ? () => fetchGames(apiBase, bearer)
       : null,
     [apiBase, bearer, routeEpoch, signedIn],
@@ -279,8 +297,29 @@ function Router({
     );
   }
 
+  // The page behind a crew's link stands on its own for everyone, signed in or not: most who open one
+  // have never been here, and signing in comes back to it.
+  if (route.kind === "crew-link") {
+    return (
+      <CrewLinkPage
+        token={route.token}
+        identity={identity}
+        config={config}
+        apiBase={apiBase}
+        bearer={bearer}
+        onCrew={(crewId) => navigate(crewHref(crewId, params))}
+        onHome={() => navigate(homeHref(params))}
+      />
+    );
+  }
+
   const shell = (children: React.ReactNode): React.ReactNode => (
-    <>
+    <CrewsDeskProvider
+      identity={identity}
+      apiBase={apiBase}
+      bearer={bearer}
+      epoch={routeEpoch}
+    >
       <AppShell
         route={route}
         params={params}
@@ -299,7 +338,7 @@ function Router({
       {params.get("token") === null && (
         <DisplayNameOnboarding identity={identity} />
       )}
-    </>
+    </CrewsDeskProvider>
   );
 
   if (route.kind === "game") {
@@ -376,6 +415,19 @@ function Router({
     );
   }
 
+  if (route.kind === "crews" && signedIn) {
+    return shell(
+      <CrewsRoute
+        key={route.crewId}
+        crewId={route.crewId}
+        identity={identity}
+        onCrew={(crewId) => navigate(crewHref(crewId, params))}
+        onRoom={(gameId) => navigate(gameHref(gameId, params))}
+        onHome={() => navigate(homeHref(params))}
+      />,
+    );
+  }
+
   if (!signedIn) {
     return <Landing identity={identity} config={config} />;
   }
@@ -398,6 +450,8 @@ function Router({
         navigate(gameHref(gameId, params, { code }))
       }
       onCreate={() => navigate(createHref(params))}
+      onCrew={(crewId) => navigate(crewHref(crewId, params))}
+      onAllCrews={() => navigate(crewsHref(params))}
     />,
   );
 }

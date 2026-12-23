@@ -3,15 +3,27 @@
 // Puzzles and the Studio's Your puzzles are laid out with these.
 import type { ReactNode } from "react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Divider, PageTitle } from "./primitives";
+import { cx, Divider, PageTitle } from "./primitives";
 
-export function PageFrame({ children }: { children?: ReactNode }) {
+export function PageFrame({
+  children,
+  bleed = false,
+}: {
+  children?: ReactNode;
+  /** The page draws to the panel's own edges, and the sidebar's toggle stands over it. */
+  bleed?: boolean;
+}) {
   return (
     <div className="h-full min-w-0 p-4 md:p-3 md:pl-0">
-      <div className="flex h-full flex-col overflow-hidden rounded-3 border border-border bg-panel shadow-sm">
+      <div className="relative flex h-full flex-col overflow-hidden rounded-3 border border-border bg-panel shadow-sm">
         {/* The sidebar toggle, anchored in the panel's top-left so a collapse never slides it
             out from under the cursor. Desktop only; the phone header owns the sheet trigger. */}
-        <div className="hidden shrink-0 px-3 pt-2 md:block">
+        <div
+          className={cx(
+            "hidden shrink-0 px-3 pt-2 md:block",
+            bleed && "absolute top-0 left-0 z-10",
+          )}
+        >
           <SidebarTrigger />
         </div>
         <div className="min-h-0 flex-1">{children}</div>

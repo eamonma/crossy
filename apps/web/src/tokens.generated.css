@@ -237,6 +237,7 @@
   --silhouette-line: var(--color-border);
   --silhouette-frame: var(--color-sand-7);
   --silhouette-terminal-opacity: 0.5;
+  --chair-yours: #d9a43a;
   --background: var(--color-background);
   --foreground: var(--color-text);
   --card: var(--color-panel);

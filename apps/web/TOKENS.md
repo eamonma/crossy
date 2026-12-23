@@ -247,6 +247,9 @@ board:
     silhouette-line: [border, "#878e9a"]
     silhouette-frame: sand-7 # the old border-strong: a frame, not a control boundary
     silhouette-terminal-opacity: 0.5
+    # A crew's table (src/crews/crews.css): the chair kept for you, in the gold of the cell
+    # Crosstopher watches (docs/design/brand.md), and the one gold thing at the table.
+    chair-yours: "#d9a43a"
 
 # Looks beside the default one (Studio), chosen in Settings, one for the day and one for the
 # night, and stamped as data-palette on <html> for the mode painted. A palette re-points tokens the
@@ -787,6 +790,8 @@ The board is an SVG that reads plain custom properties, outside Tailwind:
   are its heat map: cool, so they are never taken for a warning.
 - `--silhouette-*`: the room cards' miniature of the puzzle, in its own tones so it
   reads on a card in dark mode.
+- `--chair-yours`: the chair a crew keeps for you, at its table (`src/crews/crews.css`). It is
+  not on the board; it is here because it is the gold of one thing and no role. Never text.
 - `--grid-touch-target` (44px): the minimum tap target for keys.
 - `--grid-cell`, `--grid-stroke`, `--grid-frame`: the 36px cell module and its two line
   weights.

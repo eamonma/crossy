@@ -1,0 +1,307 @@
+// @vitest-environment happy-dom
+// A crew's page, home's crews and the sidebar's, against the API's own answers (PROTOCOL.md section
+// 12d): what each asks, what each says, and what each leaves unsaid.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Crew, CrewPuzzleSolved } from "@crossy/protocol";
+import { SidebarProvider } from "@/components/ui/sidebar";
+import type { Identity } from "../identity";
+import { CrewsRoute } from "./CrewsRoute";
+import { CrewsDeskProvider, useCrewsDesk } from "./desk";
+import { HomeCrews } from "./HomeCrews";
+import { SidebarCrews } from "./SidebarCrews";
+import { crewPageLine } from "./CrewScreen";
+import {
+  MAYA,
+  crew,
+  maya,
+  person,
+  puzzleOn,
+  show,
+  stubApi,
+} from "./crews.test-util";
+import type { Answers, Screen } from "./crews.test-util";
+
+let open: Screen | null = null;
+afterEach(async () => {
+  await open?.close();
+  open = null;
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const LINK = "https://crossy.party/crew/Zk3_9-abcdefghijklmnop";
+const pageOf = (it: Crew, games: CrewPuzzleSolved[] = []) => ({
+  json: { crew: it, link: LINK, games, nextBefore: null },
+});
+const bearer = {
+  getToken: () => Promise.resolve("t"),
+  refresh: () => Promise.resolve(null),
+};
+const under = (identity: Identity, node: React.ReactNode) => (
+  <SidebarProvider>
+    <CrewsDeskProvider
+      identity={identity}
+      apiBase="https://api.test"
+      bearer={bearer}
+      epoch="1"
+    >
+      {node}
+    </CrewsDeskProvider>
+  </SidebarProvider>
+);
+const went = { crew: vi.fn(), room: vi.fn(), home: vi.fn() };
+const page = (identity = maya()) =>
+  under(
+    identity,
+    <CrewsRoute
+      crewId="c1"
+      identity={identity}
+      onCrew={went.crew}
+      onRoom={went.room}
+      onHome={went.home}
+    />,
+  );
+async function openCrew(it: Crew, more: Answers = {}) {
+  const api = stubApi({
+    "GET /crews": { json: { crews: [it] } },
+    "GET /crews/c1": pageOf(it),
+    ...more,
+  });
+  open = await show(page());
+  return { screen: open, ...api };
+}
+
+describe("with the crews feature off", () => {
+  it("asks the server nothing about crews, and draws nothing of them", async () => {
+    const { calls } = stubApi({});
+    function Home() {
+      const desk = useCrewsDesk();
+      return desk === null ? null : (
+        <HomeCrews desk={desk} onOpen={vi.fn()} onAll={vi.fn()} />
+      );
+    }
+    open = await show(
+      under(
+        maya([]),
+        <>
+          <Home />
+          <SidebarCrews
+            activeCrewId={null}
+            allActive={false}
+            onOpen={vi.fn()}
+            onAll={vi.fn()}
+          />
+        </>,
+      ),
+    );
+    expect(open.text()).toBe("");
+    expect(calls).toEqual([]);
+  });
+
+  it("says a crew's page is not here, and still asks nothing", async () => {
+    const { calls } = stubApi({});
+    open = await show(page(maya([])));
+    expect(open.text()).toContain("This crew isn’t here.");
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("the line under a crew's name", () => {
+  it("leaves out who is in the room when nobody could find out: null is not nobody", () => {
+    const line = crewPageLine(crew({ on: [puzzleOn({ here: null })] }), MAYA);
+    expect(line).toBe("Second Breakfast is on.");
+  });
+
+  it("names who is there, and never the reader", () => {
+    const on = (here: string[]) =>
+      crewPageLine(crew({ on: [puzzleOn({ here })] }), MAYA);
+    expect(on([MAYA, "theo"])).toBe("Theo is in Second Breakfast.");
+    expect(on(["theo", "priya"])).toBe(
+      "Theo and Priya are in Second Breakfast.",
+    );
+    expect(on([MAYA])).toBe("Second Breakfast is on.");
+  });
+
+  it("says who has been asked, and not whether they have looked", () => {
+    const asked = person("oskar", { asked: true, joinedAt: null });
+    expect(crewPageLine(crew({ people: [person(MAYA), asked] }), MAYA)).toBe(
+      "Oskar has been asked.",
+    );
+  });
+});
+
+describe("a crew's page", () => {
+  it("draws a chair for each person: pulled up only for someone in the room", async () => {
+    const { screen } = await openCrew(crew({ on: [puzzleOn()] }));
+    const chairs = [...screen.host.querySelectorAll("[data-chair]")].map(
+      (chair) => chair.getAttribute("data-chair"),
+    );
+    // Round from the reader at the foot.
+    expect(chairs).toEqual(["back", "up", "back"]);
+    expect(screen.text()).toContain("here now");
+  });
+
+  it("draws every chair at rest when the server does not know who is there", async () => {
+    const { screen } = await openCrew(crew({ on: [puzzleOn({ here: null })] }));
+    expect(screen.host.querySelector('[data-chair="back"]')).toBeNull();
+    expect(screen.text()).not.toContain("here now");
+  });
+
+  it("puts the reader in the puzzle, and says so when it is over instead", async () => {
+    const { screen } = await openCrew(crew({ on: [puzzleOn()] }), {
+      "POST /crews/c1/games/g1/join": {
+        status: 409,
+        json: { error: "GAME_ENDED", message: "", how: "solved" },
+      },
+    });
+    await screen.press("Join puzzle");
+    expect(screen.text()).toContain("That puzzle is already solved.");
+    expect(went.room).not.toHaveBeenCalled();
+  });
+
+  it("calls a crew nobody named by its other people, and saves no such name", async () => {
+    let saved: unknown;
+    const unnamed = crew({ name: null });
+    const { screen } = await openCrew(unnamed, {
+      "PATCH /crews/c1": (body) => {
+        saved = body;
+        return { json: { crew: unnamed } };
+      },
+    });
+    expect(screen.host.querySelector("h1")?.textContent).toBe("Theo and Priya");
+    await screen.press("Name this crew");
+    const field = screen.find("Crew name") as HTMLInputElement;
+    expect(field.value).toBe("");
+    await screen.press("Save name");
+    expect(saved).toBeUndefined();
+  });
+
+  it("offers to remove a person only to whoever has been in longest", async () => {
+    const { screen } = await openCrew(crew());
+    await screen.press("About Theo");
+    expect(screen.find("Remove from crew…")).toBeDefined();
+    await screen.close();
+    open = null;
+    const other = await openCrew(crew({ canRemove: "theo", madeBy: "theo" }));
+    await other.screen.press("About Priya");
+    expect(other.screen.text()).toContain("Joined");
+    expect(other.screen.find("Remove from crew…")).toBeUndefined();
+  });
+
+  it("takes a question back after asking, by the route that removes", async () => {
+    const oskar = person("oskar", { asked: true, joinedAt: null });
+    const { screen, calls } = await openCrew(
+      crew({ people: [person(MAYA), person("theo"), oskar] }),
+      { "DELETE /crews/c1/people/oskar": { status: 204 } },
+    );
+    await screen.press("About Oskar");
+    await screen.press("Take back the question…");
+    expect(screen.text()).toContain("Take back the question to Oskar?");
+    expect(calls).not.toContain("DELETE /crews/c1/people/oskar");
+    await screen.press("Take back the question");
+    expect(calls).toContain("DELETE /crews/c1/people/oskar");
+  });
+
+  it("turns invitations back on for a crew that went quiet, and puts the switch back when refused", async () => {
+    const quiet = crew({ you: { invitations: "quiet" } });
+    const { screen } = await openCrew(quiet, {
+      "PATCH /crews/c1/me": { status: 500, json: {} },
+    });
+    const toggle = screen.host.querySelector<HTMLElement>('[role="switch"]')!;
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(screen.text()).toContain("three in a row went by");
+    await screen.press(toggle);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(screen.text()).toContain("Couldn’t reach Crossy");
+  });
+
+  it("INV-6: a puzzle solved without the reader is a row and not a way in", async () => {
+    const solved = (gameId: string, title: string, over: boolean) => ({
+      gameId,
+      title,
+      rows: 1,
+      cols: 3,
+      mask: ["..#"],
+      seconds: 2460,
+      by: ["theo"],
+      others: 1,
+      open: over,
+      completedAt: "2026-12-20T10:00:00.000Z",
+    });
+    const { screen } = await openCrew(crew(), {
+      "GET /crews/c1": pageOf(crew(), [
+        solved("g2", "Loose Change", false),
+        solved("g3", "Small Hours", true),
+      ]),
+    });
+    expect(screen.find(/Loose Change/)).toBeUndefined();
+    expect(screen.find(/Small Hours/)).toBeDefined();
+    expect(screen.text()).toContain("in 41 minutes");
+    expect(
+      screen.host.querySelector('[role="img"]')?.getAttribute("aria-label"),
+    ).toBe("Solved by Theo and 1 other");
+  });
+
+  it("says the crew is not here for one the reader is not in", async () => {
+    stubApi({
+      "GET /crews": { json: { crews: [] } },
+      "GET /crews/c1": {
+        status: 404,
+        json: { error: "CREW_NOT_FOUND", message: "" },
+      },
+    });
+    open = await show(page());
+    expect(open.text()).toContain("This crew isn’t here.");
+  });
+});
+
+describe("home and the sidebar", () => {
+  const lists = (crews: Crew[], more: Answers = {}) => {
+    const api = stubApi({ "GET /crews": { json: { crews } }, ...more });
+    function Both() {
+      const desk = useCrewsDesk()!;
+      return (
+        <>
+          <HomeCrews desk={desk} onOpen={went.crew} onAll={vi.fn()} />
+          <aside>
+            <SidebarCrews
+              activeCrewId={null}
+              allActive={false}
+              onOpen={vi.fn()}
+              onAll={vi.fn()}
+            />
+          </aside>
+        </>
+      );
+    }
+    return { api, shown: show(under(maya(), <Both />)) };
+  };
+
+  it("show six crews, then All crews", async () => {
+    const eight = Array.from({ length: 8 }, (_, i) =>
+      crew({ crewId: `c${i}`, name: `Crew ${i}` }),
+    );
+    open = await lists(eight).shown;
+    expect(open.host.querySelectorAll(".crew-card")).toHaveLength(6);
+    const aside = open.host.querySelector("aside")!;
+    expect(aside.querySelectorAll("li")).toHaveLength(7);
+    expect(aside.textContent).toContain("All crews");
+    expect(open.text()).not.toContain("Crew 6");
+  });
+
+  it("make a crew and open its page, where its link is", async () => {
+    const { shown } = lists([], {
+      "POST /crews": { status: 201, json: { crew: crew({ crewId: "new" }) } },
+    });
+    open = await shown;
+    expect(open.text()).toContain("No crews yet.");
+    await open.press("New crew");
+    expect(went.crew).toHaveBeenCalledWith("new");
+  });
+
+  it("say so to someone who was asked into a crew and cannot make one yet", async () => {
+    open = await lists([crew()]).shown;
+    await open.press("New crew");
+    expect(open.text()).toContain("Making a crew isn’t open to your account");
+  });
+});

@@ -3,6 +3,7 @@ import { fileURLToPath, URL } from "node:url";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vitest/config";
+import { crewLinkPage } from "./scripts/crewPage";
 import { definitions } from "./scripts/definitions";
 
 // The copy catalog's pseudo-locale (docs/design/copy-catalog.md §6): with CROSSY_COPY_PSEUDO=1
@@ -30,7 +31,7 @@ if (pseudo && !existsSync(pseudoTable("studio")))
 // react-dom/server, which is node-clean too. The `@` alias mirrors tsconfig's paths
 // entry; shadcn/ui's generated components import through it.
 export default defineConfig({
-  plugins: [react(), tailwindcss(), definitions()],
+  plugins: [react(), tailwindcss(), definitions(), crewLinkPage()],
   resolve: {
     alias: [
       {
