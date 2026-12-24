@@ -264,14 +264,14 @@ public struct SettingsScreen: View {
     }
 
     private var profileName: String {
-        if identity.isGuest { return Copy.settings.profile.guestName }
+        if identity.isGuest { return Copy.common.guest }
         if let currentName, !currentName.isEmpty { return currentName }
         return Copy.settings.profile.addName
     }
 
     private var accountRowValue: String? {
         identity.isGuest
-            ? Copy.settings.root.guestAccount
+            ? Copy.common.guest
             : ArrivalCopy.settingsProviderRowValue(identity.provider)
     }
 

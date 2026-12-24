@@ -36,6 +36,8 @@ import {
 } from "./words";
 
 const C = Copy.crews;
+/** As long as a name somebody can give a crew. Past it, it is a list of its people's. */
+const LONG_NAME = 40;
 
 /** The line under a crew's name: who has been asked, else who is in the room, else how many there are.
  * With `here: null` nobody is said to be there and nobody is said not to be. */
@@ -191,7 +193,15 @@ export function CrewScreen({
                 onDone={() => setNaming(false)}
               />
             ) : (
-              <PageTitle className="crew-words">{name}</PageTitle>
+              <PageTitle
+                className={
+                  name.length > LONG_NAME
+                    ? "crew-words crew-words-long"
+                    : "crew-words"
+                }
+              >
+                {name}
+              </PageTitle>
             )}
             <p className="crew-words m-0 mt-2 text-body text-text">
               {crewPageLine(crew, you)}

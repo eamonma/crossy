@@ -364,7 +364,7 @@ private class RevealCtx(
     val canvas: Color = ground.tokens.canvas.toColor()
     val board = Kiln.Board(geometry.cols, geometry.rows, geometry.blocks)
     fun color(id: String?): Color = people.colorOf(id).toColor()
-    fun name(id: String): String = people.nameOf(id) ?: crossy.ui.copy.Copy.analysis.unknownSolver
+    fun name(id: String): String = people.nameOf(id) ?: crossy.ui.copy.Copy.common.someone
 }
 
 /** The animals the reveal draws at [t]: the card on screen's, thrown and glazed; and at rest, each on

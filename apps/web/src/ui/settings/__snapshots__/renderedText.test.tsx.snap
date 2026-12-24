@@ -2470,7 +2470,7 @@ exports[`Settings, rendered text > strings only an interaction reaches 1`] = `
 {
   "deleteDialog": {
     "action": "Delete account",
-    "body": "This can’t be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, credited to a former participant.",
+    "body": "This can’t be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.",
     "cancel": "Cancel",
     "title": "Delete your account?",
   },

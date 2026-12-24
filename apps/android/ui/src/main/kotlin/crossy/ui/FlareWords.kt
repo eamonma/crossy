@@ -14,7 +14,7 @@ class FlareWords(
     private val clue: FlareClue,
     private val nameOf: (String) -> String?,
 ) {
-    private val names: String get() = CopyLists.names(callers.map { nameOf(it.userId)?.takeIf(String::isNotBlank) ?: Copy.room.unnamedPerson })
+    private val names: String get() = CopyLists.names(callers.map { nameOf(it.userId)?.takeIf(String::isNotBlank) ?: Copy.common.someone })
 
     /** "Mara is here", "Mara and Jun are here" (F11, F14). */
     val here: String get() = Copy.room.flare.here(names = names, count = callers.size)

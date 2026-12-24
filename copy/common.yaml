@@ -146,6 +146,16 @@ messages:
     platforms: [web, ios]
     note: How long ago, in years of 365 days, rounded. Set into lines like "active 2 years ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
 
+  # What a person is called when they have not chosen a name. A person with a name is called by it, whole.
+
+  common.someone:
+    text: Someone
+    note: Stands where a person's name would, for somebody whose name is not known or who has not chosen one, on every screen, in a notification and on the share card, alone or inside a sentence ("Someone started Tuesday Mini"). On a small face only its first letter shows. The browser extension's popup uses it for an account whose sign-in gave no name ("Signed in as Someone").
+  common.guest:
+    text: Guest
+    platforms: [web, ios, android]
+    note: Stands where a person's name would for a guest account, which has no name of its own and cannot set one. On iOS and Android, also what the Account row of Settings says at its end.
+
   # The display name, set in the first-run name prompt and in Settings
 
   common.displayName.prompt:

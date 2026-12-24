@@ -39,11 +39,11 @@ export function watchingLine(watching: readonly string[]): string | null {
     : Copy.room.presence.watching({ count: watching.length });
 }
 
-/** The remove confirmation's title. A blank or unknown name reads room.unnamedPerson, so the line
+/** The remove confirmation's title. A blank or unknown name reads common.someone, so the line
  * never says "Remove  from the room?". */
 export function removeTitle(name: string | undefined): string {
   const named = name !== undefined && name.trim() !== "";
   return Copy.room.roster.remove.title({
-    name: named ? name : Copy.room.unnamedPerson,
+    name: named ? name : Copy.common.someone,
   });
 }

@@ -6,6 +6,7 @@
 // presence mark.
 
 import CrossyDesign
+import CrossyProtocol
 
 /// One teammate cursor rendered in a cell: the direction arrow, the avatar puck,
 /// and any conflict flash all borrow this color.
@@ -107,7 +108,7 @@ public enum GridPresence {
                 wireColor: participant?.color ?? "", userId: cursor.userId)
             let mark = PresenceMark(
                 userId: cursor.userId,
-                initial: initial(of: participant?.displayName ?? ""),
+                initial: PersonName.initial(of: participant?.displayName ?? ""),
                 color: ground.rosterColor(identity),
                 isAcross: cursor.isAcross,
                 avatarUrl: participant?.avatarUrl)
@@ -126,15 +127,5 @@ public enum GridPresence {
     ) -> Photo? {
         guard marks.count == 1, let url = marks.first?.avatarUrl else { return nil }
         return resolved[url]
-    }
-
-    /// The avatar's fallback initial: the display name's first character,
-    /// ASCII-uppercased bytewise (INV-1; a non-ASCII initial passes through
-    /// verbatim), empty when the name is empty.
-    static func initial(of displayName: String) -> String {
-        guard let first = displayName.first else { return "" }
-        return String(
-            decoding: String(first).utf8.map { $0 >= 0x61 && $0 <= 0x7A ? $0 - 0x20 : $0 },
-            as: UTF8.self)
     }
 }

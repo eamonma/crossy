@@ -1,7 +1,7 @@
 // How a crew and its people are said. The server sends names and never a sentence (PROTOCOL.md section
 // 12d, "Names"): a crew nobody named is null on the wire, and is called here by its other people, so
 // nobody reads their own name and everybody reads whoever made it. What this makes is never stored.
-import { crewTitle, firstName } from "@crossy/protocol";
+import { crewTitle, wholeName } from "@crossy/protocol";
 import type { NamedPerson } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { joinList } from "../ui/listJoin";
@@ -21,23 +21,20 @@ export function crewName(
   if ("name" in title) return title.name;
   if (title.names.length === 0) return C.new;
   return joinList([
-    ...title.names.map((name) => name ?? C.someone),
+    ...title.names.map((name) => name ?? Copy.common.someone),
     ...(title.more > 0 ? [C.more({ count: title.more })] : []),
   ]);
 }
 
-/** What each person is called at the table: a first name, or the whole of it where two share one. */
+/** What each person is called: by their name, whole. */
 export function calledAtTable(
   people: readonly NamedPerson[],
 ): ReadonlyMap<string, string> {
-  const firsts = people.map((person) => firstName(person.name));
   return new Map(
-    people.map((person, i) => {
-      const first = firsts[i] ?? null;
-      if (first === null) return [person.userId, C.someone];
-      const shared = firsts.filter((other) => other === first).length > 1;
-      return [person.userId, shared ? person.name!.trim() : first];
-    }),
+    people.map((person) => [
+      person.userId,
+      wholeName(person.name) ?? Copy.common.someone,
+    ]),
   );
 }
 
@@ -54,7 +51,9 @@ export function sayPeople(
 ): string {
   const names = [
     ...(you !== null && ids.includes(you) ? [C.you] : []),
-    ...ids.flatMap((id) => (id === you ? [] : [called.get(id) ?? C.someone])),
+    ...ids.flatMap((id) =>
+      id === you ? [] : [called.get(id) ?? Copy.common.someone],
+    ),
   ];
   return joinList(
     names.length > max

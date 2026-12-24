@@ -1,6 +1,6 @@
 // What Slop's screens say. `waitScreen` (packages/protocol) gives a key for what is true, and here each
 // key gets its words from copy/slop.yaml.
-import { firstName } from "@crossy/protocol";
+import { wholeName } from "@crossy/protocol";
 import type {
   SlopAsking,
   SlopPerson,
@@ -16,15 +16,10 @@ const S = Copy.slop;
 export const typeset = (words: string): string => words.replace(/'/g, "’");
 
 export function nameOf(person: Pick<SlopPerson, "name"> | undefined): string {
-  return firstName(person?.name ?? null) ?? Copy.crews.someone;
+  return wholeName(person?.name) ?? Copy.common.someone;
 }
 export const hostName = (wait: SlopWait): string =>
   nameOf(wait.people.find((person) => person.userId === wait.host));
-
-/** As the room's facts credit the puzzle. */
-export const fullName = (wait: SlopWait): string =>
-  wait.people.find((person) => person.userId === wait.host)?.name?.trim() ||
-  Copy.crews.someone;
 
 /** The line that says what is being done, or how it ended. */
 export function sayLine(

@@ -132,7 +132,7 @@ export function ShowOnTv({
             const mine = s.pairedBy === selfId;
             const name = mine
               ? Copy.remote.tv.you
-              : (nameOf(s.pairedBy) ?? Copy.remote.someone);
+              : (nameOf(s.pairedBy) ?? Copy.common.someone);
             return (
               <li
                 key={s.seatId}

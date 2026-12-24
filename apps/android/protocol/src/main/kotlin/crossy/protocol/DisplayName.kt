@@ -143,6 +143,14 @@ public object DisplayName {
         return kept.toString()
     }
 
+    /**
+     * The letter on a person's face (vectors/crews/names.json, `initial`): the first character of the
+     * name, an emoji and a letter with its accent being one, in ASCII capitals (INV-1). Empty for an
+     * empty name. The one function every face reads.
+     */
+    public fun initialOf(name: String): String =
+        asciiUppercase(graphemes(name.replace(TRIM_RE, "")).firstOrNull().orEmpty())
+
     /** A raw name ready to submit: `canonicalize` then `validate` passes. The onboarding and editor
      *  submit gate; derived from the two vector-pinned functions, never a second naming policy. */
     public fun isComplete(raw: String): Boolean = validate(canonicalize(raw)) is Result.Ok

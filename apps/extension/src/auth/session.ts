@@ -53,7 +53,7 @@ export function displayNameOf(user: Record<string, unknown>): string {
     if (local !== undefined && local !== "") return local;
   }
   // The provider gave no name: the stand-in the room uses for a person whose name is unknown.
-  return Copy.room.unnamedPerson;
+  return Copy.common.someone;
 }
 
 /**

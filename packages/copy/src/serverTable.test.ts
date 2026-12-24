@@ -11,7 +11,7 @@ describe("@crossy/copy/server", () => {
   it("carries the share card's words, the stats it shares with the panel, and the title labels", () => {
     expect(Server.share.card.time).toBe("Active time");
     expect(Server.analysis.stats.sittings({ count: 3 })).toBe("3 sittings");
-    expect(Server.analysis.unknownSolver).toBe("A solver");
+    expect(Server.common.someone).toBe("Someone");
     expect(Server.share.card.solvedBy).toBe("Solved by");
     expect(
       Server.share.card.byline({ author: "Ana", cols: 15, rows: 15 }),
@@ -39,7 +39,7 @@ describe("@crossy/copy/server", () => {
     expect(Server.notifications.askedUnnamed({ name: "Maya" })).toBe(
       Web.crews.invitation.askedUnnamed({ name: "Maya" }),
     );
-    expect(Server.notifications.someone).toBe(Web.crews.someone);
+    expect(Server.common.someone).toBe(Web.common.someone);
     expect(Server.common.untitledRoom({ cols: 5, rows: 6 })).toBe(
       Web.common.untitledRoom({ cols: 5, rows: 6 }),
     );

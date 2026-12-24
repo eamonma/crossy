@@ -107,9 +107,6 @@ messages:
     args: { label: string }
     platforms: [web]
     note: Spoken name of remote.word.close. label is the word's name, like 17 Across (solve.clueName).
-  remote.someone:
-    text: Someone
-    note: Stands in for a member's name in the band's second line when the room no longer lists them.
 
   remote.back:
     text: Back to the room

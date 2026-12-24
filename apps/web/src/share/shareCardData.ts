@@ -80,7 +80,7 @@ export const CARD_WORDS: ShareCardWords = {
 /** A solver the snapshot no longer knows (a departed member who still owns squares):
  * the legend's neutral treatment, one fixed hex per ground. */
 const DEPARTED = {
-  name: Copy.analysis.unknownSolver,
+  name: Copy.common.someone,
   light: "#8C8880",
   dark: "#75717B",
 } as const;

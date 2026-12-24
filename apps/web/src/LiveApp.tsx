@@ -138,7 +138,7 @@ import {
   settingsHref,
   togglePartyHref,
 } from "./nav";
-import { readGameSlop } from "@crossy/protocol";
+import { readGameSlop, initialOf } from "@crossy/protocol";
 import type { CrewBrief } from "@crossy/protocol";
 import type { Arrival } from "./slop/arrival";
 import { FinishOffer, maskOf, useStandAtFinish } from "./crews/FinishOffer";
@@ -1038,7 +1038,7 @@ export function LiveGame({
     return store.participants.map((p) => ({
       userId: p.userId,
       name: p.displayName,
-      initial: p.displayName.charAt(0) || "?",
+      initial: initialOf(p.displayName),
       avatarUrl: p.avatarUrl,
       color: p.color,
       connected: p.connected,
@@ -1392,7 +1392,7 @@ export function LiveGame({
     isDark,
     reduced: reduceMotion,
     self: {
-      initial: selfParticipant?.displayName.charAt(0) ?? "",
+      initial: initialOf(selfParticipant?.displayName ?? ""),
       color: selfParticipant?.color ?? null,
     },
   });

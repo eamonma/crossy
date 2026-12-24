@@ -54,8 +54,7 @@ export const gameStatus = pgEnum("game_status", [
  * tombstone: `deleteUser` and the stale-guest job scrub PII (display_name, avatar)
  * but retain the stable `user_id`, because `cell_events` is immutable and INV-1
  * replay depends on the id surviving (§8). PII columns are therefore nullable so a
- * tombstone can null them in place; a null `display_name` renders as
- * "former participant".
+ * tombstone can null them in place; a null `display_name` renders as "Someone".
  */
 export const users = pgTable("users", {
   // Provider-issued UUID (the token's `sub`); every FK in the schema points here (§8).

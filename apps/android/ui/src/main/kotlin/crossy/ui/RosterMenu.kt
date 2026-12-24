@@ -148,8 +148,8 @@ object RosterList {
         else -> null
     }
 
-    /** The member's name as the roster shows and says it: a blank name reads room.unnamedPerson. */
-    fun displayName(member: RosterMember): String = member.displayName.takeIf { it.isNotBlank() } ?: Copy.room.unnamedPerson
+    /** The member's name as the roster shows and says it: a blank name reads common.someone. */
+    fun displayName(member: RosterMember): String = member.displayName.takeIf { it.isNotBlank() } ?: Copy.common.someone
 
     /** Whether the room shows the spectator edge (EXPERIENCE.md Watching): the local participant holds
      *  the spectator role. Absent or unknown selves are not spectators; the room never guesses. */

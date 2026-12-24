@@ -87,22 +87,22 @@ final class CrewsWalk: XCTestCase {
 
     func test_oneInvitation_notNow_undo_andJoin() {
         launch("-i3Crews one")
-        sees("Maya started Loose Change")
+        sees("Maya Lindqvist started Loose Change")
         still("10-rooms-one", after: 2)
         press("Not now")
         press("Undo")
-        sees("Maya started Loose Change")
+        sees("Maya Lindqvist started Loose Change")
         press("Join puzzle")
         misses("Rooms")
         for moment in 1...4 { still("11-room-joined-\(moment)", after: 0.3) }
         press("Back")
-        misses("Maya started")
+        misses("Maya Lindqvist started")
         still("13-rooms-after")
     }
 
     func test_threeInvitations_leaveTheRoomsOnScreen_andEachIsOnePress() {
         launch("-i3Crews three")
-        sees("Ravi invited you to a crew")
+        sees("Ravi Patel invited you to a crew")
         still("20-rooms-three", after: 2)
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Not now'")).count, 3)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Wednesday'")).firstMatch.isHittable, "the rooms have gone")
@@ -120,7 +120,7 @@ final class CrewsWalk: XCTestCase {
             still("30-rooms-\(state)", after: 2.5)
         }
         launch("-i3Crews one -i3CrewsPeople 12 -i3CrewsName long")
-        sees("Maya started Loose Change")
+        sees("Maya Lindqvist started Loose Change")
         still("31-rooms-twelve", after: 2)
     }
 
@@ -155,7 +155,7 @@ final class CrewsWalk: XCTestCase {
         press("Open Sunday crew")
         sees("Solved puzzles")
         still("50-crew-page", after: 2)
-        button("About Theo").tap()
+        button("About Theo Adeyemi").tap()
         still("51-crew-person")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
         press("Crew settings")
@@ -237,13 +237,13 @@ final class CrewsWalk: XCTestCase {
     func test_anInvitationOnAnotherPage_isABanner_thatStaysUntilItIsPressed() {
         launch("-i3Crews arriving")
         app.tabBars.buttons["Puzzles"].tap()
-        let banner = app.staticTexts["Maya started Loose Change"].firstMatch
+        let banner = app.staticTexts["Maya Lindqvist started Loose Change"].firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 60), "no banner")
         still("70-banner")
         press("Hide. The invitation stays on your home page.")
-        misses("Maya started")
+        misses("Maya Lindqvist started")
         app.tabBars.buttons["Rooms"].tap()
-        sees("Maya started Loose Change")
+        sees("Maya Lindqvist started Loose Change")
     }
 
     // MARK: An invitation pressed on the lock screen
@@ -254,9 +254,9 @@ final class CrewsWalk: XCTestCase {
         still("100-pressed-room", after: 0.5)
         press("Back")
         sees("New crew")
-        misses("Maya started")
+        misses("Maya Lindqvist started")
         launch("-i3Crews question -i3PressOpen q1 -i3MeDelay 6000")
-        sees("Ravi invited you to a crew")
+        sees("Ravi Patel invited you to a crew")
         still("101-pressed-crew", after: 1)
         // One that is over, for somebody with crews and for somebody with none.
         for crews in ["-i3Crews none", ""] {
@@ -271,11 +271,11 @@ final class CrewsWalk: XCTestCase {
     func test_somebodyInvitedWhileTheAppWasOpen_seesCrewsOnComingBack() {
         launch("-i3Crews question -i3CrewsLater")
         sees("Coffee mini")
-        misses("Ravi invited you")
+        misses("Ravi Patel invited you")
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 2)
         app.activate()
-        sees("Ravi invited you to a crew")
+        sees("Ravi Patel invited you to a crew")
     }
 
     func test_notificationsOff_isSaidWhereInvitationsAreOn() {
@@ -352,6 +352,43 @@ final class CrewsWalk: XCTestCase {
         sees("Solved puzzles")
     }
 
+    // MARK: Names
+
+    /// Names of every length and kind, everywhere a crew's people are named. A name is never cut at a space,
+    /// so a name too long for its place wraps, or ends in an ellipsis at the edge.
+    func test_hardNames() throws {
+        let hard = "-i3CrewsPeopleNames hard -i3CrewsName none"
+        launch("-i3Crews three \(hard)")
+        sees("started Loose Change")
+        still("110-names-rooms", after: 2)
+        app.swipeUp()
+        still("111-names-rooms-lower", after: 1)
+        for people in [3, 4, 5, 7, 12] {
+            launch("-i3Crews passed \(hard) -i3CrewsPeople \(people)")
+            sees("New crew")
+            let shelf = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open Wilhelmina'")).firstMatch
+            XCTAssertTrue(shelf.waitForExistence(timeout: 20))
+            shelf.tap()
+            sees("Loose Change")
+            still("112-names-crew-\(people)", after: 2)
+        }
+        launch("-i3Crews none \(hard) -i3CrewsPeople 5")
+        app.tabBars.buttons["Puzzles"].tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Themeless Saturday'")).firstMatch.tap()
+        sees("Play with")
+        still("113-names-new-game", after: 1)
+        launch("-i3Crews none \(hard)")
+        sees("New crew")
+        app.open(try XCTUnwrap(URL(string: "crossy://crew/mM3nq0aVt8Lx2cYb7RkQzA")))
+        sees("You're invited to a crew.")
+        still("114-names-link", after: 2)
+        launch("-i3Crews arriving \(hard)")
+        app.tabBars.buttons["Puzzles"].tap()
+        let banner = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'started Loose Change'")).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 60), "no banner")
+        still("115-names-banner", after: 1)
+    }
+
     // MARK: Every screen once, for the dark ground, the largest text, less motion and another size
 
     func test_everyScreen() throws {
@@ -362,9 +399,9 @@ final class CrewsWalk: XCTestCase {
             print("TREE \(name)\n\(app.debugDescription)\nEND TREE")
         }
         launch("-i3Crews one")
-        screen("1-rooms-one", "Maya started Loose Change")
+        screen("1-rooms-one", "Maya Lindqvist started Loose Change")
         launch("-i3Crews three")
-        screen("2-rooms-three", "Ravi invited you to a crew")
+        screen("2-rooms-three", "Ravi Patel invited you to a crew")
         launch("-i3Crews empty -crews.cardClosed.fixture-user-01 NO")
         screen("3-no-crews", "Make a crew for the people")
         launch("-i3Crews passed")

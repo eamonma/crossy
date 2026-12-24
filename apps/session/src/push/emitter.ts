@@ -15,6 +15,7 @@
 // presence/render facts ever reach the payload; no letters, no coordinates, in payload or log.
 
 import type { Pool } from "pg";
+import { Copy } from "@crossy/copy/server";
 import type { LiveActivityContentState } from "@crossy/protocol";
 import { assignRoomColors, colorForUser } from "@crossy/protocol";
 import { loadMembers } from "../repo";
@@ -461,7 +462,7 @@ export function buildContentState(
   const colors = assignRoomColors(members);
   const rosterMembers: RosterMember[] = members.map((m) => ({
     userId: m.userId,
-    displayName: m.displayName ?? "",
+    displayName: m.displayName ?? Copy.common.someone,
     wireColor: colors.get(m.userId) ?? colorForUser(m.userId),
     isSpectator: m.role === "spectator",
     connected: facts.connectedUserIds.has(m.userId),

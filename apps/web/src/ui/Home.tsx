@@ -1,4 +1,4 @@
-import { colorForUser } from "@crossy/protocol";
+import { colorForUser, initialOf } from "@crossy/protocol";
 import { Link2Icon, PlayIcon, PlusIcon } from "@radix-ui/react-icons";
 import { buildShareUrl } from "../domain/invite";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -349,7 +349,7 @@ function RoomPeople({
       {members.slice(0, 4).map((m) => {
         const member = {
           ...m,
-          initial: m.name.trim(),
+          initial: initialOf(m.name),
           avatarUrl: null,
           connected: true,
           color: colorForUser(m.userId),

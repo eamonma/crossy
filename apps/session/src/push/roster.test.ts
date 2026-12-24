@@ -1,8 +1,7 @@
 // Roster port pin. The canonical source is apps/ios/Sources/CrossyDesign/IdentityRoster.swift (its
 // header carries the ratification note); this suite proves the TypeScript port reproduces the
 // twelve dark-ground values and the slot rule byte for byte, so the pushed puck color matches what
-// the widget would draw. It also pins the cluster rule (RosterList.swift) and the initial rule
-// (GridPresence.swift). Test names cite the invariant / the canonical file they defend.
+// the widget would draw. It also pins the cluster rule (RosterList.swift). Test names cite the invariant / the canonical file they defend.
 
 import { describe, expect, it } from "vitest";
 import { colorForUser } from "@crossy/protocol";
@@ -12,7 +11,6 @@ import {
   darkGroundForWireColor,
   orderedMembers,
   puckFromMember,
-  puckInitial,
   slotForWireColor,
 } from "./roster";
 import type { RosterMember } from "./roster";
@@ -129,21 +127,17 @@ describe("roster port: the wire color the session derives slots to its own color
   });
 });
 
-describe("roster port: initial rule (GridPresence.initial(of:), INV-1)", () => {
-  it("ASCII-uppercases the first character", () => {
-    expect(puckInitial("ada")).toBe("A");
-    expect(puckInitial("Bob")).toBe("B");
-    expect(puckInitial("zed")).toBe("Z");
-  });
-
-  it("is empty for an empty name", () => {
-    expect(puckInitial("")).toBe("");
-  });
-
-  it("passes a non-ASCII first character through verbatim (no locale folding)", () => {
-    // Swift's initial(of:) uppercases only the ASCII range bytewise; a non-ASCII scalar is left
-    // whole. A leading 'é' (U+00E9) stays as-is, never folded to 'É'.
-    expect(puckInitial("émile")).toBe("é");
+describe("roster port: a puck's letter is initialOf (vectors/crews/names.json, INV-1)", () => {
+  it("an emoji is one character, and é stands as it was typed", () => {
+    const letter = (displayName: string): string =>
+      puckFromMember({
+        userId: "u",
+        displayName,
+        wireColor: "#7F77DD",
+        isSpectator: false,
+        connected: true,
+      }).initial;
+    expect(["ada", "émile", "👩‍👩‍👧 Rossi"].map(letter)).toEqual(["A", "é", "👩‍👩‍👧"]);
   });
 });
 

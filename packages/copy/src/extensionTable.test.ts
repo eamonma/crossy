@@ -39,7 +39,7 @@ describe("@crossy/copy/extension", () => {
     expect(Ext.create.error.rebusTooLong({ max: 10 })).toBe(
       Web.create.error.rebusTooLong({ max: 10 }),
     );
-    expect(Ext.room.unnamedPerson).toBe(Web.room.unnamedPerson);
+    expect(Ext.common.someone).toBe(Web.common.someone);
     expect(Ext.common.errors.unauthorized).toBe(
       "Your sign-in expired. Sign in again.",
     );
@@ -61,7 +61,7 @@ describe("@crossy/copy/extension", () => {
     // @ts-expect-error the legal links are the apps'
     expect(Ext.common.legal).toBeUndefined();
     // @ts-expect-error the room's own words stay in the room
-    expect(Ext.room.you).toBeUndefined();
+    expect(Ext.room).toBeUndefined();
     // @ts-expect-error the web new game page's gate is web only
     expect(Ext.create.gate).toBeUndefined();
   });

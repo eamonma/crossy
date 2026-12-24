@@ -5,6 +5,7 @@
 // Auth runs against the custom domain (config.supabaseUrl, e.g. https://api.crossy.party) with
 // the new-format publishable key (sb_publishable_...) passed as the key param; it is public by
 // design. Discord and Apple OAuth and anonymous guests are the providers; email gets no surface.
+import { Copy } from "@crossy/copy/web";
 import { createClient } from "@supabase/supabase-js";
 import type {
   AuthError,
@@ -111,7 +112,7 @@ export function suggestedNameOf(user: User): string | null {
  * this empty bootstrap with the app-DB name the moment loadProfile() resolves.
  */
 function bootstrapDisplayName(user: User): string {
-  return user.is_anonymous === true ? "Guest" : "";
+  return user.is_anonymous === true ? Copy.common.guest : "";
 }
 
 /**

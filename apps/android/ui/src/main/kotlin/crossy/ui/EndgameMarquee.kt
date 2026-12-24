@@ -152,7 +152,7 @@ private fun Credit(
     everyone: List<String> = emptyList(),
     onPlay: () -> Unit,
 ) {
-    val names = if (credit.room) null else credit.userIds.map { people.nameOf(it) ?: Copy.analysis.unknownSolver }
+    val names = if (credit.room) null else credit.userIds.map { people.nameOf(it) ?: Copy.common.someone }
     val together = names?.let(::namesOf)
     val dots = if (credit.room) everyone else credit.userIds
     val spoken = listOfNotNull(said.name, together, said.line).joinToString(" ")

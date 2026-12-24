@@ -114,6 +114,7 @@ export const common = {
     fullAccountRequired: "This needs a signed-in account.",
     unknown: "Something went wrong. Try again.",
   },
+  someone: "Someone",
 } as const;
 
 export const create = {
@@ -146,10 +147,6 @@ export const pill = {
   hide: "Hide on this site",
 } as const;
 
-export const room = {
-  unnamedPerson: "Player",
-} as const;
-
-export const Copy = { arrival, browserExtension, common, create, pill, room } as const;
+export const Copy = { arrival, browserExtension, common, create, pill } as const;
 
 export type CopyTable = typeof Copy;

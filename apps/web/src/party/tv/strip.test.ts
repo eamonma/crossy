@@ -104,9 +104,9 @@ describe("roomCredits: who the titles credit", () => {
 });
 
 describe("strip: names and faces", () => {
-  it("sets a name as a TV can: the first word of a long one", () => {
+  it("says a name whole", () => {
     const s = strip(inputs({}));
-    expect(s.members[0]).toMatchObject({ name: "Ada", initial: "A" });
+    expect(s.members[0]).toMatchObject({ name: "Ada Lovelace", initial: "A" });
   });
 
   it("uppercases an initial with ASCII rules only (INV-1)", () => {
@@ -176,9 +176,9 @@ describe("strip: how each face is lit", () => {
 });
 
 describe("the screening's cast key", () => {
-  it("every member, here or gone, in room order, never the TV or a watcher; each by first name and initial", () => {
+  it("every member, here or gone, in room order, never the TV or a watcher; each by name, whole, and initial", () => {
     expect(castOf([TV, ADA, BO, CY, DEE], "tv")).toEqual([
-      { userId: "ada", name: "Ada", initial: "A", color: "#e5484d" },
+      { userId: "ada", name: "Ada Lovelace", initial: "A", color: "#e5484d" },
       { userId: "bo", name: "Bo", initial: "B", color: "#e5484d" },
       { userId: "cy", name: "Cy", initial: "C", color: "#e5484d" },
     ]);

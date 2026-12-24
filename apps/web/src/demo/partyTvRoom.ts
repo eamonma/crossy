@@ -7,6 +7,7 @@
 // Two variants for the open clues' squares: `marks` pencils some standing letters (D33) and has
 // a room check flag a few wrong ones, with Mara typing in pencil; `wide` sets the room on the 21
 // by 21 ("big") with its top row opened into one 21-letter answer, the widest a row can be.
+import { HARD_NAMES } from "./hardNames";
 import type { Board as WireBoard, Cell, Direction } from "@crossy/protocol";
 import { GameStore } from "../store/gameStore";
 import { computeLayout } from "../domain/layout";
@@ -37,6 +38,10 @@ export interface LabOptions {
   readonly wide?: boolean;
   /** Rebus squares of every length on the ladder among the standing letters (REBUS.md R29). */
   readonly rebus?: boolean;
+  /** Everyone's name from hardNames.ts. */
+  readonly hardNames?: boolean;
+  /** Nobody has typed yet. */
+  readonly lobby?: boolean;
 }
 
 interface Person {
@@ -264,6 +269,8 @@ export function labRoom(
     });
   }
 
+  if (opts.lobby === true) letters.clear();
+
   const now = Date.now();
   const cells: Cell[] = Array.from(
     { length: puzzle.cols * puzzle.rows },
@@ -285,7 +292,10 @@ export function labRoom(
   const board: WireBoard = {
     seq: 1,
     status: "ongoing",
-    firstFillAt: new Date(now - (23 * 60 + 41) * 1000).toISOString(),
+    firstFillAt:
+      opts.lobby === true
+        ? null
+        : new Date(now - (23 * 60 + 41) * 1000).toISOString(),
     completedAt: null,
     abandonedAt: null,
     cells,
@@ -293,7 +303,8 @@ export function labRoom(
     checkCount: wrong.size > 0 ? 1 : 0,
     participants: people.map((p, i) => ({
       userId: p.userId,
-      displayName: p.name,
+      displayName:
+        (opts.hardNames === true ? HARD_NAMES[i] : undefined) ?? p.name,
       avatarUrl: null,
       color: p.color,
       role: i === 0 ? ("host" as const) : ("solver" as const),

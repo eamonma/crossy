@@ -10,7 +10,7 @@
 # sentence case; a progress label ends in … and its entry says inProgress: true.
 # Read from other surfaces: the name is common.appName; Sign out and the errors any action can meet
 # are common; the sign-in buttons and their failure line are arrival.welcome; a name the sign-in
-# did not give is room.unnamedPerson; why a crossword was refused is create.error.
+# did not give is common.someone; why a crossword was refused is create.error.
 surface: browserExtension
 platforms: [extension]
 messages:

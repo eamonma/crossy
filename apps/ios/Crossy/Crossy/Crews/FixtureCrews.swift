@@ -9,6 +9,7 @@
 //    -i3Crews <state>        empty, none, one, three, unnamed, question, solved, passed, quiet, arriving
 //    -i3CrewsPeople <n>      how many are in the first crew (4)
 //    -i3CrewsName long|none  a 40-character name for the first crew, or none
+//    -i3CrewsPeopleNames hard  names that are long, short, not Latin and not letters
 //    -i3CrewsNew refused     making a crew answers as it does for an account without the feature
 //
 
@@ -33,10 +34,20 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
     private static let reads = Mutex(0)
 
     private static let you = "fixture-user-01"
-    private static let names = [
-        "Maya Lindqvist", "Theo Adeyemi", "Priya Raman", "Lena Fischer", "Jun Ito", "Bea Costa", "Sam Reyes",
-        "Ines Duarte", "Ravi Patel", "Wes Clarke", "Dot Moreau",
+    private static let ids = [
+        "maya", "theo", "priya", "lena", "jun", "bea", "sam", "ines", "ravi", "wes", "dot",
     ]
+    private static let names =
+        LaunchFacts.value("i3CrewsPeopleNames") == "hard"
+        ? [
+            "Wilhelmina Cholmondeley-Featherstone", "the quick brown fox", "李小龙", "X", "🦊🌈✨",
+            "Bartholomew Montgomery-Fitzgerald", "Maximiliana Konstantinopoulou", "Ines Duarte",
+            "Wolfeschlegelsteinhausenbergerdorff", "Wes Clarke", "Dot Moreau",
+        ]
+        : [
+            "Maya Lindqvist", "Theo Adeyemi", "Priya Raman", "Lena Fischer", "Jun Ito", "Bea Costa", "Sam Reyes",
+            "Ines Duarte", "Ravi Patel", "Wes Clarke", "Dot Moreau",
+        ]
 
     private let lock = NSLock()
     private var crewList: [Crew] = []
@@ -52,7 +63,7 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
 
     private static func person(_ index: Int, asked: Bool = false) -> CrewPerson {
         CrewPerson(
-            userId: names[index].split(separator: " ")[0].lowercased(), name: names[index], avatarUrl: nil,
+            userId: ids[index], name: names[index], avatarUrl: nil,
             slot: [0, 1, 2, 3, 8, 11, 10, 5, 4, 7, 9][index], joinedAt: asked ? nil : time(Double(400 - index)),
             asked: asked)
     }
@@ -127,7 +138,7 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
                 + [CrewPerson(userId: Self.you, name: "Ada Lovelace", avatarUrl: nil, slot: 6, joinedAt: nil, asked: true)])
         let question = Invitation(
             invitationId: "q1", askedAt: Self.time(0.3),
-            askedBy: .init(userId: "ravi", name: "Ravi Patel", inCrew: true), crew: asking, fromGameId: nil,
+            askedBy: .init(userId: "ravi", name: Self.names[8], inCrew: true), crew: asking, fromGameId: nil,
             subject: .crew)
         func waits(_ rows: [Invitation]) -> Invitations {
             Invitations(
@@ -299,7 +310,7 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
         case "R": return .failure(CrewsFailure(.code(.crewLinkReplaced)))
         case "N": return .failure(CrewsFailure(.code(.crewLinkNotFound)))
         default:
-            let people = (0..<3).map { CrewLinkPerson(firstName: firstName(Self.names[$0]), slot: $0) }
+            let people = (0..<3).map { CrewLinkPerson(name: Self.names[$0], slot: $0) }
             return .success(CrewLinkView(name: "Sunday crew", people: people, full: token.value.last == "F"))
         }
     }

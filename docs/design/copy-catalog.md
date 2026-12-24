@@ -868,7 +868,7 @@ cataloged and adopted in one PR. Two files, because the words divide by where th
 It reads the apps' keys where it says the same thing, widening their `platforms`: the name and
 Sign out, the network, expired sign-in, guest and fallback errors (`common`), the Continue with
 buttons and their failure line (`arrival.welcome`), the puzzle rejections (`create.error`), and the
-stand-in for an unknown name (`room.unnamedPerson`). `common`, `arrival`, `create` and `room` gained
+word for somebody with no name (`common.someone`). `common`, `arrival` and `create` gained
 `extension` in their headers, and every key the extension does not read says
 `platforms: [web, ios, android]`, the precedent `analysis` set for the server. `create.error`
 gained two rejections for it, `solutionMissing` and `unknownFormat`, which web's New game page
@@ -962,17 +962,17 @@ a link label carries no full stop; the card image's 404 says what the page says.
 `/g/{code}` 404 is the REST error envelope (JSON, PROTOCOL.md §12), whose `message` stays
 developer English.
 
-**Names and placeholders.** A word that stands in for a missing person or name follows where it
-lives:
+**Names and placeholders.** Somebody with no name is `common.someone` and a guest is `common.guest`,
+one key each for every surface, a notification and the server's card included
+(`packages/copy/src/peopleNames.test.ts` holds it, and that no source cuts a name at a space). Where
+the word lives:
 
-- Rendered by the server for its own page or card: read the catalog. The server's card names a
-  solver with no display name `analysis.unknownSolver`, as it names a departed one.
-- Stored, or sent on the wire as a value clients display verbatim: unchanged, and the client
-  cannot word it. `"former participant"` (PROTOCOL.md §4 and §12 pin it) and the anonymous
-  account's default name `"Guest"` (stored in `users.display_name`) are both. A client may switch
-  to its own key only where the wire already marks the case (a null, a flag); none does today, so a
-  translated product needs a contract change: send a null name and let each client word it
-  (`room.unnamedPerson`, `analysis.unknownSolver`), a decision for the owner.
+- Where the wire says null (a crew, an invitation, Slop), and where a client cannot find somebody, the
+  client reads the key.
+- A room's roster and `GET /games` never send a null name (PROTOCOL.md §4 and §12): the server reads
+  the key and sends the word. The anonymous account's default name `"Guest"` is stored in
+  `users.display_name`. A client cannot word either, so a translated product needs a contract change:
+  send a null name and let each client word it, a decision for the owner.
 - Content, not interface: the seeded starter puzzle and room names (`starter/starter-puzzle.ts`)
   and text ingestion synthesizes into a puzzle (the NYT byline for three or more constructors, the
   Guardian continuation clue "See 12"). Puzzles stay English (§1).
@@ -1119,8 +1119,8 @@ Wording changed in one place: the Safari extension's localized display name is C
 build setting says Safari (the template's default). The build setting stays as the base value,
 like the others; equalizing it is a one-line project edit for the owner.
 
-**What remains.** The `DENIED` split above; the "former participant" and "Guest" placeholders the
-wire carries (§8, "Names and placeholders"); the legal pages (documents, not interface), the iOS
+**What remains.** The `DENIED` split above; the "Someone" and "Guest" the servers put
+on the wire (§8, "Names and placeholders"); the legal pages (documents, not interface), the iOS
 landing page's body and the Safari sign-in page's two lines (static interface in `apps/web/public`);
 the preview picture's baked words (`og.svg`, `og.png`, art); the Live Activity clock's day unit
 (pinned by `vectors/live-activity`); store listings beyond the extension's; dates on the share

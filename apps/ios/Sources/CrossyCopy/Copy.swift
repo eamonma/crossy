@@ -36,10 +36,6 @@ public enum Copy {
             }
         }
 
-        /// A solver
-        /// Note: Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits. On the card the server draws, it also stands in for a solver still in the room whose name is unknown.
-        public static var unknownSolver: String { CopyTable.string("analysis.unknownSolver", "Analysis") }
-
         public enum legend {
             /// Each square shows who solved it first.
             /// Note: Line under the list of solvers and their colors. Each square of the solved board takes the color of the person who solved it first.
@@ -484,6 +480,14 @@ public enum Copy {
             }
         }
 
+        /// Someone
+        /// Note: Stands where a person's name would, for somebody whose name is not known or who has not chosen one, on every screen, in a notification and on the share card, alone or inside a sentence ("Someone started Tuesday Mini"). On a small face only its first letter shows. The browser extension's popup uses it for an account whose sign-in gave no name ("Signed in as Someone").
+        public static var someone: String { CopyTable.string("common.someone", "Common") }
+
+        /// Guest
+        /// Note: Stands where a person's name would for a guest account, which has no name of its own and cannot set one. On iOS and Android, also what the Account row of Settings says at its end.
+        public static var guest: String { CopyTable.string("common.guest", "Common") }
+
         public enum displayName {
             /// Your name
             /// Note: Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field.
@@ -590,10 +594,6 @@ public enum Copy {
         public static func openCrew(crew: String) -> String {
             CopyTable.format("crews.openCrew", "Crews", crew)
         }
-
-        /// Someone
-        /// Note: A person who has not chosen a name, in a list of names or at a table.
-        public static var someone: String { CopyTable.string("crews.someone", "Crews") }
 
         /// You
         /// Note: The reader's own name at a crew's table and in lists of its people.
@@ -1023,13 +1023,13 @@ public enum Copy {
             public static var title: String { CopyTable.string("crews.link.title", "Crews") }
 
             /// {crew} is {names}.
-            /// Note: Under You're invited to a crew, for a crew with a name. names is the first names of the people in it.
+            /// Note: Under You're invited to a crew, for a crew with a name. names is the people in it, by name.
             public static func named(crew: String, names: String) -> String {
                 CopyTable.format("crews.link.named", "Crews", crew, names)
             }
 
             /// {count, plural, one {{names} wants to solve crosswords with you.} other {{names} solve crosswords together.}}
-            /// Note: Under You're invited to a crew, for a crew nobody has named. names is the first names of the people in it, count how many.
+            /// Note: Under You're invited to a crew, for a crew nobody has named. names is the people in it, by name, count how many.
             public static func unnamed(names: String, count: Int) -> String {
                 CopyTable.format("crews.link.unnamed", "Crews", names, count)
             }
@@ -2942,10 +2942,6 @@ public enum Copy {
             }
         }
 
-        /// Someone
-        /// Note: Stands in for a member's name in the band's second line when the room no longer lists them.
-        public static var someone: String { CopyTable.string("remote.someone", "Remote") }
-
         public enum tv {
             /// Show on a TV
             /// Note: Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares.
@@ -3186,10 +3182,6 @@ public enum Copy {
         /// You
         /// Note: Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title.
         public static var you: String { CopyTable.string("room.you", "Room") }
-
-        /// Player
-        /// Note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face. The browser extension's popup uses it too, for an account whose sign-in gave no name ("Signed in as Player").
-        public static var unnamedPerson: String { CopyTable.string("room.unnamedPerson", "Room") }
 
         /// +{count}
         /// Note: Shown after a row of faces when more people are in it than fit. count is how many more. Used by the roster at the top of the room, the clue list, who is solving now and the check vote.
@@ -3450,10 +3442,6 @@ public enum Copy {
                 CopyTable.format("settings.root.version", "Settings", version, build)
             }
 
-            /// Guest
-            /// Note: Trailing value on the Account row when the person uses a guest account.
-            public static var guestAccount: String { CopyTable.string("settings.root.guestAccount", "Settings") }
-
             /// {provider, select, discord {Discord} apple {Apple} hisbaan {Hisbaan} email {Email} other {}}
             /// Note: Trailing value on the Account row naming how the person signs in. Discord, Apple and Hisbaan are brand names. Empty when the sign-in method is unknown.
             public static func provider(provider: String) -> String {
@@ -3475,10 +3463,6 @@ public enum Copy {
             /// Add your name
             /// Note: Shown in place of the person's name when they have not set one. Opens the name editor.
             public static var addName: String { CopyTable.string("settings.profile.addName", "Settings") }
-
-            /// Guest
-            /// Note: Shown in place of a name for a guest account. Guests cannot set a name.
-            public static var guestName: String { CopyTable.string("settings.profile.guestName", "Settings") }
 
             /// Name
             /// Note: Label of the name row, and the spoken label of the name field while editing.
@@ -3982,7 +3966,7 @@ public enum Copy {
                 /// Note: Title of the confirmation dialog.
                 public static var title: String { CopyTable.string("settings.account.deleteConfirm.title", "Settings") }
 
-                /// This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, credited to a former participant.
+                /// This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.
                 /// Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
                 public static var body: String { CopyTable.string("settings.account.deleteConfirm.body", "Settings") }
 

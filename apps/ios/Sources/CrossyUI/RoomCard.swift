@@ -10,7 +10,7 @@ import SwiftUI
 public struct RoomCardMember: Equatable, Sendable {
     public let userId: String
     /// The resolved display name, never empty on a current server (a nameless mirror
-    /// reads "former participant" server-side, the same fallback the live roster shows).
+    /// reads "Someone" server-side, the same fallback the live roster shows).
     public let name: String
     /// The opaque server-resolved avatar URL, nil when the server has none (PROTOCOL.md
     /// §4 fallback rule: the colored initial is always the floor). No default, the

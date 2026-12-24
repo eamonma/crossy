@@ -3,7 +3,6 @@
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import {
-  firstName,
   isCrewToken,
   readAddPeople,
   readCrewMe,
@@ -11,6 +10,7 @@ import {
   readMarkInvitation,
   readMakeCrew,
   readNameCrew,
+  wholeName,
 } from "@crossy/protocol";
 import type {
   CrewAnswer,
@@ -105,10 +105,10 @@ function crewRoutes(
       name: link.name,
       people: chairs
         .filter((chair) => chair.joinedAt !== null)
-        .map((chair) => ({
-          firstName: firstName(chair.name),
-          slot: chair.slot,
-        })),
+        .map((chair) => {
+          const name = wholeName(chair.name);
+          return { name, firstName: name, slot: chair.slot };
+        }),
       full: isFull(chairs),
     } satisfies CrewLinkView);
   });

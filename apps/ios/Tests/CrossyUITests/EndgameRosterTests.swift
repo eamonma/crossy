@@ -90,12 +90,12 @@ final class EndgameRosterTests: XCTestCase {
         let writer = room.keystrokes.events[0].userId
         let early = model(seeded)
         XCTAssertNil(early.people.name(writer))
-        XCTAssertTrue(early.picks.contains { $0.text.contains(Copy.analysis.unknownSolver) })
+        XCTAssertTrue(early.picks.contains { $0.text.contains(Copy.common.someone) })
 
         let late = model(room.members)
         late.takeUp(from: early, at: 0)
         XCTAssertNotNil(late.people.name(writer))
-        XCTAssertFalse(late.picks.contains { $0.text.contains(Copy.analysis.unknownSolver) })
+        XCTAssertFalse(late.picks.contains { $0.text.contains(Copy.common.someone) })
     }
 
     /// The model built again plays on from where the old one stood on the log, and its board

@@ -329,7 +329,7 @@ card" need no rules here: whatever the list does not say, a phone does not eithe
   alert, as it does for a Live Activity: the same phone can come back with the same token after signing
   out and in, and the API's table is the record.
 - **The words are the app's own** for the same invitation, from the copy catalog, in English as the app
-  is. A person is called by their first name, or by their whole name where another chair shares it.
+  is. A person is called by their name, whole.
 
 ## 6. Who is in the room, shown outside it
 

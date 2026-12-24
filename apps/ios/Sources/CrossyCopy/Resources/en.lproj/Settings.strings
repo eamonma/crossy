@@ -9,9 +9,6 @@
 /* Footer at the bottom of Settings. version is the app version (1.0), build the build number (12). Keep Crossy as is. */
 "settings.root.version" = "Crossy %1$@ (%2$@)";
 
-/* Trailing value on the Account row when the person uses a guest account. */
-"settings.root.guestAccount" = "Guest";
-
 /* Trailing value on the Account row naming how the person signs in. Discord, Apple and Hisbaan are brand names. Empty when the sign-in method is unknown. */
 "settings.root.provider#discord" = "Discord";
 "settings.root.provider#apple" = "Apple";
@@ -24,9 +21,6 @@
 
 /* Shown in place of the person's name when they have not set one. Opens the name editor. */
 "settings.profile.addName" = "Add your name";
-
-/* Shown in place of a name for a guest account. Guests cannot set a name. */
-"settings.profile.guestName" = "Guest";
 
 /* Label of the name row, and the spoken label of the name field while editing. */
 "settings.profile.name" = "Name";
@@ -364,7 +358,7 @@
 "settings.account.deleteConfirm.title" = "Delete your account?";
 
 /* Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. */
-"settings.account.deleteConfirm.body" = "This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, credited to a former participant.";
+"settings.account.deleteConfirm.body" = "This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.";
 
 /* Destructive button in the confirmation dialog. */
 "settings.account.deleteConfirm.action" = "Delete account";

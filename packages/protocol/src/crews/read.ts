@@ -183,7 +183,11 @@ export function readCrewLinkView(value: unknown): CrewLinkView | null {
       people: rows(o.people, (row): CrewLinkPerson => {
         const p = fields(row);
         return {
-          firstName: check(p.firstName, orNull(isText)),
+          // A server from before `name` sent only the other, and an app can be newer than its server.
+          name: check(
+            p.name === undefined ? p.firstName : p.name,
+            orNull(isText),
+          ),
           slot: check(p.slot, isSlot),
         };
       }),

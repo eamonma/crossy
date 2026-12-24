@@ -4,7 +4,7 @@
 // What goes in is what the database says, less the two things nobody may be told: no fact below has a
 // field for a letter or a clue, so no answer built from them can hold one (INV-6). The one place a
 // letter could still ride is a pattern, and `isPattern` turns away anything that is not black squares.
-import { firstName } from "../crews/names";
+import { wholeName } from "../display-name";
 import type { Mask } from "../puzzle";
 import { entriesOf, isPattern } from "./grid";
 import { SLOP_HERE_MS, SLOP_OPEN_MS, SLOP_TRIES_MAX } from "./wire";
@@ -311,8 +311,8 @@ export function linkShown(facts: SlopLinkFacts): SlopLinkView {
   });
   return {
     state,
-    host: firstName(facts.host),
-    people: state === "closed" ? [] : facts.people.map(firstName),
+    host: wholeName(facts.host),
+    people: state === "closed" ? [] : facts.people.map(wholeName),
     title,
     words,
     wordsPrivate,

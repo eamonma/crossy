@@ -167,7 +167,9 @@ export interface CrewLinkView {
 
 /** No id and no picture: a picture's address can be made from an email. */
 export interface CrewLinkPerson {
-  readonly firstName: string | null;
+  readonly name: string | null;
+  /** `name` again, sent for an iPhone build that reads only this. A client reads `name`. */
+  readonly firstName?: string | null;
   readonly slot: number;
 }
 

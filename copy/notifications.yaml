@@ -6,15 +6,11 @@
 # A notification and the card on home are one invitation, so its lines are crews.invitation.started,
 # asked and askedUnnamed again, word for word; packages/copy/src/serverTable.test.ts holds them to it.
 # Under a puzzle's line stands the crew's name alone, when it has one. A puzzle with no title is
-# common.untitledRoom.
+# common.untitledRoom, and somebody with no name is common.someone.
 # Widths: the lock screen gives the first line about 35 characters before it cuts it, the second about 40.
 surface: notifications
 platforms: [server, ios]
 messages:
-  notifications.someone:
-    text: Someone
-    platforms: [server]
-    note: In place of name, for a person who has not chosen one.
   notifications.started:
     text: "{name} started {title}"
     args: { name: string, title: string }

@@ -71,7 +71,7 @@ describe("moverWords", () => {
     expect(
       moverWords({ userId: "gone", self: false, verb: "pause" }, nameOf),
     ).toBe(
-      Copy.remote.mover.them({ verb: "pause", name: Copy.remote.someone }),
+      Copy.remote.mover.them({ verb: "pause", name: Copy.common.someone }),
     );
   });
 
@@ -104,7 +104,7 @@ describe("shownWordLines", () => {
 
   it("says Someone for a sender the room no longer lists", () => {
     expect(shownWordLines(puzzle, shown("gone"), nameOf)?.by).toBe(
-      Copy.party.screening.shownBy({ name: Copy.remote.someone }),
+      Copy.party.screening.shownBy({ name: Copy.common.someone }),
     );
   });
 

@@ -79,7 +79,7 @@ final class CrewPageModelTests: XCTestCase {
         maker.ask(to: .leave)
         XCTAssertEqual(
             maker.question?.body,
-            Copy.crews.confirm.leave.body + " " + Copy.crews.confirm.leave.successor(name: "Priya"))
+            Copy.crews.confirm.leave.body + " " + Copy.crews.confirm.leave.successor(name: "Priya Raman"))
         let other = await open(Sample.crew(), as: "theo")
         other.ask(to: .leave)
         XCTAssertEqual(other.question?.body, Copy.crews.confirm.leave.body)
@@ -101,10 +101,10 @@ final class CrewPageModelTests: XCTestCase {
         let wes = Sample.person("wes", "Wes Clarke", asked: true)
         let model = await open(Sample.crew(name: "Sunday crew", [Sample.maya, wes]))
         model.ask(to: .remove(wes))
-        XCTAssertEqual(model.question?.title, Copy.crews.confirm.takeBack.title(name: "Wes"))
+        XCTAssertEqual(model.question?.title, Copy.crews.confirm.takeBack.title(name: "Wes Clarke"))
         let left = await model.confirm(try XCTUnwrap(model.question))
         XCTAssertFalse(left)
-        XCTAssertEqual(model.said, Copy.crews.said.takenBack(name: "Wes"))
+        XCTAssertEqual(model.said, Copy.crews.said.takenBack(name: "Wes Clarke"))
     }
 
     func test_aPuzzleThatEndedBeforeThePress_saysHow() async {

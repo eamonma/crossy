@@ -185,7 +185,7 @@ export function Endgame(props: EndgameProps) {
     writers === null ? roster.length <= 1 : new Set(writers.values()).size <= 1;
   const cast = useMemo(() => roster.map((m) => m.userId), [roster]);
   const nameOf = useCallback(
-    (id: string) => people.nameOf(id) ?? Copy.analysis.unknownSolver,
+    (id: string) => people.nameOf(id) ?? Copy.common.someone,
     [people],
   );
   const reduced = useReducedMotion();

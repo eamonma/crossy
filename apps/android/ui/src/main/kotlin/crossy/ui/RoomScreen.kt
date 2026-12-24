@@ -78,6 +78,7 @@ import crossy.design.crosstopher.WakeKind
 import crossy.protocol.Cell
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
+import crossy.protocol.DisplayName
 import crossy.protocol.GameStatus
 import crossy.protocol.Role
 import crossy.protocol.RouteResult
@@ -1016,7 +1017,7 @@ fun RoomScreen(
                 word = shown.clue.cells.toSet(),
                 wash = colourOf(shown.newest.userId),
                 squares = shown.callers.associate { caller ->
-                    caller.cell to FlareSquare(FlarePaint.solid(colourOf(caller.userId), ground), puckInitial(nameOf(caller.userId) ?: ""))
+                    caller.cell to FlareSquare(FlarePaint.solid(colourOf(caller.userId), ground), DisplayName.initialOf(nameOf(caller.userId) ?: ""))
                 },
             )
         }
@@ -1061,7 +1062,7 @@ fun RoomScreen(
             people = shown.callers.reversed().map { caller ->
                 FlareLinePerson(
                     caller.userId,
-                    puckInitial(nameOf(caller.userId) ?: ""),
+                    DisplayName.initialOf(nameOf(caller.userId) ?: ""),
                     ground.rosterColor(puckIdentity(caller.userId, render.participants.firstOrNull { it.userId == caller.userId }?.color)),
                 )
             },
@@ -1114,7 +1115,7 @@ fun RoomScreen(
     val self = render.participants.firstOrNull { it.userId == selfId }
     val callKey = if (pencilKeyShown && selfId != null && render.sync != SyncState.CONNECTING) {
         CallKey(
-            initial = puckInitial(self?.displayName ?: ""),
+            initial = DisplayName.initialOf(self?.displayName ?: ""),
             colour = ground.rosterColor(puckIdentity(selfId, self?.color)).toColor(),
             button = flareButton,
             now = { flareNow() },

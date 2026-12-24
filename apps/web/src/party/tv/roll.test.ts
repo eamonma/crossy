@@ -149,6 +149,20 @@ describe("rollFit", () => {
     expect(fit.shown).toBeGreaterThan(3);
   });
 
+  it("a name too long for its line takes another, and the rows make room for it", () => {
+    const LONG = "Wilhelmina Cholmondeley-Featherstone, Baroness";
+    const fit = (name: string) =>
+      rollFit(
+        rollRows(
+          Array.from({ length: 10 }, (_, i) => member(`p${i}`, name)),
+          [],
+        ),
+        false,
+      ).shown;
+    expect(fit("Mara")).toBe(10);
+    expect(fit(LONG)).toBeLessThan(10);
+  });
+
   it("holds the roll's height in TV units", () => {
     expect(ROLL_UNITS).toBe(49);
   });

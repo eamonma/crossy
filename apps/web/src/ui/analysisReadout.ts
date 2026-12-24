@@ -132,7 +132,7 @@ export function colorOf(roster: Roster, userId: string): string | null {
   return roster[userId]?.color ?? null;
 }
 
-/** Resolve a userId to a display name, self as room.you. Falls back to analysis.unknownSolver when the
+/** Resolve a userId to a display name, self as room.you. Falls back to common.someone when the
  * member is not in the snapshot, so a title card never renders an empty name. */
 export function nameOf(
   members: readonly LegendMember[],
@@ -141,7 +141,7 @@ export function nameOf(
 ): string {
   if (userId === selfId) return Copy.room.you;
   const m = members.find((x) => x.userId === userId);
-  return m?.name ?? Copy.analysis.unknownSolver;
+  return m?.name ?? Copy.common.someone;
 }
 
 // --- The momentum ribbon -------------------------------------------------------------------

@@ -138,7 +138,7 @@ struct SettingsProfilePage: View {
     }
 
     private var displayedName: String {
-        if identity.isGuest { return Copy.settings.profile.guestName }
+        if identity.isGuest { return Copy.common.guest }
         if let currentName, !currentName.isEmpty { return currentName }
         return Copy.settings.profile.addName
     }

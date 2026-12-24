@@ -5,7 +5,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { crewTitle, firstName } from "./names";
+import { initialOf, wholeName } from "../display-name";
+import { crewTitle } from "./names";
 import type { CrewTitle, NamedPerson } from "./names";
 import { nearestCrew } from "./nearest";
 import { crewNotification } from "./notification";
@@ -147,14 +148,18 @@ const names = read<{
     { name: string | null; people: NamedPerson[]; you: string | null },
     CrewTitle
   >[];
-  first: { name: string; input: string | null; then: string | null }[];
+  whole: { name: string; input: string | null; then: string | null }[];
+  initial: { name: string; input: string; then: string }[];
 }>("names.json");
 
 each("crews/names.json: crew", names.crew, 15, ({ given, then }) => {
   expect(crewTitle(given, given.you)).toEqual(then);
 });
-each("crews/names.json: first", names.first, 12, (c) => {
-  expect(firstName(c.input)).toBe(c.then);
+each("crews/names.json: whole", names.whole, 15, (c) => {
+  expect(wholeName(c.input)).toBe(c.then);
+});
+each("crews/names.json: initial", names.initial, 14, (c) => {
+  expect(initialOf(c.input)).toBe(c.then);
 });
 
 each(

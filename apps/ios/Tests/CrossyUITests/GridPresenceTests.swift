@@ -108,14 +108,6 @@ final class GridPresenceTests: XCTestCase {
         XCTAssertEqual(marks[7]?.first?.isAcross, false)
     }
 
-    // INV-1: the avatar initial folds ASCII-only; a non-ASCII initial passes verbatim.
-    func test_initialIsAsciiUppercased_INV1() {
-        XCTAssertEqual(GridPresence.initial(of: "ana"), "A")
-        XCTAssertEqual(GridPresence.initial(of: "Bee"), "B")
-        XCTAssertEqual(GridPresence.initial(of: "émile"), "é")
-        XCTAssertEqual(GridPresence.initial(of: ""), "")
-    }
-
     // PROTOCOL.md §4: the avatarUrl is opaque and nullable. The mark carries it so the board can
     // paint the photo in the square the teammate is on.
     func test_markCarriesTheParticipantsAvatarUrl_protocolSection4() {

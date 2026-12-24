@@ -128,7 +128,7 @@ export interface SlopAskChange {
 /** `GET /slop/link/{token}`, to anyone who holds the link, signed out included. No id, no picture. */
 export interface SlopLinkView {
   readonly state: "waiting" | "on" | "solved" | "closed" | "neverMade";
-  /** First names, null for an account without one. `host` is also null when that account is gone. */
+  /** Names, whole, null for an account without one. `host` is also null when that account is gone. */
   readonly host: string | null;
   /** Who is waiting, then who has a seat, then who had one when the puzzle was solved. */
   readonly people: readonly (string | null)[];

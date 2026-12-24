@@ -153,7 +153,7 @@ class AnalysisPanelModelTests {
         val members = listOf(member("ada", "Ada"))
         assertEquals(Copy.room.you, AnalysisPanelModel.nameFor("ada", members, selfUserId = "ada"))
         assertEquals("Ada", AnalysisPanelModel.nameFor("ada", members, selfUserId = "grace"))
-        assertEquals(Copy.analysis.unknownSolver, AnalysisPanelModel.nameFor("ghost", members, selfUserId = "grace"))
+        assertEquals(Copy.common.someone, AnalysisPanelModel.nameFor("ghost", members, selfUserId = "grace"))
     }
 
     private fun legendRow(userId: String, name: String, isSelf: Boolean) = AnalysisLegendRow(

@@ -102,3 +102,29 @@ export function isDisallowedScalar(codePoint: number): boolean {
  */
 export const COLLAPSIBLE_WHITESPACE =
   "\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000";
+
+const SPACES = new RegExp(`[${COLLAPSIBLE_WHITESPACE}]+`, "g");
+
+/**
+ * A person's name as every screen and notification says it, or null for no name, which reads "Someone"
+ * (vectors/crews/names.json, `whole`). Whole: nothing cuts a name at a space, and a place too narrow for
+ * one wraps it or ends it in an ellipsis by width. It is only tidied, as a name from a sign-in provider
+ * may not have been.
+ */
+export function wholeName(name: string | null | undefined): string | null {
+  const tidy = (name ?? "").replace(SPACES, " ").replace(/^ | $/g, "");
+  return tidy === "" ? null : tidy;
+}
+
+const characters = new Intl.Segmenter("en", { granularity: "grapheme" });
+
+/**
+ * The letter on a person's face (vectors/crews/names.json, `initial`): the first character of the name,
+ * an emoji and a letter with its accent being one, in ASCII capitals (INV-1). Empty for an empty name.
+ */
+export function initialOf(name: string): string {
+  const [first] = characters.segment(wholeName(name) ?? "");
+  return (first?.segment ?? "").replace(/[a-z]/g, (letter) =>
+    String.fromCharCode(letter.charCodeAt(0) - 32),
+  );
+}

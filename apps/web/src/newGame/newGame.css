@@ -270,10 +270,15 @@
 .ng-seat-name > span {
   direction: ltr;
   flex: none;
+  display: -webkit-box;
+  width: max-content;
   max-width: 7.5rem;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
 }
 .ng[data-wide] .ng-seat-name {
   display: flex;
@@ -490,7 +495,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A crew with no name is called by its people's, which are told apart further along than one line. */
 .ng-person-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  white-space: normal;
   color: var(--color-text);
   font-size: var(--text-ui);
   line-height: 1.25rem;

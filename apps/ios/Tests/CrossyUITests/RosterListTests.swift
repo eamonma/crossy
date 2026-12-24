@@ -160,7 +160,7 @@ final class RosterListTests: XCTestCase {
             Copy.room.roster.remove.title(name: "Ada"))
         XCTAssertEqual(
             RosterList.removeTitle(member("x", name: "")),
-            Copy.room.roster.remove.title(name: Copy.room.unnamedPerson))
+            Copy.room.roster.remove.title(name: Copy.common.someone))
     }
 
     // The roster's Go to action (PROTOCOL.md §4, §9: `board.cursors` carries

@@ -1205,7 +1205,7 @@ object with exactly one member, whose name is its type. Never a formatted string
 
 | Type       | On the wire                                           | The device renders                                                                                                                     |
 | ---------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `user`     | `{ "user": "<userId>" }`                              | the person's display name with their colour dot; `analysis.unknownSolver` for an id it cannot resolve                                  |
+| `user`     | `{ "user": "<userId>" }`                              | the person's display name with their colour dot; `common.someone` for an id it cannot resolve                                          |
 | `clue`     | `{ "clue": { "number": 17, "direction": "across" } }` | `solve.clueName` ("17 Across")                                                                                                         |
 | `duration` | `{ "duration": 94.4 }`                                | a span in seconds as clock digits: `M:SS` under an hour, `H:MM:SS` from an hour, floored to a second, never under `0:01`               |
 | `time`     | `{ "time": 812.4 }`                                   | a moment on the solve clock as clock digits, floored to a second                                                                       |

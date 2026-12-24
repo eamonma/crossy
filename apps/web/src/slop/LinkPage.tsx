@@ -36,7 +36,7 @@ type LinkState =
 const NAMES_SAID = 5;
 
 function sayNames(people: SlopLinkView["people"]): string {
-  const names = people.map((name) => name ?? Copy.crews.someone);
+  const names = people.map((name) => name ?? Copy.common.someone);
   return joinList(
     names.length > NAMES_SAID
       ? [
@@ -48,7 +48,7 @@ function sayNames(people: SlopLinkView["people"]): string {
 }
 
 function sayAsked({ host, words }: SlopLinkView): string {
-  const name = host ?? Copy.crews.someone;
+  const name = host ?? Copy.common.someone;
   return words === null
     ? L.asked({ name })
     : L.askedAbout({ name, words: typeset(words) });

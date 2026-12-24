@@ -97,7 +97,7 @@ class ScreensModel(
             val self = me()
             return seats.map { seat ->
                 val mine = seat.pairedBy == self
-                val name = nameOf(seat.pairedBy) ?: Copy.remote.someone
+                val name = nameOf(seat.pairedBy) ?: Copy.common.someone
                 ScreenRow(
                     seatId = seat.seatId,
                     title = Copy.remote.tv.listName,

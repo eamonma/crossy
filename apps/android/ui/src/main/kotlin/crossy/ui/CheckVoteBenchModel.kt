@@ -128,13 +128,13 @@ object CheckVoteBenchModel {
     /**
      * The elector chips in electorate order (already ascending ASCII, INV-1). `names` resolves a
      * userId to its display name, or null when the elector is departed/unknown; a null reads
-     * room.unnamedPerson so a chip never renders a raw userId (Wave 15.9a).
+     * common.someone so a chip never renders a raw userId (Wave 15.9a).
      */
     fun chips(vote: VoteView, selfUserId: String?, names: (String) -> String?): List<ElectorChip> =
         vote.electorate.map { id ->
             ElectorChip(
                 userId = id,
-                name = names(id) ?: Copy.room.unnamedPerson,
+                name = names(id) ?: Copy.common.someone,
                 vote = when {
                     id in vote.approvals -> ChipVote.APPROVED
                     id in vote.rejections -> ChipVote.REJECTED

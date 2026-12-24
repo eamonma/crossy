@@ -5,7 +5,7 @@
 //
 // Nothing here logs a token, a name or a title: a count, or an error's own code.
 import { Copy } from "@crossy/copy/server";
-import { firstName } from "@crossy/protocol";
+import { wholeName } from "@crossy/protocol";
 import type { InvitationToSend } from "@crossy/protocol";
 import type { Db } from "../db/client";
 import { devicesOf, forgetDead } from "../devices/repository";
@@ -17,8 +17,7 @@ import type {
   Pushed,
   Written,
 } from "./push";
-import { chairsIn, puzzlesOf } from "./repository";
-import type { Chair } from "./repository";
+import { puzzlesOf } from "./repository";
 
 /**
  * How long a question waits. Making a crew and starting its next puzzle is one press and two requests, and
@@ -135,7 +134,7 @@ async function invitationToSend(
   // to say.
   if (row === undefined || !lists.waiting.includes(id)) return null;
   if ((row.asideAt ?? null) !== null || row.asker === null) return null;
-  const name = calledAtTable(await chairsIn(db, row.crewId), row.asker);
+  const name = wholeName(row.asker.name) ?? Copy.common.someone;
   const words = await wordsOf(db, row, name);
   return {
     invitationId: id,
@@ -173,20 +172,6 @@ async function wordsOf(
     }),
     body: crewName,
   };
-}
-
-/** A person's first name, or the whole of it where another chair shares the first. */
-function calledAtTable(
-  chairs: readonly Chair[],
-  person: { readonly userId: string; readonly name: string | null },
-): string {
-  const first = firstName(person.name);
-  if (first === null) return Copy.notifications.someone;
-  const shared = chairs.some(
-    (chair) =>
-      chair.userId !== person.userId && firstName(chair.name) === first,
-  );
-  return shared ? person.name!.trim() : first;
 }
 
 function cut(title: string): string {

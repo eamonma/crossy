@@ -282,7 +282,7 @@ private fun SettingsRoot(
                     // Profile: the live puck and the name, or "Add your name", or "Guest".
                     val hasName = identity.isGuest || !currentName.isNullOrEmpty()
                     val profileName = when {
-                        identity.isGuest -> Copy.settings.profile.guestName
+                        identity.isGuest -> Copy.common.guest
                         !currentName.isNullOrEmpty() -> currentName
                         else -> Copy.settings.profile.addName
                     }
@@ -347,7 +347,7 @@ private fun SettingsRoot(
 
         val accountValue = when {
             identity == null -> null
-            identity.isGuest -> Copy.settings.root.guestAccount
+            identity.isGuest -> Copy.common.guest
             else -> ArrivalCopy.settingsProviderRowValue(identity.provider)
         }
         SettingsGroup(g) {

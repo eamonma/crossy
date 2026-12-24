@@ -50,9 +50,7 @@ export async function loadSession(
     userId: typeof s.userId === "string" ? s.userId : null,
     email: typeof s.email === "string" ? s.email : null,
     displayName:
-      typeof s.displayName === "string"
-        ? s.displayName
-        : Copy.room.unnamedPerson,
+      typeof s.displayName === "string" ? s.displayName : Copy.common.someone,
   };
 }
 

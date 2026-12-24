@@ -650,20 +650,20 @@ describe("the words are their author's until they are read", () => {
 });
 
 describe("the link", () => {
-  it("a stranger reads who is waiting by first name, with no id and no picture", async () => {
+  it("a stranger reads who is waiting by name, whole, with no id and no picture", async () => {
     const wait = await together();
     await h.maker.settled(wait.ask.askId);
     const res = await h.call(null, "GET", `/slop/link/${tokenOf(wait)}`);
     const text = await res.text();
     expect(JSON.parse(text)).toEqual({
       state: "waiting",
-      host: "Mara",
-      people: ["Mara", "Ivo"],
+      host: "Mara Lindqvist",
+      people: ["Mara Lindqvist", "Ivo"],
       title: TITLE,
       words: WORDS,
       wordsPrivate: false,
     });
-    for (const secret of [mara.id, ivo.id, "pictures.test", "Lindqvist"])
+    for (const secret of [mara.id, ivo.id, "pictures.test"])
       expect(text).not.toContain(secret);
   });
 

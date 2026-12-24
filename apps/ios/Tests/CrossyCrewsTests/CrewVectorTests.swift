@@ -45,7 +45,7 @@ final class CrewVectorTests: XCTestCase {
 
     // MARK: - names.json
 
-    private static let nameLists: Set<String> = ["purpose", "crew", "first"]
+    private static let nameLists: Set<String> = ["purpose", "crew", "whole", "initial"]
 
     func test_namesVectors_whatACrewIsCalled() throws {
         let cases = try CrewVectors.cases("names.json", "crew", all: Self.nameLists)
@@ -72,27 +72,23 @@ final class CrewVectorTests: XCTestCase {
         }
     }
 
-    func test_namesVectors_aFirstName() throws {
-        let cases = try CrewVectors.cases("names.json", "first", all: Self.nameLists)
-        try each(cases, 12) { c, name in
+    func test_namesVectors_aPersonsNameIsWhole() throws {
+        let cases = try CrewVectors.cases("names.json", "whole", all: Self.nameLists)
+        try each(cases, 15) { c, name in
             try c.only(["name", "input", "then"])
-            assertJSON(firstName(try c.maybe("input")) ?? NSNull() as Any, c.object["then"], name)
+            assertJSON(PersonName.whole(try c.maybe("input")) ?? NSNull() as Any, c.object["then"], name)
         }
     }
 
-    /// Two names are the same when their text is, scalar for scalar. Swift's `==` also takes a letter
-    /// and its accent for the one character they make, which the other readers do not.
-    func test_firstNamesAreComparedExactly_INV1() {
-        let people = [
-            NamedPerson(userId: "a", name: "Jos\u{E9} Diaz"),
-            NamedPerson(userId: "b", name: "Jose\u{301} Ruiz"),
-        ]
-        guard case .people(let names, 0) = crewTitle(name: nil, people: people, you: nil) else {
-            return XCTFail("names")
+    func test_namesVectors_theInitialOnAFace_INV1() throws {
+        let cases = try CrewVectors.cases("names.json", "initial", all: Self.nameLists)
+        try each(cases, 14) { c, name in
+            try c.only(["name", "input", "then"])
+            // Scalar for scalar: `==` also takes a letter and its accent for the one character they make.
+            XCTAssertEqual(
+                Array(PersonName.initial(of: try c.get("input")).unicodeScalars),
+                Array(try (c.get("then") as String).unicodeScalars), name)
         }
-        XCTAssertEqual(
-            names.map { $0.map { Array($0.unicodeScalars) } },
-            [Array("Jos\u{E9}".unicodeScalars), Array("Jose\u{301}".unicodeScalars)])
     }
 
     // MARK: - nearest.json

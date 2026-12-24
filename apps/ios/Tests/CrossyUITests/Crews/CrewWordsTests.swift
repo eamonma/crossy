@@ -18,19 +18,19 @@ final class CrewWordsTests: XCTestCase {
         XCTAssertEqual(CrewWords.name("Sunday crew", people("Maya"), you: "u0"), "Sunday crew")
         let three = people("Maya Lin", "Theo", "Priya")
         XCTAssertEqual(CrewWords.name(nil, three, you: "u0"), "Theo and Priya")
-        XCTAssertEqual(CrewWords.name(nil, three, you: nil), "Maya, Theo, and Priya")
+        XCTAssertEqual(CrewWords.name(nil, three, you: nil), "Maya Lin, Theo, and Priya")
         XCTAssertEqual(CrewWords.name(nil, people("Wes"), you: "u0"), Copy.crews.new)
-        XCTAssertEqual(CrewWords.name(nil, people("Wes", nil), you: "u0"), Copy.crews.someone)
+        XCTAssertEqual(CrewWords.name(nil, people("Wes", nil), you: "u0"), Copy.common.someone)
         let seven = people("A", "B", "C", "D", "E", "F", "G")
         XCTAssertEqual(CrewWords.name(nil, seven, you: "u0"), "B, C, D, E, and 2 more")
     }
 
-    func test_atTheTable_twoOfOneFirstNameSayTheWholeOfTheirs() {
+    func test_aPersonIsCalledByTheWholeOfTheirName_andSomeoneForNone() {
         let called = CrewWords.calledAtTable(people("Sam Hill", "Sam Reed", "Bea Fox", ""))
         XCTAssertEqual(called["u0"], "Sam Hill")
         XCTAssertEqual(called["u1"], "Sam Reed")
-        XCTAssertEqual(called["u2"], "Bea")
-        XCTAssertEqual(called["u3"], Copy.crews.someone)
+        XCTAssertEqual(called["u2"], "Bea Fox")
+        XCTAssertEqual(called["u3"], Copy.common.someone)
     }
 
     func test_inASentence_theReaderComesFirst_andPastFiveAreCounted() {
@@ -78,15 +78,15 @@ final class CrewWordsTests: XCTestCase {
                 face: Sample.face(), startedBy: "maya", startedAt: "2026-12-22T19:00:00.000Z",
                 here: ["maya", "priya"], inRoom: false)
         ])
-        XCTAssertEqual(CrewWords.pageLine(on, you: "priya", chairsAreNamed: true), "Maya is solving Loose Change.")
+        XCTAssertEqual(CrewWords.pageLine(on, you: "priya", chairsAreNamed: true), "Maya Lindqvist is solving Loose Change.")
     }
 
     /// Null is not nobody: the server could not find out who is there, and nothing is said about it.
     func test_whoIsThere_notKnown_isLeftUnsaid() {
         let unknown = CrewWords.say(Sample.puzzle("p", here: nil), you: "priya")
-        XCTAssertEqual(unknown, CrewSaid("Maya started Loose Change", "For Sunday crew."))
+        XCTAssertEqual(unknown, CrewSaid("Maya Lindqvist started Loose Change", "For Sunday crew."))
         let known = CrewWords.say(Sample.puzzle("p", here: ["maya", "priya"]), you: "priya")
-        XCTAssertEqual(known.line, "For Sunday crew. Maya is solving now.")
+        XCTAssertEqual(known.line, "For Sunday crew. Maya Lindqvist is solving now.")
     }
 
     func test_anInvitation_fromSomebodyWhoHasGone() {
@@ -94,7 +94,7 @@ final class CrewWordsTests: XCTestCase {
         let left = CrewWords.say(
             Sample.question("q", by: .init(userId: "wes", name: "Wes", inCrew: false)), you: "x")
         XCTAssertEqual(left.title, "You're invited to Sunday crew")
-        XCTAssertEqual(left.line, "Wes invited you, then left the crew. With Maya, Theo, and Priya.")
+        XCTAssertEqual(left.line, "Wes invited you, then left the crew. With Maya Lindqvist, Theo Adeyemi, and Priya Raman.")
     }
 
     func test_whatEnded_saysWhoAndHowLong_INV6() {
@@ -102,7 +102,7 @@ final class CrewWordsTests: XCTestCase {
             invitation: Sample.puzzle("e"), end: .solved(CrewSolve(seconds: 2460, by: ["maya", "theo"], others: 1)))
         XCTAssertEqual(
             CrewWords.say(ended: solved),
-            CrewSaid("Loose Change is solved", "Maya, Theo, and 1 other finished in 41 minutes."))
+            CrewSaid("Loose Change is solved", "Maya Lindqvist, Theo Adeyemi, and 1 other finished in 41 minutes."))
         let closed = EndedInvitation(invitation: Sample.puzzle("e"), end: .closed(by: nil))
         XCTAssertEqual(CrewWords.say(ended: closed).line, Copy.crews.over.closedByNobody)
     }

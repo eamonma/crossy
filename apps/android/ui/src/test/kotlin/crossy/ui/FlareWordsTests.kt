@@ -35,7 +35,7 @@ class FlareWordsTests {
 
     @Test
     fun aSenderWithNoKnownNameIsAnUnnamedPerson_F15() {
-        assertEquals(Copy.room.flare.here(names = Copy.room.unnamedPerson, count = 1), words("ghost").here)
+        assertEquals(Copy.room.flare.here(names = Copy.common.someone, count = 1), words("ghost").here)
     }
 
     @Test

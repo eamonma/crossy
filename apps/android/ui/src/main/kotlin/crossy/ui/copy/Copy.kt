@@ -52,12 +52,6 @@ object Copy {
             fun sittings(count: Int): String = CopyRuntime.plural(R.plurals.analysis_stats_sittings, count, count)
         }
 
-        /**
-         * A solver
-         * Note: Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits. On the card the server draws, it also stands in for a solver still in the room whose name is unknown.
-         */
-        val unknownSolver: String get() = CopyRuntime.string(R.string.analysis_unknown_solver)
-
         object legend {
             /**
              * Each square shows who solved it first.
@@ -659,6 +653,18 @@ object Copy {
              */
             fun last(rest: String, last: String): String = CopyRuntime.string(R.string.common_list_last, rest, last)
         }
+
+        /**
+         * Someone
+         * Note: Stands where a person's name would, for somebody whose name is not known or who has not chosen one, on every screen, in a notification and on the share card, alone or inside a sentence ("Someone started Tuesday Mini"). On a small face only its first letter shows. The browser extension's popup uses it for an account whose sign-in gave no name ("Signed in as Someone").
+         */
+        val someone: String get() = CopyRuntime.string(R.string.common_someone)
+
+        /**
+         * Guest
+         * Note: Stands where a person's name would for a guest account, which has no name of its own and cannot set one. On iOS and Android, also what the Account row of Settings says at its end.
+         */
+        val guest: String get() = CopyRuntime.string(R.string.common_guest)
 
         object displayName {
             /**
@@ -2370,12 +2376,6 @@ object Copy {
             fun againLabel(label: String): String = CopyRuntime.string(R.string.remote_word_again_label, label)
         }
 
-        /**
-         * Someone
-         * Note: Stands in for a member's name in the band's second line when the room no longer lists them.
-         */
-        val someone: String get() = CopyRuntime.string(R.string.remote_someone)
-
         object tv {
             /**
              * Show on a TV
@@ -2722,12 +2722,6 @@ object Copy {
         val you: String get() = CopyRuntime.string(R.string.room_you)
 
         /**
-         * Player
-         * Note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face. The browser extension's popup uses it too, for an account whose sign-in gave no name ("Signed in as Player").
-         */
-        val unnamedPerson: String get() = CopyRuntime.string(R.string.room_unnamed_person)
-
-        /**
          * +{count}
          * Note: Shown after a row of faces when more people are in it than fit. count is how many more. Used by the roster at the top of the room, the clue list, who is solving now and the check vote.
          */
@@ -3041,12 +3035,6 @@ object Copy {
             fun version(version: String, build: String): String = CopyRuntime.string(R.string.settings_root_version, version, build)
 
             /**
-             * Guest
-             * Note: Trailing value on the Account row when the person uses a guest account.
-             */
-            val guestAccount: String get() = CopyRuntime.string(R.string.settings_root_guest_account)
-
-            /**
              * {provider, select, discord {Discord} apple {Apple} hisbaan {Hisbaan} email {Email} other {}}
              * Note: Trailing value on the Account row naming how the person signs in. Discord, Apple and Hisbaan are brand names. Empty when the sign-in method is unknown.
              */
@@ -3071,12 +3059,6 @@ object Copy {
              * Note: Shown in place of the person's name when they have not set one. Opens the name editor.
              */
             val addName: String get() = CopyRuntime.string(R.string.settings_profile_add_name)
-
-            /**
-             * Guest
-             * Note: Shown in place of a name for a guest account. Guests cannot set a name.
-             */
-            val guestName: String get() = CopyRuntime.string(R.string.settings_profile_guest_name)
 
             /**
              * Name
@@ -3714,7 +3696,7 @@ object Copy {
                 val title: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_title)
 
                 /**
-                 * This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, credited to a former participant.
+                 * This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.
                  * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
                  */
                 val body: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_body)

@@ -2,6 +2,7 @@
 // washed in the newest caller's roster colour, each caller's square solid in their own, with their
 // initial in whichever ink reads on it. Someone the roster does not hold is painted neutral. The
 // room's TV paints people in its own lifted colours, so it passes its own `paint`.
+import { initialOf } from "@crossy/protocol";
 import type { BoardFlare } from "../ui/CrosswordGrid";
 import { identityColor } from "../ui/identityRoster";
 import { FLARE_INK, flareInk, solidFill, washFill } from "../ui/flareMarks";
@@ -33,7 +34,7 @@ export function boardFlare(
             userId: c.userId,
             fill: s === null ? NEUTRAL : solidFill(s, isDark),
             ink: FLARE_INK[s === null ? "light" : flareInk(s, isDark)],
-            initial: (names[i] ?? "").slice(0, 1).toUpperCase(),
+            initial: initialOf(names[i] ?? ""),
           },
         ];
       }),

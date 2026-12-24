@@ -99,14 +99,14 @@ describe("values are formatted by their type", () => {
     expect(r?.text).toBe("Cy Twombly placed the first square in 17 Across.");
   });
 
-  it("names a person it cannot resolve with analysis.unknownSolver", () => {
+  it("names a person it cannot resolve with common.someone", () => {
     const r = renderPick(
       pick([{ key: "wrongLetter.replaced", args: { user: { user: "gone" } } }]),
       nameOf,
     );
     expect(r?.parts[0]).toEqual({
       user: "gone",
-      name: Copy.analysis.unknownSolver,
+      name: Copy.common.someone,
     });
   });
 
