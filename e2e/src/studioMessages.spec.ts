@@ -59,7 +59,9 @@ for (const [width, height] of [
 ] as const)
   test(`one message at a time under the grid at ${width} by ${height}`, async () => {
     const page = await open(width, height);
-    await page.getByLabel("Theme entries").fill("lighthouse\nsea glass");
+    // Small, for a search that ends at once (studio.spec.ts).
+    await page.getByText("Mini", { exact: true }).click();
+    await page.getByLabel("Theme entries").fill("Café");
     await page.getByRole("button", { name: "Create puzzle" }).click();
     await settle(page);
     // The panel with the button is folded away where there is no room for it.
