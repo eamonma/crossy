@@ -189,7 +189,7 @@
       <a class="home" href="/">← Crossy</a>
 
       <h1>Privacy</h1>
-      <p class="updated">Last updated: July 11, 2026</p>
+      <p class="updated">Last updated: December 23, 2026</p>
 
       <p class="lede">
         Crossy is a collaborative crossword app. You solve puzzles with other
@@ -200,12 +200,12 @@
       <p>
         The short version: we collect what the app needs to work, plus basic
         statistics about how Crossy is used. We do not run ads, we never sell
-        your data, and our analytics never sees what you type into a puzzle.
+        your data, and our analytics never sees what you type.
       </p>
       <p>
         This policy covers the Crossy app and the crossy.party website. It does
-        not cover Discord or Apple, who run their own sign-in services under
-        their own policies.
+        not cover the companies you sign in with, such as Apple and Discord, who
+        follow their own policies.
       </p>
 
       <ul class="toc">
@@ -225,21 +225,40 @@
 
       <h2 id="collect">What we collect and why</h2>
       <p>
-        <strong>Your account.</strong> You sign in with Discord or with Apple.
-        We never see your Discord or Apple password. From that sign-in we
-        receive and store a display name and, if your provider has one, an
-        avatar image. Your email address is held by our authentication provider,
-        Supabase, so we can recognize your account across sessions and devices.
+        <strong>Your account.</strong> You sign in with Apple, Discord or
+        Hisbaan, or with a code we send to your email. We never see a password.
+        We store a display name and, if the service you sign in with has one, an
+        avatar image. Your email address is held by Supabase, which runs our
+        sign-in, so we can recognize your account across sessions and devices.
+        You can also join a room as a guest, without giving us an email address.
         We use this information to create your account, show who is in a room,
         and keep you signed in.
       </p>
       <p>
         <strong>Your gameplay.</strong> When you join or create a room, we store
         the room, its invite code, who is in it, and the letters you type into
-        the grid along with when you typed them. This is what makes a shared
+        the grid along with when you typed them. We also store the reactions you
+        send and the checks you ask for or vote on. This is what makes a shared
         solve work: your entries have to reach the other people in the room, and
         the board has to still be there when you come back. We also record
         simple timing, such as when a solve started, finished, or was abandoned.
+      </p>
+      <p>
+        <strong>Puzzles you add or make.</strong> Puzzles you add are stored
+        with your account. If you make puzzles in the Studio, we store them with
+        their clues, private notes and earlier versions. Only you can see them
+        until you publish. Publishing makes a copy that people can solve,
+        without your notes.
+      </p>
+      <p>
+        <strong>Your crews.</strong> When you make or join a crew, we store its
+        name, who is in it, the puzzles it plays, and the invitations people in
+        it receive.
+      </p>
+      <p>
+        <strong>Live Activities.</strong> If you follow a solve from your
+        iPhone's Lock Screen, we store a token from Apple that lets us update
+        it.
       </p>
       <p>
         <strong>Technical data.</strong> Our servers keep basic logs, including
@@ -248,12 +267,13 @@
       <p>
         <strong>Usage analytics.</strong> We use PostHog, an analytics service,
         to understand how Crossy is used. It receives events such as a room
-        being created, joined, finished, or abandoned, a sign-in completing, and
-        which pages you visit. Those events carry your account's internal ID,
-        room IDs, counts, and basic device details such as browser and operating
-        system. They never include the letters you type, the contents of a
-        board, or a puzzle's solution, and we do not record your screen or your
-        session. We use this to see what is working and what to fix.
+        being created, joined, finished, or abandoned, a sign-in completing,
+        which pages you visit, and which buttons you press. Those events carry
+        your account's internal ID, room and crew IDs, counts, and basic device
+        details such as browser and operating system. They never include what
+        you type, what is on a board, a puzzle's solution, or the names of your
+        crews and puzzles, and we do not record your screen or your session. We
+        use this to see what is working and what to fix.
       </p>
 
       <h2 id="others">How other players see you</h2>
@@ -262,7 +282,10 @@
         other people in a room by design. While you are in a room, they can see
         your display name, your avatar, where your cursor is, and the letters
         you enter. Only people who have a room's invite code, or whom you
-        invite, can join it.
+        invite, can join it. A room can also be shown on a TV. People in your
+        crews can see your name, your avatar, the puzzles you solved together,
+        and whether you are in one of the crew's rooms. They are not told when
+        you mute the crew or choose Not now.
       </p>
 
       <h2 id="dont">What we don't collect</h2>
@@ -283,20 +306,38 @@
 
       <h2 id="cookies">Cookies and local storage</h2>
       <p>
-        Crossy uses your browser's storage for two things: keeping you signed
-        in, and giving our analytics a stable identifier so your visits count as
-        one person rather than many. We set no advertising cookies. Clearing
-        your browser's storage for crossy.party signs you out and resets that
-        identifier.
+        Crossy uses your browser's storage to keep you signed in, to remember
+        your settings, to give our analytics a stable identifier so your visits
+        count as one person rather than many, and to hold Studio work such as
+        puzzles, saved clues and layouts. We set no advertising cookies.
+        Clearing your browser's storage for crossy.party signs you out and
+        resets that identifier.
+        <strong
+          >It also deletes any Studio work that is saved only in that
+          browser.</strong
+        >
       </p>
 
       <h2 id="share">Who we share data with</h2>
       <p>We keep the list of companies that handle data on our behalf short:</p>
       <ul>
         <li>
-          <strong>Supabase</strong> manages sign-in and stores your account.
+          <strong>Supabase</strong> manages sign-in and stores our database:
+          your account, rooms, puzzles and crews.
         </li>
         <li><strong>Railway</strong> hosts the servers the app talks to.</li>
+        <li>
+          <strong>Cloudflare</strong> carries some of the traffic to our
+          servers, and checks that a person is there when someone signs in by
+          email or joins as a guest.
+        </li>
+        <li>
+          <strong>Adobe Fonts</strong> provides the typeface on our website.
+          Your browser asks Adobe for it, so Adobe sees your IP address.
+        </li>
+        <li>
+          <strong>Apple</strong> delivers Live Activity updates to your iPhone.
+        </li>
         <li>
           <strong>PostHog</strong> provides our usage analytics and stores that
           data in the United States.
@@ -305,7 +346,9 @@
           <strong>Gravatar</strong>, operated by Automattic: if your sign-in
           provider has no avatar for you, we show a Gravatar image instead. That
           image is requested using a one-way hash of your email address. Your
-          actual email is never sent to Gravatar.
+          actual email is never sent to Gravatar. Avatar images load straight
+          from Discord or Gravatar, so those services see the IP address of
+          anyone viewing them.
         </li>
       </ul>
       <p>Beyond that, we share information only:</p>
@@ -326,8 +369,8 @@
         </li>
       </ul>
       <p>
-        Discord and Apple receive information when you sign in through them,
-        under their own privacy policies.
+        Apple, Discord and Hisbaan receive information when you sign in through
+        them, under their own privacy policies.
       </p>
 
       <h2 id="retention">How long we keep it</h2>
@@ -339,20 +382,26 @@
         for understanding how Crossy is used. When you delete your account, the
         next section applies.
       </p>
+      <p>
+        A Studio puzzle you delete can be restored for 30 days, and is then
+        removed with its versions. Copies you published stay, so that rooms
+        playing them keep working. You can withdraw one, and then no new room
+        can start with it.
+      </p>
 
       <h2 id="delete">Deleting your account</h2>
       <p>
-        You can delete your account at any time from the Account screen in the
-        app. When you do, we remove the identifying information tied to your
-        account, including your display name and avatar, and we sign you out on
-        the device. If you signed in with Apple, we also revoke Apple's sign-in
-        token, as Apple requires.
+        You can delete your account at any time from Settings, under Account.
+        When you do, we remove the identifying information tied to your account,
+        including your display name and avatar, delete your Studio puzzles, take
+        you out of your crews, and sign you out on the device. If you signed in
+        with Apple, we also revoke Apple's sign-in token, as Apple requires.
       </p>
       <p>
-        Some gameplay records, such as the letters entered during past solves,
-        may remain so that the shared boards other people took part in stay
-        intact. Those records are no longer tied to your name or avatar once
-        your account is deleted.
+        Some records remain so that other people's rooms stay intact: the
+        letters entered during past solves, and puzzles you added or published.
+        Those records are no longer tied to your name or avatar once your
+        account is deleted.
       </p>
       <p>
         Analytics records are kept under an internal ID, not your name or email.
