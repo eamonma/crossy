@@ -551,9 +551,6 @@ messages:
   studioWords.theme.cannot.notSquare:
     text: "Building works only when the grid is as wide as it is tall."
     note: "Why Build a grid is off."
-  studioWords.theme.cannot.symmetry:
-    text: "Building works only with rotational symmetry or none. Change the symmetry in puzzle settings."
-    note: "Why Build a grid is off."
   studioWords.theme.cannot.shape:
     text: "Building works only on a grid with no bars and no missing squares."
     note: "Why Build a grid is off."

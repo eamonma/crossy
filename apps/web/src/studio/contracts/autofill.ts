@@ -193,8 +193,6 @@ export interface FixesState {
 export type CannotBuild =
   /** The grid is not as wide as it is tall. */
   | "notSquare"
-  /** It is made only with halfway-round symmetry or none. */
-  | "symmetry"
   /** Voids or bars are in the grid. */
   | "shape"
   /** A theme entry has under three letters, a digit, or more letters than the grid is wide. */

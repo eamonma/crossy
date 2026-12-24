@@ -263,6 +263,7 @@ export function createFillClient({
           {
             type: "result",
             requestId: request.requestId,
+            symmetry: request.symmetry,
             ending: "stopped",
             pattern: null,
             places: null,
