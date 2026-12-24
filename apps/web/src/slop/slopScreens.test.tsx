@@ -41,6 +41,9 @@ const refused = (status: number, error: string, more: object = {}) => ({
   json: { error, message: "", ...more },
 });
 
+/** The page's code is transformed the first time it is opened, which on a busy machine takes seconds. */
+const LOADS = { timeout: 20_000 };
+
 let page: Screen | null = null;
 let seen: DocumentVisibilityState;
 beforeEach(() => {
@@ -72,7 +75,7 @@ async function open(
     await page!.settle();
     if (page!.host.querySelector("[aria-busy]") !== null)
       throw new Error("still loading");
-  });
+  }, LOADS);
   return { page, calls };
 }
 const slopCalls = (calls: readonly string[]) =>
