@@ -43,10 +43,14 @@ Correctness is decided by REUSING the engine's existing comparator, `matches(sol
 value)` in `packages/engine/src/comparator.ts`, never a hand-rolled equality. This keeps
 attribution's notion of "correct" byte-identical to the live game and the completion check
 (both already route through `matches`, see `packages/engine/src/completion.ts`), so a cell
-that counted as correct for completion is exactly a cell that can be owned. It also
-inherits the comparator's rebus first-char acceptance rule (D12) for free: a rebus cell is
-owned by the first writer whose value matched under the same either-accept rule the live
-game used, with no separate definition to keep in sync.
+that counted as correct for completion is exactly a cell that can be owned.
+**A rebus belongs to whoever enters the whole answer (2026-12-23).** The comparator accepts a
+rebus's first letter alone (D12), so by the scheme as first written the person who typed `S`
+owned a square somebody else filled with `STAR`. Now the owner is the writer of the first
+whole answer. When nobody enters the whole answer, which still completes a puzzle, the square
+stays with its first accepted entry, so every solved square has an owner. Everything read from
+the trace moves with the owner: the square's time in the replay, the moments, the titles.
+`placements` in `packages/engine/src/first-correct.ts` is the one definition.
 
 ## Where it lives
 

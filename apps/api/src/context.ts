@@ -6,6 +6,7 @@
 import type { AuthPort, Identity } from "@crossy/auth";
 import type { Analytics } from "./analytics/analytics";
 import type { FeatureFlags } from "./analytics/feature-flags";
+import type { InvitationNotifier } from "./crews/push";
 import type { RoomPresence } from "./crews/presence";
 import type { Db } from "./db/client";
 
@@ -85,6 +86,12 @@ export interface AppDeps {
    * unknown, which a client says nothing about. The composition root sets it with the notifier.
    */
   readonly roomPresence?: RoomPresence;
+  /**
+   * What tells people's phones of the invitations just written (PROTOCOL.md section 12d,
+   * "Notifications"). Omit and no phone is told; everything else is the same. The composition root sets
+   * it with the notifier above.
+   */
+  readonly invitationNotifier?: Pick<InvitationNotifier, "written">;
   /**
    * Vendor identity admin port for account deletion. Omit to skip the vendor call (the
    * API-owned tombstone still runs); the composition root sets the real adapter at M3b.

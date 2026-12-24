@@ -557,8 +557,8 @@
     }
   },
   {
-    "name": "rebus: the first character is correct, the full string is correct, a partial is not",
-    "intent": "Correctness is matches(solution, value), never string equality (D12). Square 0 holds STAR: ST matches neither the full string nor the first character, S is the first character, STAR is the full string. The placement is the S, the first correct keystroke; the later STAR is correct and not first. 1 Across is [0, 1] and is finished by the T at event 2, with S standing in the rebus square; rewriting that square with another correct value makes no second row.",
+    "name": "rebus: the first character is correct, the full string is correct and places the square, a partial is not",
+    "intent": "Correctness is matches(solution, value), never string equality (D12). Square 0 holds STAR: ST matches neither the full string nor the first character, S is the first character, STAR is the full string. The placement is the STAR, the first whole answer, so the square is u2's; the earlier S is correct and not first. 1 Across is [0, 1] and is finished by the T at event 2, with S standing in the rebus square, so a word can finish before its rebus square is placed; entering the whole answer afterwards makes no second row.",
     "given": {
       "solution": [
         [0, "STAR"],
@@ -589,7 +589,7 @@
           "value": "S",
           "atSeconds": 1,
           "correct": true,
-          "first": true
+          "first": false
         },
         {
           "cell": 1,
@@ -605,7 +605,7 @@
           "value": "STAR",
           "atSeconds": 3,
           "correct": true,
-          "first": false
+          "first": true
         }
       ],
       "rows": [

@@ -1,5 +1,6 @@
 // Where the maker is put together and started. The one place that reads the environment.
 import { Pool } from "pg";
+import { SLOP_LIMITS } from "@crossy/protocol";
 import { openBuilder, readWordStore } from "@crossy/slop/node";
 import { NotSet, readConfig } from "./config";
 import { startHealth } from "./health";
@@ -53,7 +54,7 @@ async function main(): Promise<void> {
     model: openModel(config),
     grids,
     words,
-    settings: config,
+    settings: { models: config.models, puzzleUsd: SLOP_LIMITS.puzzleUsd },
   });
   note("started", { port: config.port });
 }

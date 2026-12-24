@@ -112,7 +112,10 @@ import {
   seatVerdict,
   type SeatFacts,
 } from "./party/seat";
+import type { ApnsAdapter } from "./push/apns";
 import type { ActivityPushEmitter } from "./push/emitter";
+import { readInvitationPush, sendInvitation } from "./push/invitation";
+import type { InvitationPushed } from "./push/invitation";
 import { ActorRegistry } from "./registry";
 import type { MemberRow } from "./repo";
 import {
@@ -135,8 +138,13 @@ const INTERNAL_LA_REGISTERED_PATH =
 /** Who has a room open, for the API's crews (DESIGN.md section 6, D37). Same listener and bearer. */
 const INTERNAL_PRESENCE_PATH = "/internal/games/presence";
 
+/** An invitation for the API to have sent to a person's phones (DESIGN.md section 6, D39). Same. */
+const INTERNAL_PUSH_PATH = "/internal/push/invitation";
+
 /** Cap on the internal request body; the largest, fifty game ids, is about 2 KB. */
 const MAX_INTERNAL_BODY_BYTES = 4096;
+/** The one that is larger: ten phones, and two lines of up to a few kilobytes each. */
+const MAX_PUSH_BODY_BYTES = 16_384;
 
 /** A tombstoned user has a null display name; render it per DESIGN.md §8. */
 const FORMER_PARTICIPANT = "former participant";
@@ -237,6 +245,11 @@ export interface SessionServerConfig {
    * complete). Fire-and-forget throughout: no server path ever awaits it.
    */
   readonly pushEmitter?: ActivityPushEmitter;
+  /**
+   * What sends an invitation to a phone (PROTOCOL.md section 12d, "Notifications"): the Live
+   * Activity's own sender. Omitted without Apple's key, and then none is sent.
+   */
+  readonly alerts?: Pick<ApnsAdapter, "alert">;
   /**
    * The product analytics port (src/analytics). When present it is passed to every actor
    * (terminal transitions) and fed at the join seam here; when omitted nothing captures and
@@ -378,6 +391,17 @@ export function createSessionServer(
         void handlePresence(req, res, {
           registry,
           internalBearer: config.internalBearer,
+        }).catch(() => sendJson(res, 500, { error: "INTERNAL" }));
+        return;
+      }
+      if (req.method === "POST" && path === INTERNAL_PUSH_PATH) {
+        if (!serveInternal) {
+          sendJson(res, 404, { error: "NOT_FOUND" });
+          return;
+        }
+        void handleInvitationPush(req, res, {
+          internalBearer: config.internalBearer,
+          alerts: config.alerts,
         }).catch(() => sendJson(res, 500, { error: "INTERNAL" }));
         return;
       }
@@ -1348,13 +1372,16 @@ function bearerOk(header: string | undefined, secret: string): boolean {
 }
 
 /** Read the request body to a string, rejecting once it exceeds the internal-body cap. */
-function readInternalBody(req: IncomingMessage): Promise<string> {
+function readInternalBody(
+  req: IncomingMessage,
+  maxBytes: number,
+): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     let size = 0;
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => {
       size += chunk.length;
-      if (size > MAX_INTERNAL_BODY_BYTES) {
+      if (size > maxBytes) {
         reject(new Error("internal request body too large"));
         req.destroy();
         return;
@@ -1374,6 +1401,7 @@ async function readAuthorized(
   req: IncomingMessage,
   res: ServerResponse,
   internalBearer: string | undefined,
+  maxBytes = MAX_INTERNAL_BODY_BYTES,
 ): Promise<{ readonly body: unknown } | null> {
   if (internalBearer === undefined || internalBearer === "") {
     sendJson(res, 503, { error: "INTERNAL_ENDPOINT_DISABLED" });
@@ -1389,7 +1417,9 @@ async function readAuthorized(
     return null;
   }
   try {
-    return { body: JSON.parse(await readInternalBody(req)) as unknown };
+    return {
+      body: JSON.parse(await readInternalBody(req, maxBytes)) as unknown,
+    };
   } catch {
     sendJson(res, 400, { error: "VALIDATION" });
     return null;
@@ -1509,6 +1539,37 @@ async function handlePresence(
     return;
   }
   sendJson(res, 200, { here: await whoIsHere(deps.registry, gameIds) });
+}
+
+/**
+ * Serve `POST /internal/push/invitation` (DESIGN.md section 6, D39): one invitation in the API's words, to
+ * the phones the API names, answered `{sent, failed, dead}`. The API does this after it has answered the
+ * person who started, so it can wait for Apple here.
+ */
+async function handleInvitationPush(
+  req: IncomingMessage,
+  res: ServerResponse,
+  deps: Pick<InternalRequestDeps, "internalBearer"> & {
+    readonly alerts: Pick<ApnsAdapter, "alert"> | undefined;
+  },
+): Promise<void> {
+  const parsed = await readAuthorized(
+    req,
+    res,
+    deps.internalBearer,
+    MAX_PUSH_BODY_BYTES,
+  );
+  if (parsed === null) return;
+  const push = readInvitationPush(parsed.body);
+  if (push === null) {
+    sendJson(res, 400, { error: "VALIDATION" });
+    return;
+  }
+  const pushed: InvitationPushed =
+    deps.alerts === undefined
+      ? { sent: 0, failed: 0, dead: [] }
+      : await sendInvitation(deps.alerts, push.invitation, push.devices);
+  sendJson(res, 200, pushed);
 }
 
 function closeServer(

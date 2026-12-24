@@ -53,7 +53,7 @@ messages:
     args: { count: number, max: number }
     note: Beside the field as the words come near the limit or go past the limit. max is 140 today.
   slop.ask.vague:
-    text: One word works. Naming a person, a place or a thing works better.
+    text: Name a person, a place or a thing for a better puzzle.
     note: Under the field when only one or two words are typed. The three buttons after the sentence add a word to what was typed.
   slop.ask.vagueWith:
     text: "{words} with…"
@@ -101,6 +101,9 @@ messages:
     text: Opening the room…
     note: The button Make the puzzle, once pressed, until the waiting room opens.
     inProgress: true
+  slop.ask.last:
+    text: You have 1 puzzle left for now.
+    note: Quiet line at the foot of the form when the person can ask for one more puzzle, and never before. How many puzzles a person may have is counted over the last 24 hours, so do not say today. A person with more left, or with no limit, reads nothing.
   slop.ask.poster:
     text: "Use the words “{words}”"
     args: { words: string }
@@ -117,17 +120,25 @@ messages:
   slop.no.characters:
     text: The words have a character Crossy can't show. Take the character out and try again.
     note: Under the field when the words hold a hidden or control character, usually from pasted text.
+  slop.no.dayFull:
+    text: "You've had all your puzzles for now. You can ask again at {time}."
+    args: { time: string }
+    note: Over the field when the person has asked for as many puzzles as one person may in 24 hours. Shown before anything is typed when that is already known, so do not speak of the words. time is a time of day by the person's own clock, for example 4:10 PM.
+  slop.no.dayFullTomorrow:
+    text: "You've had all your puzzles for now. You can ask again tomorrow at {time}."
+    args: { time: string }
+    note: As slop.no.dayFull, when the time is on the next day.
   slop.no.busy:
-    text: Slop has too many puzzles to make. Try again in a few minutes. Your words stay in the field.
+    text: Slop has too many puzzles to make. Try again in a few minutes.
     note: Over the field when too many people are waiting for a puzzle and no more are taken for now.
   slop.no.closed:
-    text: Slop is closed for now. Your words stay in the field.
+    text: Slop is closed for now.
     note: Over the field when no new puzzles are being made, for a reason that is not the person's and with no time when making starts again.
   slop.no.often:
     text: You've asked for a lot of puzzles. Try again in a few minutes.
     note: Over the field when one person has asked more than 10 times in 10 minutes.
   slop.no.notOpen:
-    text: Your account can't ask Slop for puzzles yet. You can still join a waiting room with a link.
+    text: Your account can't ask Slop for puzzles yet.
     note: Over the field when asking is not open to the person's account.
   slop.no.guest:
     text: You're using Crossy as a guest. Sign in to ask Slop for a puzzle.
@@ -162,7 +173,7 @@ messages:
     text: Link copied
     note: The button Copy room link, for a moment after the link was copied.
   slop.wait.alone:
-    text: Only you so far. Send the room link to friends and wait together.
+    text: Send the room link to friends and wait together.
     note: Under the list of people while nobody else is in the waiting room.
   slop.wait.here:
     text: Here
@@ -208,7 +219,7 @@ messages:
     args: { line: string }
     note: Under the title when Slop would not make a puzzle about the words as typed and made a puzzle about something near instead. line is one sentence saying what the puzzle is about now, written for each puzzle, for example "The puzzle is about bosses in general."
   slop.wait.namesSomeone:
-    text: Private because the words name someone. Turn the switch off to let friends read the words.
+    text: Private because the words name someone.
     note: Under the switch Keep the words private when Slop turned the switch on by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
 
   slop.wait.change:
@@ -224,7 +235,7 @@ messages:
     text: Cancel
     note: Button that closes the field opened by Change the words when no puzzle is being made.
   slop.wait.changeNote:
-    text: Making a new puzzle stops the puzzle being made now. Everyone stays in the waiting room.
+    text: Making a new puzzle stops the puzzle being made now.
     note: Over the field opened by Change the words, while a puzzle is still being made.
   slop.wait.stop:
     text: Stop making the puzzle
@@ -294,9 +305,6 @@ messages:
   slop.over.noCrosswordBody:
     text: Name a person, a place or an event, then ask again.
     note: Under slop.over.noCrossword, for the person who asked.
-  slop.over.againBody:
-    text: Try the same words again, or change the words. Everyone can stay in the waiting room.
-    note: Under slop.over.stoppedYou and slop.over.unfinished, for the person who asked.
   slop.over.friendBody:
     text: "{name} can ask again. Stay in the waiting room to see the next puzzle."
     args: { name: string }
@@ -371,9 +379,6 @@ messages:
   slop.newGame.title:
     text: Type a few words
     note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
-  slop.newGame.body:
-    text: Slop makes a crossword from your words.
-    note: Line under Type a few words. Slop is a name; keep the name as is.
 
   # The page behind a waiting room's link
 
@@ -404,9 +409,6 @@ messages:
     text: "{count, plural, one {{names} solved the puzzle.} other {{names} solved the puzzle.}}"
     args: { names: string, count: number }
     note: Who solved the puzzle, once the puzzle is over. names is a list of first names.
-  slop.link.solvedBody:
-    text: Start a room of your own to solve the puzzle.
-    note: Under slop.link.solved. The finished room is never shown to someone who was not there, since the finished puzzle holds the answers.
   slop.link.closed:
     text: The room was closed before the puzzle was solved.
     note: On the page behind a waiting room's link, when the person who asked ended the game early.

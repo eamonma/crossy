@@ -1,7 +1,12 @@
 // What Slop's screens say. `waitScreen` (packages/protocol) gives a key for what is true, and here each
 // key gets its words from copy/slop.yaml.
 import { firstName } from "@crossy/protocol";
-import type { SlopPerson, SlopWait, WaitScreen } from "@crossy/protocol";
+import type {
+  SlopAsking,
+  SlopPerson,
+  SlopWait,
+  WaitScreen,
+} from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import type { WhyNot } from "./api";
 
@@ -72,15 +77,15 @@ const OVER: ReadonlySet<WaitScreen["line"]> = new Set<WaitScreen["line"]>([
 /** There is no puzzle, and none is being made. */
 export const isOver = (line: WaitScreen["line"]): boolean => OVER.has(line);
 
-/** What to do about there being no puzzle. */
+/** What to do about there being no puzzle, or null where the buttons say so. */
 export function sayOver(
   line: WaitScreen["line"],
   wait: SlopWait,
   yours: boolean,
-): string {
+): string | null {
   if (!yours) return S.over.friendBody({ name: hostName(wait) });
   if (line === "refused") return S.over.refusedBody;
-  return line === "noCrossword" ? S.over.noCrosswordBody : S.over.againBody;
+  return line === "noCrossword" ? S.over.noCrosswordBody : null;
 }
 
 /** A time the server measured, to ten seconds, and to the minute from two minutes up. */
@@ -90,11 +95,38 @@ export function sayUsual(seconds: number): string {
     : S.time.minutes({ count: Math.round(seconds / 60) });
 }
 
+/** The person has had their puzzles, as an ask would be told, or null while they have not. */
+export function fullAlready(
+  asking: SlopAsking | null,
+  now = Date.now(),
+): WhyNot | null {
+  const nextAt = asking?.nextAt ?? null;
+  return nextAt !== null && Date.parse(nextAt) > now
+    ? { why: "SLOP_DAY_FULL", body: { nextAt } }
+    : null;
+}
+
+/** When they can ask again, by their own clock. To the minute after, so at that minute it is true. */
+function sayAgain(nextAt: string, now = Date.now()): string {
+  const at = new Date(Math.ceil(Date.parse(nextAt) / 60_000) * 60_000);
+  const time = new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(at);
+  return at.toDateString() === new Date(now).toDateString()
+    ? S.no.dayFull({ time })
+    : S.no.dayFullTomorrow({ time });
+}
+
 /** Why nothing was asked, or why something else came to nothing. */
 export function sayWhyNot(problem: WhyNot): string {
   switch (problem.why) {
     case "SLOP_WORDS":
       return S.no[problem.body.no ?? "characters"];
+    case "SLOP_DAY_FULL":
+      return problem.body.nextAt === undefined
+        ? S.no.often
+        : sayAgain(problem.body.nextAt);
     case "SLOP_BUSY":
       return S.no.busy;
     case "SLOP_CLOSED":

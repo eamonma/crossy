@@ -233,6 +233,27 @@ Repeat the noun, or join the two sentences so no pronoun is needed. A button is 
 own words name the thing: "Check puzzle", never "Check it". The lint catches a sentence that opens
 with "It" and a label that ends in "it" or "them". The rest is for whoever writes and reviews.
 
+### When to have a line at all
+
+Before a line is worded: open the screen it is on, and take the line away. **Does the person now not
+know something they need, at that moment?** If they still know, there is no line. A line on somebody's
+first visit is judged for them.
+
+Two of the owner's examples. A tip on a button named More: "Every command for this. A right click on
+the grid opens the same menu." Pressing More shows the menu, and a second way to open the menu is
+nothing anyone needs in order to use the first. And beside Start a puzzle, on a crew's page: "4 people.
+Anyone in the crew can start a puzzle."
+
+- **No line for** what the control says or shows when pressed, a second way to do the same thing, a
+  heading said again, a tip that repeats its button, reassurance, or how Crossy works inside.
+- **A line for** what went wrong and what to do next, what is about to be lost, replaced or made
+  public, what other people will get or see, where work is saved when that is not the account, why
+  something is refused, and a rule the screen does not show and that would surprise.
+- **A line that explains a control means the control is unclear.** Fix the control: a better label
+  (Private notes), a count on the button, an example in the field.
+- **What is seen and what is spoken are two questions.** A control always has a name, even where the
+  eye needs none.
+
 ## 6. Platforms, and what I tried
 
 ### Web, extension and servers
@@ -909,6 +930,10 @@ surface: each page lives with the concept it serves, and `common`, `join` and `c
 | The short invite address `{invite-host}/{code}`             | API, host-scoped (`invite-host/routes.ts`) | `join.link.*`                                                  |
 | The site name, the plain-text 429 on all four routes        | API                                        | `common.appName`, `common.page.tooManyRequests`                |
 | The Live Activity completion alert (APNs `aps.alert`)       | session (`push/policy.ts`)                 | `completion.solved` (together), `completion.alert.unnamedRoom` |
+| An invitation on a phone's lock screen                      | API (`crews/notifying.ts`)                 | `notifications.*`, `common.untitledRoom`                       |
+
+`notifications` is a surface of its own and says three of `crews`' sentences again, because `crews` is
+the apps' and its header does not name the server. The server table's test holds the two alike.
 
 Both invite hosts are the one API process, so only the session gained the dependency; the session
 image built from `apps/session/Dockerfile` carries `@crossy/copy` in its `pnpm deploy` tree. The

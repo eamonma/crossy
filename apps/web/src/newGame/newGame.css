@@ -776,12 +776,6 @@
   max-width: 36ch;
   margin-bottom: var(--spacing-1);
 }
-/* There is nothing to drop with a finger. */
-@media not (hover: hover) {
-  .ng-add-drop {
-    display: none;
-  }
-}
 .ng-paste {
   width: 100%;
   padding: var(--spacing-2);

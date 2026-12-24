@@ -413,11 +413,13 @@ export function gather(
       }
     }
 
-    // A finished square written over by someone other than its owner.
+    // A finished square written over by someone other than its owner. A rebus's first letter
+    // standing before anybody has entered the whole answer has no owner yet, so it is not one.
     if (
       cur !== undefined &&
       cur.correct &&
       !k.correct &&
+      owner.has(k.cell) &&
       owner.get(k.cell) !== k.userId
     ) {
       const last = go?.keys[go.keys.length - 1];

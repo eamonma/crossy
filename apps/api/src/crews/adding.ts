@@ -5,6 +5,7 @@ import type { AddPeopleRequest } from "@crossy/protocol";
 import type { Db } from "../db/client";
 import type { Refusal } from "./errors";
 import { coloured, whoCanBeAsked } from "./making";
+import type { Written } from "./push";
 import {
   addQuestions,
   chairsIn,
@@ -14,14 +15,14 @@ import {
   removedFrom,
 } from "./repository";
 
-/** Null when it is done. Who was asked is in the crew's people, and why somebody was not is not said. */
+/** The questions it wrote, for their phones, when it is done. Who was asked is in the crew's people, and why somebody was not is not said. */
 export async function addPeople(
   db: Db,
   crewId: string,
   by: string,
   { fromGameId, people }: AddPeopleRequest,
   now: Date,
-): Promise<Refusal | null> {
+): Promise<{ readonly asked: readonly Written[] } | Refusal> {
   return db.transaction(async (tx) => {
     // The room and then the crew, in the order every path takes them.
     const found = await lockRoom(tx, fromGameId);
@@ -41,8 +42,15 @@ export async function addPeople(
     if (chairs.length + asked.length > CREW_MAX_CHAIRS)
       return { error: "CREW_FULL" };
     const theirs = coloured(asked, able.room, chairs);
-    await addQuestions(tx, crewId, by, fromGameId, theirs, now);
+    const questions = await addQuestions(
+      tx,
+      crewId,
+      by,
+      fromGameId,
+      theirs,
+      now,
+    );
     await giveRoom(tx, fromGameId, crewId);
-    return null;
+    return { asked: questions.map((one) => ({ ...one, kind: "crew" })) };
   });
 }

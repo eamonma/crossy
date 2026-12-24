@@ -10,12 +10,14 @@ import type {
   CrewQuestion,
   EndedInvitation,
   Invitations,
+  InvitationLists,
   InvitationRow,
   PassedInvitation,
   PuzzleInvitation,
   WaitingInvitation,
 } from "@crossy/protocol";
 import type { AppDeps } from "../context";
+import type { Db } from "../db/client";
 import { invitationsOf } from "./invitation-rows";
 import type { Asked } from "./invitation-rows";
 import { unknownPresence } from "./presence";
@@ -29,20 +31,31 @@ import {
 import type { Chair } from "./repository";
 import { hereOf, solveOf } from "./view";
 
+/** What one person's list holds now, by id, and the rows it was worked out from. */
+export async function listsFor(
+  db: Db,
+  userId: string,
+  now: Date,
+): Promise<{
+  readonly asked: readonly Asked[];
+  readonly lists: InvitationLists;
+}> {
+  const asked = await invitationsOf(db, userId, now);
+  const rooms = await roomsTheyAreIn(db, userId, asked);
+  const lists = invitationLists([...asked, ...rooms], now.toISOString());
+  return { asked, lists };
+}
+
 export async function invitationsFor(
   deps: AppDeps,
   userId: string,
   now: Date,
 ): Promise<Invitations> {
-  const [asked, said] = await Promise.all([
-    invitationsOf(deps.db, userId, now),
+  const [{ asked, lists }, said] = await Promise.all([
+    listsFor(deps.db, userId, now),
     noticesOf(deps.db, userId),
   ]);
   const time = now.toISOString();
-  const lists = invitationLists(
-    [...asked, ...(await roomsTheyAreIn(deps, userId, asked))],
-    time,
-  );
   const byId = new Map(asked.map((row) => [row.id, row]));
   const rowsOf = (ids: readonly string[]): Asked[] =>
     ids.map((id) => byId.get(id)!);
@@ -138,14 +151,14 @@ export async function invitationsFor(
  * answered it, so the rooms are read for themselves.
  */
 async function roomsTheyAreIn(
-  deps: AppDeps,
+  db: Db,
   userId: string,
   asked: readonly Asked[],
 ): Promise<readonly InvitationRow[]> {
   const crewIds = asked
     .filter((row) => row.kind === "crew" && row.in !== true)
     .map((row) => row.crewId);
-  const rooms = await solvingIn(deps.db, userId, [...new Set(crewIds)]);
+  const rooms = await solvingIn(db, userId, [...new Set(crewIds)]);
   return rooms.map((room) => ({
     id: room.gameId,
     kind: "puzzle",

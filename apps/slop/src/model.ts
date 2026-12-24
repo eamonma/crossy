@@ -10,12 +10,16 @@ import { codeIn, note } from "./log";
 export interface Model {
   /** Never rejects. When `signal` fires the call is let go, and comes back as dropped. */
   ask(call: ModelCall, signal: AbortSignal): Promise<ModelReply>;
+  /** The most a call could cost, in US dollars, whatever becomes of it. */
+  most(call: ModelCall): number;
 }
 
 /** Past this a call has hung. The longest seen, a whole 15 by 15 written at once, took 70 seconds. */
 const LONGEST_MS = 100_000;
 /** Twice the longest answer seen, thinking included. */
 const MOST_TOKENS = 16_000;
+/** What the API reads that is not in the call: how an answer is to be formed, and the like. A guess, high. */
+const UNSAID_TOKENS = 1_000;
 /** How long a busy API is left alone before the steps try once more: what it asks for, up to `pauseMs`. */
 const PAUSE_MS = 4_000;
 const USUAL_PAUSE_MS = 1_000;
@@ -53,11 +57,16 @@ const FORMS: Partial<Record<ModelCall["task"], Record<string, unknown>>> = {
 
 type Used = Pick<ModelReply, "tokensIn" | "tokensCached" | "tokensOut" | "usd">;
 
-function usedBy(usage: Anthropic.Usage | undefined, price: Price): Used {
-  const read = usage?.cache_read_input_tokens ?? 0;
-  const write = usage?.cache_creation_input_tokens ?? 0;
-  const fresh = usage?.input_tokens ?? 0;
-  const out = usage?.output_tokens ?? 0;
+/** What a message cost. How much was written is said at its end, so until then it is the most it can be. */
+function usedBy(
+  { usage, stop_reason }: Pick<Anthropic.Message, "usage" | "stop_reason">,
+  price: Price,
+): Used {
+  const read = usage.cache_read_input_tokens ?? 0;
+  const write = usage.cache_creation_input_tokens ?? 0;
+  const fresh = usage.input_tokens;
+  const out = usage.output_tokens;
+  const written = typeof stop_reason === "string" ? out : MOST_TOKENS;
   return {
     tokensIn: fresh + write + read,
     tokensCached: read,
@@ -66,10 +75,24 @@ function usedBy(usage: Anthropic.Usage | undefined, price: Price): Used {
       (fresh * price.in +
         write * price.write +
         read * price.read +
-        out * price.out) /
+        written * price.out) /
       1_000_000,
   };
 }
+
+const usedNothing = { tokensIn: 0, tokensCached: 0, tokensOut: 0 } as const;
+
+/** No token is less than a byte of what is sent. */
+const mostOf = ({ task, system, user }: ModelCall, price: Price): number => {
+  const form = FORMS[task];
+  const sent = [system, user, form === undefined ? "" : JSON.stringify(form)];
+  const bytes = sent.reduce((sum, one) => sum + Buffer.byteLength(one), 0);
+  return (
+    ((bytes + UNSAID_TOKENS) * Math.max(price.in, price.write, price.read) +
+      MOST_TOKENS * price.out) /
+    1_000_000
+  );
+};
 
 const ENDED: Partial<Record<Anthropic.StopReason, ModelReply["ended"]>> = {
   end_turn: "done",
@@ -100,7 +123,10 @@ export function openModel(
   });
 
   return {
+    most: (call) => mostOf(call, models[call.model].price),
     async ask(call, signal) {
+      if (signal.aborted)
+        return { ended: "dropped", text: "", ...usedNothing, usd: 0 };
       const { name, price } = models[call.model];
       const format = FORMS[call.task];
       const either = AbortSignal.any([signal, AbortSignal.timeout(longestMs)]);
@@ -134,7 +160,7 @@ export function openModel(
           text: said.content
             .map((block) => (block.type === "text" ? block.text : ""))
             .join(""),
-          ...usedBy(said.usage, price),
+          ...usedBy(said, price),
         };
       } catch (error) {
         if (!signal.aborted) {
@@ -143,13 +169,35 @@ export function openModel(
             () => {},
           );
         }
-        // What is known of the price is what was said before the line went: all that was read, and little
-        // of what was written.
-        const used = usedBy(stream.currentMessage?.usage, price);
+        const begun = stream.currentMessage;
+        const used =
+          begun === undefined
+            ? {
+                ...usedNothing,
+                usd: wasNeverTaken(error) ? 0 : mostOf(call, price),
+              }
+            : usedBy(begun, price);
         return { ended: "dropped", text: "", ...used };
       }
     },
   };
+}
+
+/** Codes of a socket that never opened, so nothing was sent. */
+const NEVER_LEFT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN"]);
+
+/**
+ * Whether the API cannot have charged for a call it said nothing to: it answered with an error of its own
+ * before beginning, or was never reached. A gateway's error is not the API's, and says nothing of what the
+ * API did.
+ */
+function wasNeverTaken(error: unknown): boolean {
+  if (!(error instanceof Anthropic.APIError)) return false;
+  const { status, type } = error as { status?: number; type?: unknown };
+  if (status !== undefined) return status < 500 || codeIn(type) !== null;
+  for (let at: unknown = error; at instanceof Error; at = at.cause)
+    if (NEVER_LEFT.has(String((at as { code?: unknown }).code))) return true;
+  return false;
 }
 
 function whyDropped(error: unknown): Record<string, string | number> {

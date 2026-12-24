@@ -7,6 +7,7 @@ import {
   integer,
   json,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -1127,6 +1128,44 @@ export const crewInvitations = pgTable(
 );
 
 /**
+ * `device_tokens` (writer: API). The phones that are sent an account's notifications (D39, PROTOCOL.md
+ * section 12d, "Notifications").
+ *
+ * The token is the key, so one phone belongs to one account: a second sign-in on it moves the row. The
+ * session sends to Apple but is given the tokens it needs with each request, so no role but the API's may
+ * read this. A row goes when the phone signs out, with its account, and when Apple says the token is gone.
+ */
+export const deviceTokens = pgTable(
+  "device_tokens",
+  {
+    // What Apple gave the app for this phone, as lowercase hex. It goes into an address.
+    token: text("token").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    // Which of Apple's hosts takes the token, as on `live_activity_tokens`.
+    apnsEnvironment: text("apns_environment").notNull(),
+    // The last time the app registered it. Apple's word that a token is gone does not undo a later one.
+    registeredAt: timestamp("registered_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    // An account's phones, the newest first.
+    index("device_tokens_user_id_registered_at_idx").on(
+      t.userId,
+      t.registeredAt,
+    ),
+    check(
+      "device_tokens_token",
+      sql`${t.token} ~ '^[0-9a-f]+$' AND length(${t.token}) BETWEEN 32 AND 512`,
+    ),
+    check(
+      "device_tokens_environment",
+      sql`${t.apnsEnvironment} IN ('sandbox', 'production')`,
+    ),
+  ],
+);
+
+/**
  * `slop_rooms` (writer: API). A waiting room: a page with a link where friends gather while a puzzle is
  * made for them (D38, PROTOCOL.md section 12e). Every change to anything of one locks this row first,
  * and that is the whole answer to its races (design/slop/ARCHITECTURE.md section 3).
@@ -1354,8 +1393,9 @@ export const slopJobs = pgTable(
 
 /**
  * `slop_calls` (writer: the maker). One row for each call to the model: what it cost and how it ended,
- * never what was said. `ask_id` has no foreign key, so what a puzzle cost is known after its waiting
- * room has gone.
+ * never what was said. It is written before the call, `begun` and at the most the call could cost, and
+ * corrected after, so no call is ever missing from what was spent (design/slop/ARCHITECTURE.md section
+ * 1a). `ask_id` has no foreign key, so what a puzzle cost is known after its waiting room has gone.
  */
 export const slopCalls = pgTable(
   "slop_calls",
@@ -1372,17 +1412,27 @@ export const slopCalls = pgTable(
     ms: integer("ms").notNull(),
     ended: text("ended").notNull(),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    // US dollars. Null for a call from before calls had a price.
+    usd: numeric("usd", { precision: 12, scale: 6 }),
   },
-  // What one ask has used so far, looked at before every call.
-  (t) => [index("slop_calls_ask_id_idx").on(t.askId)],
+  (t) => [
+    // What one ask has used so far.
+    index("slop_calls_ask_id_idx").on(t.askId),
+    // What everybody has, in a day and in a month: looked at before every ask and every call.
+    index("slop_calls_at_idx").on(t.at),
+    // Nothing takes money off the count, and one that is no number would make the whole count one.
+    check("slop_calls_usd", sql`${t.usd} >= 0 AND ${t.usd} < 'NaN'`),
+  ],
 );
 
-/** `slop_maker` (writer: the maker). One row: when a maker last said it was running. */
+/** `slop_maker` (writer: the maker). One row: when a maker last said it was running, and what it told. */
 export const slopMaker = pgTable(
   "slop_maker",
   {
     one: boolean("one").primaryKey().default(true),
     beatAt: timestamp("beat_at", { withTimezone: true }).notNull(),
+    // When each line about what was spent was last logged, by its code.
+    told: jsonb("told").$type<Record<string, string>>().notNull().default({}),
   },
   (t) => [check("slop_maker_one", sql`${t.one}`)],
 );

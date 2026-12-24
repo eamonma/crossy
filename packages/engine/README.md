@@ -77,8 +77,8 @@ ports already work: two more independent type sets held true by the same fixture
   `vectors/README.md`. The last three take the client's `NavigationPrefs` as data (`DEFAULT_NAVIGATION_PREFS` is what the
   vectors assume); `typingAdvance` also takes whether the square held a letter before the
   keystroke.
-- `firstCorrect(...)`: attributes each cell's first correct fill to a solver from the
-  event log, the ownership basis the analysis and titles both read (`first-correct.ts`).
+- `firstCorrect(...)`: attributes each cell's first correct fill (for a rebus, the first
+  whole answer) to a solver from the event log, the ownership basis the analysis and titles both read (`first-correct.ts`).
 - Post-game analysis (`analysis.ts`, design/post-game/ANALYSIS.md): `moments`,
   `momentum`, `sittings`, `solveSequence`, `solveTrace`, and `collapseIdle`, with the
   constants they use (`BURST_WINDOW_MS`, `MOMENTUM_SAMPLES`, `SITTING_GAP_MS`). Pure

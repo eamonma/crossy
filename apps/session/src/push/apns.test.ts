@@ -165,6 +165,49 @@ describe("APNs header set (PROTOCOL.md Live Activity push)", () => {
   });
 });
 
+describe("the Live Activity's requests, whole (PROTOCOL.md 12a)", () => {
+  // Written before the sender learned anything else, and compared as text, order included: whatever
+  // it learns, these do not change by a byte.
+  it("sends what it always has", async () => {
+    const { transport, sent } = fakeTransport(() => ({
+      status: 200,
+      body: "",
+    }));
+    const adapter = new ApnsAdapter(CREDS, transport, () => 1_700_000_000_000);
+    const body =
+      '{"aps":{"timestamp":1700000000,"event":"update","content-state":{"filled":34}}}';
+    await adapter.send({
+      token: "ab12",
+      environment: "production",
+      priority: 5,
+      body,
+    });
+    await adapter.send({
+      token: "cd34",
+      environment: "sandbox",
+      priority: 10,
+      body: "{}",
+      expirationS: 3600,
+    });
+    // The signature is random, and the rest of the provider token is pinned above.
+    const text = JSON.stringify(sent).replace(
+      /bearer [\w-]+\.[\w-]+\.[\w-]+/g,
+      "bearer JWT",
+    );
+    expect(text).toBe(
+      '[{"host":"api.push.apple.com","path":"/3/device/ab12","headers":{":method":"POST",' +
+        '":path":"/3/device/ab12","authorization":"bearer JWT",' +
+        '"apns-topic":"com.eamonma.Crossy.push-type.liveactivity","apns-push-type":"liveactivity",' +
+        '"apns-priority":"5","apns-expiration":"1700000030"},' +
+        `"body":${JSON.stringify(body)}},` +
+        '{"host":"api.sandbox.push.apple.com","path":"/3/device/cd34","headers":{":method":"POST",' +
+        '":path":"/3/device/cd34","authorization":"bearer JWT",' +
+        '"apns-topic":"com.eamonma.Crossy.push-type.liveactivity","apns-push-type":"liveactivity",' +
+        '"apns-priority":"10","apns-expiration":"1700003600"},"body":"{}"}]',
+    );
+  });
+});
+
 describe("APNs dead-set: 410/400 tokens are dropped before future sends (INV-7: no registry write)", () => {
   it("adds a 410 Unregistered token to the dead set and short-circuits the next send", async () => {
     let calls = 0;

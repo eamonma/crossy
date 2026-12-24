@@ -1,25 +1,31 @@
 // Asking for a puzzle, trying again and stopping (PROTOCOL.md section 12e). That a person has one ask
 // running, and a waiting room one, is held by the database: an ask that loses a race is not written, and
-// this looks again to say who won.
-import type { AskSlopRequest } from "@crossy/protocol";
+// this looks again to say who won. How many puzzles there may be, and what may be spent on them, is looked
+// at and the ask written under one lock for all of Slop, so no two take the last place.
+import type { AskSlopRequest, SlopAsking } from "@crossy/protocol";
 import type { AppDeps } from "../context";
 import type { DbTx } from "../db/client";
+import { faultForLog } from "../http/fault";
+import type { Allowance } from "./allowance";
 import type { Refusal } from "./errors";
 import { settleRoom, tellEnded } from "./landing";
 import type { Ended } from "./landing";
+import { standingFrom } from "./limits";
+import type { Standing } from "./limits";
 import {
   addAsk,
   addRoom,
   byId,
   endAsk,
-  inLine,
   isIn,
   lastBeat,
   latestAsk,
+  lockAsking,
   lockRoom,
   readRoom,
   removeRoom,
   runningAsk,
+  spendingFacts,
 } from "./repository";
 import type { AskRow, Reader, RoomRow } from "./repository";
 
@@ -29,7 +35,6 @@ type Deps = Pick<AppDeps, "db" | "analytics">;
 const PRESSED_TWICE_MS = 60_000;
 /** No maker has said that it is running for longer than this: nothing is queued for nobody. */
 const SILENT_MS = 60_000;
-const LINE_MAX = 10;
 /** Each turn round settles or loses to another request, so a second is rare and a fourth is a fault. */
 const TURNS = 4;
 
@@ -50,15 +55,72 @@ async function ownRoom(
   return room.hostId === userId ? room : { error: "FORBIDDEN" };
 }
 
+/** What this account may do. */
+export interface Allowed {
+  /** Anything new may be made. */
+  readonly making: boolean;
+  /** How many puzzles it may have. Null when nobody counts them. */
+  readonly allowance: Allowance | null;
+}
+
+/**
+ * Whether one more puzzle may be asked for. When what was spent cannot be read, the answer is no: nothing
+ * is made that might not be paid for.
+ */
+async function standingOf(
+  db: Reader,
+  userId: string,
+  {
+    open,
+    allowance,
+  }: { readonly open: boolean; readonly allowance: Allowance | null },
+  now: Date,
+): Promise<Standing> {
+  try {
+    const facts = await spendingFacts(db, userId, now);
+    return standingFrom(facts, { open, allowance, now });
+  } catch (error) {
+    console.error("Slop cannot tell what was spent:", faultForLog(error));
+    return { why: "closed", nextAt: null, left: null };
+  }
+}
+
+/** Whether a person can ask now, for a screen to say before they have typed. It writes nothing of theirs. */
+export async function askingFor(
+  deps: Deps,
+  userId: string,
+  { making, allowance }: Allowed,
+  now: Date,
+): Promise<SlopAsking> {
+  const { db } = deps;
+  const before = await runningAsk(db, userId);
+  if (before !== null) await settleRoom(deps, before.roomId, now);
+  const isRunning = before !== null && (await runningAsk(db, userId)) !== null;
+  const open = making && !(await isSilent(db, now));
+  const { why, nextAt, left } = await standingOf(
+    db,
+    userId,
+    { open, allowance },
+    now,
+  );
+  const no = isRunning ? "running" : why;
+  return {
+    can: no === null,
+    why: no,
+    nextAt: nextAt?.toISOString() ?? null,
+    left,
+  };
+}
+
 /**
  * Ask for a puzzle, in a new waiting room or, with `into`, in one that is there. `words` are in the form
- * they are kept in. `making` is whether anything new may be made for this person.
+ * they are kept in.
  */
 export async function ask(
   deps: Deps,
   userId: string,
   request: AskSlopRequest,
-  { into, making }: { readonly into: string | null; readonly making: boolean },
+  { into, making, allowance }: Allowed & { readonly into: string | null },
   now: Date,
 ): Promise<Asked | Refusal> {
   const { db } = deps;
@@ -78,12 +140,12 @@ export async function ask(
         : { error: "SLOP_RUNNING", waitingRoomId: running.roomId };
     }
     if (!making || (await isSilent(db, now))) return { error: "SLOP_CLOSED" };
-    if ((await inLine(db)) >= LINE_MAX) return { error: "SLOP_BUSY" };
 
     const asked = await db.transaction((tx) =>
-      writeAsk(tx, userId, request, into, now),
+      writeAsk(tx, userId, request, { into, allowance }, now),
     );
     if (asked === null) continue;
+    if ("error" in asked) return asked;
     const { askId, roomId } = asked;
     const { size, level } = request;
     deps.analytics?.capture({
@@ -96,19 +158,38 @@ export async function ask(
   throw new Error("an ask was neither written nor found running");
 }
 
-/** Null when something else got in first: a running ask, or a game. */
+/** Null when something else got in first: a running ask, or a game. A refusal is that there is no place. */
 async function writeAsk(
   tx: DbTx,
   userId: string,
   { words, size, level, wordsPrivate }: AskSlopRequest,
-  into: string | null,
+  {
+    into,
+    allowance,
+  }: { readonly into: string | null; readonly allowance: Allowance | null },
   now: Date,
-): Promise<{ readonly askId: string; readonly roomId: string } | null> {
+): Promise<
+  { readonly askId: string; readonly roomId: string } | Refusal | null
+> {
   if (into !== null) {
     const room = await lockRoom(tx, byId(into));
     if (room === null || room.gameId !== null || room.closedAt !== null)
       return null;
   }
+  // From here on nobody else's ask is written until this one is, or is not.
+  await lockAsking(tx);
+  // Theirs, from another press. It has a place, and counting it here would refuse them for it.
+  if ((await runningAsk(tx, userId)) !== null) return null;
+  const { why, nextAt } = await standingOf(
+    tx,
+    userId,
+    { open: true, allowance },
+    now,
+  );
+  if (why === "dayFull")
+    return { error: "SLOP_DAY_FULL", nextAt: nextAt!.toISOString() };
+  if (why !== null)
+    return { error: why === "busy" ? "SLOP_BUSY" : "SLOP_CLOSED" };
   const roomId = into ?? (await addRoom(tx, userId, now));
   const askId = await addAsk(tx, {
     roomId,

@@ -11,6 +11,7 @@ let now: SlopWait;
 let tell: ((moment: Moment) => void) | null;
 let pace: number | undefined;
 let seen: boolean;
+const RUNNING = { can: false, why: "running", nextAt: null, left: 2 };
 const ok = <T>(value: T) => Promise.resolve({ ok: true as const, value });
 const api = {
   room: vi.fn<SlopApi["room"]>(() => ok({ wait: now, tag: '"1"' })),
@@ -18,6 +19,7 @@ const api = {
   stop: vi.fn<SlopApi["stop"]>(() => ok(now)),
   keepWords: vi.fn<SlopApi["keepWords"]>(() => ok(true as const)),
   ask: vi.fn<SlopApi["ask"]>(() => ok(now)),
+  asking: vi.fn<SlopApi["asking"]>(() => ok(RUNNING)),
 };
 const made = (): WaitStore =>
   new WaitStore({
@@ -167,6 +169,21 @@ describe("what a person does", () => {
     await store.askAgain(request);
     expect(api.stop).toHaveBeenCalledWith("r1");
     expect(api.ask).toHaveBeenCalledWith(request, "r1");
+  });
+
+  it("the last of the day's puzzles is not stopped for one that would be refused", async () => {
+    const store = made();
+    await store.look();
+    const nextAt = new Date(Date.now() + 60_000).toISOString();
+    api.asking.mockResolvedValueOnce({
+      ok: true,
+      value: { ...RUNNING, nextAt, left: 0 },
+    });
+    expect(
+      await store.askAgain({ words: "shrimp law", size: 9, level: "hard" }),
+    ).toEqual({ ok: false, why: "SLOP_DAY_FULL", body: { nextAt } });
+    expect(api.stop).not.toHaveBeenCalled();
+    expect(api.ask).not.toHaveBeenCalled();
   });
 
   it("asks nothing more when the puzzle was finished before the stop", async () => {

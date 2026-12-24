@@ -347,8 +347,8 @@ function CrewOffer({
         count > 0
           ? C.addBody({ names: say(toAdd), count })
           : sent === null
-            ? C.againBody
-            : `${C.invited({ names: sent })} ${C.againBody}`
+            ? ""
+            : C.invited({ names: sent })
       }
       table={
         <CrewTable
@@ -428,6 +428,7 @@ function Offer({
   children,
 }: {
   title: string;
+  /** Empty when the title says all there is. */
   body: string;
   table: React.ReactNode;
   refused?: string | null;
@@ -442,6 +443,7 @@ function Offer({
           <h2 id={heading} className="crew-ticket-title">
             {title}
           </h2>
+          {/* Always there, so what lands in it is announced. */}
           <p className="crew-ticket-line" role="status">
             {body}
           </p>

@@ -21,7 +21,8 @@ import { visitId } from "./looks/visit";
 import { Mascot } from "./Mascot";
 import type { Pose } from "./poses";
 import { waitScreen } from "@crossy/protocol";
-import { isOver } from "./say";
+import { fullAlready, isOver } from "./say";
+import { useAsking } from "./useAsking";
 
 interface Asks {
   api: SlopApi;
@@ -59,7 +60,9 @@ export function AskWall({
 }) {
   const still = useReducedMotion();
   const [asking, setAsking] = useState(NOTHING_ASKED);
-  const [refused, setRefused] = useState<WhyNot | null>(null);
+  const standing = useAsking(api);
+  const [told, setRefused] = useState<WhyNot | null>(null);
+  const refused = told ?? fullAlready(standing);
   const page = useRef<HTMLElement>(null);
 
   const go = useRef(onRoom);
@@ -199,6 +202,7 @@ export function AskWall({
             }}
             onAsk={ask}
             refused={refused}
+            left={standing?.left ?? null}
           />
         </div>
       </section>
