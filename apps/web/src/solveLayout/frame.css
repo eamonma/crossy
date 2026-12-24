@@ -1,0 +1,240 @@
+/*
+ * The solve page's frame (SolveFrame.tsx, design/solve/FRAME.md). On a phone it is a plain column and
+ * its panels stand in it as they always have. On a desk or a tablet every panel is placed by the
+ * rects layout.ts gives, read here from the frame's variables: a panel names its place and nothing
+ * else.
+ */
+.solve-frame {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-height: 0;
+}
+
+@media (min-width: 48rem) {
+  .solve-frame {
+    position: relative;
+    display: block;
+    overflow: clip;
+  }
+  /* The stage holds a phone's scroll. Here its board and its tray stand for themselves. */
+  .solve-frame :is([data-place="stage"], .solve-flow) {
+    display: contents;
+  }
+  .solve-frame
+    :is(
+      [data-place="band"],
+      [data-place="board"],
+      [data-place="tray"],
+      [data-place="across"],
+      [data-place="down"],
+      [data-place="story"],
+      [data-place="spare"],
+      [data-place="beyond"]
+    ) {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    height: var(--h);
+    margin: 0;
+  }
+  .solve-frame [data-place="band"] {
+    --x: var(--band-x);
+    --y: var(--band-y);
+    --w: var(--band-w);
+    --h: var(--band-h);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .solve-frame [data-place="board"] {
+    --x: var(--board-x);
+    --y: var(--board-y);
+    --w: var(--board-w);
+    --h: var(--board-h);
+    min-width: 0;
+  }
+  .solve-frame [data-place="tray"] {
+    --x: var(--tray-x);
+    --y: var(--tray-y);
+    --w: var(--tray-w);
+    --h: var(--tray-h);
+    align-items: center;
+  }
+  .solve-frame [data-place="across"] {
+    --x: var(--across-x);
+    --y: var(--across-y);
+    --w: var(--across-w);
+    --h: var(--across-h);
+  }
+  .solve-frame [data-place="down"] {
+    --x: var(--down-x);
+    --y: var(--down-y);
+    --w: var(--down-w);
+    --h: var(--down-h);
+  }
+  .solve-frame [data-place="story"] {
+    --x: var(--story-x);
+    --y: var(--story-y);
+    --w: var(--story-w);
+    --h: var(--story-h);
+  }
+  .solve-frame [data-place="spare"] {
+    --x: var(--spare-x);
+    --y: var(--spare-y);
+    --w: var(--spare-w);
+    --h: var(--spare-h);
+  }
+  .solve-frame [data-place="beyond"] {
+    --x: var(--beyond-x);
+    --y: var(--beyond-y);
+    --w: var(--beyond-w);
+    --h: var(--beyond-h);
+  }
+}
+
+/* A room its host ended says so in the reactions' row, which steps aside for the line. Where that row
+ * is beside the board and has no room to spare, the line stands on it. */
+@media (min-width: 48rem) {
+  .solve-frame .solve-notice {
+    position: absolute;
+    left: var(--tray-x);
+    top: var(--tray-y);
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    width: calc(var(--tray-w) - 17.5rem);
+    height: var(--tray-h);
+    margin: 0;
+    text-align: left;
+
+    & ~ [data-place="tray"] {
+      justify-content: flex-end;
+    }
+  }
+  .solve-frame[data-short] .solve-notice {
+    top: calc(var(--tray-y) - 1.75rem);
+    width: var(--tray-w);
+    height: 1.75rem;
+    background: var(--color-panel);
+  }
+}
+
+/* ---- The chosen clue --------------------------------------------------------------------------- */
+
+/* One height for a clue of any length: a line of the largest size, or two and then three of the
+ * smaller ones (ui/Clues.tsx, fitBand). */
+.band-prose {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: var(--text-lead);
+  line-height: 1.75rem;
+  max-height: 1.75rem;
+
+  &[data-size="body"] {
+    font-size: var(--text-body);
+    line-height: 1.375rem;
+    max-height: 2.75rem;
+  }
+  &[data-size="ui"] {
+    font-size: var(--text-ui);
+    line-height: 1.0625rem;
+    max-height: 3.1875rem;
+  }
+}
+
+/* ---- The clues ----------------------------------------------------------------------------------- */
+
+.clue-column {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.clue-scroll {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+
+  .clue-column:is(:hover, :focus-within) > & {
+    scrollbar-color: var(--color-border) transparent;
+  }
+  & > ul {
+    margin: 0;
+    padding: 0.25rem 0;
+    column-gap: 20px;
+    list-style: none;
+  }
+  & li {
+    break-inside: avoid;
+  }
+}
+/* The people keep to one column's width under a list set in several. */
+.clue-people {
+  flex: none;
+  max-width: 26rem;
+}
+
+/* ---- The line beside the board --------------------------------------------------------------- */
+
+/* 20 points of reach, the space there is between the board and a list, and 44 by touch. */
+.solve-line {
+  position: absolute;
+  z-index: 2;
+  width: 20px;
+  margin-left: -10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.solve-line::before,
+.solve-line::after {
+  position: absolute;
+  inset: 0 auto 0 10px;
+  content: "";
+}
+/* The reach a finger needs goes over the list, never over the board's own squares. */
+@media (pointer: coarse) {
+  .solve-line {
+    width: 44px;
+  }
+  .solve-line[data-side="left"] {
+    margin-left: -34px;
+
+    &::before,
+    &::after {
+      left: 34px;
+    }
+  }
+}
+.solve-line::before {
+  border-left: 1px dashed var(--color-border-dashed);
+}
+.solve-line::after {
+  width: 3px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--color-focus-ring);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.solve-line:is(:focus-visible, [data-held])::after {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .solve-line:hover::after {
+    opacity: 1;
+  }
+}
+.solve-line:focus-visible {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .solve-line::after {
+    transition: none;
+  }
+}

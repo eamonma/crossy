@@ -537,21 +537,16 @@ for (const [label, options] of PHONES) {
   });
 }
 
-test("on a desk, the board keeps its size and the keys stay hidden", async () => {
+// Where a desk's board stands is the solve page's frame's (solveLayout.spec.ts).
+test("on a desk the keys stay hidden, and the board is whole in the window", async () => {
   const page = await openRoom("15 by 15", {
     viewport: { width: 1440, height: 900 },
   });
-  const p = await partsOf(page);
   await page.screenshot({ path: `${SHOTS}/desk-15-light.png` });
   await expect(page.locator(KEYS)).toBeHidden();
-  // The 15 by 15 at 1440 by 900 has the rect it had before phones changed.
-  const rect = [p.board!.left, p.board!.top, p.board!.width, p.board!.height];
-  rect.forEach((v, i) => expect(v).toBeCloseTo(DESK_BOARD[i]!, 1));
+  await expect(page.locator(".board-fit").first()).toBeInViewport({ ratio: 1 });
   await page.context().close();
 });
-
-/** The 15 by 15's rect at 1440 by 900, measured on main before this change. */
-const DESK_BOARD = [81, 97.8, 723.42, 723.42];
 
 // Stills for review: three phones, both grids, both themes, the keys up.
 for (const width of [320, 390, 430]) {

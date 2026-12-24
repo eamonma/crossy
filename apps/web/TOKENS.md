@@ -154,17 +154,6 @@ spacing:
   8: 48px
   9: 64px
 
-# Tailwind's defaults plus two steps above 2xl. At wide (1600px) the clue rail splits into
-# twin full-height lists (ui/Clues.tsx): the board is height-bound by then, so the second
-# list is paid for out of horizontal slack, never the board. At ultra (2200px) the layout
-# rotates: the board centers in the top region and the clues move into a full-width dock
-# along the bottom (ClueDock; LiveApp's grid template). The trigger is board math: in the
-# twin rail the board caps near 960px and the rail holds 45rem, so past a 2160px panel the
-# board floats in dead space with the clues pinned to the far edge.
-breakpoint:
-  wide: 100rem
-  ultra: 137.5rem
-
 radius:
   2: 4px
   3: 6px # panel, button
@@ -752,8 +741,8 @@ headline, the Lost Plinth, the wordmark, the party view and the Completion card.
 ## Spacing and breakpoints
 
 Spacing is nine steps, `1` to `9`: 4, 8, 12, 16, 24, 32, 40, 48, 64px. It replaces
-Tailwind's linear scale, so `p-5` is 24px. `wide` and `ultra` sit above Tailwind's stock
-breakpoints for the twin clue rail and the clue dock.
+Tailwind's linear scale, so `p-5` is 24px. The breakpoints are Tailwind's own. The solve page
+uses one, `md`, where its frame takes over from the phone's column (`src/solveLayout/`).
 
 ## Radius
 

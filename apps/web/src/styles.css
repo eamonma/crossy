@@ -229,20 +229,19 @@
 }
 
 /*
- * Board sizing. The stage is the calm space the board sits in; the fit box inside it is
+ * Board sizing on a phone. The stage is the calm space the board sits in; the fit box inside it is
  * the largest rectangle of the board's aspect that fits. Reads --board-cols / --board-aspect
  * set inline by the solve screen; the loading shell and the endgame draw the same stage, so the
- * board keeps one rect from the shell to a finished room.
+ * board keeps one rect from the shell to a finished room. On a desk or a tablet the solve page's
+ * frame places the board (solveLayout/, design/solve/FRAME.md).
  *
- * Phone: the board fits between the room's standing chrome (toolbar, clue bar, the tray's row,
+ * The board fits between the room's standing chrome (toolbar, clue bar, the tray's row,
  * the keys) inside the viewport's height, and spans the stage's width where that height allows.
  * It reads the viewport, never the stage, so the endgame's stage, a different height, draws the
  * same board. Cells stop at a 15px floor, iOS's legibility floor (a 10pt glyph, 24/36 of the
  * cell): a board that would go smaller pans in its stage instead, which follows the square you
  * are on (ui/boardFollow.ts). A 15 by 15 fits a 320px phone's width; a 21 by 21 fits from 327px;
  * a short window (Safari's bars up on a small phone) pans up and down.
- * Desktop (md+): the stage becomes a size container and the fit box resolves against
- * both axes, so the whole board is always inside the viewport. No scrolling, ever.
  */
 :root {
   --board-gutter: 6px;
@@ -258,8 +257,7 @@
     2.25rem + 2.625rem + 1px + 2 * var(--board-gutter) + 3.25rem + 2px +
       var(--keys-block)
   );
-  /* A phone's cap, 7rem a cell, holds a mini in a tablet's width; the desk's --cell-cap
-     (below) holds it at 64px. */
+  /* 7rem a cell holds a mini in a large phone's width. */
   width: min(
     100%,
     calc(var(--board-cols, 15) * 7rem),
@@ -284,44 +282,17 @@
 }
 
 @media (min-width: 48rem) {
-  .board-stage {
-    container-type: size;
-  }
+  /* The Studio's board is the largest its own container holds (studio/board/). */
   .board-fit {
     width: min(
       100cqw,
       calc(100cqh * var(--board-aspect, 1)),
-      calc(var(--board-cols, 15) * var(--cell-cap, 64px))
+      calc(var(--board-cols, 15) * 64px)
     );
   }
   .board-scroll {
     min-width: 0;
   }
-}
-
-/*
- * The ultrawide clue dock (ui/Clues.tsx ClueDock, only at the `ultra` breakpoint). The dock
- * is bounded in height so the board keeps the top two thirds of the stage: min(34vh, 22rem)
- * lands ~352px, leaving a ~928px board at 1440 of height and letting the board grow toward
- * its cap on taller screens. The dashed rule against the board is set on the element.
- *
- * Each axis is a newspaper block: a fixed-height multi-column list where clues fill a column
- * top to bottom, then flow into the next column to the right. column-fill: auto is what makes
- * the fill sequential (the default balances across the columns that fit and grows downward),
- * so extra columns overflow in the inline direction and the block scrolls sideways, the active
- * clue kept in view by the same nearest-scroll the rail uses vertically. Clues wrap to two or
- * three lines and never clip; break-inside: avoid (on each row) keeps one whole. A dashed
- * column rule carries the surface's one structural device between the columns.
- */
-.clue-dock {
-  height: min(34vh, 22rem);
-}
-
-.clue-dock-list {
-  column-width: 17rem;
-  column-gap: 2rem;
-  column-fill: auto;
-  column-rule: 1px dashed var(--color-border-dashed);
 }
 
 /* Board focus: the outer frame turns gold instead of a halo ring (v2's gameboard puts

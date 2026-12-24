@@ -255,12 +255,13 @@ test("on by default: a browser that never asked gets the endgame through a live 
   await b.close();
 });
 
-test("the board's frame is the solving room's at every width: a phone, the desk, and the ultrawide dock at 2200, 2560 and 3440", async () => {
-  // Today's finished room draws its board in LiveApp's solving grid, the frame the solve had at
-  // that width (from 2200 px the clues dock under the board). The endgame must draw it in the
+test("the board's frame is the solving room's at every width: a phone, a tablet either way up, the desk, and 2200, 2560 and 3440 wide", async () => {
+  // A room that opted out keeps the solving room's own body. The endgame must draw the board in the
   // same rect, to the pixel; the live finish above proves the handover at the desk's width.
   const sizes: [number, number][] = [
     [390, 844],
+    [820, 1180],
+    [1180, 820],
     [1280, 720],
     [2200, 1240],
     [2560, 1440],
@@ -287,16 +288,19 @@ test("the board's frame is the solving room's at every width: a phone, the desk,
   }
 });
 
-test("a live finish at 2560 wide hands over in the dock's frame: the board never moves, and the column stands where the dock was", async () => {
+test("a live finish at 2560 wide: the board never moves, the story stands where Down was, and the clue list where Across was", async () => {
   const room = await harness.createGame();
   const context = await browser.newContext({
     viewport: { width: 2560, height: 1440 },
   });
   const a = await context.newPage();
   await open(a, room.hostToken, "", room);
-  const dock = a.locator(".clue-dock").first();
-  await expect(dock).toBeVisible();
-  const dockRect = await frameOf(a, ".clue-dock");
+  const across = a.locator("[data-place=across]");
+  await expect(across).toBeVisible();
+  const [acrossRect, downRect] = [
+    await frameOf(a, "[data-place=across]"),
+    await frameOf(a, "[data-place=down]"),
+  ];
   await typeAllButTheLast(a);
   const solving = await frameOf(a, ".board-fit");
   await a.keyboard.type("E");
@@ -309,8 +313,13 @@ test("a live finish at 2560 wide hands over in the dock's frame: the board never
     timeout: 15_000,
   });
   expect(await frameOf(a, ".board-fit")).toEqual(solving);
-  // The column's row is the dock's, to the pixel.
-  expect(await frameOf(a, ".er-dock")).toEqual(dockRect);
+  await expect(across).toHaveCount(0);
+  await expect(clueList(a)).toBeVisible();
+  // Each has the list's own side of the board, and its margins.
+  const covers = (r: number[], list: number[]) =>
+    r[0]! <= list[0]! && r[0]! + r[2]! >= list[0]! + list[2]!;
+  expect(covers(await frameOf(a, "[data-place=story]"), downRect)).toBe(true);
+  expect(covers(await frameOf(a, "[data-place=spare]"), acrossRect)).toBe(true);
   await expect(rows(a, "end")).toHaveCount(1, { timeout: 30_000 });
   await context.close();
 });
@@ -673,11 +682,10 @@ const focusInList = (page: Page): Promise<boolean> =>
     () => document.activeElement?.closest("[data-own-keys]") !== null,
   );
 
-test("the clue list stands in the bar: at a phone, the desk and the ultrawide it opens a page of the column, a chosen clue opens that word's Story, and the board never moves", async () => {
+test("the clue list stands in the bar: on a phone and a tablet held up it opens a page of the column, a chosen clue opens that word's Story, and the board never moves", async () => {
   for (const [width, height] of [
     [390, 844],
-    [1280, 720],
-    [2200, 1240],
+    [820, 1180],
   ] as const) {
     const phone = width < 768;
     const context = await browser.newContext({
@@ -713,7 +721,7 @@ test("the clue list stands in the bar: at a phone, the desk and the ultrawide it
     expect(await focusInList(a), `${width}`).toBe(true);
     // The page stands in the column's frame, above its foot, so the board stays whole.
     // The page fills the column inside its dashed rules (the top on a phone, the left on a
-    // desk, both sides in the ultrawide dock), so it is held to the column's padding box.
+    // desk), so it is held to the column's padding box.
     const column = await a
       .locator(".er-column")
       .first()
@@ -756,7 +764,7 @@ test("the clue list stands in the bar: at a phone, the desk and the ultrawide it
     if (phone) {
       // On a phone the clue bar's list opens the same page, not the band's word.
       await a
-        .locator(".er-room > .md\\:hidden")
+        .locator(".er-room [data-part=clue-band].md\\:hidden")
         .getByRole("button", { name: "Show all clues" })
         .click();
       await expect(clueList(a)).toBeVisible();

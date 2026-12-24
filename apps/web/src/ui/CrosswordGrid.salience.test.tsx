@@ -3,9 +3,13 @@
 // a full board paints is a layer with a tier. The strengths themselves are styles.css's.
 //
 // @vitest-environment happy-dom
-import { readFileSync } from "node:fs";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import FlareLab from "../demo/FlareLab";
+import type { FlareRoom } from "../demo/flareRoom";
 import { computeLayout } from "../domain/layout";
 import type { Puzzle } from "../domain/types";
 import { ReactionStickers } from "../reactions/ReactionStickers";
@@ -293,22 +297,68 @@ describe("Y1: every layer the board paints has a tier", () => {
         expect(host.querySelector(at), layer).not.toBeNull();
   });
 
-  it("Y1: nothing else is mounted on the live board", () => {
-    const app = readFileSync("src/LiveApp.tsx", "utf8");
-    const from = app.indexOf('data-testid="grid"');
-    const to = app.indexOf("showsAbandonedNotice(store.status)", from);
-    expect(from).toBeGreaterThan(0);
-    const mounted = [...app.slice(from, to).matchAll(/<([A-Z]\w+)/g)].map(
-      (m) => m[1],
-    );
-    expect(new Set(mounted)).toEqual(
-      new Set([
-        "CrosswordGrid",
-        "RebusLens",
-        "VoteBoardOverlay",
-        "ReactionStickers",
-        "ReactionHud",
-      ]),
-    );
+  describe("on the live room's own board", () => {
+    let host: HTMLElement;
+    let root: Root;
+    const lab = () =>
+      (window as unknown as Record<string, unknown>)["flareLab"] as FlareRoom;
+    const wrapper = () => host.querySelector('[data-testid="grid"]')!;
+    const press = (key: string) =>
+      act(() => {
+        wrapper().dispatchEvent(
+          new KeyboardEvent("keydown", { key, bubbles: true }),
+        );
+      });
+
+    beforeEach(() => {
+      (globalThis as Record<string, unknown>)["IS_REACT_ACT_ENVIRONMENT"] =
+        true;
+      vi.stubGlobal("fetch", () => Promise.reject(new Error("no network")));
+      host = document.createElement("div");
+      document.body.append(host);
+      root = createRoot(host);
+      act(() =>
+        root.render(<FlareLab params={new URLSearchParams("links=1")} />),
+      );
+    });
+    afterEach(() => {
+      act(() => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    });
+
+    /** What stands on the board, each by the first layer it is or holds; what is no layer at all is
+     * named by its markup. */
+    const standing = (): string[] =>
+      [...wrapper().children].map((el) => {
+        const found = layers.find(
+          ([, { at }]) =>
+            at !== null && (el.matches(at) || el.querySelector(at) !== null),
+        );
+        return found?.[0] ?? el.outerHTML.slice(0, 120);
+      });
+
+    it("Y1: at rest there is the grid and nothing else", () => {
+      expect(standing()).toEqual(["blackSquare"]);
+    });
+
+    it("Y1: a rebus entry, a sticker and a call add their own layers and nothing else", () => {
+      press("Escape");
+      expect(standing()).toEqual(["blackSquare", "rebusLens"]);
+      press("Escape");
+      act(() => lab().react("Mara", "⭐", 0));
+      act(() => lab().call("Mara", "18A"));
+      expect(new Set(standing())).toEqual(new Set(["blackSquare", "sticker"]));
+    });
+
+    it("Y1: the reaction ring adds the point it stands at, and its picker over the page", () => {
+      press("/");
+      expect(document.querySelector(".hud-pop")).not.toBeNull();
+      const [grid, point, ...rest] = [...wrapper().children];
+      expect(grid!.matches("svg")).toBe(true);
+      expect(point!.outerHTML).toMatch(/^<span aria-hidden="true"/);
+      expect(point!.childNodes).toHaveLength(0);
+      expect(rest).toEqual([]);
+    });
   });
 });

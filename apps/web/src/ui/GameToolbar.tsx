@@ -68,6 +68,8 @@ import { BackCount } from "../crews/WaitingCount";
 import { useWaitingCount } from "../crews/InvitationsProvider";
 import { joinSeries } from "./listJoin";
 import { useOpenShortcuts } from "../shortcuts/opener";
+import { PlacePictures } from "../solveLayout/PlacePictures";
+import { useAsked } from "../solveLayout/layoutStore";
 import { useNavPrefs } from "./useNavPrefs";
 import { useTheme } from "./useTheme";
 import type { Bearer } from "./homeData";
@@ -930,6 +932,8 @@ export function MePanel({
     useNavPrefs();
   const ids = useId();
   const S = Copy.settings.solving;
+  // A room being solved where the clues have somewhere to go: not a phone, not a finished room.
+  const arranging = useAsked() !== null;
   return (
     <>
       <div className="flex items-center gap-2 px-1">
@@ -973,6 +977,12 @@ export function MePanel({
               />
             </div>
           </div>
+        </>
+      )}
+      {arranging && (
+        <>
+          <div className={RULE} />
+          <PlacePictures />
         </>
       )}
       {(onShortcuts !== undefined || onSettings !== undefined) && (

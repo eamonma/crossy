@@ -119,7 +119,7 @@ export function SolvingNowPlaceholder({
   const [collapsed] = useState(readCollapsed);
   if (solverRows === 0 && !watching) return null;
   return (
-    <div aria-hidden className="border-b border-dashed border-border-dashed">
+    <div aria-hidden>
       <div className="flex items-center gap-2 px-4 py-1">
         <CapsLabel className="text-text">{Copy.room.presence.title}</CapsLabel>
         {collapsed && (
@@ -182,7 +182,7 @@ export function SolvingNow({
   };
 
   return (
-    <div className="border-b border-dashed border-border-dashed">
+    <div>
       <div className="flex items-center gap-2 px-4 py-1">
         <CapsLabel className="text-text">{Copy.room.presence.title}</CapsLabel>
         {collapsed && (

@@ -1,11 +1,11 @@
-// The finished room in the solving room's own frame. Every class on the band, the grid, the stage,
-// the fit box and the tray's row is LiveApp's solving markup, verbatim, so the board's frame is
-// the solve's by construction (ENDGAME-WEB-ROOM-PROTO.md, "No jump at completion"):
+// The finished room in the solving room's own frame (solveLayout/SolveFrame.tsx), so nothing the
+// solve placed moves:
 //
-//   the band     the clue strip (the clue bar on a phone), naming the word the board lights
-//   the stage    the board where it stood while solving; under it the tray's row, which holds its
-//                height on desktop once the tray has gone, so the centred board never shifts
-//   the column   the clue rail's cell, behind the same dashed rule: Paper or Story, one frame
+//   the band     the chosen clue's (the clue bar on a phone), naming the word the board lights
+//   the stage    the board where it stood while solving; under it the tray's row, held once the
+//                tray has gone, where the titles' credits stand
+//   the column   beside the board, or under it in an upright window: Paper or Story, one frame
+//   the side     the board's other side, in a window with the room: every clue (CluePage.tsx)
 //
 // On a phone the column takes the space under the board, where the tray and the keyboard were.
 //
@@ -34,7 +34,8 @@ import { ClueBar, ClueStrip } from "../ui/Clues";
 import { LIFT_MS, bloomPlain, bloomStart, bloomStep } from "./bloom";
 import type { BloomPhase } from "./bloom";
 import { EndgameBoard } from "./EndgameBoard";
-import { EndgameColumn } from "./EndgameColumn";
+import { SolveFrame, shapeOf, useFrameState } from "../solveLayout/SolveFrame";
+import { EndgameColumn, EndgameSide, PlainSide } from "./EndgameColumn";
 import { ListBoard } from "./EndgameList";
 import { pageFrom } from "./pager";
 import type { EndgamePlayer } from "./player";
@@ -193,6 +194,7 @@ export function EndgameRoom({
     [plain, bits],
   );
   const desktop = useDesktop();
+  const shape = useMemo(() => shapeOf(puzzle), [puzzle]);
   const handover = useHandover(solve !== undefined, form !== "loading");
   const showSolve = solve !== undefined && handover !== "done";
   const bloom = useBloom(solve, engine);
@@ -215,7 +217,8 @@ export function EndgameRoom({
 
   return (
     <RoomContext.Provider value={shown}>
-      <div
+      <SolveFrame
+        shape={shape}
         className="er-room"
         data-testid="endgame"
         data-form={form}
@@ -235,12 +238,10 @@ export function EndgameRoom({
         ) : (
           <Band clue={initialClue} />
         )}
-        {/* LiveApp's solving grid, verbatim, the `ultra` rows and the board's raised cap there
-          included: from 2200px the solve docks its clues under the board, so the column takes
-          the dock's row, at the dock's height, and the board keeps the solve's rect. */}
-        <div className="flex-1 min-h-0 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] wide:grid-cols-[minmax(0,1fr)_45rem] ultra:grid-cols-1 ultra:grid-rows-[minmax(0,1fr)_auto] er-grid">
+        <div className="solve-flow er-grid flex-1 min-h-0">
           <div
-            className="board-stage h-full min-h-0 overflow-auto md:overflow-hidden p-3 md:p-6 ultra:[--cell-cap:5.5rem] flex flex-col md:justify-center er-stage"
+            data-place="stage"
+            className="board-stage h-full min-h-0 overflow-auto p-3 flex flex-col er-stage"
             style={
               {
                 "--board-cols": puzzle.cols,
@@ -249,6 +250,7 @@ export function EndgameRoom({
             }
           >
             <div
+              data-place="board"
               className="board-fit board-scroll er-fit"
               style={{ aspectRatio: `${puzzle.cols} / ${puzzle.rows}` }}
             >
@@ -308,7 +310,7 @@ export function EndgameRoom({
             {/* The tray's row. On desktop it stays, empty, so the board stays centred where it was;
               on a phone the tray only fades where it stood, over the column. */}
             {desktop && marquee !== null ? (
-              <div className="er-under">
+              <div data-place="tray" className="er-under">
                 <div
                   className={`${TRAY_ROW} er-trayslot`}
                   data-gone={showSolve ? undefined : ""}
@@ -321,6 +323,7 @@ export function EndgameRoom({
               </div>
             ) : (
               <div
+                data-place="tray"
                 className={`${TRAY_ROW} er-trayslot`}
                 data-gone={showSolve ? undefined : ""}
                 aria-hidden
@@ -330,33 +333,32 @@ export function EndgameRoom({
               </div>
             )}
           </div>
-          {/* The dock's row: below `ultra` it is no box at all (display: contents) and the column
-            is the grid's second cell; from `ultra` it is the solve's ClueDock frame (its class,
-            height and dashed rule), and the column stands in it at the rail's width, centred
-            under the board. During the handover the solve's dock lies over it, as the rail
-            does over the column below `ultra`. */}
-          <div className="clue-dock er-dock contents ultra:flex min-h-0 border-t border-dashed border-border-dashed">
-            <EndgameColumn
-              form={form}
-              desktop={desktop}
-              picks={picks}
-              chosen={chosen}
-              onChoose={setChosen}
-              handover={showSolve ? solve.rail : null}
-              fading={handover === "fading"}
-              cluesOpen={cluesOpen}
-              onClues={openClues}
-              onCloseClues={closeClues}
-              head={desktop || showSolve ? null : marquee}
-              foot={showSolve ? null : foot}
-            />
-            {showSolve && (
-              <div className="er-handover er-handover-dock" aria-hidden>
-                {solve.dock}
-              </div>
-            )}
-          </div>
+          <EndgameColumn
+            form={form}
+            desktop={desktop}
+            picks={picks}
+            chosen={chosen}
+            onChoose={setChosen}
+            fading={handover === "fading"}
+            cluesOpen={cluesOpen}
+            onClues={openClues}
+            onCloseClues={closeClues}
+            head={desktop || showSolve ? null : marquee}
+            foot={showSolve ? null : foot}
+          />
         </div>
+        <Side>
+          {engine ? (
+            <EndgameSide />
+          ) : form !== "loading" ? (
+            <PlainSide puzzle={puzzle} />
+          ) : null}
+        </Side>
+        {showSolve && (
+          <div className="er-handover" aria-hidden inert>
+            {solve.clues}
+          </div>
+        )}
         {showSolve && solve.keyboard !== null && (
           <div className="er-handover er-handover-keys" aria-hidden>
             {solve.keyboard}
@@ -364,9 +366,18 @@ export function EndgameRoom({
         )}
         {engine && <Keys engine={engine} />}
         {overlay}
-      </div>
+      </SolveFrame>
     </RoomContext.Provider>
   );
+}
+
+/** The board's other side, where the frame has one and the person has not put the clues out of
+ * sight. */
+function Side({ children }: { children: ReactNode }) {
+  const frame = useFrameState();
+  return frame !== null && frame.solved.spare !== null && !frame.hidden
+    ? children
+    : null;
 }
 
 function Keys({ engine }: { engine: EndgamePlayer }) {
@@ -388,8 +399,8 @@ function Band({
   onNext?: () => void;
 }) {
   return (
-    <>
-      <ClueStrip clue={clue} oneLine />
+    <div data-place="band">
+      <ClueStrip clue={clue} />
       <ClueBar
         clue={clue}
         completed
@@ -397,7 +408,7 @@ function Band({
         onPrev={onPrev}
         onNext={onNext}
       />
-    </>
+    </div>
   );
 }
 

@@ -35,7 +35,7 @@ const focusedLabel = (page: Page) =>
 
 for (const [width, height] of [
   [390, 844],
-  [1440, 900],
+  [960, 1000],
 ] as const) {
   test(`at ${width} px the clue list is a page of the column: open, Down, Enter into Story, Escape back to the circle, and the board never moves`, async () => {
     const phone = width < 768;
@@ -114,9 +114,44 @@ for (const [width, height] of [
   });
 }
 
+test("at 1440 px the list stands on the board's other side: no circle, a clue opens its Story, Escape closes that, and the board never moves", async () => {
+  const context = await browser.newContext({
+    ...PINNED,
+    viewport: { width: 1440, height: 900 },
+  });
+  const page = await context.newPage();
+  await page.goto(`${web.url}/?demo=endgame&room=four&prose=1`);
+  const list = page.getByRole("region", { name: "Clues" });
+  await expect(list).toBeVisible();
+  await expect(page.locator(".er-clues")).toHaveCount(0);
+  await settle(page);
+  const board = await rectOf(page, ".board-fit");
+  const side = await list.boundingBox();
+  const column = await rectOf(page, ".er-column");
+  expect(side!.x + side!.width).toBeLessThanOrEqual(board[0]!);
+  expect(column[0]!).toBeGreaterThanOrEqual(board[0]! + board[2]!);
+
+  const rows = list.getByRole("button", { name: /^\d+ (Across|Down)\. / });
+  await rows.nth(30).click();
+  const name = /^(\d+ (?:Across|Down))\./.exec(
+    (await rows.nth(30).getAttribute("aria-label"))!,
+  )![1]!;
+  await expect(page.locator(".ec-close")).toHaveAttribute(
+    "aria-label",
+    `Close ${name}`,
+  );
+  await expect(list.locator("[aria-current=true]")).toHaveCount(1);
+  await expect(list).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".ec-close")).toHaveCount(0);
+  await settle(page);
+  expect(await rectOf(page, ".board-fit")).toEqual(board);
+  await context.close();
+});
+
 test("under Reduce Motion the page comes and goes with no fade", async () => {
   const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
+    viewport: { width: 960, height: 1000 },
     reducedMotion: "reduce",
   });
   const page = await context.newPage();

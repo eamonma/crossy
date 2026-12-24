@@ -826,7 +826,9 @@ exactly as a board tap or a log row does, play pausing and resuming as they do.
   Each row hangs the time its word was finished, then its tag and clue, the word on its
   owners' washes, and how many wrong letters went into its squares (`endgame.clues.wrong`).
   Nobody is named. It fades in place over the page it covers and nothing rises over the
-  board. `ENDGAME-WEB-ROOM-PROTO.md` has its keys and focus.
+  board. `ENDGAME-WEB-ROOM-PROTO.md` has its keys and focus. In a window wide enough for clues
+  either side of the board (`design/solve/FRAME.md`), the same list stands on the board's other
+  side from the finish on, and the bar has no circle.
 - **Android:** a sheet from the bar's Clues lists every clue at full strength; choosing one
   opens its word (since 2026-12-16).
 - **The titles head it** on the web and iOS, in a room that earned them: a Titles heading with
@@ -901,7 +903,8 @@ board keeps its place. Paper, Story and the clue page are one column in one fram
   edge, both fixed, and between them one capsule that changes in place: speed, ‹, play, ›
   in Paper; play and the tape in Story.
 
-`ENDGAME-WEB-ROOM-PROTO.md` has the measures, the handover and the `ultra` width.
+`ENDGAME-WEB-ROOM-PROTO.md` has the measures and the handover; `design/solve/FRAME.md` says where the
+column stands on a desk.
 
 **Android** keeps the phone bay of A.5.
 

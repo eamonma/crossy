@@ -2,6 +2,7 @@
 // handlers to it from both sides: every key a handler takes is listed (a probe over every key a
 // keyboard can send), and every listed key is taken by its handler. A new key in a handler, or a
 // listed key nobody handles, fails here.
+import { HIDE_KEY, isHideKey } from "../solveLayout/SolveFrame";
 import { describe, expect, it } from "vitest";
 import type { Grid } from "@crossy/engine";
 import { keyEffect } from "../input/actions";
@@ -212,6 +213,7 @@ describe("every listed key is taken by its handler", () => {
       const probe = key === "A-Z" ? "q" : key === "0-9" ? "4" : key;
       if (probe === "/" || probe === "?" || probe === "!") continue; // reactions
       if (probe === CALL_KEY) continue; // the call, below
+      if (probe === HIDE_KEY) continue; // the clues, below
       const taken =
         keyEffect(boardEnv, probe, false) !== null ||
         rebusKeyEffect(boardEnv, new Map(), null, probe, false) !== null ||
@@ -234,6 +236,17 @@ describe("every listed key is taken by its handler", () => {
     for (const c of call.chords) expect(takesCallKey(c.key)).toBe(true);
     for (const key of ["/", "?", "!", "a", "Z", "4"])
       expect(takesCallKey(key), key).toBe(false);
+  });
+
+  it("the clues: \\ hides them, with no modifier and never from a field, and nothing on the board wants the key", () => {
+    expect(shortcut("hideClues").chords).toEqual([{ key: HIDE_KEY }]);
+    const press = (init: Partial<KeyboardEvent> = {}) =>
+      isHideKey({ key: HIDE_KEY, target: null, ...init } as KeyboardEvent);
+    expect(press()).toBe(true);
+    expect(press({ metaKey: true })).toBe(false);
+    expect(press({ ctrlKey: true })).toBe(false);
+    expect(press({ repeat: true })).toBe(false);
+    expect(keyEffect(boardEnv, HIDE_KEY, false)).toBeNull();
   });
 
   it("REBUS R12: an open entry lists Enter to write it and Escape to cancel it", () => {

@@ -43,6 +43,17 @@ const HANDLERS: Record<string, Entry> = {
   "components/ui/sidebar.tsx": {
     catalog: [{ scope: "anywhere", keys: ["b"] }],
   },
+  "solveLayout/SolveFrame.tsx": {
+    // isHideKey, probed in catalog.test.ts: the clues, out of sight and back.
+    catalog: [{ scope: "board", keys: ["\\"] }],
+  },
+  "solveLayout/BoardLine.tsx": {
+    widget:
+      "The line beside the board, a separator: its arrows move it, Enter is the usual size, and Escape lets go of it mid-drag.",
+  },
+  "solveLayout/PlacePictures.tsx": {
+    widget: "Where the clues go, a radio group: arrows move the choice.",
+  },
   "ui/OverPuzzle.tsx": {
     widget:
       "Escape closes the sidebar where it has opened over a puzzle in the Studio, as it closes a dialog.",
