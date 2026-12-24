@@ -354,6 +354,17 @@
     max-height: 100%;
   }
 }
+/* In a short window two rows under the board have to clear whatever the art has along the foot. */
+@media (min-width: 48rem) and (max-height: 40rem) {
+  .slop-room[data-dressed="up"] .slop-under {
+    padding-top: 10px;
+
+    & > p {
+      font-size: var(--text-caption);
+      line-height: 0.875rem;
+    }
+  }
+}
 /* Until there is a name, the first thing on the slab is who is here, and he stands beside them. */
 @media (min-width: 48rem) {
   .slop-room[data-dressed]

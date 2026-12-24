@@ -59,6 +59,9 @@ const rectOf = (page: Page, selector: string): Promise<number[]> =>
       );
     });
 const BOARD = "[data-testid=slop-pattern] svg";
+/** Each browser has an address of its own (RFC 5737's), as eight people would: the services limit what
+ * one address may ask for. */
+let addresses = 0;
 
 async function wait(
   look: string | null,
@@ -100,6 +103,10 @@ async function wait(
         ? { ...(await harness.guest()), guest }
         : await harness.account(`Friend ${i + 1}`);
       const context = await signedIn(browser, harness, account, errors);
+      addresses += 1;
+      await context.setExtraHTTPHeaders({
+        "x-real-ip": `203.0.113.${addresses}`,
+      });
       if (look === null)
         await context.route("**/assets/*.webp", (route) => route.abort());
       const page = await context.newPage();
@@ -134,6 +141,18 @@ async function land(watchers: Watcher[], stills?: string): Promise<void> {
         { timeout: 60_000 },
       );
       one.board = await rectOf(one.page, BOARD);
+      // What is said under the board is whole: in the window, and clear of the art along its foot.
+      expect(
+        await one.page.evaluate(() => {
+          const said = document.querySelector(".slop-under > p");
+          const foot = document.querySelector(".cs-ticker");
+          return (
+            (said?.getBoundingClientRect().bottom ?? 0) <=
+            (foot?.getBoundingClientRect().top ?? window.innerHeight)
+          );
+        }),
+        one.name,
+      ).toBe(true);
       if (stills !== undefined)
         await one.page.screenshot({
           path: `${stills}-${one.name.replaceAll(/[ ,]+/g, "-")}.png`,
