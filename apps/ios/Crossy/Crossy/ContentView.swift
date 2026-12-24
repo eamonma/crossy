@@ -147,13 +147,17 @@ struct DemoRoomView: View {
     var typingPrefs: NavigationSettingsStore?
     @State private var fallbackTypingPrefs = NavigationSettingsStore()
     var onBack: () -> Void = {}
+    /// The offline walk's crew room (FixtureCrews): a place for each of the demo's people.
+    var crewArrival: CrewRoomArrival?
 
     /// `arguments` opens the room a launch line would (a debug lab's, PartyRemoteLab); nil reads
     /// the process's own.
     init(
         arguments: [String]? = nil, reactionSets: ReactionSetStore? = nil,
-        typingPrefs: NavigationSettingsStore? = nil, onBack: @escaping () -> Void = {}
+        typingPrefs: NavigationSettingsStore? = nil, crewArrival: CrewRoomArrival? = nil,
+        onBack: @escaping () -> Void = {}
     ) {
+        self.crewArrival = crewArrival
         let room = arguments.map { DemoRoom(arguments: $0) } ?? DemoRoom()
         _room = State(initialValue: room)
         let notice = RoomNoticeModel()
@@ -234,6 +238,10 @@ struct DemoRoomView: View {
             // The call's quiet lines (design/solve/FLARE.md F3, F5) on the room's notice.
             onNotice: { notice.post($0) }
         )
+        .modifier(
+            CrewRoomOpening(
+                crewArrival, store: room.store, puzzle: room.puzzle, selection: room.selection,
+                avatarCache: avatarCache))
         // -demoParty (RoomStandIn, debug only): a stand-in room with a TV for the remote.
         .environment(\.roomParty, room.party?.with(me: room.store.selfUserId))
         // -demoScreens (ScreensStandIn, debug only): the share menu's TVs, offline.
@@ -331,19 +339,30 @@ struct RealRoomView: View {
     /// model's shared store, so a Settings edit reaches this room live; the harness
     /// composition passes none and the fallback still reads the cached five.
     private let reactionSets: ReactionSetStore?
+    /// How the person came in, where it was from their crews: the room opens with a place for each of
+    /// the crew, or, started for anyone with the link, with the link to send.
+    private let arrival: CrewsArrival?
     @State private var fallbackReactionSets = ReactionSetStore()
     @Environment(\.colorScheme) private var colorScheme
 
     init(
         room: RealRoom,
+        arrival: CrewsArrival? = nil,
         reactionSets: ReactionSetStore? = nil,
         onBack: @escaping () -> Void = {},
         onExit: @escaping () -> Void = {}
     ) {
         _room = State(initialValue: room)
+        self.arrival = arrival
         self.reactionSets = reactionSets
         self.onBack = onBack
         self.onExit = onExit
+    }
+
+    /// The crew's places, once the room is known to be a crew's and the person is in it.
+    private var crewArrival: CrewRoomArrival? {
+        guard ready, let arrival, arrival.kind != .byLink, let crew = room.crew else { return nil }
+        return CrewRoomArrival(crew: crew, you: arrival.you, hasStarted: arrival.kind == .started)
     }
 
     @Environment(\.gridGround) private var ground
@@ -517,6 +536,10 @@ struct RealRoomView: View {
                     // room to 12 Across" and the hold hint, on the room's notice.
                     onNotice: { room.notice.post($0) }
                 )
+                .modifier(
+                    CrewRoomOpening(
+                        crewArrival, store: room.store, puzzle: room.puzzle, selection: room.selection,
+                        avatarCache: avatarCache))
                 // The endgame's remote (PROTOCOL.md §9a): the room's playback, and who this
                 // member is once the welcome says. Only the endgame reads it.
                 .environment(\.roomParty, RoomParty(link: room.party, me: room.store.selfUserId))
@@ -550,7 +573,31 @@ struct RealRoomView: View {
             try? await Task.sleep(nanoseconds: 800_000_000)
             pushSettled = true
         }
+        .task(id: ready) {
+            // Nobody has been asked to a game for anyone with the link, so the link is the next thing.
+            guard ready, arrival?.kind == .byLink,
+                let url = ShareInvite.url(gameId: room.gameId, code: room.inviteCode)
+            else { return }
+            try? await Task.sleep(for: .milliseconds(900))
+            if !Task.isCancelled { shareInvite = ShareInvitePayload(url: url, message: nil) }
+        }
     }
+}
+
+/// How somebody came into a room from their crews.
+struct CrewsArrival: Equatable {
+    enum Kind {
+        /// They have just started the crew's game.
+        case started
+        /// They joined a game of the crew's.
+        case joined
+        /// They have just started a game for anyone with the link.
+        case byLink
+    }
+
+    let gameId: String
+    let you: String
+    let kind: Kind
 }
 
 /// The heading and one honest sentence when a room cannot open (EXPERIENCE.md copy voice:

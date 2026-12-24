@@ -195,6 +195,43 @@ final class CrewsWalk: XCTestCase {
         still("58-new-crew", after: 2)
     }
 
+    // MARK: New game
+
+    func test_aNewGame_withACrew_opensWithTheirPlaces_andTheFirstLetterGrowsTheBoard() {
+        launch("-i3Crews none")
+        app.tabBars.buttons["Puzzles"].tap()
+        sees("Themeless Saturday")
+        still("60-puzzles", after: 1.5)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Themeless Saturday'")).firstMatch.tap()
+        sees("Play with")
+        still("61-new-game")
+        press("Sunday crew")
+        misses("Play with")
+        for moment in 1...4 { still("62-room-opening-\(moment)", after: 0.3) }
+        app.buttons["D"].firstMatch.tap()
+        still("63-room-typed", after: 1.2)
+        press("Back")
+        sees("The Stumper")
+    }
+
+    func test_holdingAPuzzle_listsTheCrews_andTheLinkIsSharedAtOnce() {
+        launch("-i3Crews none")
+        app.tabBars.buttons["Puzzles"].tap()
+        app.staticTexts["Themeless Saturday"].firstMatch.press(forDuration: 1.2)
+        still("64-puzzle-held")
+        press("Anyone with the link")
+        still("65-room-link", after: 3)
+    }
+
+    func test_aCrewsStart_choosesTheCrewFirst() {
+        launch("-i3Crews none")
+        press("Open Lunch minis")
+        press("Start a puzzle")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Themeless Saturday'")).firstMatch.tap()
+        sees("Play with")
+        still("66-new-game-lunch-first")
+    }
+
     // MARK: The banner
 
     func test_anInvitationOnAnotherPage_isABanner_thatStaysUntilItIsPressed() {
@@ -223,6 +260,12 @@ final class CrewsWalk: XCTestCase {
         sees("Solved puzzles")
         Thread.sleep(forTimeInterval: 2)
         try audit("crew page")
+        launch("-i3Crews none")
+        app.tabBars.buttons["Puzzles"].tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Themeless Saturday'")).firstMatch.tap()
+        sees("Play with")
+        Thread.sleep(forTimeInterval: 1)
+        try audit("new game")
     }
 
     private func audit(_ screen: String) throws {

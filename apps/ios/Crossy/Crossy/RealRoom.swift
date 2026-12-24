@@ -62,6 +62,9 @@ final class RealRoom {
     /// /games/{id}` returns it to any member). The facts card's copy row
     /// reads it; nil until the fetch lands.
     private(set) var inviteCode: String?
+    /// The crew the room is of, for a member who is in it (PROTOCOL.md section 12d). Held from the
+    /// game view; nil until the fetch lands.
+    private(set) var crew: CrewBrief?
 
     /// The puzzle's title and byline, held from the game view (PROTOCOL.md §12, §13.1:
     /// `GET /games/{id}` returns the additive `puzzleTitle` and `puzzleAuthor`). The facts
@@ -225,6 +228,7 @@ final class RealRoom {
         clues = mapped.clues
         roomName = view.name ?? ""
         inviteCode = view.inviteCode
+        crew = view.crew
         puzzleFacts = RoomPuzzleFacts(view)
         // Re-target the ONE model in place (the one-host arrival, DESIGN.md §4):
         // the view's @State pin holds this instance, and its navigationPrefs

@@ -83,6 +83,18 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
             fromGameId: nil, subject: .puzzle(.init(face: face("g-\(id)", title), here: here)))
     }
 
+    /// The loopback room's people as a crew, one of them never coming.
+    static func roomArrival(_ arrival: CrewsArrival?) -> CrewRoomArrival? {
+        guard state != nil, let arrival, arrival.kind != .byLink else { return nil }
+        func seat(_ id: String, _ name: String, _ slot: Int) -> CrewPerson {
+            CrewPerson(userId: id, name: name, avatarUrl: nil, slot: slot, joinedAt: time(300), asked: false)
+        }
+        let people = [seat("you", "You", 0), seat("bee", "Bee", 2), seat("theo", "Theo", 1), seat("ada", "Ada", 3)]
+        return CrewRoomArrival(
+            crew: CrewBrief(crewId: "demo", name: "Sunday crew", people: people), you: "you",
+            hasStarted: arrival.kind == .started)
+    }
+
     init() {
         guard let state = Self.state else { return }
         let count = LaunchFacts.value("i3CrewsPeople").flatMap(Int.init) ?? 4

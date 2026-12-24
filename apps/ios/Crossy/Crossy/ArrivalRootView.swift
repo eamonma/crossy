@@ -115,6 +115,16 @@ struct ArrivalRootView: View {
     /// the sheet's dismissal completes (the sheet's .onDisappear), so the read is
     /// the sheet pouring into the capsule, then the room growing out of it.
     @State private var pendingJoinGameId: String?
+    /// Who the next game is for, chosen on a crew's page or at a finish before a puzzle was.
+    @State private var nextGame: NextGame?
+    /// Puzzles has its New game sheet up.
+    @State private var isChoosing = false
+    /// The card a room pushed inside Puzzles grows from. Nil for a game started as before crews, which
+    /// keeps the plain push.
+    @State private var puzzlesZoomSourceID: String?
+    @Namespace private var puzzleZoom
+    /// How the person came into the room they are in, where it was from their crews.
+    @State private var arrival: CrewsArrival?
     @Namespace private var joinZoom
     /// The room push's zoom namespace, distinct from the join sheet's: room cards
     /// and the Join capsule stamp themselves as sources here, and the room
@@ -297,6 +307,8 @@ struct ArrivalRootView: View {
                 onboardingChecked = false
                 model.selfProfile = nil
                 model.crews.forget()
+                nextGame = nil
+                puzzlesZoomSourceID = nil
                 // The selected tab is shell state too, and it survives the sign-out
                 // because this view (and its `tab` @State) outlives the shell, only its
                 // body swaps to Welcome. Sign-out happens FROM the Settings sheet, so
@@ -483,6 +495,7 @@ struct ArrivalRootView: View {
                                 members: room.members, inviteCode: room.inviteCode,
                                 completedAt: room.completedAt,
                                 abandonedAt: room.abandonedAt)
+                            arrival = nil
                             path.append(roomRoute(for: room.gameId, opening: opening))
                         },
                         onJoinWithCode: { showJoin = true },
@@ -552,9 +565,21 @@ struct ArrivalRootView: View {
                             await model.puzzles.startGame(puzzleId: puzzle.puzzleId)
                         },
                         onOpenRoom: { gameId in
+                            puzzlesZoomSourceID = nil
                             puzzlesPath.append(roomRoute(for: gameId))
                         },
-                        playIntent: puzzlesPlayIntent)
+                        playIntent: puzzlesPlayIntent,
+                        crews: CrewsOnPuzzles(
+                            model: model.crews, next: nextGame,
+                            zoom: RoomZoomSource(namespace: puzzleZoom),
+                            onStarted: { gameId, puzzleId, isForCrew in
+                                nextGame = nil
+                                arrival = CrewsArrival(
+                                    gameId: gameId, you: model.crews.you, kind: isForCrew ? .started : .byLink)
+                                puzzlesZoomSourceID = RoomZoomSource.sourceID(forPuzzle: puzzleId)
+                                puzzlesPath = [roomRoute(for: gameId)]
+                            },
+                            onSheet: { isChoosing = $0 }))
                     // The list draws its own big "Puzzles" title, so the system
                     // navigation bar stays hidden (the RoomsScreen pattern); the room
                     // hides its own bar in the destination.
@@ -567,7 +592,12 @@ struct ArrivalRootView: View {
                         // it here (owner report 2026-07-13); the Rooms tab does not need
                         // this, its zoom push already keeps the pop.
                         destination(route, pop: { puzzlesPath.removeAll() })
-                            .background(InteractivePopEnabler())
+                            .roomZoom(
+                                from: RoomZoomSource(namespace: puzzleZoom),
+                                sourceID: puzzlesZoomSourceID)
+                            .background {
+                                if puzzlesZoomSourceID == nil { InteractivePopEnabler() }
+                            }
                     }
                 }
                 // The room owns the whole screen (the full-bleed ruling); the bar
@@ -579,6 +609,8 @@ struct ArrivalRootView: View {
         }
         // What a board says of the invitations: how many, on its way out.
         .environment(\.crewsWaiting, model.crews.waiting)
+        // Who the next game is for is asked on Puzzles, and forgotten on leaving it.
+        .onChange(of: tab) { if tab != .puzzles { nextGame = nil } }
         // The selected tab wears ink, not the system blue: chrome stays achromatic
         // (people and the destructive tone are the only color, DESIGN.md §1).
         .tint(Color(rgb: ground.tokens.ink))
@@ -716,6 +748,7 @@ struct ArrivalRootView: View {
                         swipeTuning: { typingPrefs.swipeTuning },
                         outlinedMarks: { typingPrefs.outlinedBoardMarks },
                         makesRoom: { typingPrefs.makesRoom }),
+                    arrival: arrival?.gameId == gameId ? arrival : nil,
                     // The model's shared personal-set store (D25): the fan is born
                     // wearing the synced five and follows a Settings edit live.
                     reactionSets: model.reactionSets,
@@ -734,7 +767,8 @@ struct ArrivalRootView: View {
             crewPage(crewId)
         case .fixtureRoom:
             DemoRoomView(
-                reactionSets: model.reactionSets, typingPrefs: typingPrefs, onBack: pop)
+                reactionSets: model.reactionSets, typingPrefs: typingPrefs,
+                crewArrival: FixtureCrews.roomArrival(arrival), onBack: pop)
                 .modifier(RoomNavBarChrome())
         }
     }
@@ -745,7 +779,7 @@ struct ArrivalRootView: View {
     /// can see has not been seen.
     private var crewsScreen: CrewsScreen {
         let isCovered =
-            showJoin || showSettings || showNameOnboarding
+            showJoin || showSettings || showNameOnboarding || isChoosing
         switch tab == .rooms ? path.last : puzzlesPath.last {
         case .room(let gameId, _): return .room(gameId)
         case .fixtureRoom: return .room("fixture")
@@ -805,9 +839,11 @@ struct ArrivalRootView: View {
 
     /// Into a crew's room, out of the picture that was pressed where there is one on screen.
     private func openCrewRoom(_ gameId: String) {
+        arrival = CrewsArrival(gameId: gameId, you: model.crews.you, kind: .joined)
         showJoin = false
         showSettings = false
         if tab == .puzzles {
+            puzzlesZoomSourceID = nil
             puzzlesPath = [roomRoute(for: gameId)]
         } else {
             roomZoomSourceID = RoomZoomSource.sourceID(for: gameId)
@@ -820,8 +856,13 @@ struct ArrivalRootView: View {
         if path.last?.isRoom == true { path.removeLast() }
     }
 
-    /// To Puzzles, to start the crew's next.
-    private func startPuzzle(for _: String) {
+    /// To Puzzles, with who the game is for already chosen.
+    private func startPuzzle(for crewId: String) {
+        choosePuzzle(for: NextGame(crewId: crewId))
+    }
+
+    private func choosePuzzle(for next: NextGame) {
+        nextGame = next
         path.removeAll()
         puzzlesPath.removeAll()
         tab = .puzzles
