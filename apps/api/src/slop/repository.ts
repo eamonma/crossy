@@ -14,6 +14,7 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lt,
   lte,
@@ -25,15 +26,17 @@ import { alias } from "drizzle-orm/pg-core";
 import { schema } from "@crossy/db";
 import type {
   AskFacts,
+  LimitName,
   MakingFacts,
   Mask,
   SlopGameFacts,
   SlopLevel,
   SlopSize,
   SlopTry,
+  UsedPuzzle,
   WaitingPersonFacts,
 } from "@crossy/protocol";
-import { SLOP_LIMITS, SLOP_TRIES_MAX } from "@crossy/protocol";
+import { deriveMask, SLOP_LIMITS, SLOP_TRIES_MAX } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
 import { mintToken } from "../http/secret-link";
 import type { Facts } from "./limits";
@@ -43,6 +46,8 @@ const {
   gameState,
   games,
   memberships,
+  planUses,
+  puzzles,
   slopAsks: asks,
   slopCalls: calls,
   slopJobs: jobs,
@@ -425,23 +430,100 @@ const cost = sql`coalesce(${calls.usd},
 const monthOf = (time: Date): Date =>
   new Date(Date.UTC(time.getUTCFullYear(), time.getUTCMonth()));
 
+/**
+ * Whether an ask took one of the person's puzzles: one that was made or is being made, and one they stopped
+ * once the model had been asked anything, unless the maker had already failed. Asks beside their jobs.
+ */
+const counts = sql<boolean>`(${asks.endedAt} is null or ${asks.endedHow} = 'landed'
+  or (${asks.endedHow} = 'stopped' and ${jobs.state} is distinct from 'failed'
+    and exists (select 1 from ${calls} where ${calls.askId} = ${asks.askId})))`;
+
+/** The name of what is counted, in `plan_uses`. */
+const COUNTED: LimitName = "slopPuzzles";
+
+/** The puzzles that counted and whose own asks are gone. */
+const keptUses = (db: Reader, userId: string) =>
+  db
+    .select({ at: planUses.usedAt, counts: sql<boolean>`true` })
+    .from(planUses)
+    .where(and(eq(planUses.userId, userId), eq(planUses.name, COUNTED)));
+
+/** When a person asked for each puzzle that counts, since their plan began. */
+export async function puzzlesCounted(
+  db: Reader,
+  userId: string,
+  since: Date | null,
+): Promise<readonly Date[]> {
+  // One statement, so an ask on its way from one table to the other is in one of them.
+  const found = await db
+    .select({ at: asks.askedAt, counts })
+    .from(asks)
+    .leftJoin(jobs, eq(jobs.askId, asks.askId))
+    .where(
+      and(
+        eq(asks.askedBy, userId),
+        since === null ? undefined : gte(asks.askedAt, since),
+        counts,
+      ),
+    )
+    .unionAll(keptUses(db, userId));
+  return found.map(({ at }) => at);
+}
+
+/** The games their puzzles became, asked for from a time on, oldest first. Black squares only (INV-6). */
+export async function puzzlesAskedSince(
+  db: Reader,
+  userId: string,
+  from: Date,
+): Promise<readonly UsedPuzzle[]> {
+  const found = await db
+    .select({
+      gameId: sql<string>`${rooms.gameId}`,
+      title: puzzles.title,
+      rows: sql<number>`(${puzzles.data} ->> 'rows')::int`,
+      cols: sql<number>`(${puzzles.data} ->> 'cols')::int`,
+      blocks: sql<number[] | null>`${puzzles.data} -> 'blocks'`,
+    })
+    .from(asks)
+    .innerJoin(rooms, eq(rooms.roomId, asks.roomId))
+    .innerJoin(puzzles, eq(puzzles.puzzleId, asks.puzzleId))
+    .where(
+      and(
+        eq(asks.askedBy, userId),
+        gte(asks.askedAt, from),
+        isNotNull(rooms.gameId),
+      ),
+    )
+    .orderBy(asc(asks.askedAt));
+  return found.map(({ gameId, title, blocks, ...size }) => ({
+    gameId,
+    title,
+    mask: deriveMask({ ...size, blocks: blocks ?? [] }),
+  }));
+}
+
 /** What decides whether a person may ask for one more puzzle (`standingFrom`). */
 export async function spendingFacts(
   db: Reader,
   userId: string,
+  since: Date | null,
   now: Date,
 ): Promise<Facts> {
   const dayAgo = new Date(now.getTime() - SLOP_LIMITS.dayMs);
-  // A puzzle that was made or is being made, and one the person stopped once the model had been asked
-  // anything, unless the maker had already failed.
-  const counts = sql<boolean>`(${asks.endedAt} is null or ${asks.endedHow} = 'landed'
-    or (${asks.endedHow} = 'stopped' and ${jobs.state} is distinct from 'failed'
-      and exists (select 1 from ${calls} where ${calls.askId} = ${asks.askId})))`;
   const theirs = await db
     .select({ at: asks.askedAt, counts })
     .from(asks)
     .leftJoin(jobs, eq(jobs.askId, asks.askId))
-    .where(and(eq(asks.askedBy, userId), gt(asks.askedAt, dayAgo)));
+    .where(
+      and(
+        eq(asks.askedBy, userId),
+        or(
+          gt(asks.askedAt, dayAgo),
+          since === null ? counts : and(gte(asks.askedAt, since), counts),
+        ),
+      ),
+    )
+    .unionAll(keptUses(db, userId));
   // One statement, so one moment: a call written between two would be in neither, since what an ask has used
   // comes off what it holds.
   const inDay = gt(calls.at, dayAgo);
@@ -680,7 +762,8 @@ export async function eraseFrom(
 
 /**
  * Delete some of the waiting rooms with no game whose every ask ended before a time. The rooms are held
- * first and their asks looked at again after, so one that somebody has just asked in stays.
+ * first and their asks looked at again after, so one that somebody has just asked in stays. A puzzle that
+ * counted still does: `plan_uses` keeps who and when, but for an account that is gone.
  */
 export function deleteOldRooms(
   db: Db,
@@ -710,15 +793,26 @@ export function deleteOldRooms(
       .limit(limit)
       .for("update", { skipLocked: true });
     if (found.length === 0) return 0;
-    const { rowCount } = await tx.delete(rooms).where(
-      and(
-        inArray(
-          rooms.roomId,
-          found.map((row) => row.roomId),
-        ),
-        old,
+    const going = and(
+      inArray(
+        rooms.roomId,
+        found.map((row) => row.roomId),
       ),
+      old,
     );
+    await tx.insert(planUses).select(
+      tx
+        .select({
+          userId: asks.askedBy,
+          name: sql<string>`${COUNTED}`.as("name"),
+          usedAt: asks.askedAt,
+        })
+        .from(asks)
+        .innerJoin(rooms, eq(rooms.roomId, asks.roomId))
+        .leftJoin(jobs, eq(jobs.askId, asks.askId))
+        .where(and(going, isNull(rooms.closedAt), counts)),
+    );
+    const { rowCount } = await tx.delete(rooms).where(going);
     return rowCount ?? 0;
   });
 }

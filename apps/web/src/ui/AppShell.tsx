@@ -78,6 +78,9 @@ import { overPuzzle, railOpen, railRests } from "./railRest";
 import { OverPuzzle } from "./OverPuzzle";
 import { accountMenuEntries } from "./accountMenu";
 import type { SidebarPref } from "./railRest";
+import { DeluxeCard } from "../plan/DeluxeCard";
+import { usePlan } from "../plan/PlanProvider";
+import { showsPlan } from "../plan/PlanSection";
 import { SidebarCrews } from "../crews/SidebarCrews";
 import { StayingToast } from "../crews/StayingToast";
 import { HeaderWaiting, SidebarWaiting } from "../crews/WaitingCount";
@@ -258,6 +261,14 @@ export function AppShell({
               <div className="min-h-0 min-w-0 flex-1">{children}</div>
             </ShortcutsOpener>
             <StayingToast onHome={() => navigate(homeHref(params))} />
+            <DeluxeCard
+              hidden={
+                over ||
+                route.kind === "game" ||
+                route.kind === "slop-link" ||
+                route.kind === "settings"
+              }
+            />
           </SidebarInset>
         </OnStageProvider>
       </TooltipProvider>
@@ -836,6 +847,10 @@ function AccountMenu({
 }) {
   const { theme, toggle } = useTheme();
   const entries = accountMenuEntries(routeKind);
+  const plan = usePlan();
+  // Only its owner reads this, and in a room nobody reads anything of a plan.
+  const deluxe =
+    routeKind !== "game" && showsPlan(plan) && plan.usage?.plan === "deluxe";
   return (
     <>
       <DropdownMenuLabel className="text-text-muted">
@@ -844,6 +859,11 @@ function AccountMenu({
       <DropdownMenuItem onClick={onSettings}>
         <GearIcon />
         {Copy.settings.title}
+        {deluxe && (
+          <span className="ml-auto text-text-subtle">
+            {Copy.plan.name.deluxe}
+          </span>
+        )}
       </DropdownMenuItem>
       {entries.includes("theme") && (
         <DropdownMenuItem onClick={toggle}>

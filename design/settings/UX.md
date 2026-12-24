@@ -338,9 +338,15 @@ A pushed page titled "Account".
 ## Web: one column
 
 `/settings` renders the whole tree as one scrolling column (max width about 38rem) with a
-plain section index beside it on wide screens: Profile, Reactions, Solving, Appearance,
-Account, then Privacy · Terms. Each section is a heading plus rows in the page grammar
+plain section index beside it on wide screens: Profile, Plan, Reactions, Solving, Appearance,
+Keyboard, Account, then Privacy · Terms. Each section is a heading plus rows in the page grammar
 (label and explanation left, control right, the dashed rule between rows).
+
+**Your plan** is there for an account with something that is counted (PROTOCOL.md section 12f): the
+plan's name, and for each thing how many are left, when the count resets and a square for each. A
+puzzle's square holds the puzzle's own black squares and opens the room; one that was stopped is black;
+an open one is empty on Free and has a ring on Deluxe. With more than ten in a window, or a thing that
+makes no puzzles, a bar stands for the squares.
 
 The column is the page's one scroller, inside the panel like home and Puzzles: the app
 sidebar and the panel's sidebar toggle never move. Beside the column the index holds still

@@ -122,16 +122,19 @@ an ad blocker cannot hide a feature, and the API can refuse a gated route.
 | `studio`        | making a new puzzle in an account, and publishing one for the first time (PROTOCOL.md section 12c). Nothing else on a puzzle that exists asks for it, and the page itself is open to anyone with its address ("The Studio" above) |
 | `crews`         | making a crew (PROTOCOL.md section 12d). Nothing else about crews asks for it                                                                                                                                                     |
 | `slop`          | the gallery and asking for a puzzle (PROTOCOL.md section 12e). Waiting, joining by the link and playing ask for no flag                                                                                                           |
-| `slopunlimited` | not being held to a number of puzzles in 24 hours. The limits on what Slop spends hold for everybody                                                                                                                              |
+| `slopunlimited` | not being held to a number of puzzles. The limits on what Slop spends hold for everybody                                                                                                                                          |
 | `slopmaking`    | anything new being made. Off, the gallery stays open and an ask is answered `SLOP_CLOSED`; what is being made finishes                                                                                                            |
+| `deluxe`        | the plan Deluxe, for one account at a time (PROTOCOL.md section 12f). It is not a feature: it is in no list of them and `GET /me` never names it                                                                                  |
 
-- **Names.** One lowercase word where one will do. The flag's key in PostHog is the feature's
-  name in `packages/protocol/src/features.ts`, and a flag is boolean: any value but `true`
+- **Names.** One lowercase word where one will do. But for `deluxe`, the flag's key in PostHog is the
+  feature's name in `packages/protocol/src/features.ts`, and a flag is boolean: any value but `true`
   is off. Adding one is an edit to that list, to PROTOCOL.md and to the table above.
 - **What off means.** The feature does not exist for that account: no link to it, its code is
   never downloaded, its web address shows home, and its API routes answer the same 404 as an
   unknown route. Off is the answer whenever there is doubt: no `POSTHOG_TOKEN`, no such flag,
   or PostHog slow or down. Guests have every flag off, without PostHog being asked.
+  `deluxe` alone is different. The plan it last gave is kept in our own database, so no answer
+  changes nothing: an account on Deluxe stays there until PostHog says that the flag is off.
   The web alone starts from what `GET /me` last named for the account in this browser, so what a
   feature adds is there from the first paint, and the next answer corrects it.
 - **Crews are named for more than the flag's people.** `GET /me` also names `crews` for anyone in a crew

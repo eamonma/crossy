@@ -44,6 +44,8 @@ beforeEach(async () => {
   await h.maker.beat();
   mara = await h.person("Mara");
   ivo = await h.person("Ivo");
+  // Five in 24 hours. What Free has is tested where a test says so.
+  for (const { id } of [mara, ivo]) h.flags.setDeluxe(id, true);
 });
 
 const post = (who: Person, path = "/slop/rooms", body: object = BODY) =>
@@ -78,7 +80,72 @@ const asksOf = async (who: Person): Promise<number> =>
     .length;
 
 describe("a person's own", () => {
-  it("five puzzles, then a time to come back at, which is when it is taken", async () => {
+  it("two on Free, and the window is thirty days from the first", async () => {
+    const zoe = await h.person("Zoe");
+    const first = h.clock.now;
+    expect(await asking(zoe)).toMatchObject({ can: true, left: 2 });
+    await made(zoe);
+    await wait(20 * DAY);
+    expect(await asking(zoe)).toMatchObject({ left: 1, nextAt: null });
+    await made(zoe);
+    const nextAt = new Date(first + 30 * DAY).toISOString();
+    expect(await refusal(zoe)).toEqual({
+      status: 429,
+      error: "SLOP_DAY_FULL",
+      nextAt,
+    });
+    await wait(10 * DAY - 1);
+    expect((await asking(zoe)).left).toBe(0);
+    await wait(1);
+    // The one from ten days ago went with the first.
+    expect((await asking(zoe)).left).toBe(2);
+  });
+
+  it("a stopped puzzle goes on counting when its waiting room is gone, and no word of it is kept", async () => {
+    const zoe = await h.person("Zoe");
+    const first = h.clock.now;
+    const room = await h.ask(zoe);
+    await h.maker.call(room.ask.askId, 0.01);
+    await stop(zoe, room);
+    // One that failed took nothing, and leaves nothing.
+    const other = await h.ask(zoe);
+    await h.maker.fail(other.ask.askId, "unfinished");
+    await h.look(zoe, other.waitingRoomId);
+
+    await wait(8 * DAY);
+    await tidySlop(h.db, new Date(h.clock.now));
+    expect(await asksOf(zoe)).toBe(0);
+    expect(await h.rows("select * from plan_uses")).toEqual([
+      { user_id: zoe.id, name: "slopPuzzles", used_at: new Date(first) },
+    ]);
+    expect((await asking(zoe)).left).toBe(1);
+    // It still says which window the next one is in, once its own row is not there to.
+    await made(zoe);
+    expect(await asking(zoe)).toMatchObject({
+      left: 0,
+      nextAt: new Date(first + 30 * DAY).toISOString(),
+    });
+    await wait(22 * DAY);
+    expect((await asking(zoe)).left).toBe(2);
+  });
+
+  it("a change of plan starts a new count, each way", async () => {
+    const zoe = await h.person("Zoe");
+    await many(zoe, 2);
+    await wait(HOUR);
+    expect((await asking(zoe)).left).toBe(0);
+    h.flags.setDeluxe(zoe.id, true);
+    expect(await asking(zoe)).toMatchObject({ can: true, left: 5 });
+    await made(zoe);
+    // Nobody answers, so she stays where she was.
+    h.flags.setDeluxe(zoe.id, null);
+    expect((await asking(zoe)).left).toBe(4);
+    await wait(HOUR);
+    h.flags.setDeluxe(zoe.id, false);
+    expect((await asking(zoe)).left).toBe(2);
+  });
+
+  it("five puzzles on Deluxe, then a time to come back at, when all five are back", async () => {
     const first = h.clock.now;
     expect(await asking(mara)).toEqual({
       can: true,
@@ -114,6 +181,7 @@ describe("a person's own", () => {
     await wait(22 * HOUR - 1);
     expect(await refusal(mara)).toMatchObject({ error: "SLOP_DAY_FULL" });
     await wait(1);
+    expect((await asking(mara)).left).toBe(5);
     expect((await post(mara)).status).toBe(201);
   });
 
@@ -209,13 +277,14 @@ describe("a person's own", () => {
     expect((await asking(zoe)).why).toBe("closed");
   });
 
-  it("deleting the account gives nobody their day back", async () => {
-    await many(mara, 4);
-    // The fifth is being made as they go.
-    const room = await h.ask(mara);
+  it("deleting the account gives nobody their puzzles back", async () => {
+    const zoe = await h.person("Zoe");
+    await made(zoe);
+    // The second is being made as they go.
+    const room = await h.ask(zoe);
     await h.maker.call(room.ask.askId, 0.4);
-    expect((await h.call(mara, "DELETE", "/account")).ok).toBe(true);
-    expect(await refusal(mara)).toMatchObject({ error: "SLOP_DAY_FULL" });
+    expect((await h.call(zoe, "DELETE", "/account")).ok).toBe(true);
+    expect(await refusal(zoe)).toMatchObject({ error: "SLOP_DAY_FULL" });
   });
 
   it("GET /slop/asking is for whoever may ask, and is written nowhere", async () => {

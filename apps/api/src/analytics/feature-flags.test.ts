@@ -15,18 +15,24 @@ import type { FeatureFlagsClient } from "./feature-flags";
 const CONFIG = { token: "phc_x", host: DEFAULT_POSTHOG_HOST };
 
 type Fetch = (url: string, init: { body: string }) => Promise<Response>;
-type Reply = Awaited<ReturnType<FeatureFlagsClient["getAllFlags"]>>;
+type Reply = Record<string, string | boolean>;
 
-/** Flags over a client whose every reply is `reply()`; `asked` records whom it asked about. */
-function flagsOver(reply: (userId: string) => Promise<Reply>) {
+/**
+ * Flags over a client whose every reply is `reply()`; `asked` records whom it asked about. `partial`: PostHog
+ * says that it could not work every flag out.
+ */
+function flagsOver(
+  reply: (userId: string) => Promise<Reply>,
+  partial = (): boolean => false,
+) {
   const asked: string[] = [];
-  const flags = createPosthogFeatureFlags(CONFIG, () => ({
-    getAllFlags(userId) {
+  const client: FeatureFlagsClient = {
+    async ask(userId) {
       asked.push(userId);
-      return reply(userId);
+      return { flags: await reply(userId), partial: partial() };
     },
-  }));
-  return { flags, asked };
+  };
+  return { flags: createPosthogFeatureFlags(CONFIG, () => client), asked };
 }
 
 const never = (): Promise<Reply> => new Promise<Reply>(() => {});
@@ -48,6 +54,7 @@ afterEach(() => {
 describe("no-op feature flags", () => {
   it("has every flag off", async () => {
     expect(await createNoopFeatureFlags().on("u1")).toEqual([]);
+    expect(await createNoopFeatureFlags().deluxe("u1")).toBeNull();
   });
 });
 
@@ -176,11 +183,90 @@ describe("posthog feature flags", () => {
         "slop",
         "slopmaking",
         "slopunlimited",
+        "deluxe",
       ],
       groups: {},
       person_properties: {},
       group_properties: {},
       geoip_disable: true,
     });
+  });
+});
+
+describe("the flag deluxe", () => {
+  it("is on, off, or nobody's to say, and is no feature", async () => {
+    const { flags } = flagsOver((userId) =>
+      Promise.resolve({ studio: true, deluxe: userId === "given" }),
+    );
+    expect(await flags.deluxe("given")).toBe(true);
+    expect(await flags.on("given")).toEqual(["studio"]);
+    expect(await flags.deluxe("someone")).toBe(false);
+  });
+
+  it("is off once the flag is gone from PostHog, while the others still answer", async () => {
+    const { flags } = flagsOver(() => Promise.resolve({ studio: false }));
+    expect(await flags.deluxe("u1")).toBe(false);
+  });
+
+  it("has no answer while PostHog is slow, down, or knows no flag at all, or in the pause after", async () => {
+    const slow = flagsOver(never);
+    const waited = slow.flags.deluxe("u1");
+    await vi.advanceTimersByTimeAsync(ANSWER_WAIT_MS);
+    expect(await waited).toBeNull();
+    const down = flagsOver(() => Promise.reject(new Error("ECONNREFUSED")));
+    expect(await down.flags.deluxe("u1")).toBeNull();
+    expect(await down.flags.deluxe("u1")).toBeNull();
+    expect(down.asked).toHaveLength(1);
+    const none = flagsOver(() => Promise.resolve({}));
+    expect(await none.flags.deluxe("u1")).toBeNull();
+  });
+
+  it("has no answer when PostHog could not work every flag out, unless it is on", async () => {
+    let deluxe: Reply = { deluxe: false };
+    const { flags } = flagsOver(
+      () => Promise.resolve({ studio: true, ...deluxe }),
+      () => true,
+    );
+    expect(await flags.deluxe("u1")).toBeNull();
+    deluxe = {};
+    expect(await flags.deluxe("u2")).toBeNull();
+    deluxe = { deluxe: true };
+    expect(await flags.deluxe("u3")).toBe(true);
+    // The features are read as they always were.
+    expect(await flags.on("u1")).toEqual(["studio"]);
+  });
+
+  it("comes with the features in one request, kept for as long", async () => {
+    const { flags, asked } = flagsOver(() =>
+      Promise.resolve({ studio: true, deluxe: true }),
+    );
+    await Promise.all([flags.on("u1"), flags.deluxe("u1")]);
+    await vi.advanceTimersByTimeAsync(ANSWER_LIFETIME_MS - 1);
+    expect(await flags.deluxe("u1")).toBe(true);
+    expect(asked).toEqual(["u1"]);
+  });
+
+  it("from the real SDK: a whole answer without it is off, and one with errors is none", async () => {
+    let errorsWhileComputingFlags = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<Fetch>(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              flags: { studio: { key: "studio", enabled: true } },
+              errorsWhileComputingFlags,
+            }),
+            { status: 200 },
+          ),
+        ),
+      ),
+    );
+    const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const flags = createPosthogFeatureFlags(CONFIG);
+    expect(await flags.deluxe("u1")).toBe(false);
+    errorsWhileComputingFlags = true;
+    expect(await flags.deluxe("u2")).toBeNull();
+    said.mockRestore();
   });
 });

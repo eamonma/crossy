@@ -92,7 +92,7 @@ messages:
     text: Friends see the puzzle's title and never see the words.
     note: Under the switch Keep the words private, while the switch is on.
   slop.ask.keepOff:
-    text: Friends in the waiting room can read the words.
+    text: Friends who wait or play can read the words.
     note: Under the switch Keep the words private, while the switch is off.
   slop.ask.make:
     text: Make the puzzle
@@ -101,9 +101,21 @@ messages:
     text: Opening the room…
     note: The button Make the puzzle, once pressed, until the waiting room opens.
     inProgress: true
-  slop.ask.last:
-    text: You have 1 puzzle left for now.
-    note: Quiet line at the foot of the form when the person can ask for one more puzzle, and never before. How many puzzles a person may have is counted over the last 24 hours, so do not say today. A person with more left, or with no limit, reads nothing.
+  slop.ask.left:
+    text: "{count, plural, one {# Slop puzzle left} other {# Slop puzzles left}}"
+    args: { count: number }
+    note: Quiet line at the foot of the form when one or two are left, or when the count has just reset. When the count resets follows, as plan.resets.
+  slop.ask.none:
+    text: No Slop puzzles left
+    note: Over the field when the person has none left, before anything is typed. When the count resets follows, as plan.resets.
+  slop.ask.lastAt:
+    text: "You asked for your last Slop puzzle at {time}"
+    args: { time: string }
+    note: Over the field, with the words still in the field, when the person pressed Make the puzzle and the last one had been used somewhere else since the page opened. time is a time today. When the count resets follows, as plan.resets.
+  slop.ask.lastOn:
+    text: "You asked for your last Slop puzzle on {date}"
+    args: { date: string }
+    note: As slop.ask.lastAt, when the last one was asked for before today. date is a month and a day, for example January 12.
   slop.ask.poster:
     text: "Use the words “{words}”"
     args: { words: string }
@@ -120,14 +132,18 @@ messages:
   slop.no.characters:
     text: The words have a character Crossy can't show. Take the character out and try again.
     note: Under the field when the words hold a hidden or control character, usually from pasted text.
-  slop.no.dayFull:
-    text: "You've had all your puzzles for now. You can ask again at {time}."
+  slop.no.until.at:
+    text: "You can ask for another puzzle at {time}"
     args: { time: string }
-    note: Over the field when the person has asked for as many puzzles as one person may in 24 hours. Shown before anything is typed when that is already known, so do not speak of the words. time is a time of day by the person's own clock, for example 4:10 PM.
-  slop.no.dayFullTomorrow:
-    text: "You've had all your puzzles for now. You can ask again tomorrow at {time}."
+    note: Over the field when one person has asked ten times in 24 hours and some came to nothing, so there may still be puzzles left on the plan, and when how many are left is not known. Shown before anything is typed when already known. time is a time of day by the person's own clock, for example 4:10 PM. No full stop; the screen adds one.
+  slop.no.until.tomorrow:
+    text: "You can ask for another puzzle tomorrow at {time}"
     args: { time: string }
-    note: As slop.no.dayFull, when the time is on the next day.
+    note: As slop.no.until.at, when the time is on the next day.
+  slop.no.until.on:
+    text: "You can ask for another puzzle on {date}"
+    args: { date: string }
+    note: As slop.no.until.at, when the time is after tomorrow. date is a month and a day, for example January 12.
   slop.no.busy:
     text: Slop has too many puzzles to make. Try again in a few minutes.
     note: Over the field when too many people are waiting for a puzzle and no more are taken for now.

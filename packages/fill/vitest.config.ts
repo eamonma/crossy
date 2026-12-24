@@ -4,5 +4,9 @@ import { defineConfig } from "vitest/config";
 // file at a time, because `pnpm test` runs other packages beside this one and a search takes a
 // whole core.
 export default defineConfig({
-  test: { testTimeout: 60_000, fileParallelism: false },
+  test: {
+    testTimeout: 60_000,
+    fileParallelism: false,
+    setupFiles: ["./vitest.setup.ts"],
+  },
 });

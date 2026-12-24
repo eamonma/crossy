@@ -17,6 +17,7 @@ import { ErrorLine } from "../ui/ErrorLine";
 import { Segmented } from "../ui/settings/layout";
 import type { WhyNot } from "./api";
 import { isVague, sayWhyNot, typeset } from "./say";
+import type { PuzzlesLeft } from "./usePuzzlesLeft";
 
 const C = Copy.slop.ask;
 
@@ -60,7 +61,7 @@ export function AskForm({
   onChange,
   onAsk,
   refused,
-  left = null,
+  left: { full, line },
   note,
   cancel,
   autoFocus = false,
@@ -71,8 +72,8 @@ export function AskForm({
   onAsk: (request: AskSlopRequest) => Promise<void>;
   /** Why the last ask came to nothing. */
   refused: WhyNot | null;
-  /** How many more puzzles this person can ask for, where that is known and counted. */
-  left?: number | null;
+  /** How many more puzzles this person can ask for (usePuzzlesLeft.ts). */
+  left: Pick<PuzzlesLeft, "full" | "line">;
   /** Over the field: what asking does to a puzzle that is being made. */
   note?: string | undefined;
   cancel?: { readonly label: string; readonly run: () => void } | undefined;
@@ -90,7 +91,7 @@ export function AskForm({
   };
 
   const ask = async (): Promise<void> => {
-    if (busy) return;
+    if (busy || full !== null) return;
     const typed = askedWords(words);
     if ("no" in typed) {
       setNo(typed.no);
@@ -131,7 +132,7 @@ export function AskForm({
   const over =
     no === null && refused !== null && refused.why !== "SLOP_WORDS"
       ? sayWhyNot(refused)
-      : null;
+      : full;
   return (
     <form className="slop-ask" onSubmit={submit} noValidate>
       {note !== undefined && <p className="slop-notice">{note}</p>}
@@ -223,12 +224,15 @@ export function AskForm({
               {cancel.label}
             </Button>
           )}
-          <Button type="submit" size="lg" disabled={busy}>
+          <Button type="submit" size="lg" disabled={busy || full !== null}>
             {busy ? C.making : C.make}
           </Button>
         </div>
       </div>
-      {left === 1 && <p className="slop-last">{C.last}</p>}
+      {/* Always there, so a count that resets under an open page is announced. */}
+      <p className={line === null ? "sr-only" : "slop-last"} role="status">
+        {line}
+      </p>
     </form>
   );
 }

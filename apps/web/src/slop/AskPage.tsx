@@ -21,8 +21,8 @@ import { visitId } from "./looks/visit";
 import { Mascot } from "./Mascot";
 import type { Pose } from "./poses";
 import { waitScreen } from "@crossy/protocol";
-import { fullAlready, isOver } from "./say";
-import { useAsking } from "./useAsking";
+import { isOver } from "./say";
+import { usePuzzlesLeft } from "./usePuzzlesLeft";
 
 interface Asks {
   api: SlopApi;
@@ -60,9 +60,8 @@ export function AskWall({
 }) {
   const still = useReducedMotion();
   const [asking, setAsking] = useState(NOTHING_ASKED);
-  const standing = useAsking(api);
-  const [told, setRefused] = useState<WhyNot | null>(null);
-  const refused = told ?? fullAlready(standing);
+  const left = usePuzzlesLeft(api);
+  const [refused, setRefused] = useState<WhyNot | null>(null);
   const page = useRef<HTMLElement>(null);
 
   const go = useRef(onRoom);
@@ -117,7 +116,9 @@ export function AskWall({
       const room = await api.room(running);
       if (room.ok && enter(room.value.wait!)) return;
     }
-    setRefused(answer.why === "SLOP_RUNNING" ? { why: "unknown" } : answer);
+    if (answer.why === "SLOP_DAY_FULL") await left.found(answer.body.nextAt);
+    else
+      setRefused(answer.why === "SLOP_RUNNING" ? { why: "unknown" } : answer);
   };
 
   const pose: Pose =
@@ -125,7 +126,8 @@ export function AskWall({
       ? "back"
       : refused?.why === "SLOP_BUSY"
         ? "kick"
-        : refused !== null && refused.why !== "SLOP_WORDS"
+        : left.full !== null ||
+            (refused !== null && refused.why !== "SLOP_WORDS")
           ? "stuck"
           : asking.words.trim() === ""
             ? "stand"
@@ -202,7 +204,7 @@ export function AskWall({
             }}
             onAsk={ask}
             refused={refused}
-            left={standing?.left ?? null}
+            left={left}
           />
         </div>
       </section>
