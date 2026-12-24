@@ -1,6 +1,6 @@
 // What goes in and what comes out: plain data, so it can cross to a worker or a network. Nothing
 // here is worded for people. A screen says it, from the copy catalog.
-import type { Place, Rebus } from "./grid";
+import type { Place, Rebus, Symmetry } from "./grid";
 import type { TraceChunk } from "./trace";
 import type { BuildTraceChunk } from "./buildTrace";
 
@@ -154,7 +154,7 @@ export interface BuildRequest {
   size: number;
   /** Letters of the entries that must be in the grid. */
   themeEntries: readonly string[];
-  symmetry: "none" | "rotational";
+  symmetry: Symmetry;
   wordLists: readonly WordListRef[];
   minScore: number;
   excluded: readonly string[];

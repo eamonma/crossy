@@ -134,7 +134,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
       throw new Error("Theme entries are letters, A to Z.");
     this.board = new Board(
       size,
-      req.symmetry === "rotational",
+      req.symmetry,
       req.maxBlackSquares ??
         Math.floor(size * size * (size > BIGGEST_SMALL ? 0.2 : 0.3)),
     );
@@ -260,8 +260,8 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
   }
 
   /**
-   * Every arrangement, the first entry across (a grid turned on its side is as good), and every
-   * pattern round it. "cannotBeFilled" is a proof: nothing was left out or left unsettled.
+   * Every arrangement, the first entry across when a grid turned on its side is as good (one with
+   * left and right alike would have top and bottom alike instead), and every pattern round it. "cannotBeFilled" is a proof: nothing was left out or left unsettled.
    */
   private *every(until: number): Generator<void, BuildResult["ending"]> {
     const { board, req } = this;
@@ -281,7 +281,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
         nodes: Infinity,
         jitter: 0,
         weights: SMALL_WEIGHTS,
-        firstAcross: true,
+        firstAcross: !["leftRight", "upDown"].includes(req.symmetry),
         expired: () => this.time() > Infinity,
         pause: this.pause,
         check: (s, changed) =>

@@ -159,6 +159,48 @@ export type Symmetry =
   | "diagonal"
   | "antiDiagonal";
 
+/** Where a turn or a mirror takes a square. */
+export interface Turn {
+  readonly to: (row: number, col: number) => [row: number, col: number];
+  /** It swaps rows and columns, so an Across entry lands on a Down one. */
+  readonly crosses: boolean;
+}
+
+/** Every turn and mirror a symmetry asks for, leaving out the one that changes nothing. */
+export function turnsOf(
+  rows: number,
+  cols: number,
+  symmetry: Symmetry,
+): readonly Turn[] {
+  const R = rows - 1;
+  const C = cols - 1;
+  const halfTurn: Turn = { to: (r, c) => [R - r, C - c], crosses: false };
+  switch (symmetry) {
+    case "none":
+      return [];
+    case "rotational":
+      return [halfTurn];
+    case "leftRight":
+      return [{ to: (r, c) => [r, C - c], crosses: false }];
+    case "upDown":
+      return [{ to: (r, c) => [R - r, c], crosses: false }];
+  }
+  // The rest need a square grid. On any other, a quarter turn is a half turn.
+  if (rows !== cols) return symmetry === "quarterTurn" ? [halfTurn] : [];
+  switch (symmetry) {
+    case "quarterTurn":
+      return [
+        { to: (r, c) => [c, C - r], crosses: true },
+        halfTurn,
+        { to: (r, c) => [R - c, r], crosses: true },
+      ];
+    case "diagonal":
+      return [{ to: (r, c) => [c, r], crosses: true }];
+    case "antiDiagonal":
+      return [{ to: (r, c) => [R - c, C - r], crosses: true }];
+  }
+}
+
 /** A square and the squares that must match it, itself first. */
 export function withPartners(
   square: number,
@@ -166,22 +208,13 @@ export function withPartners(
   cols: number,
   symmetry: Symmetry,
 ): number[] {
-  const r = (square / cols) | 0;
-  const c = square % cols;
-  const R = rows - 1;
-  const C = cols - 1;
-  const turns: [number, number][] = [[r, c]];
-  if (symmetry === "rotational") turns.push([R - r, C - c]);
-  if (symmetry === "leftRight") turns.push([r, C - c]);
-  if (symmetry === "upDown") turns.push([R - r, c]);
-  // The rest only mean something on a square grid.
-  if (rows === cols) {
-    if (symmetry === "quarterTurn")
-      turns.push([c, C - r], [R - r, C - c], [R - c, r]);
-    if (symmetry === "diagonal") turns.push([c, r]);
-    if (symmetry === "antiDiagonal") turns.push([R - c, C - r]);
-  }
-  return [...new Set(turns.map(([a, b]) => a * cols + b))];
+  const row = (square / cols) | 0;
+  const col = square % cols;
+  const partners = turnsOf(rows, cols, symmetry).map(({ to }) => {
+    const [r, c] = to(row, col);
+    return r * cols + c;
+  });
+  return [...new Set([square, ...partners])];
 }
 
 /** Every open square in runs of `min` or more both ways, and all of them joined up. */

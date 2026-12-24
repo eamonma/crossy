@@ -7,7 +7,13 @@ import {
   BuildTracePlayer,
   GaveUp,
 } from "./buildTrace";
-import { readGrid, soundPattern, toRows, withPartners } from "./grid";
+import {
+  readGrid,
+  soundPattern,
+  toRows,
+  withPartners,
+  type Symmetry,
+} from "./grid";
 import { Lexicon, wordAt } from "./lexicon";
 import { mulberry } from "./random";
 import { Search } from "./search";
@@ -47,6 +53,15 @@ const run = (
 };
 
 const THEME = ["BRISTOL", "GNOCCHI", "MARGO", "OSCAR"];
+const SYMMETRIES = [
+  "none",
+  "rotational",
+  "quarterTurn",
+  "leftRight",
+  "upDown",
+  "diagonal",
+  "antiDiagonal",
+] as const;
 
 describe("buildAround", () => {
   test("a filled grid holds every theme entry where it says, by the rules", () => {
@@ -75,6 +90,40 @@ describe("buildAround", () => {
     });
     expect(squares.filter((v) => v === "#").length).toBeLessThanOrEqual(24);
   });
+
+  describe.each(SYMMETRIES)(
+    "the grid has the symmetry asked for, and every theme entry: %s",
+    (symmetry) => {
+      test.each([
+        [9, []],
+        [9, ["BRISTOL", "GNOCCHI"]],
+        [11, ["EARLYBIRD", "OSCAR"]],
+        [15, ["EARLYBIRD", "NIGHTOWLS"]],
+      ] as const)("size %i with %j", (size, themeEntries) => {
+        const { result } = run(lexicon, {
+          size,
+          themeEntries,
+          symmetry,
+          budgetMs: 30_000,
+        });
+        expect(result.ending).toBe("filled");
+        const { squares, slots } = readGrid(result.pattern!);
+        squares.forEach((v, i) => {
+          for (const p of withPartners(i, size, size, symmetry))
+            expect(squares[p] === "#").toBe(v === "#");
+        });
+        themeEntries.forEach((w, i) => {
+          const { dir, row, col } = result.places![i]!;
+          const at = slots.find(
+            (x) => x.dir === dir && x.row === row && x.col === col,
+          );
+          expect(at?.letters).toBe(w);
+        });
+        const rules = { min: 3, uncheckedAllowed: false };
+        expect(soundPattern(squares, size, size, rules)).toBe(true);
+      });
+    },
+  );
 
   test("a 15 by 15 is found from more than one start, and looks like one", () => {
     const themeEntries = ["EARLYBIRD", "CIRCADIANRHYTHM", "NIGHTOWLS"];
@@ -167,17 +216,16 @@ test("can't be filled agrees with trying every 4 by 4 pattern", () => {
     if (soundPattern(squares, n, n, { min: 3, uncheckedAllowed: false }))
       patterns.push(toRows(squares, n));
   }
-  const possible = (theme: string[], most: number, symmetric: boolean) =>
+  const possible = (theme: string[], most: number, symmetry: Symmetry) =>
     patterns.some((rows) => {
       const { squares, slots } = readGrid(rows);
       if (squares.filter((v) => v === "#").length > most) return false;
-      if (
-        symmetric &&
-        !squares.every(
-          (v, i) => (v === "#") === (squares[n * n - 1 - i] === "#"),
-        )
-      )
-        return false;
+      const matches = squares.every((v, i) =>
+        withPartners(i, n, n, symmetry).every(
+          (p) => (squares[p] === "#") === (v === "#"),
+        ),
+      );
+      if (!matches) return false;
       const seat = (k: number, held: string[], used: number[]): boolean => {
         if (k === theme.length) {
           const { problem } = setUp(
@@ -208,27 +256,27 @@ test("can't be filled agrees with trying every 4 by 4 pattern", () => {
     });
   const rand = mulberry(7);
   const seen = { filled: 0, cannotBeFilled: 0 };
-  for (let t = 0; t < 40; t++) {
+  for (let t = 0; t < 120; t++) {
     const theme = new Set<string>();
     while (theme.size < 1 + (t % 2))
       theme.add(words[Math.floor(rand() * words.length)]!);
     const most = [4, 6, 7, 16][Math.floor(rand() * 4)]!;
-    const symmetric = rand() < 0.3;
+    const symmetry = SYMMETRIES[t % SYMMETRIES.length]!;
     const { result } = run(
       lex,
       {
         size: n,
         themeEntries: [...theme],
         maxBlackSquares: most,
-        symmetry: symmetric ? "rotational" : "none",
+        symmetry,
         budgetMs: 1e6,
         minScore: 0,
       },
       { slice: 1e6 },
     );
-    const label = `${[...theme]} within ${most}${symmetric ? ", symmetric" : ""}`;
+    const label = `${[...theme]} within ${most}, ${symmetry}`;
     expect(result.ending, label).toBe(
-      possible([...theme], most, symmetric) ? "filled" : "cannotBeFilled",
+      possible([...theme], most, symmetry) ? "filled" : "cannotBeFilled",
     );
     seen[result.ending as "filled"]++;
   }
