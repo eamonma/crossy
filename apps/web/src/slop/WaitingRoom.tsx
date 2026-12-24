@@ -236,6 +236,8 @@ function Waiting({
     const head = plays ? (table?.freeze() ?? null) : null;
     const give = (): void => {
       landed.current = true;
+      const tall =
+        document.querySelector<HTMLElement>(".slop-slab")?.offsetHeight ?? 0;
       forget(you, waitingRoomId);
       hand.current({
         gameId,
@@ -260,7 +262,7 @@ function Waiting({
               banner={banner}
               keys={!guest}
               actions={null}
-              dress={look && { look, art: "gone" }}
+              dress={look && { look, art: "gone", tall }}
             />
           </>
         ) : null,

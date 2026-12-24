@@ -126,11 +126,33 @@ for (const look of LOOKS)
       .toBe("true");
     expect([...said].join("\n")).not.toMatch(/priya|coriander|field work/i);
     expect([...lines]).toContain("placing");
-    // The plain line, in the plain bar, says what there is to do.
-    await expect(her.locator(".slop-band")).toBeVisible();
+    const board = await boxOf(her, "[data-testid=slop-pattern] svg");
+    // The plain line says what there is to do, over the board and as wide as it.
+    const line = await boxOf(her, ".slop-line");
+    expect(Math.abs(line.x - board.x)).toBeLessThan(1);
+    expect(Math.abs(line.width - board.width)).toBeLessThan(1);
+    expect(board.y - (line.y + line.height)).toBeGreaterThanOrEqual(0);
+    expect(board.y - (line.y + line.height)).toBeLessThan(4);
+    // There is no bar: its two parts stand on the art, as far from the window's edges as each other, and
+    // no gold goes under them.
+    const [left, right] = await Promise.all(
+      [0, 1].map(
+        async (i) => (await her.locator(".slop-tag").nth(i).boundingBox())!,
+      ),
+    );
+    const window = her.viewportSize()!;
+    const main = await boxOf(her, "[data-testid=waiting-room]");
+    expect(Math.abs(left!.x - main.x - left!.y)).toBeLessThan(1);
+    expect(
+      Math.abs(window.width - right!.x - right!.width - right!.y),
+    ).toBeLessThan(1);
+    const frame = her.locator(".art-board-frame");
+    if ((await frame.count()) > 0)
+      expect((await frame.boundingBox())!.y).toBeGreaterThan(
+        left!.y + left!.height,
+      );
 
     // Nothing but the board is where the board is.
-    const board = await boxOf(her, "[data-testid=slop-pattern] svg");
     expect(
       await her.evaluate(
         ([x, y, side]) =>

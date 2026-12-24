@@ -1,9 +1,12 @@
 /*
- * A room and an ask page with a look on (look.ts): where its art may stand. What is plain stays plain in
- * every look: the bar, the line, the board and the slab with the puzzle's name are solid, and everything
- * loud is behind them. The board stands where it stands without a look, and where the game's will.
+ * A room and an ask page with a look on (look.ts): where its art may stand. The art has the whole window,
+ * the app's rail aside, and there is no bar over it. What can be read or pressed stands on it in pieces:
+ * the bar's two parts, the line over the board, the board, and the slab with the puzzle's name. Each is
+ * solid, and everything loud is behind them. The board stands where it stands without a look, and where
+ * the game's will.
  *
- * How any one look draws its art is its own stylesheet's, loaded with it.
+ * How any one look draws its art is its own stylesheet's, loaded with it, and so are the colours of the
+ * pieces: `--tag`, `--tag-ink`, `--tag-quiet` and `--tag-edge`, a shadow for the edge.
  */
 .slop-art {
   pointer-events: none;
@@ -30,11 +33,14 @@
       background-color 450ms ease,
       border-color 450ms ease;
   }
-  & > .slop-walls > header,
-  & .slop-band {
+  --tag: var(--color-slop-paper);
+  --tag-ink: var(--color-text);
+  --tag-quiet: var(--color-text-muted);
+  --tag-edge: 0 0 0 1px var(--color-border), 0 4px 14px rgb(20 0 8 / 0.35);
+
+  & > .slop-walls > header {
     position: relative;
     z-index: 3;
-    background: var(--color-panel);
   }
   & .slop-stage {
     background: none;
@@ -164,25 +170,128 @@
 
 @media (min-width: 48rem) {
   .slop-room[data-dressed] {
-    & > .slop-walls > header {
-      border-radius: var(--radius-3) var(--radius-3) 0 0;
-    }
+    /* As far from the window's edges as the app's own pages are, all round: the pieces, the slab and
+       what is between them. */
     & .slop-panel {
-      padding: 20px 20px 20px 0;
+      padding: 12px 0 0;
     }
     & .slop-slab {
       border-radius: var(--radius-4);
       box-shadow: 0 0 0 1px var(--color-border);
     }
+    & .slop-tag {
+      transition:
+        background-color 300ms ease,
+        box-shadow 300ms ease,
+        translate 450ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    & .slop-tag :is(button, span) {
+      transition: color 300ms ease;
+    }
+    & :is(.slop-line, .slop-under) {
+      transition: opacity 300ms ease;
+    }
   }
-  .slop-room[data-dressed="up"] .slop-slab {
-    box-shadow:
-      0 0 0 1px var(--color-border),
-      0 12px 32px rgb(20 0 8 / 0.35);
+  .slop-room[data-dressed="up"] {
+    --line: 32px;
+
+    & .slop-slab {
+      box-shadow:
+        0 0 0 1px var(--color-border),
+        0 12px 32px rgb(20 0 8 / 0.35);
+    }
+    & :is(.slop-tag, .slop-line, .slop-under > p) {
+      border-radius: var(--tag-round, var(--radius-2));
+      background-color: var(--tag);
+      color: var(--tag-ink);
+      box-shadow: var(--tag-edge);
+    }
+    /* The bar's parts are a little off where the room's toolbar has them, and go there as the art
+       leaves (`translate`). */
+    & .slop-tag:first-child {
+      --color-text: var(--tag-ink);
+      --color-foreground: var(--tag-ink);
+      --color-text-muted: var(--tag-quiet);
+      --color-muted-foreground: var(--tag-ink);
+      --color-sand-3: color-mix(in srgb, var(--tag-ink) 18%, var(--tag));
+    }
+    & .slop-tag {
+      height: 28px;
+      /* It takes no more of the row than what is in it does. */
+      margin: -2px 0 -2px -2px;
+      padding: 0 10px 0 2px;
+      translate: 2px -4px;
+
+      & + .slop-tag {
+        margin-right: -2px;
+        margin-left: auto;
+        padding: 0 2px 0 6px;
+        translate: 10px -4px;
+      }
+    }
+    & .slop-line {
+      padding: 0 12px;
+      bottom: calc(100% + 2px);
+    }
+    /* In a frame the frame is its edge. */
+    &:has(.art-board-frame) .slop-line {
+      border-radius: 0;
+      box-shadow: none;
+    }
+    /* Over the words it is a label: as wide as a board, and empty, it would read as a field. */
+    &[data-stage="words"] .slop-line {
+      right: auto;
+      max-width: 100%;
+    }
+    & .slop-under {
+      padding-top: 18px;
+      text-align: center;
+
+      & > p {
+        display: inline-block;
+        max-width: 100%;
+        padding: 3px 12px;
+      }
+    }
+  }
+  .slop-room[data-dressed="leaving"] :is(.slop-line, .slop-under) {
+    opacity: 0;
+  }
+  .slop-room[data-dressed="gone"] :is(.slop-line, .slop-under) {
+    display: none;
+  }
+}
+/* Under a small board in a wide window a sentence keeps to one row, a little past the board's sides. */
+@media (min-width: 75rem) {
+  .slop-room[data-dressed="up"] .slop-under {
+    inset-inline: -90px;
+  }
+}
+/* A guest's line, which the room has across the page: a piece at the side, over what is beside the
+   board. It keeps the row it has in the room. */
+@media (min-width: 48rem) {
+  .slop-room[data-dressed="up"] .slop-guest {
+    position: relative;
+    z-index: 3;
+
+    & > div {
+      width: max-content;
+      margin-left: auto;
+      border-color: transparent;
+      border-radius: var(--radius-2);
+      white-space: nowrap;
+    }
   }
 }
 @media (max-width: 47.99rem) {
+  /* A phone keeps its bar, and the line under it: they meet three edges of the window and the board, so
+     there is nothing for the art to show between. */
   .slop-room[data-dressed] {
+    & > .slop-walls > header,
+    & .slop-hold,
+    & .slop-line {
+      background: var(--color-panel);
+    }
     & .slop-slab {
       gap: 8px;
       max-height: 100%;
@@ -252,7 +361,7 @@
   .slop-room[data-dressed] {
     & .slop-panel {
       flex-direction: row;
-      padding: 0 20px 20px;
+      padding: 0 12px 0;
     }
     & .slop-slab {
       width: 44rem;
@@ -329,6 +438,7 @@
 }
 
 /* ---- Less motion: whole and still, whatever a look's own stylesheet says ---- */
+[data-dressed][data-still] :is(.slop-tag, .slop-tag *, .slop-line, .slop-under),
 [data-dressed][data-still] .slop-art,
 [data-dressed][data-still] .slop-art *,
 [data-dressed][data-still] .slop-art *::before,
