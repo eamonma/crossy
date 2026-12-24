@@ -6,6 +6,7 @@ import type { AskSlopRequest, SlopAsking } from "@crossy/protocol";
 import type { AppDeps } from "../context";
 import type { DbTx } from "../db/client";
 import { faultForLog } from "../http/fault";
+import type { Allowance } from "./allowance";
 import type { Refusal } from "./errors";
 import { settleRoom, tellEnded } from "./landing";
 import type { Ended } from "./landing";
@@ -54,12 +55,12 @@ async function ownRoom(
   return room.hostId === userId ? room : { error: "FORBIDDEN" };
 }
 
-/** What the account's features let it do. */
+/** What this account may do. */
 export interface Allowed {
   /** Anything new may be made. */
   readonly making: boolean;
-  /** It is let off the count of its own puzzles. */
-  readonly unlimited: boolean;
+  /** How many puzzles it may have. Null when nobody counts them. */
+  readonly allowance: Allowance | null;
 }
 
 /**
@@ -69,12 +70,15 @@ export interface Allowed {
 async function standingOf(
   db: Reader,
   userId: string,
-  { open, unlimited }: { readonly open: boolean; readonly unlimited: boolean },
+  {
+    open,
+    allowance,
+  }: { readonly open: boolean; readonly allowance: Allowance | null },
   now: Date,
 ): Promise<Standing> {
   try {
     const facts = await spendingFacts(db, userId, now);
-    return standingFrom(facts, { open, counted: !unlimited, now });
+    return standingFrom(facts, { open, allowance, now });
   } catch (error) {
     console.error("Slop cannot tell what was spent:", faultForLog(error));
     return { why: "closed", nextAt: null, left: null };
@@ -85,7 +89,7 @@ async function standingOf(
 export async function askingFor(
   deps: Deps,
   userId: string,
-  { making, unlimited }: Allowed,
+  { making, allowance }: Allowed,
   now: Date,
 ): Promise<SlopAsking> {
   const { db } = deps;
@@ -96,13 +100,13 @@ export async function askingFor(
   const { why, nextAt, left } = await standingOf(
     db,
     userId,
-    { open, unlimited },
+    { open, allowance },
     now,
   );
-  if (isRunning) return { can: false, why: "running", nextAt: null, left };
+  const no = isRunning ? "running" : why;
   return {
-    can: why === null,
-    why,
+    can: no === null,
+    why: no,
     nextAt: nextAt?.toISOString() ?? null,
     left,
   };
@@ -116,7 +120,7 @@ export async function ask(
   deps: Deps,
   userId: string,
   request: AskSlopRequest,
-  { into, making, unlimited }: Allowed & { readonly into: string | null },
+  { into, making, allowance }: Allowed & { readonly into: string | null },
   now: Date,
 ): Promise<Asked | Refusal> {
   const { db } = deps;
@@ -138,7 +142,7 @@ export async function ask(
     if (!making || (await isSilent(db, now))) return { error: "SLOP_CLOSED" };
 
     const asked = await db.transaction((tx) =>
-      writeAsk(tx, userId, request, { into, unlimited }, now),
+      writeAsk(tx, userId, request, { into, allowance }, now),
     );
     if (asked === null) continue;
     if ("error" in asked) return asked;
@@ -161,8 +165,8 @@ async function writeAsk(
   { words, size, level, wordsPrivate }: AskSlopRequest,
   {
     into,
-    unlimited,
-  }: { readonly into: string | null; readonly unlimited: boolean },
+    allowance,
+  }: { readonly into: string | null; readonly allowance: Allowance | null },
   now: Date,
 ): Promise<
   { readonly askId: string; readonly roomId: string } | Refusal | null
@@ -179,7 +183,7 @@ async function writeAsk(
   const { why, nextAt } = await standingOf(
     tx,
     userId,
-    { open: true, unlimited },
+    { open: true, allowance },
     now,
   );
   if (why === "dayFull")

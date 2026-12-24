@@ -122,7 +122,7 @@ an ad blocker cannot hide a feature, and the API can refuse a gated route.
 | `studio`        | making a new puzzle in an account, and publishing one for the first time (PROTOCOL.md section 12c). Nothing else on a puzzle that exists asks for it, and the page itself is open to anyone with its address ("The Studio" above) |
 | `crews`         | making a crew (PROTOCOL.md section 12d). Nothing else about crews asks for it                                                                                                                                                     |
 | `slop`          | the gallery and asking for a puzzle (PROTOCOL.md section 12e). Waiting, joining by the link and playing ask for no flag                                                                                                           |
-| `slopunlimited` | not being held to three puzzles in 24 hours. The limits on what Slop spends hold for everybody                                                                                                                                    |
+| `slopunlimited` | not being held to a number of puzzles in 24 hours. The limits on what Slop spends hold for everybody                                                                                                                              |
 | `slopmaking`    | anything new being made. Off, the gallery stays open and an ask is answered `SLOP_CLOSED`; what is being made finishes                                                                                                            |
 
 - **Names.** One lowercase word where one will do. The flag's key in PostHog is the feature's

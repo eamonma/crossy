@@ -30,6 +30,11 @@ const CONFIG = {
 const READ = `GET /slop/rooms/${ROOM}`;
 const LINK = `GET /slop/link/${TOKEN}`;
 const JOIN = `POST /slop/link/${TOKEN}/join`;
+const ASKING = "GET /slop/asking";
+const LAST = "You have 1 puzzle left for now.";
+const canAsk = (left: number | null) => ({
+  json: { can: true, why: null, nextAt: null, left },
+});
 const WORDS = "What should the puzzle be about?";
 const refused = (status: number, error: string, more: object = {}) => ({
   status,
@@ -151,7 +156,57 @@ describe("asking", () => {
     expect(page.text()).toContain("141 of 140 characters");
     await page.press("Make the puzzle");
     expect(page.text()).toContain("Use 140 characters or fewer.");
-    expect(slopCalls(calls)).toEqual([]);
+    expect(slopCalls(calls)).toEqual([ASKING]);
+  });
+
+  it("has a line for the last puzzle a person has left, and none before or for one who is not counted", async () => {
+    for (const left of [1, 2, 5, null]) {
+      await open("/slop", signedInAs("mara"), { [ASKING]: canAsk(left) });
+      expect(page!.text().includes(LAST), String(left)).toBe(left === 1);
+      await page!.close();
+    }
+  });
+
+  it("with no puzzle left says when there is one, by the person's own clock, before they type and after", async () => {
+    // A little after a minute, so it says the minute at which it is true.
+    const at = (day: number, seconds: number) =>
+      new Date(2027, 0, day, 16, 9, seconds).toISOString();
+    vi.useFakeTimers({
+      now: new Date(2027, 0, 15, 12, 0),
+      toFake: ["Date"],
+    });
+    try {
+      const time = new Intl.DateTimeFormat(undefined, {
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(new Date(2027, 0, 15, 16, 10));
+      for (const [nextAt, says] of [
+        [at(15, 1), `You can ask again at ${time}.`],
+        [at(16, 1), `You can ask again tomorrow at ${time}.`],
+      ] as const) {
+        await open("/slop", signedInAs("mara"), {
+          [ASKING]: { json: { can: false, why: "dayFull", nextAt, left: 0 } },
+          "POST /slop/rooms": refused(429, "SLOP_DAY_FULL", { nextAt }),
+        });
+        expect(page!.text()).toContain(says);
+        await type("shrimp law");
+        expect(page!.text()).toContain(says);
+        await page!.press("Make the puzzle");
+        expect(page!.text()).toContain(says);
+        expect(document.querySelector("textarea")!.value).toBe("shrimp law");
+        await page!.close();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says nothing of a limit it could not ask about", async () => {
+    const { page } = await open("/slop", signedInAs("mara"), {
+      [ASKING]: refused(500, "INTERNAL"),
+    });
+    expect(page.text()).not.toMatch(/left for now|ask again/);
+    expect(page.host.querySelector(".slop-notice")).toBeNull();
   });
 
   it.each([
@@ -206,6 +261,24 @@ describe("asking", () => {
 });
 
 describe("the waiting room", () => {
+  it("other words for the last puzzle of the day: said before it is stopped, which it is not", async () => {
+    const nextAt = new Date(Date.now() + 3 * 60 * 60_000).toISOString();
+    const { page, calls } = await enter(
+      "mara",
+      waiting({ state: "words", words: "shrimp law" }),
+      {
+        [ASKING]: { json: { can: false, why: "running", nextAt, left: 0 } },
+      },
+    );
+    await page.press("Change the words");
+    await page.settle();
+    expect(page.text()).toContain("You can ask again");
+    await type("ham law");
+    await page.press("Make the puzzle");
+    await page.settle();
+    expect(calls.filter((call) => !call.startsWith("GET"))).toEqual([]);
+  });
+
   it("a failure, three friends watching: who can ask again, and nothing to press but the way out", async () => {
     const { page } = await enter(
       "mara",

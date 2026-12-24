@@ -106,18 +106,20 @@ token.
 
 The maker does not start without every one of these but `PORT`, and says in its log which is missing.
 
-| Variable                 | Secret | Supabase-gated | Value / meaning                                                                                                                                                               |
-| ------------------------ | ------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                   | no     | no             | `8080`. `/health` and nothing else. Never give the service a domain.                                                                                                          |
-| `DATABASE_URL`           | yes    | yes            | `crossy_slop` role, pooled connection (see Migrations + roles).                                                                                                               |
-| `ANTHROPIC_API_KEY`      | yes    | no             | The model provider's key. This service has the only copy.                                                                                                                     |
-| `SLOP_MODEL`             | no     | no             | The exact name of the model that writes and checks. It has to take an effort, adaptive thinking and an answer held to a JSON schema.                                          |
-| `SLOP_MODEL_PRICE`       | no     | no             | What that model costs, in US dollars for a million tokens: `in=<number> out=<number> read=<number> write=<number>`, where `read` and `write` are for the prompt cache.        |
-| `SLOP_SMALL_MODEL`       | no     | no             | The exact name of the model that measures. It has to take an effort and adaptive thinking.                                                                                    |
-| `SLOP_SMALL_MODEL_PRICE` | no     | no             | The same for the small model.                                                                                                                                                 |
-| `SLOP_PUZZLE_USD`        | no     | no             | The most one puzzle may use of the model, in US dollars. Looked at before every call. The calls that check a board are made side by side, so the last of them may go past it. |
+| Variable                 | Secret | Supabase-gated | Value / meaning                                                                                                                                                        |
+| ------------------------ | ------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                   | no     | no             | `8080`. `/health` and nothing else. Never give the service a domain.                                                                                                   |
+| `DATABASE_URL`           | yes    | yes            | `crossy_slop` role, pooled connection (see Migrations + roles).                                                                                                        |
+| `ANTHROPIC_API_KEY`      | yes    | no             | The model provider's key. This service has the only copy.                                                                                                              |
+| `SLOP_MODEL`             | no     | no             | The exact name of the model that writes and checks. It has to take an effort, adaptive thinking and an answer held to a JSON schema.                                   |
+| `SLOP_MODEL_PRICE`       | no     | no             | What that model costs, in US dollars for a million tokens: `in=<number> out=<number> read=<number> write=<number>`, where `read` and `write` are for the prompt cache. |
+| `SLOP_SMALL_MODEL`       | no     | no             | The exact name of the model that measures. It has to take an effort and adaptive thinking.                                                                             |
+| `SLOP_SMALL_MODEL_PRICE` | no     | no             | The same for the small model.                                                                                                                                          |
 
-Change a model and its price together. Every board's level is measured against how one model writes, so a
+What may be spent is not here. It is in code, `packages/protocol/src/slop/limits.ts`, since the API and the
+maker have to agree on it, and changing it is a pull request. `SLOP_PUZZLE_USD` is read by nothing any more.
+
+A wrong price makes every limit wrong by as much. Change a model and its price together. Every board's level is measured against how one model writes, so a
 new one is tried with `pnpm slop:make` first.
 
 ### CI / GitHub (not Railway service variables)
@@ -164,7 +166,7 @@ Once, in this order. Migration 0023 has to be in production first, which the mer
    the service's `DATABASE_URL`. Or run the `bind-slop-role.sql` command under "Migrations + roles"
    below.
 2. In the Railway project, **New**, then **GitHub Repo**, `eamonma/crossy`. Name the service `slop`.
-3. In its **Variables**, set the eight of the table above. Do this before the first deploy, or the
+3. In its **Variables**, set the seven of the table above. Do this before the first deploy, or the
    deploy fails and says what is missing.
 4. In its **Settings**:
    - Source: branch `main`, **Wait for CI** on.
@@ -180,6 +182,32 @@ Once, in this order. Migration 0023 has to be in production first, which the mer
    - Networking: no domain.
 5. **Deploy.** The log says `slop started`, `/health` turns to 200, and the API takes asks from anyone
    with the features `slop` and `slopmaking` (ANALYTICS.md, "Feature flags").
+
+**What it has spent.** The limits are `packages/protocol/src/slop/limits.ts`. This says where they stand, in
+US dollars, as any role that reads `slop_calls`:
+
+```sql
+select round(coalesce(sum(usd) filter (where at > now() - interval '24 hours'), 0), 2) as last_24_hours,
+       round(coalesce(sum(usd) filter (where at >= date_trunc('month', now(), 'UTC')), 0), 2) as this_month,
+       count(distinct ask_id) filter (where at > now() - interval '24 hours') as puzzles_24_hours,
+       count(distinct ask_id) filter (where at >= date_trunc('month', now(), 'UTC')) as puzzles_this_month,
+       count(*) filter (where usd is null) as calls_with_no_price,
+       count(*) filter (where ended = 'begun' and at < now() - interval '5 minutes') as calls_never_heard_of
+  from slop_calls
+ where at >= least(now() - interval '24 hours', date_trunc('month', now(), 'UTC'));
+```
+
+A call whose maker died with it in hand is never heard of, and stays at the most it could have cost. A call
+from before migration 0024 has no price. It is not in these sums, and the limits count it at a dear one.
+
+The maker logs `slop spending code=<code> puzzles=<n>` once when the last 24 hours, or the month, come to half
+of their limit (`dayHalf`, `monthHalf`), to four fifths (`dayMost`, `monthMost`) and to where nothing more is
+taken (`dayAll`, `monthAll`). `slop spending code=monthFull` is another thing: the maker itself refused a
+call, which it only does when the API has let in more than it should.
+
+**The provider's own limit** is the one that holds if all of this is wrong. Set a monthly one on the
+workspace that the maker's key belongs to, in the provider's console, a little over the month's here, and give
+that workspace no other key.
 
 **What it needs.** With both threads and the definitions loaded the process used 460 MB at the most while
 it made six 15 by 15s in a container of 512 MB. Node takes more when there is more: 870 MB with no limit.

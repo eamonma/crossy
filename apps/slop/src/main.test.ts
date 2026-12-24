@@ -73,7 +73,6 @@ async function run(env: Record<string, string> = {}): Promise<Child> {
         SLOP_MODEL_PRICE: "in=1 out=1 read=1 write=1",
         SLOP_SMALL_MODEL: "solver",
         SLOP_SMALL_MODEL_PRICE: "in=1 out=1 read=1 write=1",
-        SLOP_PUZZLE_USD: "1",
         ...env,
       },
     },

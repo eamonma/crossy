@@ -1,6 +1,8 @@
 // Whether one more puzzle may be asked for (PROTOCOL.md section 12e, "How many puzzles"). Pure: the facts
-// are repository.ts's to read. The numbers and their reasons are packages/protocol's `SLOP_LIMITS`.
+// are repository.ts's to read, and how many puzzles a person may have is allowance.ts's to say. The money and
+// the reasons for it are packages/protocol's `SLOP_LIMITS`.
 import { SLOP_LIMITS } from "@crossy/protocol";
+import type { Allowance } from "./allowance";
 
 export interface Facts {
   /** This person's asks of the last day at least, in any order. */
@@ -21,7 +23,7 @@ export interface Facts {
 export interface Standing {
   /** Null when they can ask. */
   readonly why: "closed" | "dayFull" | "busy" | null;
-  /** With `dayFull`. */
+  /** The first time they may again, when `left` is 0. */
   readonly nextAt: Date | null;
   /** How many more this person may ask for. Null when they are not counted. */
   readonly left: number | null;
@@ -31,12 +33,13 @@ export function standingFrom(
   { asks, line, day, month, held }: Facts,
   {
     open,
-    counted,
+    allowance,
     now,
   }: {
     /** Something is there to make a puzzle, and may. */
     readonly open: boolean;
-    readonly counted: boolean;
+    /** Null when nobody counts this person's puzzles. */
+    readonly allowance: Allowance | null;
     readonly now: Date;
   },
 ): Standing {
@@ -46,22 +49,32 @@ export function standingFrom(
     .filter(({ at }) => at.getTime() > now.getTime() - L.dayMs)
     .sort((a, b) => b.at.getTime() - a.at.getTime());
   const puzzles = times.filter(({ counts }) => counts);
-  const left = counted
-    ? Math.max(0, Math.min(L.puzzles - puzzles.length, L.asks - times.length))
-    : null;
+  const left =
+    allowance === null
+      ? null
+      : Math.max(
+          0,
+          Math.min(
+            allowance.puzzles - puzzles.length,
+            allowance.asks - times.length,
+          ),
+        );
 
   // Written as what has to be true, so that a sum that is no number is a no.
   const fits = (more: number): boolean =>
     day + more + L.puzzleUsd <= L.dayUsd &&
     month + more + L.puzzleUsd <= L.monthUsd;
 
-  if (!open || !fits(0)) return { why: "closed", nextAt: null, left };
-  if (left === 0) {
-    // There is a place again once the last that fits in the count is the one that is a day old.
-    const lasts = [puzzles[L.puzzles - 1], times[L.asks - 1]];
-    const from = Math.max(...lasts.map((one) => one?.at.getTime() ?? 0));
-    return { why: "dayFull", nextAt: new Date(from + L.dayMs), left };
-  }
-  if (line >= L.line || !fits(held)) return { why: "busy", nextAt: null, left };
-  return { why: null, nextAt: null, left };
+  const why = !(open && fits(0))
+    ? "closed"
+    : left === 0
+      ? "dayFull"
+      : line >= L.line || !fits(held)
+        ? "busy"
+        : null;
+  if (allowance === null || left !== 0) return { why, nextAt: null, left };
+  // There is a place again once the last that fits in a count is the one that is a day old.
+  const lasts = [puzzles[allowance.puzzles - 1], times[allowance.asks - 1]];
+  const from = Math.max(...lasts.map((one) => one?.at.getTime() ?? 0));
+  return { why, nextAt: new Date(from + L.dayMs), left };
 }

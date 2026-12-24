@@ -21,9 +21,10 @@ import { stepOf, useScenes } from "./looks/scenes";
 import { useLook } from "./looks/useLook";
 import type { Dressed } from "./looks/useLook";
 import { hasNext, heard, step as nextPattern } from "./patterns";
-import { isOver, sayLine, sayWhyNot } from "./say";
+import { fullAlready, isOver, sayLine, sayWhyNot } from "./say";
 import { Table } from "./snake/table";
 import { sayMaking, sayNothing, sayReady } from "./tabTitle";
+import { useAsking } from "./useAsking";
 import { useLong, usePlayed, useSince, useWait } from "./useWait";
 import type { WaitStore } from "./waitStore";
 import { WaitView } from "./WaitView";
@@ -97,6 +98,7 @@ export function WaitingRoom({
     );
   return (
     <Waiting
+      api={api}
       store={store}
       wait={state.wait}
       offline={state.offline}
@@ -120,6 +122,7 @@ const BOW_MS = 1_000;
 const GO_MS = 750;
 
 function Waiting({
+  api,
   store,
   wait,
   offline,
@@ -130,6 +133,7 @@ function Waiting({
   onGame,
   onLeave,
 }: {
+  api: SlopApi;
   store: WaitStore;
   wait: SlopWait;
   offline: boolean;
@@ -169,6 +173,7 @@ function Waiting({
 
   // Pressing
   const [asking, setAsking] = useState<Asking | null>(null);
+  const standing = useAsking(api, asking !== null);
   const [refused, setRefused] = useState<WhyNot | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -317,7 +322,8 @@ function Waiting({
             <AskForm
               asking={asking}
               onChange={setAsking}
-              refused={refused}
+              refused={refused ?? fullAlready(standing)}
+              left={standing?.left ?? null}
               autoFocus
               note={over ? undefined : Copy.slop.wait.changeNote}
               cancel={{

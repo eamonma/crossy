@@ -74,16 +74,20 @@ on money means nothing without the two agreeing.
 
 ## 1a. What may be spent
 
-The numbers and the reason for each are `packages/protocol/src/slop/limits.ts`, and that is the only place
-they are. None is a setting, since the API and the maker have to agree on them and neither can read the
+The money, with the reason for each number, is `packages/protocol/src/slop/limits.ts`, and that is the only
+place it is. None is a setting, since the API and the maker have to agree on them and neither can read the
 other's settings. PROTOCOL.md section 12e has what a person is told.
 
-| Limit                                             | Checked by | When                                                    |
-| ------------------------------------------------- | ---------- | ------------------------------------------------------- |
-| three puzzles, and six asks, a person in 24 hours | API        | as an ask is written, in its transaction                |
-| the day's money and the month's, for everybody    | API        | the same                                                |
-| the most one puzzle may use                       | maker      | before every call, with the calls in hand at their most |
-| the month's money, and a little over              | maker      | before every call, as it is written down                |
+How many puzzles an account may have is one function's answer, `allowanceOf` in
+`apps/api/src/slop/allowance.ts`. It is handed the account. Nothing else knows the number or what it depends
+on, screens included: they are told what is left.
+
+| Limit                                            | Checked by | When                                                    |
+| ------------------------------------------------ | ---------- | ------------------------------------------------------- |
+| five puzzles, and ten asks, a person in 24 hours | API        | as an ask is written, in its transaction                |
+| the day's money and the month's, for everybody   | API        | the same                                                |
+| the most one puzzle may use                      | maker      | before every call, with the calls in hand at their most |
+| the month's money, and a little over             | maker      | before every call, as it is written down                |
 
 **One count.** `slop_calls` is the only record of money. The API adds it up each time and keeps no total of
 its own that could drift.
@@ -96,6 +100,8 @@ on the count and not nothing. A call that cannot be written down is not made.
 - A call that drops costs what the API said. When the line went before the API said how much was written,
   that part stays at its most, and when it said nothing at all, all of it does. A request the API turned
   away, or that never left, cost nothing.
+- So a deploy while a large board is being checked can end that puzzle: the calls it lets go stay at their
+  most, and may leave no room to make them again.
 - Rows from before there was a price are counted from their tokens at a dear price. That is too much, and
   passes with the day and the month.
 
@@ -118,7 +124,7 @@ or once in a month, whichever maker says it: `slop_maker.told` has when. The que
 `deploy/README.md`.
 
 **What is not counted.** `pnpm slop:make` runs on its maker's own machine and account. A new account is a new
-person with three more puzzles. The money is what holds then.
+person with a new allowance. The money is what holds then.
 
 ## 2. The steps
 

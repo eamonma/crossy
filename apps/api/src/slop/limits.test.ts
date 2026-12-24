@@ -2,12 +2,15 @@
 // of its window. What the facts are read from is spending.test.ts.
 import { describe, expect, it } from "vitest";
 import { SLOP_LIMITS } from "@crossy/protocol";
+import type { Allowance } from "./allowance";
 import { standingFrom } from "./limits";
 import type { Facts } from "./limits";
 
 const NOW = new Date("2026-12-23T20:00:00.000Z");
 const { dayMs: DAY, puzzleUsd, dayUsd, monthUsd } = SLOP_LIMITS;
 const HOUR = 60 * 60_000;
+/** What it is, is allowance.test.ts's. */
+const MAY_HAVE: Allowance = { puzzles: 5, asks: 10 };
 const ago = (ms: number): Date => new Date(NOW.getTime() - ms);
 /** This many puzzles, one an hour, the latest an hour ago. */
 const puzzles = (n: number): Facts["asks"] =>
@@ -20,29 +23,28 @@ const failures = (n: number): Facts["asks"] =>
 const NOTHING: Facts = { asks: [], line: 0, day: 0, month: 0, held: 0 };
 const standing = (
   facts: Partial<Facts>,
-  { open = true, counted = true, now = NOW } = {},
-) => standingFrom({ ...NOTHING, ...facts }, { open, counted, now });
+  { open = true, allowance = MAY_HAVE as Allowance | null, now = NOW } = {},
+) => standingFrom({ ...NOTHING, ...facts }, { open, allowance, now });
 const CAN = { why: null, nextAt: null };
 
-describe("three puzzles a person in 24 hours", () => {
-  it("two leave one, three leave none until the first is 24 hours old", () => {
-    expect(standing({})).toEqual({ ...CAN, left: 3 });
-    expect(standing({ asks: puzzles(2) })).toEqual({ ...CAN, left: 1 });
-    const third = ago(3 * HOUR);
+describe("five puzzles a person in 24 hours", () => {
+  it("four leave one, five leave none until the first is 24 hours old", () => {
+    expect(standing({})).toEqual({ ...CAN, left: 5 });
+    expect(standing({ asks: puzzles(4) })).toEqual({ ...CAN, left: 1 });
+    const fifth = ago(5 * HOUR);
     const full = {
       why: "dayFull",
-      nextAt: new Date(third.getTime() + DAY),
+      nextAt: new Date(fifth.getTime() + DAY),
       left: 0,
     };
-    expect(standing({ asks: puzzles(3) })).toEqual(full);
-    // One over, from a time when it was not counted: the third back is still the one to wait for.
-    expect(standing({ asks: puzzles(4) })).toEqual(full);
+    expect(standing({ asks: puzzles(5) })).toEqual(full);
+    // One over, from a time when it was not counted: the fifth back is still the one to wait for.
+    expect(standing({ asks: puzzles(6) })).toEqual(full);
   });
 
   it("one counts until it is exactly 24 hours old, and the time it gives is one that is taken", () => {
     const asks = [
-      { at: ago(1), counts: true },
-      { at: ago(2), counts: true },
+      ...[1, 2, 3, 4].map((ms) => ({ at: ago(ms), counts: true })),
       { at: ago(DAY - 1), counts: true },
     ];
     const { why, nextAt } = standing({ asks });
@@ -51,32 +53,32 @@ describe("three puzzles a person in 24 hours", () => {
   });
 });
 
-describe("six asks of any kind a person in 24 hours", () => {
-  it("failures take no puzzle, five leave one, and six leave none", () => {
-    expect(standing({ asks: failures(3) })).toEqual({ ...CAN, left: 3 });
-    expect(standing({ asks: failures(5) })).toEqual({ ...CAN, left: 1 });
-    for (const n of [6, 7])
+describe("ten asks of any kind a person in 24 hours", () => {
+  it("failures take no puzzle, nine leave one, and ten leave none", () => {
+    expect(standing({ asks: failures(5) })).toEqual({ ...CAN, left: 5 });
+    expect(standing({ asks: failures(9) })).toEqual({ ...CAN, left: 1 });
+    for (const n of [10, 11])
       expect(standing({ asks: failures(n) })).toEqual({
         why: "dayFull",
-        nextAt: new Date(ago(6 * HOUR).getTime() + DAY),
+        nextAt: new Date(ago(10 * HOUR).getTime() + DAY),
         left: 0,
       });
   });
 
   it("with both full the later of the two times is the one that is true", () => {
-    const asks = [...failures(3), ...puzzles(6).slice(3)];
+    const asks = [...failures(5), ...puzzles(10).slice(5)];
     expect(standing({ asks }).nextAt).toEqual(
-      new Date(ago(6 * HOUR).getTime() + DAY),
+      new Date(ago(10 * HOUR).getTime() + DAY),
     );
-    const mostly = [...puzzles(3), ...failures(6).slice(3)];
+    const mostly = [...puzzles(5), ...failures(10).slice(5)];
     expect(standing({ asks: mostly }).nextAt).toEqual(
-      new Date(ago(3 * HOUR).getTime() + DAY),
+      new Date(ago(5 * HOUR).getTime() + DAY),
     );
   });
 
   it("an account that is not counted has neither, and everybody's money all the same", () => {
-    const free = { counted: false };
-    expect(standing({ asks: puzzles(9) }, free)).toEqual({
+    const free = { allowance: null };
+    expect(standing({ asks: puzzles(20) }, free)).toEqual({
       ...CAN,
       left: null,
     });
@@ -128,14 +130,15 @@ describe("the rest", () => {
   });
 
   it("closed is said before a person's own limit, and that before busy", () => {
-    const all = { asks: puzzles(3), line: 10, day: dayUsd };
-    expect(standing(all)).toEqual({ why: "closed", nextAt: null, left: 0 });
+    const all = { asks: puzzles(5), line: 10, day: dayUsd };
+    const nextAt = new Date(ago(5 * HOUR).getTime() + DAY);
+    expect(standing(all)).toEqual({ why: "closed", nextAt, left: 0 });
     expect(standing({ ...all, day: 0 }).why).toBe("dayFull");
-    expect(standing({ asks: puzzles(3) }, { open: false }).why).toBe("closed");
+    expect(standing({ asks: puzzles(5) }, { open: false }).why).toBe("closed");
     expect(standing({}, { open: false })).toEqual({
       why: "closed",
       nextAt: null,
-      left: 3,
+      left: 5,
     });
   });
 });

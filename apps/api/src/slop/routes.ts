@@ -28,6 +28,7 @@ import {
   readBody,
   readId,
 } from "../http/request";
+import { allowanceOf } from "./allowance";
 import { ask, askingFor, stopAsk } from "./asking";
 import type { Allowed } from "./asking";
 import { isRefusal, refuse } from "./errors";
@@ -102,7 +103,7 @@ export function slopRoutes(deps: AppDeps): Hono<ApiEnv> {
     const features = await featuresOf(deps, c.get("identity"));
     return {
       making: features.includes("slopmaking"),
-      unlimited: features.includes("slopunlimited"),
+      allowance: allowanceOf({ features }),
     };
   };
 

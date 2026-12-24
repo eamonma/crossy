@@ -69,6 +69,7 @@ function tools(script: Script = {}, more: Partial<Tools> = {}) {
   const counts = new Map<Task, number>();
   const made: Tools = {
     model: {
+      most: () => 0,
       ask: (call) => {
         calls.push(call);
         const nth = counts.get(call.task) ?? 0;

@@ -13,7 +13,14 @@ import {
 } from "vitest";
 import { SLOP_LIMITS } from "@crossy/protocol";
 import type { SlopAsking, SlopWait } from "@crossy/protocol";
-import { BOOT_TIMEOUT_MS, DAY, errorOf, HOUR, startHarness } from "./testing";
+import {
+  BOOT_TIMEOUT_MS,
+  DAY,
+  errorOf,
+  HOUR,
+  MINUTE,
+  startHarness,
+} from "./testing";
 import type { Harness, Person } from "./testing";
 import { tidySlop } from "./upkeep";
 
@@ -63,22 +70,25 @@ const made = async (who: Person): Promise<SlopWait> => {
   expect((await h.look(who, room.waitingRoomId)).gameId).not.toBeNull();
   return room;
 };
+const many = async (who: Person, n: number): Promise<void> => {
+  for (let i = 0; i < n; i += 1) await made(who);
+};
 const asksOf = async (who: Person): Promise<number> =>
   (await h.rows("select 1 from slop_asks where asked_by = $1", [who.id]))
     .length;
 
 describe("a person's own", () => {
-  it("three puzzles, then a time to come back at, which is when it is taken", async () => {
+  it("five puzzles, then a time to come back at, which is when it is taken", async () => {
     const first = h.clock.now;
     expect(await asking(mara)).toEqual({
       can: true,
       why: null,
       nextAt: null,
-      left: 3,
+      left: 5,
     });
-    const room = await made(mara);
-    await wait(HOUR);
     await made(mara);
+    await wait(HOUR);
+    await many(mara, 3);
     expect(await asking(mara)).toMatchObject({ can: true, left: 1 });
     await wait(HOUR);
     await made(mara);
@@ -97,15 +107,14 @@ describe("a person's own", () => {
       error: "SLOP_DAY_FULL",
       nextAt,
     });
-    expect(await asksOf(mara)).toBe(3);
+    expect(await asksOf(mara)).toBe(5);
     // Nobody else's.
-    expect((await asking(ivo)).left).toBe(3);
+    expect((await asking(ivo)).left).toBe(5);
 
     await wait(22 * HOUR - 1);
     expect(await refusal(mara)).toMatchObject({ error: "SLOP_DAY_FULL" });
     await wait(1);
     expect((await post(mara)).status).toBe(201);
-    expect(room.waitingRoomId).not.toBe("");
   });
 
   it("another try in the same waiting room is an ask like any other", async () => {
@@ -113,7 +122,7 @@ describe("a person's own", () => {
     await h.maker.call(room.ask.askId, 0.01);
     await stop(mara, room);
     const path = `/slop/rooms/${room.waitingRoomId}/asks`;
-    for (let i = 0; i < 2; i += 1) {
+    for (let i = 0; i < 4; i += 1) {
       const again = await h.ok<SlopWait>(mara, "POST", path, BODY, 200);
       await h.maker.call(again.ask.askId, 0.01);
       await stop(mara, again);
@@ -126,12 +135,12 @@ describe("a person's own", () => {
 
   it("stopped after the first call to the model is a puzzle, and before is not", async () => {
     await stop(mara, await h.ask(mara));
-    expect((await asking(mara)).left).toBe(3);
+    expect((await asking(mara)).left).toBe(5);
     const room = await h.ask(mara);
     // Written down before it is made, so there is no moment when it is not counted.
     await h.maker.call(room.ask.askId, 0.4);
     await stop(mara, room);
-    expect((await asking(mara)).left).toBe(2);
+    expect((await asking(mara)).left).toBe(4);
   });
 
   it("one that failed or was refused is not, whatever it cost, even stopped before anyone saw", async () => {
@@ -142,46 +151,53 @@ describe("a person's own", () => {
       if (why === "unfinished") await stop(mara, room);
       else await h.look(mara, room.waitingRoomId);
     }
-    expect((await asking(mara)).left).toBe(3);
-    for (let i = 0; i < 3; i += 1) {
+    expect((await asking(mara)).left).toBe(5);
+    for (let i = 0; i < 7; i += 1) {
       const room = await h.ask(mara);
       await h.maker.fail(room.ask.askId, "unfinished");
       await h.look(mara, room.waitingRoomId);
-      expect((await asking(mara)).left).toBe(2 - i);
+      expect((await asking(mara)).left).toBe(Math.min(5, 6 - i));
     }
+    const from = h.clock.now;
+    // Ten in ten minutes is a limit of its own.
+    await wait(10 * MINUTE);
     expect(await refusal(mara)).toEqual({
       status: 429,
       error: "SLOP_DAY_FULL",
-      nextAt: new Date(h.clock.now + DAY).toISOString(),
+      nextAt: new Date(from + DAY).toISOString(),
     });
   });
 
   it("pressing twice, and going to the one that is running, take nothing", async () => {
-    await made(mara);
-    await made(mara);
+    await many(mara, 4);
     const room = await h.ask(mara);
     expect(
       (await post(mara, "/slop/rooms", { ...BODY, words: room.ask.words! }))
         .status,
     ).toBe(200);
     expect(await refusal(mara)).toMatchObject({ error: "SLOP_RUNNING" });
-    expect(await asking(mara)).toMatchObject({ can: false, why: "running" });
+    // The fifth, so changing its words would lose it for nothing. The app is told before it stops it.
+    expect(await asking(mara)).toEqual({
+      can: false,
+      why: "running",
+      nextAt: new Date(h.clock.now + DAY).toISOString(),
+      left: 0,
+    });
     // The maker is done and nobody has looked: it is not running any more.
     await h.maker.finish(room.ask.askId);
     expect((await asking(mara)).why).toBe("dayFull");
   });
 
-  it("two presses for the last of the three are one ask, and neither is told no", async () => {
-    await made(mara);
-    await made(mara);
+  it("two presses for the last of the five are one ask, and neither is told no", async () => {
+    await many(mara, 4);
     const both = await Promise.all([post(mara), post(mara)]);
     expect(both.map((res) => res.status).sort()).toEqual([200, 201]);
-    expect(await asksOf(mara)).toBe(3);
+    expect(await asksOf(mara)).toBe(5);
   });
 
   it("slopunlimited lets an account off the count and nobody off the money", async () => {
     const zoe = await h.person("Zoe", ["slop", "slopmaking", "slopunlimited"]);
-    for (let i = 0; i < 7; i += 1) await made(zoe);
+    await many(zoe, 7);
     expect(await asking(zoe)).toEqual({
       can: true,
       why: null,
@@ -194,8 +210,8 @@ describe("a person's own", () => {
   });
 
   it("deleting the account gives nobody their day back", async () => {
-    for (let i = 0; i < 2; i += 1) await made(mara);
-    // The third is being made as they go.
+    await many(mara, 4);
+    // The fifth is being made as they go.
     const room = await h.ask(mara);
     await h.maker.call(room.ask.askId, 0.4);
     expect((await h.call(mara, "DELETE", "/account")).ok).toBe(true);

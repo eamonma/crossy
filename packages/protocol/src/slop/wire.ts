@@ -187,7 +187,7 @@ export interface SlopAsking {
   readonly can: boolean;
   /** `running`, `closed`, `dayFull` or `busy`. Null when they can; one an app does not know is a no. */
   readonly why: string | null;
-  /** With `dayFull`: the first time they can. */
+  /** With 0 `left`: the first time they can ask for another. */
   readonly nextAt: string | null;
   /** How many more they can ask for now. Null for an account that is not counted. */
   readonly left: number | null;

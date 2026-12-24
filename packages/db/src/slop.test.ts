@@ -406,6 +406,37 @@ describe("the rules the database holds (ARCHITECTURE.md section 5)", () => {
     ).rejects.toThrow("slop_maker_one");
   });
 
+  it("the query in deploy/README.md says what was spent", async () => {
+    const readme = readFileSync(
+      fileURLToPath(new URL("../../../deploy/README.md", import.meta.url)),
+      "utf8",
+    );
+    const query = /\*\*What it has spent\.\*\*.*?```sql\n(.*?)```/s.exec(
+      readme,
+    );
+    for (const [usd, ended, at] of [
+      ["0.25", "done", "now()"],
+      ["0.40", "begun", "now() - interval '6 minutes'"],
+      [null, "done", "now()"],
+      ["9.00", "done", "now() - interval '40 days'"],
+    ])
+      await maker(
+        `insert into slop_calls (ask_id, step, model, tokens_in, tokens_out, tokens_cached, ms, ended, usd, at)
+         values (gen_random_uuid(), 'words', 'pinned', 1, 1, 0, 1, $1, $2, ${at})`,
+        [ended, usd],
+      );
+    expect((await api(query![1]!)).rows).toEqual([
+      {
+        last_24_hours: "0.65",
+        this_month: expect.any(String),
+        puzzles_24_hours: "3",
+        puzzles_this_month: expect.any(String),
+        calls_with_no_price: "1",
+        calls_never_heard_of: "1",
+      },
+    ]);
+  });
+
   it("what a call cost is a number of dollars that takes nothing off, or is not known", async () => {
     const add = (usd: string | null) =>
       maker(

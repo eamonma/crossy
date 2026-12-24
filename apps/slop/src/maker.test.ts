@@ -11,6 +11,7 @@ import {
   vi,
 } from "vitest";
 import type { Pool } from "pg";
+import { SLOP_LIMITS } from "@crossy/protocol";
 import { compile, migrate } from "@crossy/studio";
 import type { GridPort, ModelCall, ModelReply } from "@crossy/slop";
 import type { Making } from "./job";
@@ -47,6 +48,9 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+/** What each call could cost at the most. It costs 0.01. */
+const MOST = 0.012;
+
 type Answer = Partial<ModelReply> | object | string;
 /** What it says to one call instead of its usual answer, or undefined. `signal` fires when it is let go. */
 type Script = (
@@ -59,6 +63,7 @@ function fakeModel(script: Script = () => undefined) {
   const brain = openBrain();
   const calls: ModelCall[] = [];
   const model: Model = {
+    most: () => MOST,
     async ask(call, signal) {
       calls.push(call);
       const said = (await script(call, signal)) ?? brain(call);
@@ -317,8 +322,10 @@ describe("a maker that goes, and another that carries on", () => {
     };
     for (const [task, again] of Object.entries(stepOf)) {
       const first = mortal();
+      // With all of the step's calls in hand: each was written down before it was made.
+      let left = usual.filter((one) => one === task).length;
       const { model, tasks } = fakeModel((call) => {
-        if (call.task === task) first.die();
+        if (call.task === task && (left -= 1) === 0) first.die();
         return undefined;
       });
       const askId = await db.ask();
@@ -331,6 +338,13 @@ describe("a maker that goes, and another that carries on", () => {
       expect((await over(askId)).state, task).toBe("done");
       const twice = usual.filter((one) => again.includes(one));
       expect(tasks().sort(), task).toEqual([...usual, ...twice].sort());
+      // The one it died with is on the count at its most, since nobody can say what it cost.
+      const calls = await db.calls(askId);
+      expect(calls, task).toHaveLength(tasks().length);
+      expect(
+        calls.some(({ ended }) => ended === "begun"),
+        task,
+      ).toBe(true);
       await makers.pop()!.stop();
     }
   });
@@ -364,9 +378,9 @@ describe("a maker that goes, and another that carries on", () => {
     await until(async () => first.isDead());
     makers.length = 0;
     await db.age(askId, LEASE);
-    start(model, { puzzleUsd: 0.015 });
+    start(model, { puzzleUsd: 0.025 });
     const job = await over(askId);
-    // One of 0.01 before and one after, and that is past 0.015.
+    // One of 0.01 before and one after, and a third could go past 0.025.
     expect(job).toMatchObject({ state: "failed", failed: "unfinished" });
     expect(await db.calls(askId)).toEqual([
       { step: "words", model: "writer", ended: "dropped" },
@@ -540,10 +554,66 @@ describe("told to stop", () => {
 });
 
 describe("what ends a puzzle", () => {
+  /** A maker's tables, but for one act of a job it holds. */
+  const but = (more: (held: Held) => Partial<Held>): Tables => {
+    const tables = openTables(db.pool);
+    return {
+      ...tables,
+      async claim() {
+        const held = await tables.claim();
+        return held && { ...held, ...more(held) };
+      },
+    };
+  };
+
+  it("a call that cannot be written down is not made", async () => {
+    const { model, tasks } = fakeModel();
+    const askId = await db.ask();
+    start(model, {
+      tables: but(() => ({ pay: () => Promise.reject(new Error("PIGEON")) })),
+    });
+    expect(await over(askId)).toMatchObject({ state: "failed" });
+    expect(tasks()).toEqual([]);
+    expect(lines.join("\n")).toContain("in=pay");
+    expect(lines.join("\n")).not.toContain("PIGEON");
+  });
+
+  it("what a call cost, when that cannot be written, stays at its most and the puzzle is made", async () => {
+    const { model, tasks } = fakeModel();
+    const askId = await db.ask();
+    start(model, {
+      tables: but(() => ({ paid: () => Promise.reject(new Error("PIGEON")) })),
+    });
+    expect((await over(askId)).state).toBe("done");
+    const [row] = await db.rows<{ usd: number; n: number }>(
+      "select sum(usd)::float8 as usd, count(*)::int as n from slop_calls where ask_id = $1 and ended = 'begun'",
+      [askId],
+    );
+    expect(row!.n).toBe(tasks().length);
+    expect(row!.usd).toBeCloseTo(tasks().length * MOST, 6);
+  });
+
+  it("the month, whatever the API let in: no call, and the ask fails", async () => {
+    await db.rows(
+      `insert into slop_calls (ask_id, step, model, tokens_in, tokens_out, tokens_cached, ms, ended, usd)
+       values (gen_random_uuid(), 'words', 'writer', 0, 0, 0, 0, 'done', $1)`,
+      [SLOP_LIMITS.monthStopUsd],
+    );
+    const { model, tasks } = fakeModel();
+    const askId = await db.ask();
+    start(model);
+    expect(await over(askId)).toMatchObject({
+      state: "failed",
+      failed: "unfinished",
+    });
+    expect(tasks()).toEqual([]);
+    expect(lines.join("\n")).toContain("slop spending code=monthFull");
+  });
+
   it("the most it may use: no call past it", async () => {
     const { model, tasks } = fakeModel();
     const askId = await db.ask();
-    start(model, { puzzleUsd: 0.015 });
+    start(model, { puzzleUsd: 0.025 });
     expect(await over(askId)).toMatchObject({
       state: "failed",
       failed: "unfinished",

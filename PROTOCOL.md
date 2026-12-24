@@ -1173,7 +1173,7 @@ Every route takes a bearer token, but the one public read. "Asks" needs a full a
 
 **One at a time.** A person has one ask running. A second is `409 SLOP_RUNNING` with the `waitingRoomId` where the first can be watched. The same words, size and level again within a minute answer with that waiting room, `200`.
 
-**How many puzzles.** A person has **three puzzles in any 24 hours**, counted back from now, so no time zone comes into it. A puzzle that was made or is being made counts, and so does one that the person stopped after the model had been asked anything. One that failed or was refused does not. **Six asks of any kind in any 24 hours** is the most all the same. An ask counts from `askedAt`, and exactly 24 hours later it no longer does. Deleting an account gives nobody an ask back. The feature `slopunlimited` lets an account off both counts, and off nothing else.
+**How many puzzles.** A person has **five puzzles in any 24 hours**, counted back from now, so no time zone comes into it. A puzzle that was made or is being made counts, and so does one that the person stopped after the model had been asked anything. One that failed or was refused does not. **Ten asks of any kind in any 24 hours** is the most all the same. An ask counts from `askedAt`, and exactly 24 hours later it no longer does. Deleting an account gives nobody an ask back. The feature `slopunlimited` lets an account off both counts, and off nothing else.
 
 Past either, an ask is `429 SLOP_DAY_FULL` with `nextAt`, the first time this person can ask again, and the same in seconds as `Retry-After`.
 
@@ -1182,8 +1182,8 @@ What Slop spends on the model has a limit for everybody together, in any 24 hour
 `GET /slop/asking` says the same before anyone has typed, and asks for nothing: `{can, why, nextAt, left}`.
 
 - `why` is `running`, `closed`, `dayFull` or `busy`, in that order when more than one is true, and null when they can. A `why` an app does not know is still a no.
-- `nextAt` comes with `dayFull` and is null otherwise.
 - `left` is how many more this person can ask for now by the two counts, and null for an account that is not counted. An app says so when it is one, and not before.
+- `nextAt` is the first time they can ask for another when `left` is 0, and null otherwise. It comes with `running` too: an app that offers other words for a puzzle being made says so before it stops that one, which the person would lose for nothing.
 
 It is a hint. The ask itself decides, one at a time for everybody, so two at one moment cannot both take the last place.
 
@@ -1278,8 +1278,8 @@ All additive (section 14). A Slop game is an ordinary game to an app that knows 
 | what | keyed by | limit |
 | ---- | -------- | ----- |
 | asks running | user | 1 |
-| puzzles | user | 3 in any 24 hours |
-| asks of any kind | user | 6 in any 24 hours |
+| puzzles | user | 5 in any 24 hours |
+| asks of any kind | user | 10 in any 24 hours |
 | `POST /slop/rooms`, `POST /slop/rooms/{id}/asks` | user | 10 per 10 minutes, together |
 | `GET /slop/link/{token}` | client IP | 60 per minute |
 | `POST /slop/link/{token}/join` | user | 30 per minute |

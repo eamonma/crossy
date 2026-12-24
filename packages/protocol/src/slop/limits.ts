@@ -1,6 +1,7 @@
-// How many puzzles may be made and what may be spent on them (PROTOCOL.md section 12e, "How many
-// puzzles"; design/slop/ARCHITECTURE.md section 1a). This is the one file to change when a limit does. The
-// API and the maker both read it, and neither has a setting that says otherwise. Money is in US dollars.
+// What may be spent on puzzles (PROTOCOL.md section 12e, "How many puzzles"; design/slop/ARCHITECTURE.md
+// section 1a). This is the one file to change when a limit on money does. The API and the maker both read
+// it, and neither has a setting that says otherwise. Money is in US dollars. How many puzzles one account
+// may have is the API's alone to know: apps/api/src/slop/allowance.ts.
 
 const PUZZLE_USD = 1.5;
 const MONTH_USD = 100;
@@ -10,14 +11,6 @@ const AT_ONCE = 2;
 export const SLOP_LIMITS = {
   /** "In any 24 hours" is counted back from now, so nobody has to say whose midnight it is. */
   dayMs: 24 * 60 * 60_000,
-
-  /** Puzzles for one person in a day. Enough for an evening with friends, and no way to fill a day. */
-  puzzles: 3,
-  /**
-   * Asks of any kind for one person in a day. A failure is ours and takes no puzzle from them, but it has
-   * cost money, and words can be typed to fail. Twice the puzzles is room for bad luck.
-   */
-  asks: 6,
 
   /**
    * Asks no maker has taken up. A whole puzzle has three minutes with its wait counted, so a longer line
