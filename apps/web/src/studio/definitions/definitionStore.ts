@@ -1,11 +1,7 @@
 // Definitions already asked for, so a screen can read one while it draws. It asks the source for
 // each entry once, holds the answer while the puzzle is open, and tells React when one arrives.
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import type {
-  Definition,
-  DefinitionCoverage,
-  DefinitionSource,
-} from "@crossy/definitions";
+import type { Definition, DefinitionSource } from "@crossy/definitions";
 
 export type DefinitionState =
   | { readonly status: "loading" }
@@ -21,7 +17,6 @@ export interface KnownDefinitions {
   get(letters: string): DefinitionState;
   /** The definition when it has arrived, else null. */
   ready(letters: string): Definition | null;
-  readonly coverage: DefinitionCoverage | null;
 }
 
 export interface DefinitionStore {
@@ -36,19 +31,14 @@ export function createDefinitionStore(
 ): DefinitionStore {
   const states = new Map<string, DefinitionState>();
   const listeners = new Set<() => void>();
-  let coverage: DefinitionCoverage | null = null;
   let told = false;
-  const snapshot = (): KnownDefinitions => {
-    const at = coverage;
-    return {
-      get: (letters) => states.get(letters) ?? LOADING,
-      ready(letters) {
-        const state = states.get(letters);
-        return state?.status === "ready" ? state.definition : null;
-      },
-      coverage: at,
-    };
-  };
+  const snapshot = (): KnownDefinitions => ({
+    get: (letters) => states.get(letters) ?? LOADING,
+    ready(letters) {
+      const state = states.get(letters);
+      return state?.status === "ready" ? state.definition : null;
+    },
+  });
   let known = snapshot();
 
   // A whole grid's entries arrive together, so they are told as one change.
@@ -80,14 +70,6 @@ export function createDefinitionStore(
           },
         );
       }
-      if (coverage === null)
-        source.coverage().then(
-          (value) => {
-            coverage = value;
-            tell();
-          },
-          () => {}, // the lookups say that loading failed
-        );
     },
     read: () => known,
     subscribe(listener) {

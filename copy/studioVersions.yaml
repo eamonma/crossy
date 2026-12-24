@@ -61,7 +61,7 @@ messages:
     text: "Show older versions"
     note: "Button at the end of the list."
   studioVersions.none:
-    text: "No versions yet. A version is kept every ten minutes or so while you work."
+    text: "A version is kept every ten minutes or so while you work."
     note: "In place of the list when there are none."
   studioVersions.loading:
     text: "Loading versions…"
@@ -129,7 +129,7 @@ messages:
     text: "Compare"
     note: "Button that shows the other device's copy in the grid."
   studioVersions.clash.use:
-    text: "Use that one"
+    text: "Use the other copy"
     note: "Button that puts the other device's copy in the place of what is on screen."
 
   # Why something asked for did not happen

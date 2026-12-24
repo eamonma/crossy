@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -29,32 +28,24 @@ export function AutofillOptions({
   services: { preferences },
 }: Parts & { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { crudeWords } = usePreferences(preferences);
-  const crudeHint = useId();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-md">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-dvh overflow-y-auto sm:max-w-md"
+      >
         <DialogHeader>
           <DialogTitle>{text.options.title}</DialogTitle>
-          <DialogDescription>{text.options.about}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-5 text-ui">
           <MinScore studio={studio} />
-          <div>
-            <Label>
-              <Switch
-                checked={crudeWords}
-                aria-describedby={crudeHint}
-                onCheckedChange={(on) => preferences.set({ crudeWords: on })}
-              />
-              {wordList.crude}
-            </Label>
-            <p
-              id={crudeHint}
-              className="mt-1 mb-0 text-caption text-text-muted"
-            >
-              {wordList.crudeHint}
-            </p>
-          </div>
+          <Label>
+            <Switch
+              checked={crudeWords}
+              onCheckedChange={(on) => preferences.set({ crudeWords: on })}
+            />
+            {wordList.crude}
+          </Label>
           <AnimationChoice preferences={preferences} />
         </div>
         <DialogFooter>

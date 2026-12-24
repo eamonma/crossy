@@ -73,9 +73,6 @@
   flex: 1 1 10rem;
   height: 2.25rem;
 }
-.sv-named:empty {
-  display: none;
-}
 
 .sv-day {
   margin: 0 0 var(--spacing-1);

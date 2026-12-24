@@ -513,15 +513,14 @@ describe("the places the frame keeps", () => {
 });
 
 describe("a selected area", () => {
-  it("says what is in it and what clearing would take from outside it", async () => {
+  it("says what clearing would take from outside it", async () => {
     await open(["CAT", "DOG"]);
     await key("ArrowRight", { shiftKey: true });
     const note = () => document.querySelector(".st-area-note")?.textContent;
-    expect(note()).toBe(
-      "2 lettersClearing also takes letters from CAT, CD and 1 more.",
-    );
+    expect(note()).toBe("Clearing also takes letters from CAT, CD and 1 more.");
     await press("Lock");
-    expect(note()).toBe("2 letters");
+    // Locked letters stay, so there is nothing to say.
+    expect(note()).toBeUndefined();
     await press("Deselect");
     expect(document.querySelector(".st-area")).toBeNull();
   });

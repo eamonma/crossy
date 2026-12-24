@@ -11,19 +11,3 @@ export function takesFrom({ crossing }: Clearing): string | null {
     ? words.takesFrom.two({ first, second })
     : words.takesFrom.many({ first, second, count: more.length });
 }
-
-/** What is in the squares: "9 letters · 4 suggested". Null when there are no letters. */
-export function lettersIn({
-  losing,
-  suggested,
-  locked,
-}: Clearing): string | null {
-  const count = losing.length + locked.length;
-  if (count === 0) return null;
-  return [
-    words.letters({ count }),
-    ...(suggested.length > 0
-      ? [words.suggested({ count: suggested.length })]
-      : []),
-  ].join(" · ");
-}

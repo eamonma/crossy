@@ -6,11 +6,6 @@ import { useMemo } from "react";
 import type { KeyboardEvent } from "react";
 import { ChevronDownIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import type { MutableSource } from "../../grid/source";
 import { isMacPlatform } from "../../shortcuts/chords";
 import { keyHint, rowOf, useActionsNow } from "../actions/rows";
@@ -115,23 +110,16 @@ export function Toolbar({
             />
           ))}
           {more && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  tabIndex={first === undefined ? 0 : -1}
-                  aria-haspopup="menu"
-                  onClick={(e) => onMore(e.currentTarget)}
-                >
-                  {words.tools.more}
-                  <ChevronDownIcon aria-hidden />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={6}>
-                {words.tools.moreAbout}
-              </TooltipContent>
-            </Tooltip>
+            <Button
+              variant="ghost"
+              size="lg"
+              tabIndex={first === undefined ? 0 : -1}
+              aria-haspopup="menu"
+              onClick={(e) => onMore(e.currentTarget)}
+            >
+              {words.tools.more}
+              <ChevronDownIcon aria-hidden />
+            </Button>
           )}
         </div>
         <div

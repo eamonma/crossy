@@ -97,7 +97,6 @@ export interface ClueDesk {
   readonly known: KnownDefinitions;
   readonly book: ClueBookState;
   readonly preferences: StudioPreferences;
-  readonly printedLines: (text: string) => number;
   /** The rest of this answer, going by the clue in the field. */
   readonly rest: Rest;
   readonly stars: Stars;
@@ -210,7 +209,7 @@ export function useClueDeskState(
     return [...letters];
   }, [entries, answers, current, entry]);
   const checks = clueChecks(studio, services.definitions);
-  const { definitions, printedLines } = checks;
+  const { definitions } = checks;
   const known = useKnownDefinitions(definitions, wanted);
 
   const editingLetters = entry?.letters ?? null;
@@ -620,7 +619,6 @@ export function useClueDeskState(
     known,
     book,
     preferences,
-    printedLines,
     rest,
     stars,
     ask: entryAsk(studio),

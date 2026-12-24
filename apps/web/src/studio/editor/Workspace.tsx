@@ -151,6 +151,7 @@ export function Workspace(props: WorkspaceProps) {
   const phone = form === "phone";
   const editing = state.editing && !phone;
   const top = editing && state.maximized === null ? SHELF : 0;
+  const hidden = PANELS.filter(({ id }) => placeOf(state.layout, id) === null);
 
   const desk = useMemo<Desk | null>(
     () =>
@@ -769,35 +770,30 @@ export function Workspace(props: WorkspaceProps) {
 
       {editing && top > 0 && (
         <div className="st-shelf">
-          <span className="st-caps">{Copy.studio.layout.hidden}</span>
+          {hidden.length > 0 && (
+            <span className="st-caps">{Copy.studio.layout.hidden}</span>
+          )}
           <div className="st-shelf-chips">
-            {PANELS.filter(({ id }) => placeOf(state.layout, id) === null).map(
-              ({ id, title }) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="st-chip"
-                  aria-label={words.addNamed({ panel: title })}
-                  {...handle(id)}
-                  onDoubleClick={undefined}
-                  onClick={() =>
-                    change(
-                      addPanel(state.layout, id, BOOK),
-                      id,
-                      Copy.studio.said.added({ panel: title }),
-                    )
-                  }
-                >
-                  <PlusIcon aria-hidden />
-                  {title}
-                </button>
-              ),
-            )}
-            {PANELS.every(({ id }) => placeOf(state.layout, id) !== null) && (
-              <span className="text-caption text-text-muted">
-                {Copy.studio.layout.noneHidden}
-              </span>
-            )}
+            {hidden.map(({ id, title }) => (
+              <button
+                key={id}
+                type="button"
+                className="st-chip"
+                aria-label={words.addNamed({ panel: title })}
+                {...handle(id)}
+                onDoubleClick={undefined}
+                onClick={() =>
+                  change(
+                    addPanel(state.layout, id, BOOK),
+                    id,
+                    Copy.studio.said.added({ panel: title }),
+                  )
+                }
+              >
+                <PlusIcon aria-hidden />
+                {title}
+              </button>
+            ))}
           </div>
           <span className="st-shelf-hint">{Copy.studio.layout.dragHint}</span>
         </div>

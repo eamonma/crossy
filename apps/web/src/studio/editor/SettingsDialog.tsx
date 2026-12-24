@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -46,10 +45,12 @@ export function SettingsDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-md">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-dvh overflow-y-auto sm:max-w-md"
+      >
         <DialogHeader>
           <DialogTitle>{words.settings}</DialogTitle>
-          <DialogDescription>{setup.about}</DialogDescription>
         </DialogHeader>
         <Form studio={studio} onClose={() => onOpenChange(false)} />
       </DialogContent>
@@ -118,19 +119,11 @@ function Form({
             autoComplete="off"
             maxLength={200}
             value={typed[name]}
-            aria-describedby={
-              name === "byline" ? `${id}-byline-hint` : undefined
+            placeholder={
+              name === "byline" ? setup.bylinePlaceholder : undefined
             }
             onChange={(e) => set({ [name]: e.target.value })}
           />
-          {name === "byline" && (
-            <p
-              id={`${id}-byline-hint`}
-              className="m-0 text-caption text-text-muted"
-            >
-              {setup.bylineHint}
-            </p>
-          )}
         </div>
       ))}
       <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
@@ -181,7 +174,7 @@ function Form({
         <Select
           id={`${id}-symmetry`}
           value={symmetry}
-          aria-describedby={`${id}-symmetry-hint`}
+          aria-describedby={lopsided ? `${id}-symmetry-hint` : undefined}
           onChange={(e) => set({ symmetry: e.target.value as Symmetry })}
         >
           {SYMMETRIES.filter((s) => square || !needsSquare(s)).map((s) => (
@@ -190,12 +183,14 @@ function Form({
             </option>
           ))}
         </Select>
-        <p
-          id={`${id}-symmetry-hint`}
-          className="m-0 text-caption text-text-muted"
-        >
-          {lopsided ? setup.lopsided : create.symmetryHint}
-        </p>
+        {lopsided && (
+          <p
+            id={`${id}-symmetry-hint`}
+            className="m-0 text-caption text-text-muted"
+          >
+            {setup.lopsided}
+          </p>
+        )}
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor={`${id}-notes`}>{setup.notes}</Label>
@@ -204,12 +199,8 @@ function Form({
           className="field st-textarea"
           rows={3}
           value={typed.notes}
-          aria-describedby={`${id}-notes-hint`}
           onChange={(e) => set({ notes: e.target.value })}
         />
-        <p id={`${id}-notes-hint`} className="m-0 text-caption text-text-muted">
-          {setup.notesHint}
-        </p>
       </div>
       <DialogFooter>
         <Button type="button" variant="ghost" size="lg" onClick={onClose}>

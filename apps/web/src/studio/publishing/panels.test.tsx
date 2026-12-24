@@ -120,11 +120,12 @@ const square = (name: string): Element | undefined =>
     cell.getAttribute("aria-label")?.includes(name),
   );
 
+const foot = () => document.querySelector(".sp-foot");
+
 describe("the foot of Errors and warnings", () => {
-  it("says what is to finish, and has no button until there is nothing", async () => {
+  it("is empty until nothing is in the way", async () => {
     const { puzzle } = await show(ready(""));
-    await reads(publish.publish.finish);
-    expect(filled()).toEqual([]);
+    expect(foot()?.childElementCount).toBe(0);
     await doing(() =>
       puzzle.store.run({ type: "setMeta", meta: { title: "Pets" } }),
     );
@@ -199,24 +200,21 @@ const titled = (title: string): Command => ({
   meta: { title },
 });
 
-describe("what is in the way, in the foot's words", () => {
-  it.each([
-    ["an error", "Pets", [lost], publish.publish.fix],
-    ["what is not finished", "", [], publish.publish.finish],
-    ["both", "", [lost], publish.publish.fixAndFinish],
-  ])("names %s", async (_what, title, commands, line) => {
-    const { puzzle } = await show(ready(title));
-    await doing(() => commands.forEach((one) => puzzle.store.run(one)));
-    await reads(line);
+describe("with something in the way, which the list over the foot names", () => {
+  it("the foot is empty after an error", async () => {
+    const { puzzle } = await show();
+    await reads(publish.publish.ready);
+    await doing(() => puzzle.store.run(lost));
+    expect(foot()?.childElementCount).toBe(0);
   });
 
-  it("says the same of changes to what is published", async () => {
+  it("changes to what is published can't be published", async () => {
     const { puzzle } = await show();
     await press(publish.publish.action);
     await reads(publish.published.body);
     await doing(() => puzzle.store.run(titled("")));
     await reads(publish.published.changed);
-    await reads(publish.publish.finish);
+    expect(filled()).toEqual([]);
   });
 });
 
@@ -261,9 +259,7 @@ describe("where the puzzle stands", () => {
     await press(publish.publish.action);
     await barReads(publish.published.now);
     expect(bar().dataset["variant"]).toBe("secondary");
-    expect(verdict()).toBe(
-      `${publish.published.now}${publish.published.nothingNew}`,
-    );
+    expect(verdict()).toBe(publish.published.now);
 
     await doing(() => puzzle.store.run(says("It purrs")));
     await barReads(publish.published.publishChanges);

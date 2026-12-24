@@ -1,5 +1,5 @@
 // Everything the sources say about an answer, with their credits, a field to look up another word,
-// and links to search elsewhere. The Studio sends the word nowhere itself; the links say they do.
+// and links to search elsewhere. The Studio sends the word nowhere itself.
 import { useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
 import { Copy } from "@crossy/copy/studio";
@@ -94,7 +94,6 @@ export function DefinitionDetails({
         <NoDefinition
           letters={word}
           state={state}
-          coverage={known.coverage}
           onRetry={() => want([word])}
           onLookUp={lookUp}
         />
@@ -157,9 +156,6 @@ export function DefinitionDetails({
               {name}
             </a>
           ))}
-        </p>
-        <p className="m-0 mt-1 text-caption text-text-muted">
-          {text.elsewhereNote}
         </p>
       </div>
     </section>

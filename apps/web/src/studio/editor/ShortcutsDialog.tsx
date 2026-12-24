@@ -7,7 +7,6 @@ import { Copy as Shared } from "@crossy/copy/web";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -69,10 +68,9 @@ export function ShortcutsDialog({
   const inShell = useInShell();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{words.shortcuts}</DialogTitle>
-          <DialogDescription>{say.about}</DialogDescription>
         </DialogHeader>
         <div className="st-keys">
           <Group title={say.grid}>

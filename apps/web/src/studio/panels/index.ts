@@ -13,10 +13,7 @@ import { ThemeEntries } from "./ThemeEntries";
 import { Todo } from "./Todo";
 import { WordList } from "./WordList";
 
-type Rest = Omit<
-  PanelDefinition,
-  "id" | "title" | "tab" | "about" | "Component"
-> &
+type Rest = Omit<PanelDefinition, "id" | "title" | "tab" | "Component"> &
   Partial<Pick<PanelDefinition, "Component">>;
 const define = (id: PanelId, rest: Rest): PanelDefinition & PanelFacts => ({
   id,

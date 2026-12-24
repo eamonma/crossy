@@ -499,7 +499,7 @@ is unanswered.
    - **Independent edits merge.** The result is saved and the maker sees nothing.
    - **Overlapping edits clash.** The working copy is saved as the new revision and theirs is
      kept as a version, in one transaction. The maker sees one line: "This puzzle was also
-     changed on another device. That copy is saved as a version." with Compare and Use that one.
+     changed on another device. That copy is saved as a version." with Compare and Use the other copy.
    - **Deleted elsewhere.** A save to a puzzle in the trash is refused (`409 PUZZLE_DELETED`). The
      device keeps its copy and offers to restore the puzzle.
 5. A response that never arrives is safe. The device writes down what it sends before sending it,

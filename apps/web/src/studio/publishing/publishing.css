@@ -9,7 +9,8 @@
   min-width: 0;
   padding-block: var(--spacing-1);
 }
-.sp-foot:empty {
+/* Nothing to publish or say yet, so the panel has no foot. */
+.sw-foot:has(> .sp-foot:empty) {
   display: none;
 }
 .sp-lines {

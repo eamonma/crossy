@@ -47,8 +47,11 @@ async function open(context: BrowserContext, id: string): Promise<Page> {
 async function make(context: BrowserContext): Promise<[Page, string]> {
   const page = await context.newPage();
   await page.goto(`${harness.webUrl}/studio`);
-  await says(page, "New puzzles are saved to your account.");
-  await page.getByRole("button", { name: "New puzzle" }).click();
+  const start = page.getByRole("button", { name: "New puzzle" });
+  await expect(start).toBeVisible();
+  // Gone once the page knows whose puzzles these are, and that they go to an account.
+  await expect(page.getByText("Saved in this browser only.")).toHaveCount(0);
+  await start.click();
   await page.getByText("Mini", { exact: true }).click();
   await page.getByRole("button", { name: "Create puzzle" }).click();
   await expect(grid(page)).toBeVisible();
@@ -201,7 +204,7 @@ test("two devices that change the same entry: one stays, and the other is a vers
   await expect(letters(one)).toHaveText("HAPPY");
 
   // And back again, from the line itself. Then the copy it replaced is the version.
-  await two.getByRole("button", { name: "Use that one" }).click();
+  await two.getByRole("button", { name: "Use the other copy" }).click();
   await expect(letters(two)).toHaveText("HOWDY");
   await holds(id, HELLO.replace("HELLO", "HOWDY"));
   await expect(two.getByText(/also changed on another device/)).toBeHidden();

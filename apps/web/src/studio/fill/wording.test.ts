@@ -32,9 +32,7 @@ describe("autofill's endings", () => {
   test("ran out of time never says it can't be filled", () => {
     expect(
       endingText(result({ ending: "ranOutOfTime" }), nameEntry, false),
-    ).toBe(
-      "Autofill ran out of time with 61 of 78 entries filled. Keep the new words, or try for longer.",
-    );
+    ).toBe("Autofill ran out of time with 61 of 78 entries filled.");
   });
 
   test("cannot be filled names what is wrong when it is one entry, and the grid when it is not", () => {
@@ -48,7 +46,7 @@ describe("autofill's endings", () => {
       "51 Down can’t be filled. No word matches ??TL?N. Change a letter in 51 Down.",
     );
     expect(say({ kind: "tried", entry: down })).toBe(
-      "This grid can’t be filled. Every entry has words that fit, but they don’t work together. Try a suggested fix.",
+      "This grid can’t be filled. Every entry has words that fit, but they don’t work together.",
     );
   });
 

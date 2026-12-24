@@ -68,6 +68,11 @@
 .sc-notes {
   min-width: 0;
 }
+/* With nothing to say it takes no room under the field. It stays, so that what arrives in it is
+ * heard. */
+.sc-write-row:has(> .sc-notes:empty) {
+  row-gap: 0;
+}
 @container page (min-width: 38rem) {
   .sc-write-row {
     grid-template-columns: minmax(0, 1fr) 15rem;
@@ -352,11 +357,6 @@
   .sc-keys {
     display: inline-flex;
     gap: 2px;
-  }
-}
-@container editor (max-width: 40rem) {
-  .sc-wide-only {
-    display: none;
   }
 }
 

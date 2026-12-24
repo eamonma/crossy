@@ -15,7 +15,7 @@ function tell(command: Command, symmetry: Symmetry = "rotational") {
 describe("why a change did not go in", () => {
   it("a letter typed in a locked square, but not the one that is there", () => {
     expect(tell({ type: "fill", squares: [0], values: ["X"] })).toEqual({
-      text: "That square is locked. Unlock the square to change it.",
+      text: "That square is locked.",
       unlock: [0],
     });
     expect(tell({ type: "fill", squares: [0], values: ["A"] })).toBeNull();
@@ -24,7 +24,7 @@ describe("why a change did not go in", () => {
 
   it("clearing, when every letter is locked", () => {
     expect(tell({ type: "clear", squares: [0, 4] })?.text).toBe(
-      "Those letters are locked. Unlock them to clear them.",
+      "Those letters are locked.",
     );
     expect(tell({ type: "clear", squares: [0, 1] })).toBeNull();
     expect(tell({ type: "clear", squares: [4] })).toBeNull();
@@ -32,7 +32,7 @@ describe("why a change did not go in", () => {
 
   it("a black square, for its own lock or its partner's, which it names", () => {
     expect(tell({ type: "addBlock", squares: [8] })).toEqual({
-      text: "That square is locked, so it can’t be a black square.",
+      text: "That square is locked.",
       unlock: [0, 8],
     });
     // Without a lock of its own, the partner of 2 is 6, and nothing stops it.

@@ -17,8 +17,8 @@ export function ListPage({
   children,
 }: {
   title: string;
-  /** Under the title. */
-  line: string;
+  /** Under the title, when where the puzzles are saved is not what a person would expect. */
+  line: string | null;
   action: ReactNode;
   params: URLSearchParams;
   navigate: Navigate;
@@ -28,7 +28,11 @@ export function ListPage({
     return (
       <PageFrame>
         <div className="st-home-in-app">
-          <PanelShell title={title} subtitle={line} action={action}>
+          <PanelShell
+            title={title}
+            {...(line !== null && { subtitle: line })}
+            action={action}
+          >
             <div className="px-4 pt-4">{children}</div>
           </PanelShell>
         </div>
@@ -52,7 +56,9 @@ export function ListPage({
       <header className="mt-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <PageTitle>{title}</PageTitle>
-          <p className="mt-1 mb-0 text-ui text-text-muted">{line}</p>
+          {line !== null && (
+            <p className="mt-1 mb-0 text-ui text-text-muted">{line}</p>
+          )}
         </div>
         {action}
       </header>

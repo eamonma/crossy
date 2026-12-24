@@ -11,8 +11,6 @@ import type { Layout, LayoutColumn, PanelBook } from "./format";
 export interface Preset {
   readonly id: PresetId;
   readonly name: string;
-  /** What it is for. */
-  readonly about: string;
   readonly layout: Layout;
 }
 export interface Step extends Preset {
@@ -41,7 +39,6 @@ const entry = (on: "fill" | "clues"): LayoutColumn => ({
 const preset = <Id extends PresetId>(id: Id, ...cols: LayoutColumn[]) => ({
   id,
   name: Copy.studio.layouts[id].name,
-  about: Copy.studio.layouts[id].about,
   layout: { v: LAYOUT_VERSION, from: id, cols } satisfies Layout,
 });
 

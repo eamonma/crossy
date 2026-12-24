@@ -78,7 +78,6 @@ export function DefinitionSources() {
   const text = Copy.studioClues.sources;
   return (
     <div className="flex flex-col gap-4 text-ui text-text">
-      <p className="m-0 text-text-muted">{text.fetched}</p>
       {ALL.map((id) => {
         const credit = CREDITS[id];
         return (

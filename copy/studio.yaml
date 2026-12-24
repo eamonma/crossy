@@ -24,11 +24,8 @@ messages:
     text: Back to Crossy
     note: Spoken label of the wordmark on the Studio's first page. It opens Crossy's home page, where people solve.
   studio.list.kept:
-    text: Your puzzles are saved in this browser, on this device.
+    text: Saved in this browser only.
     note: Line under the heading of the list of puzzles, for someone whose puzzles do not go to an account. Another browser or device does not show them.
-  studio.list.keptInAccount:
-    text: New puzzles are saved to your account.
-    note: The same line for someone signed in whose new puzzles go to their account. A puzzle made before, or signed out, may still be on this device only.
   studio.list.goneFromAccount:
     text: Not in your account
     note: On a puzzle in the list that was in the person's account and is not any more. It is saved on this device only.
@@ -38,9 +35,6 @@ messages:
   studio.list.empty:
     text: No puzzles yet.
     note: Shown in place of the list when the person has made no puzzle.
-  studio.list.emptyHint:
-    text: Choose a size and start with an empty grid, or with your theme entries.
-    note: Under the line that says there are no puzzles yet. The button beside it is New puzzle.
   studio.list.loading:
     text: Loading your puzzles…
     inProgress: true
@@ -90,9 +84,6 @@ messages:
   studio.trash.title:
     text: Recently deleted
     note: Heading over the puzzles deleted in the last 30 days.
-  studio.trash.hint:
-    text: Deleted puzzles stay here for 30 days.
-    note: Under the Recently deleted heading.
   studio.trash.show:
     text: "{count, plural, one {Show # deleted puzzle} other {Show # deleted puzzles}}"
     args: { count: number }
@@ -130,9 +121,6 @@ messages:
   studio.create.title:
     text: New puzzle
     note: Heading of the box that makes a new puzzle.
-  studio.create.description:
-    text: This makes an empty grid. You add the black squares.
-    note: Under the heading of the box that makes a new puzzle.
   studio.create.size:
     text: Size
     note: Label over the choice of grid size.
@@ -186,14 +174,11 @@ messages:
     text: None
     note: A choice of symmetry. Black squares go anywhere.
   studio.create.theme:
-    text: Theme entries
-    note: Label of the field for the entries the puzzle is about. Optional.
-  studio.create.themeHint:
-    text: Optional. One on each line.
-    note: Under the theme entries field.
+    text: Theme entries (optional)
+    note: Label of the field for the entries the puzzle is about.
   studio.create.themePlaceholder:
-    text: ice cream
-    note: "Example in the empty theme entries field: an answer as it is written, with its space."
+    text: "ice cream\nroot beer"
+    note: "Examples in the empty theme entries field: two answers as they are written, one on each line, which is how the field is read."
   studio.create.themeTooLong:
     text: "{answer} has more letters than this grid is wide or tall."
     args: { answer: string }
@@ -239,7 +224,7 @@ messages:
     text: Not saved
     note: Beside the title when the last change could not be saved.
   studio.editor.publishLeft:
-    text: This puzzle isn't ready to publish. Errors and warnings lists what is left.
+    text: This puzzle isn't ready to publish.
     note: Said when Publish puzzle is pressed, the puzzle still has errors, and the window is too narrow to show the list. A button beside it opens the list. Where the list shows, the list says it.
   studio.editor.tool.select:
     text: Type letters
@@ -269,7 +254,7 @@ messages:
     text: This puzzle can't be opened right now.
     note: Heading when the puzzle is not on this device and the person's account, which may have it, can't be reached.
   studio.unreachable.body:
-    text: The puzzle isn't on this device, and your account can't be reached. Check your connection, then try again.
+    text: Your account can't be reached. Check your connection, then try again.
     note: Under that heading.
   studio.unreachable.action:
     text: Try again
@@ -277,9 +262,6 @@ messages:
   studio.newer.title:
     text: This puzzle needs a newer version of Crossy.
     note: Heading when the puzzle was saved by a newer version of the page than this one.
-  studio.newer.body:
-    text: Reload the page to open the puzzle.
-    note: Under that heading.
   studio.newer.action:
     text: Reload
     note: Button that reloads the page.
@@ -287,7 +269,7 @@ messages:
     text: This puzzle can't be read.
     note: Heading when what is saved is damaged and cannot be opened.
   studio.damaged.body:
-    text: The puzzle's saved data is damaged. That data is still in this browser, and nothing was changed.
+    text: The puzzle's saved data is damaged, but is still in this browser.
     note: Under that heading.
   studio.damaged.action:
     text: Your puzzles
@@ -337,7 +319,7 @@ messages:
     text: This puzzle is too large to save to your account, so the only copy is on this device.
     note: A line over the grid.
   studio.account.tooMany:
-    text: Your account is full, so this puzzle is on this device only. Delete one you don't need, then try again.
+    text: Your account is full, so this puzzle is on this device only. Delete a puzzle you don't need, then try again.
     note: A line over the grid. The button beside it is Try again.
   studio.account.refused:
     text: This puzzle can't be saved to your account, so the only copy is on this device.
@@ -350,78 +332,51 @@ messages:
   studio.panels.grid.tab:
     text: Grid
     note: The name of the Grid panel on a tab.
-  studio.panels.grid.about:
-    text: The grid.
-    note: What the Grid panel holds, in one line.
   studio.panels.fill.title:
     text: Fill
     note: The name of a panel.
   studio.panels.fill.tab:
     text: Fill
     note: The name of the Fill panel on a tab.
-  studio.panels.fill.about:
-    text: Words that fit the selected entry.
-    note: What the Fill panel holds, in one line.
   studio.panels.todo.title:
     text: To do
     note: The name of a panel.
   studio.panels.todo.tab:
     text: To do
     note: The name of the To do panel on a tab.
-  studio.panels.todo.about:
-    text: Entries to fill or clue, hardest to fill first.
-    note: What the To do panel holds, in one line.
   studio.panels.statistics.title:
     text: Statistics
     note: The name of a panel.
   studio.panels.statistics.tab:
     text: Stats
     note: The name of the Statistics panel on a tab.
-  studio.panels.statistics.about:
-    text: Word count, lengths and letters.
-    note: What the Statistics panel holds, in one line.
   studio.panels.clues.title:
     text: Clues
     note: The name of a panel.
   studio.panels.clues.tab:
     text: Clues
     note: The name of the Clues panel on a tab.
-  studio.panels.clues.about:
-    text: All the clues, in order.
-    note: What the Clues panel holds, in one line.
   studio.panels.problems.title:
     text: Errors and warnings
     note: The name of a panel.
   studio.panels.problems.tab:
     text: Review
     note: The name of the Errors and warnings panel on a tab. It is the list of the Review step.
-  studio.panels.problems.about:
-    text: What to fix before you publish.
-    note: What the Errors and warnings panel holds, in one line.
   studio.panels.wordList.title:
     text: Word list
     note: The name of a panel.
   studio.panels.wordList.tab:
     text: Word list
     note: The name of the Word list panel on a tab.
-  studio.panels.wordList.about:
-    text: Search for words by length and letters.
-    note: What the Word list panel holds, in one line.
   studio.panels.themeEntries.title:
     text: Theme entries
     note: The name of a panel.
   studio.panels.themeEntries.tab:
     text: Theme
     note: The name of the Theme entries panel on a tab.
-  studio.panels.themeEntries.about:
-    text: The entries your puzzle is about.
-    note: What the Theme entries panel holds, in one line.
-  studio.notLoaded.title:
-    text: "Not loaded"
-    note: "Heading of a box that could not load what was asked for."
   studio.notLoaded.body:
-    text: "This part of the page did not load. Reload the page to try again."
-    note: "In place of a panel or a box whose file did not come: the connection failed, or the site was updated since the page was opened."
+    text: "This part of the page didn't load."
+    note: "In place of a panel or a box whose file did not come: the connection failed, or the site was updated since the page was opened. Also the heading of the box."
   studio.notLoaded.reload:
     text: "Reload"
     note: "Button under that. Reloads the page."
@@ -433,57 +388,33 @@ messages:
   studio.layouts.theme.name:
     text: Theme
     note: "The name of a layout: a set of panels for one step of making a puzzle."
-  studio.layouts.theme.about:
-    text: Start here for a first puzzle or a gift. Add your theme entries, then build a grid around them.
-    note: What the Theme layout is for.
   studio.layouts.fill.name:
     text: Fill
     note: "The name of a layout: a set of panels for one step of making a puzzle."
-  studio.layouts.fill.about:
-    text: Fill the grid, with a list of what's left.
-    note: What the Fill layout is for.
   studio.layouts.allFillTools.name:
     text: All fill tools
     note: "The name of a layout: a set of panels for one step of making a puzzle."
-  studio.layouts.allFillTools.about:
-    text: Fill the grid with the to-do list, word list and statistics open.
-    note: What the All fill tools layout is for.
   studio.layouts.clues.name:
     text: Clues
     note: "The name of a layout: a set of panels for one step of making a puzzle."
-  studio.layouts.clues.about:
-    text: Write the clues one entry at a time, with the grid at full size.
-    note: What the Clues layout is for.
   studio.layouts.allClueTools.name:
     text: All clue tools
     note: "The name of a layout: a set of panels for one step of making a puzzle."
-  studio.layouts.allClueTools.about:
-    text: Write the clues with the list of clues and the words that fit open.
-    note: What the All clue tools layout is for.
   studio.layouts.review.name:
     text: Review
     note: "The name of a layout: a set of panels for one step of making a puzzle."
-  studio.layouts.review.about:
-    text: Fix errors and warnings, then publish.
-    note: What the Review layout is for.
   studio.layout.title:
     text: Layouts
     note: Heading of the box that lists the layouts.
-  studio.layout.description:
-    text: Switch at any time. Your puzzle stays the same.
-    note: Under the Layouts heading.
   studio.layout.all:
     text: All layouts
-    note: Last row of the Layouts menu. It opens the box that lists every layout with what it is for.
+    note: Last row of the Layouts menu. It opens the box that lists every layout with its picture.
   studio.layout.steps:
     text: Steps
     note: "Spoken label of the row of steps in the top bar: Theme, Fill, Clues, Review."
   studio.layout.more:
     text: Layouts
     note: Button at the end of the row of steps. It opens the other layouts and the person's own.
-  studio.layout.moreAbout:
-    text: More layouts, and your own
-    note: Tip of that button.
   studio.layout.left:
     text: "{name}, {count} left"
     args: { name: string, count: number }
@@ -505,9 +436,6 @@ messages:
   studio.layout.yours:
     text: Your layouts
     note: Heading over the layouts a person saved, in the Layouts menu.
-  studio.layout.tools:
-    text: More tools open
-    note: Heading over the layouts that show more panels at once, in the Layouts menu.
   studio.layout.edit:
     text: Edit layout
     note: Button that shows the name of every panel, so they can be moved, closed and added.
@@ -515,9 +443,6 @@ messages:
     text: "Editing layout: {name}"
     args: { name: string }
     note: Heading in the top bar while a layout is being edited. name is the layout's.
-  studio.layout.editingHint:
-    text: Changes to this layout are saved as you make them.
-    note: Under that heading.
   studio.layout.done:
     text: Done
     note: Button that stops editing a layout.
@@ -547,12 +472,9 @@ messages:
   studio.layout.hidden:
     text: Hidden panels
     note: Label beside the panels that are not in this layout. Pressing one adds it.
-  studio.layout.noneHidden:
-    text: Every panel is in this layout.
-    note: Shown when there are no hidden panels.
   studio.layout.dragHint:
-    text: Drag a panel by its name to move it. Drag a line between panels to resize.
-    note: Beside the hidden panels while a layout is being edited.
+    text: Drag a panel by its name, or the line between two panels.
+    note: Beside the hidden panels while a layout is being edited. The line between two panels resizes them.
   studio.layout.current:
     text: "{name}, changed"
     args: { name: string }
@@ -836,10 +758,3 @@ messages:
     text: "{letter}, {count} in the grid"
     args: { letter: string, count: number }
     note: One letter and its count, as it is spoken.
-  studio.stats.missing:
-    text: "Not used yet: {letters}"
-    args: { letters: string }
-    note: Under the letter counts. letters is such as J Q X.
-  studio.stats.noLetters:
-    text: No letters in the grid yet.
-    note: Shown in place of the letter counts.

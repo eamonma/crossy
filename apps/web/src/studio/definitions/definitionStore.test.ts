@@ -30,7 +30,6 @@ describe("the definitions a screen reads", () => {
       status: "ready",
       definition: null,
     });
-    expect(store.read().coverage?.complete).toBe(true);
   });
 
   it("tries again after a failure when asked again", async () => {

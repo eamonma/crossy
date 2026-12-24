@@ -228,9 +228,7 @@ describe("a clue whose answer changed", () => {
       studio.run({ type: "fill", squares: [3], values: ["B"] }),
     );
     expect(answer("STAR")?.clues).toHaveLength(1);
-    expect(text()).toContain(
-      "This entry was STAR. The clue for STAR is kept, and comes back if STAR does.",
-    );
+    expect(text()).toContain("This entry was STAR.");
     expect(text()).not.toMatch(/remove/i);
     await press("Use the earlier clue");
     expect(answer("STAB")?.clues[0]?.parts).toEqual([
@@ -311,7 +309,6 @@ describe("a puzzle open in another tab", () => {
     studio.setEditable(false);
     await open();
     expect(field().getAttribute("contenteditable")).toBe("false");
-    expect(text()).toContain("This puzzle is open in another tab");
     expect(button("Add another draft")?.disabled).toBe(true);
   });
 });
@@ -377,9 +374,7 @@ describe("words to use before a change", () => {
       ]),
     );
     expect(kept).toEqual(["STAR"]);
-    expect(keptText(kept)).toBe(
-      "STAR has a clue. The clue is kept, and comes back if STAR does.",
-    );
+    expect(keptText(kept)).toBe("The clue for STAR is kept.");
     expect(keptText([])).toBeNull();
   });
 });

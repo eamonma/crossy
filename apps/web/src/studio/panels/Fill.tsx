@@ -182,9 +182,7 @@ function FilledEntry({
       )}
       <p className="m-0 flex flex-wrap gap-x-3 text-text-muted">
         {typeof score === "number" && <Score score={score} />}
-        {score === null && (
-          <span>{text.fill.word.notListed({ word: letters })}</span>
-        )}
+        {score === null && <span>{text.scores.none}</span>}
         {suggested.length > 0 && <span>{text.fill.word.suggested}</span>}
         {entry.locked && <span>{text.fill.word.locked}</span>}
       </p>
@@ -205,21 +203,14 @@ function FilledEntry({
           </Button>
         )}
         {clearable.length > 0 && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="quietLink"
+          <Button
+            variant="quietLink"
 
-                disabled={!editable}
-                onClick={() =>
-                  studio.run({ type: "clear", squares: clearable })
-                }
-              >
-                {text.fill.word.clear}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{text.fill.word.clearHint}</TooltipContent>
-          </Tooltip>
+            disabled={!editable}
+            onClick={() => studio.run({ type: "clear", squares: clearable })}
+          >
+            {Copy.studioControls.short.clearKeep}
+          </Button>
         )}
       </div>
     </div>
@@ -299,22 +290,17 @@ function Foot({
         studio.run({ type: "accept", squares: [...view.slices.suggested] }),
     },
   };
-  const again = suggestedSquares > 0;
+  // Nothing left for autofill to do.
+  if (full && suggestedSquares === 0) return null;
   if (form === "phone") {
     // One row, so the words have the room. What does not fit in it is a tap further.
     const first = full ? act.accept : act.fill;
-    const rest = [
-      full && again && act.fill,
-      act.around,
-      !full && act.accept,
-    ].filter((action) => action !== false);
+    const rest = [full && act.fill, act.around, !full && act.accept].filter(
+      (action) => action !== false,
+    );
     return (
       <div className="sw-foot">
-        {first === false ? (
-          <p className="m-0 text-ui text-text-muted">{text.fill.gridFilled}</p>
-        ) : (
-          <Act {...first} variant="default" />
-        )}
+        {first !== false && <Act {...first} variant="default" />}
         {act.hardest !== false && <Act {...act.hardest} variant="quietLink" />}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -350,24 +336,19 @@ function Foot({
     <div className="sw-foot">
       {full ? (
         <>
-          <p className="m-0 mr-auto text-ui text-text-muted">
-            {text.fill.gridFilled}
-          </p>
           {act.accept !== false && <Act {...act.accept} variant="default" />}
-          {again && <Act {...act.fill} variant="secondary" />}
+          <Act {...act.fill} variant="secondary" />
         </>
       ) : (
         <>
           <Act {...act.fill} variant={lead} />
           {act.around !== false && <Act {...act.around} variant="secondary" />}
-          {act.hardest !== false && (
-            <span className="ml-auto">
-              <Act {...act.hardest} variant="quietLink" />
-            </span>
-          )}
         </>
       )}
-      <AutofillOptionsButton {...{ studio, services }} short />
+      <span className="ml-auto flex items-center gap-2">
+        {act.hardest !== false && <Act {...act.hardest} variant="quietLink" />}
+        <AutofillOptionsButton {...{ studio, services }} short />
+      </span>
     </div>
   );
 }

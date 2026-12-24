@@ -389,7 +389,7 @@ function Sum(shown: Shown) {
         ))}
       </dl>
       {worst.length > 0 && (
-        <Part title={sum.ranOut} note={sum.follow}>
+        <Part title={sum.ranOut}>
           <Table>
             {worst.map(({ slot, times }) => (
               <tr key={slot}>

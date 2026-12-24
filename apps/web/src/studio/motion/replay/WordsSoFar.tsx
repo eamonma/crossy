@@ -32,10 +32,9 @@ function Pile({
   return (
     <section className="rp-sofar">
       <h2>{words.words}</h2>
-      <p className="rp-note">
-        {words.newest}
-        {followed > 0 && ` ${words.followed({ count: followed })}`}
-      </p>
+      {followed > 0 && (
+        <p className="rp-note">{words.followed({ count: followed })}</p>
+      )}
       <ol reversed>
         {pile.map(({ slot, word, since, tried, forced }) => {
           const failed = forced ? tried : tried - 1;

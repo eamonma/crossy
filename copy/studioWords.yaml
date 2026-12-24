@@ -20,7 +20,7 @@ messages:
     text: "Select a square in an entry."
     note: "Shown when the selected square is black or in no entry."
   studioWords.fill.notYet:
-    text: "No grid yet. Build a grid around your theme entries, or add black squares yourself. The words that fit each entry are listed here."
+    text: "Build a grid around your theme entries, or add black squares."
     note: "In the Fill panel beside a new puzzle that has theme entries and an empty grid, in place of the list of words. Build a grid is the button in the Theme entries panel."
   studioWords.entry.goTo:
     text: "Go to {entry}"
@@ -34,13 +34,6 @@ messages:
     note: "Button that takes away a message. Nothing else changes."
 
   # The word list on its way
-  studioWords.list.loaded:
-    text: "{percent}% loaded"
-    args: { percent: number }
-    note: "How much of the word list has come."
-  studioWords.list.loadingHint:
-    text: "You can type while the word list loads."
-    note: "Under Loading the word list…."
   studioWords.list.retry:
     text: "Try again"
     note: "Button after the word list did not load."
@@ -92,10 +85,6 @@ messages:
   studioWords.fill.noneFit:
     text: "No words fit"
     note: "In place of the count of words that fit."
-  studioWords.fill.matching:
-    text: "{count, plural, one {# word matches the letters in this entry.} other {# words match the letters in this entry.}}"
-    args: { count: number }
-    note: "Under the count of words that fit, when more match the entry's own letters but don't work with the crossing entries."
   studioWords.fill.looking:
     text: "Finding words that fit…"
     inProgress: true
@@ -115,9 +104,9 @@ messages:
     args: { entry: string }
     note: "The list's name for a screen reader."
   studioWords.fill.blocked:
-    text: "These words match the letters in this entry. Whether they work can't be checked until {entry} can be filled."
+    text: "These words can't be checked until {entry} can be filled."
     args: { entry: string }
-    note: "Over the list when another entry in the grid has no words. entry is its name."
+    note: "Over the list when another entry in the grid has no words: the words match this entry's letters, and whether they work is not known. entry is the other entry's name."
   studioWords.fill.noneWork:
     text: "No word that matches these letters works with the crossing entries. Change one of the letters."
     note: "In place of the list."
@@ -148,7 +137,7 @@ messages:
     args: { score: number }
     note: "A word's score, as it is spoken."
   studioWords.fill.scoreTip:
-    text: "How good a word is for a crossword, from the word list. Higher is better."
+    text: "How good a word is for a crossword. Higher is better."
     note: "Explains a score."
   studioWords.fill.use:
     text: "Use {word}"
@@ -186,25 +175,15 @@ messages:
   studioWords.fill.word.suggested:
     text: "Suggested"
     note: "Beside an entry whose word autofill put in and nobody has accepted."
-  studioWords.fill.word.notListed:
-    text: "{word} isn't in the word list. If the spelling is right, you can keep the word."
-    args: { word: string }
-    note: "Under an entry the person filled."
   studioWords.fill.word.accept:
     text: "Accept word"
     note: "Button that keeps a suggested word."
-  studioWords.fill.word.clear:
-    text: "Clear entry"
-    note: "Button that empties the selected entry."
-  studioWords.fill.word.clearHint:
-    text: "Letters used by filled crossing entries stay."
-    note: "Under Clear entry."
   studioWords.fill.word.others:
     text: "Show other words"
     note: "Button on a filled entry. Lists words that could stand in its place."
   studioWords.fill.word.locked:
-    text: "Locked. Autofill and fixes won't change this entry."
-    note: "Under an entry that is locked."
+    text: "Locked"
+    note: "Under an entry that autofill and fixes leave alone."
   studioWords.fill.autofill:
     text: "Autofill grid"
     note: "Button. Fills every empty square."
@@ -224,24 +203,18 @@ messages:
   studioWords.fill.moreActions:
     text: "More ways to fill"
     note: "Button on a phone that opens a menu of the actions there is no room for."
-  studioWords.fill.gridFilled:
-    text: "Every square is filled."
-    note: "In place of the buttons that fill the grid."
   studioWords.fill.minScore:
     text: "Minimum score"
     note: "Label of a choice of 50, 60 or 80."
   studioWords.fill.minScoreHint:
-    text: "The lowest score autofill may use. A higher one gives better words and makes the grid harder to fill."
-    note: "Explains Minimum score."
+    text: "A higher score gives better words, and a grid that is harder to fill."
+    note: "Under Minimum score."
   studioWords.fill.options.title:
     text: "Autofill options"
     note: "Button, command and heading: a box with the minimum score, crude words and what the grid shows while autofill works."
   studioWords.fill.options.short:
     text: "Options"
     note: "The same button where Autofill is right beside it."
-  studioWords.fill.options.about:
-    text: "The minimum score is kept with this puzzle. The rest is for every puzzle on this device."
-    note: "Under the heading of the box."
   studioWords.fill.options.done:
     text: "Done"
     note: "Button. Closes the box. Every choice took effect as it was made."
@@ -251,11 +224,8 @@ messages:
     text: "{count, plural, one {# left} other {# left}}"
     args: { count: number }
     note: "How many things are left to do on the puzzle."
-  studioWords.todo.allDone:
-    text: "All done"
-    note: "Nothing is left to do on the puzzle."
   studioWords.todo.notStarted:
-    text: "Nothing to do yet. Add black squares or theme entries to begin."
+    text: "Add black squares or theme entries to begin."
     note: "The grid has no black squares, letters or theme entries."
   studioWords.todo.done:
     text: "Every entry is filled and has a clue."
@@ -298,12 +268,6 @@ messages:
   studioWords.problems.ready:
     text: "Ready to publish"
     note: "The same heading once nothing stops the puzzle being published."
-  studioWords.problems.clear:
-    text: "There are no errors or warnings."
-    note: "Under Ready to publish."
-  studioWords.problems.readyWithWarnings:
-    text: "You can publish with warnings."
-    note: "Under Ready to publish, when there are warnings. They are listed below."
   studioWords.problems.errors:
     text: "Errors"
     note: "Heading over what is wrong and stops the puzzle being published. A count stands beside it."
@@ -336,7 +300,7 @@ messages:
     args: { count: number }
     note: "Something to finish."
   studioWords.problems.error.suggestionNotAccepted:
-    text: "{count, plural, one {# letter is a suggestion.} other {# letters are suggestions.}}"
+    text: "{count, plural, one {# suggested letter is not accepted.} other {# suggested letters are not accepted.}}"
     args: { count: number }
     note: "Something to finish. Autofill put the letters in."
   studioWords.problems.error.clueMissing:
@@ -370,32 +334,9 @@ messages:
     text: "The grid is {cols} by {rows}, which is too large."
     args: { cols: number, rows: number }
     note: "An error."
-  studioWords.problems.fix.squareEmpty:
-    text: "{count, plural, one {Type a letter in the empty square, or autofill the grid.} other {Type a letter in each empty square, or autofill the grid.}}"
-    args: { count: number }
-    note: "Under the line for studioWords.problems.error.squareEmpty: what to do."
-  studioWords.problems.fix.suggestionNotAccepted:
-    text: "{count, plural, one {Accept the suggestion, or type another letter.} other {Accept the suggestions, or type other letters.}}"
-    args: { count: number }
-    note: "Under the line for studioWords.problems.error.suggestionNotAccepted: what to do."
-  studioWords.problems.fix.clueMissing:
-    text: "{count, plural, one {Write a clue for the entry.} other {Write a clue for each entry.}}"
-    args: { count: number }
-    note: "Under the line for studioWords.problems.error.clueMissing: what to do."
-  studioWords.problems.fix.clueNotAccepted:
-    text: "{count, plural, one {Accept the clue, or write another.} other {Accept each clue, or write another.}}"
-    args: { count: number }
-    note: "Under the line for studioWords.problems.error.clueNotAccepted: what to do."
-  studioWords.problems.fix.clueReferenceMissing:
-    text: "{count, plural, one {Change the clue so that every entry named is in the grid.} other {Change each clue so that every entry named is in the grid.}}"
-    args: { count: number }
-    note: "Under the line for studioWords.problems.error.clueReferenceMissing: what to do."
   studioWords.problems.fix.answerFormGuessed:
     text: "This puzzle prints word lengths, so the spaces must be right."
     note: "Under the line for studioWords.problems.error.answerFormGuessed: what to do."
-  studioWords.problems.fix.titleMissing:
-    text: "Type a title at the top of the page."
-    note: "Under the line for studioWords.problems.error.titleMissing: what to do."
   studioWords.problems.fix.notPlayableBars:
     text: "Rooms can't show bars yet. Take the bars out of the grid."
     note: "Under the line for studioWords.problems.error.notPlayableBars: what to do."
@@ -486,18 +427,15 @@ messages:
   studioWords.wordList.crude:
     text: "Include crude words"
     note: "Switch. Off to begin with."
-  studioWords.wordList.crudeHint:
-    text: "Suggest swear words and sexual terms, and let autofill use them. You can always type one."
-    note: "Under that switch."
   studioWords.wordList.optionsHint:
-    text: "The minimum score and crude words change what is listed here."
-    note: "Beside the Autofill options button at the end of the word list."
+    text: "Words below the minimum score are not listed."
+    note: "Beside the Autofill options button at the end of the word list. The minimum score is set there."
   studioWords.wordList.excluded.title:
     text: "Excluded words"
     note: "Heading."
   studioWords.wordList.excluded.none:
-    text: "No excluded words. Exclude a word to stop autofill from using it."
-    note: "Under that heading."
+    text: "Autofill doesn't use excluded words."
+    note: "Under that heading while there are none."
   studioWords.wordList.excluded.puzzle:
     text: "In this puzzle"
     note: "Heading over words excluded from one puzzle."
@@ -524,7 +462,7 @@ messages:
 
   # Theme entries
   studioWords.theme.intro:
-    text: "The entries your puzzle is about. Add them first, and the rest of the grid goes around them."
+    text: "The entries your puzzle is about."
     note: "Shown when there are none."
   studioWords.theme.field:
     text: "Theme entry"
@@ -607,11 +545,8 @@ messages:
   studioWords.theme.buildAgain:
     text: "Build another grid"
     note: "The same button when a grid is there already."
-  studioWords.theme.buildHint:
-    text: "Places your theme entries, adds black squares and fills the rest."
-    note: "Under Build a grid."
   studioWords.theme.buildReplaces:
-    text: "This replaces everything in the grid. You can undo the change."
+    text: "Replaces the whole grid."
     note: "Under Build another grid."
   studioWords.theme.cannot.notSquare:
     text: "Building works only when the grid is as wide as it is tall."
@@ -637,6 +572,3 @@ messages:
   studioWords.scores.none:
     text: "Not in the word list"
     note: "In place of a score."
-  studioWords.scores.hint:
-    text: "Scores come from the word list. A higher one usually means a better word for a crossword."
-    note: "Under the lowest-scored entries."

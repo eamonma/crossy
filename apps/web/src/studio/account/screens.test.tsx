@@ -121,12 +121,14 @@ const words = Copy.studio.account;
 const { saved, savedHere } = Copy.studio.editor;
 
 describe("a maker whose puzzles go to their account", () => {
-  it("reads where new puzzles go, and which one the account no longer has", async () => {
+  it("reads that puzzles are only here until there is an account for them, and which one the account no longer has", async () => {
     here.signIn(NOBODY);
     await show();
     await reads(Copy.studio.list.kept);
     await doing(() => here.signIn(ME));
-    await reads(Copy.studio.list.keptInAccount);
+    await until(() =>
+      expect(document.body.textContent).not.toContain(Copy.studio.list.kept),
+    );
     const id = await here.puzzles.create(drawn(["CAT"]));
     await heard(id);
     account.puzzles.clear();

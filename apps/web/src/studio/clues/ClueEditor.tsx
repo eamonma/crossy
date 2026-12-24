@@ -282,7 +282,6 @@ function DefinitionCard({ onOpen }: { onOpen: (letters?: string) => void }) {
       <NoDefinition
         letters={letters}
         state={state}
-        coverage={known.coverage}
         onRetry={() => act.wantDefinitions([letters])}
         onLookUp={onOpen}
       />
