@@ -15,7 +15,7 @@ final class SlopPress {
     let queue: MTLCommandQueue?
     let gold: SlopCast?
     let chrome: SlopCast?
-    private var library: MTLLibrary?
+    private nonisolated static let names = ["ground", "plate", "letter", "foil", "speck"]
     private var warming: Task<Void, Never>?
     private var pipelines: [String: MTLRenderPipelineState] = [:]
     private var pictures: [String: MTLTexture] = [:]
@@ -33,12 +33,18 @@ final class SlopPress {
         let sheets = [gold, chrome].compactMap { $0 }
         warming = Task {
             async let cast: Void = Self.cast(sheets)
-            library = try? await device.makeLibrary(source: SlopShaders.source, options: nil)
-            for name in ["ground", "plate", "letter", "foil", "speck"] { _ = pipeline(name) }
+            pipelines = await Self.pipelines(device)
             await cast
         }
     }
-    var isReady: Bool { library != nil }
+    /// Everything there is to draw with is made, so nothing is drawn before what goes over it can be.
+    var isReady: Bool { pipelines.count == Self.names.count }
+    /// Waits until it is ready, and answers whether it ever will be.
+    func isWarm() async -> Bool {
+        warm()
+        await warming?.value
+        return isReady
+    }
 
     private nonisolated static func cast(_ sheets: [SlopCast]) async {
         for letter in "ETAOINSHRDLCUMWFGYPBVKJXQZ" {
@@ -48,22 +54,24 @@ final class SlopPress {
 
     func cast(_ kind: SlopMetalKind) -> SlopCast? { kind == .gold ? gold : chrome }
 
-    func pipeline(_ name: String) -> MTLRenderPipelineState? {
-        if let known = pipelines[name] { return known }
-        guard let device, let library else { return nil }
-        let made = MTLRenderPipelineDescriptor()
-        made.vertexFunction = library.makeFunction(name: name == "ground" ? "page_v" : "\(name)_v")
-        made.fragmentFunction = library.makeFunction(name: "\(name)_f")
-        let colors = made.colorAttachments[0]!
-        colors.pixelFormat = .bgra8Unorm
-        colors.isBlendingEnabled = true
-        colors.sourceRGBBlendFactor = .one
-        colors.sourceAlphaBlendFactor = .one
-        colors.destinationRGBBlendFactor = .oneMinusSourceAlpha
-        colors.destinationAlphaBlendFactor = .oneMinusSourceAlpha
-        let state = try? device.makeRenderPipelineState(descriptor: made)
-        pipelines[name] = state
-        return state
+    func pipeline(_ name: String) -> MTLRenderPipelineState? { pipelines[name] }
+    private nonisolated static func pipelines(_ device: MTLDevice) async -> [String: MTLRenderPipelineState] {
+        guard let library = try? await device.makeLibrary(source: SlopShaders.source, options: nil) else { return [:] }
+        var ready: [String: MTLRenderPipelineState] = [:]
+        for name in names {
+            let made = MTLRenderPipelineDescriptor()
+            made.vertexFunction = library.makeFunction(name: name == "ground" ? "page_v" : "\(name)_v")
+            made.fragmentFunction = library.makeFunction(name: "\(name)_f")
+            let colors = made.colorAttachments[0]!
+            colors.pixelFormat = .bgra8Unorm
+            colors.isBlendingEnabled = true
+            colors.sourceRGBBlendFactor = .one
+            colors.sourceAlphaBlendFactor = .one
+            colors.destinationRGBBlendFactor = .oneMinusSourceAlpha
+            colors.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            ready[name] = try? await device.makeRenderPipelineState(descriptor: made)
+        }
+        return ready
     }
 
     func picture(_ name: String) -> MTLTexture? {

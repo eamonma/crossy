@@ -35,15 +35,24 @@ struct SlopScratch: View {
     /// from the start.
     private var isFoiled: Bool {
         !model.isSettled && !model.line.isOver && model.line != .ready && !parts.isStill && !parts.isSpoken
+            && !cover.isImpossible
     }
-    private var boast: [String] { model.scenes.map { SlopDecks.boast($0.now, parts.seed) } ?? [] }
+    private var cover: SlopCover { parts.foil.cover }
+    /// What is wanted where the board will be, and what may be there yet.
+    private var next: SlopUnder? {
+        let ask = parts.wait.ask.askId
+        return model.hasBoard ? .board(ask: ask) : model.scenes.map { .joke(ask: ask, $0.now) }
+    }
+    private var under: SlopUnder? { next.flatMap { cover.shown($0, isFoiled: isFoiled) } }
+    private var isBoardUnder: Bool { if case .board = under { model.hasBoard } else { false } }
 
     var body: some View {
         ZStack {
             SlopStageView(stage: parts.stage, isAsleep: parts.isAsleep || parts.turn == .solving)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
-            if model.hasBoard { SlopPlay(parts: parts) }
+            if isBoardUnder { SlopPlay(parts: parts) }
+            if isFoiled, under == nil { SlopPlainFoil().placed(frame.board).accessibilityHidden(true) }
             SlopFoilView(foil: parts.foil, isAsleep: parts.isAsleep || parts.turn != .waiting)
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
@@ -56,11 +65,11 @@ struct SlopScratch: View {
         .coordinateSpace(name: Self.space)
         .contentShape(Rectangle())
         .modifier(SlopSteer(parts: parts))
-        .simultaneousGesture(scratching, isEnabled: isFoiled)
+        .simultaneousGesture(scratching, isEnabled: isFoiled && under != nil)
         .allowsHitTesting(parts.turn == .waiting)
         .onAppear {
             parts.foil.box = frame.board
-            if isFoiled { parts.foil.lay() }
+            laySheet()
         }
         .onChange(of: DressKey(self), initial: true) { dress() }
         .task(id: Driving(foiled: isFoiled, awake: !parts.isAsleep)) { await drive() }
@@ -75,6 +84,8 @@ struct SlopScratch: View {
     private struct DressKey: Equatable {
         let ask: String
         let scene: Int?
+        let under: SlopUnder?
+        let foiled: Bool
         let words: String?
         let board: Bool
         let over: Bool
@@ -84,6 +95,8 @@ struct SlopScratch: View {
         @MainActor init(_ view: SlopScratch) {
             ask = view.parts.wait.ask.askId
             scene = view.model.scenes?.now.id
+            under = view.under
+            foiled = view.isFoiled
             words = view.model.wordsForArt
             board = view.model.hasBoard
             over = view.model.line.isOver
@@ -94,6 +107,7 @@ struct SlopScratch: View {
     }
 
     private func dress() {
+        if !isFoiled, let next { cover.stoodBare(next) }
         guard parts.turn < .tearing, let scene = model.scenes?.now else { return }
         let stage = parts.stage
         let board = frame.board
@@ -102,31 +116,40 @@ struct SlopScratch: View {
         stage.gap = board.minY...board.maxY
         stage.backdrop = backdrop
         stage.shade = model.hasBoard ? 0.5 : 0.3
-        // A scene of another ask is another picture.
-        let id = "\(parts.wait.ask.askId) \(scene.id)"
+        var lines: [SlopMetalLine] = []
         if model.hasBoard {
-            stage.hang([])
             // Between the line and the stub there is room for one row of type.
             let top = frame.slot.maxY + 6
             let box = CGRect(x: 10, y: top, width: frame.screen.width - 20, height: max(0, stubTop - 6 - top))
-            stage.set(
-                box.height > 26
-                    ? [SlopMetalLine(id: "\(id) row", text: boast.joined(separator: " "), kind: .gold, box: box)] : [])
+            if box.height > 26 {
+                let text = SlopDecks.boast(scene, parts.seed).joined(separator: " ")
+                lines = [SlopMetalLine(id: "\(parts.wait.ask.askId) \(scene.id) row", text: text, kind: .gold, box: box)]
+            }
         } else {
-            stage.hang([SlopPlate(id: id, picture: SlopDecks.picture(scene, parts.seed), box: board, gilt: 9)])
+            lines = tail()
+        }
+        if case .joke(let ask, let scene) = under {
+            // A scene of another ask is another picture. Under foil it is simply there: a slam would reach past it.
+            let (id, seed) = ("\(ask) \(scene.id)", SlopDeal.seed(ask))
+            let boast = SlopDecks.boast(scene, seed)
+            stage.hang([
+                SlopPlate(id: id, picture: SlopDecks.picture(scene, seed), box: board, gilt: 9, isSlammed: !isFoiled)
+            ])
             let rows = boast.count
             let tall = board.height * (rows == 3 ? 0.17 : 0.215)
             let foot = board.maxY - 20
-            stage.set(
-                tail() + boast.enumerated().map { row, text in
-                    SlopMetalLine(
-                        id: "\(id) \(row)", text: text, kind: scene.id % 2 == 0 ? .chrome : .gold,
-                        box: CGRect(
-                            x: board.minX + 18, y: foot - tall * CGFloat(rows - row), width: board.width - 36,
-                            height: tall),
-                        most: board.height * 0.2)
-                })
+            lines += boast.enumerated().map { row, text in
+                SlopMetalLine(
+                    id: "\(id) \(row)", text: text, kind: scene.id % 2 == 0 ? .chrome : .gold,
+                    box: CGRect(
+                        x: board.minX + 18, y: foot - tall * CGFloat(rows - row), width: board.width - 36,
+                        height: tall),
+                    most: board.height * 0.2, isSlammed: !isFoiled)
+            }
+        } else {
+            stage.hang([])
         }
+        stage.set(lines)
     }
 
     private var backdrop: String {
@@ -197,6 +220,12 @@ struct SlopScratch: View {
         }
     }
 
+    /// One sheet for each picture, and another when the app comes back to one that is bare.
+    private func laySheet() {
+        guard isFoiled, let next, parts.foil.isOff || cover.needsSheet(for: next) else { return }
+        parts.foil.lay(for: next)
+    }
+
     /// Lays each sheet, and moves his hands.
     private func drive() async {
         guard isFoiled else {
@@ -206,8 +235,7 @@ struct SlopScratch: View {
         }
         guard !parts.isAsleep else { return }
         // Another ask in the same room starts with a sheet of its own.
-        if parts.foil.isOff { parts.foil.lay() }
-        var laid = model.hasBoard ? -1 : model.scenes?.now.id ?? 0
+        laySheet()
         var laidAt = Date.now
         var bareAt: Date?
         var tried: Int?
@@ -218,15 +246,17 @@ struct SlopScratch: View {
             let now = Date.now
             let gone = min(0.1, now.timeIntervalSince(last))
             last = now
-            let sheet = model.hasBoard ? -1 : model.scenes?.now.id ?? 0
-            if sheet != laid {
-                laid = sheet
+            if let next, cover.needsSheet(for: next) {
                 laidAt = now
                 bareAt = nil
                 rubs.removeAll()
-                parts.foil.lay()
+                laySheet()
             }
-            if model.hasBoard {
+            // On plain metal there is nothing to scratch off yet.
+            if under == nil { laidAt = now }
+            if under == nil || (model.hasBoard && !isBoardUnder) {
+                // What he would uncover is not there yet.
+            } else if model.hasBoard {
                 // He runs to where the next pattern is tried, and what he carries takes the foil off as he goes.
                 if let n = model.played?.n, n != tried {
                     tried = n
@@ -245,7 +275,7 @@ struct SlopScratch: View {
                     start(points, width: 92, long: 1.5)
                     touchedAt = now
                 }
-                if parts.foil.share > 0.5 {
+                if under == next, parts.foil.share > 0.5 {
                     parts.foil.leave()
                     bareAt = now
                     withAnimation { rubs.removeAll() }
@@ -318,6 +348,19 @@ struct SlopScratch: View {
         .animation(.timingCurve(0.55, 0.02, 0.85, 0.4, duration: 0.52), value: isTorn)
         .opacity(parts.isStill && parts.turn >= .rising ? 0 : 1)
         .animation(.easeOut(duration: 0.25), value: parts.turn)
+    }
+}
+
+/// The foil's metal with nothing printed on it and no light on it, for as long as the foil cannot be drawn.
+private struct SlopPlainFoil: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(
+            colors: [Color(red: 0.62, green: 0.64, blue: 0.68), Color(red: 0.88, green: 0.89, blue: 0.92), Color(red: 0.64, green: 0.66, blue: 0.70)],
+            startPoint: .topLeading, endPoint: .bottomTrailing
+        )
+        .overlay(Color.black.opacity(scheme == .dark ? 0.34 : 0))
     }
 }
 

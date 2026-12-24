@@ -8,6 +8,8 @@ import SwiftUI
 @MainActor
 final class SlopFoil {
     private static let side = 512
+    /// What is under it, which waits for it.
+    let cover = SlopCover()
     /// Where the foil is on the screen.
     var box = CGRect.zero
     var isDark = false { didSet { if isDark != oldValue { wake() } } }
@@ -16,12 +18,14 @@ final class SlopFoil {
     /// Something changed, and whoever draws this may have stopped.
     fileprivate var wake: () -> Void = {}
     /// Something of it is on its way somewhere, whatever the light does.
-    fileprivate var isBusy: Bool { isDirty || !dust.isEmpty || (gone < 1 && (fresh < 1 || isLeaving)) }
+    fileprivate var isBusy: Bool { cover.isOwed || isDirty || !dust.isEmpty || (gone < 1 && (fresh < 1 || isLeaving)) }
     /// There is foil or dust to draw at all.
     fileprivate var isThere: Bool { gone < 1 || !dust.isEmpty }
     private var pixels: CGContext?
     private var isDirty = true
     fileprivate var off: MTLTexture?
+    /// What was off the last sheet, which stays on below the edge of the new one as that comes down.
+    fileprivate var was: MTLTexture?
     fileprivate var print: MTLTexture?
     /// How far a new sheet has been laid, and how far the last one has gone: 0 to 1.
     fileprivate var fresh: Float = 1
@@ -52,21 +56,28 @@ final class SlopFoil {
         clear()
     }
 
-    private func clear() {
+    private func clear() { fill(0) }
+    private func fill(_ gray: CGFloat) {
         guard let pixels else { return }
         pixels.setBlendMode(.normal)
-        pixels.setFillColor(gray: 0, alpha: 1)
+        pixels.setFillColor(gray: gray, alpha: 1)
         pixels.fill(CGRect(x: 0, y: 0, width: Self.side, height: Self.side))
         pixels.setBlendMode(.lighten)
         isDirty = true
     }
 
+    /// All of the new sheet is on, but for what has been scratched off it.
+    fileprivate var isWhole: Bool { fresh >= 1 && gone <= 0 }
     /// There is none on, or the last of it is going.
     var isOff: Bool { gone >= 1 || isLeaving }
 
-    /// A new sheet, laid from the top down.
-    func lay() {
+    /// A new sheet, laid from the top down, for `next` to come in under.
+    func lay(for next: SlopUnder) {
         defer { wake() }
+        cover.lay(for: next)
+        if isOff { fill(1) }
+        upload()
+        swap(&off, &was)
         clear()
         gone = 0
         isLeaving = false
@@ -244,6 +255,8 @@ struct SlopFoilView: UIViewRepresentable {
         let foil: SlopFoil
         var isAsleep = false
         private var last: CFTimeInterval?
+        /// The sheet a frame is out for.
+        private var asked: Int?
         init(foil: SlopFoil) { self.foil = foil }
         func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) { foil.wake() }
 
@@ -269,13 +282,17 @@ struct SlopFoilView: UIViewRepresentable {
                     Float(foil.box.minX), Float(foil.box.minY), Float(foil.box.width), Float(foil.box.height)),
                 time: Float(foil.time), gone: foil.gone, dim: foil.isDark ? 0.66 : 1, fresh: foil.fresh)
             let long = MemoryLayout<SlopFoilPage>.stride
-            if foil.gone < 1, let state = press.pipeline("foil"), let off = foil.off, let print = foil.print {
+            if foil.gone < 1, let state = press.pipeline("foil"), let off = foil.off, let was = foil.was,
+                let print = foil.print
+            {
                 pen.setRenderPipelineState(state)
                 pen.setVertexBytes(&page, length: long, index: 0)
                 pen.setFragmentBytes(&page, length: long, index: 0)
                 pen.setFragmentTexture(off, index: 0)
                 pen.setFragmentTexture(print, index: 1)
+                pen.setFragmentTexture(was, index: 2)
                 pen.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+                if foil.isWhole { say(foil.cover.sheet, when: work) }
             }
             if !foil.dust.isEmpty, let state = press.pipeline("speck") {
                 // Bytes handed over with the drawing are 4 KB at most, so the dust goes in handfuls.
@@ -295,6 +312,18 @@ struct SlopFoilView: UIViewRepresentable {
             pen.endEncoding()
             work.present(drawable)
             work.commit()
+        }
+
+        /// What is under this sheet may come in once the phone has drawn it.
+        private func say(_ sheet: Int, when work: MTLCommandBuffer) {
+            guard foil.cover.isOwed, asked != sheet else { return }
+            asked = sheet
+            work.addCompletedHandler { [weak self] work in
+                let isDrawn = work.status == .completed
+                Task { @MainActor in
+                    if isDrawn { self?.foil.cover.isWhole(sheet) } else { self?.asked = nil }
+                }
+            }
         }
     }
 }

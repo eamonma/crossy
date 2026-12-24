@@ -22,6 +22,15 @@ enum SlopLight: Equatable {
     import CoreMotion
     import SwiftUI
 
+    extension SlopLight {
+        /// What the settings say, for the first frame.
+        @MainActor static var now: SlopLight {
+            SlopLight(
+                reducesMotion: UIAccessibility.isReduceMotionEnabled,
+                savesPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
+        }
+    }
+
     /// How the art may move now, as the settings change.
     struct SlopLightReader: ViewModifier {
         let onChange: (SlopLight) -> Void

@@ -64,7 +64,7 @@
         @State private var plays = true
         @State private var isChanging = false
         @State private var asksToStop = false
-        @State private var light = SlopLight.still
+        @State private var light = SlopLight.now
         @State private var avatars = AvatarImageCache()
         @Environment(\.gridGround) private var ground
         @Environment(\.colorScheme) private var scheme
@@ -95,6 +95,7 @@
                     stage.light = light
                     foil.light = light
                 })
+            .task { if !(await SlopPress.shared.isWarm()) { foil.cover.giveUp() } }
             // Asked for while this person is looking, and at once when they come back.
             .task(id: isAsleep) { if !isAsleep { await model.keepLooking() } }
             .task(id: Playing(awake: !isAsleep, still: light == .still)) { await play() }

@@ -222,24 +222,30 @@ enum SlopShaders {
         return out;
     }
     fragment float4 foil_f(Full in [[stage_in]], constant Foil& foil [[buffer(0)]],
-                           texture2d<float> off [[texture(0)]], texture2d<float> print [[texture(1)]]) {
+                           texture2d<float> off [[texture(0)]], texture2d<float> print [[texture(1)]],
+                           texture2d<float> was [[texture(2)]]) {
         constexpr sampler s(filter::linear, address::clamp_to_edge);
         float2 q = in.p;
         float2 pt = q * foil.box.zw;
         float grain = noise2(pt * .55) * .55 + noise2(pt * 1.7) * .45;
         // A new sheet is laid from the top down. The last of it goes from the bottom up.
         float2 px = 1 / foil.box.zw;
-        float bare = off.sample(s, q).r;
+        // Below its edge the last sheet is still on, as it was left.
         float laid = foil.fresh * 1.12 - q.y - (grain - .5) * .03;
+        texture2d<float> on = laid > 0 ? off : was;
+        float bare = on.sample(s, q).r;
         float gone = foil.gone * 1.35 - (1 - q.y) * .75 - grain * .5;
         float cover = 1 - smoothstep(.42, .58, bare + (grain - .5) * .55);
-        cover *= smoothstep(0.0, .012, laid) * (1 - smoothstep(-.03, .03, gone));
+        float last = 1 - smoothstep(.42, .58, was.sample(s, q).r + (grain - .5) * .55);
+        cover = mix(last, cover, smoothstep(0.0, .012, laid)) * (1 - smoothstep(-.03, .03, gone));
         // Its shadow on what is under it.
         float by = off.sample(s, q - px * float2(2, 3.5)).r;
-        float shadow = (1 - smoothstep(.4, 1.0, by)) * (1 - cover) * .5 * smoothstep(-.02, .0, laid) * (1 - foil.gone);
+        float under = (1 - smoothstep(.4, 1.0, by)) * smoothstep(-.02, .0, laid);
+        under = max(under, 1 - smoothstep(.4, 1.0, on.sample(s, q - px * float2(2, 3.5)).r));
+        float shadow = under * (1 - cover) * .5 * (1 - foil.gone);
         // Which way the edge of the foil curls.
-        float2 lip = float2(off.sample(s, q + px * float2(2, 0)).r - off.sample(s, q - px * float2(2, 0)).r,
-                            off.sample(s, q + px * float2(0, 2)).r - off.sample(s, q - px * float2(0, 2)).r);
+        float2 lip = float2(on.sample(s, q + px * float2(2, 0)).r - on.sample(s, q - px * float2(2, 0)).r,
+                            on.sample(s, q + px * float2(0, 2)).r - on.sample(s, q - px * float2(0, 2)).r);
         float brushed = noise2(float2(pt.x * .035 + pt.y * .9, pt.y * .012)) * .5 + noise2(pt * float2(.02, 2.1)) * .5;
         float across = (pt.x * .8 + pt.y * .55) / foil.box.z;
         float sheen = across * 1.7 - foil.tilt.x * 1.5 - foil.tilt.y * .9;
