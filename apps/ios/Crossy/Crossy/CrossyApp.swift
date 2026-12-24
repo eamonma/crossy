@@ -12,6 +12,10 @@ import UIKit
 
 @main
 struct CrossyApp: App {
+    /// For what only an application delegate is told: this phone's push token, and a notification
+    /// pressed with the app closed (Notifications/CrewNotifications.swift).
+    @UIApplicationDelegateAdaptor(CrossyAppDelegate.self) private var delegate
+
     /// The one invite a Universal Link delivered, waiting for the arrival flow to
     /// honor it (the environment carries it down to ArrivalRootView).
     @State private var pendingInvite = PendingInvite()
@@ -103,6 +107,11 @@ struct CrossyApp: App {
             LiveActivityLab.apply(url)
             // `crossy://debug?partyRemote=1` opens the party remote lab, `=0` closes it.
             RoomStandInLab.apply(url)
+            // `crossy://debug?notifications=1` asks for permission as a first crew does, for a phone
+            // whose account is in one already.
+            if url.absoluteString == "crossy://debug?notifications=1" {
+                CrewNotifications.shared.askAfterFirstCrew()
+            }
         #endif
         switch DeepLinkRouter.route(url) {
         case .magicLink(let link):
