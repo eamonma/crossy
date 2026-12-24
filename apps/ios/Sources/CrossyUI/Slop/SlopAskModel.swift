@@ -42,8 +42,8 @@ final class SlopAskModel {
 
     var count: Int { AskedWords.count(words) }
     var isTooLong: Bool { count > AskedWords.most }
-    /// One puzzle left, and never said before.
-    var isLast: Bool { asking?.left == 1 && failure == nil }
+    /// At the foot, when one puzzle is left.
+    var left: String? { failure == nil ? SlopWords.left(asking) : nil }
     var isVague: Bool { AskedWords.isVague(words) }
 
     /// The reason that stands over what was typed, if one does.

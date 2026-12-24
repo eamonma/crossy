@@ -84,7 +84,7 @@ final class SlopModelsTests: XCTestCase {
             await ask.load()
             XCTAssertEqual(ask.problem, says, "\(asking)")
             XCTAssertEqual(ask.isBlocked, blocks, "\(asking)")
-            XCTAssertEqual(ask.isLast, last, "\(asking)")
+            XCTAssertEqual(ask.left, last ? "1 Slop puzzle left." : nil, "\(asking)")
         }
     }
 
@@ -101,11 +101,12 @@ final class SlopModelsTests: XCTestCase {
             return Date(timeIntervalSince1970: Double(try XCTUnwrap(WireTime.milliseconds(iso))) / 1000).formatted(style)
         }
         // To the minute after, so at that minute it is true.
-        XCTAssertEqual(says("2026-12-24T21:10:20.000Z"), Copy.slop.no.dayFull(time: try time("2026-12-24T21:11:00Z")))
-        XCTAssertEqual(says("2026-12-25T14:00:00.000Z"), Copy.slop.no.dayFullTomorrow(time: try time("2026-12-25T14:00:00Z")))
+        XCTAssertEqual(says("2026-12-24T21:10:20.000Z"), "\(Copy.slop.no.until.at(time: try time("2026-12-24T21:11:00Z"))).")
+        XCTAssertEqual(says("2026-12-25T14:00:00.000Z"), "\(Copy.slop.no.until.tomorrow(time: try time("2026-12-25T14:00:00Z"))).")
         let later = says("2027-01-01T05:00:00.000Z")
-        XCTAssertTrue(later.contains(try time("2027-01-01T05:00:00Z")), later)
-        XCTAssertFalse(later.contains("tomorrow"), later)
+        XCTAssertTrue(later.contains("January 1") && !later.contains("tomorrow"), later)
+        // A month's count resets weeks from now.
+        XCTAssertTrue(says("2027-01-20T15:00:00.000Z").contains("January 20"))
     }
 
     /// Asked on another device: the server says where that puzzle is, and pressing Make leads there.
@@ -235,7 +236,7 @@ final class SlopModelsTests: XCTestCase {
             said.insert(words)
         }
         XCTAssertEqual(said.count, WaitScreen.Line.allCases.count)
-        XCTAssertEqual(SlopWords.over(.unfinished, wait, yours: false), Copy.slop.over.friendBody(name: "Mara"))
+        XCTAssertEqual(SlopWords.over(.unfinished, wait, yours: false), Copy.slop.over.friendBody(name: "Mara Voss"))
         XCTAssertEqual(SlopWords.over(.refused, wait, yours: true), Copy.slop.over.refusedBody)
     }
 

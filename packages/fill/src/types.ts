@@ -1,6 +1,6 @@
 // What goes in and what comes out: plain data, so it can cross to a worker or a network. Nothing
 // here is worded for people. A screen says it, from the copy catalog.
-import type { Place, Rebus } from "./grid";
+import type { Place, Rebus, Symmetry } from "./grid";
 import type { TraceChunk } from "./trace";
 import type { BuildTraceChunk } from "./buildTrace";
 
@@ -154,7 +154,10 @@ export interface BuildRequest {
   size: number;
   /** Letters of the entries that must be in the grid. */
   themeEntries: readonly string[];
-  symmetry: "none" | "rotational";
+  symmetry: Symmetry;
+  /** Symmetries to look at when this one won't hold the theme entries, the first choice first. Left
+   * out: none is. */
+  otherSymmetries?: readonly Symmetry[];
   wordLists: readonly WordListRef[];
   minScore: number;
   excluded: readonly string[];
@@ -183,12 +186,18 @@ export interface BuildProgress extends BuildCounts {
 export interface BuildResult extends BuildCounts {
   type: "result";
   requestId: string;
-  /** "cannotBeFilled": every arrangement and pattern within the black square limit was tried. */
+  /** The one asked for. */
+  symmetry: Symmetry;
+  /** "cannotBeFilled": every arrangement and pattern with this symmetry and within the black square
+   * limit was tried. */
   ending: "filled" | "cannotBeFilled" | "ranOutOfTime" | "stopped";
   /** The finished grid's rows, when filled. */
   pattern: readonly string[] | null;
   /** Where each theme entry went, in the order asked. */
   places: readonly Place[] | null;
+  /** When there is no grid, and the theme entries were the trouble: another symmetry of those asked
+   * about, in which they have places and a complete pattern round them. */
+  fitsWith?: Symmetry;
   ms: number;
   trace?: BuildTraceChunk;
 }

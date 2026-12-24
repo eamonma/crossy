@@ -22,8 +22,11 @@ import { leaveEveryCrew } from "./crews/people";
 import { hasCrews } from "./crews/repository";
 import { forgetDevicesOf } from "./devices/repository";
 import { deviceRoutes } from "./devices/routes";
+import { forgetPlan } from "./plans/repository";
+import { usageRoutes } from "./plans/routes";
 import { slopRoutes } from "./slop/routes";
 import { forgetPerson } from "./slop/upkeep";
+import { slopPuzzlesUsage } from "./slop/usage";
 import { deleteMakersWork } from "./studio/publishing";
 import { studioRoutes } from "./studio/routes";
 
@@ -141,8 +144,12 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
       (tx, userId) => leaveEveryCrew(tx, userId, deps.clock?.() ?? new Date()),
       forgetDevicesOf,
       (tx, userId) => forgetPerson(tx, userId, deps.clock?.() ?? new Date()),
+      forgetPlan,
     ]),
   );
+  // The caller's plan and what is left of each limited thing (section 12f). Another limited thing is
+  // another name in this list.
+  app.route("/me/usage", usageRoutes(deps, [slopPuzzlesUsage]));
   // Self display identity (DESIGN.md name-onboarding, PROTOCOL.md §12): the caller's own name
   // read + write, in the identity module for cohesion. Works before any game exists.
   // Crews are named there for anyone a crew has something to say to, whatever their flag says.

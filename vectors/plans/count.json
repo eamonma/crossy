@@ -1,0 +1,187 @@
+[
+  {
+    "name": "nothing used: all of them, and no reset",
+    "given": {
+      "count": 2,
+      "hours": 720,
+      "since": null,
+      "uses": [],
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": { "left": 2 }
+  },
+  {
+    "name": "the window starts with the first use, and the second is in it",
+    "given": {
+      "count": 5,
+      "hours": 24,
+      "since": null,
+      "uses": ["2027-01-15T10:10:00.000Z", "2027-01-15T11:00:00.000Z"],
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": {
+      "left": 3,
+      "startedAt": "2027-01-15T10:10:00.000Z",
+      "resetsAt": "2027-01-16T10:10:00.000Z",
+      "lastUsedAt": "2027-01-15T11:00:00.000Z"
+    }
+  },
+  {
+    "name": "the order the uses are given in does not matter",
+    "given": {
+      "count": 5,
+      "hours": 24,
+      "since": null,
+      "uses": ["2027-01-15T11:00:00.000Z", "2027-01-15T10:10:00.000Z"],
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": {
+      "left": 3,
+      "startedAt": "2027-01-15T10:10:00.000Z",
+      "resetsAt": "2027-01-16T10:10:00.000Z",
+      "lastUsedAt": "2027-01-15T11:00:00.000Z"
+    }
+  },
+  {
+    "name": "the last use one millisecond before the reset still counts against this window",
+    "given": {
+      "count": 2,
+      "hours": 24,
+      "since": null,
+      "uses": ["2027-01-15T10:00:00.000Z", "2027-01-16T09:59:59.999Z"],
+      "now": "2027-01-16T09:59:59.999Z"
+    },
+    "then": {
+      "left": 0,
+      "startedAt": "2027-01-15T10:00:00.000Z",
+      "resetsAt": "2027-01-16T10:00:00.000Z",
+      "lastUsedAt": "2027-01-16T09:59:59.999Z"
+    }
+  },
+  {
+    "name": "at the reset the whole count is back at once, the latest use with the first",
+    "given": {
+      "count": 2,
+      "hours": 24,
+      "since": null,
+      "uses": ["2027-01-15T10:00:00.000Z", "2027-01-16T09:59:59.999Z"],
+      "now": "2027-01-16T10:00:00.000Z"
+    },
+    "then": { "left": 2 }
+  },
+  {
+    "name": "a use at the moment of the reset opens the next window",
+    "given": {
+      "count": 2,
+      "hours": 24,
+      "since": null,
+      "uses": ["2027-01-15T10:00:00.000Z", "2027-01-16T10:00:00.000Z"],
+      "now": "2027-01-16T10:00:00.000Z"
+    },
+    "then": {
+      "left": 1,
+      "startedAt": "2027-01-16T10:00:00.000Z",
+      "resetsAt": "2027-01-17T10:00:00.000Z",
+      "lastUsedAt": "2027-01-16T10:00:00.000Z"
+    }
+  },
+  {
+    "name": "the next window opens with the next use, not where the last one closed",
+    "given": {
+      "count": 2,
+      "hours": 24,
+      "since": null,
+      "uses": ["2027-01-10T10:00:00.000Z", "2027-01-15T08:00:00.000Z"],
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": {
+      "left": 1,
+      "startedAt": "2027-01-15T08:00:00.000Z",
+      "resetsAt": "2027-01-16T08:00:00.000Z",
+      "lastUsedAt": "2027-01-15T08:00:00.000Z"
+    }
+  },
+  {
+    "name": "a use less than a window old belongs to the window it fell in, which has closed",
+    "given": {
+      "count": 2,
+      "hours": 24,
+      "since": null,
+      "uses": [
+        "2027-01-14T10:00:00.000Z",
+        "2027-01-15T09:00:00.000Z",
+        "2027-01-15T11:00:00.000Z"
+      ],
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": {
+      "left": 1,
+      "startedAt": "2027-01-15T11:00:00.000Z",
+      "resetsAt": "2027-01-16T11:00:00.000Z",
+      "lastUsedAt": "2027-01-15T11:00:00.000Z"
+    }
+  },
+  {
+    "name": "a window of thirty days ends thirty times 24 hours after, across a change of month",
+    "given": {
+      "count": 2,
+      "hours": 720,
+      "since": null,
+      "uses": ["2027-01-20T18:30:00.000Z"],
+      "now": "2027-02-19T18:29:59.999Z"
+    },
+    "then": {
+      "left": 1,
+      "startedAt": "2027-01-20T18:30:00.000Z",
+      "resetsAt": "2027-02-19T18:30:00.000Z",
+      "lastUsedAt": "2027-01-20T18:30:00.000Z"
+    }
+  },
+  {
+    "name": "more used than there are, from a time when nobody counted: none left, and never fewer",
+    "given": {
+      "count": 2,
+      "hours": 24,
+      "since": null,
+      "uses": [
+        "2027-01-15T09:00:00.000Z",
+        "2027-01-15T10:00:00.000Z",
+        "2027-01-15T11:00:00.000Z"
+      ],
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": {
+      "left": 0,
+      "startedAt": "2027-01-15T09:00:00.000Z",
+      "resetsAt": "2027-01-16T09:00:00.000Z",
+      "lastUsedAt": "2027-01-15T11:00:00.000Z"
+    }
+  },
+  {
+    "name": "a plan that has just begun has all of its count, whatever was used on the one before",
+    "given": {
+      "count": 5,
+      "hours": 24,
+      "since": "2027-01-15T11:30:00.000Z",
+      "uses": ["2027-01-15T09:00:00.000Z", "2027-01-15T10:00:00.000Z"],
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": { "left": 5 }
+  },
+  {
+    "name": "the first use on the new plan opens its window, at the moment the plan began or after",
+    "given": {
+      "count": 5,
+      "hours": 24,
+      "since": "2027-01-15T11:30:00.000Z",
+      "uses": ["2027-01-15T10:00:00.000Z", "2027-01-15T11:30:00.000Z"],
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": {
+      "left": 4,
+      "startedAt": "2027-01-15T11:30:00.000Z",
+      "resetsAt": "2027-01-16T11:30:00.000Z",
+      "lastUsedAt": "2027-01-15T11:30:00.000Z"
+    }
+  }
+]

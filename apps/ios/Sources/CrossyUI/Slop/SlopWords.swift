@@ -11,7 +11,7 @@ enum SlopWords {
     /// Curly quotes and apostrophes, as the rest of the screen has. Only for showing what was typed.
     static func typeset(_ words: String) -> String { words.replacingOccurrences(of: "'", with: "’") }
 
-    static func name(_ person: SlopPerson?) -> String { firstName(person?.name) ?? Copy.crews.someone }
+    static func name(_ person: SlopPerson?) -> String { person?.name ?? Copy.crews.someone }
 
     static func host(_ wait: SlopWait) -> String { name(wait.people.first { $0.userId == wait.host }) }
 
@@ -94,7 +94,7 @@ enum SlopWords {
         let no = Copy.slop.no.self
         switch failure.why {
         case .code(.slopWords): return Self.no(failure.no.flatMap(AskedWords.No.init) ?? .characters)
-        case .code(.slopDayFull): return failure.nextAt.flatMap { again($0, now: now, calendar: calendar) } ?? no.often
+        case .code(.slopDayFull): return failure.nextAt.flatMap { until($0, now: now, calendar: calendar) } ?? no.often
         case .code(.slopBusy): return no.busy
         case .code(.slopClosed): return no.closed
         case .code(.fullAccountRequired): return no.guest
@@ -107,20 +107,30 @@ enum SlopWords {
         }
     }
 
-    /// When they can ask again, by their own clock. To the minute after, so at that minute it is true.
-    private static func again(_ nextAt: String, now: Date, calendar: Calendar) -> String? {
+    /// When they can ask again, by their own clock, with nothing said of how many are left: two counts can end
+    /// here (PROTOCOL.md section 12e, "How many puzzles") and the server does not say which did. To the minute
+    /// after, so at that minute it is true.
+    private static func until(_ nextAt: String, now: Date, calendar: Calendar) -> String? {
         guard let ms = WireTime.milliseconds(nextAt) else { return nil }
         let at = Date(timeIntervalSince1970: (Double(ms) / 60_000).rounded(.up) * 60)
         var clock = Date.FormatStyle(date: .omitted, time: .shortened)
         clock.timeZone = calendar.timeZone
         let time = at.formatted(clock)
-        if calendar.isDate(at, inSameDayAs: now) { return Copy.slop.no.dayFull(time: time) }
+        let no = Copy.slop.no.until.self
+        if calendar.isDate(at, inSameDayAs: now) { return sentence(no.at(time: time)) }
         if let next = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(at, inSameDayAs: next) {
-            return Copy.slop.no.dayFullTomorrow(time: time)
+            return sentence(no.tomorrow(time: time))
         }
-        var day = Date.FormatStyle.dateTime.weekday(.wide).month(.wide).day()
+        var day = Date.FormatStyle.dateTime.month(.wide).day()
         day.timeZone = calendar.timeZone
-        return Copy.slop.no.dayFullOn(day: at.formatted(day), time: time)
+        return sentence(no.on(date: at.formatted(day)))
+    }
+    /// A time can end in a full stop of its own: 10:10 a.m.
+    private static func sentence(_ words: String) -> String { words.hasSuffix(".") ? words : words + "." }
+
+    /// How many more they can ask for, said when it is one and not before.
+    static func left(_ asking: SlopAsking?) -> String? {
+        asking?.left == 1 ? sentence(Copy.slop.ask.left(count: 1)) : nil
     }
 
     // MARK: The link

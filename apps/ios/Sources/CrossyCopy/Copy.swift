@@ -4127,7 +4127,7 @@ public enum Copy {
             /// Note: Under the switch Keep the words private, while the switch is on.
             public static var keepOn: String { CopyTable.string("slop.ask.keepOn", "Slop") }
 
-            /// Friends in the waiting room can read the words.
+            /// Friends who wait or play can read the words.
             /// Note: Under the switch Keep the words private, while the switch is off.
             public static var keepOff: String { CopyTable.string("slop.ask.keepOff", "Slop") }
 
@@ -4139,9 +4139,11 @@ public enum Copy {
             /// Note: The button Make the puzzle, once pressed, until the waiting room opens.
             public static var making: String { CopyTable.string("slop.ask.making", "Slop") }
 
-            /// You have 1 puzzle left for now.
-            /// Note: Quiet line at the foot of the form when the person can ask for one more puzzle, and never before. How many puzzles a person may have is counted over the last 24 hours, so do not say today. A person with more left, or with no limit, reads nothing.
-            public static var last: String { CopyTable.string("slop.ask.last", "Slop") }
+            /// {count, plural, one {# Slop puzzle left} other {# Slop puzzles left}}
+            /// Note: Quiet line at the foot of the form when one or two are left, or when the count has just reset. When the count resets follows, as plan.resets.
+            public static func left(count: Int) -> String {
+                CopyTable.format("slop.ask.left", "Slop", count)
+            }
 
             /// Use the words “{words}”
             /// Note: Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law.
@@ -4163,22 +4165,24 @@ public enum Copy {
             /// Note: Under the field when the words hold a hidden or control character, usually from pasted text.
             public static var characters: String { CopyTable.string("slop.no.characters", "Slop") }
 
-            /// You've had all your puzzles for now. You can ask again at {time}.
-            /// Note: Over the field when the person has asked for as many puzzles as one person may in 24 hours. Shown before anything is typed when that is already known, so do not speak of the words. time is a time of day by the person's own clock, for example 4:10 PM.
-            public static func dayFull(time: String) -> String {
-                CopyTable.format("slop.no.dayFull", "Slop", time)
-            }
+            public enum until {
+                /// You can ask for another puzzle at {time}
+                /// Note: Over the field when one person has asked ten times in 24 hours and some came to nothing, so there may still be puzzles left on the plan, and when how many are left is not known. Shown before anything is typed when already known. time is a time of day by the person's own clock, for example 4:10 PM. No full stop; the screen adds one.
+                public static func at(time: String) -> String {
+                    CopyTable.format("slop.no.until.at", "Slop", time)
+                }
 
-            /// You've had all your puzzles for now. You can ask again tomorrow at {time}.
-            /// Note: As slop.no.dayFull, when the time is on the next day.
-            public static func dayFullTomorrow(time: String) -> String {
-                CopyTable.format("slop.no.dayFullTomorrow", "Slop", time)
-            }
+                /// You can ask for another puzzle tomorrow at {time}
+                /// Note: As slop.no.until.at, when the time is on the next day.
+                public static func tomorrow(time: String) -> String {
+                    CopyTable.format("slop.no.until.tomorrow", "Slop", time)
+                }
 
-            /// You've had all your puzzles for now. You can ask again on {day} at {time}.
-            /// Note: As slop.no.dayFull, when the time is later than the next day. day is a day by the person's own calendar, for example Monday, December 28.
-            public static func dayFullOn(day: String, time: String) -> String {
-                CopyTable.format("slop.no.dayFullOn", "Slop", day, time)
+                /// You can ask for another puzzle on {date}
+                /// Note: As slop.no.until.at, when the time is after tomorrow. date is a month and a day, for example January 12.
+                public static func on(date: String) -> String {
+                    CopyTable.format("slop.no.until.on", "Slop", date)
+                }
             }
 
             /// Slop has too many puzzles to make. Try again in a few minutes.

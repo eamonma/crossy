@@ -78,16 +78,17 @@ The money, with the reason for each number, is `packages/protocol/src/slop/limit
 place it is. None is a setting, since the API and the maker have to agree on them and neither can read the
 other's settings. PROTOCOL.md section 12e has what a person is told.
 
-How many puzzles an account may have is one function's answer, `allowanceOf` in
-`apps/api/src/slop/allowance.ts`. It is handed the account. Nothing else knows the number or what it depends
-on, screens included: they are told what is left.
+How many puzzles an account may have is its plan's to say (PROTOCOL.md section 12f), and the numbers are
+`packages/protocol/src/plans/limits.ts`. `allowanceOf` in `apps/api/src/slop/allowance.ts` is handed the
+account and answers with that limit and the ten asks, or with nothing for an account nobody counts. No screen
+knows a number: each is told what is left.
 
-| Limit                                            | Checked by | When                                                    |
-| ------------------------------------------------ | ---------- | ------------------------------------------------------- |
-| five puzzles, and ten asks, a person in 24 hours | API        | as an ask is written, in its transaction                |
-| the day's money and the month's, for everybody   | API        | the same                                                |
-| the most one puzzle may use                      | maker      | before every call, with the calls in hand at their most |
-| the month's money, and a little over             | maker      | before every call, as it is written down                |
+| Limit                                          | Checked by | When                                                    |
+| ---------------------------------------------- | ---------- | ------------------------------------------------------- |
+| the plan's puzzles, and ten asks in 24 hours   | API        | as an ask is written, in its transaction                |
+| the day's money and the month's, for everybody | API        | the same                                                |
+| the most one puzzle may use                    | maker      | before every call, with the calls in hand at their most |
+| the month's money, and a little over           | maker      | before every call, as it is written down                |
 
 **One count.** `slop_calls` is the only record of money. The API adds it up each time and keeps no total of
 its own that could drift.
@@ -279,11 +280,11 @@ match never overwrites.
 **Accepted by checks, and labelled.** INV-S12 says an unaccepted letter or clue is never published. In the
 Studio a person accepts. Here Slop's checks do, and `made_by` says so.
 
-| What happens                    | Result                                                                                                                                                                                                                                |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The asker deletes their account | The words are erased, what was made of them follows within a minute (title, idea, `turned`, `document`, `work`), and the author becomes "Slop". A running ask stops and waiting rooms close. The puzzle stays for whoever is playing. |
-| The asker takes it off the wall | `on_wall` is false. Rooms playing it go on.                                                                                                                                                                                           |
-| Time passes                     | `work` and `patterns` go a day after the ask ends, looked for every minute. Waiting rooms with no game go after a week, looked for every hour.                                                                                        |
+| What happens                    | Result                                                                                                                                                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The asker deletes their account | The words are erased, what was made of them follows within a minute (title, idea, `turned`, `document`, `work`), and the author becomes "Slop". A running ask stops and waiting rooms close. The puzzle stays for whoever is playing.       |
+| The asker takes it off the wall | `on_wall` is false. Rooms playing it go on.                                                                                                                                                                                                 |
+| Time passes                     | `work` and `patterns` go a day after the ask ends, looked for every minute. Waiting rooms with no game go after a week, looked for every hour. When a puzzle that counted goes with one, `plan_uses` keeps who and when, and no word of it. |
 
 ## 6. The gallery
 

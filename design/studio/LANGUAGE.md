@@ -48,7 +48,7 @@ others need nothing.
 | fill                      | The letters in the grid, taken together                                           | 11      |                                                   | the weave               | `fill`       | yes     |
 | suggestion                | A word the Studio put in the grid that you have not accepted. Shown in gray       | 7       | hint, sample fill, autofilled entry               | pencil, ink             | `suggested`  |         |
 | rebus                     | More than one letter in a square                                                  | 8       | multi-letter square                               |                         | `rebus`      | yes     |
-| symmetry                  | The black squares look the same when the grid is turned halfway round             | 9       | rotational symmetry (4)                           | mirror, twin            | `symmetry`   | yes     |
+| symmetry                  | The black squares match: turned halfway round, unless another kind is named       | 9       | rotational symmetry (4)                           | mirror, twin            | `symmetry`   | yes     |
 | word count                | How many entries the grid has                                                     | 4       |                                                   | entry count             | `wordCount`  |         |
 | unchecked square          | A square in only one entry                                                        | 6       | unch, unkeyed letter                              |                         | `unchecked`  | yes     |
 | draft, final              | A clue you are still writing, a clue you are done with                            |         |                                                   | inked, let stand        |              |         |
@@ -89,6 +89,12 @@ for errors and warnings.
 | hardest entry                     | The unfilled entry with the fewest words that fit | most constrained (8 use constrained)  | tightest, pinched                  |
 | no clue, has a clue               | An entry                                          | missing clue                          | to write, clued                    |
 | locked, excluded, suggested       | As the actions above                              |                                       | kept, never used, in pencil        |
+
+**A symmetry in a sentence** is half-turn, left-right, top-bottom, quarter-turn or diagonal symmetry,
+symmetry across the other diagonal, or no symmetry. The choices themselves are shorter: Half turn,
+Left and right. When Build a grid finds none, say which symmetry it had and name one that works, if
+one was found: "No grid of this size with quarter-turn symmetry can hold these theme entries. These
+theme entries fit with left-right symmetry." Do not say rotational, mirror, bilateral or vertical.
 
 Leave these to help pages, or do not use them: cheater square, dupe, unch, themer, crosswordese,
 light, themeless, viable. Say "black square", "repeated word", "unchecked square", "theme entry".

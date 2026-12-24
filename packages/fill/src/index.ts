@@ -10,7 +10,13 @@ export {
 export { BuildHistory, type BuildState, type BuildStep } from "./buildHistory";
 export { CandidatesJob, type CandidatesRequest } from "./candidates";
 export { FixesJob, type FixesRequest } from "./fixes";
-export type { Direction, Place, Rebus, Symmetry } from "./grid";
+export {
+  withPartners,
+  type Direction,
+  type Place,
+  type Rebus,
+  type Symmetry,
+} from "./grid";
 export {
   copyState,
   TraceHistory,

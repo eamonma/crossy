@@ -222,8 +222,8 @@
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("slop-make")
-                if ask.isLast {
-                    Text(verbatim: Copy.slop.ask.last).font(.caption).foregroundStyle(quiet).frame(maxWidth: .infinity)
+                if let left = ask.left {
+                    Text(verbatim: left).font(.caption).foregroundStyle(quiet).frame(maxWidth: .infinity)
                 }
             }
             .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 10)

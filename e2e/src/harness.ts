@@ -200,21 +200,30 @@ export function jwksServer(jwks: unknown, port = 0): Promise<Server> {
   return listen(server, port);
 }
 
-/** PostHog, saying these features are on for everyone. The API asks it as it asks the real one, so
- * nothing in the API knows a test turned them on. It takes events and keeps none. */
-function flagServer(features: readonly string[]): Promise<Server> {
-  const flags = Object.fromEntries(
-    features.map((key) => [key, { key, enabled: true }]),
-  );
+/** PostHog, saying these features are on for everyone and `deluxe` for the accounts it is handed. The API asks
+ * it as it asks the real one, so nothing in the API knows a test turned them on. It takes events and keeps
+ * none. */
+function flagServer(
+  features: readonly string[],
+  deluxe: ReadonlySet<string>,
+): Promise<Server> {
   return listen(
     createServer((req, res) => {
-      req.resume();
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(
-        JSON.stringify(
-          req.url?.startsWith("/flags") === true ? { flags } : { status: 1 },
-        ),
-      );
+      const parts: Buffer[] = [];
+      req.on("data", (part: Buffer) => parts.push(part));
+      req.on("end", () => {
+        res.writeHead(200, { "content-type": "application/json" });
+        if (req.url?.startsWith("/flags") !== true)
+          return res.end(JSON.stringify({ status: 1 }));
+        const { distinct_id: userId } = JSON.parse(
+          Buffer.concat(parts).toString(),
+        ) as { distinct_id: string };
+        const on = [...features, ...(deluxe.has(userId) ? ["deluxe"] : [])];
+        const flags = Object.fromEntries(
+          on.map((key) => [key, { key, enabled: true }]),
+        );
+        res.end(JSON.stringify({ flags }));
+      });
     }),
   );
 }
@@ -343,6 +352,8 @@ export class SmokeHarness {
   private webPort = 0;
   private jwks: Server | null = null;
   private flags: Server | null = null;
+  /** The accounts the flag `deluxe` is on for. */
+  private readonly deluxe = new Set<string>();
   private web: Server | null = null;
   private api: ChildProcess | null = null;
   private session: ChildProcess | null = null;
@@ -400,7 +411,8 @@ export class SmokeHarness {
     served.keys = auth.jwks.keys;
     this.mint = auth.mint;
 
-    if (features.length > 0) this.flags = await flagServer(features);
+    if (features.length > 0)
+      this.flags = await flagServer(features, this.deluxe);
 
     // The children are told their port before they start (see reservePorts).
     [this.apiPort, this.sessionPort] = (await reservePorts(2)) as [
@@ -535,8 +547,11 @@ export class SmokeHarness {
   /** A full account that has a name, so nothing asks for one. */
   async account(
     displayName: string,
+    /** The flag `deluxe`, from before the API first asks about them: it keeps an answer for a minute. */
+    { deluxe = false } = {},
   ): Promise<{ userId: string; token: string }> {
     const userId = randomUUID();
+    if (deluxe) this.deluxe.add(userId);
     const token = await this.mint(userId, false);
     await this.postJson("/me", token, { displayName }, "PATCH");
     return { userId, token };

@@ -8,7 +8,15 @@
 //
 // The generators yield only to let time be checked (`pause`). They change nothing by it.
 import type { Placed } from "./buildTrace";
-import { joined, soundPattern, type Direction } from "./grid";
+import {
+  joined,
+  soundPattern,
+  turnsOf,
+  withPartners,
+  type Direction,
+  type Symmetry,
+  type Turn,
+} from "./grid";
 import type { Lexicon, WordTable } from "./lexicon";
 import { narrow, Problem } from "./problem";
 
@@ -35,17 +43,20 @@ function linesOf(n: number): number[][] {
 export class Board {
   readonly lines: number[][];
   readonly squares: number;
+  /** By square: the squares that are black when it is and open when it is, itself first. */
+  readonly alike: readonly (readonly number[])[];
+  readonly turns: readonly Turn[];
   constructor(
     readonly n: number,
-    readonly symmetric: boolean,
+    readonly symmetry: Symmetry,
     readonly maxBlack: number,
   ) {
     this.lines = linesOf(n);
     this.squares = n * n;
-  }
-
-  partner(i: number): number {
-    return this.squares - 1 - i;
+    this.alike = Array.from({ length: n * n }, (_, i) =>
+      withPartners(i, n, n, symmetry),
+    );
+    this.turns = turnsOf(n, n, symmetry);
   }
 
   /**
@@ -54,7 +65,7 @@ export class Board {
    * `changed` collects the lines that changed.
    */
   settle(s: Int8Array, from?: Iterable<number>, changed?: Set<number>) {
-    const { n, lines, symmetric } = this;
+    const { n, lines, alike } = this;
     const queue = from ? [...from] : lines.map((_, i) => i);
     const queued = new Uint8Array(2 * n);
     for (const l of queue) queued[l] = 1;
@@ -73,12 +84,10 @@ export class Board {
     };
     const set = (i: number, v: number): boolean => {
       if (s[i] === v) return true;
-      if (s[i] !== UNDECIDED) return false;
-      s[i] = v;
-      touch(i);
-      if (symmetric) {
-        const p = this.partner(i);
-        if (s[p] === v) return true;
+      const all = alike[i]!;
+      for (let k = 0; k < all.length; k++) {
+        const p = all[k]!;
+        if (s[p] === v) continue;
         if (s[p] !== UNDECIDED) return false;
         s[p] = v;
         touch(p);
@@ -457,12 +466,20 @@ interface Placement extends Placed {
   ends: number[];
 }
 
+interface Lying {
+  /** Its last letter comes first. */
+  turned: boolean;
+  square: number;
+  dir: Direction;
+}
+
 export interface ArrangeOptions {
   /** How many placements to look at. */
   nodes: number;
   jitter: number;
   weights: PlaceWeights;
-  /** A transposed grid is as good, so the first entry may be taken across only. */
+  /** For a symmetry that a transposed grid keeps: it is as good, so the first entry may be taken
+   * across only. */
   firstAcross?: boolean;
   check: (s: Int8Array, changed: Set<number>) => boolean;
   /** Called with each complete arrangement. True ends the search. */
@@ -481,10 +498,21 @@ export interface PlaceWeights {
   cross: number;
   /** Against each letter that lies beside an entry running the same way. */
   beside: number;
-  /** For lying exactly where symmetry puts an entry already down, so the two share black squares. */
+  /** For lying exactly where symmetry puts an entry already down, so the two share black squares:
+   * across from it, above or below it, or in the other direction, as the symmetry has it. */
   mirror: number;
+  /** For balancing itself, with a square and its partner at each end: in the middle of its row
+   * when left and right are alike, of its column when top and bottom are. An entry along the
+   * mirror's own line does not count. Every word that crosses it would be centered on it, which
+   * leaves an open strip three wide, and those are where fills fail. */
+  middle: number;
 }
-export const SMALL_WEIGHTS: PlaceWeights = { cross: 4, beside: 2, mirror: 0 };
+export const SMALL_WEIGHTS: PlaceWeights = {
+  cross: 4,
+  beside: 2,
+  mirror: 0,
+  middle: 0,
+};
 
 export class Arrangement {
   /** 1 to 26 where a theme entry has a letter. */
@@ -524,7 +552,7 @@ export class Arrangement {
 
   canPlace(word: string, dir: Direction, r: number, c: number): boolean {
     const { board, letter, end } = this;
-    const { n, symmetric: sym } = board;
+    const { n, alike } = board;
     const L = word.length;
     if (r < 0 || c < 0 || r >= n || c >= n) return false;
     if ((dir === "across" ? c : r) + L > n) return false;
@@ -532,15 +560,16 @@ export class Arrangement {
     const bit = dir === "across" ? 1 : 2;
     for (let j = 0; j < L; j++) {
       const i = r * n + c + j * step;
-      if (end[i] || (sym && end[board.partner(i)])) return false;
+      const all = alike[i]!;
+      for (let k = 0; k < all.length; k++) if (end[all[k]!]) return false;
       if (
         letter[i] &&
         (letter[i] !== word.charCodeAt(j) - A + 1 || this.dirs[i]! & bit)
       )
         return false;
     }
-    return this.endsOf(word.length, dir, r, c).every(
-      (x) => !letter[x] && !(sym && letter[board.partner(x)]),
+    return this.endsOf(word.length, dir, r, c).every((x) =>
+      alike[x]!.every((p) => !letter[p]),
     );
   }
 
@@ -592,33 +621,56 @@ export class Arrangement {
     return k;
   }
 
-  private mirrors(squares: number[], dir: Direction): boolean {
-    const { board } = this;
-    const first = board.partner(squares[squares.length - 1]!);
-    return (
-      board.symmetric &&
-      this.placed.some(
-        (p) =>
-          p.dir === dir &&
-          p.square === first &&
-          p.squares.length === squares.length,
+  /** Where symmetry puts an entry that lies here: once for each turn or mirror of the board. */
+  private images(squares: number[], dir: Direction): Lying[] {
+    const { n, turns } = this.board;
+    const ends = [squares[0]!, squares[squares.length - 1]!];
+    return turns.map(({ to, crosses }) => {
+      const [a, b] = ends.map((i) => {
+        const [r, c] = to((i / n) | 0, i % n);
+        return r * n + c;
+      });
+      return {
+        turned: a! > b!,
+        square: Math.min(a!, b!),
+        dir: crosses ? (dir === "across" ? "down" : "across") : dir,
+      };
+    });
+  }
+
+  /** What symmetry makes of an entry that lies here. */
+  private balance(squares: number[], dir: Direction, w: PlaceWeights): number {
+    const images = this.images(squares, dir);
+    let v = 0;
+    if (
+      images.some((x) =>
+        this.placed.some(
+          (p) =>
+            p.dir === x.dir &&
+            p.square === x.square &&
+            p.squares.length === squares.length,
+        ),
       )
-    );
+    )
+      v += w.mirror;
+    if (
+      w.middle &&
+      images.some((x) => x.turned && x.dir === dir && x.square === squares[0])
+    )
+      v += w.middle;
+    return v;
   }
 
   /** Squares this arrangement settles, or null when no pattern can hold it. */
   state(): Int8Array | null {
     const { board } = this;
     const s = new Int8Array(board.squares);
-    const put = (i: number, v: number) => {
-      if (s[i] !== UNDECIDED && s[i] !== v) return false;
-      s[i] = v;
-      if (!board.symmetric) return true;
-      const p = board.partner(i);
-      if (s[p] !== UNDECIDED && s[p] !== v) return false;
-      s[p] = v;
-      return true;
-    };
+    const put = (i: number, v: number) =>
+      board.alike[i]!.every((p) => {
+        if (s[p] !== UNDECIDED && s[p] !== v) return false;
+        s[p] = v;
+        return true;
+      });
     for (let i = 0; i < s.length; i++) {
       if (this.letter[i] && !put(i, OPEN)) return null;
       if (this.end[i] && !put(i, BLACK)) return null;
@@ -647,10 +699,10 @@ export class Arrangement {
       }
       return true;
     };
-    const both = (i: number, v: number) =>
-      put(i, v) && (!board.symmetric || put(board.partner(i), v));
-    if (!p.squares.every((i) => both(i, OPEN))) return null;
-    if (!p.ends.every((i) => both(i, BLACK))) return null;
+    const all = (i: number, v: number) =>
+      board.alike[i]!.every((q) => put(q, v));
+    if (!p.squares.every((i) => all(i, OPEN))) return null;
+    if (!p.ends.every((i) => all(i, BLACK))) return null;
     // A letter on a square that was open already changes what its lines can hold.
     for (const i of p.squares) changed.add((i / n) | 0).add(n + (i % n));
     return board.settle(s, from, changed) && board.joinable(s) ? s : null;
@@ -701,7 +753,7 @@ export class Arrangement {
               w.cross * shared -
               w.beside * self.beside(squares, dir) +
               options.jitter * rand();
-            if (w.mirror && self.mirrors(squares, dir)) v += w.mirror;
+            if (w.mirror || w.middle) v += self.balance(squares, dir, w);
             places.push([v, dir, r, c]);
           }
       places.sort((a, b) => b[0] - a[0]);
@@ -750,7 +802,7 @@ export function* complete(
   options: CompleteOptions,
 ): Generator<void, { found: boolean; exhausted: boolean }> {
   const { board, letter } = arrangement;
-  const { n, squares: N, symmetric } = board;
+  const { n, squares: N } = board;
   let budget = options.nodes;
   const first = arrangement.state();
   if (!first) return { found: false, exhausted: false };
@@ -826,11 +878,9 @@ export function* complete(
     );
     for (const v of rand() < share ? [BLACK, OPEN] : [OPEN, BLACK]) {
       const t = s.slice();
-      t[pick] = v;
-      const from = [(pick / n) | 0, n + (pick % n)];
-      if (symmetric) {
-        const p = board.partner(pick);
-        if (t[p] !== UNDECIDED && t[p] !== v) continue;
+      const from: number[] = [];
+      // Undecided together, since every state is symmetric.
+      for (const p of board.alike[pick]!) {
         t[p] = v;
         from.push((p / n) | 0, n + (p % n));
       }

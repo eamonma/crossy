@@ -9,8 +9,12 @@ import type { Facts } from "./limits";
 const NOW = new Date("2026-12-23T20:00:00.000Z");
 const { dayMs: DAY, puzzleUsd, dayUsd, monthUsd } = SLOP_LIMITS;
 const HOUR = 60 * 60_000;
-/** What it is, is allowance.test.ts's. */
-const MAY_HAVE: Allowance = { puzzles: 5, asks: 10 };
+/** What it is, is allowance.test.ts's. How the window goes is vectors/plans/count.json. */
+const MAY_HAVE: Allowance = {
+  puzzles: { count: 5, hours: 24 },
+  since: null,
+  asks: 10,
+};
 const ago = (ms: number): Date => new Date(NOW.getTime() - ms);
 /** This many puzzles, one an hour, the latest an hour ago. */
 const puzzles = (n: number): Facts["asks"] =>
@@ -27,29 +31,51 @@ const standing = (
 ) => standingFrom({ ...NOTHING, ...facts }, { open, allowance, now });
 const CAN = { why: null, nextAt: null };
 
-describe("five puzzles a person in 24 hours", () => {
-  it("four leave one, five leave none until the first is 24 hours old", () => {
+describe("the plan's puzzles", () => {
+  it("four leave one, five leave none until the count resets, a window after the first", () => {
     expect(standing({})).toEqual({ ...CAN, left: 5 });
     expect(standing({ asks: puzzles(4) })).toEqual({ ...CAN, left: 1 });
-    const fifth = ago(5 * HOUR);
-    const full = {
+    expect(standing({ asks: puzzles(5) })).toEqual({
       why: "dayFull",
-      nextAt: new Date(fifth.getTime() + DAY),
+      nextAt: new Date(ago(5 * HOUR).getTime() + DAY),
       left: 0,
-    };
-    expect(standing({ asks: puzzles(5) })).toEqual(full);
-    // One over, from a time when it was not counted: the fifth back is still the one to wait for.
-    expect(standing({ asks: puzzles(6) })).toEqual(full);
+    });
+    // One over, from a time when it was not counted: the reset is still a window after the first.
+    expect(standing({ asks: puzzles(6) })).toEqual({
+      why: "dayFull",
+      nextAt: new Date(ago(6 * HOUR).getTime() + DAY),
+      left: 0,
+    });
   });
 
-  it("one counts until it is exactly 24 hours old, and the time it gives is one that is taken", () => {
+  it("the time it gives is one that is taken, and all of them are back at once", () => {
     const asks = [
       ...[1, 2, 3, 4].map((ms) => ({ at: ago(ms), counts: true })),
       { at: ago(DAY - 1), counts: true },
     ];
     const { why, nextAt } = standing({ asks });
     expect([why, nextAt]).toEqual(["dayFull", new Date(NOW.getTime() + 1)]);
-    expect(standing({ asks }, { now: nextAt! })).toEqual({ ...CAN, left: 1 });
+    expect(standing({ asks }, { now: nextAt! })).toEqual({ ...CAN, left: 5 });
+  });
+
+  it("a longer window holds a puzzle that the day of ten asks has forgotten", () => {
+    const allowance = {
+      ...MAY_HAVE,
+      puzzles: { count: 2, hours: 30 * 24 },
+    };
+    const asks = [20 * DAY, 3 * DAY].map((ms) => ({
+      at: ago(ms),
+      counts: true,
+    }));
+    expect(standing({ asks }, { allowance })).toEqual({
+      why: "dayFull",
+      nextAt: new Date(NOW.getTime() + 10 * DAY),
+      left: 0,
+    });
+    // A plan that began after the first has used one, and that one opened its window.
+    expect(
+      standing({ asks }, { allowance: { ...allowance, since: ago(5 * DAY) } }),
+    ).toEqual({ ...CAN, left: 1 });
   });
 });
 
@@ -66,13 +92,24 @@ describe("ten asks of any kind a person in 24 hours", () => {
   });
 
   it("with both full the later of the two times is the one that is true", () => {
+    // The first puzzle is ten hours old, and the tenth ask back is ten hours old.
     const asks = [...failures(5), ...puzzles(10).slice(5)];
     expect(standing({ asks }).nextAt).toEqual(
       new Date(ago(10 * HOUR).getTime() + DAY),
     );
+    // The first puzzle is five hours old, so its reset is the later.
     const mostly = [...puzzles(5), ...failures(10).slice(5)];
     expect(standing({ asks: mostly }).nextAt).toEqual(
       new Date(ago(5 * HOUR).getTime() + DAY),
+    );
+    // The first puzzle is twenty hours old: the count resets first, and the ten asks still hold.
+    const early = [
+      { at: ago(20 * HOUR), counts: true },
+      ...puzzles(4),
+      ...failures(10).slice(4),
+    ];
+    expect(standing({ asks: early }).nextAt).toEqual(
+      new Date(ago(10 * HOUR).getTime() + DAY),
     );
   });
 

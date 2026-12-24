@@ -117,6 +117,43 @@ messages:
   studioFill.build.ranOutOfTime:
     text: No grid was found in time. Try again, or remove a theme entry.
     note: The time limit passed before a grid was found, which does not mean that there is none. Trying again starts in different places.
+  studioFill.build.cannotWithSymmetry:
+    text: "No grid of this size with {symmetry} can hold these theme entries."
+    args: { symmetry: string }
+    note: Build a grid tried everything the puzzle's symmetry allows. symmetry is one of studioFill.symmetryName, never none. studioFill.build.changeEntries or studioFill.build.fitWith follows it.
+  studioFill.build.notFoundWithSymmetry:
+    text: "No grid with {symmetry} was found."
+    args: { symmetry: string }
+    note: Build a grid stopped early, because the puzzle's symmetry hardly ever holds theme entries of these lengths and another one does. symmetry is one of studioFill.symmetryName, never none. studioFill.build.fitWith follows it.
+  studioFill.build.changeEntries:
+    text: Remove a theme entry, or try a larger grid.
+    note: What to do when no grid can hold the theme entries, whatever the symmetry.
+  studioFill.build.fitWith:
+    text: "These theme entries fit with {symmetry}."
+    args: { symmetry: string }
+    note: A symmetry that Build a grid found places for the theme entries in, after the puzzle's own did not work. symmetry is one of studioFill.symmetryName.
+
+  studioFill.symmetryName.rotational:
+    text: half-turn symmetry
+    note: The symmetry studio.symmetry.rotational names, inside a sentence.
+  studioFill.symmetryName.leftRight:
+    text: left-right symmetry
+    note: The symmetry studio.symmetry.leftRight names, inside a sentence.
+  studioFill.symmetryName.upDown:
+    text: top-bottom symmetry
+    note: The symmetry studio.symmetry.upDown names, inside a sentence.
+  studioFill.symmetryName.quarterTurn:
+    text: quarter-turn symmetry
+    note: The symmetry studio.symmetry.quarterTurn names, inside a sentence.
+  studioFill.symmetryName.diagonal:
+    text: diagonal symmetry
+    note: The symmetry studio.symmetry.diagonal names, inside a sentence.
+  studioFill.symmetryName.antiDiagonal:
+    text: symmetry across the other diagonal
+    note: The symmetry studio.symmetry.antiDiagonal names, inside a sentence.
+  studioFill.symmetryName.none:
+    text: no symmetry
+    note: The choice studio.symmetry.none, inside a sentence, as in "fit with no symmetry".
 
   studioFill.error.wordListUnavailable:
     text: The word list didn't load. Check your connection and try again.

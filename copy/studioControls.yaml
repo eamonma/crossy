@@ -257,7 +257,7 @@ messages:
     note: "Why an autofill command cannot run."
   studioControls.not.lettersOnly:
     text: "Autofill can't change a grid like this one"
-    note: "Why Build a grid cannot run: it is not square, or has a symmetry or bars that autofill cannot build with."
+    note: "Why Build a grid cannot run: it is not square, or has bars or missing squares."
   studioControls.not.themeTooLong:
     text: "A theme entry doesn't fit"
     note: "Why Build a grid cannot run: a theme entry has more letters than the grid is wide, or fewer than three."

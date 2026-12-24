@@ -49,16 +49,13 @@
 "slop.ask.keepOn" = "Friends see the puzzle's title and never see the words.";
 
 /* Under the switch Keep the words private, while the switch is off. */
-"slop.ask.keepOff" = "Friends in the waiting room can read the words.";
+"slop.ask.keepOff" = "Friends who wait or play can read the words.";
 
 /* Button that sends the words and opens a waiting room while the puzzle is made. At most 24 characters. */
 "slop.ask.make" = "Make the puzzle";
 
 /* The button Make the puzzle, once pressed, until the waiting room opens. */
 "slop.ask.making" = "Opening the room…";
-
-/* Quiet line at the foot of the form when the person can ask for one more puzzle, and never before. How many puzzles a person may have is counted over the last 24 hours, so do not say today. A person with more left, or with no limit, reads nothing. */
-"slop.ask.last" = "You have 1 puzzle left for now.";
 
 /* Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law. */
 "slop.ask.poster" = "Use the words “%1$@”";
@@ -72,14 +69,14 @@
 /* Under the field when the words hold a hidden or control character, usually from pasted text. */
 "slop.no.characters" = "The words have a character Crossy can't show. Take the character out and try again.";
 
-/* Over the field when the person has asked for as many puzzles as one person may in 24 hours. Shown before anything is typed when that is already known, so do not speak of the words. time is a time of day by the person's own clock, for example 4:10 PM. */
-"slop.no.dayFull" = "You've had all your puzzles for now. You can ask again at %1$@.";
+/* Over the field when one person has asked ten times in 24 hours and some came to nothing, so there may still be puzzles left on the plan, and when how many are left is not known. Shown before anything is typed when already known. time is a time of day by the person's own clock, for example 4:10 PM. No full stop; the screen adds one. */
+"slop.no.until.at" = "You can ask for another puzzle at %1$@";
 
-/* As slop.no.dayFull, when the time is on the next day. */
-"slop.no.dayFullTomorrow" = "You've had all your puzzles for now. You can ask again tomorrow at %1$@.";
+/* As slop.no.until.at, when the time is on the next day. */
+"slop.no.until.tomorrow" = "You can ask for another puzzle tomorrow at %1$@";
 
-/* As slop.no.dayFull, when the time is later than the next day. day is a day by the person's own calendar, for example Monday, December 28. */
-"slop.no.dayFullOn" = "You've had all your puzzles for now. You can ask again on %1$@ at %2$@.";
+/* As slop.no.until.at, when the time is after tomorrow. date is a month and a day, for example January 12. */
+"slop.no.until.on" = "You can ask for another puzzle on %1$@";
 
 /* Over the field when too many people are waiting for a puzzle and no more are taken for now. */
 "slop.no.busy" = "Slop has too many puzzles to make. Try again in a few minutes.";

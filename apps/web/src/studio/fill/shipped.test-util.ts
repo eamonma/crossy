@@ -6,8 +6,8 @@ import type { StepAnswer, StepRequest } from "../contracts/fill";
 
 let lexicon: ReturnType<typeof decodeWordList>["lexicon"] | null = null;
 
-export function explainShipped(request: StepRequest): StepAnswer {
-  lexicon ??= decodeWordList(
+export const shippedLexicon = () =>
+  (lexicon ??= decodeWordList(
     gunzipSync(
       readFileSync(
         new URL(
@@ -16,6 +16,7 @@ export function explainShipped(request: StepRequest): StepAnswer {
         ),
       ),
     ),
-  ).lexicon;
-  return explainStep(lexicon, request);
-}
+  ).lexicon);
+
+export const explainShipped = (request: StepRequest): StepAnswer =>
+  explainStep(shippedLexicon(), request);

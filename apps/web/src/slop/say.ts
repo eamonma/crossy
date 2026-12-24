@@ -8,6 +8,7 @@ import type {
   WaitScreen,
 } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
+import { comes, sentences } from "../plan/say";
 import type { WhyNot } from "./api";
 
 const S = Copy.slop;
@@ -97,25 +98,25 @@ export function sayUsual(seconds: number): string {
 
 /** The person has had their puzzles, as an ask would be told, or null while they have not. */
 export function fullAlready(
-  asking: SlopAsking | null,
+  asking: SlopAsking,
   now = Date.now(),
 ): WhyNot | null {
-  const nextAt = asking?.nextAt ?? null;
+  const { nextAt } = asking;
   return nextAt !== null && Date.parse(nextAt) > now
     ? { why: "SLOP_DAY_FULL", body: { nextAt } }
     : null;
 }
 
-/** When they can ask again, by their own clock. To the minute after, so at that minute it is true. */
-function sayAgain(nextAt: string, now = Date.now()): string {
-  const at = new Date(Math.ceil(Date.parse(nextAt) / 60_000) * 60_000);
-  const time = new Intl.DateTimeFormat(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(at);
-  return at.toDateString() === new Date(now).toDateString()
-    ? S.no.dayFull({ time })
-    : S.no.dayFullTomorrow({ time });
+/** When they can ask again, by their own clock, with nothing said of how many are left. */
+export function sayUntil(nextAt: string): string {
+  const { day, time, date } = comes(nextAt);
+  return sentences(
+    day === "today"
+      ? S.no.until.at({ time })
+      : day === "tomorrow"
+        ? S.no.until.tomorrow({ time })
+        : S.no.until.on({ date }),
+  );
 }
 
 /** Why nothing was asked, or why something else came to nothing. */
@@ -126,7 +127,7 @@ export function sayWhyNot(problem: WhyNot): string {
     case "SLOP_DAY_FULL":
       return problem.body.nextAt === undefined
         ? S.no.often
-        : sayAgain(problem.body.nextAt);
+        : sayUntil(problem.body.nextAt);
     case "SLOP_BUSY":
       return S.no.busy;
     case "SLOP_CLOSED":

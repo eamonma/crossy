@@ -88,6 +88,7 @@ import { CrewsRoute } from "./crews/CrewsRoute";
 import { CrewsDeskProvider } from "./crews/desk";
 import { InvitationsProvider } from "./crews/InvitationsProvider";
 import { useFeature } from "./hooks/useFeature";
+import { PlanProvider } from "./plan/PlanProvider";
 import type { Arrival } from "./slop/arrival";
 import { HomeSlop } from "./slop/HomeSlop";
 import { latelyIn } from "./slop/lately";
@@ -345,44 +346,55 @@ function Router({
     );
   }
 
-  const shell = (children: React.ReactNode): React.ReactNode => (
-    <CrewsDeskProvider
+  const planned = (children: React.ReactNode): React.ReactNode => (
+    <PlanProvider
       identity={identity}
       apiBase={apiBase}
       bearer={bearer}
       epoch={routeEpoch}
     >
-      <InvitationsProvider
+      {children}
+    </PlanProvider>
+  );
+  const shell = (children: React.ReactNode): React.ReactNode =>
+    planned(
+      <CrewsDeskProvider
+        identity={identity}
+        apiBase={apiBase}
+        bearer={bearer}
         epoch={routeEpoch}
-        board={
-          route.kind === "game" ||
-          route.kind === "slop-link" ||
-          overPuzzle(route)
-        }
-        onRoom={(gameId) => navigate(gameHref(gameId, params))}
-        onCrew={(crewId) => navigate(crewHref(crewId, params))}
       >
-        <AppShell
-          route={route}
-          params={params}
-          navigate={navigate}
-          identity={identity}
-          games={games}
-          reloadGames={reloadGames}
+        <InvitationsProvider
+          epoch={routeEpoch}
+          board={
+            route.kind === "game" ||
+            route.kind === "slop-link" ||
+            overPuzzle(route)
+          }
+          onRoom={(gameId) => navigate(gameHref(gameId, params))}
+          onCrew={(crewId) => navigate(crewHref(crewId, params))}
         >
-          {children}
-        </AppShell>
-        {/* Display-name onboarding: a portal Dialog that opens over the shell when GET /me reports
+          <AppShell
+            route={route}
+            params={params}
+            navigate={navigate}
+            identity={identity}
+            games={games}
+            reloadGames={reloadGames}
+          >
+            {children}
+          </AppShell>
+          {/* Display-name onboarding: a portal Dialog that opens over the shell when GET /me reports
           a nameless permanent account (needsName), and closes once a name lands. It self-manages
           the trigger off the identity session (INV-11: only on a real session), so it rides every
           signed-in shell surface (home, settings, a game in the shell) and never the projector or
           the signed-out gates. The `?token=` dogfood override has no /me identity, so it no-ops. */}
-        {params.get("token") === null && (
-          <DisplayNameOnboarding identity={identity} />
-        )}
-      </InvitationsProvider>
-    </CrewsDeskProvider>
-  );
+          {params.get("token") === null && (
+            <DisplayNameOnboarding identity={identity} />
+          )}
+        </InvitationsProvider>
+      </CrewsDeskProvider>,
+    );
 
   const slop = (
     at: React.ComponentProps<typeof Slop>["at"],
@@ -419,9 +431,11 @@ function Router({
       : shell(slop({ page: "wait", roomId: waitingIn.roomId }, <PageFrame />));
   // For an account without Slop the address is like any that is not there, which is home.
   if (route.kind === "slop" && slopOn)
-    return slop(
-      { page: "ask" },
-      <div className="min-h-dvh bg-slop-wall" aria-busy />,
+    return planned(
+      slop(
+        { page: "ask" },
+        <div className="min-h-dvh bg-slop-wall" aria-busy />,
+      ),
     );
 
   if (route.kind === "game") {

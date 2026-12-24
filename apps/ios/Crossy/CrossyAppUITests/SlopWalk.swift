@@ -227,7 +227,7 @@ final class SlopWalk: XCTestCase {
         // What is known before they ask is said before they type.
         for (why, says) in [
             ("closed", "Slop is closed for now"), ("busy", "Slop has too many puzzles to make"),
-            ("dayFull", "You can ask again"), ("offline", "Check your connection"), ("words", "Take the character out"),
+            ("dayFull", "You can ask for another puzzle"), ("offline", "Check your connection"), ("words", "Take the character out"),
         ] {
             launch("-i3Slop ask -i3SlopAsk -i3SlopNo \(why)")
             let field = element("slop-words")
