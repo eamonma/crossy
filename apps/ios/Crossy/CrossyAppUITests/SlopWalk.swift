@@ -1,0 +1,273 @@
+//
+//  SlopWalk.swift
+//  CrossyAppUITests
+//
+//  Slop walked by touch on the offline stand-in (-i3Fixture -i3SignedIn -i3Slop <stage>, FixtureSlop): from
+//  Puzzles through asking and the wait to solving, every stage and every way an ask ends, for the person who
+//  asked and for a friend, and a waiting room's link, signed in and out. A still at each step, as CrewsWalk
+//  keeps them (CROSSY_STILLS_DIR, CROSSY_STILLS_PASS, CROSSY_STILLS_TEXT).
+//
+
+import XCTest
+
+@MainActor
+final class SlopWalk: XCTestCase {
+    private let app = XCUIApplication()
+    private let environment = ProcessInfo.processInfo.environment
+    private var pass: String { environment["CROSSY_STILLS_PASS"] ?? "light" }
+    private static let link = "crossy://slop/AbCdEfGhIjKlMnOpQrSt_-"
+
+    override func setUp() async throws {
+        continueAfterFailure = true
+        RoomRig.unlock()
+    }
+
+    private func launch(_ arguments: String, signedIn: Bool = true) {
+        var all = ["-i3Fixture", "-appearance", pass]
+        if signedIn { all.append("-i3SignedIn") }
+        if let size = environment["CROSSY_STILLS_TEXT"] { all += ["-UIPreferredContentSizeCategoryName", size] }
+        app.launchArguments = all + arguments.split(separator: " ").map(String.init)
+        app.launch()
+    }
+
+    @discardableResult
+    private func still(_ name: String, after seconds: Double = 1) -> XCUIScreenshot {
+        Thread.sleep(forTimeInterval: seconds)
+        let shot = XCUIScreen.main.screenshot()
+        if let path = environment["CROSSY_STILLS_DIR"] {
+            let folder = URL(fileURLWithPath: path)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? shot.pngRepresentation.write(to: folder.appendingPathComponent("\(name)-\(pass).png"))
+        } else {
+            let kept = XCTAttachment(screenshot: shot)
+            kept.name = name
+            kept.lifetime = .keepAlways
+            add(kept)
+        }
+        return shot
+    }
+
+    private func element(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+    private func press(_ label: String, line: UInt = #line) {
+        let button = app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 20), "no button \(label)", line: line)
+        if button.exists { button.tap() }
+    }
+    private func sees(_ words: String, for seconds: Double = 20, line: UInt = #line) {
+        let found = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: seconds), "does not say \(words)", line: line)
+    }
+    private func misses(_ words: String, line: UInt = #line) {
+        let found = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        XCTAssertFalse(found.exists, "says \(words)", line: line)
+    }
+    private func at(_ point: CGPoint) -> XCUICoordinate {
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y))
+    }
+    private func square(_ cell: Int, size: Int = 9) -> CGPoint {
+        let board = element("slop-board").frame
+        let side = board.width / CGFloat(size)
+        return CGPoint(
+            x: board.minX + (CGFloat(cell % size) + 0.5) * side, y: board.minY + (CGFloat(cell / size) + 0.5) * side)
+    }
+    /// The foil, off in strokes as a thumb takes it.
+    private func scratch(_ share: Double = 1) {
+        let board = element("slop-board").frame
+        let rows = 7
+        for row in 0..<Int((Double(rows) * share).rounded(.up)) {
+            let y = board.minY + board.height * (CGFloat(row) + 0.5) / CGFloat(rows)
+            let ends = [CGPoint(x: board.minX + 24, y: y), CGPoint(x: board.maxX - 8, y: y + 10)]
+            at(ends[row % 2]).press(
+                forDuration: 0.02, thenDragTo: at(ends[1 - row % 2]), withVelocity: 1600, thenHoldForDuration: 0)
+        }
+    }
+
+    // MARK: Puzzles to solving
+
+    func test_fromPuzzlesThroughAskingAndTheWait_toSolving() throws {
+        launch("-i3Tab puzzles -i3Slop ask -i3SlopPace 7")
+        XCTAssertTrue(element("slop-row").waitForExistence(timeout: 20))
+        still("01-puzzles")
+        element("slop-row").tap()
+        let field = element("slop-words")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        still("02-asking", after: 1.5)
+        field.tap()
+        field.typeText("a pigeon's five year plan")
+        still("03-asking-typed", after: 1.5)
+        element("slop-make").tap()
+
+        sees("Finding words to fit")
+        still("04-foil", after: 0.5)
+        sees("Placing the black squares")
+        // The pattern is final: the way in without a snake is one press.
+        press("Pick a square instead")
+        let cell = 9 * 2 + 4
+        at(square(cell)).tap()
+        still("06-picked", after: 0.5)
+        let board = element("slop-board").frame
+        let waiting = try edges(XCUIScreen.main.screenshot(), board)
+
+        // The board stands still, and the person is on the square they picked: 9 Across starts there.
+        let slot = app.descendants(matching: .any)["Clue"]
+        XCTAssertTrue(slot.waitForExistence(timeout: 30), "never got to solving")
+        let solving = try edges(still("08-solving", after: 2.5), board)
+        XCTAssertEqual(waiting, solving, "the board moved")
+        XCTAssertTrue((slot.value as? String ?? "").contains("check-in"), "starts at \(slot.value ?? "nothing")")
+        XCTAssertFalse(element("slop-line").exists, "the waiting room is still up")
+
+        press("Back")
+        XCTAssertTrue(element("slop-row").waitForExistence(timeout: 10), "back is not Puzzles")
+    }
+
+    /// Where the board's first row and first column turn from white to black, in pixels. The puzzle's mask is
+    /// `...##....` across and `....#....` down.
+    private func edges(_ shot: XCUIScreenshot, _ board: CGRect) throws -> [Int] {
+        let image = try XCTUnwrap(shot.image.cgImage)
+        let data = try XCTUnwrap(image.dataProvider?.data as Data?)
+        let scale = CGFloat(image.width) / app.frame.width
+        let bytes = image.bitsPerPixel / 8
+        func isBlack(_ x: Int, _ y: Int) -> Bool {
+            let i = y * image.bytesPerRow + x * bytes
+            return data[i..<i + 3].allSatisfy { $0 < 90 }
+        }
+        func turn(_ range: ClosedRange<Int>, _ test: (Int) -> Bool) -> Int { range.first(where: test) ?? -1 }
+        let side = board.width / 9 * scale
+        let (left, top) = (board.minX * scale, board.minY * scale)
+        let (x, y) = (Int(left + side * 2.5), Int(top + side * 0.8))
+        let across = turn(x...x + Int(side)) { isBlack($0, y) }
+        let (x2, y2) = (Int(left + side * 0.8), Int(top + side * 3.5))
+        let down = turn(y2...y2 + Int(side)) { isBlack(x2, $0) }
+        XCTAssertGreaterThan(across, 0, "no black square across")
+        XCTAssertGreaterThan(down, 0, "no black square down")
+        return [across, down]
+    }
+
+    // MARK: Every stage
+
+    func test_everyStage() {
+        for size in ["9", "15"] {
+            let tail = size == "15" ? "-15" : ""
+            launch("-i3Slop words -i3SlopRoom -i3SlopSize \(size)")
+            sees("Finding words to fit")
+            still("10-foil\(tail)")
+            scratch(0.55)
+            still("11-half\(tail)", after: 0.6)
+            scratch()
+            still("12-joke\(tail)", after: 1.4)
+
+            launch("-i3Slop grid -i3SlopRoom -i3SlopSize \(size)")
+            sees("Placing the black squares")
+            still("13-patterns\(tail)", after: 5)
+
+            launch("-i3Slop clues -i3SlopRoom -i3SlopSize \(size)")
+            press("Pick a square instead")
+            at(square(size == "15" ? 47 : 22, size: Int(size)!)).tap()
+            still("14-pick\(tail)", after: 1)
+
+            launch("-i3Slop clues -i3SlopRoom -i3SlopSize \(size)")
+            sees("Pick a square instead")
+            at(square(size == "15" ? 100 : 40, size: Int(size)!)).press(
+                forDuration: 0.02, thenDragTo: at(square(size == "15" ? 103 : 43, size: Int(size)!)))
+            still("15-snake\(tail)", after: 1.2)
+        }
+        launch("-i3Slop checks -i3SlopRoom")
+        still("16-checking", after: 5)
+        launch("-i3Slop ahead -i3SlopRoom")
+        still("17-ahead", after: 3)
+    }
+
+    // MARK: Every end, for the person who asked and for a friend
+
+    func test_everyEnd() {
+        for end in ["stopped", "unfinished", "noCrossword", "refused"] {
+            launch("-i3Slop \(end) -i3SlopRoom")
+            sees("Change the words")
+            still("20-\(end)", after: 1.5)
+            launch("-i3Slop \(end) -i3SlopRoom -i3SlopAs friend")
+            XCTAssertTrue(element("slop-line").waitForExistence(timeout: 20))
+            still("21-\(end)-friend", after: 1.5)
+            misses("Change the words")
+        }
+        // Why the words were refused is for whoever typed them.
+        let friend = element("slop-line").label
+        XCTAssertFalse(friend.lowercased().contains("words"), friend)
+    }
+
+    func test_privateWordsAreOnNoFriendsScreen_INV6() {
+        launch("-i3Slop words -i3SlopRoom -i3SlopAs friend -i3SlopWords kept")
+        XCTAssertTrue(element("slop-line").waitForExistence(timeout: 20))
+        still("30-kept-friend", after: 1.5)
+        misses("goose")
+        launch("-i3Slop words -i3SlopRoom -i3SlopWords kept")
+        XCTAssertTrue(element("slop-line").waitForExistence(timeout: 20))
+        still("31-kept-yours", after: 1.5)
+        misses("goose")
+    }
+
+    // MARK: Not now
+
+    func test_whyNot() {
+        for (why, says) in [("closed", ""), ("busy", ""), ("dayFull", "again"), ("offline", ""), ("words", "")] {
+            launch("-i3Slop ask -i3SlopAsk -i3SlopNo \(why)")
+            let field = element("slop-words")
+            XCTAssertTrue(field.waitForExistence(timeout: 20))
+            field.tap()
+            field.typeText("a goose who keeps a hotel")
+            if element("slop-make").isEnabled { element("slop-make").tap() }
+            still("40-no-\(why)", after: 2)
+            if !says.isEmpty { sees(says) }
+            XCTAssertTrue(field.exists, "\(why) left the page")
+        }
+        // Theirs is being made already, by another device: asking leads to it.
+        launch("-i3Slop ask -i3SlopAsk -i3SlopNo running")
+        still("41-no-running", after: 3)
+    }
+
+    // MARK: Coming back
+
+    func test_aPuzzleBeingMadeIsFoundAgainFromPuzzles() {
+        launch("-i3Tab puzzles -i3Slop clues -i3SlopRoom")
+        XCTAssertTrue(element("slop-line").waitForExistence(timeout: 20))
+        app.terminate()
+        launch("-i3Tab puzzles -i3Slop clues -i3SlopOff")
+        sees("Honk for Service")
+        still("50-puzzles-running", after: 1.5)
+        element("slop-row").tap()
+        XCTAssertTrue(element("slop-line").waitForExistence(timeout: 10))
+    }
+
+    func test_anAccountWithoutSlop_hasNoWayIn() {
+        launch("-i3Tab puzzles")
+        sees("Themeless Saturday")
+        XCTAssertFalse(element("slop-row").exists)
+    }
+
+    // MARK: The link
+
+    func test_theLink_signedIn() {
+        launch("-i3Slop ask -i3SlopOff -i3SlopAs friend")
+        app.open(URL(string: Self.link)!)
+        sees("Join the waiting room")
+        still("60-link", after: 1.5)
+        press("Join the waiting room")
+        XCTAssertTrue(element("slop-line").waitForExistence(timeout: 20))
+        for state in ["on", "solved", "closed", "neverMade", "none"] {
+            launch("-i3Slop ask -i3SlopLink \(state)")
+            app.open(URL(string: Self.link)!)
+            still("61-link-\(state)", after: 3)
+        }
+    }
+
+    func test_theLink_signedOut_signsInAndJoins() {
+        launch("-i3Slop ask -i3SlopOff -i3SlopAs friend", signedIn: false)
+        app.open(URL(string: Self.link)!)
+        sees("Continue with Apple")
+        still("62-link-signed-out", after: 1.5)
+        press("Continue with Apple")
+        press("Join the waiting room")
+        XCTAssertTrue(element("slop-line").waitForExistence(timeout: 20))
+    }
+}

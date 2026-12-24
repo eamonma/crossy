@@ -7,7 +7,8 @@
   Tests/CrossyUITests re-runs the audit and fails on an undeclared category):
   - UserDefaults, CA92.1: the app's own settings and caches, read and written only by the
     app (NavigationSettingsStore, ReactionSetStore, ListShapes, EndgameSpeed, EndgameOptOut,
-    ReactionModel, the Debug-only LiveActivityLab switch, and @AppStorage in ContentView).
+    ReactionModel, SlopLately, the Debug-only LiveActivityLab switch, and @AppStorage in
+    ContentView).
     No App Group suite.
   - System boot time, 35F9.1: KeyRepeat times hardware key repeat off
     ProcessInfo.systemUptime, measuring intervals on device only.
@@ -20,7 +21,10 @@
   Collected data mirrors the ASC App Privacy answers pinned in the 2026-07-11
   regroup: user ID (sign-in identity, also keyed into analytics) and product
   interaction (PostHog events), both linked to the account, neither used for
-  tracking. No ATT, no cross-app identifiers, no tracking domains.
+  tracking. Other user content is what a person types for Slop to make a puzzle about
+  (PROTOCOL.md section 12e): it goes to Crossy's API with their account, and never into
+  analytics (INV-S11). How the phone is held lights Slop's posters and stays on the device,
+  so motion is not declared. No ATT, no cross-app identifiers, no tracking domains.
 -->
 <plist version="1.0">
 <dict>
@@ -80,6 +84,18 @@
 			<key>NSPrivacyCollectedDataTypePurposes</key>
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
 		</dict>
 	</array>
