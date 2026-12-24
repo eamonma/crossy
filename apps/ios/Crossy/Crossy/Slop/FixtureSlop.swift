@@ -22,6 +22,7 @@
 //    -i3SlopAsk            open asking at launch
 //
 
+import CrossyDesign
 import CrossyProtocol
 import CrossyStore
 import CrossyUI
@@ -74,7 +75,8 @@ import SwiftUI
             case "stopped" where asks == 1: state = .stopped
             case "unfinished" where asks == 1: (state, why) = (.failed, .unfinished)
             case "noCrossword" where asks == 1: (state, why) = (.failed, .noCrossword)
-            case "refused" where asks == 1: state = .refused
+            // A friend reads a failure like any other (vectors/slop/wait.json, `ask`).
+            case "refused" where asks == 1: (state, why) = Self.isYours ? (.refused, nil) : (.failed, .unfinished)
             default: break
             }
             if isStopped { state = .stopped }
@@ -83,7 +85,7 @@ import SwiftUI
             var ask = SlopAsk(askId: "ask-\(asks)", size: puzzle.mask.count, level: level, usuallySeconds: 180, state: state)
             (ask.why, ask.ahead, ask.wordsPrivate) = (why, ahead, keepsWords)
             // The same three rules as the server's: whose words are read, and by whom.
-            if Self.isYours || (!keepsWords && state != .refused) { ask.words = words }
+            if Self.isYours || (!keepsWords && Self.stage != "refused") { ask.words = words }
             ask.namesSomeone = Self.isYours && LaunchFacts.value("i3SlopWords") == "name"
             if order >= 2 {
                 (ask.title, ask.idea) = (puzzle.title, puzzle.idea)
@@ -231,9 +233,11 @@ import SwiftUI
                 puzzle = GridPuzzle(
                     rows: size, cols: size, blocks: Set((0..<size * size).filter { !isOpen[$0] }), numbers: numbers)
                 clues = ClueBook(across: words[true]!, down: words[false]!)
-                let people = [("fixture-user-01", "Ada Lovelace", 6), ("maya", "Maya Lindqvist", 0)].map {
+                let order = FixtureSlop.isYours ? ["fixture-user-01", "maya", "theo"] : ["maya", "fixture-user-01", "theo"]
+                let slots = RoomSlots.assign(inOrder: order)
+                let people = [("fixture-user-01", "Ada Lovelace"), ("maya", "Maya Lindqvist")].map {
                     Participant(
-                        userId: $0.0, displayName: $0.1, color: String(format: "#%06X", $0.2),
+                        userId: $0.0, displayName: $0.1, color: String(format: "#%06X", slots[$0.0] ?? 0),
                         role: ($0.0 == "maya") != FixtureSlop.isYours ? .host : .solver, connected: true)
                 }
                 transport = LoopbackTransport(

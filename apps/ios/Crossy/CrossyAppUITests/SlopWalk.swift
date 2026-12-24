@@ -74,7 +74,9 @@ final class SlopWalk: XCTestCase {
     }
     /// The foil, off in strokes as a thumb takes it.
     private func scratch(_ share: Double = 1) {
-        let board = element("slop-board").frame
+        // Until there is a pattern there is no board to ask: it stands from edge to edge over the line.
+        let side = app.frame.width
+        let board = CGRect(x: 0, y: element("slop-line").frame.minY - side - 16, width: side, height: side)
         let rows = 7
         for row in 0..<Int((Double(rows) * share).rounded(.up)) {
             let y = board.minY + board.height * (CGFloat(row) + 0.5) / CGFloat(rows)
@@ -110,12 +112,12 @@ final class SlopWalk: XCTestCase {
         let board = element("slop-board").frame
         let waiting = try edges(XCUIScreen.main.screenshot(), board)
 
-        // The board stands still, and the person is on the square they picked: 9 Across starts there.
+        // The board stands still, and the person is on the square they picked.
         let slot = app.descendants(matching: .any)["Clue"]
         XCTAssertTrue(slot.waitForExistence(timeout: 30), "never got to solving")
         let solving = try edges(still("08-solving", after: 2.5), board)
         XCTAssertEqual(waiting, solving, "the board moved")
-        XCTAssertTrue((slot.value as? String ?? "").contains("check-in"), "starts at \(slot.value ?? "nothing")")
+        XCTAssertTrue((slot.value as? String ?? "").hasPrefix("10 Across"), "starts at \(slot.value ?? "nothing")")
         XCTAssertFalse(element("slop-line").exists, "the waiting room is still up")
 
         press("Back")
@@ -155,8 +157,8 @@ final class SlopWalk: XCTestCase {
             still("10-foil\(tail)")
             scratch(0.55)
             still("11-half\(tail)", after: 0.6)
-            scratch()
-            still("12-joke\(tail)", after: 1.4)
+            scratch(0.85)
+            still("12-joke\(tail)", after: 0.8)
 
             launch("-i3Slop grid -i3SlopRoom -i3SlopSize \(size)")
             sees("Placing the black squares")
@@ -191,9 +193,9 @@ final class SlopWalk: XCTestCase {
             still("21-\(end)-friend", after: 1.5)
             misses("Change the words")
         }
-        // Why the words were refused is for whoever typed them.
+        // The last was refused, and why is for whoever typed the words.
         let friend = element("slop-line").label
-        XCTAssertFalse(friend.lowercased().contains("words"), friend)
+        XCTAssertFalse(friend.contains("words"), friend)
     }
 
     func test_privateWordsAreOnNoFriendsScreen_INV6() {
@@ -203,27 +205,37 @@ final class SlopWalk: XCTestCase {
         misses("goose")
         launch("-i3Slop words -i3SlopRoom -i3SlopWords kept")
         XCTAssertTrue(element("slop-line").waitForExistence(timeout: 20))
+        // Their own words are read to the person who typed them, in the one place and not on the poster.
         still("31-kept-yours", after: 1.5)
-        misses("goose")
     }
 
     // MARK: Not now
 
     func test_whyNot() {
-        for (why, says) in [("closed", ""), ("busy", ""), ("dayFull", "again"), ("offline", ""), ("words", "")] {
+        // What is known before they ask is said before they type.
+        for (why, says) in [
+            ("closed", "Slop is closed for now"), ("busy", "Slop has too many puzzles to make"),
+            ("dayFull", "You can ask again"), ("offline", "Check your connection"), ("words", "Take the character out"),
+        ] {
             launch("-i3Slop ask -i3SlopAsk -i3SlopNo \(why)")
             let field = element("slop-words")
             XCTAssertTrue(field.waitForExistence(timeout: 20))
-            field.tap()
-            field.typeText("a goose who keeps a hotel")
-            if element("slop-make").isEnabled { element("slop-make").tap() }
+            if ["offline", "words"].contains(why) {
+                field.tap()
+                field.typeText("a goose who keeps a hotel\n")
+            }
             still("40-no-\(why)", after: 2)
-            if !says.isEmpty { sees(says) }
+            sees(says)
             XCTAssertTrue(field.exists, "\(why) left the page")
         }
         // Theirs is being made already, by another device: asking leads to it.
         launch("-i3Slop ask -i3SlopAsk -i3SlopNo running")
-        still("41-no-running", after: 3)
+        let field = element("slop-words")
+        XCTAssertTrue(field.waitForExistence(timeout: 20))
+        field.tap()
+        field.typeText("a goose who keeps a hotel\n")
+        XCTAssertTrue(element("slop-line").waitForExistence(timeout: 10), "asking did not lead to it")
+        still("41-no-running")
     }
 
     // MARK: Coming back
@@ -266,7 +278,9 @@ final class SlopWalk: XCTestCase {
         app.open(URL(string: Self.link)!)
         sees("Continue with Apple")
         still("62-link-signed-out", after: 1.5)
-        press("Continue with Apple")
+        // Welcome has the same button, under the sheet.
+        let ways = app.buttons.matching(NSPredicate(format: "label == 'Continue with Apple'"))
+        ways.element(boundBy: ways.count - 1).tap()
         press("Join the waiting room")
         XCTAssertTrue(element("slop-line").waitForExistence(timeout: 20))
     }

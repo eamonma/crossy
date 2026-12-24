@@ -67,6 +67,15 @@ final class SlopAskModel {
         return true
     }
 
+    /// Whether a line break in the field is the Return key, which asks, or came with pasted words, which must
+    /// not: a puzzle cannot be asked for by mistake. Return corrects the last word as it is pressed, so that
+    /// word may differ and no other.
+    static func isReturn(from was: String, to now: String) -> Bool {
+        guard now.last?.isNewline == true, !now.dropLast().contains(where: \.isNewline) else { return false }
+        let (before, after) = (was.split(separator: " "), now.dropLast().split(separator: " "))
+        return !before.isEmpty && before.count == after.count && before.dropLast() == after.dropLast()
+    }
+
     /// Add a word and leave room for the next.
     func add(_ word: String) {
         guard case .words(let words) = AskedWords(words) else { return }

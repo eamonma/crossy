@@ -261,7 +261,7 @@
                         // that came with pasted words is a space.
                         guard now.contains(where: \.isNewline) else { return }
                         ask.words = now.split(whereSeparator: \.isNewline).joined(separator: " ")
-                        if now.count == was.count + 1 { Task { await ask.make() } }
+                        if SlopAskModel.isReturn(from: was, to: now) { Task { await ask.make() } }
                     }
             }
         }

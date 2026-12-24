@@ -58,6 +58,18 @@ final class SlopModelsTests: XCTestCase {
         XCTAssertTrue(ask.canMake)
     }
 
+    func test_returnAsks_alsoAsItCorrectsAWord_andAPasteDoesNot() {
+        for (was, now) in [("a goose", "a goose\n"), ("a gose", "a goose\n"), ("a goos", "a goose\n"), ("ham", "ham\n")] {
+            XCTAssertTrue(SlopAskModel.isReturn(from: was, to: now), now)
+        }
+        for (was, now) in [
+            ("", "a goose who keeps a hotel\n"), ("a ", "a goose\n"), ("a goose", "a goose\nwho keeps a hotel"),
+            ("a goose", "one\ntwo\n"), ("a goose", "a\n goose"), ("a goose", "a goose who"),
+        ] {
+            XCTAssertFalse(SlopAskModel.isReturn(from: was, to: now), now)
+        }
+    }
+
     func test_whoCannotAsk_isToldBeforeTheyType_andHowManyAreLeftOnlyWhenOneIs() async {
         for (asking, says, blocks, last) in [
             (SlopAsking(can: true, left: 4), nil, false, false),

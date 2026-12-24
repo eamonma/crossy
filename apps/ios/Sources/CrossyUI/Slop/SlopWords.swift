@@ -28,7 +28,8 @@ enum SlopWords {
         case .stopped: return yours ? Copy.slop.over.stoppedYou : Copy.slop.over.stopped(name: host(wait))
         case .unfinished: return Copy.slop.over.unfinished
         case .noCrossword: return Copy.slop.over.noCrossword
-        case .refused: return Copy.slop.over.refused
+        // The server tells a friend of a failure like any other. Nor would this, if it ever did not.
+        case .refused: return yours ? Copy.slop.over.refused : Copy.slop.over.unfinished
         }
     }
 
