@@ -2,7 +2,15 @@
 // is packages/slop's. This starts it, saves what it gives back, says what people may see of it, and stops
 // when the job is no longer to be worked on.
 import { ran, runStep } from "@crossy/slop";
-import type { GridPort, Step, Tools, Work, WordsPort } from "@crossy/slop";
+import type {
+  GridPort,
+  ModelCall,
+  ModelReply,
+  Step,
+  Tools,
+  Work,
+  WordsPort,
+} from "@crossy/slop";
 import type { Config } from "./config";
 import { fault, note } from "./log";
 import type { Model } from "./model";
@@ -14,7 +22,10 @@ export interface Making {
   readonly model: Model;
   readonly grids: GridPort;
   readonly words: WordsPort;
-  readonly settings: Pick<Config, "models" | "puzzleUsd">;
+  readonly settings: Pick<Config, "models"> & {
+    /** The most one puzzle may use of the model, in US dollars. */
+    readonly puzzleUsd: number;
+  };
 }
 
 /** A step that ends its maker each time would be tried by one after another. */
@@ -104,32 +115,50 @@ export function runJob(held: Held, making: Making): Running {
     }
   };
 
+  /** One call, on the count before it is made. One that cannot be written down is not made. */
+  const askAndPay = async (
+    call: ModelCall,
+    step: Step,
+  ): Promise<ModelReply> => {
+    const { model, settings } = making;
+    const { name } = settings.models[call.model];
+    const from = performance.now();
+    const written = await held
+      .pay(step, name, model.most(call))
+      .catch((error: unknown) => {
+        fault("pay", error);
+        return "over" as const;
+      });
+    if (written === "monthFull") note("spending", { code: written });
+    if (typeof written === "string") return DROPPED;
+    const reply = await model.ask(call, callable);
+    const { ended, tokensIn, tokensCached, tokensOut, usd } = reply;
+    // Not corrected, it stays at its most.
+    await held
+      .paid(written.id, {
+        step,
+        task: call.task,
+        model: call.model,
+        tokensIn,
+        tokensCached,
+        tokensOut,
+        usd,
+        ended,
+        ms: Math.round(performance.now() - from),
+      })
+      .catch((error: unknown) => fault("paid", error));
+    return reply;
+  };
+
   const stepOf = async (work: Work): Promise<Work> => {
     const tries = triesTo(held, () => (tried += 1));
     const { model, grids, words, settings } = making;
     const tools: Tools = {
       model: {
+        most: (call) => model.most(call),
         async ask(call) {
           if (callable.aborted) return DROPPED;
-          const from = performance.now();
-          const asked = model.ask(call, callable).then(async (reply) => {
-            const { ended, tokensIn, tokensCached, tokensOut, usd } = reply;
-            const record = {
-              step: work.next as Step,
-              task: call.task,
-              model: call.model,
-              tokensIn,
-              tokensCached,
-              tokensOut,
-              usd,
-              ended,
-              ms: Math.round(performance.now() - from),
-            };
-            await held
-              .paid(record, settings.models[call.model].name)
-              .catch((error: unknown) => fault("paid", error));
-            return reply;
-          });
+          const asked = askAndPay(call, work.next as Step);
           calls.add(asked);
           try {
             return await asked;
@@ -146,7 +175,7 @@ export function runJob(held: Held, making: Making): Running {
       // The time is the ask's, so what was spent in the line and by a maker that died counts.
       limits: {
         ms: ran(work) + Math.max(0, until - performance.now()),
-        usd: settings.puzzleUsd,
+        usd: settings.puzzleUsd - held.lostUsd,
       },
       tried: tries.add,
     };

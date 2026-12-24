@@ -6,3 +6,4 @@ export * from "./wait";
 export * from "./words";
 export * from "./level";
 export * from "./levels";
+export * from "./limits";

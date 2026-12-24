@@ -67,6 +67,8 @@ export function claudePrint(
   // An empty folder, so no project's own instructions are read.
   const cwd = mkdtempSync(join(tmpdir(), "slop-"));
   return {
+    // The command does not say beforehand, so only what was used is looked at.
+    most: () => 0,
     ask: (call) =>
       new Promise((resolve) => {
         const child = spawn(

@@ -10,6 +10,7 @@ import {
   readGameSlop,
   readJoinedSlop,
   readSlopAskChange,
+  readSlopAsking,
   readSlopLink,
   readSlopStart,
   readSlopWait,
@@ -19,6 +20,7 @@ import { SLOP_ERRORS } from "./wire";
 import type {
   GameSlop,
   JoinedSlop,
+  SlopAsking,
   SlopErrorBody,
   SlopLinkView,
   SlopWait,
@@ -29,7 +31,13 @@ import type {
 
 /** Every answer a Slop route gives, and what Slop adds to a room's. */
 type Answers =
-  SlopWait | SlopLinkView | JoinedSlop | SlopWall | GameSlop | SlopErrorBody;
+  | SlopWait
+  | SlopLinkView
+  | JoinedSlop
+  | SlopAsking
+  | SlopWall
+  | GameSlop
+  | SlopErrorBody;
 
 /** Every field name in T, at any depth. */
 type FieldsIn<T> = T extends string | number | boolean | null | undefined
@@ -54,7 +62,16 @@ type Allowed =
   // where it is
   | ("waitingRoomId" | "link" | "gameId" | "puzzleId")
   // the wall
-  | ("can" | "running" | "pictures" | "nextBefore" | "madeAt" | "from")
+  | (
+      | "can"
+      | "nextAt"
+      | "left"
+      | "running"
+      | "pictures"
+      | "nextBefore"
+      | "madeAt"
+      | "from"
+    )
   | ("onWall" | "played" | "room" | "painting" | "squares")
   // errors
   | ("error" | "message" | "how" | "no");
@@ -150,8 +167,14 @@ const LINK: SlopLinkView = {
   wordsPrivate: true,
 };
 const SQUARES = Array.from({ length: 81 }, (_, i) => (i % 3 === 2 ? null : 0));
+const ASKING: SlopAsking = {
+  can: false,
+  why: "dayFull",
+  nextAt: "2026-12-23T20:00:00.000Z",
+  left: 0,
+};
 const WALL: SlopWall = {
-  ask: { can: false, why: "running" },
+  ask: { can: false, why: "running", nextAt: null, left: 2 },
   running: "r1",
   pictures: [
     {
@@ -229,6 +252,7 @@ describe("INV-6: a Slop answer has nowhere to put a letter, a clue or a room's c
       [readSlopWait, WAIT],
       [readSlopLink, LINK],
       [readSlopWall, WALL],
+      [readSlopAsking, ASKING],
       [readGameSlop, OF_GAME],
     ] as const) {
       const got = read(plant(answer));
@@ -293,6 +317,7 @@ describe("reading answers (PROTOCOL.md section 12e)", () => {
     expect(readSlopWait(WAIT)).toEqual(WAIT);
     expect(readSlopLink(LINK)).toEqual(LINK);
     expect(readSlopWall(WALL)).toEqual(WALL);
+    expect(readSlopAsking(ASKING)).toEqual(ASKING);
     expect(readGameSlop(OF_GAME)).toEqual(OF_GAME);
     expect(readJoinedSlop({ waitingRoomId: "r1" })).toEqual({
       waitingRoomId: "r1",
@@ -309,7 +334,7 @@ describe("reading answers (PROTOCOL.md section 12e)", () => {
   });
 
   it("a reason not to ask that it has never heard of is still a no", () => {
-    const ask = { can: false, why: "somethingNew" };
+    const ask = { can: false, why: "somethingNew", nextAt: null, left: null };
     expect(readSlopWall({ ...WALL, ask })?.ask).toEqual(ask);
   });
 
@@ -323,6 +348,7 @@ describe("reading answers (PROTOCOL.md section 12e)", () => {
       readSlopWait,
       readSlopLink,
       readSlopWall,
+      readSlopAsking,
       readGameSlop,
       readJoinedSlop,
     ])
@@ -383,13 +409,14 @@ describe("reading requests (PROTOCOL.md section 12e)", () => {
 });
 
 describe("Slop error codes (PROTOCOL.md section 12e)", () => {
-  it("are the seven the table lists", () => {
+  it("are the eight the table lists", () => {
     expect(SLOP_ERRORS).toEqual({
       SLOP_NOT_FOUND: 404,
       SLOP_LINK_NOT_FOUND: 404,
       SLOP_RUNNING: 409,
       SLOP_OVER: 409,
       SLOP_WORDS: 422,
+      SLOP_DAY_FULL: 429,
       SLOP_BUSY: 503,
       SLOP_CLOSED: 503,
     });

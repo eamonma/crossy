@@ -930,6 +930,10 @@ surface: each page lives with the concept it serves, and `common`, `join` and `c
 | The short invite address `{invite-host}/{code}`             | API, host-scoped (`invite-host/routes.ts`) | `join.link.*`                                                  |
 | The site name, the plain-text 429 on all four routes        | API                                        | `common.appName`, `common.page.tooManyRequests`                |
 | The Live Activity completion alert (APNs `aps.alert`)       | session (`push/policy.ts`)                 | `completion.solved` (together), `completion.alert.unnamedRoom` |
+| An invitation on a phone's lock screen                      | API (`crews/notifying.ts`)                 | `notifications.*`, `common.untitledRoom`                       |
+
+`notifications` is a surface of its own and says three of `crews`' sentences again, because `crews` is
+the apps' and its header does not name the server. The server table's test holds the two alike.
 
 Both invite hosts are the one API process, so only the session gained the dependency; the session
 image built from `apps/session/Dockerfile` carries `@crossy/copy` in its `pnpm deploy` tree. The

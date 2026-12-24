@@ -6792,6 +6792,11 @@ export const slop = {
      */
     making: "Opening the room…",
     /**
+     * You have 1 puzzle left for now.
+     * Note: Quiet line at the foot of the form when the person can ask for one more puzzle, and never before. How many puzzles a person may have is counted over the last 24 hours, so do not say today. A person with more left, or with no limit, reads nothing.
+     */
+    last: "You have 1 puzzle left for now.",
+    /**
      * Use the words “{words}”
      * Note: Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law.
      */
@@ -6813,6 +6818,16 @@ export const slop = {
      * Note: Under the field when the words hold a hidden or control character, usually from pasted text.
      */
     characters: "The words have a character Crossy can’t show. Take the character out and try again.",
+    /**
+     * You've had all your puzzles for now. You can ask again at {time}.
+     * Note: Over the field when the person has asked for as many puzzles as one person may in 24 hours. Shown before anything is typed when that is already known, so do not speak of the words. time is a time of day by the person's own clock, for example 4:10 PM.
+     */
+    dayFull: (args: { time: string }): string => "You’ve had all your puzzles for now. You can ask again at " + args.time + ".",
+    /**
+     * You've had all your puzzles for now. You can ask again tomorrow at {time}.
+     * Note: As slop.no.dayFull, when the time is on the next day.
+     */
+    dayFullTomorrow: (args: { time: string }): string => "You’ve had all your puzzles for now. You can ask again tomorrow at " + args.time + ".",
     /**
      * Slop has too many puzzles to make. Try again in a few minutes.
      * Note: Over the field when too many people are waiting for a puzzle and no more are taken for now.

@@ -3,12 +3,14 @@
 import {
   isSlopToken,
   readJoinedSlop,
+  readSlopAsking,
   readSlopLink,
   readSlopWait,
 } from "@crossy/protocol";
 import type {
   AskSlopRequest,
   JoinedSlop,
+  SlopAsking,
   SlopErrorBody,
   SlopErrorCode,
   SlopLinkView,
@@ -31,6 +33,7 @@ const { of: answerOf } = answersWith<Code, SlopErrorBody>([
   "SLOP_RUNNING",
   "SLOP_OVER",
   "SLOP_WORDS",
+  "SLOP_DAY_FULL",
   "SLOP_BUSY",
   "SLOP_CLOSED",
   "DENIED",
@@ -44,6 +47,8 @@ export interface WaitRead {
 }
 
 export interface SlopApi {
+  /** Whether this person can ask now, and how many more they can ask for. */
+  asking(): Promise<Answer<SlopAsking>>;
   /** Ask in a waiting room of its own, or for another try in one that is there. */
   ask(request: AskSlopRequest, roomId?: string): Promise<Answer<SlopWait>>;
   room(roomId: string, tag?: string | null): Promise<Answer<WaitRead>>;
@@ -71,6 +76,7 @@ export function slopApi(apiBase: string, bearer: Bearer): SlopApi {
     });
   const room = (id: string): string => `/rooms/${encodeURIComponent(id)}`;
   return {
+    asking: () => answerOf(send("GET", "/asking"), readSlopAsking),
     ask: (request, roomId) =>
       answerOf(
         send("POST", roomId === undefined ? "/rooms" : `${room(roomId)}/asks`, {

@@ -131,6 +131,15 @@ export interface Harness {
       why: "refused" | "noCrossword" | "unfinished",
       more?: Record<string, unknown>,
     ): Promise<void>;
+    /** Write down a call to the model, at its price, now or then. Null is one from before prices. */
+    call(
+      askId: string,
+      usd: number | null,
+      more?: {
+        readonly at?: number;
+        readonly tokens?: readonly [read: number, written: number];
+      },
+    ): Promise<void>;
   };
   /** What the session writes when a puzzle is solved, or a host closes a room. */
   solve(gameId: string): Promise<void>;
@@ -315,6 +324,13 @@ export async function startHarness(): Promise<Harness> {
           finished_at: nowText(),
           ...more,
         }),
+      async call(askId, usd, { at = clock.now, tokens = [100, 10] } = {}) {
+        await slop.query(
+          `insert into slop_calls (ask_id, step, model, tokens_in, tokens_out, tokens_cached, ms, ended, usd, at)
+           values ($1, 'words', 'writer', $2, $3, 0, 1, 'done', $4, $5)`,
+          [askId, ...tokens, usd, new Date(at)],
+        );
+      },
     },
     async solve(gameId) {
       await admin.query(

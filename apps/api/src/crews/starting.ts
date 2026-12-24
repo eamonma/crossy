@@ -19,6 +19,7 @@ import {
   questionsLately,
 } from "./invitation-rows";
 import { DAY_MS, untilADayAfter } from "./making";
+import type { Written } from "./push";
 import {
   chairsIn,
   lockCrew,
@@ -37,6 +38,8 @@ const STARTS_A_DAY = 20;
 export interface Started {
   readonly game: CreatedGame;
   readonly isNew: boolean;
+  /** What was written, for their phones. Never in an answer: a count would say who is muted. */
+  readonly asked: readonly Written[];
 }
 
 /** `spend` counts one start against the person's hour. A repeat of one does not spend another. */
@@ -62,7 +65,7 @@ export async function startForCrew(
       game.puzzleId,
       before(PRESSED_TWICE_MS),
     );
-    if (first !== null) return { game: first, isNew: false };
+    if (first !== null) return { game: first, isNew: false, asked: [] };
 
     const today = await startsOf(tx, crewId, before(DAY_MS), STARTS_A_DAY);
     if (today.length === STARTS_A_DAY)
@@ -79,13 +82,17 @@ export async function startForCrew(
       crew: { crewId, slots: slotsOf(chairs), startedAt: now },
     });
     await startCounting(tx, crewId, host, now);
-    await addInvitations(
+    const asked = await addInvitations(
       tx,
       { crewId, gameId: created.gameId, askedBy: host },
       await whoIsAsked(tx, crewId, host, now),
       now,
     );
-    return { game: created, isNew: true };
+    return {
+      game: created,
+      isNew: true,
+      asked: asked.map((one) => ({ ...one, kind: "puzzle" })),
+    };
   });
 }
 

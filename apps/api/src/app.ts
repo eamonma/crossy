@@ -20,6 +20,8 @@ import { pairingRoutes, roomScreenRoutes } from "./screens/routes";
 import { crewsRoutes } from "./crews/routes";
 import { leaveEveryCrew } from "./crews/people";
 import { hasCrews } from "./crews/repository";
+import { forgetDevicesOf } from "./devices/repository";
+import { deviceRoutes } from "./devices/routes";
 import { slopRoutes } from "./slop/routes";
 import { forgetPerson } from "./slop/upkeep";
 import { deleteMakersWork } from "./studio/publishing";
@@ -128,6 +130,8 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   const { crews, invitations } = crewsRoutes(deps);
   app.route("/crews", crews);
   app.route("/invitations", invitations);
+  // The phones that are sent an account's notifications (section 12d, "Notifications").
+  app.route("/devices", deviceRoutes(deps));
   // Slop (PROTOCOL.md section 12e): asking for a puzzle, waiting for it together, and its one secret link.
   app.route("/slop", slopRoutes(deps));
   app.route(
@@ -135,6 +139,7 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
     identityRoutes(deps, [
       deleteMakersWork,
       (tx, userId) => leaveEveryCrew(tx, userId, deps.clock?.() ?? new Date()),
+      forgetDevicesOf,
       (tx, userId) => forgetPerson(tx, userId, deps.clock?.() ?? new Date()),
     ]),
   );
