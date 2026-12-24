@@ -154,21 +154,22 @@ test("every person present shows their clue in the roll, typed or only moved, li
   // here on, the roll can place her on this clue only from her cursor.
   const where = async (who: string): Promise<string | null> =>
     (await roll(tv)).find((r) => r.name === who)?.where ?? null;
-  /** Press Tab on `p` until the TV places `person` somewhere new: a row that is briefly empty (the
-   * TV reconnecting) is not a move. */
+  /** One Tab on `p`, and where the TV then places `person`: somewhere new. A row that is briefly empty
+   * (the TV reconnecting) is not a move. */
   const moveOn = async (p: Page, person: string): Promise<string> => {
     const was = await where(person);
+    await p.keyboard.press("Tab");
+    let now: string | null = null;
     await expect
       .poll(
         async () => {
-          await p.keyboard.press("Tab");
-          const now = await where(person);
+          now = await where(person);
           return now !== null && now !== was;
         },
-        { timeout: 30_000, intervals: [1_000] },
+        { timeout: 30_000 },
       )
       .toBe(true);
-    return (await where(person)) ?? "";
+    return now!;
   };
   const adaWas = await moveOn(ada, "Ada");
 
