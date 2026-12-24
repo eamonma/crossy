@@ -70,6 +70,10 @@ export function createPosthogAnalytics(deps: PosthogAnalyticsDeps): Analytics {
       // INV-6: replay would record the grid DOM, which converges on the solution.
       disable_session_recording: true,
       autocapture: true,
+      // A press is recorded, and never the words on what was pressed or in its attributes: a button can be
+      // a crew's name, a friend's, or a puzzle's title (the privacy page promises this).
+      mask_all_text: true,
+      mask_all_element_attributes: true,
       // The SPA routes by pushState (App.tsx), so pageviews ride history changes.
       capture_pageview: "history_change",
       before_send: withoutSecretAddresses,
