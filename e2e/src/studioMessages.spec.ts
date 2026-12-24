@@ -2,8 +2,9 @@
 // arrives stands where the last one stood, and the last one comes back with its buttons. The grid
 // never moves for either. The built client as static files and no backend.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Locator, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
 
@@ -11,7 +12,7 @@ let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 test.afterAll(async () => {
   await browser?.close();

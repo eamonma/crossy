@@ -2,8 +2,9 @@
 // side rail, for somebody who may only watch, and for a guest. In each every panel is whole, in the
 // window, and clear of the others.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { settle } from "./settle";
 import { signedIn } from "./signedIn";
@@ -17,7 +18,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   harness = new SmokeHarness();
   await harness.start();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {

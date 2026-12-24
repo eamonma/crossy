@@ -13,8 +13,9 @@
 //   - INV-6 on the device: a person who joined after the game completed is refused the
 //     keystrokes and gets the picks as a list on the finished board, with no play.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
 import { expectToolbarClear } from "./toolbar";
@@ -35,7 +36,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   harness = new SmokeHarness();
   await harness.start();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
   game = await harness.createGame();
 });
 

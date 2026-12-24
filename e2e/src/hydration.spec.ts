@@ -6,8 +6,9 @@
 // placeholder at the foot of Down instead of shoving the clue list. The Layout Instability API observes the whole arrival;
 // any layout-shift entry above noise fails.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { PINNED, settle } from "./settle";
 import type { CreatedGame } from "./harness";
@@ -32,7 +33,7 @@ let browser: Browser;
 test.beforeAll(async () => {
   harness = new SmokeHarness();
   await harness.start();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {

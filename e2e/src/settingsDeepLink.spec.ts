@@ -4,8 +4,9 @@
 // phone width or a desk width. No backend: the built client with the mock identity, signed in from
 // the landing and walked to Settings in the app, since the mock session lives in memory.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 
 let browser: Browser;
@@ -13,7 +14,7 @@ let web: Awaited<ReturnType<typeof serveWeb>>;
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {

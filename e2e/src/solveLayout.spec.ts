@@ -3,8 +3,9 @@
 // line beside the board makes the board larger and smaller. The room is the built client's
 // `?demo=flare` lab: the live room on a synthetic store, with clues long and short. No backend.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
 
@@ -13,7 +14,7 @@ let web: Awaited<ReturnType<typeof serveWeb>>;
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {

@@ -5,8 +5,9 @@
 // how long and lets them into nothing (INV-6). Nothing waits for a time: each step waits for what a
 // page says.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
 
@@ -43,7 +44,7 @@ test.beforeAll(async () => {
       title,
       grid: Array.from({ length: 25 }, (_, cell) => row[cell % 5]!),
     });
-  browser = await chromium.launch();
+  browser = await launchBrowser();
   [hers, his] = [
     await signedIn(browser, harness, maya, errors),
     await signedIn(browser, harness, theo, errors),

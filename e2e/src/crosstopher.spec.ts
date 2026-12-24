@@ -16,8 +16,9 @@
 // CROSSY_STILLS=<dir> also writes review stills of both placements there.
 
 import { mkdirSync } from "node:fs";
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
 
@@ -52,7 +53,7 @@ test.beforeAll(async () => {
   test.setTimeout(300_000);
   harness = new SmokeHarness();
   await harness.start();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
   if (stills) mkdirSync(stills, { recursive: true });
 });
 

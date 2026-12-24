@@ -3,8 +3,9 @@
 // the words, the builder and the grid are real. Somebody asks, friends gather, and everyone is seated: once
 // over the routes, and once in two browsers on the built client, to a solved board.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
 
@@ -18,7 +19,7 @@ test.beforeAll(async () => {
     features: ["slop", "slopmaking"],
     maker: { pauseMs: 4_000 },
   });
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 test.afterAll(async () => {
   await browser?.close();

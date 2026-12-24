@@ -7,8 +7,9 @@
 // CROSSY_STILLS=<dir> also writes review stills there.
 
 import { mkdirSync } from "node:fs";
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
 
@@ -18,7 +19,7 @@ const stills = process.env["CROSSY_STILLS"];
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
   if (stills) mkdirSync(stills, { recursive: true });
 });
 

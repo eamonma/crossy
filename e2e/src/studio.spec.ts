@@ -4,8 +4,9 @@
 // puzzle in the browser and asks no server for anything, which this holds it to. Autofill is the
 // real one, in its worker, over the real word list.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED } from "./settle";
 
@@ -14,7 +15,7 @@ let web: Awaited<ReturnType<typeof serveWeb>>;
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {
@@ -77,6 +78,6 @@ test("a puzzle made on a phone is all there after a reload, with no server", asy
   await expect(page.getByText("Written on a phone")).toBeVisible();
 
   expect(errors).toEqual([]);
-  expect(elsewhere.filter((url) => !url.includes("typekit"))).toEqual([]);
+  expect(elsewhere).toEqual([]);
   await context.close();
 });
