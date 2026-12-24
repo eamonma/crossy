@@ -410,6 +410,12 @@ public enum Copy {
             public static var unknown: String { CopyTable.string("common.errors.unknown", "Common") }
         }
 
+        /// {cols} × {rows}
+        /// Note: A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game.
+        public static func geometry(cols: Int, rows: Int) -> String {
+            CopyTable.format("common.geometry", "Common", cols, rows)
+        }
+
         /// {cols} × {rows} crossword
         /// Note: A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by".
         public static func untitledRoom(cols: Int, rows: Int) -> String {
@@ -4289,10 +4295,6 @@ public enum Copy {
             /// Leave the waiting room
             /// Note: Button that goes to the home page while the puzzle goes on being made. At most 24 characters.
             public static var leave: String { CopyTable.string("slop.wait.leave", "Slop") }
-
-            /// The finished puzzle will be in your rooms.
-            /// Note: Beside the button Leave the waiting room. Everyone who came in gets a seat, so the puzzle shows among their rooms on the home page. Never promise to tell the person.
-            public static var leaveNote: String { CopyTable.string("slop.wait.leaveNote", "Slop") }
         }
 
         public enum snake {

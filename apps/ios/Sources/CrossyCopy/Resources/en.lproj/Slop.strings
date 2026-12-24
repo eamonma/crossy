@@ -172,9 +172,6 @@
 /* Button that goes to the home page while the puzzle goes on being made. At most 24 characters. */
 "slop.wait.leave" = "Leave the waiting room";
 
-/* Beside the button Leave the waiting room. Everyone who came in gets a seat, so the puzzle shows among their rooms on the home page. Never promise to tell the person. */
-"slop.wait.leaveNote" = "The finished puzzle will be in your rooms.";
-
 /* The first step. Slop is looking for answers on the subject. Everyone reads the line. */
 "slop.line.finding" = "Finding words to fit";
 

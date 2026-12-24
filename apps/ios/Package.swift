@@ -69,7 +69,8 @@ let package = Package(
         // app's appiconsets by docs/design/logo/app-icon/alternates/previews.py.
         // Resources/Kiln is the titles reveal's porcelain tile, four stills rendered once in Blender
         // (scripts/kiln rebuilds them). Resources/Animals.xcassets is the titles' porcelain animals,
-        // a data set per still (scripts/animals/catalog.sh packs it).
+        // a data set per still (scripts/animals/catalog.sh packs it). Resources/Slop is Slop's posters and their
+        // faces, the web's own files (apps/web/src/slop/looks/kit/art), with each face's licence.
         .target(
             // CrossyParty for the endgame's remote (Sources/CrossyUI/Room), which folds the room's
             // playback; no solve view names a Room type (RoomFenceTests). CrossyCrews for the crews
@@ -80,6 +81,7 @@ let package = Package(
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
+                .copy("Resources/Slop"),
                 .process("Resources/Animals.xcassets"),
             ]),
         // domain: the follower's fold over the room's playback (PROTOCOL.md §9a), pure, pinned by

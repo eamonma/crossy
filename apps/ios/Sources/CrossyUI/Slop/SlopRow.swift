@@ -1,0 +1,157 @@
+// The way in on Puzzles: paper like the cards under it, cut on a slant, and behind the cut the poster is already
+// up. While a puzzle is being made the same row leads back into its waiting room, and then says it is ready.
+
+import CrossyCopy
+import CrossyDesign
+import CrossyProtocol
+import CrossySlop
+import SwiftUI
+
+/// What Puzzles needs to offer Slop, and where its row leads.
+public struct SlopOnPuzzles {
+    let slop: SlopModel
+    let onAsk: () -> Void
+    let onRoom: (_ roomId: String) -> Void
+    let onGame: (_ gameId: String) -> Void
+
+    @MainActor public init(
+        slop: SlopModel, onAsk: @escaping () -> Void, onRoom: @escaping (String) -> Void, onGame: @escaping (String) -> Void
+    ) {
+        self.slop = slop
+        self.onAsk = onAsk
+        self.onRoom = onRoom
+        self.onGame = onGame
+    }
+}
+
+/// A waiting room is asked for while this person is looking at Puzzles, and at once when they come back.
+struct SlopWatch: ViewModifier {
+    let slop: SlopModel?
+    @Environment(\.scenePhase) private var phase
+
+    func body(content: Content) -> some View {
+        content.task(id: phase == .active) { if phase == .active { await slop?.watch() } }
+    }
+}
+
+#if os(iOS)
+    struct SlopRow: View {
+        let on: SlopOnPuzzles
+        @State private var stage = SlopStage()
+        @State private var isInView = false
+        @Environment(\.gridGround) private var ground
+        @Environment(\.colorScheme) private var scheme
+        @Environment(\.scenePhase) private var phase
+        @Environment(\.dynamicTypeSize) private var text
+
+        private struct Said {
+            let title: String
+            let line: String
+            let spoken: String
+            let press: () -> Void
+        }
+
+        var body: some View {
+            Group {
+                if let said {
+                    Button {
+                        SlopHand.shared.press()
+                        said.press()
+                    } label: { card(said) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(said.spoken)
+                        .accessibilityIdentifier("slop-row")
+                }
+            }
+        }
+
+        private var said: Said? {
+            let slop = on.slop
+            if let ready = slop.ready {
+                let title = ready.title.map { Copy.slop.card.ready(title: SlopWords.typeset($0)) } ?? Copy.slop.line.ready
+                return Said(title: title, line: Copy.slop.card.play, spoken: "\(title). \(Copy.slop.card.play)") {
+                    slop.opened()
+                    on.onGame(ready.gameId)
+                }
+            }
+            if let making = slop.making, let wait = making.wait {
+                let title = wait.ask.title.map(SlopWords.typeset)
+                let line = SlopWords.line(making.line, wait, yours: making.isYours, tryNumber: nil)
+                return Said(
+                    title: title ?? Copy.slop.card.title, line: line,
+                    spoken: "\(Copy.slop.card.label(title: title ?? Copy.slop.card.untitled)). \(line)"
+                ) { on.onRoom(making.roomId) }
+            }
+            guard slop.isOn else { return nil }
+            return Said(
+                title: Copy.slop.newGame.make, line: Copy.slop.newGame.title,
+                spoken: "\(Copy.slop.newGame.make). \(Copy.slop.newGame.title)", press: on.onAsk)
+        }
+
+        private func card(_ said: Said) -> some View {
+            let cut = text.isAccessibilitySize ? 0.26 : 0.42
+            return ZStack(alignment: .leading) {
+                SlopStageView(stage: stage, isAsleep: phase != .active || !isInView)
+                GeometryReader { box in
+                    SlopSlant(cut: cut)
+                        .fill(Color(rgb: ground.tokens.cell))
+                        .shadow(color: .black.opacity(0.45), radius: 5, x: 3)
+                        .onChange(of: box.size, initial: true) { _, size in dress(size, cut: cut) }
+                }
+                GeometryReader { box in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: said.title).font(.headline)
+                            .foregroundStyle(Color(rgb: ground.tokens.ink))
+                        Text(verbatim: said.line).font(.subheadline)
+                            .foregroundStyle(Color(rgb: ground.tokens.ink).opacity(0.68))
+                    }
+                    .lineLimit(text.isAccessibilitySize ? 3 : 2)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: max(0, box.size.width * (1 - cut) - 28), height: box.size.height, alignment: .leading)
+                    .padding(.leading, 16)
+                }
+            }
+            .frame(height: text.isAccessibilitySize ? 190 : 88)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Color(rgb: ground.tokens.gridLine), lineWidth: 1)
+            }
+            .contentShape(Rectangle())
+            .onScrollVisibilityChange(threshold: 0.05) { isInView = $0 }
+            .modifier(SlopLightReader { stage.light = $0 })
+            .onChange(of: stage.light == .moving && phase == .active && isInView, initial: true) { _, wants in
+                SlopTilt.shared.want(wants, stage)
+            }
+            .onDisappear { SlopTilt.shared.want(false, stage) }
+            .onChange(of: scheme, initial: true) { _, scheme in stage.isDark = scheme == .dark }
+        }
+
+        private func dress(_ size: CGSize, cut: CGFloat) {
+            stage.center = CGPoint(x: 1 - cut / 2 + 0.01, y: 0.5)
+            stage.shade = 0
+            stage.set([
+                SlopMetalLine(
+                    id: "slop", text: Copy.slop.name, kind: .gold,
+                    box: CGRect(
+                        x: size.width * (1 - cut) + 12, y: 6, width: size.width * cut - 20, height: size.height - 12),
+                    isSlammed: false)
+            ])
+        }
+    }
+
+    /// The left part of a card, down to a slanted cut.
+    private struct SlopSlant: Shape {
+        let cut: CGFloat
+        func path(in rect: CGRect) -> Path {
+            let edge = rect.maxX - rect.width * cut
+            return Path { path in
+                path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+                path.addLine(to: CGPoint(x: edge + 13, y: rect.minY))
+                path.addLine(to: CGPoint(x: edge - 13, y: rect.maxY))
+                path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+                path.closeSubpath()
+            }
+        }
+    }
+#endif

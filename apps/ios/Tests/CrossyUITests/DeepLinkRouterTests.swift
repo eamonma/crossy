@@ -97,6 +97,39 @@ final class DeepLinkRouterTests: XCTestCase {
         XCTAssertFalse(printed.contains(Self.secret), printed)
     }
 
+    // MARK: - A waiting room's link (PROTOCOL.md section 12e)
+
+    func test_aWaitingRoomsLinkCarriesItsToken_PROTOCOL12e() throws {
+        let token = try XCTUnwrap(SlopToken(Self.secret))
+        for link in [
+            "https://crossy.party/slop/\(Self.secret)", "https://crossy.party/slop/\(Self.secret)/",
+            "https://crossy.party/slop/\(Self.secret)?from=chat", "crossy://slop/\(Self.secret)",
+        ] {
+            XCTAssertEqual(route(link), .slop(token), link)
+        }
+    }
+
+    /// The app has no screen for these, and the web has a page that says what is wrong.
+    func test_aWaitingRoomsLinkTheAppCannotUseGoesToTheWeb() throws {
+        for link in [
+            "https://crossy.party/slop", "https://crossy.party/slop/short", "https://crossy.party/slop/\(Self.secret)x",
+            "https://crossy.party/slop/\(Self.secret)/more",
+        ] {
+            XCTAssertEqual(route(link), .web(try XCTUnwrap(URL(string: link))), link)
+        }
+        // Opening one of the app's own again would lead back here.
+        for link in ["crossy://slop", "crossy://slop/short"] { XCTAssertEqual(route(link), .ignore, link) }
+        // Another address is nothing of ours.
+        XCTAssertEqual(route("https://example.com/slop/\(Self.secret)"), .ignore)
+    }
+
+    func test_theWaitingRoomsTokenIsNeverPrintedWithItsRoute_INVS11() {
+        let route = route("https://crossy.party/slop/\(Self.secret)")
+        var printed = "\(route) \(String(reflecting: route)) \([route])"
+        dump(route, to: &printed)
+        XCTAssertFalse(printed.contains(Self.secret), printed)
+    }
+
     private func appSources() throws -> [(name: String, text: String)] {
         let app = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()  // CrossyUITests

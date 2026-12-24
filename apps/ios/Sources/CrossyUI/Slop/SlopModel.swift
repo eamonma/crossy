@@ -93,6 +93,9 @@ public final class SlopModel {
 
     // MARK: The row on Puzzles
 
+    /// There is something to draw on Puzzles: a way in for whoever may ask, and a way back for whoever waits.
+    var hasRow: Bool { isOn || making != nil || ready != nil }
+
     /// Puzzles is being looked at. Runs until it is not.
     func watch() async {
         while !Task.isCancelled {

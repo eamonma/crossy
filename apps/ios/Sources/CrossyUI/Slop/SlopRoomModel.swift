@@ -38,7 +38,7 @@ public final class SlopRoomModel {
     /// compares no clocks, so it never says so wrongly.
     private(set) var isLong = false
 
-    @ObservationIgnored private let port: any SlopPort
+    @ObservationIgnored let port: any SlopPort
     @ObservationIgnored private let lately: SlopLately
     @ObservationIgnored private let sleep: @MainActor (Duration) async throws -> Void
     @ObservationIgnored private var tag: String?

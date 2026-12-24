@@ -23,6 +23,11 @@ public enum DeepLinkRoute: Equatable, Sendable {
     /// `crossy://crew/<token>`: a crew's link, which its page on the web hands to the app
     /// (PROTOCOL.md section 12d). The token is a secret and does not print.
     case crew(CrewToken)
+    /// `https://crossy.party/slop/<token>`, or `crossy://slop/<token>` from its page on the web: a waiting
+    /// room's link (PROTOCOL.md section 12e). The token is a secret and does not print.
+    case slop(SlopToken)
+    /// A page of Crossy's that the app was handed and has no screen for. The browser has one.
+    case web(URL)
     /// Nothing the app acts on, including the `crossy://auth/callback` OAuth hop that
     /// ASWebAuthenticationSession owns.
     case ignore
@@ -51,7 +56,19 @@ public enum DeepLinkRouter {
         if let code = InviteScan.code(fromPayload: url.absoluteString) {
             return .invite(code: code)
         }
-        return crewToken(from: url).map(DeepLinkRoute.crew) ?? .ignore
+        if let token = crewToken(from: url) { return .crew(token) }
+        return slop(url) ?? .ignore
+    }
+
+    /// A waiting room's link. One that is not whole is the web page's to explain.
+    private static func slop(_ url: URL) -> DeepLinkRoute? {
+        let path = url.pathComponents.filter { $0 != "/" }
+        if url.scheme == "crossy", url.host == "slop" {
+            return path.count == 1 ? SlopToken(path[0]).map(DeepLinkRoute.slop) : nil
+        }
+        guard url.scheme == "https", url.host == "crossy.party", path.first == "slop" else { return nil }
+        guard path.count == 2, let token = SlopToken(path[1]) else { return .web(url) }
+        return .slop(token)
     }
 
     /// Last of all, so a link that meant something before crews means it still.
