@@ -156,6 +156,24 @@ async function land(watchers: Watcher[], stills?: string): Promise<void> {
         }),
         one.name,
       ).toBe(true);
+      // The frame round the board and the slab beside it do not touch.
+      expect(
+        await one.page.evaluate(() => {
+          const frame = document
+            .querySelector(".art-board-frame")
+            ?.getBoundingClientRect();
+          const slab = document
+            .querySelector(".slop-slab")
+            ?.getBoundingClientRect();
+          if (frame === undefined || slab === undefined) return 99;
+          return Math.max(
+            slab.left - frame.right,
+            frame.left - slab.right,
+            slab.top - frame.bottom,
+          );
+        }),
+        `${one.name}: from the frame to the slab`,
+      ).toBeGreaterThanOrEqual(4);
       if (stills !== undefined)
         await one.page.screenshot({
           path: `${stills}-${one.name.replaceAll(/[ ,]+/g, "-")}.png`,

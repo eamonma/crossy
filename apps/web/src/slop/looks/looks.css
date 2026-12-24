@@ -179,6 +179,15 @@
     & .slop-panel {
       padding: 12px 0 0;
     }
+    /* Clear of the gold frame, which stands out past the board. */
+    &
+      .solve-frame:is([data-framed="sides"], [data-framed="right"])
+      .slop-panel {
+      padding-left: 12px;
+    }
+    & .solve-frame[data-framed="left"] .slop-panel {
+      padding-right: 12px;
+    }
     & .slop-slab {
       border-radius: var(--radius-4);
       box-shadow: 0 0 0 1px var(--color-border);
