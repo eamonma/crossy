@@ -18,6 +18,7 @@
 import CrossyAPI
 import CrossyCopy
 import CrossyProtocol
+import CrossyUI
 import Observation
 import UIKit
 import UserNotifications
@@ -87,6 +88,10 @@ final class CrewNotifications: NSObject {
 
     /// Before launching ends, so a press that launched the app finds somebody to take it.
     func start() {
+        // -i3PressJoin <invitation>, -i3PressOpen <invitation> (evidence only): a launch from the lock screen.
+        pending =
+            LaunchFacts.value("i3PressJoin").map { .join($0) }
+            ?? LaunchFacts.value("i3PressOpen").map { .open($0) }
         guard api != nil else { return }
         center.delegate = self
         // Join opens the app, where the room or the crew is. Not now is answered with the app closed.
@@ -188,23 +193,14 @@ final class CrewNotifications: NSObject {
 
     // MARK: - Answers
 
-    /// Join an invitation. Answers the room to open, or nil for a crew or for one that is over. The
-    /// crews screens have words for each, and take this over with `CrewsModel.join(invitation:)`.
-    func join(_ invitationId: String) async -> String? {
-        guard case .game(let game)? = try? await api?.joinInvitation(invitationId) else {
-            return nil
-        }
-        return game.gameId
-    }
-
     private func answer(_ answer: CrewNotification.Answer) async {
         guard model.isSignedIn else { return }
         guard case .notNow(let id) = answer else {
             pending = answer
             return
         }
-        // Lost with the network away: the invitation still waits on Rooms.
-        try? await api?.markInvitation(id, .passed)
+        // Answered with the app closed, and gone from Rooms by the time it is opened.
+        await model.crews.notNow(id, fromNotification: true)
     }
 
     // MARK: - Taking away

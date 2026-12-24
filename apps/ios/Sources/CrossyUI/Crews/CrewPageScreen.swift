@@ -17,6 +17,8 @@ public struct CrewPageScreen: View {
     private let onHome: () -> Void
     @State private var isNaming = false
     @State private var typed = ""
+    /// To iPhone Settings, for somebody who has notifications off. Nil for anybody else.
+    private let onNotificationSettings: (() -> Void)?
     @State private var avatarCache = AvatarImageCache()
     @Environment(\.gridGround) private var ground
     @Environment(\.dynamicTypeSize) private var type
@@ -25,13 +27,15 @@ public struct CrewPageScreen: View {
 
     public init(
         crewId: String, crews: CrewsModel, zoom: RoomZoomSource? = nil, onRoom: @escaping (String) -> Void,
-        onStart: @escaping (String) -> Void, onHome: @escaping () -> Void
+        onStart: @escaping (String) -> Void, onHome: @escaping () -> Void,
+        onNotificationSettings: (() -> Void)? = nil
     ) {
         _model = State(initialValue: CrewPageModel(crewId: crewId, crews: crews))
         self.zoom = zoom
         self.onRoom = onRoom
         self.onStart = onStart
         self.onHome = onHome
+        self.onNotificationSettings = onNotificationSettings
     }
 
     public var body: some View {
@@ -237,7 +241,19 @@ public struct CrewPageScreen: View {
                     set: { on in Task { await model.setInvitations(on: on) } }))
                 .tint(.green)
         } footer: {
-            if let note = model.invitationsNote { Text(verbatim: note) }
+            if let note = model.invitationsNote {
+                Text(verbatim: note)
+            } else if model.invitationsAreOn, let onNotificationSettings {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: Copy.notifications.off)
+                    Button(action: onNotificationSettings) {
+                        Text(verbatim: Copy.notifications.openSettings).fontWeight(.semibold)
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).foregroundStyle(Color(rgb: ground.tokens.ink))
+                }
+                .font(.footnote)
+            }
         }
         .listRowBackground(Color(rgb: ground.tokens.cell))
     }

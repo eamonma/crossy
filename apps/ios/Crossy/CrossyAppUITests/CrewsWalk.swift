@@ -246,6 +246,48 @@ final class CrewsWalk: XCTestCase {
         sees("Maya started Loose Change")
     }
 
+    // MARK: An invitation pressed on the lock screen
+
+    func test_aLaunchFromANotification_beforeTheAccountIsRead() {
+        launch("-i3Crews one -i3PressJoin p1 -i3MeDelay 6000")
+        XCTAssertTrue(button("Back").waitForExistence(timeout: 30), "no room")
+        still("100-pressed-room", after: 0.5)
+        press("Back")
+        sees("New crew")
+        misses("Maya started")
+        launch("-i3Crews question -i3PressOpen q1 -i3MeDelay 6000")
+        sees("Ravi invited you to a crew")
+        still("101-pressed-crew", after: 1)
+        // One that is over, for somebody with crews and for somebody with none.
+        for crews in ["-i3Crews none", ""] {
+            launch("\(crews) -i3PressJoin gone -i3MeDelay 3000")
+            sees("The puzzle is already solved.")
+            still("102-pressed-over\(crews.isEmpty ? "-no-crews" : "")", after: 4)
+        }
+        launch("-i3Crews none -i3PressOpen gone")
+        sees("The invitation was withdrawn.")
+    }
+
+    func test_somebodyInvitedWhileTheAppWasOpen_seesCrewsOnComingBack() {
+        launch("-i3Crews question -i3CrewsLater")
+        sees("Coffee mini")
+        misses("Ravi invited you")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        app.activate()
+        sees("Ravi invited you to a crew")
+    }
+
+    func test_notificationsOff_isSaidWhereInvitationsAreOn() {
+        launch("-i3Crews none -i3NotificationsOff")
+        press("Open Sunday crew")
+        sees("Notifications are off for Crossy on this iPhone.")
+        XCTAssertTrue(button("Open iPhone Settings").exists)
+        still("103-notifications-off", after: 1)
+        app.switches["Invitations"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        misses("Notifications are off")
+    }
+
     // MARK: The finish
 
     func test_theFinish_offersACrew_andMakesIt() {

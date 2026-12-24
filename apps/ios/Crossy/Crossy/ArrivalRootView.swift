@@ -58,6 +58,8 @@ struct DeepLinkRefusal: Equatable {
 
 struct ArrivalRootView: View {
     @State private var model = ArrivalModel.shared
+    /// The app has been out of sight since it last read the account.
+    @State private var hasBeenBehind = false
     /// An invitation pressed on the lock screen, waiting for this view to act on it.
     @State private var notifications = CrewNotifications.shared
     @State private var path: [ArrivalRoute] = []
@@ -285,6 +287,11 @@ struct ArrivalRootView: View {
         .onChange(of: scenePhase, initial: true) { _, phase in
             // Inactive is a glance at Control Centre: still in front.
             if phase != .inactive { model.crews.inFront(phase == .active) }
+            if phase == .background { hasBeenBehind = true }
+            if phase == .active, hasBeenBehind {
+                hasBeenBehind = false
+                Task { await model.readFeaturesAgain() }
+            }
         }
         .onChange(of: model.isSignedIn) { _, signedIn in
             if signedIn {
@@ -450,22 +457,20 @@ struct ArrivalRootView: View {
         path = [route]
     }
 
-    /// Act on a press on an invitation's notification (PROTOCOL.md section 12d). A puzzle is joined and
-    /// its room opened. Everything else opens Rooms, where the invitation is, or where it says what
-    /// became of it. The crews screens take both over: `CrewsModel.join(invitation:)` and `open(invitation:)`.
-    /// Cleared on consumption, so it fires exactly once.
+    /// Act on a press on an invitation's notification (PROTOCOL.md section 12d). Its puzzle's room opens, or
+    /// its crew's page, or Rooms, where the invitation is or what became of it is said. A cold launch comes
+    /// here before `GET /me` has answered, so the crews are told whose they are. Cleared on consumption, so
+    /// it fires exactly once.
     private func honorPendingInvitation() {
         guard model.isSignedIn, let answer = notifications.pending else { return }
         notifications.pending = nil
+        if let userId = model.session.userId { model.crews.expect(userId) }
         Task {
-            if case .join(let id) = answer, let gameId = await notifications.join(id) {
-                pendingRoom.gameId = gameId
-                return
+            switch answer {
+            case .join(let id): await model.crews.join(invitation: id, fromNotification: true)
+            case .open(let id): await model.crews.open(invitation: id)
+            case .notNow(let id): await model.crews.notNow(id, fromNotification: true)
             }
-            showJoin = false
-            showSettings = false
-            tab = .rooms
-            path.removeAll()
         }
     }
 
@@ -889,6 +894,8 @@ struct ArrivalRootView: View {
                 path = [.crew(crewId)]
             }
         }
+        // The one moment the app asks for permission to send notifications.
+        model.crews.onFirstCrew = { notifications.askAfterFirstCrew() }
         model.crews.onShowInvitations = {
             showJoin = false
             showSettings = false
@@ -897,10 +904,17 @@ struct ArrivalRootView: View {
         }
     }
 
+    private var notificationsAreRefused: Bool {
+        // -i3NotificationsOff (evidence only): a phone whose person has said no.
+        notifications.permission == .refused || LaunchFacts.flag("i3NotificationsOff")
+    }
+
     private func crewPage(_ crewId: String) -> some View {
-        CrewPageScreen(
+        let settings: (() -> Void)? = notificationsAreRefused ? { notifications.openSettings() } : nil
+        return CrewPageScreen(
             crewId: crewId, crews: model.crews, zoom: RoomZoomSource(namespace: roomZoom),
-            onRoom: openCrewRoom(_:), onStart: startPuzzle(for:), onHome: { path.removeAll() }
+            onRoom: openCrewRoom(_:), onStart: startPuzzle(for:), onHome: { path.removeAll() },
+            onNotificationSettings: settings
         )
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -909,9 +923,12 @@ struct ArrivalRootView: View {
 
     /// Into a crew's room, out of the picture that was pressed where there is one on screen.
     private func openCrewRoom(_ gameId: String) {
-        arrival = CrewsArrival(gameId: gameId, you: model.crews.you, kind: .joined)
         showJoin = false
         showSettings = false
+        // Already in: its notification was still on the lock screen.
+        if case .room(let open, _)? = tab == .rooms ? path.last : puzzlesPath.last, open == gameId { return }
+        arrival = CrewsArrival(
+            gameId: gameId, you: model.session.userId ?? model.crews.you, kind: .joined)
         if tab == .puzzles {
             puzzlesZoomSourceID = nil
             puzzlesPath = [roomRoute(for: gameId)]

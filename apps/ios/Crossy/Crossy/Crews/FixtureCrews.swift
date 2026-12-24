@@ -16,10 +16,21 @@ import CrossyCrews
 import CrossyProtocol
 import CrossyUI
 import Foundation
+import Synchronization
 
 final class FixtureCrews: CrewsPort, @unchecked Sendable {
     static var state: String? { LaunchFacts.value("i3Crews") }
-    static var features: [String] { state == nil ? [] : [AccountFeature.crews] }
+    static var features: [String] { state == nil || later() ? [] : [AccountFeature.crews] }
+
+    /// -i3CrewsLater: the first reading of the account has no crews, as for somebody invited since.
+    private static func later() -> Bool {
+        guard LaunchFacts.flag("i3CrewsLater") else { return false }
+        return reads.withLock { reads in
+            reads += 1
+            return reads == 1
+        }
+    }
+    private static let reads = Mutex(0)
 
     private static let you = "fixture-user-01"
     private static let names = [

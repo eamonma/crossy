@@ -883,7 +883,11 @@ struct FixtureProfile: ProfileProviding {
     let userId: String
 
     func loadProfile() async -> SelfProfile? {
-        SelfProfile(
+        // -i3MeDelay <ms> (evidence only): how long GET /me takes, for a press that comes before it.
+        if let ms = LaunchFacts.value("i3MeDelay").flatMap(Int.init) {
+            try? await Task.sleep(for: .milliseconds(ms))
+        }
+        return SelfProfile(
             userId: userId, displayName: "Ada Lovelace", isAnonymous: false,
             avatarUrl: nil, needsName: false, reactionSet: nil,
             features: FixtureCrews.features)
@@ -1117,6 +1121,14 @@ final class ArrivalModel {
         reactionSets.mirror(fromServer: loaded.reactionSet)
         crews.account(loaded.userId, features: loaded.features)
         return loaded
+    }
+
+    /// Back in front, for somebody without crews: they may have been invited to one since. One `GET /me`,
+    /// of which only the features are taken, so a name or a set being changed is left alone.
+    func readFeaturesAgain() async {
+        guard isSignedIn, selfProfile != nil, !crews.isOn else { return }
+        guard let read = await profile?.loadProfile(), read.userId == session.userId else { return }
+        crews.account(read.userId, features: read.features)
     }
 
     /// Adopt a name the user just set (onboarding or the Settings editor confirmed it), so
