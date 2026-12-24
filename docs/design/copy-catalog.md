@@ -912,7 +912,8 @@ surface: each page lives with the concept it serves, and `common`, `join` and `c
 | An invitation on a phone's lock screen                      | API (`crews/notifying.ts`)                 | `notifications.*`, `common.untitledRoom`                       |
 
 `notifications` is a surface of its own and says three of `crews`' sentences again, because `crews` is
-the apps' and its header does not name the server. The server table's test holds the two alike.
+the apps' and its header does not name the server. The server table's test holds the two alike. Its
+buttons and the line for a phone with notifications off are the iPhone's own.
 
 Both invite hosts are the one API process, so only the session gained the dependency; the session
 image built from `apps/session/Dockerfile` carries `@crossy/copy` in its `pnpm deploy` tree. The

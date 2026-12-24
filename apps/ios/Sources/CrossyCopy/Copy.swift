@@ -1901,6 +1901,24 @@ public enum Copy {
         }
     }
 
+    public enum notifications {
+        /// Join
+        /// Note: First button under the notification, for a puzzle and for a crew. The line over it names which. It opens Crossy.
+        public static var join: String { CopyTable.string("notifications.join", "Notifications") }
+
+        /// Not now
+        /// Note: Second button under the notification. The invitation moves below the rooms, nobody is told and Crossy stays closed.
+        public static var notNow: String { CopyTable.string("notifications.notNow", "Notifications") }
+
+        /// Notifications are off for Crossy on this iPhone.
+        /// Note: One quiet line where a crew's invitations are set, for someone who has not allowed notifications. The crew's own switch still rules the invitations inside Crossy. Open iPhone Settings follows.
+        public static var off: String { CopyTable.string("notifications.off", "Notifications") }
+
+        /// Open iPhone Settings
+        /// Note: Button after that line. It leaves Crossy for the app's own page in iPhone Settings.
+        public static var openSettings: String { CopyTable.string("notifications.openSettings", "Notifications") }
+    }
+
     public enum puzzles {
         /// Loading your puzzles…
         /// Note: Spoken by screen readers for the library while it first loads, once for the whole list. The placeholder cards on screen are silent.
