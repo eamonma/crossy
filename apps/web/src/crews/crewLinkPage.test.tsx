@@ -64,9 +64,7 @@ describe("a crew's link, opened", () => {
     });
     expect(page.text()).toContain("You’re invited to a crew.");
     expect(page.text()).toContain("Sunday crew is Maya and Theo.");
-    expect(page.text()).toContain(
-      "You choose whether to join on the next screen.",
-    );
+    expect(page.text()).toContain("Sign in to join the crew.");
     expect(page.find("Continue with Apple")).toBeDefined();
     // A guest seat is no use to a crew, so none is offered.
     expect(page.text()).not.toContain("Watch as a guest");

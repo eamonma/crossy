@@ -115,15 +115,20 @@ export function PlayWithButton({ game }: { game: NewGame }) {
         <ChevronDownIcon aria-hidden />
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" aria-describedby={line}>
+        <SheetContent
+          side="bottom"
+          aria-describedby={company.line === null ? undefined : line}
+        >
           <SheetTitle className="sr-only">{C.who}</SheetTitle>
           <div className="ng-sheet">
             <div className="ng-sheet-people">
               <PlayWith game={game} all />
             </div>
-            <p id={line} className="ng-line">
-              {company.line}
-            </p>
+            {company.line !== null && (
+              <p id={line} className="ng-line">
+                {company.line}
+              </p>
+            )}
             <Button
               type="button"
               variant="secondary"

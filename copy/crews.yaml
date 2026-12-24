@@ -49,12 +49,12 @@ messages:
   crews.retry:
     text: Try again
     note: Button under a failure to load. It loads again.
-  crews.empty.title:
-    text: No crews yet.
-    note: First line where the crews would be, for someone who is in none.
   crews.empty.body:
     text: Make a crew for the people you solve with most. When one of you starts a puzzle, the others get an invitation.
-    note: Second line where the crews would be, for someone who is in none. A New crew button follows.
+    note: What a crew is, where the crews would be, for someone who is in none. A New crew button is beside the heading.
+  crews.empty.close:
+    text: Close message
+    note: Spoken label of the × that puts the message away on home, for good. New crew stays beside the heading.
   crews.openCrew:
     text: "Open {crew}"
     args: { crew: string }
@@ -109,7 +109,7 @@ messages:
     text: Crew not found.
     note: Heading of a crew's page when there is no such crew, or the reader is not in it. The two are not told apart.
   crews.page.missing.body:
-    text: The crew may have ended, or you may not be in this crew. Your past rooms are still on your home page.
+    text: The crew may have ended, or you may not be in this crew.
     note: Line under Crew not found.
   crews.page.missing.back:
     text: Go to home page
@@ -118,10 +118,10 @@ messages:
     text: People in this crew
     note: Spoken label of the picture of a crew as a round table with a chair for each person.
   crews.page.alone:
-    text: Only you so far. Send the crew link to invite people.
+    text: Send the crew link to invite people.
     note: Line under a crew's name when its maker is alone in it. Copy crew link follows.
   crews.page.count:
-    text: "{count, plural, one {# person.} other {# people. Anyone in the crew can start a puzzle.}}"
+    text: "{count, plural, one {# person.} other {# people.}}"
     args: { count: number }
     note: Line under a crew's name when no puzzle is on. count is how many people are in the crew. One person has a line of their own, crews.page.alone.
   crews.page.here:
@@ -139,9 +139,6 @@ messages:
   crews.page.together.title:
     text: Solved puzzles
     note: Heading over the puzzles a crew has solved.
-  crews.page.together.empty:
-    text: Puzzles this crew solves will appear in this list.
-    note: In place of the list when a crew has solved nothing.
   crews.page.together.solved:
     text: "Solved {ago}"
     args: { ago: string }
@@ -238,11 +235,11 @@ messages:
     text: You get an invitation when someone starts a puzzle.
     note: Under Invitations while they are on.
   crews.settings.invitationsMuted:
-    text: Off. Only you can see this setting.
-    note: Under Invitations while the reader has them off.
+    text: Only you can see this setting.
+    note: Under Invitations while the reader has them off. Nobody else is told.
   crews.settings.invitationsQuiet:
-    text: Paused, because you missed three puzzles in a row. Join a puzzle or turn invitations back on.
-    note: Under Invitations when the server stopped sending them. The switch reads off.
+    text: Paused, because you missed three puzzles in a row.
+    note: Under Invitations when the server stopped sending them. The switch reads off, and turns them back on.
   crews.settings.copyLink:
     text: Copy crew link
     note: Button that copies the crew's link to the clipboard. Anyone with the link can join.
@@ -264,8 +261,8 @@ messages:
     text: Crew name
     note: Spoken label of the field for a crew's name.
   crews.settings.nameHint:
-    text: Everyone in the crew sees the name. Leave the name blank to use people's names.
-    note: Under the field for a crew's name.
+    text: Everyone in the crew sees the name.
+    note: Under the field for a crew's name. The empty field shows the crew's people, which is what a crew with no name is called.
   crews.settings.nameSave:
     text: Save name
     note: Button beside the field for a crew's name.
@@ -280,14 +277,14 @@ messages:
     args: { crew: string }
     note: Heading of the question before leaving a crew.
   crews.confirm.leave.body:
-    text: You keep your past rooms. To rejoin, use the crew link.
+    text: To rejoin, use the crew link.
     note: Under Leave the crew?
   crews.confirm.leave.successor:
     text: "Once you leave, {name} can remove people."
     args: { name: string }
     note: Added under Leave the crew? when the reader is the one who can remove people. name is who can once they are gone.
   crews.confirm.leave.last:
-    text: You're the only person in this crew, so the crew ends when you leave. You keep your past rooms.
+    text: You're the only person in this crew, so the crew ends when you leave.
     note: Under Leave the crew? for the last person in it.
   crews.confirm.leave.yes:
     text: Leave crew
@@ -297,7 +294,7 @@ messages:
     args: { name: string, crew: string }
     note: Heading of the question before removing a person from a crew.
   crews.confirm.remove.body:
-    text: "{name} will see a notice on their home page and can't rejoin with the crew link. Everyone keeps their past rooms."
+    text: "{name} will see a notice on their home page and can't rejoin with the crew link."
     args: { name: string }
     note: Under Remove from the crew? There is no way to undo removing a person.
   crews.confirm.remove.yes:
@@ -320,7 +317,7 @@ messages:
     args: { crew: string }
     note: Heading of the question before replacing a crew's link.
   crews.confirm.newLink.body:
-    text: The old link stops working right away. Everyone in the crew stays.
+    text: The old link stops working right away.
     note: Under Replace the link?
   crews.confirm.newLink.yes:
     text: Replace link
@@ -357,7 +354,7 @@ messages:
     text: This crew is full.
     note: Shown when joining a crew, or adding people to one, is refused because it would have more than twelve people.
   crews.error.notYet:
-    text: Your account can't make crews yet. You can still join a crew when someone invites you.
+    text: Your account can't make crews yet.
     note: Shown when a person who was invited to a crew tries to make one of their own before crews are open to everyone.
   crews.error.puzzleSolved:
     text: The puzzle is already solved.
@@ -390,11 +387,11 @@ messages:
     args: { names: string, count: number }
     note: Under You're invited to a crew, for a crew nobody has named. names is the first names of the people in it, count how many.
   crews.link.reach:
-    text: You'll get an invitation when someone in the crew starts a puzzle. You can turn invitations off or leave the crew at any time.
+    text: You'll get an invitation when someone in the crew starts a puzzle.
     note: What joining means, on the page behind a crew's link.
   crews.link.needsAccount:
-    text: Sign in first. You choose whether to join on the next screen.
-    note: Over the sign-in buttons on the page behind a crew's link. After signing in the reader comes back to the page and presses Join.
+    text: Sign in to join the crew.
+    note: Over the sign-in buttons on the page behind a crew's link. After signing in the reader comes back to the page and presses Join, so signing in alone joins nothing.
   crews.link.needsAccountGuest:
     text: You're using Crossy as a guest. Sign in to join a crew.
     note: Over the sign-in buttons on the page behind a crew's link, for a guest.
@@ -408,8 +405,8 @@ messages:
     text: This crew is full.
     note: Heading of the page behind a crew's link when the crew has twelve people.
   crews.link.full.body:
-    text: A crew can have up to 12 people. If you're already in this crew, you can still open the crew's page.
-    note: Under This crew is full. The page cannot tell who the reader is until they sign in or press the button.
+    text: A crew can have up to 12 people.
+    note: Under This crew is full. What follows is a way in for someone who is already in the crew.
   crews.link.full.goIn:
     text: Open crew page
     note: Button under This crew is full, for someone signed in.
@@ -432,7 +429,7 @@ messages:
     text: You can't join this crew.
     note: Heading after pressing Join crew, for someone who was removed from the crew.
   crews.link.denied.body:
-    text: Someone in the crew removed you. You keep your past rooms.
+    text: Someone in the crew removed you.
     note: Under You can't join this crew.
   crews.link.failed.title:
     text: The crew link didn't load.
@@ -461,9 +458,6 @@ messages:
   crews.waiting.show:
     text: Show invitations
     note: Button on the message that stays on other pages when there are several invitations. It opens home.
-  crews.waiting.answerAtHome:
-    text: Answer on your home page.
-    note: Second line of the message that stays on other pages when there are several invitations.
   crews.waiting.putAside:
     text: Hide. The invitation stays on your home page.
     note: Spoken label of the × on the message that stays on other pages. It is not an answer.
@@ -539,9 +533,6 @@ messages:
     text: "{names} finished the puzzle."
     args: { names: string }
     note: The same line when how long it took is not known.
-  crews.over.next:
-    text: You'll be invited to the crew's next puzzle.
-    note: Added after who finished.
   crews.over.closed:
     text: "{title} was closed"
     args: { title: string }
@@ -561,7 +552,7 @@ messages:
     text: A crew you were invited to has ended
     note: The same heading for a crew nobody named.
   crews.over.goneBody:
-    text: Everyone left the crew before you answered. You keep your past rooms.
+    text: Everyone left the crew before you answered.
     note: Under that heading.
 
   crews.passed.puzzle:
@@ -585,8 +576,8 @@ messages:
     args: { crew: string }
     note: Heading of a card on home, said once, when a crew's invitations have stopped for the reader. crew is its name, or its people's names.
   crews.quiet.body:
-    text: You missed three puzzles in a row. Join one of the crew's puzzles, or turn invitations back on.
-    note: Under that heading.
+    text: You missed three puzzles in a row.
+    note: Under that heading. Turn invitations on is the button beside this line.
   crews.quiet.keep:
     text: Turn invitations on
     note: Button that starts the crew's invitations again.
@@ -600,9 +591,6 @@ messages:
   crews.removed.titleUnnamed:
     text: You're no longer in one of your crews.
     note: The same heading for a crew nobody named.
-  crews.removed.body:
-    text: You keep your past rooms.
-    note: Under that heading. It does not say who removed the reader.
 
   crews.said.passed:
     text: Moved below your rooms. Nobody is notified.
@@ -643,20 +631,14 @@ messages:
     text: Anyone with the link
     note: The choice of a room for nobody in particular.
   crews.newGame.anyoneNote:
-    text: Share the room link yourself
+    text: You get the link when the game starts.
     note: Under Anyone with the link.
   crews.newGame.same:
     text: Everyone from the last puzzle
     note: The choice of the people the reader has just solved with, who are not exactly a crew yet. When they are nearly one of the reader's crews, that crew is chosen first.
-  crews.newGame.crewLine:
-    text: Everyone in the crew can join. You can start solving right away.
-    note: What starting does when a crew is chosen. It does not say who is asked, since some people have the crew muted.
   crews.newGame.sameLine:
-    text: Starting the game makes a crew and sends everyone listed an invitation. You can start solving right away.
+    text: Starting the game makes a crew and sends everyone listed an invitation.
     note: What starting does when Everyone from the last puzzle is chosen.
-  crews.newGame.anyoneLine:
-    text: You get a room link to share as soon as the game starts.
-    note: What starting does when Anyone with the link is chosen.
   crews.newGame.tooMany:
     text: The crew has started a lot of puzzles today. Try again later.
     note: Shown when starting a game for a crew is refused because of how many there have been.
@@ -680,9 +662,6 @@ messages:
     text: "Solve another puzzle with {crew}?"
     args: { crew: string }
     note: Heading of the same place when the people who solved this puzzle are a crew, or some of one. crew is its name, or its people's names.
-  crews.finish.againBody:
-    text: Everyone in the crew can join.
-    note: Under Solve another puzzle?
   crews.finish.add:
     text: "Add {names} to {crew}?"
     args: { names: string, crew: string }
@@ -709,7 +688,7 @@ messages:
   crews.finish.invited:
     text: "Invitation sent to {names}."
     args: { names: string }
-    note: Under Solve another puzzle after adding people to the crew, before Everyone in the crew can join. names is the people invited.
+    note: Under Solve another puzzle after adding people to the crew. names is the people invited.
   crews.finish.notInvited:
     text: "Couldn't invite {names} to the crew."
     args: { names: string }

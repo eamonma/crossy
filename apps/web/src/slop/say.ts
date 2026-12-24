@@ -72,15 +72,15 @@ const OVER: ReadonlySet<WaitScreen["line"]> = new Set<WaitScreen["line"]>([
 /** There is no puzzle, and none is being made. */
 export const isOver = (line: WaitScreen["line"]): boolean => OVER.has(line);
 
-/** What to do about there being no puzzle. */
+/** What to do about there being no puzzle, or null where the buttons say so. */
 export function sayOver(
   line: WaitScreen["line"],
   wait: SlopWait,
   yours: boolean,
-): string {
+): string | null {
   if (!yours) return S.over.friendBody({ name: hostName(wait) });
   if (line === "refused") return S.over.refusedBody;
-  return line === "noCrossword" ? S.over.noCrosswordBody : S.over.againBody;
+  return line === "noCrossword" ? S.over.noCrosswordBody : null;
 }
 
 /** A time the server measured, to ten seconds, and to the minute from two minutes up. */

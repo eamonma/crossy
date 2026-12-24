@@ -16,6 +16,7 @@ const C = Copy.crews;
 
 export interface Said {
   readonly title: string;
+  /** Empty when the title says all there is. */
   readonly line: string;
 }
 
@@ -118,14 +119,12 @@ export function sayEnded(invitation: EndedInvitation): Said {
   ]);
   return {
     title: C.over.solved({ title }),
-    line: said(
+    line:
       names === ""
-        ? null
+        ? ""
         : seconds === null
           ? C.over.solvedByUntimed({ names })
           : C.over.solvedBy({ names, time: sayTime(seconds) }),
-      C.over.next,
-    ),
   };
 }
 
@@ -152,7 +151,7 @@ export function sayNotice(notice: CrewNotice, you: string): Said {
       notice.crew.name === null
         ? C.removed.titleUnnamed
         : C.removed.title({ crew: notice.crew.name }),
-    line: C.removed.body,
+    line: "",
   };
 }
 

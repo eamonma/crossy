@@ -37,9 +37,9 @@ messages:
   # The sign-in gate, web only: creating needs a full account
 
   create.gate.guest:
-    text: Guests can watch but not host. Continue to create your own games.
+    text: Guests can watch but not host.
     platforms: [web]
-    note: Line under the title of the new game page for a guest, above the sign-in buttons. Continue refers to the Continue with buttons below it.
+    note: Line under the title of the new game page for a guest, above the sign-in buttons.
   create.gate.signedOut:
     text: Upload a puzzle and share the link. Hosting takes an account.
     platforms: [web]
@@ -125,22 +125,14 @@ messages:
     text: Add a file
     platforms: [web]
     note: Heading of the first way to add a puzzle.
-  create.add.file.body:
-    text: A crossword JSON file.
-    platforms: [web]
-    note: Line under Add a file, naming the kind of file. JSON is a file format; keep it as is.
-  create.add.file.drop:
-    text: You can also drop the file anywhere on the page.
-    platforms: [web]
-    note: Follows the line under Add a file, on a computer with a mouse.
   create.add.file.choose:
-    text: Choose puzzle file
+    text: Choose JSON file
     platforms: [web]
-    note: Button that opens the computer's file picker.
+    note: Button that opens the computer's file picker. JSON is a file format; keep it as is.
   create.add.file.label:
     text: Puzzle file
     platforms: [web]
-    note: Spoken label of the file field behind Choose puzzle file.
+    note: Spoken label of the file field behind Choose JSON file.
   create.add.dropping:
     text: Drop the file to add the puzzle
     platforms: [web]
@@ -149,10 +141,6 @@ messages:
     text: Paste a puzzle
     platforms: [web]
     note: Heading of the way to add a puzzle by pasting text.
-  create.add.paste.body:
-    text: The text of a crossword JSON file.
-    platforms: [web]
-    note: Line under Paste a puzzle. JSON is a file format; keep it as is.
   create.add.paste.show:
     text: Paste puzzle JSON
     platforms: [web]
@@ -174,7 +162,7 @@ messages:
     platforms: [web]
     note: Heading of the last way to add a puzzle, with the Crossy browser extension.
   create.add.site.body:
-    text: On a crossword site, press the Crossy button. The crossword on the page is added to your puzzles.
+    text: On a crossword site, press the Crossy button.
     platforms: [web]
     note: Line under Use the browser extension. The Crossy button is the extension's, in the browser's toolbar and on the page.
 

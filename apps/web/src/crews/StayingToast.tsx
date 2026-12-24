@@ -36,7 +36,6 @@ export function StayingToast({ onHome }: { onHome: () => void }) {
             <span className="crew-stay-title">
               {C.waiting.many({ count: toast.several })}
             </span>
-            <span>{C.waiting.answerAtHome}</span>
           </p>
           <Button variant="inverse" size="lg" onClick={onHome}>
             {C.waiting.show}

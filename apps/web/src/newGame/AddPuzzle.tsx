@@ -41,14 +41,7 @@ export function AddPuzzle({
   };
   return (
     <section className="ng-add" aria-label={C.show}>
-      <Way
-        title={C.file.title}
-        body={
-          <>
-            {C.file.body} <span className="ng-add-drop">{C.file.drop}</span>
-          </>
-        }
-      >
+      <Way title={C.file.title}>
         <Button
           type="button"
           size="lg"
@@ -75,13 +68,13 @@ export function AddPuzzle({
         />
       </Way>
       {onMake !== undefined && (
-        <Way title={Copy.slop.newGame.title} body={Copy.slop.newGame.body}>
+        <Way title={Copy.slop.newGame.title}>
           <Button type="button" size="lg" variant="secondary" onClick={onMake}>
             {Copy.slop.newGame.make}
           </Button>
         </Way>
       )}
-      <Way title={C.paste.title} body={pasting ? null : C.paste.body}>
+      <Way title={C.paste.title}>
         {pasting ? (
           <>
             <Label htmlFor={id} className="sr-only">
@@ -165,13 +158,13 @@ function Way({
   children,
 }: {
   title: string;
-  body: ReactNode;
+  body?: string;
   children?: ReactNode;
 }) {
   return (
     <div className="ng-add-way">
       <h2 className="ng-heading">{title}</h2>
-      {body !== null && <p className="ng-line">{body}</p>}
+      {body !== undefined && <p className="ng-line">{body}</p>}
       {children}
     </div>
   );

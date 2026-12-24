@@ -28,8 +28,8 @@ export interface Company {
   readonly note: string | null;
   /** Everyone, the reader included; nobody for anyone with the link. */
   readonly people: readonly CrewPerson[];
-  /** What starting does. */
-  readonly line: string;
+  /** What starting does, where the choice does not say so already. */
+  readonly line: string | null;
 }
 
 export const keyOf = (whom: WithWhom): string =>
@@ -90,7 +90,7 @@ const ANYONE: Company = {
   title: C.anyone,
   note: C.anyoneNote,
   people: [],
-  line: C.anyoneLine,
+  line: null,
 };
 
 /** Every choice, in the order they are listed. Anyone with the link is always the last. */
@@ -138,7 +138,7 @@ export function companiesOf(
       // A crew nobody named is called by these names already.
       note: crew.name === null ? null : names(crew.people) || null,
       people: crew.people,
-      line: C.crewLine,
+      line: null,
     })),
     ANYONE,
   ];

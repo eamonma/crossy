@@ -416,7 +416,7 @@ describe("the page behind the link", () => {
     [
       { state: "solved" },
       "Mara and Ivo solved the puzzle.",
-      "Start a room of your own",
+      "Sign in to start a room",
     ],
     [
       { state: "closed", people: [] },

@@ -180,6 +180,7 @@ export function CrewScreen({
             {naming ? (
               <CrewNameForm
                 name={crew.name}
+                unnamed={crewName({ ...crew, name: null }, you)}
                 save={async (next) => {
                   const answer = await api.name(crewId, next);
                   if (!answer.ok) return sayWhyNot(answer);
@@ -280,14 +281,16 @@ export function CrewScreen({
                 </ul>
               </section>
             )}
-            <PuzzlesTogether
-              games={state.page}
-              people={crew.people}
-              you={you}
-              now={now}
-              onOlder={older}
-              onRoom={onRoom}
-            />
+            {state.page.games.length > 0 && (
+              <PuzzlesTogether
+                games={state.page}
+                people={crew.people}
+                you={you}
+                now={now}
+                onOlder={older}
+                onRoom={onRoom}
+              />
+            )}
             <CrewSettings
               crew={crew}
               api={api}
