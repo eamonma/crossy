@@ -118,11 +118,13 @@
     1;
   outline: 2px solid #4a2302;
 }
-/* And round the board: drawn outside its edge, and behind it. */
+/* And round the board and the line over it: drawn outside their edge, and behind them. Over the line it is
+   as thin as the room there is on a large board. */
 .art-board-frame {
-  --w: 15px;
+  --w: 11px;
   position: absolute;
-  inset: calc(var(--w) * -1);
+  inset: calc(-1 * (var(--line, 0px) + 10px)) calc(var(--w) * -1)
+    calc(var(--w) * -1);
   border-radius: 5px;
   background:
     radial-gradient(
@@ -131,7 +133,7 @@
         #b06a08 40%,
         transparent 44%
       )
-      0 0 / 14px 14px,
+      0 0 / 11px 11px,
     conic-gradient(
       from 45deg,
       #a45c05,
@@ -154,8 +156,8 @@
   &::after {
     content: "";
     position: absolute;
-    left: calc(50% - 15px);
-    width: 30px;
+    top: calc(50% - 13px);
+    width: 26px;
     aspect-ratio: 1;
     border-radius: 50%;
     background: radial-gradient(
@@ -169,10 +171,10 @@
     box-shadow: 0 0 0 2px #4a2302;
   }
   &::before {
-    top: -9px;
+    left: -8px;
   }
   &::after {
-    bottom: -9px;
+    right: -8px;
   }
 }
 @media (max-width: 47.99rem) {

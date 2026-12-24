@@ -415,25 +415,51 @@
     inset: -10px 0;
   }
 }
-.slop-band {
+/* The bar's two parts: back and the puzzle's title, and the people and the link. */
+.slop-tag {
   display: flex;
   align-items: center;
-  gap: 16px;
-  /* ui/Clues.tsx: the phone's clue bar, and the desk's strip below. */
-  min-height: calc(2.625rem + 1px);
-  padding: 0 12px;
-  border-bottom: 1px dashed var(--color-border-dashed);
+  gap: 8px;
+  min-width: 0;
+
+  & + & {
+    flex: none;
+    gap: 12px;
+    margin-left: auto;
+  }
+}
+/* The clue's strip, kept free: it is the room's (ui/Clues.tsx), at its heights on a phone and on a desk. */
+.slop-hold {
+  --hold: calc(2.625rem + 1px);
+  flex: none;
+  height: var(--hold);
+}
+/* What is happening, over the board and as wide as it, and what goes with it under the board
+   (BoardPlace.tsx). */
+.slop-line {
+  position: absolute;
+  inset: auto 0 100%;
+  z-index: 2;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-lead);
+  font-weight: var(--font-weight-medium);
+  line-height: 32px;
+}
+.slop-under {
+  position: absolute;
+  inset: 100% 0 auto;
+  z-index: 2;
+  padding-top: 8px;
 
   & > p {
     margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: var(--text-body);
-    font-weight: var(--font-weight-medium);
-  }
-  & > .slop-aside {
-    display: none;
+    font-size: var(--text-ui);
+    line-height: 1.25rem;
+    color: var(--color-text-muted);
+    text-wrap: balance;
   }
 }
 .slop-aside-below {
@@ -458,7 +484,10 @@
     min-height: 0;
     padding: var(--spacing-6);
     justify-content: center;
-    overflow: hidden;
+  }
+  /* Beside the board is the wall's from the bar down: the strip over it is only the clue's. */
+  .slop-panel {
+    margin-top: calc(-1 * (1.75rem + 0.75rem + 1px));
   }
 }
 @media (min-width: 100rem) {
@@ -472,6 +501,9 @@
   }
   .slop-stage {
     --cell-cap: 5.5rem;
+  }
+  .slop-panel {
+    margin-top: 0;
   }
 }
 .slop-stage {
@@ -728,30 +760,22 @@
 }
 
 @media (max-width: 47.99rem) {
-  /* Once the pattern is done both halves of the line are short enough for one row. */
-  .slop-band {
-    justify-content: space-between;
+  /* The line has the clue bar's own place, from edge to edge over the board, and what goes with it is
+     said on the slab. */
+  .slop-line {
+    inset: auto auto calc(100% + var(--board-gutter)) 50%;
+    width: 100vw;
+    padding: 0 12px;
+    translate: -50% 0;
+    font-size: var(--text-body);
+    line-height: calc(2.625rem + 1px);
   }
-  .slop-room[data-settled] {
-    & .slop-band > .slop-aside {
-      display: block;
-      flex: none;
-      font-size: var(--text-ui);
-      font-weight: var(--font-weight-regular);
-      color: var(--color-text-muted);
-    }
-    & .slop-aside-below {
-      display: none;
-    }
+  .slop-under {
+    display: none;
   }
-  /* How to play is too long for the band, and is said under the board until somebody has. */
-  .slop-room[data-playing] {
-    & .slop-band > .slop-aside {
-      display: none;
-    }
-    & .slop-aside-below {
-      display: block;
-    }
+  /* The words are being changed, and the board has given up its place. */
+  .slop-room[data-writing] .slop-hold {
+    display: none;
   }
   .slop-body {
     display: flex;
@@ -841,6 +865,16 @@
   .slop-leave > button {
     min-height: 44px;
   }
+  /* On the narrowest phones the two presses still share a row. */
+  @media (max-width: 23.99rem) {
+    .slop-row {
+      gap: 4px;
+
+      & > button {
+        padding-inline: 6px;
+      }
+    }
+  }
   .slop-ask {
     padding: 16px;
   }
@@ -888,23 +922,8 @@
   }
 }
 @media (min-width: 48rem) {
-  .slop-band {
-    justify-content: space-between;
-    /* The desk's clue strip: a line of the lead size and its padding. */
-    min-height: calc(1.75rem + 0.75rem + 1px);
-    padding: 0 16px;
-
-    & > p {
-      font-size: var(--text-lead);
-      line-height: 1.75rem;
-    }
-    & > .slop-aside {
-      display: block;
-      flex: none;
-      font-size: var(--text-ui);
-      font-weight: var(--font-weight-regular);
-      color: var(--color-text-muted);
-    }
+  .slop-hold {
+    --hold: calc(1.75rem + 0.75rem + 1px);
   }
   .slop-aside-below {
     display: none;

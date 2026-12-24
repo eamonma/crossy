@@ -335,3 +335,11 @@
     display: none;
   }
 }
+
+.slop-room:has(.hl-ground) {
+  --tag: #4a0509;
+  --tag-ink: #ffe9a8;
+  --tag-quiet: #f3c977;
+  --tag-edge: 0 0 0 2px #f6a90f, 0 5px 14px rgb(20 0 8 / 0.45);
+  --tag-round: 3px;
+}

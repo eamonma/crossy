@@ -339,8 +339,14 @@ how fast tries are played are each app's own. Three things are not:
 `apps/web/src/slop/looks/look.ts` is what a look is, and `index.ts` beside it is the list: a new look is a
 folder and a line there. The rooms are the same in all of them. The bar, the line that says what is really
 happening, the board, who is here and what can be pressed are drawn once, and a look fills the places round
-them.
+them. The art has the window to its edges, but on a phone. Back and the title, and the people and the link,
+stand on it in two pieces, a little off where the room's toolbar has them, and go there as the art leaves.
+The line that says what is really happening is about the board, so it hangs from the board's box, over it
+and as wide as it. A phone keeps its bar: it meets three edges of the window and the board, so no art
+shows between.
 
+- **Where the board stands** is `BoardPlace.tsx` and nowhere else in Slop. When the room's frame changes,
+  that is the file to change with it.
 - **Which look.** The ask's id is hashed with each look's name, and the highest wins (`pick.ts`). Friends
   have the same id, so they see the same look. Adding a look moves only the asks that go to the new one.
   Asking has no id yet, so an id is made for the visit and kept for the tab.

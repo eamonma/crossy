@@ -233,3 +233,11 @@
     }
   }
 }
+
+.slop-room:has(.pu-ground) {
+  --tag: #fffaf0;
+  --tag-ink: #111;
+  --tag-quiet: #4d463c;
+  --tag-edge: 0 0 0 2px #111;
+  --tag-round: 0px;
+}

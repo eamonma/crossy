@@ -104,6 +104,18 @@ describe("a waiting room, drawn from the vectors", () => {
         tryNumber: given.ask.tries?.[0]?.n ?? null,
       }),
     );
+    // It is with the board, or with the words until there is one, and the reading comes to it first.
+    const place = host.querySelector(".slop-stage .board-fit")!;
+    expect(place.firstElementChild!.className).toBe("slop-line");
+    expect(place.firstElementChild!.textContent).toBe(
+      may.includes("start")
+        ? W.pick
+        : sayLine(then.line!, {
+            wait,
+            yours: given.yours ?? false,
+            tryNumber: given.ask.tries?.[0]?.n ?? null,
+          }),
+    );
     expect(board?.hasAttribute("data-picks") ?? false).toBe(
       may.includes("start"),
     );

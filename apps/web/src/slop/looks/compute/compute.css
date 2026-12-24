@@ -579,7 +579,8 @@
         1fr
       );
 
-    & > .cs-log {
+    & > .cs-log,
+    & .cs-status > p {
       display: none;
     }
   }
@@ -710,5 +711,20 @@
   }
   .cs-name {
     height: 60px;
+  }
+}
+
+.slop-room:has(.cs-wall) {
+  --tag: #0b0620;
+  --tag-ink: #ffe14a;
+  --tag-quiet: #ffb3d9;
+  --tag-edge:
+    0 0 0 2px #ffd662, 0 0 0 4px #7a4304, 0 5px 12px rgb(40 15 0 / 0.4);
+  --tag-round: 2px;
+}
+/* The news has the window's foot, and the slab stands over it. */
+@media (min-width: 48rem) {
+  .slop-room[data-dressed]:has(.cs-ticker) .slop-panel {
+    padding-bottom: 30px;
   }
 }
