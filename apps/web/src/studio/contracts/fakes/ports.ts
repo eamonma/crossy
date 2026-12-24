@@ -58,10 +58,11 @@ export function fakeFill(words: readonly string[] = []): FillPort {
     explainStep: () => Promise.resolve({ counts: [], words: [], cause: null }),
     scores: (asked) =>
       Promise.resolve(asked.map((word) => (words.includes(word) ? 50 : null))),
-    async *buildAround({ requestId }) {
+    async *buildAround({ requestId, symmetry }) {
       yield {
         type: "result",
         requestId,
+        symmetry,
         ending: "ranOutOfTime",
         pattern: null,
         places: null,

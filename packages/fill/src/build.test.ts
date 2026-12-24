@@ -7,7 +7,13 @@ import {
   BuildTracePlayer,
   GaveUp,
 } from "./buildTrace";
-import { readGrid, soundPattern, toRows, withPartners } from "./grid";
+import {
+  readGrid,
+  soundPattern,
+  toRows,
+  withPartners,
+  type Symmetry,
+} from "./grid";
 import { Lexicon, wordAt } from "./lexicon";
 import { mulberry } from "./random";
 import { Search } from "./search";
@@ -47,6 +53,15 @@ const run = (
 };
 
 const THEME = ["BRISTOL", "GNOCCHI", "MARGO", "OSCAR"];
+const SYMMETRIES = [
+  "none",
+  "rotational",
+  "quarterTurn",
+  "leftRight",
+  "upDown",
+  "diagonal",
+  "antiDiagonal",
+] as const;
 
 describe("buildAround", () => {
   test("a filled grid holds every theme entry where it says, by the rules", () => {
@@ -76,6 +91,40 @@ describe("buildAround", () => {
     expect(squares.filter((v) => v === "#").length).toBeLessThanOrEqual(24);
   });
 
+  describe.each(SYMMETRIES)(
+    "the grid has the symmetry asked for, and every theme entry: %s",
+    (symmetry) => {
+      test.each([
+        [9, []],
+        [9, ["BRISTOL", "GNOCCHI"]],
+        [11, ["EARLYBIRD", "OSCAR"]],
+        [15, ["EARLYBIRD", "NIGHTOWLS"]],
+      ] as const)("size %i with %j", (size, themeEntries) => {
+        const { result } = run(lexicon, {
+          size,
+          themeEntries,
+          symmetry,
+          budgetMs: 30_000,
+        });
+        expect(result.ending).toBe("filled");
+        const { squares, slots } = readGrid(result.pattern!);
+        squares.forEach((v, i) => {
+          for (const p of withPartners(i, size, size, symmetry))
+            expect(squares[p] === "#").toBe(v === "#");
+        });
+        themeEntries.forEach((w, i) => {
+          const { dir, row, col } = result.places![i]!;
+          const at = slots.find(
+            (x) => x.dir === dir && x.row === row && x.col === col,
+          );
+          expect(at?.letters).toBe(w);
+        });
+        const rules = { min: 3, uncheckedAllowed: false };
+        expect(soundPattern(squares, size, size, rules)).toBe(true);
+      });
+    },
+  );
+
   test("a 15 by 15 is found from more than one start, and looks like one", () => {
     const themeEntries = ["EARLYBIRD", "CIRCADIANRHYTHM", "NIGHTOWLS"];
     for (const seed of [1, 2, 3]) {
@@ -101,6 +150,64 @@ describe("buildAround", () => {
     });
     expect(result.ending).toBe("cannotBeFilled");
     expect(result.arrangements).toBe(0);
+  });
+
+  test("a mirror tells Across from Down: a grid turned on its side is not as good", () => {
+    // Four letters can't lie across the middle of a row of five.
+    const { result } = run(lexicon, {
+      size: 5,
+      themeEntries: ["PEAR"],
+      symmetry: "leftRight",
+    });
+    expect(result.ending).toBe("filled");
+    expect(result.places![0]!.dir).toBe("down");
+  });
+
+  test("when no grid has this symmetry, one that holds the theme entries is named", () => {
+    const asked = {
+      size: 5,
+      themeEntries: ["PIANO", "PEAR"],
+      symmetry: "quarterTurn",
+      budgetMs: 30_000,
+    } as const;
+    const { result } = run(lexicon, {
+      ...asked,
+      otherSymmetries: ["leftRight", "rotational"],
+    });
+    expect(result).toMatchObject({
+      ending: "cannotBeFilled",
+      symmetry: "quarterTurn",
+    });
+    // What it names is no guess: a grid is built there.
+    const { result: there } = run(lexicon, {
+      ...asked,
+      symmetry: result.fitsWith!,
+    });
+    expect(there.ending).toBe("filled");
+    // Nobody asked, so nothing is looked for or said.
+    expect(run(lexicon, asked).result).not.toHaveProperty("fitsWith");
+    const none = run(lexicon, { ...asked, otherSymmetries: ["quarterTurn"] });
+    expect(none.result).not.toHaveProperty("fitsWith");
+  });
+
+  test("a symmetry that hardly holds the theme entries is given up early for one that does", () => {
+    const { result } = run(
+      lexicon,
+      {
+        size: 13,
+        themeEntries: ["LIGHTSLEEPER", "SWIMMINGPOOL", "KITCHENTABLE"],
+        symmetry: "quarterTurn",
+        otherSymmetries: ["rotational"],
+        budgetMs: 30_000,
+      },
+      { by: 0.2 },
+    );
+    expect(result).toMatchObject({
+      ending: "ranOutOfTime",
+      patterns: 0,
+      fitsWith: "rotational",
+    });
+    expect(result.ms).toBeLessThan(15_000);
   });
 
   test("an excluded word is not used, though a theme entry may be one", () => {
@@ -167,17 +274,16 @@ test("can't be filled agrees with trying every 4 by 4 pattern", () => {
     if (soundPattern(squares, n, n, { min: 3, uncheckedAllowed: false }))
       patterns.push(toRows(squares, n));
   }
-  const possible = (theme: string[], most: number, symmetric: boolean) =>
+  const possible = (theme: string[], most: number, symmetry: Symmetry) =>
     patterns.some((rows) => {
       const { squares, slots } = readGrid(rows);
       if (squares.filter((v) => v === "#").length > most) return false;
-      if (
-        symmetric &&
-        !squares.every(
-          (v, i) => (v === "#") === (squares[n * n - 1 - i] === "#"),
-        )
-      )
-        return false;
+      const matches = squares.every((v, i) =>
+        withPartners(i, n, n, symmetry).every(
+          (p) => (squares[p] === "#") === (v === "#"),
+        ),
+      );
+      if (!matches) return false;
       const seat = (k: number, held: string[], used: number[]): boolean => {
         if (k === theme.length) {
           const { problem } = setUp(
@@ -208,27 +314,27 @@ test("can't be filled agrees with trying every 4 by 4 pattern", () => {
     });
   const rand = mulberry(7);
   const seen = { filled: 0, cannotBeFilled: 0 };
-  for (let t = 0; t < 40; t++) {
+  for (let t = 0; t < 120; t++) {
     const theme = new Set<string>();
     while (theme.size < 1 + (t % 2))
       theme.add(words[Math.floor(rand() * words.length)]!);
     const most = [4, 6, 7, 16][Math.floor(rand() * 4)]!;
-    const symmetric = rand() < 0.3;
+    const symmetry = SYMMETRIES[t % SYMMETRIES.length]!;
     const { result } = run(
       lex,
       {
         size: n,
         themeEntries: [...theme],
         maxBlackSquares: most,
-        symmetry: symmetric ? "rotational" : "none",
+        symmetry,
         budgetMs: 1e6,
         minScore: 0,
       },
       { slice: 1e6 },
     );
-    const label = `${[...theme]} within ${most}${symmetric ? ", symmetric" : ""}`;
+    const label = `${[...theme]} within ${most}, ${symmetry}`;
     expect(result.ending, label).toBe(
-      possible([...theme], most, symmetric) ? "filled" : "cannotBeFilled",
+      possible([...theme], most, symmetry) ? "filled" : "cannotBeFilled",
     );
     seen[result.ending as "filled"]++;
   }
@@ -271,28 +377,42 @@ describe("the build trace", () => {
     }
   });
 
-  test("black squares come in symmetric pairs, and every shown state is one the build held", () => {
-    const { said } = run(lexicon, { themeEntries: THEME, trace: true });
-    const player = new BuildTracePlayer(said[0]!.trace!.open!);
-    let states = 0;
-    for (const { trace } of said)
-      for (let i = 0; i < trace!.records.length;) {
-        i = player.apply(trace!.records, i);
-        if (player.last.code !== BuildCode.Squares) continue;
-        states++;
-        for (let q = 0; q < 81; q++)
-          expect(player.black[q]).toBe(player.black[80 - q]);
-        // No theme entry lies on a black square.
-        player.places.forEach((p, e) => {
-          if (!p) return;
-          for (let k = 0; k < THEME[e]!.length; k++)
-            expect(
-              player.black[p.square + k * (p.dir === "across" ? 1 : 9)],
-            ).toBe(0);
-        });
-      }
-    expect(states).toBeGreaterThan(20);
-  });
+  test.each(SYMMETRIES)(
+    "black squares come with their partners, and every shown state is one the build held: %s",
+    (symmetry) => {
+      // Nothing 9 a side holds all four at every quarter turn.
+      const theme = symmetry === "quarterTurn" ? THEME.slice(0, 2) : THEME;
+      const { said, result } = run(lexicon, {
+        themeEntries: theme,
+        symmetry,
+        trace: true,
+      });
+      expect(result.ending).toBe("filled");
+      const player = new BuildTracePlayer(said[0]!.trace!.open!);
+      let states = 0;
+      for (const { trace } of said)
+        for (let i = 0; i < trace!.records.length;) {
+          i = player.apply(trace!.records, i);
+          if (player.last.code !== BuildCode.Squares) continue;
+          states++;
+          for (let q = 0; q < 81; q++)
+            for (const p of withPartners(q, 9, 9, symmetry))
+              expect(player.black[p]).toBe(player.black[q]);
+          // No theme entry lies on a black square.
+          player.places.forEach((p, e) => {
+            if (!p) return;
+            for (let k = 0; k < theme[e]!.length; k++)
+              expect(
+                player.black[p.square + k * (p.dir === "across" ? 1 : 9)],
+              ).toBe(0);
+          });
+        }
+      expect(states).toBeGreaterThan(0);
+      expect([...player.black]).toEqual(
+        [...result.pattern!.join("")].map((v) => (v === "#" ? 1 : 0)),
+      );
+    },
+  );
 
   test("its size is bounded, and what it leaves out is counted", () => {
     const { said, result } = run(

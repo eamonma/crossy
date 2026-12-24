@@ -6,10 +6,16 @@
 // the black square limit. It stops at 80% of the time, because with few entries it can spend
 // it all on one wide arrangement. Then random restarts with what is left.
 //
+// In the symmetries that came later the quick pass ends sooner when it is getting nowhere, and at 11
+// a side the second has less of the time.
+//
+// Theme entries that this symmetry won't hold are found out early: every arrangement fails, or a
+// third of the time goes by without one complete pattern. Then the other symmetries asked about are looked at.
+//
 // A grid over 11 a side is never gone through in full. It gets a moment to find out that the
 // entries can't be placed at all, and the rest of the time goes to random patterns.
 import { BuildRecorder, GaveUp, LONGEST_FILL, type Placed } from "./buildTrace";
-import { placeOf, readGrid, type Place } from "./grid";
+import { placeOf, readGrid, type Place, type Symmetry } from "./grid";
 import { isWord, wordAt, type Lexicon } from "./lexicon";
 import {
   Arrangement,
@@ -34,9 +40,19 @@ import type {
 const QUICK_MS = 1000;
 const QUICK_SHARE = 0.1;
 const EVERY_SHARE = 0.8;
+/** The same at 11 a side, where one arrangement can take it all. */
+const EVERY_SHARE_LAST = 0.15;
+/** Starts of the quick pass with no pattern to show, before it is over. */
+const FRUITLESS = 200;
 
 const EVERY_FILL_MS = 100;
 const BIG_PROOF_MS = 200;
+/** With not one pattern in this share of the time, the others are looked at, for this long each. A
+ * grid past 15 a side may take longer than the first to show one. */
+const HARDLY_FITS = 1 / 3;
+const HARDLY_FITS_PAST_15 = 2 / 3;
+const ELSEWHERE_MS = 2000;
+const ELSEWHERE_SLICE_MS = 8;
 /** Patterns whose fill ran out of time, kept to try again for longer. */
 const MOST_DEFERRED = 500;
 
@@ -52,7 +68,8 @@ interface Pace {
   /** The time one fill gets, and the most it grows to. */
   fillMs: number;
   mostFillMs: number;
-  weights: PlaceWeights;
+  /** Taken in turn, one each time it starts afresh. */
+  weights: readonly PlaceWeights[];
   /** Black squares aimed for, as a share of the grid. */
   share: readonly [number, number];
 }
@@ -63,7 +80,7 @@ const SMALL: Pace = {
   fills: 3,
   fillMs: 60,
   mostFillMs: 2000,
-  weights: SMALL_WEIGHTS,
+  weights: [SMALL_WEIGHTS],
   share: [0.12, 0.3],
 };
 // A big grid has too many patterns to try them all, and one that went wrong early is not worth
@@ -76,8 +93,31 @@ const BIG: Pace = {
   fills: 1,
   fillMs: 120,
   mostFillMs: 1000,
-  weights: { cross: 2, beside: 2, mirror: 6 },
+  weights: [{ cross: 2, beside: 2, mirror: 6, middle: 0 }],
   share: [0.18, 0.22],
+};
+// With a mirror down the middle or across it, half the starts lay an entry across that line, in the
+// middle of its row, which is how makers use it. Long ones take a pair of black squares each there,
+// and a grid soon has no more to give. So the other half leave it to the pairs: two of one length
+// in one row, one above the other, or in matching columns.
+const LINED: Pace = {
+  ...BIG,
+  nodes: 100,
+  weights: [
+    { cross: 2, beside: 2, mirror: 6, middle: 6 },
+    { cross: 2, beside: 2, mirror: 6, middle: 0 },
+  ],
+};
+// Past 15 a side there are more squares to settle than that many states, and a fill takes longer.
+const PAST_15: Partial<Pace> = { nodes: 500, fillMs: 240 };
+const PACES: Record<Symmetry, Pace> = {
+  none: BIG,
+  rotational: BIG,
+  leftRight: LINED,
+  upDown: LINED,
+  diagonal: BIG,
+  antiDiagonal: BIG,
+  quarterTurn: BIG,
 };
 const BIGGEST_SMALL = 11;
 
@@ -123,18 +163,25 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
   private restarts = 0;
   /** How the last fill of the arrangement in hand ended short. */
   private leftUnsettled = false;
+  /** A half turn or none. These go as they always went, so a seed still gives the grid it gave. */
+  private readonly usual: boolean;
+  private elsewhereLooked = false;
+  private fitsWith: Symmetry | null = null;
 
   constructor(
     lex: Lexicon,
     private readonly req: BuildAroundRequest,
     private readonly clock: Clock,
+    /** Stop at the first complete pattern, without filling it. */
+    private readonly patternOnly = false,
   ) {
     const { size, themeEntries } = req;
     if (!themeEntries.every(isWord))
       throw new Error("Theme entries are letters, A to Z.");
+    this.usual = req.symmetry === "rotational" || req.symmetry === "none";
     this.board = new Board(
       size,
-      req.symmetry === "rotational",
+      req.symmetry,
       req.maxBlackSquares ??
         Math.floor(size * size * (size > BIGGEST_SMALL ? 0.2 : 0.3)),
     );
@@ -154,6 +201,57 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
   // ---- the passes
 
   private *build(): Generator<void, BuildResult["ending"]> {
+    const ending = yield* this.passes();
+    if (ending === "cannotBeFilled" || (ending !== "filled" && !this.patterns))
+      yield* this.lookElsewhere();
+    return ending;
+  }
+
+  /** Name another symmetry that holds the theme entries, if one was asked for and does. */
+  private *lookElsewhere(): Generator<void, boolean> {
+    const { req } = this;
+    const others = this.elsewhereLooked ? [] : (req.otherSymmetries ?? []);
+    this.elsewhereLooked = true;
+    // With no symmetry every grid was allowed already.
+    for (const symmetry of req.symmetry === "none" ? [] : others) {
+      if (symmetry === req.symmetry) continue;
+      const there = new BuildJob(
+        this.lex,
+        {
+          ...req,
+          symmetry,
+          otherSymmetries: [],
+          trace: false,
+          budgetMs: ELSEWHERE_MS,
+        },
+        this.clock,
+        // A pattern is more than was found here, or a filled grid is.
+        !this.patterns,
+      );
+      while (!there.done) {
+        there.step(ELSEWHERE_SLICE_MS);
+        yield;
+      }
+      if (!there.found) continue;
+      this.fitsWith = symmetry;
+      return true;
+    }
+    return false;
+  }
+
+  /** Not one pattern in all this time, and another symmetry holds the theme entries. */
+  private *hardlyFits(): Generator<void, boolean> {
+    const share = this.board.n > 15 ? HARDLY_FITS_PAST_15 : HARDLY_FITS;
+    return (
+      !this.usual &&
+      !this.patterns &&
+      !this.elsewhereLooked &&
+      this.time() > share * this.req.budgetMs &&
+      (yield* this.lookElsewhere())
+    );
+  }
+
+  private *passes(): Generator<void, BuildResult["ending"]> {
     const from = this.time();
     const deadline = from + this.req.budgetMs;
     if (this.board.n > BIGGEST_SMALL) {
@@ -162,15 +260,33 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
         from + Math.min(BIG_PROOF_MS, QUICK_SHARE * (deadline - from)),
       );
       if (proof !== "ranOutOfTime") return proof;
-      return (yield* this.random(deadline, NO_OPEN_AREAS, BIG))
+      const pace = {
+        ...PACES[this.req.symmetry],
+        ...(!this.usual && this.board.n > 15 && PAST_15),
+      };
+      return (yield* this.random(deadline, NO_OPEN_AREAS, pace))
         ? "filled"
         : "ranOutOfTime";
     }
+    const { usual, board } = this;
     const quick = Math.min(QUICK_MS, QUICK_SHARE * (deadline - from));
-    if (yield* this.random(from + quick, NO_OPEN_AREAS)) return "filled";
-    const all = yield* this.every(from + EVERY_SHARE * (deadline - from));
+    if (
+      yield* this.random(
+        from + quick,
+        NO_OPEN_AREAS,
+        SMALL,
+        usual ? Infinity : FRUITLESS,
+      )
+    )
+      return "filled";
+    const all = yield* this.every(
+      from +
+        (usual || board.n < BIGGEST_SMALL ? EVERY_SHARE : EVERY_SHARE_LAST) *
+          (deadline - from),
+    );
     if (all !== "ranOutOfTime") return all;
-    if (yield* this.random(deadline, MIXED)) return "filled";
+    if (!this.fitsWith && (yield* this.random(deadline, MIXED)))
+      return "filled";
     return "ranOutOfTime";
   }
 
@@ -179,8 +295,10 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
     until: number,
     modes: Widest[],
     pace: Pace = SMALL,
+    /** Leave off after starting this many times with no pattern to show for it. */
+    fruitless = Infinity,
   ): Generator<void, boolean> {
-    const { board, rand, req } = this;
+    const { board, rand, req, usual } = this;
     const N = board.squares;
     const left = () => until - this.time();
     const expired = () => this.time() > until;
@@ -189,20 +307,24 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
     let arrangementsLeft = 0;
     try {
       while (left() > 0) {
+        if (yield* this.hardlyFits()) return false;
         const arrangement = new Arrangement(board);
         const { placed, letter } = arrangement;
-        const widest = modes[this.restarts++ % modes.length];
+        const widest = modes[this.restarts % modes.length];
+        const weights = pace.weights[this.restarts % pace.weights.length]!;
+        if (this.restarts++ >= fruitless && !this.patterns) return false;
         this.recorder?.restart();
         arrangementsLeft = pace.arrangements;
         const kept = this.watch(placed);
         const ok = yield* arrangement.search(req.themeEntries, rand, {
           nodes: 3000,
           jitter: 3,
-          weights: pace.weights,
+          weights,
           expired,
           pause: this.pause,
           enough: () => arrangementsLeft <= 0,
           check: (s, changed) =>
+            (usual || !widest || board.narrowEnough(s, widest)) &&
             this.checks.lettersOk(s, letter, changed) &&
             this.checks.closedOk(s, letter),
           ...(kept && { kept }),
@@ -260,8 +382,8 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
   }
 
   /**
-   * Every arrangement, the first entry across (a grid turned on its side is as good), and every
-   * pattern round it. "cannotBeFilled" is a proof: nothing was left out or left unsettled.
+   * Every arrangement, the first entry across when a grid turned on its side is as good (one with
+   * left and right alike would have top and bottom alike instead), and every pattern round it. "cannotBeFilled" is a proof: nothing was left out or left unsettled.
    */
   private *every(until: number): Generator<void, BuildResult["ending"]> {
     const { board, req } = this;
@@ -281,7 +403,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
         nodes: Infinity,
         jitter: 0,
         weights: SMALL_WEIGHTS,
-        firstAcross: true,
+        firstAcross: !["leftRight", "upDown"].includes(req.symmetry),
         expired: () => this.time() > Infinity,
         pause: this.pause,
         check: (s, changed) =>
@@ -290,7 +412,7 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
         ...(kept && { kept }),
         arranged: function* (this: BuildJob, state: Int8Array) {
           this.arrangements++;
-          if (timeUp()) throw new OutOfTime();
+          if (timeUp() || (yield* this.hardlyFits())) throw new OutOfTime();
           this.leftUnsettled = false;
           const made = yield* complete(arrangement, middle, {
             checks: this.checks,
@@ -381,6 +503,10 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
       gaveUp(GaveUp.CannotBeFilled, bad.slot);
       return "none";
     }
+    if (this.patternOnly) {
+      this.found = { rows, placed: [...placed] };
+      return "filled";
+    }
     const search = new Search(P, {
       seed,
       expired: () => this.time() > until,
@@ -461,6 +587,8 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
         ending,
         pattern: this.found?.rows ?? null,
         places,
+        symmetry: this.req.symmetry,
+        ...(this.fitsWith && { fitsWith: this.fitsWith }),
         ...this.counts,
       },
     ];

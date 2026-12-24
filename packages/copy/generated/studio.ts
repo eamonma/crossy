@@ -2707,7 +2707,7 @@ export const studioControls = {
     failed: "The word list didn’t load",
     /**
      * Autofill can't change a grid like this one
-     * Note: Why Build a grid cannot run: it is not square, or has a symmetry or bars that autofill cannot build with.
+     * Note: Why Build a grid cannot run: it is not square, or has bars or missing squares.
      */
     lettersOnly: "Autofill can’t change a grid like this one",
     /**
@@ -3261,6 +3261,63 @@ export const studioFill = {
      * Note: The time limit passed before a grid was found, which does not mean that there is none. Trying again starts in different places.
      */
     ranOutOfTime: "No grid was found in time. Try again, or remove a theme entry.",
+    /**
+     * No grid of this size with {symmetry} can hold these theme entries.
+     * Note: Build a grid tried everything the puzzle's symmetry allows. symmetry is one of studioFill.symmetryName, never none. studioFill.build.changeEntries or studioFill.build.fitWith follows it.
+     */
+    cannotWithSymmetry: (args: { symmetry: string }): string => "No grid of this size with " + args.symmetry + " can hold these theme entries.",
+    /**
+     * No grid with {symmetry} was found.
+     * Note: Build a grid stopped early, because the puzzle's symmetry hardly ever holds theme entries of these lengths and another one does. symmetry is one of studioFill.symmetryName, never none. studioFill.build.fitWith follows it.
+     */
+    notFoundWithSymmetry: (args: { symmetry: string }): string => "No grid with " + args.symmetry + " was found.",
+    /**
+     * Remove a theme entry, or try a larger grid.
+     * Note: What to do when no grid can hold the theme entries, whatever the symmetry.
+     */
+    changeEntries: "Remove a theme entry, or try a larger grid.",
+    /**
+     * These theme entries fit with {symmetry}.
+     * Note: A symmetry that Build a grid found places for the theme entries in, after the puzzle's own did not work. symmetry is one of studioFill.symmetryName.
+     */
+    fitWith: (args: { symmetry: string }): string => "These theme entries fit with " + args.symmetry + ".",
+  },
+  symmetryName: {
+    /**
+     * half-turn symmetry
+     * Note: The symmetry studio.symmetry.rotational names, inside a sentence.
+     */
+    rotational: "half-turn symmetry",
+    /**
+     * left-right symmetry
+     * Note: The symmetry studio.symmetry.leftRight names, inside a sentence.
+     */
+    leftRight: "left-right symmetry",
+    /**
+     * top-bottom symmetry
+     * Note: The symmetry studio.symmetry.upDown names, inside a sentence.
+     */
+    upDown: "top-bottom symmetry",
+    /**
+     * quarter-turn symmetry
+     * Note: The symmetry studio.symmetry.quarterTurn names, inside a sentence.
+     */
+    quarterTurn: "quarter-turn symmetry",
+    /**
+     * diagonal symmetry
+     * Note: The symmetry studio.symmetry.diagonal names, inside a sentence.
+     */
+    diagonal: "diagonal symmetry",
+    /**
+     * symmetry across the other diagonal
+     * Note: The symmetry studio.symmetry.antiDiagonal names, inside a sentence.
+     */
+    antiDiagonal: "symmetry across the other diagonal",
+    /**
+     * no symmetry
+     * Note: The choice studio.symmetry.none, inside a sentence, as in "fit with no symmetry".
+     */
+    none: "no symmetry",
   },
   error: {
     /**
@@ -5786,11 +5843,6 @@ export const studioWords = {
        * Note: Why Build a grid is off.
        */
       notSquare: "Building works only when the grid is as wide as it is tall.",
-      /**
-       * Building works only with rotational symmetry or none. Change the symmetry in puzzle settings.
-       * Note: Why Build a grid is off.
-       */
-      symmetry: "Building works only with rotational symmetry or none. Change the symmetry in puzzle settings.",
       /**
        * Building works only on a grid with no bars and no missing squares.
        * Note: Why Build a grid is off.
