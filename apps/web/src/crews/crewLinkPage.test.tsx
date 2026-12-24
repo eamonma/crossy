@@ -73,6 +73,21 @@ describe("a crew's link, opened", () => {
     expect(calls).toEqual([READ]);
   });
 
+  it("on an iPhone the link can go to the app, and nowhere else is there one to go to", async () => {
+    for (const [agent, has] of [
+      ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)", true],
+      ["Mozilla/5.0 (X11; Linux x86_64)", false],
+    ] as const) {
+      vi.stubGlobal("navigator", { ...navigator, userAgent: agent });
+      const { page } = await openLink(signedOut(), { [READ]: { json: VIEW } });
+      const link = page.host.querySelector(`a[href="crossy://crew/${TOKEN}"]`);
+      expect(link !== null).toBe(has);
+      // The address holds the token, so nothing about the press is recorded.
+      if (has) expect(link!.closest(".ph-no-capture")).not.toBeNull();
+      await page.close();
+    }
+  });
+
   it("as a guest: why an account is needed", async () => {
     const { page } = await openLink(GUEST, { [READ]: { json: VIEW } });
     expect(page.text()).toContain("You’re using Crossy as a guest.");
