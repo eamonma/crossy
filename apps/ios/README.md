@@ -17,6 +17,9 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
 - **`CrossyEngine`**: the pure crossword domain, the Swift twin of `packages/engine`
   (INV-9: imports nothing; timestamps and user ids arrive as data). Implemented, bound,
   and green.
+- **`CrossyStudio`**: a puzzle being made: its document and every rule of it, the Swift twin
+  of `packages/studio`, green on `vectors/studio` but for `compiled`, which is the server's.
+  Pure, no Foundation. Not yet wired into the app.
 - **`CrossyProtocol`**: Codable twins of every wire and REST payload, pinned by contract
   snapshots.
 - **`CrossyStore`**: GameStore, optimistic overlay, reconciliation, the connection state
@@ -27,6 +30,8 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
 - **`CrossyUI`**: SwiftUI views, the Canvas grid, the key deck, haptics.
 - **`CrossyParty`**: the follower's pure fold over the room's playback, green on
   `vectors/party/follow.json`. Foundation only; not yet wired into the app.
+- **`CrossyCrews`**: the pure rules about crews, green on the parts of `vectors/crews` a
+  client runs, and the timing of `GET /invitations`. Not yet wired into the app.
 
 `VectorRunnerTests` runs the conformance vectors; the other seven suites
 (`CrossyProtocolTests` through `CrossyUITests`) pin their own targets.
@@ -57,7 +62,7 @@ skip manifest. Discovery and shape validation are hard pass/fail; the manifest i
 not trusted.
 
 The engine is bound. `EngineBindings.bound` is `reducer`, `navigation`, `comparator`,
-`completion`, `check` (EngineBindings.swift): five families, none skipped, each with a
+`completion`, `check`, `numbering` (EngineBindings.swift): six families, none skipped, each with a
 `case` in `run` that parses the vector, calls `CrossyEngine`, and asserts the vector's
 `then`. Binding a family is a compile-time act (a `case` cannot name a symbol that does not
 exist yet), so `bound` is the checked mirror the guard tests read.

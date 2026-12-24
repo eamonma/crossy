@@ -287,18 +287,34 @@ public struct CrossyAPIClient: Sendable {
 
     // MARK: - Request plumbing
 
-    private struct Endpoint {
+    // Internal, not private: a family of routes with a file of its own (an extension of this
+    // client) describes its calls with the same pieces.
+
+    struct Endpoint {
         var method: String
         var path: [String]
         var query: [URLQueryItem] = []
         var body: Data? = nil
+        /// Beside the ones every request carries: a condition on the write, say.
+        var headers: [String: String] = [:]
+        /// False for the few public reads, which are asked as nobody.
+        var signedIn = true
+        /// The address holds a secret. A `URLError` names the address it failed on, so what is
+        /// thrown for this request keeps the error's code and drops the rest.
+        var secretAddress = false
+    }
+
+    /// One answer, before its status is judged.
+    struct Trip {
+        let data: Data
+        let http: HTTPURLResponse
     }
 
     /// The two pagination query parameters, named exactly as the API reads them
     /// (`limit`, `before`; apps/api/src/http/pagination.ts). Absent parameters are
     /// omitted, not sent empty: the server treats absent and empty alike, but omission
     /// is the honest encoding of "not asked".
-    private func pageQuery(_ limit: Int?, _ before: String?) -> [URLQueryItem] {
+    func pageQuery(_ limit: Int?, _ before: String?) -> [URLQueryItem] {
         var items: [URLQueryItem] = []
         if let limit {
             items.append(URLQueryItem(name: "limit", value: String(limit)))
@@ -309,7 +325,7 @@ public struct CrossyAPIClient: Sendable {
         return items
     }
 
-    private func encode(_ body: some Encodable) throws -> Data {
+    func encode(_ body: some Encodable) throws -> Data {
         // Encoding a CrossyProtocol request type cannot realistically fail (no floats,
         // no dates), but the throw is kept honest rather than force-tried.
         try JSONEncoder().encode(body)
@@ -324,12 +340,15 @@ public struct CrossyAPIClient: Sendable {
             var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         else { return url }
         components.queryItems = endpoint.query
+        // URLComponents leaves a plus as it is, and a server reads one in a query as a space.
+        components.percentEncodedQuery = components.percentEncodedQuery?
+            .replacingOccurrences(of: "+", with: "%2B")
         return components.url ?? url
     }
 
     /// One round trip: token, request, status split, decode. The section 12 contract
     /// in one place so every method above stays a route description.
-    private func send<Response: Decodable>(_ endpoint: Endpoint) async throws -> Response {
+    func send<Response: Decodable>(_ endpoint: Endpoint) async throws -> Response {
         let (data, status) = try await perform(endpoint)
         do {
             return try JSONDecoder().decode(Response.self, from: data)
@@ -342,7 +361,7 @@ public struct CrossyAPIClient: Sendable {
     /// routes (section 12a). The status split still applies (a non-2xx is the same typed
     /// envelope), but a 2xx body is discarded rather than decoded, so an empty `204`
     /// never surfaces as a spurious decode failure.
-    private func sendNoContent(_ endpoint: Endpoint) async throws {
+    func sendNoContent(_ endpoint: Endpoint) async throws {
         _ = try await perform(endpoint)
     }
 
@@ -356,7 +375,14 @@ public struct CrossyAPIClient: Sendable {
     /// status passes through unchanged (DENIED, GAME_NOT_FOUND, and friends are not auth
     /// staleness). If the forced refresh cannot produce a token, the original 401 outcome
     /// is surfaced, so the two 401 exits stay consistent.
-    private func perform(_ endpoint: Endpoint) async throws -> (data: Data, status: Int) {
+    func perform(_ endpoint: Endpoint) async throws -> (data: Data, status: Int) {
+        try outcome(of: await exchange(endpoint))
+    }
+
+    /// The trip without the status split, for a route with an answer of its own outside 2xx (a
+    /// `304`, a refusal that carries more than the envelope) or one that reads a header.
+    func exchange(_ endpoint: Endpoint) async throws -> Trip {
+        guard endpoint.signedIn else { return try await roundTrip(endpoint, bearer: nil) }
         // Attempt 0 resolves the current token; attempt 1 (only reached after a 401) forces
         // a refresh. A refresh that cannot mint a token surfaces the same tokenUnavailable
         // this method already maps a failed token resolve to.
@@ -368,9 +394,7 @@ public struct CrossyAPIClient: Sendable {
         }
 
         let first = try await roundTrip(endpoint, bearer: token)
-        guard first.http.statusCode == 401 else {
-            return try outcome(of: first)
-        }
+        guard first.http.statusCode == 401 else { return first }
 
         // One reactive refresh: replay the request with a freshly minted token. If the
         // refresh throws (terminal sign-out, or transient weather rethrown), do not loop;
@@ -379,25 +403,32 @@ public struct CrossyAPIClient: Sendable {
         do {
             refreshed = try await tokenProvider.refreshedToken()
         } catch {
-            return try outcome(of: first)
+            return first
         }
 
-        let second = try await roundTrip(endpoint, bearer: refreshed)
-        return try outcome(of: second)
+        return try await roundTrip(endpoint, bearer: refreshed)
     }
 
     /// One request build and issue with the given bearer, returning the raw body and the
     /// HTTP response for the caller to split on status. Transport weather throws here.
-    private func roundTrip(
-        _ endpoint: Endpoint, bearer: String
-    ) async throws -> (data: Data, http: HTTPURLResponse) {
+    private func roundTrip(_ endpoint: Endpoint, bearer: String?) async throws -> Trip {
         var request = URLRequest(url: requestURL(endpoint))
         request.httpMethod = endpoint.method
-        request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        if let bearer {
+            request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body = endpoint.body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = body
+        }
+        for (name, value) in endpoint.headers {
+            request.setValue(value, forHTTPHeaderField: name)
+        }
+        // A caller that names a tag holds the answer itself, so the URL cache stays out of it and
+        // the server's 304 arrives as one.
+        if endpoint.headers["If-None-Match"] != nil {
+            request.cachePolicy = .reloadIgnoringLocalCacheData
         }
 
         let data: Data
@@ -405,22 +436,24 @@ public struct CrossyAPIClient: Sendable {
         do {
             (data, response) = try await session.data(for: request)
         } catch {
-            throw CrossyAPIError.transport(underlying: error)
+            guard endpoint.secretAddress else {
+                throw CrossyAPIError.transport(underlying: error)
+            }
+            let code = (error as? URLError)?.code ?? .unknown
+            throw CrossyAPIError.transport(underlying: URLError(code))
         }
 
         guard let http = response as? HTTPURLResponse else {
             throw CrossyAPIError.invalidResponse(status: nil)
         }
-        return (data, http)
+        return Trip(data: data, http: http)
     }
 
     /// The status split: a 2xx returns its body and status; a non-2xx throws the typed
     /// section 12 envelope, keyed on the stable code. The envelope's `error` stays a plain
     /// string, so a code outside today's vocabulary still decodes and surfaces typed
     /// (degraded, never crashed).
-    private func outcome(
-        of trip: (data: Data, http: HTTPURLResponse)
-    ) throws -> (data: Data, status: Int) {
+    func outcome(of trip: Trip) throws -> (data: Data, status: Int) {
         guard (200..<300).contains(trip.http.statusCode) else {
             guard
                 let envelope = try? JSONDecoder().decode(APIErrorEnvelope.self, from: trip.data)
