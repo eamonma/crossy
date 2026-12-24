@@ -14,7 +14,7 @@
 //
 // The list form sets its rows in the same frame (EndgameList.tsx); the rest form leaves it empty.
 import { Copy } from "@crossy/copy/web";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import {
   memo,
   useEffect,
@@ -30,9 +30,11 @@ import {
 } from "@radix-ui/react-icons";
 import { stampSpoken, stampText } from "./clock";
 import { captionLines, captionStep, stripFit, stripHeight } from "./captionFit";
+import type { Puzzle } from "../domain/types";
+import { ClueText } from "../ui/ClueText";
 import { columnGeometry } from "./columnGeometry";
 import type { ColumnGeometry } from "./columnGeometry";
-import { CluePage } from "./CluePage";
+import { CluePage, StandingClues } from "./CluePage";
 import { EndgameBar } from "./EndgameBar";
 import { ListPage } from "./EndgameList";
 import type { EndgameForm } from "./roomBits";
@@ -80,13 +82,99 @@ interface SaidRow {
   readonly up: number;
 }
 
+/** A column's own geometry, measured, and as the variables its rows and header read. `phone` is the
+ * tighter set of margins, which a narrow column on a desk takes as well. */
+export function useColumn(phone: boolean): {
+  box: RefObject<HTMLDivElement | null>;
+  g: ColumnGeometry;
+  vars: CSSProperties;
+} {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 600, height: 700 });
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () =>
+      setSize({ width: el.clientWidth, height: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const g = useMemo(() => columnGeometry(size, phone), [size, phone]);
+  const vars = {
+    "--c-header": `${g.header.height}px`,
+    "--c-baseline": `${g.header.baseline}px`,
+    "--c-tick": `${g.tick.width}px`,
+    "--c-time-l": `${g.time.left}px`,
+    "--c-time-w": `${g.time.right - g.time.left}px`,
+    "--c-margin": `${g.margin}px`,
+    "--c-content": `${g.content}px`,
+    "--c-inset": `${g.inset}px`,
+    "--c-pitch": `${g.pitch}px`,
+    "--c-line": `${g.line}px`,
+    "--c-caption-top": `${g.caption.top}px`,
+    "--c-caption": `${g.caption.height}px`,
+    "--c-foot": `${g.foot}px`,
+  } as CSSProperties;
+  return { box, g, vars };
+}
+
+/** The board's other side in a wide window: every clue, standing, from the finish on. */
+export function EndgameSide() {
+  const { box, vars } = useColumn(true);
+  return (
+    <div
+      ref={box}
+      className="er-side"
+      data-part="clue-list"
+      data-place="spare"
+      style={vars}
+    >
+      <StandingClues />
+    </div>
+  );
+}
+
+/** The same side where the room has no play to show (the list, the rest): the clues as they are, to
+ * read against the finished board. */
+export function PlainSide({ puzzle }: { puzzle: Puzzle }) {
+  return (
+    <div
+      className="er-side er-plain"
+      data-part="clue-list"
+      data-place="spare"
+      role="region"
+      tabIndex={0}
+      aria-label={Copy.solve.clueList.title}
+    >
+      {(["across", "down"] as const).map((direction) => (
+        <section key={direction}>
+          <h2 className="eg-caps">
+            {Copy.solve.direction.name({ direction })}
+          </h2>
+          <ul>
+            {puzzle[`${direction}Clues`].map((clue) => (
+              <li key={clue.number}>
+                <span className="eg-digits">{clue.number}</span>
+                <span>
+                  <ClueText clue={clue} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function EndgameColumn({
   form,
   desktop,
   picks,
   chosen,
   onChoose,
-  handover,
   fading,
   cluesOpen,
   onClues,
@@ -101,8 +189,6 @@ export function EndgameColumn({
   /** The list form's chosen moment, or -1 for the finished board. */
   chosen: number;
   onChoose: (index: number) => void;
-  /** The solve's clue rail, on top during the handover. */
-  handover: ReactNode;
   fading: boolean;
   /** The clue list is up, a page of the column. */
   cluesOpen: boolean;
@@ -117,38 +203,12 @@ export function EndgameColumn({
   foot?: ReactNode;
 }) {
   const engine = useMaybeEngine();
-  const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 600, height: 700 });
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = () =>
-      setSize({ width: el.clientWidth, height: el.clientHeight });
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const g = useMemo(() => columnGeometry(size, !desktop), [size, desktop]);
-  const vars = {
-    ["--c-header" as string]: `${g.header.height}px`,
-    ["--c-baseline" as string]: `${g.header.baseline}px`,
-    ["--c-tick" as string]: `${g.tick.width}px`,
-    ["--c-time-l" as string]: `${g.time.left}px`,
-    ["--c-time-w" as string]: `${g.time.right - g.time.left}px`,
-    ["--c-margin" as string]: `${g.margin}px`,
-    ["--c-content" as string]: `${g.content}px`,
-    ["--c-inset" as string]: `${g.inset}px`,
-    ["--c-pitch" as string]: `${g.pitch}px`,
-    ["--c-line" as string]: `${g.line}px`,
-    ["--c-caption-top" as string]: `${g.caption.top}px`,
-    ["--c-caption" as string]: `${g.caption.height}px`,
-    ["--c-foot" as string]: `${g.foot}px`,
-  };
+  const { box, g, vars } = useColumn(!desktop);
   return (
     <div
       className="er-column"
       data-part="clues"
+      data-place="story"
       data-fading={fading ? "" : undefined}
       style={vars}
     >
@@ -182,11 +242,6 @@ export function EndgameColumn({
           >
             {head}
           </Resting>
-        )}
-        {handover !== null && (
-          <div className="er-handover er-handover-rail" aria-hidden>
-            {handover}
-          </div>
         )}
       </div>
       {foot !== null && (

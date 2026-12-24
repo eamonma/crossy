@@ -1,0 +1,372 @@
+// A crew's page: the crew's picture over a system list, as a person's card is in Contacts. The link goes
+// out by the system share sheet, the crew's settings are a menu, and a press on a person says who they are
+// and, for whoever may, offers to take their place back.
+
+import CrossyCopy
+import CrossyCrews
+import CrossyDesign
+import CrossyProtocol
+import SwiftUI
+
+public struct CrewPageScreen: View {
+    @State private var model: CrewPageModel
+    private let zoom: RoomZoomSource?
+    /// Into a room, growing out of the page's picture of the puzzle.
+    private let onRoom: (String) -> Void
+    private let onStart: (String) -> Void
+    private let onHome: () -> Void
+    @State private var isNaming = false
+    @State private var typed = ""
+    /// To iPhone Settings, for somebody who has notifications off. Nil for anybody else.
+    private let onNotificationSettings: (() -> Void)?
+    @State private var avatarCache = AvatarImageCache()
+    @Environment(\.gridGround) private var ground
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scene
+
+    public init(
+        crewId: String, crews: CrewsModel, zoom: RoomZoomSource? = nil, onRoom: @escaping (String) -> Void,
+        onStart: @escaping (String) -> Void, onHome: @escaping () -> Void,
+        onNotificationSettings: (() -> Void)? = nil
+    ) {
+        _model = State(initialValue: CrewPageModel(crewId: crewId, crews: crews))
+        self.zoom = zoom
+        self.onRoom = onRoom
+        self.onStart = onStart
+        self.onHome = onHome
+        self.onNotificationSettings = onNotificationSettings
+    }
+
+    public var body: some View {
+        content
+            .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
+            .environment(\.avatarImageCache, avatarCache)
+            .toolbar { bar }
+            .task(id: scene) {
+                // Who is solving changes while the page is open. Nothing is asked from behind.
+                while scene != .background, !Task.isCancelled {
+                    await model.reload()
+                    try? await Task.sleep(for: .seconds(30))
+                }
+            }
+            .alert(renameTitle, isPresented: $isNaming) { renaming }
+            .confirmationDialog(
+                model.question?.title ?? "", isPresented: asking, titleVisibility: .visible,
+                presenting: model.question
+            ) { question in
+                Button(question.yes, role: question.act == .newLink ? nil : .destructive) {
+                    Task { if await model.confirm(question) { onHome() } }
+                }
+            } message: { question in
+                Text(verbatim: question.body)
+            }
+    }
+
+    private var asking: Binding<Bool> {
+        Binding(get: { model.question != nil }, set: { if !$0 { model.question = nil } })
+    }
+
+    @ViewBuilder private var content: some View {
+        if model.load == .missing {
+            CrewNothingHere(
+                title: Copy.crews.page.missing.title, line: Copy.crews.page.missing.body,
+                button: Copy.crews.page.missing.back, action: onHome)
+        } else if let crew = model.crew {
+            page(crew)
+        } else if model.load == .failed {
+            CrewNothingHere(
+                title: Copy.crews.page.loadFailed, line: nil, button: Copy.crews.retry
+            ) { Task { await model.reload() } }
+        } else {
+            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityLabel(Text(verbatim: Copy.crews.page.loading))
+        }
+    }
+
+    // MARK: The page
+
+    private func page(_ crew: Crew) -> some View {
+        List {
+            Section { head(crew) }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            if crew.on.count > 1 { inProgress(crew) }
+            if crew.people.count > 1 { switchSection }
+            solved(crew)
+        }
+        #if os(iOS)
+            .listStyle(.insetGrouped)
+            .contentMargins(.top, 4, for: .scrollContent)
+        #endif
+        .scrollContentBackground(.hidden)
+        .refreshable { await model.reload() }
+    }
+
+    private func head(_ crew: Crew) -> some View {
+        let on = crew.on.first
+        return VStack(spacing: 6) {
+            picture(crew, on)
+            Text(verbatim: model.name)
+                .font(model.name.count > 22 ? .title2.bold() : .title.bold())
+                .foregroundStyle(Color(rgb: ground.tokens.ink))
+                .accessibilityAddTraits(.isHeader)
+            if let line = CrewWords.pageLine(crew, you: model.you, chairsAreNamed: chairsAreNamed(crew)) {
+                Text(verbatim: line).font(.subheadline).foregroundStyle(ground.crewQuiet)
+            }
+            if !chairsAreNamed(crew), crew.people.count > 1 { everyone(crew) }
+            if let said = model.said {
+                Text(verbatim: said).font(.subheadline.weight(.medium))
+                    .foregroundStyle(Color(rgb: ground.tokens.ink))
+                    .onAppear { AccessibilityNotification.Announcement(said).post() }
+            }
+            main(crew, on).padding(.top, 12)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .animation(CrewMotion.settle(reduceMotion), value: crew)
+    }
+
+    private func picture(_ crew: Crew, _ on: CrewPuzzleOn?) -> some View {
+        let size: CGFloat = type.isAccessibilitySize ? 220 : 318
+        return CrewTable(
+            chairs: CrewChair.of(crew.people, you: model.you, here: on?.here), you: model.you, size: size,
+            showsNames: chairsAreNamed(crew), menu: { details($0, crew) }
+        ) {
+            if let on {
+                CrewPuzzleFaceView(face: on.face).frame(width: size * 0.29, height: size * 0.29)
+                    .modifier(CrewRoomSource(zoom: zoom, gameId: on.face.gameId))
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: Copy.crews.page.table))
+    }
+
+    /// Past seven people no name fits in the picture, and a name in the picture does not grow to the
+    /// largest text. Then the names are words under it.
+    private func chairsAreNamed(_ crew: Crew) -> Bool {
+        crew.people.count <= CrewWords.namedChairs && !type.isAccessibilitySize
+    }
+
+    private func everyone(_ crew: Crew) -> some View {
+        let names = CrewWords.people(
+            crew.people.map(\.userId), CrewWords.calledAtTable(crew.people), you: model.you,
+            max: CrewLimits.chairs)
+        return Text(verbatim: names).font(.footnote).foregroundStyle(ground.crewQuiet)
+    }
+
+    @ViewBuilder
+    private func main(_ crew: Crew, _ on: CrewPuzzleOn?) -> some View {
+        if let on {
+            CrewMainButton(
+                on.inRoom ? Copy.crews.page.openPuzzle : Copy.crews.page.joinPuzzle, isBusy: model.isBusy
+            ) { enter(on) }
+        } else if crew.people.count < 2 {
+            // Alone, the link is the next thing to do.
+            if let url = linkURL {
+                ShareLink(item: url) {
+                    Text(verbatim: Copy.crews.settings.shareLink).font(.headline)
+                        .foregroundStyle(Color(rgb: ground.tokens.canvas)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
+                .tint(Color(rgb: ground.tokens.ink))
+            }
+        } else {
+            CrewMainButton(crew.lastSolvedAt == nil ? Copy.crews.page.startFirst : Copy.crews.page.start) {
+                onStart(crew.crewId)
+            }
+        }
+    }
+
+    private func enter(_ puzzle: CrewPuzzleOn) {
+        Task { if let room = await model.enter(puzzle) { onRoom(room) } }
+    }
+
+    // MARK: A person
+
+    @ViewBuilder
+    private func details(_ chair: CrewChair, _ crew: Crew) -> some View {
+        if let person = crew.people.first(where: { $0.userId == chair.id }) {
+            Section {
+                if crew.canRemove(person, as: model.you) {
+                    Button(Copy.crews.person.remove, systemImage: "person.badge.minus", role: .destructive) {
+                        model.ask(to: .remove(person))
+                    }
+                }
+                if crew.canTakeBack(person, as: model.you) {
+                    Button(Copy.crews.person.takeBack, systemImage: "arrow.uturn.backward") {
+                        model.ask(to: .remove(person))
+                    }
+                }
+                // A menu with nothing to press would not open.
+                Text(verbatim: facts(person, crew))
+            } header: {
+                Text(verbatim: person.name ?? Copy.crews.someone)
+            }
+        }
+    }
+
+    private func facts(_ person: CrewPerson, _ crew: Crew) -> String {
+        if person.asked { return Copy.crews.person.notIn }
+        if crew.madeBy == person.userId { return Copy.crews.person.madeCrew }
+        return person.joinedAt.map { Copy.crews.person.joined(ago: CrewWords.ago($0, now: .now)) } ?? ""
+    }
+
+    // MARK: Sections
+
+    private func inProgress(_ crew: Crew) -> some View {
+        Section(Copy.crews.page.onNow) {
+            ForEach(crew.on.dropFirst(), id: \.face.gameId) { puzzle in
+                HStack(spacing: 12) {
+                    CrewPuzzleFaceView(face: puzzle.face).frame(width: 44, height: 44)
+                    Text(verbatim: CrewWords.puzzle(puzzle.face)).font(.body.weight(.semibold))
+                    Spacer(minLength: 4)
+                    CrewMainButton(
+                        puzzle.inRoom ? Copy.crews.page.openPuzzle : Copy.crews.page.joinPuzzle,
+                        isWide: false, isBusy: model.isBusy
+                    ) { enter(puzzle) }
+                    .fixedSize()
+                }
+            }
+        }
+        .listRowBackground(Color(rgb: ground.tokens.cell))
+    }
+
+    private var switchSection: some View {
+        Section {
+            Toggle(
+                Copy.crews.settings.invitations,
+                isOn: Binding(
+                    get: { model.invitationsAreOn },
+                    set: { on in Task { await model.setInvitations(on: on) } }))
+                .tint(.green)
+        } footer: {
+            if let note = model.invitationsNote {
+                Text(verbatim: note)
+            } else if model.invitationsAreOn, let onNotificationSettings {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: Copy.notifications.off)
+                    Button(action: onNotificationSettings) {
+                        Text(verbatim: Copy.notifications.openSettings).fontWeight(.semibold)
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).foregroundStyle(Color(rgb: ground.tokens.ink))
+                }
+                .font(.footnote)
+            }
+        }
+        .listRowBackground(Color(rgb: ground.tokens.cell))
+    }
+
+    @ViewBuilder
+    private func solved(_ crew: Crew) -> some View {
+        if let games = model.games, !games.games.isEmpty {
+            Section(Copy.crews.page.together.title) {
+                ForEach(games.games, id: \.face.gameId) { game in
+                    if game.open {
+                        Button { onRoom(game.face.gameId) } label: { row(game, crew) }
+                            .buttonStyle(.plain)
+                    } else {
+                        row(game, crew)
+                    }
+                }
+                if games.nextBefore != nil {
+                    Button(Copy.crews.page.together.more) { Task { await model.older() } }
+                        .foregroundStyle(Color(rgb: ground.tokens.ink))
+                        .disabled(model.isBusy)
+                }
+            }
+            .listRowBackground(Color(rgb: ground.tokens.cell))
+        }
+    }
+
+    private func row(_ game: CrewPuzzleSolved, _ crew: Crew) -> some View {
+        let called = CrewWords.calledAtTable(crew.people)
+        let ago = CrewWords.ago(game.completedAt, now: .now)
+        let by = game.solve.by.compactMap { id in crew.people.first { $0.userId == id } }
+        return HStack(spacing: 12) {
+            CrewPuzzleFaceView(face: game.face).frame(width: 44, height: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: CrewWords.puzzle(game.face)).font(.body.weight(.semibold))
+                    .foregroundStyle(Color(rgb: ground.tokens.ink))
+                Text(
+                    verbatim: game.solve.seconds.map {
+                        Copy.crews.page.together.solvedIn(ago: ago, time: CrewWords.time($0))
+                    } ?? Copy.crews.page.together.solved(ago: ago)
+                )
+                .font(.footnote).foregroundStyle(ground.crewQuiet)
+            }
+            Spacer(minLength: 4)
+            if !type.isAccessibilitySize {
+                CrewFaces(
+                    people: by, others: game.solve.others,
+                    label: Copy.crews.page.together.by(names: CrewWords.solvers(game.solve, called)))
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: The bar
+
+    private var linkURL: URL? { model.link.flatMap { URL(string: $0.address) } }
+
+    @ToolbarContentBuilder private var bar: some ToolbarContent {
+        ToolbarItemGroup(placement: BarPlacement.trailing) {
+            if model.crew != nil, model.load != .missing {
+                if let url = linkURL {
+                    ShareLink(item: url) {
+                        Label(Copy.crews.settings.shareLink, systemImage: "square.and.arrow.up")
+                    }
+                }
+                Menu {
+                    Button(renameTitle, systemImage: "pencil") {
+                        typed = model.crew?.name ?? ""
+                        isNaming = true
+                    }
+                    Button(Copy.crews.settings.newLink, systemImage: "arrow.triangle.2.circlepath") {
+                        model.ask(to: .newLink)
+                    }
+                    Divider()
+                    Button(
+                        Copy.crews.settings.leave, systemImage: "rectangle.portrait.and.arrow.right",
+                        role: .destructive
+                    ) { model.ask(to: .leave) }
+                } label: {
+                    Label(Copy.crews.settings.title, systemImage: "ellipsis")
+                }
+            }
+        }
+    }
+
+    private var renameTitle: String {
+        model.crew?.name == nil ? Copy.crews.settings.name : Copy.crews.settings.rename
+    }
+
+    @ViewBuilder private var renaming: some View {
+        TextField(Copy.crews.settings.nameLabel, text: $typed)
+        Button(Copy.crews.settings.cancel, role: .cancel) {}
+        Button(Copy.crews.settings.nameSave) { Task { await model.rename(typed) } }
+    }
+}
+
+/// A page with nothing to show: what happened, and the one way on.
+struct CrewNothingHere: View {
+    let title: String
+    let line: String?
+    let button: String
+    let action: () -> Void
+    @Environment(\.gridGround) private var ground
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text(verbatim: title).font(.title2.bold()).foregroundStyle(Color(rgb: ground.tokens.ink))
+                .accessibilityAddTraits(.isHeader)
+            if let line { Text(verbatim: line).font(.subheadline).foregroundStyle(ground.crewQuiet) }
+            CrewMainButton(button, isWide: false, action: action).padding(.top, 8)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}

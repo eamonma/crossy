@@ -12,7 +12,7 @@ final class PuzzleCardTests: XCTestCase {
     private func model(
         title: String? = nil, author: String? = nil, rows: Int = 15, cols: Int = 15
     ) -> PuzzleCardModel {
-        PuzzleCardModel(puzzleId: "p1", title: title, author: author, rows: rows, cols: cols)
+        PuzzleCardModel(puzzleId: "p1", title: title, author: author, rows: rows, cols: cols, mask: [])
     }
 
     func test_headlinePrefersTheTitleThenGeometry() {

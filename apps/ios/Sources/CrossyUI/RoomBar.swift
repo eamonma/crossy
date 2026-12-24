@@ -675,21 +675,31 @@ struct RoomBackButton: View {
     let handedOff: Bool
     let onBack: () -> Void
     let reportFrame: (ChromePiece, CGRect) -> Void
+    /// Invitations waiting outside the room: all that a board says of them (vectors/crews/
+    /// placement.json), beside the way out as in Messages. Zero, as for an account without
+    /// crews, leaves the button as it was.
+    @Environment(\.crewsWaiting) private var waiting
 
     var body: some View {
         Button(action: onBack) {
-            Image(systemName: "chevron.backward")
-                .font(.system(size: 16, weight: .semibold))
+            HStack(spacing: 4) {
+                Image(systemName: "chevron.backward")
+                    .font(.system(size: 16, weight: .semibold))
+                if waiting > 0 {
+                    Text(verbatim: "\(waiting)").font(.system(size: 15, weight: .semibold).monospacedDigit())
+                }
+            }
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 // The hit surface is the LABEL's bounds, and a bare chevron is
                 // ~10pt wide — the owner had to aim for it (report 2026-07-12).
                 // Grow the label toward the capsule the system draws anyway and
                 // make the whole area tappable; the capsule's minimum diameter
                 // absorbs the growth, so the circle does not change size.
-                .frame(width: 28, height: 28)
+                .frame(minWidth: 28, minHeight: 28, maxHeight: 28)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(Text(verbatim: Copy.room.back))
+        .accessibilityValue(Text(verbatim: waiting > 0 ? Copy.crews.waiting.count(count: waiting) : ""))
         .opacity(handedOff ? 0 : 1)
         // The eclipse yield includes touch, the handed-off pill rule.
         .allowsHitTesting(!handedOff)

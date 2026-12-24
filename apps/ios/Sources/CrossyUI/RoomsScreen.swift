@@ -12,6 +12,7 @@
 
 import CrossyCopy
 import CrossyDesign
+import CrossyProtocol
 import SwiftUI
 
 /// One page of rooms as the screen consumes it: rows plus the `before` cursor for
@@ -61,6 +62,12 @@ public struct RoomZoomSource {
         "crossy.room.\(gameId)"
     }
 
+    /// A puzzle's card in the library, for a room started from it with a crew chosen. Its own prefix, so
+    /// no gameId can meet it.
+    public static func sourceID(forPuzzle puzzleId: String) -> String {
+        "crossy.puzzle.\(puzzleId)"
+    }
+
     /// The Join capsule's zoom id (slice 2), distinct from JoinSheetSource.id so
     /// the capsule can wear both stamps: the sheet's source AND the room push's,
     /// so a code-join grows the room from the same capsule the sheet melted back
@@ -99,6 +106,9 @@ public struct RoomsScreen: View {
     /// harness identity, previews) draws no puck.
     private let account: AccountIdentity?
     private let onOpenSettings: (() -> Void)?
+    /// The account's crews and invitations, over the rooms (PROTOCOL.md section 12d). Nil, or an
+    /// account without the feature, draws the page as it was before crews.
+    private let crews: CrewsOnRooms?
 
     @Environment(\.gridGround) private var ground
     @State private var rooms: [RoomCardModel] = []
@@ -123,8 +133,10 @@ public struct RoomsScreen: View {
         autoOpenFirstRoom: Bool = false,
         listShapes: ListShapeStore = ListShapeStore(),
         account: AccountIdentity? = nil,
-        onOpenSettings: (() -> Void)? = nil
+        onOpenSettings: (() -> Void)? = nil,
+        crews: CrewsOnRooms? = nil
     ) {
+        self.crews = crews
         self.loadPage = loadPage
         self.onOpenRoom = onOpenRoom
         self.onJoinWithCode = onJoinWithCode
@@ -210,6 +222,13 @@ public struct RoomsScreen: View {
                 .padding(.top, 8)
                 .padding(.bottom, 8)
 
+                if let crews {
+                    CrewsSection(
+                        crews: crews.model, zoom: roomZoomSource, onOpenCrew: crews.onOpenCrew,
+                        onOpenPuzzle: crews.onOpenPuzzle, onStart: crews.onStart)
+                        .environment(\.avatarImageCache, avatarCache)
+                }
+
                 if !loaded {
                     // The first load (docs/design/loading.md): the shelf the last visit
                     // held, in blank paper, at the loaded shelf's own geometry, so the rooms
@@ -244,7 +263,11 @@ public struct RoomsScreen: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
-        .refreshable { await reload() }
+        .refreshable {
+            await reload()
+            await crews?.model.reload()
+        }
+        .modifier(CrewsHomeWatch(crews: crews?.model))
     }
 
     /// The gap between the shelf's cards and sections, loaded or loading.
@@ -288,6 +311,10 @@ public struct RoomsScreen: View {
         }
 
         ForEach(wall.rest) { slot in card(slot, featured: false) }
+        if let crews {
+            CrewsPassed(crews: crews.model, zoom: roomZoomSource)
+                .environment(\.avatarImageCache, avatarCache)
+        }
         if !recent.isEmpty {
             Text(verbatim: Copy.rooms.section.recent)
                 .font(.headline).padding(.top, 8).accessibilityAddTraits(.isHeader)
@@ -462,6 +489,51 @@ private struct AccountButton: View {
     }
 }
 
+// MARK: - Crews over the rooms
+
+/// What Rooms needs to draw the account's crews, and where their presses lead.
+public struct CrewsOnRooms {
+    let model: CrewsModel
+    let onOpenCrew: (String) -> Void
+    let onOpenPuzzle: (Crew, CrewPuzzleOn) -> Void
+    let onStart: (String) -> Void
+
+    public init(
+        model: CrewsModel, onOpenCrew: @escaping (String) -> Void,
+        onOpenPuzzle: @escaping (Crew, CrewPuzzleOn) -> Void, onStart: @escaping (String) -> Void
+    ) {
+        self.model = model
+        self.onOpenCrew = onOpenCrew
+        self.onOpenPuzzle = onOpenPuzzle
+        self.onStart = onStart
+    }
+}
+
+/// Tells the crews whether the page is at its top and when a hand was last on it, so that no card moves
+/// the page under a finger (`placeInvitations`, vectors/crews/placement.json).
+private struct CrewsHomeWatch: ViewModifier {
+    let crews: CrewsModel?
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            // Steady for the page's life: an account's crews turning on must not rebuild the page.
+            if let crews {
+                content
+                    .onScrollGeometryChange(for: Bool.self) { page in
+                        page.contentOffset.y + page.contentInsets.top <= 1
+                    } action: { _, isAtTop in
+                        crews.homeAtTop = isAtTop
+                    }
+                    .crewTouchDown { crews.pressed() }
+            } else {
+                content
+            }
+        #else
+            content
+        #endif
+    }
+}
+
 // MARK: - The zoom pairing (arrival notes, DESIGN.md §4)
 
 /// Stamps the Join button as the sheet's zoom source. Gated to iOS 18+ (the
@@ -518,15 +590,24 @@ private struct JoinSheetZoom: ViewModifier {
 /// JoinSheetSourceMark exactly: gated to iOS 18+ (the package floor on device); the
 /// macOS test host (14) and any absent source leave the card bare, the §4
 /// one-fallback rule.
-private struct RoomZoomSourceMark: ViewModifier {
+struct RoomZoomSourceMark: ViewModifier {
     let source: RoomZoomSource?
-    let gameId: String
+    let id: String
+
+    init(source: RoomZoomSource?, id: String) {
+        self.source = source
+        self.id = id
+    }
+
+    init(source: RoomZoomSource?, gameId: String) {
+        self.init(source: source, id: RoomZoomSource.sourceID(for: gameId))
+    }
 
     func body(content: Content) -> some View {
         #if os(iOS)
             if #available(iOS 18.0, *), let source {
                 content.matchedTransitionSource(
-                    id: RoomZoomSource.sourceID(for: gameId), in: source.namespace)
+                    id: id, in: source.namespace)
             } else {
                 content
             }

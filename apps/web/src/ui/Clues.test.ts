@@ -3,26 +3,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Copy } from "@crossy/copy/web";
 import { describe, expect, it, vi } from "vitest";
 import type { Clue } from "../domain/types";
-import {
-  ActiveClueHeader,
-  ClueDock,
-  ClueRail,
-  ClueStrip,
-  fitLine,
-} from "./Clues";
-import { clueRowLabel } from "./clueLines";
+import { ActiveClueHeader, ClueStrip, fitBand } from "./Clues";
 
 const clue: Clue = {
   number: 18,
   direction: "across",
   cells: [0, 1, 2],
   text: "Capital of France",
-};
-const down: Clue = {
-  number: 2,
-  direction: "down",
-  cells: [1, 4, 7],
-  text: "Not off.",
 };
 
 function header(c: Clue | undefined, completed: boolean): string {
@@ -36,8 +23,6 @@ function header(c: Clue | undefined, completed: boolean): string {
     }),
   );
 }
-
-const attr = (s: string) => s.replace(/'/g, "&#x27;").replace(/"/g, "&quot;");
 
 describe("ActiveClueHeader", () => {
   it("keeps both responsive clue bars after completion (INV-4; DESIGN.md section 5)", () => {
@@ -80,95 +65,55 @@ describe("ActiveClueHeader", () => {
   });
 });
 
-describe("the one-line strip", () => {
-  const strip = (oneLine: boolean): string =>
-    renderToStaticMarkup(createElement(ClueStrip, { clue, oneLine }));
-
-  it("leaves the solving room's strip as it was: the clue wraps, nothing truncates", () => {
-    const html = strip(false);
-    expect(html).toContain("min-h-[calc(1.75rem+0.75rem+1px)]");
-    // The clue sets text-lead on the band's 1.75rem line, so the band keeps its height.
-    expect(html).toContain("text-lead/7");
-    expect(html).not.toContain("truncate");
-    expect(html).not.toContain("data-[size=");
-  });
-
-  it("holds the finished room's clue to one line, at the solving room's band height", () => {
-    const html = strip(true);
-    expect(html).toContain("min-h-[calc(1.75rem+0.75rem+1px)]");
-    expect(html).toContain("truncate");
-  });
-
-  /** A line `need` px wide at text-lead in a box `room` px wide; each step down narrows it. */
-  function line(need: number, room: number) {
-    const scale: Record<string, number> = {
-      lead: 1,
-      body: 16 / 20,
-      ui: 14 / 20,
+describe("the band's clue", () => {
+  /** A box `room` wide holding `need` points of text at the largest size: each step down is
+   * narrower and holds a line more. */
+  function band(need: number, room: number) {
+    const steps: Record<string, { size: number; lines: number }> = {
+      lead: { size: 1, lines: 1 },
+      body: { size: 16 / 20, lines: 2 },
+      ui: { size: 14 / 20, lines: 3 },
     };
     const el = {
       dataset: {} as Record<string, string>,
       title: "",
       textContent: "Charles and Ray",
-      clientWidth: room,
-      get scrollWidth() {
-        return Math.ceil(need * (scale[this.dataset["size"] ?? "lead"] ?? 1));
+      get step() {
+        return steps[this.dataset["size"] ?? "lead"]!;
+      },
+      get clientHeight() {
+        return this.step.lines * 20;
+      },
+      get scrollHeight() {
+        return Math.ceil((need * this.step.size) / room) * 20;
       },
       removeAttribute(name: string) {
         if (name === "title") this.title = "";
       },
     };
-    fitLine(el as unknown as HTMLElement);
+    fitBand(el as unknown as HTMLElement);
     return el;
   }
 
-  it("keeps text-lead when the clue fits", () => {
-    expect(line(900, 1000).dataset["size"]).toBe("lead");
+  it("is one line of the largest size when it fits", () => {
+    expect(band(900, 1000).dataset["size"]).toBe("lead");
   });
 
-  it("steps down the type scale until the clue fits its line", () => {
-    expect(line(1200, 1000).dataset["size"]).toBe("body");
-    expect(line(1400, 1000).dataset["size"]).toBe("ui");
+  it("steps down to two lines, then three, and never asks for more height", () => {
+    expect(band(2000, 1000).dataset["size"]).toBe("body");
+    expect(band(4000, 1000).dataset["size"]).toBe("ui");
   });
 
-  it("past text-ui, ends in an ellipsis with the whole clue as the title", () => {
-    const el = line(2000, 1000);
+  it("past three lines is cut, with the whole clue as the title", () => {
+    const el = band(9000, 1000);
     expect(el.dataset["size"]).toBe("ui");
     expect(el.title).toBe("Charles and Ray");
-    expect(line(900, 1000).title).toBe("");
-  });
-});
-
-describe("the clue lists", () => {
-  const props = {
-    across: [clue],
-    down: [down],
-    activeAcross: 18,
-    activeDown: null,
-    currentDirection: "across" as const,
-    onJump: vi.fn(),
-  };
-
-  it("names each row with its whole spoken line, in the rail and the dock", () => {
-    for (const list of [ClueRail, ClueDock]) {
-      const html = renderToStaticMarkup(createElement(list, props));
-      expect(html).toContain(`aria-label="${attr(clueRowLabel(clue))}"`);
-      expect(html).toContain(`aria-label="${attr(clueRowLabel(down))}"`);
-    }
+    expect(band(900, 1000).title).toBe("");
   });
 
-  it("heads each half with solve.direction.name", () => {
-    const html = renderToStaticMarkup(createElement(ClueRail, props));
-    for (const direction of ["across", "down"])
-      expect(html).toContain(`>${Copy.solve.direction.name({ direction })}<`);
-  });
-
-  it("says solve.clueList.empty under a direction with no clues", () => {
-    for (const list of [ClueRail, ClueDock]) {
-      const html = renderToStaticMarkup(
-        createElement(list, { ...props, across: [], down: [] }),
-      );
-      expect(html.split(Copy.solve.clueList.empty)).toHaveLength(3);
-    }
+  it("gives the strip no height of its own: the frame holds the band's", () => {
+    const html = renderToStaticMarkup(createElement(ClueStrip, { clue }));
+    expect(html).toContain("band-prose");
+    expect(html).not.toMatch(/min-h-\[/);
   });
 });

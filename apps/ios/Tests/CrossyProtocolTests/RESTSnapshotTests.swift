@@ -93,6 +93,8 @@ final class RESTSnapshotTests: XCTestCase {
 
     func test_puzzlesListRoundTripsWithNullAndNonNullMetadata() throws {
         let list = try assertLosslessRoundTrip(PuzzlesListResponse.self, .rest, "puzzles-list")
+        // The pattern of black squares is additive: a row without one reads as empty (§14).
+        XCTAssertEqual(list.puzzles.map(\.mask.count), [15, 0])
         XCTAssertEqual(list.puzzles.count, 2)
         XCTAssertEqual(list.puzzles[0].title, "Themeless Saturday")
         XCTAssertEqual(

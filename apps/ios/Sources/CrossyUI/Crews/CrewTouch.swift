@@ -1,0 +1,104 @@
+// Two touches the crews screens listen for: a card swiped off to the side, and a hand on the page of
+// rooms, under which no card may move it. Both stand beside the page's own scrolling and never take it.
+
+import SwiftUI
+
+#if os(iOS)
+    import UIKit
+
+    /// A sideways pan that only begins when the finger goes more across than down.
+    private struct SidewaysPan: UIGestureRecognizerRepresentable {
+        let onChange: (CGFloat) -> Void
+        let onEnd: (_ x: CGFloat, _ velocity: CGFloat) -> Void
+
+        final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+            func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+                guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
+                let way = pan.velocity(in: pan.view)
+                return abs(way.x) > abs(way.y) * 1.5
+            }
+        }
+
+        func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+        func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+            let pan = UIPanGestureRecognizer()
+            pan.delegate = context.coordinator
+            return pan
+        }
+
+        func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+            let x = pan.translation(in: pan.view).x
+            switch pan.state {
+            case .changed: onChange(x)
+            case .ended: onEnd(x, pan.velocity(in: pan.view).x)
+            case .cancelled, .failed: onEnd(0, 0)
+            default: break
+            }
+        }
+    }
+
+    private struct SwipeAway: ViewModifier {
+        let away: () -> Void
+        @State private var x: CGFloat = 0
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        func body(content: Content) -> some View {
+            content
+                .offset(x: x)
+                .opacity(1 - min(0.6, abs(x) / 400))
+                .gesture(
+                    SidewaysPan(onChange: { x = $0 }) { end, velocity in
+                        // Where the finger was going, not only where it stopped.
+                        let goes = end + velocity * 0.15
+                        guard abs(goes) > 140 else {
+                            withAnimation(CrewMotion.settle(reduceMotion)) { x = 0 }
+                            return
+                        }
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            x = goes > 0 ? 500 : -500
+                        } completion: {
+                            away()
+                        }
+                    })
+        }
+    }
+
+    /// Hears that a finger came down, and never becomes a gesture.
+    private struct TouchDown: UIGestureRecognizerRepresentable {
+        let onTouch: () -> Void
+
+        final class Listener: UIGestureRecognizer {
+            var onTouch: () -> Void = {}
+            override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+                onTouch()
+                state = .failed
+            }
+        }
+
+        func makeUIGestureRecognizer(context: Context) -> Listener {
+            let listener = Listener()
+            listener.onTouch = onTouch
+            listener.cancelsTouchesInView = false
+            return listener
+        }
+    }
+#endif
+
+extension View {
+    @ViewBuilder func crewSwipeAway(_ away: @escaping () -> Void) -> some View {
+        #if os(iOS)
+            modifier(SwipeAway(away: away))
+        #else
+            self
+        #endif
+    }
+
+    @ViewBuilder func crewTouchDown(_ onTouch: @escaping () -> Void) -> some View {
+        #if os(iOS)
+            gesture(TouchDown(onTouch: onTouch))
+        #else
+            self
+        #endif
+    }
+}
