@@ -3,8 +3,7 @@
 // client walks skeleton -> REST-hydrated -> first welcome: the toolbar row holds its
 // height when the avatar stack populates (avatar.tsx rem-literal sizes vs the theme's
 // Radix spacing steps), and the SolvingNow block swaps into its membership-sized
-// placeholder instead of shoving the clue lists down (rail) or the axes sideways (the
-// ultra dock's 20rem column). The Layout Instability API observes the whole arrival;
+// placeholder at the foot of Down instead of shoving the clue list. The Layout Instability API observes the whole arrival;
 // any layout-shift entry above noise fails.
 
 import { chromium, expect, test } from "@playwright/test";
@@ -108,7 +107,7 @@ async function arrivalShifts(
   return shifts.filter((s) => !s.hadRecentInput);
 }
 
-test("a member's arrival hydrates the room without layout shift (rail and ultra dock)", async () => {
+test("a member's arrival hydrates the room without layout shift (a desk and a very wide window)", async () => {
   test.setTimeout(240_000);
   const game = await harness.createGame();
 
@@ -130,7 +129,6 @@ test("a member's arrival hydrates the room without layout shift (rail and ultra 
   await b.locator("[data-testid=grid]").focus();
   await b.keyboard.type("HEL", { delay: 40 });
 
-  // The rail regime (md and wide) and the ultra dock regime each hold still.
   for (const [width, height] of [
     [1440, 900],
     [2400, 1200],

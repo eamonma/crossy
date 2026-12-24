@@ -42,6 +42,10 @@
     position: relative;
     z-index: 3;
   }
+  /* The art round the board runs past its frame. */
+  & .solve-frame {
+    overflow: visible;
+  }
   & .slop-stage {
     background: none;
     overflow: visible;
@@ -175,6 +179,15 @@
     & .slop-panel {
       padding: 12px 0 0;
     }
+    /* Clear of the gold frame, which stands out past the board. */
+    &
+      .solve-frame:is([data-framed="sides"], [data-framed="right"])
+      .slop-panel {
+      padding-left: 12px;
+    }
+    & .solve-frame[data-framed="left"] .slop-panel {
+      padding-right: 12px;
+    }
     & .slop-slab {
       border-radius: var(--radius-4);
       box-shadow: 0 0 0 1px var(--color-border);
@@ -259,12 +272,6 @@
   }
   .slop-room[data-dressed="gone"] :is(.slop-line, .slop-under) {
     display: none;
-  }
-}
-/* Under a small board in a wide window a sentence keeps to one row, a little past the board's sides. */
-@media (min-width: 75rem) {
-  .slop-room[data-dressed="up"] .slop-under {
-    inset-inline: -90px;
   }
 }
 /* A guest's line, which the room has across the page: a piece at the side, over what is beside the
@@ -356,15 +363,44 @@
     max-height: 100%;
   }
 }
-/* Where the clues are a dock along the foot, the slab is at its end. */
-@media (min-width: 137.5rem) {
-  .slop-room[data-dressed] {
+/* In a short window two rows under the board have to clear whatever the art has along the foot. */
+@media (min-width: 48rem) and (max-height: 40rem) {
+  .slop-room[data-dressed="up"] .slop-under {
+    padding-top: 10px;
+
+    & > p {
+      font-size: var(--text-caption);
+      line-height: 0.875rem;
+    }
+  }
+}
+/* Until there is a name, the first thing on the slab is who is here, and he stands beside them. */
+@media (min-width: 48rem) {
+  .slop-room[data-dressed]
+    .slop-slab:not(:has(h1, .slop-lead))
+    > .slop-art[data-at="beside"]
+    ~ .slop-people {
+    padding-right: 96px;
+  }
+}
+/* In a short window the line is beside the board, so a frame round the board leaves no row for it. */
+@media (min-width: 48rem) {
+  .slop-room[data-dressed="up"] .solve-frame[data-short] {
+    --line: 0px;
+  }
+}
+/* Under the board there is width and little height, so the slab stands at the end of the row and the
+   window beside it. */
+@media (min-width: 48rem) {
+  .slop-room[data-dressed] .solve-frame[data-framed="under"] {
     & .slop-panel {
-      flex-direction: row;
-      padding: 0 12px 0;
+      display: flex;
+      flex-flow: row nowrap;
+      gap: 12px;
+      padding: 0;
     }
     & .slop-slab {
-      width: 44rem;
+      width: min(62%, 34rem);
       max-height: 100%;
     }
   }

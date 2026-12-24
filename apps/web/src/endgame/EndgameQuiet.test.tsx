@@ -101,7 +101,9 @@ describe("a quiet page while a TV plays the room", () => {
 
 describe("the quiet phone hides the colours until its reveal is over (ENDGAME.md ruling 50)", () => {
   it("marks the room plain, so the board's washes, rings and traces stand down", () => {
-    expect(render(true, true)).toMatch(/class="er-room"[^>]*data-plain=""/);
+    expect(render(true, true)).toMatch(
+      /<div[^>]*data-testid="endgame"[^>]*data-plain=""/,
+    );
   });
 
   it("is not plain otherwise: the board wears everyone's colours", () => {

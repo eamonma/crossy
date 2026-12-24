@@ -92,6 +92,10 @@ messages:
     text: Close the box and leave the square as it was
     note: Row for Escape while that box is open. Nothing typed in the box is kept, as Escape cancels anywhere else.
 
+  keyboard.shortcut.hideClues:
+    text: Show or hide the clues
+    note: Row for the backslash key. The board and everything else stay where they are.
+
   # Reactions
 
   keyboard.shortcut.react:

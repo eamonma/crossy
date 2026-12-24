@@ -10,6 +10,10 @@
 // so the endgame's keys stand aside while focus is in it. A word opened anywhere else, as by a
 // tap on the board, closes it.
 //
+// Where the frame has a side of the board to spare (a wide window, solveLayout/layout.ts), the list
+// stands there instead, from the finish on (StandingClues): the same rows, with nothing to open or
+// close. The word open in Story is marked and in view, and the bar needs no circle.
+//
 // The room's titles head the list once the reveal is over on this device (titles/TitlesSection.tsx),
 // with the one control that plays them again: it closes the list, and the reveal plays from the top.
 import { Copy } from "@crossy/copy/web";
@@ -24,6 +28,7 @@ import {
   useState,
 } from "react";
 import { ClueText } from "../ui/ClueText";
+import { keepInView } from "../ui/keepInView";
 import { clueSections, firstFocus, stepRow } from "./clueList";
 import type { ClueRow, ClueSection } from "./clueList";
 import { useEngine, useSnap } from "./playerContext";
@@ -74,6 +79,25 @@ export function CluePage({
   /** The bar's circle: focus goes back to it on close. */
   opener: RefObject<HTMLButtonElement | null>;
 }) {
+  return <ClueRows open={open} onClose={onClose} opener={opener} />;
+}
+
+/** The list beside the board, standing. */
+export function StandingClues() {
+  return <ClueRows open onClose={null} opener={null} />;
+}
+
+function ClueRows({
+  open,
+  onClose,
+  opener,
+}: {
+  open: boolean;
+  /** Null for a list that stands: it opens and closes nothing, and never takes focus. */
+  onClose: (() => void) | null;
+  opener: RefObject<HTMLButtonElement | null> | null;
+}) {
+  const standing = onClose === null;
   const engine = useEngine();
   const snap = useSnap();
   const { acrossClues, downClues } = engine.room.puzzle;
@@ -82,7 +106,9 @@ export function CluePage({
     [engine, acrossClues, downClues],
   );
   const current = snap.storyKey !== null && engine.story ? snap.storyKey : null;
-  const { mounted, shown } = usePresence(open, engine.reduced ? 0 : EXIT_MS);
+  const presence = usePresence(open, engine.reduced ? 0 : EXIT_MS);
+  const { mounted } = presence;
+  const shown = standing || presence.shown;
   const box = useRef<HTMLElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<string | null>(null);
@@ -95,7 +121,7 @@ export function CluePage({
     const s = scroll.current;
     const key = firstFocus(sections, current);
     setActive(key);
-    if (!s || key === null) return;
+    if (!s || key === null || standing) return;
     const row = s.querySelector<HTMLElement>(`[data-key="${key}"]`);
     s.scrollTop =
       row && key === current ? row.offsetTop - s.clientHeight / 3 : 0;
@@ -114,7 +140,7 @@ export function CluePage({
         a === document.body ||
         (box.current !== null && box.current.contains(a))
       )
-        opener.current?.focus();
+        opener?.current?.focus();
     }
     was.current = open;
   }, [open, engine, opener]);
@@ -122,9 +148,27 @@ export function CluePage({
   // A word opened from anywhere else (the board, the band) closes the list.
   const story = useRef(snap.storyKey);
   useEffect(() => {
-    if (open && story.current !== snap.storyKey) onClose();
+    if (open && story.current !== snap.storyKey) onClose?.();
     story.current = snap.storyKey;
   }, [open, snap.storyKey, onClose]);
+
+  // Standing, the list keeps the word open in Story in view.
+  useLayoutEffect(() => {
+    const s = scroll.current;
+    if (!standing || s === null || current === null) return;
+    const row = s.querySelector<HTMLElement>(`[data-key="${current}"]`);
+    if (row === null) return;
+    s.scrollTo({
+      top: keepInView({
+        top: row.offsetTop,
+        height: row.offsetHeight,
+        view: s.clientHeight,
+        scroll: s.scrollTop,
+      }),
+      behavior: engine.reduced ? "instant" : "smooth",
+    });
+    setActive(current);
+  }, [standing, current, engine]);
 
   if (!mounted) return null;
 
@@ -152,12 +196,13 @@ export function CluePage({
   const choose = (row: ClueRow) => {
     engine.hover(null);
     engine.openClue(row.clue);
-    onClose();
+    onClose?.();
   };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Escape") {
       e.preventDefault();
-      onClose();
+      if (onClose !== null) onClose();
+      else if (engine.story) engine.closeWord();
       return;
     }
     const rows = rowEls();
@@ -175,11 +220,12 @@ export function CluePage({
   return (
     <section
       ref={box}
-      id="ec-cluepage"
+      id={standing ? undefined : "ec-cluepage"}
       className="ec-cluepage"
       aria-label={Copy.solve.clueList.title}
       data-own-keys=""
       data-shown={shown ? "" : undefined}
+      data-standing={standing ? "" : undefined}
       onKeyDown={onKeyDown}
     >
       <header className="ec-header ec-cluehead">
@@ -196,14 +242,16 @@ export function CluePage({
             </button>
           ))}
         </span>
-        <button
-          type="button"
-          className="ec-key ec-pageclose"
-          aria-label={Copy.endgame.clues.close}
-          onClick={onClose}
-        >
-          <Cross2Icon aria-hidden />
-        </button>
+        {onClose !== null && (
+          <button
+            type="button"
+            className="ec-key ec-pageclose"
+            aria-label={Copy.endgame.clues.close}
+            onClick={onClose}
+          >
+            <Cross2Icon aria-hidden />
+          </button>
+        )}
       </header>
       <span className="ec-margin ec-cluemargin" aria-hidden />
       <div ref={scroll} className="ec-cluescroll" onScroll={onScroll}>
@@ -211,7 +259,7 @@ export function CluePage({
           <TitlesSection
             credits={titles.credits}
             onPlay={() => {
-              onClose();
+              onClose?.();
               titles.play();
             }}
           />

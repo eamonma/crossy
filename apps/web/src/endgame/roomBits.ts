@@ -24,9 +24,8 @@ export function useRoomBits(): RoomBits {
 /** The solving room as it stood at a finish seen live, from LiveApp, for the handover only. */
 export interface SolveHandover {
   readonly grid: ReactNode;
-  readonly rail: ReactNode;
-  /** The solve's clue dock, which stands in for the rail from the `ultra` width. */
-  readonly dock: ReactNode;
+  /** The solve's clue lists on a desk, which fade where they stand. */
+  readonly clues: ReactNode;
   /** The phone's keyboard, or null where the room shows none. */
   readonly keyboard: ReactNode;
   /** Today's completion drawing (LiveApp's CompletedMosaic with the bloom), reporting when it

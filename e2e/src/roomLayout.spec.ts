@@ -71,6 +71,10 @@ const SIZES: [string, BrowserContextOptions][] = [
     },
   ],
   ["a desk", { viewport: { width: 1440, height: 900 } }],
+  ["a tablet held up", { viewport: { width: 820, height: 1180 } }],
+  ["a tablet on its side", { viewport: { width: 1180, height: 820 } }],
+  ["a short window", { viewport: { width: 960, height: 540 } }],
+  ["a very wide window", { viewport: { width: 2560, height: 1300 } }],
 ];
 
 // A 15 by 15 with no black squares: every row and every column is a word. The size is the
@@ -333,7 +337,7 @@ const frameOf = (page: Page): Promise<Frame> =>
       toolbar: drawn("header"),
       band: drawn("[data-part=clue-band]"),
       board: drawn(".board-fit"),
-      clues: drawn("[data-part=clues]"),
+      clues: drawn("[data-place=down]"),
     };
   });
 
@@ -393,14 +397,17 @@ function expectStill(
   for (const name of names.slice(1)) {
     const now = states[name]!;
     for (const part of ["toolbar", "band", "board", "clues"] as const) {
-      // A phone has no clue rail: its clue panel is the band, and under the finished board the
-      // endgame's column takes the keyboard's place.
-      if (phone && part === "clues") continue;
+      // A phone's clue panel is the band. Where Down stood, the finished room has its story, which
+      // takes the margins too (endgame.spec.ts).
+      if (part === "clues" && (phone || name === "completed")) continue;
       expect(now[part], `${label}: the ${part} in ${name}`).not.toBeNull();
+      // A list's far edge is its clues' own matter: how many columns they take in a wide window.
+      const held = (r: number[] | null) =>
+        part === "clues" ? r!.filter((_, i) => i !== 2) : r;
       expect(
-        now[part],
+        held(now[part]),
         `${label}: the ${part}, ${names[0]} to ${name}`,
-      ).toEqual(first[part]);
+      ).toEqual(held(first[part]));
     }
   }
   for (const [transition, seen] of Object.entries(shifts)) {

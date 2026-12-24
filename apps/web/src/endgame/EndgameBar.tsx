@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ReactionTray } from "../reactions/ReactionTray";
 import { STORY, TapeLayout } from "./wordStory";
 import { useEngine, useFrame, useSnap } from "./playerContext";
+import { useFrameState } from "../solveLayout/SolveFrame";
 import { useRoomBits } from "./roomBits";
 import { digits } from "./textParts";
 import type { WordFold } from "./wordFold";
@@ -217,6 +218,10 @@ function CluesKey({
   button: RefObject<HTMLButtonElement | null>;
   onToggle: () => void;
 }) {
+  const frame = useFrameState();
+  // The list stands beside the board already (EndgameSide).
+  if (frame !== null && frame.solved.spare !== null && !frame.hidden)
+    return null;
   return (
     <button
       ref={button}
