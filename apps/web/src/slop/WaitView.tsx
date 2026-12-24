@@ -20,8 +20,6 @@ import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { computeLayout } from "../domain/layout";
-import { ReactionTray, TRAY_ROW } from "../reactions/ReactionTray";
-import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import { CopyButton } from "../ui/CopyButton";
 import { TOOLBAR_ROW } from "../ui/GameToolbar";
 import { identityColor } from "../ui/identityRoster";
@@ -31,6 +29,7 @@ import { useTheme } from "../ui/useTheme";
 import { onBoardWidth } from "./act";
 import type { Act } from "./act";
 import { KeepWords } from "./AskForm";
+import { BoardPlace, ClueHold } from "./BoardPlace";
 import { Art } from "./looks/Art";
 import type { Look, RoomShown, Scene } from "./looks/look";
 import { dealOf } from "./looks/pick";
@@ -89,6 +88,8 @@ export interface Dress {
   /** On its way out once the puzzle is ready, and then gone, with the room left as it was. */
   readonly art?: "up" | "leaving" | "gone";
   readonly broke?: () => void;
+  /** How tall the slab was, in points, for the room as it is handed over: it stands as it stood. */
+  readonly tall?: number;
 }
 
 export function WaitView({
@@ -192,7 +193,7 @@ export function WaitView({
   // The presses go when the puzzle is ready, and the slab keeps the height it had, so the art over it takes
   // its bow where it stood.
   const slab = useRef<HTMLDivElement>(null);
-  const tall = useRef(0);
+  const tall = useRef(dress?.tall ?? 0);
   const pressing = actions !== null;
   useLayoutEffect(() => {
     const { current } = slab;
@@ -232,27 +233,37 @@ export function WaitView({
       {place("Ground")}
       <div className="slop-walls relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border md:rounded-3 md:shadow-sm">
         <header className={TOOLBAR_ROW}>
-          <span className="slop-reach">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={actions?.leave}
-              aria-label={W.back}
-            >
-              <ChevronLeftIcon />
-            </Button>
-          </span>
-          <div className="ph-no-capture flex min-w-0 items-baseline gap-2">
-            <span className="truncate text-ui font-medium text-text">
-              {ask.title === null ? W.title : typeset(ask.title)}
+          {/* Two parts, which a look sets on its art (looks/looks.css). What is in them stands where the
+              room's toolbar will have it. */}
+          <div className="slop-tag ph-no-capture">
+            <span className="slop-reach">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={actions?.leave}
+                aria-label={W.back}
+              >
+                <ChevronLeftIcon />
+              </Button>
             </span>
-            {ask.title !== null && (
-              <span className="hidden shrink-0 text-ui text-text-muted sm:inline">
-                {W.byline({ name: fullName(wait) })}
+            <div
+              className={cn(
+                "flex min-w-0 items-baseline gap-2",
+                // On a picture the arrow stands alone until there is a title.
+                ask.title === null && dress !== null && "md:sr-only",
+              )}
+            >
+              <span className="truncate text-ui font-medium text-text">
+                {ask.title === null ? W.title : typeset(ask.title)}
               </span>
-            )}
+              {ask.title !== null && (
+                <span className="hidden shrink-0 text-ui text-text-muted sm:inline">
+                  {W.byline({ name: fullName(wait) })}
+                </span>
+              )}
+            </div>
           </div>
-          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="slop-tag">
             <Faces members={members} you={you} isDark={isDark} />
             <span className="slop-reach">
               <CopyButton
@@ -264,103 +275,82 @@ export function WaitView({
             </span>
           </div>
         </header>
-        {banner}
-        {/* The clue's own band, at its own heights on a desk and on a phone (ui/Clues.tsx). */}
-        <div className="slop-band">
-          <p>{offline ? W.offline : picking ? W.pick : doing}</p>
-          {aside !== null && !offline && <p className="slop-aside">{aside}</p>}
-        </div>
+        {Boolean(banner) && <div className="slop-guest">{banner}</div>}
+        <ClueHold />
         <div className="slop-body">
-          <div
-            className="slop-stage board-stage"
-            style={
-              {
-                "--board-cols": ask.size,
-                "--board-aspect": "1 / 1",
-              } as CSSProperties
-            }
+          <BoardPlace
+            size={ask.size}
+            line={offline ? W.offline : picking ? W.pick : doing}
+            under={offline ? null : aside}
           >
-            <div
-              className="board-fit board-scroll relative"
-              style={{ aspectRatio: "1 / 1" }}
-            >
-              {place("Frame")}
-              {board ? (
-                <div className="slop-board">
-                  <PatternBoard
-                    size={ask.size}
-                    blocks={played.blocks}
-                    mask={settled ? ask.mask : null}
-                    playing={playing}
-                    picked={
-                      settled
-                        ? wait.people.flatMap((person) =>
-                            person.start === null ||
-                            // The snake is on it.
-                            (playing && person.userId === you)
-                              ? []
-                              : [
-                                  {
-                                    cell: person.start,
-                                    yours: person.userId === you,
-                                    color: identityColor(
-                                      members.get(person.userId)!.color,
-                                      isDark,
-                                    ),
-                                  },
-                                ],
-                          )
-                        : []
-                    }
-                    onPick={
-                      !mayPick
-                        ? null
-                        : playing
-                          ? (cell) => {
-                              if (play.table.press(cell)) actions.pick(cell);
-                            }
-                          : actions.pick
-                    }
-                  />
-                  {playing && (
-                    <SnakeBoard
-                      table={play.table}
-                      color={identityColor(members.get(you)!.color, isDark)}
-                      leaving={play.leaving === true}
-                    />
-                  )}
-                  {!settled && (
-                    <OverBoard
-                      act={act}
-                      size={ask.size}
-                      still={still}
-                      deal={deal}
-                      Him={look?.Him}
-                      broke={broke}
-                    />
-                  )}
-                </div>
-              ) : look !== null ? (
-                place("Words")
-              ) : (
-                <Bill
-                  wait={wait}
-                  screen={screen}
-                  act={act}
-                  still={still}
-                  reading={!over && ask.title === null}
+            {place("Frame")}
+            {board ? (
+              <div className="slop-board">
+                <PatternBoard
+                  size={ask.size}
+                  blocks={played.blocks}
+                  mask={settled ? ask.mask : null}
+                  playing={playing}
+                  picked={
+                    settled
+                      ? wait.people.flatMap((person) =>
+                          person.start === null ||
+                          // The snake is on it.
+                          (playing && person.userId === you)
+                            ? []
+                            : [
+                                {
+                                  cell: person.start,
+                                  yours: person.userId === you,
+                                  color: identityColor(
+                                    members.get(person.userId)!.color,
+                                    isDark,
+                                  ),
+                                },
+                              ],
+                        )
+                      : []
+                  }
+                  onPick={
+                    !mayPick
+                      ? null
+                      : playing
+                        ? (cell) => {
+                            if (play.table.press(cell)) actions.pick(cell);
+                          }
+                        : actions.pick
+                  }
                 />
-              )}
-            </div>
-            {/* The row the room has under its board, so the board stands where it will stand. */}
-            <div className={cn(TRAY_ROW, "invisible hidden md:flex")} inert>
-              <ReactionTray
-                options={DEFAULT_RESOLVED_REACTION_SET.options}
-                onReact={() => {}}
-                disabled
+                {playing && (
+                  <SnakeBoard
+                    table={play.table}
+                    color={identityColor(members.get(you)!.color, isDark)}
+                    leaving={play.leaving === true}
+                  />
+                )}
+                {!settled && (
+                  <OverBoard
+                    act={act}
+                    size={ask.size}
+                    still={still}
+                    deal={deal}
+                    Him={look?.Him}
+                    broke={broke}
+                  />
+                )}
+              </div>
+            ) : look !== null ? (
+              place("Words")
+            ) : (
+              <Bill
+                wait={wait}
+                screen={screen}
+                act={act}
+                still={still}
+                reading={!over && ask.title === null}
               />
-            </div>
-          </div>
+            )}
+          </BoardPlace>
           <section className={cn("slop-panel", dress === null && "slop-wall")}>
             {place("Window")}
             <div ref={slab} className="slop-slab">
