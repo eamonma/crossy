@@ -1127,6 +1127,44 @@ export const crewInvitations = pgTable(
 );
 
 /**
+ * `device_tokens` (writer: API). The phones that are sent an account's notifications (D39, PROTOCOL.md
+ * section 12d, "Notifications").
+ *
+ * The token is the key, so one phone belongs to one account: a second sign-in on it moves the row. The
+ * session sends to Apple but is given the tokens it needs with each request, so no role but the API's may
+ * read this. A row goes when the phone signs out, with its account, and when Apple says the token is gone.
+ */
+export const deviceTokens = pgTable(
+  "device_tokens",
+  {
+    // What Apple gave the app for this phone, as lowercase hex. It goes into an address.
+    token: text("token").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    // Which of Apple's hosts takes the token, as on `live_activity_tokens`.
+    apnsEnvironment: text("apns_environment").notNull(),
+    // The last time the app registered it. Apple's word that a token is gone does not undo a later one.
+    registeredAt: timestamp("registered_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    // An account's phones, the newest first.
+    index("device_tokens_user_id_registered_at_idx").on(
+      t.userId,
+      t.registeredAt,
+    ),
+    check(
+      "device_tokens_token",
+      sql`${t.token} ~ '^[0-9a-f]+$' AND length(${t.token}) BETWEEN 32 AND 512`,
+    ),
+    check(
+      "device_tokens_environment",
+      sql`${t.apnsEnvironment} IN ('sandbox', 'production')`,
+    ),
+  ],
+);
+
+/**
  * `slop_rooms` (writer: API). A waiting room: a page with a link where friends gather while a puzzle is
  * made for them (D38, PROTOCOL.md section 12e). Every change to anything of one locks this row first,
  * and that is the whole answer to its races (design/slop/ARCHITECTURE.md section 3).

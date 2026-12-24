@@ -7,4 +7,5 @@ export * from "./quiet";
 export * from "./placement";
 export * from "./names";
 export * from "./nearest";
+export * from "./notification";
 export * from "./table";

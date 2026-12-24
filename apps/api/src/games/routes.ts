@@ -502,6 +502,7 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
       // Start pressed twice: the first game, and nothing is said to have happened again.
       if (!started.isNew) return c.json(answer(started.game), 200);
       created = started.game;
+      deps.invitationNotifier?.written(started.asked);
     }
     // room_created, at the moment the game and its host membership are committed. The
     // creator is the acting member (full account, gated above). Ids only: roomId and

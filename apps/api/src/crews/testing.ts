@@ -110,7 +110,10 @@ function inviteCode(): string {
   return code;
 }
 
-export async function startHarness(): Promise<Harness> {
+/** `more` is what this suite injects beside the usual, once there is a database to inject it over. */
+export async function startHarness(
+  more: (h: Pick<Harness, "db" | "clock">) => Partial<AppDeps> = () => ({}),
+): Promise<Harness> {
   let container: StartedPostgreSqlContainer;
   try {
     container = await new PostgreSqlContainer("postgres:16-alpine").start();
@@ -168,7 +171,7 @@ export async function startHarness(): Promise<Harness> {
       clock: () => new Date(clock.now),
       ...overrides,
     });
-  const app = makeApp();
+  const app = makeApp(more({ db, clock }));
 
   const harness: Harness = {
     db,
