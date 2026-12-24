@@ -255,17 +255,17 @@ describe("analysis invariants", () => {
     ]);
   });
 
-  it("INV-1: rebus first-character acceptance enters the trace via matches, ASCII case-insensitively", () => {
-    // matches("STAR", "s") is true (first char, ASCII casing); the S writer sets the entry.
+  it("INV-1: a rebus enters the trace at its first whole answer, ASCII case-insensitively", () => {
+    // "s" is accepted (first char, ASCII casing), but "star" is the whole answer and sets the entry.
     const solution: Solution = new Map([[0, "STAR"]]);
     const trace = solveTrace(
       [
         { seq: 4, cell: 0, userId: "u1", value: "s", at: 4000 },
-        { seq: 8, cell: 0, userId: "u2", value: "STAR", at: 8000 },
+        { seq: 8, cell: 0, userId: "u2", value: "star", at: 8000 },
       ],
       solution,
     );
-    expect(trace).toEqual([{ cell: 0, userId: "u1", seq: 4, at: 4000 }]);
+    expect(trace).toEqual([{ cell: 0, userId: "u2", seq: 8, at: 8000 }]);
   });
 
   it("INV-9: momentum is deterministic and its constants are the named engine values (no clock, no magic number)", () => {
