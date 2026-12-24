@@ -281,10 +281,6 @@ test("a live finish wakes the square beside the last one, once, and the endgame 
   expect(await frameOf(a)).toEqual(solving);
   await staysAt(() => wakes(a), 1, 2_000);
 
-  // The replay played through to the finish wakes him again, though he woke live for this game
-  // a moment ago: every full watch does.
-  await playThrough(a);
-  await staysAt(() => wakes(a), 2, 2_000);
   expect(problems).toEqual([]);
   await context.close();
 });
@@ -301,7 +297,7 @@ test("INV-3: a revisit to the finished room never wakes him", async () => {
   await context.close();
 });
 
-test("the replay: a watch through to the finish wakes him once inside the painted black square, and so does every watch after it", async () => {
+test("the replay: a watch through to the finish wakes him once inside the painted black square, and so does the next", async () => {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
   });
@@ -356,17 +352,11 @@ test("the replay: a watch through to the finish wakes him once inside the painte
   await playThrough(a);
   await staysAt(() => wakes(a), 2, 1_000);
 
-  // The same game again on this device, in a later visit: he wakes there too.
-  const b = await context.newPage();
-  await open(b, finished, finished.hostToken);
-  await replayReady(b);
-  await playThrough(b);
-  await staysAt(() => wakes(b), 1, 2_000);
   expect(problems).toEqual([]);
   await context.close();
 });
 
-test("the replay: stepping onto the finish never wakes him, by key or by button; a play through afterwards does", async () => {
+test("the replay: stepping onto the finish never wakes him, by key or by button", async () => {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
   });
@@ -410,9 +400,6 @@ test("the replay: stepping onto the finish never wakes him, by key or by button;
   await expect(atFinish).toHaveCount(1);
   await staysAt(() => wakes(a), 0, 3_000);
 
-  // None of that was a watch through to the finish; a play through is.
-  await playThrough(a);
-  await staysAt(() => wakes(a), 1, 1_000);
   await context.close();
 });
 

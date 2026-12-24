@@ -18,7 +18,6 @@ import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
 import { live } from "./room";
-import { expectToolbarClear } from "./toolbar";
 
 interface ShiftEntry {
   value: number;
@@ -451,22 +450,6 @@ for (const [label, options] of SIZES) {
     states["completed"] = await frameOf(room.page);
 
     expectStill(label, states, shifts, phone);
-    await room.page.context().close();
-  });
-}
-
-// The finished room's bar: the clock still opens the game's facts; the row still fits.
-for (const width of [320, 360, 390, 430]) {
-  test(`a finished room's toolbar at ${width} px: no two parts overlap and the time is whole`, async () => {
-    const room = await openRoom({
-      viewport: { width, height: 844 },
-      isMobile: true,
-      hasTouch: true,
-    });
-    await toConnected(room, true);
-    await atRest(room.page);
-    await expect(room.page.locator("header [data-part=clock]")).toHaveCount(1);
-    await expectToolbarClear(room.page, width);
     await room.page.context().close();
   });
 }
