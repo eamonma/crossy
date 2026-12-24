@@ -14,17 +14,15 @@ final class PressedInvitationTests: XCTestCase {
     private var model: CrewsModel!
     private var went: [CrewDestination] = []
     private var roomsShown = 0
-    private var firstCrews = 0
 
     override func setUp() async throws {
         server = CrewsStandIn()
         UserDefaults.standard.removePersistentDomain(forName: "PressedInvitationTests")
         model = CrewsModel(
             port: server, shelf: CrewsShelfStore(UserDefaults(suiteName: "PressedInvitationTests")!))
-        (went, roomsShown, firstCrews) = ([], 0, 0)
+        (went, roomsShown) = ([], 0)
         model.onGo = { [unowned self] to, _ in went.append(to) }
         model.onShowInvitations = { [unowned self] in roomsShown += 1 }
-        model.onFirstCrew = { [unowned self] in firstCrews += 1 }
         // The shell is up and in front, as on any launch, before the account has been read.
         model.expect("priya")
         model.stand(at: .home)
@@ -87,7 +85,7 @@ final class PressedInvitationTests: XCTestCase {
         }
     }
 
-    func test_joinACrew_endsOnItsPage_andTheirFirstIsSaidOnce() async throws {
+    func test_joinACrew_endsOnItsPage_andIsAReasonForNotifications() async throws {
         server.joined = .success(.crew(crewId: "duo"))
         server.crewList = .success([Sample.crew("duo", [Sample.priya, Sample.theo])])
         // Before the join the server had no crew to send, which only the account read first can know.
@@ -98,7 +96,7 @@ final class PressedInvitationTests: XCTestCase {
             await model.join(invitation: "q1", fromNotification: true)
         } then: { order in
             XCTAssertEqual(went, [.crew(crewId: "duo")], order)
-            XCTAssertEqual(firstCrews, 1, order)
+            XCTAssertNotNil(model.notificationReason, order)
         }
     }
 

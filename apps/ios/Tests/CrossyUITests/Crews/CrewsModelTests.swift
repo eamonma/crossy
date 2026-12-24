@@ -241,39 +241,42 @@ final class CrewsModelTests: XCTestCase {
 
     // MARK: The seam for notifications
 
-    func test_theFirstCrew_isSaidOnce_andNotForASecond() async {
+    func test_somebodyWithACrew_isAskedAboutNotifications_whereverTheyJoined() async {
         await open()
-        var said = 0
-        model.onFirstCrew = { said += 1 }
-        server.joined = .success(.crew(crewId: "sun"))
-        server.crewList = .success([Sample.crew("sun")])
-        await model.join(invitation: "q1")
-        XCTAssertEqual(said, 1)
-        server.crewList = .success([Sample.crew("moon"), Sample.crew("sun")])
-        server.joined = .success(.crew(crewId: "moon"))
-        await model.join(invitation: "q2")
-        XCTAssertEqual(said, 1)
+        XCTAssertNil(model.notificationReason)
+        // Joined on the website, say: the app only ever reads it.
+        server.crewList = .success([Sample.crew("sun"), Sample.crew("moon")])
+        await model.reload()
+        XCTAssertEqual(model.notificationReason, .crew(Sample.crew("sun")))
     }
 
-    func test_somebodyWithACrewAlready_isNotToldAboutAFirst() async {
+    func test_somebodyInNoCrewWithAnInvitation_isAskedAboutInvitations() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        await open()
+        XCTAssertEqual(model.notificationReason, .invitation)
+    }
+
+    func test_anAnswerAboutNotifications_isKeptForTheAccount_andNotForAnother() async {
         server.crewList = .success([Sample.crew("sun")])
         await open()
-        model.onFirstCrew = { XCTFail("not their first") }
-        server.made = .success(Sample.crew("new", name: nil, [Sample.priya]))
-        server.crewList = .success([Sample.crew("new"), Sample.crew("sun")])
-        await model.newCrew()
+        model.answerNotifications()
+        XCTAssertNil(model.notificationReason)
+        model.forget()
+        await model.joined(byLink: "sun", as: "priya")
+        XCTAssertNil(model.notificationReason, "asked twice")
+        model.forget()
+        await model.joined(byLink: "sun", as: "maya")
+        XCTAssertNotNil(model.notificationReason, "another account's answer")
     }
 
     /// Somebody the feature is off for joins by a link: they are in a crew now, so they have crews.
-    func test_joiningByALink_turnsCrewsOn_andIsAFirstCrew() async {
+    func test_joiningByALink_turnsCrewsOn() async {
         await open(features: [])
-        var said = 0
-        model.onFirstCrew = { said += 1 }
         server.crewList = .success([Sample.crew("sun")])
         await model.joined(byLink: "sun", as: "priya")
         XCTAssertTrue(model.isOn)
         XCTAssertEqual(model.known.map(\.crewId), ["sun"])
-        XCTAssertEqual(said, 1)
+        XCTAssertNotNil(model.notificationReason)
     }
 
     func test_openingAnInvitationById_asksForTheListIfItIsNotKnown_andShowsRooms() async {
