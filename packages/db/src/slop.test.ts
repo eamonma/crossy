@@ -534,15 +534,18 @@ describe("the migration and the login", () => {
   const deploy = (file: string): string =>
     fileURLToPath(new URL(`../../../deploy/${file}`, import.meta.url));
 
-  it("trips the guard on its grants alone", () => {
-    const text = readFileSync(`${migrationsFolder}/0023_slop.sql`, "utf8");
-    const rest = text
-      .split("--> statement-breakpoint")
-      .filter((s) => !/^\s*(--.*\n\s*)*GRANT\b/.test(s))
-      .join(";");
-    expect(scanSql(text)).toEqual(["UPDATE"]);
-    expect(scanSql(rest)).toEqual([]);
-  });
+  it.each(["0023_slop", "0024_slop_spending"])(
+    "%s trips the guard on its grants alone",
+    (file) => {
+      const text = readFileSync(`${migrationsFolder}/${file}.sql`, "utf8");
+      const rest = text
+        .split("--> statement-breakpoint")
+        .filter((s) => !/^\s*(--.*\n\s*)*GRANT\b/.test(s))
+        .join(";");
+      expect(scanSql(text)).toEqual(["UPDATE"]);
+      expect(scanSql(rest)).toEqual([]);
+    },
+  );
 
   it("deploy/bind-slop-role.sql gives the maker a login and touches no other role's", async () => {
     for (const role of ["crossy_api", "crossy_session"])

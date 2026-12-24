@@ -181,6 +181,16 @@ export const ALLOWLIST = new Map([
       "that it is running. Reviewed as expand-only 2026-12-23 (PROTOCOL.md section 12e).",
   ],
   [
+    "0024_slop_spending.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the maker's " +
+      "column-level UPDATE grant on slop_calls, the known false positive of 0023 and those before " +
+      "it. With its GRANT line removed the file trips no rule. It adds one nullable column with a " +
+      "CHECK, one column with a constant default, one index and that grant; it drops, renames, " +
+      "retypes and backfills nothing. The maker needs UPDATE to correct what a call cost, since it " +
+      "is written down before the call is made (PROTOCOL.md section 12e). Added with the migration, " +
+      "for the review of its pull request.",
+  ],
+  [
     "0009_starter_features_backfill.sql",
     "Data-only backfill, deliberately riding the pipeline. The signup starter seed inserted " +
       "the starter puzzle without `features`, landing rows on the column default '{}'::jsonb, " +
