@@ -150,6 +150,13 @@ public struct SolveScreen: View {
     /// until it has, the bloom paints no one's colour under the bisque (EndgameFiring.plainBloom).
     @State private var endgameKilnReleased = false
     @Environment(\.roomParty) private var party
+    /// The room's crews, for what its finish offers (PROTOCOL.md section 12d).
+    @Environment(\.crewFinish) private var crewFinish
+    @State private var finishOffer: FinishOfferModel?
+    /// The offer's height as laid out, which the endgame's record gives up.
+    @State private var offerHeight: CGFloat = 0
+    /// The titles have been given once, so the offer stands from then on.
+    @State private var titlesGiven = false
     @State private var endgameReplay: EndgameReplayClock?
     /// The finish's titles ceremony holds the room (EndgameTitlesReveal.holdsRoom): the bar stands
     /// still under it.
@@ -624,6 +631,7 @@ public struct SolveScreen: View {
             case nil: break
             }
         }
+        .onChange(of: finishWatch, initial: true) { standAtFinish() }
         .onChange(of: chrome.endgameScriptRequest) { _, _ in
             guard let action = chrome.endgameScriptAction else { return }
             endgameCommand = EndgameCommand(id: (endgameCommand?.id ?? 0) + 1, action: action)
@@ -744,6 +752,7 @@ public struct SolveScreen: View {
                 if stickersOnStage {
                     endgameStickers(layout: layout)
                 }
+                finishOfferLayer(layout)
             }
 
             if !opening && postGame.keepsTheSlot {
@@ -1002,7 +1011,7 @@ public struct SolveScreen: View {
             letters: finishedLetters, ground: ground, viewport: layout.gridViewport,
             occlusion: layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols),
             bay: EndgameSurface.bay(in: layout),
-            page: EndgameSurface.page(in: layout),
+            page: crewOffer == nil ? EndgameSurface.page(in: layout) : offeredPage(layout),
             takesBoard: endgameTakesBoard,
             command: endgameCommand,
             // The room's one fan, so its dismissal seam, the vote card and a change of the five
@@ -1048,6 +1057,78 @@ public struct SolveScreen: View {
                 fan.idleExpired(at: Date().timeIntervalSinceReferenceDate)
             }
         }
+    }
+
+    // MARK: - What the finish offers (Crews/FinishOffer.swift)
+
+    /// What a finish says of itself to the crews, whenever any of it changes.
+    private struct FinishWatch: Equatable {
+        let room: FinishedRoom?
+        let playing: Bool
+        let crews: CrewsModel.Crews?
+    }
+
+    private var finishWatch: FinishWatch {
+        FinishWatch(room: finishedRoom, playing: titlesPlaying, crews: crewFinish?.crews.crews)
+    }
+
+    private var finishedRoom: FinishedRoom? {
+        guard roomStatus == .completed, postGame.showsEndgame else { return nil }
+        return crewFinish?.finished(store)
+    }
+
+    /// The finish is still giving its titles, or has not come to them.
+    private var titlesPlaying: Bool {
+        if !endgameTakesBoard || endgameData == .loading || endgameCeremony { return true }
+        if completion.celebrationFiredAt != nil, !endgameKilnReleased { return true }
+        return !EndgameTitleWords.said(endgameTitles).isEmpty && endgameTitlesAtRest == nil
+    }
+
+    /// What stands under the record: nothing while the titles run for the first time.
+    private var crewOffer: (room: FinishedRoom, offer: FinishOfferModel.Offer)? {
+        guard titlesGiven, let finishOffer, let room = finishedRoom,
+            let offer = finishOffer.offer(at: room)
+        else { return nil }
+        return (room, offer)
+    }
+
+    /// The record's page with the offer's height taken off its foot. The home indicator's band is under
+    /// the offer now, not under the record.
+    private func offeredPage(_ layout: SolveLayout) -> EndgamePageFrame {
+        let page = EndgameSurface.page(in: layout)
+        var frame = page.frame
+        frame.size.height = max(0, frame.height - offerHeight)
+        return EndgamePageFrame(frame: frame, safeBottom: 0)
+    }
+
+    @ViewBuilder
+    private func finishOfferLayer(_ layout: SolveLayout) -> some View {
+        if let crewFinish, let finishOffer, let (room, offer) = crewOffer {
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                FinishOfferCard(room: room, finish: crewFinish, model: finishOffer, offer: offer)
+                    .padding(.horizontal, 12).padding(.top, 8)
+                    .padding(.bottom, max(12, layout.safeArea.bottom))
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { offerHeight = $0 }
+            }
+            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    /// Tell the crews that this is a finish, titles and all, so an invitation that follows it is asked for
+    /// more often and kept for this screen.
+    private func standAtFinish() {
+        guard let crewFinish, let room = finishedRoom else { return }
+        let model = finishOffer ?? FinishOfferModel(crews: crewFinish.crews)
+        if finishOffer == nil { finishOffer = model }
+        let playing = titlesPlaying && !titlesGiven
+        if !playing, !titlesGiven {
+            withAnimation(reduceMotion ? CrewMotion.fade : CrewMotion.arrive) { titlesGiven = true }
+        }
+        crewFinish.crews.finish(
+            CrewsFinish(
+                gameId: room.gameId, crewId: model.crewId(at: room), completedAt: room.completedAt,
+                playing: playing))
     }
 
     /// The endgame room's clue list (18.5.4), opening on the word open in Story. A chosen clue

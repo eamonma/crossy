@@ -749,6 +749,7 @@ struct ArrivalRootView: View {
                         outlinedMarks: { typingPrefs.outlinedBoardMarks },
                         makesRoom: { typingPrefs.makesRoom }),
                     arrival: arrival?.gameId == gameId ? arrival : nil,
+                    finish: { crewFinish(gameId, $0) },
                     // The model's shared personal-set store (D25): the fan is born
                     // wearing the synced five and follows a Settings edit live.
                     reactionSets: model.reactionSets,
@@ -769,6 +770,7 @@ struct ArrivalRootView: View {
             DemoRoomView(
                 reactionSets: model.reactionSets, typingPrefs: typingPrefs,
                 crewArrival: FixtureCrews.roomArrival(arrival), onBack: pop)
+                .environment(\.crewFinish, crewFinish("fixture", nil))
                 .modifier(RoomNavBarChrome())
         }
     }
@@ -849,6 +851,18 @@ struct ArrivalRootView: View {
             roomZoomSourceID = RoomZoomSource.sourceID(for: gameId)
             path = path.filter { !$0.isRoom } + [roomRoute(for: gameId)]
         }
+    }
+
+    /// What a finished room offers its people, and where that leads.
+    private func crewFinish(_ gameId: String, _ crew: CrewBrief?) -> CrewFinishRoom? {
+        guard model.crews.isOn else { return nil }
+        return CrewFinishRoom(
+            crews: model.crews, gameId: gameId, crew: crew, onNext: choosePuzzle(for:),
+            onCrew: { crewId in
+                puzzlesPath.removeAll()
+                tab = .rooms
+                path = [.crew(crewId)]
+            })
     }
 
     /// Back from a room: to the crew's page it was opened from, or to the list.

@@ -348,16 +348,21 @@ struct RealRoomView: View {
     init(
         room: RealRoom,
         arrival: CrewsArrival? = nil,
+        finish: ((_ crew: CrewBrief?) -> CrewFinishRoom?)? = nil,
         reactionSets: ReactionSetStore? = nil,
         onBack: @escaping () -> Void = {},
         onExit: @escaping () -> Void = {}
     ) {
         _room = State(initialValue: room)
         self.arrival = arrival
+        self.finish = finish
         self.reactionSets = reactionSets
         self.onBack = onBack
         self.onExit = onExit
     }
+
+    /// The crews' part of the room's finish, for an account that has them.
+    private let finish: ((_ crew: CrewBrief?) -> CrewFinishRoom?)?
 
     /// The crew's places, once the room is known to be a crew's and the person is in it.
     private var crewArrival: CrewRoomArrival? {
@@ -540,6 +545,7 @@ struct RealRoomView: View {
                     CrewRoomOpening(
                         crewArrival, store: room.store, puzzle: room.puzzle, selection: room.selection,
                         avatarCache: avatarCache))
+                .environment(\.crewFinish, ready ? finish?(room.crew) : nil)
                 // The endgame's remote (PROTOCOL.md §9a): the room's playback, and who this
                 // member is once the welcome says. Only the endgame reads it.
                 .environment(\.roomParty, RoomParty(link: room.party, me: room.store.selfUserId))
