@@ -4192,7 +4192,7 @@ export const join = {
     getApp: "Get the Crossy app",
     /**
      * Already have the app? Open Crossy
-     * Note: Quiet link under Get the Crossy app. It opens this room in the app on this iPhone or iPad.
+     * Note: Quiet link under Get the Crossy app. It opens this room in the app on this iPhone or iPad. Also on the page behind a Slop waiting room's link, where it opens that link in the app.
      */
     openApp: "Already have the app? Open Crossy",
     /**

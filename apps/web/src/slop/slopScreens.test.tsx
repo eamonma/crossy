@@ -514,6 +514,24 @@ describe("the page behind the link", () => {
     expect(page.text()).not.toContain(TOKEN);
   });
 
+  it("on an iPhone the link can go to the app, and nowhere else is there one to go to", async () => {
+    const inApp = `a[href="crossy://slop/${TOKEN}"]`;
+    for (const [agent, has] of [
+      ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)", true],
+      ["Mozilla/5.0 (X11; Linux x86_64)", false],
+    ] as const) {
+      vi.stubGlobal("navigator", { ...navigator, userAgent: agent });
+      const { page } = await open(`/slop/${TOKEN}`, signedOut(), {
+        [LINK]: view(),
+      });
+      const link = page.host.querySelector(inApp);
+      expect(link !== null).toBe(has);
+      // The address holds the token, so nothing about the press is recorded (INV-S11).
+      if (has) expect(link!.closest(".ph-no-capture")).not.toBeNull();
+      await page.close();
+    }
+  });
+
   it("an address that is no link is sent nowhere", async () => {
     const { page, calls } = await open("/slop/abc", signedOut(), {});
     expect(page.text()).toContain("The room link doesn’t work");
