@@ -281,7 +281,8 @@ struct RealPuzzles: PuzzlesProviding {
                             title: summary.title,
                             author: summary.author,
                             rows: summary.rows,
-                            cols: summary.cols)
+                            cols: summary.cols,
+                            mask: summary.mask)
                     },
                     nextBefore: page.nextBefore))
         } catch {
@@ -840,16 +841,27 @@ struct FixturePuzzles: PuzzlesProviding {
                 puzzles: [
                     PuzzleCardModel(
                         puzzleId: "fixture-ajar", title: "A door left ajar",
-                        author: "June Park", rows: 9, cols: 9),
+                        author: "June Park", rows: 9, cols: 9,
+                        mask: [
+                            "...##....", "....#....", "....#....", "##.....#.", "...#.#...",
+                            ".#.....##", "....#....", "....#....", "....##...",
+                        ]),
                     PuzzleCardModel(
                         puzzleId: "fixture-themeless", title: "Themeless Saturday",
-                        author: "R. Osei", rows: 15, cols: 15),
+                        author: "R. Osei", rows: 15, cols: 15, mask: [
+                            "....#.....#....", "....#.....#....", "....#.....#....",
+                            "##.....#.....##", ".....##.....#..", "...#.......#...",
+                            "###.....##.....", "....#.....#....", ".....##.....###",
+                            "...#.......#...", "..#.....##.....", "##.....#.....##",
+                            "....#.....#....", "....#.....#....", "....#.....#....",
+                        ]),
                     PuzzleCardModel(
                         puzzleId: "fixture-stumper", title: "The Stumper",
-                        author: nil, rows: 21, cols: 21),
+                        author: nil, rows: 21, cols: 21, mask: []),
                     PuzzleCardModel(
                         puzzleId: "fixture-untitled", title: nil,
-                        author: nil, rows: 5, cols: 5),
+                        author: nil, rows: 5, cols: 5,
+                        mask: ["..#..", ".....", "#...#", ".....", "..#.."]),
                 ],
                 nextBefore: nil))
     }
