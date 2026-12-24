@@ -952,8 +952,9 @@ No crews route makes a membership in a game that is solved or closed, and every 
 | `GET /crews/link/{token}` | public | `{name, people: [{name, firstName, slot}], full}`, or `410 CREW_LINK_REPLACED`, or `404 CREW_LINK_NOT_FOUND` |
 | `POST /crews/join` | full account | `{token}`; `200 {crewId}`, the same when already in |
 | `POST /crews/{id}/games/{gameId}/join` | in it | come into the crew's puzzle without an invitation; `200 {gameId, role}`; `409 GAME_ENDED` when it is over, `404 GAME_NOT_FOUND` when it is not this crew's |
+| `POST /crews/{id}/slop/{waitingRoomId}/join` | in it | come into the crew's puzzle being made without an invitation; "A puzzle being made" below |
 | `GET /invitations` | full account | `{waiting, passed, ended, notices}`, the caller's own; "The list" below |
-| `POST /invitations/{id}/join` | the person asked | `200 {gameId, role}` for a puzzle, `200 {crewId}` for a crew |
+| `POST /invitations/{id}/join` | the person asked | `200 {gameId, role}` for a puzzle, `200 {waitingRoomId}` for a puzzle still being made, `200 {crewId}` for a crew |
 | `PATCH /invitations/{id}` | the person asked | `{mark: "passed" \| "waiting" \| "aside" \| "told"}`; `204` |
 
 ```json
@@ -969,13 +970,14 @@ No crews route makes a membership in a game that is solved or closed, and every 
   "you": { "invitations": "on", "asked": ["<userId>"] },
   "on": [
     { "gameId": "...", "title": "Second Breakfast", "rows": 3, "cols": 3, "mask": ["..#", "...", "#.."],
-      "startedBy": "<userId>", "startedAt": "2026-12-22T20:00:00.000Z", "here": ["<userId>"], "inRoom": false }
+      "startedBy": "<userId>", "startedAt": "2026-12-22T20:00:00.000Z", "here": ["<userId>"], "inRoom": false, "slop": null }
   ],
+  "making": [],
   "lastSolvedAt": "2026-12-22T19:41:00.000Z"
 }
 ```
 
-A solved puzzle in `games` is `{gameId, title, rows, cols, mask, completedAt, seconds, by, others, open}`. `by` is which of the crew's people had a seat in the room when it was solved, `others` how many others did, and `open` whether the caller has a seat and can go in. `seconds` is `stats.activeSolveSeconds`, or `solveTimeSeconds` where that is absent (section 4), or null.
+A solved puzzle in `games` is `{gameId, title, rows, cols, mask, completedAt, seconds, by, others, open, slop}`. `by` is which of the crew's people had a seat in the room when it was solved, `others` how many others did, and `open` whether the caller has a seat and can go in. `seconds` is `stats.activeSolveSeconds`, or `solveTimeSeconds` where that is absent (section 4), or null.
 
 **People and chairs.** `people` are the people in the crew and the people asked into it who have not come in, `asked: true` and `joinedAt: null`. Each has a chair, and there are at most twelve. A question holds its chair until its person joins or the question is taken back, whatever they pressed. The order is when each chair was set: when its person was asked, or came in without being asked; an answer does not move it. Each app draws the reader's own chair at the foot of the table and the rest round it in that order. `you.asked` is the people the caller asked who have not come in, whose questions the caller can take back; nobody else is told who asked whom. `canRemove` is whoever has been in longest, by `joinedAt`: the maker, until they leave. `madeBy` may name someone who has left. `vectors/crews/table.json` pins all three.
 
@@ -1018,14 +1020,49 @@ Who is asked (`ask` in `vectors/crews/quiet.json`):
 
 **Nobody else is told.** `you.invitations` is `on`, `muted` or `quiet`, about the caller alone. No answer, error or count tells anyone that someone else has muted a crew, that it is quiet for them, or that they pressed Not now. A person who pressed Not now to a crew is `asked: true`, like one who has not looked.
 
+### A puzzle being made
+
+Asking Slop for a puzzle can name a crew: `POST /slop/rooms` with `crewId` (section 12e). The crew is asked when the puzzle is asked for, not when it is ready, so whoever is about can be there for the wait. The caller must be in the crew (`CREW_NOT_FOUND`). Who is asked is the rule above, and the invitations are written in the ask's transaction. The answer is the usual `SlopWait`, which does not say how many were asked. The waiting room is the crew's for good, and so is the game it becomes. Another try in the same waiting room asks nobody again.
+
+**One invitation, from the wait to the game.** It is written with the waiting room and no game, as `kind: "wait"`. When the puzzle lands the same invitation is given the game, and from then on it is `kind: "puzzle"`, with the same id, and everything this section says of a puzzle's invitation is true of it. The game is the crew's, with the crew's colours, and everyone in the waiting room is seated in it (section 12e, "The turn into a game").
+
+```json
+{ "invitationId": "...", "kind": "wait", "askedAt": "2026-12-24T20:00:00.000Z", "toast": true, "fromGameId": null,
+  "askedBy": { "userId": "...", "name": "Maya", "inCrew": true },
+  "crew": { "crewId": "...", "name": "Sunday crew", "people": [] },
+  "game": null,
+  "wait": { "waitingRoomId": "...", "size": 15, "level": "medium", "words": null, "here": ["<userId>"] } }
+```
+
+- `words` is what a friend in the waiting room reads (section 12e, "Words"): null until Slop has read the words and passed them, and always when they are kept. The invitation then says who is making a puzzle, and not what about. It has no title and no pattern: those are the waiting room's, for whoever comes in.
+- `here` is which of the crew's people are in the waiting room now, by section 12e's `here`. It is never null.
+- `wait` is null on the other two kinds.
+
+**No puzzle, no word.** While the waiting room has no game and no ask running, its invitations are in no list, and Join answers `409 INVITATION_ENDED` with `how: "neverMade"`. Nothing is written: another try in the same waiting room lists them again, with the same ids and no second notification. A waiting room closed because its asker deleted their account has no ask running.
+
+**The rules above, for a puzzle being made.**
+
+- Mute, quiet, and "a person asked into the crew: once, for one puzzle" are decided when the puzzle is asked for. For that person this is their one puzzle, and it holds back their question as a puzzle does ("One start, one card").
+- Not now keeps it in `passed` until it is over, as for a puzzle.
+- An invitation to a puzzle that was never made has not gone by, and is not one of the last three ("Quiet").
+- Coming into the waiting room is coming into one of the crew's puzzles: it is `joined`, and starts invitations again.
+- Where it shows is where a puzzle's invitation shows (`vectors/crews/placement.json`).
+
+**Joining.** `POST /invitations/{id}/join` decides as for a puzzle, under the crew's lock and then the waiting room's. While the puzzle is being made the person comes into the waiting room, as one of its `people`, and the answer is `200 {waitingRoomId}`. Once it has landed the answer is `200 {gameId, role}`. `POST /crews/{id}/slop/{waitingRoomId}/join` is the same for someone in the crew with no invitation: `404 SLOP_NOT_FOUND` when the waiting room is not this crew's, and `409 SLOP_OVER` with `how: "neverMade"` when it has no game and no ask running. Once it has a game, it answers as `POST /crews/{id}/games/{gameId}/join` does.
+
+**The crew's page.** `Crew` gains `making`, the crew's puzzles being made, newest first: `{waitingRoomId, askedBy, askedAt, size, level, words, here, inRoom}`. `askedBy` is a user id, `words` and `here` are as on the invitation, and `inRoom` says the caller is in the waiting room. A waiting room with no ask running is not listed. A puzzle in `on` and in `games` gains `slop`: section 12e's `{askId, level, askedBy, words, wordsPrivate}` for this reader, or null for a puzzle Slop did not make. So who asked, and the words where they may be shown, stay with the crew's puzzles after the game.
+
+**The notification** says who is making a puzzle and never what about, since it is sent before Slop has read the words: "Maya Lindqvist is making a puzzle", and under it the crew's name when it has one. Its payload has `kind: "wait"` and `waitingRoomId` in place of `gameId`, and its category is `WAIT_INVITATION`, whose two buttons are Join and Not now. iPhone builds from before it know neither, so they show its words with no buttons, and pressing it opens the app and nothing more; their home lists the invitation once it is a puzzle. Nothing is sent when the puzzle lands. It is worth delivering for four hours, as a puzzle's is.
+
 ### The states of an invitation
 
-An invitation is to a puzzle (`kind: "puzzle"`) or to the crew itself (`kind: "crew"`, a question). What is stored is what a person did. That a puzzle is solved, or that they came in by another door, is read each time. The first that fits, top to bottom:
+An invitation is to a puzzle (`kind: "puzzle"`), to a puzzle being made (`kind: "wait"`, "A puzzle being made" above), or to the crew itself (`kind: "crew"`, a question). What is stored is what a person did. That a puzzle is solved, or that they came in by another door, is read each time. The first that fits, top to bottom:
 
 | State | When | Where its person sees it |
 | ----- | ---- | ------------------------ |
-| joined | they are in the room, or the crew, by any door, or have been | nowhere |
+| joined | they are in the room, the waiting room, or the crew, by any door, or have been | nowhere |
 | done | the question was taken back, or they left the crew or were removed from it, or the room's host removed them from the room | nowhere |
+| done | a puzzle being made, whose waiting room has no game and no ask running (`neverMade`) | nowhere |
 | ended | the puzzle was solved (`solved`) or closed (`closed`), or the crew has gone (`crewGone`), and they had not said Not now or been told | home, once |
 | done | the same, and they had | nowhere |
 | passed | they said Not now. A puzzle: until it is over. A question: for 30 days | home, below the rooms |
@@ -1061,7 +1098,7 @@ An invitation is to a puzzle (`kind: "puzzle"`) or to the crew itself (`kind: "c
 ```
 
 - Each list is newest first by `askedAt`. `passed` holds the newest 20. `crew.people` is as in a `Crew`; it is empty here for length.
-- `game` is null on a question. `askedBy` is null when that account is gone; `inCrew` is false when they have left.
+- `game` is null on a question and on a puzzle being made, and `wait` is null but on one. `askedBy` is null when that account is gone; `inCrew` is false when they have left.
 - `toast` is true until the invitation is put aside or seen. A `passed` row has `keptUntil`, null for a puzzle.
 - An `ended` row has `how`. With `solved`, `solve` is `{seconds, by, others}` as above. With `closed`, `closedBy` is the room's host when they are one of the crew, else null.
 - `fromGameId` is for someone who is not in the crew: the finished room their question was asked at, on the question and on the crew's puzzle for them, so a finish that is still on screen can show what follows it. Once they have played one of the crew's puzzles, the question names the last of those instead, and so comes back at its finish. For someone in the crew it is null.
@@ -1101,7 +1138,7 @@ A notification can fail to arrive and nothing says so to anyone. It is sent afte
 
 - **`GET /me`** names `crews` in `features` for anyone who is in a crew or has been asked into one, whatever their flag says, and for anyone whose flag is on. Only `POST /crews` asks for the flag. Otherwise someone could be asked and never see it.
 - **`GET /games`** rows gain `crew`, `{crewId, name}`, and **`GET /games/{id}`** gains `crew`, `{crewId, name, people}`. Both are null for a room of no crew, and for a member of the room who is not in its crew: they are not told that there is one.
-- **`POST /games`** takes `crewId` ("Starting a puzzle").
+- **`POST /games`** takes `crewId` ("Starting a puzzle"), and **`POST /slop/rooms`** takes it too ("A puzzle being made").
 
 All additive (section 14). A crew's room is an ordinary room to an app that knows nothing of crews.
 
@@ -1116,9 +1153,9 @@ A crew has at most 12 chairs and a person is in at most 20 crews. Past a rate li
 | `POST /crews/{id}/link` | user | 10 an hour |
 | `POST /crews/{id}/people` | user | 30 an hour |
 | `GET /crews/link/{token}` | client IP | 60 per minute |
-| `POST /crews/join`, `POST /crews/{id}/games/{gameId}/join`, `POST /invitations/{id}/join` | user | 30 per minute, together |
-| `POST /games` with `crewId` | user | 10 an hour |
-| `POST /games` with `crewId` | crew | 20 a day |
+| `POST /crews/join`, `POST /crews/{id}/games/{gameId}/join`, `POST /crews/{id}/slop/{waitingRoomId}/join`, `POST /invitations/{id}/join` | user | 30 per minute, together |
+| `POST /games` and `POST /slop/rooms` with `crewId` | user | 10 an hour, together |
+| `POST /games` and `POST /slop/rooms` with `crewId` | crew | 20 a day, together |
 | `POST /devices` | user | 30 an hour |
 | `POST /devices/forget` | client IP | 60 per minute |
 
@@ -1131,7 +1168,7 @@ Section 12's error body, `{error, message}`, with these codes added:
 | `INVITATION_NOT_FOUND` | 404 | no such invitation of the caller's |
 | `CREW_KEPT` | 409 | the caller has been asked into a crew at this finish; carries `crewId` |
 | `GAME_ENDED` | 409 | the puzzle is over; carries `how`, `solved` or `closed` |
-| `INVITATION_ENDED` | 409 | there is nothing to join; carries `how`: `solved`, `closed`, `crewGone` or `withdrawn` |
+| `INVITATION_ENDED` | 409 | there is nothing to join; carries `how`: `solved`, `closed`, `crewGone`, `withdrawn` or `neverMade` |
 | `CREW_LINK_REPLACED` | 410 | someone in the crew made a new link |
 | `NOT_TOGETHER` | 422 | someone named, or the caller, has no seat in that room |
 | `CREW_FULL` | 422 | every chair is taken |
@@ -1162,7 +1199,7 @@ Every route takes a bearer token, but the one public read. "Asks" needs a full a
 
 | Route | Who | Behavior |
 | ----- | --- | -------- |
-| `POST /slop/rooms` | asks | `{words, size, level, wordsPrivate?}` opens a waiting room with the ask in it; `201`, `SlopWait` |
+| `POST /slop/rooms` | asks | `{words, size, level, wordsPrivate?, crewId?}` opens a waiting room with the ask in it; `201`, `SlopWait`. `crewId` asks the crew (section 12d, "A puzzle being made") |
 | `POST /slop/rooms/{id}/asks` | who opened it | the same body, for another try in the same room; `200`, `SlopWait`. When the room has a game already, nothing is asked and the answer says where the game is |
 | `GET /slop/asking` | asks | whether this person can ask now: `{can, why, nextAt, left}`; "How many puzzles" below |
 | `GET /slop/rooms/{id}` | in it | `SlopWait` as it is now for this reader |
@@ -1186,7 +1223,8 @@ Every route takes a bearer token, but the one public read. "Asks" needs a full a
     "title": "Coo d'État", "idea": "...", "turned": null,
     "tries": [ { "n": 6, "mask": ["....#....", "..."] } ], "mask": null, "entries": null
   },
-  "gameId": null
+  "gameId": null,
+  "crew": null
 }
 ```
 
@@ -1195,10 +1233,11 @@ Every route takes a bearer token, but the one public read. "Asks" needs a full a
 - `ask` is the latest. A waiting room holds one at a time. When one ends with no puzzle the next takes its place, and the link and the people stay. A square picked on the last one's pattern does not carry over.
 - `usuallySeconds` is the middle time of recent puzzles of that size, null until enough have been made to say. An app MUST NOT show a time of its own invention.
 - `mask` is section 12's silhouette. A client drops one that has any other character in it.
+- `crew` is the waiting room's crew, `{crewId, name, people}` as in section 12d, for a reader in it. It is null for a waiting room of no crew, and for anyone else, who is not told there is one. A chair of the crew's with nobody at it says only that its person is not here yet: never that they were not asked, muted the crew or said Not now.
 
 **When to ask.** `GET /slop/rooms/{id}` has an `ETag`, `Cache-Control: private, no-cache`, and is `304` to a matching `If-None-Match`. An app asks every 2 seconds while its person is looking at it, and never from the background. Every other answer is `no-store`. There is no alert when a puzzle is ready, so no words may promise one: a person who leaves finds the game among their rooms.
 
-**One at a time.** A person has one ask running. A second is `409 SLOP_RUNNING` with the `waitingRoomId` where the first can be watched. The same words, size and level again within a minute answer with that waiting room, `200`.
+**One at a time.** A person has one ask running. A second is `409 SLOP_RUNNING` with the `waitingRoomId` where the first can be watched. The same words, size, level and crew again within a minute answer with that waiting room, `200`.
 
 **How many puzzles.** As many as the person's plan has (section 12f): a number, in a window that opens with the first puzzle and closes with the whole count back at once. A puzzle that was made or is being made counts, and so does one that the person stopped after the model had been asked anything. One that failed or was refused does not. It counts from `askedAt`, and goes on counting when its waiting room has been deleted. **Ten asks of any kind in any 24 hours**, counted back from now, is the most all the same. Deleting an account takes its plan with it and gives nobody one of those ten back. The feature `slopunlimited` lets an account off both counts, and off nothing else.
 
@@ -1214,7 +1253,7 @@ What Slop spends on the model has a limit for everybody together, in any 24 hour
 
 It is a hint. The ask itself decides, one at a time for everybody, so two at one moment cannot both take the last place.
 
-**The turn into a game.** The puzzle goes into the asker's library, a game is made, the asker is its host, and everyone in `people` is seated: full accounts as `solver`, guests as `spectator`, as section 12's join seats them. All of that and the waiting room's `gameId` are written together, or none of it is. A stop that comes first wins; one that comes later finds the game. The game's timer starts with its first letter, as always. The puzzle's author reads "Slop, for Mara", so an app that prints "By" before an author is right with no change.
+**The turn into a game.** The puzzle goes into the asker's library, a game is made, the asker is its host, and everyone in `people` is seated: full accounts as `solver`, guests as `spectator`, as section 12's join seats them. All of that and the waiting room's `gameId` are written together, or none of it is. A stop that comes first wins; one that comes later finds the game. The game's timer starts with its first letter, as always. The puzzle's author reads "Slop, for Mara", so an app that prints "By" before an author is right with no change. A crew's waiting room makes the crew's game, with the crew's colours, and its invitations become the game's in the same transaction (section 12d).
 
 ### Words
 
@@ -1298,7 +1337,7 @@ Having once shared a room is not enough: a room's code can be passed on, and one
 
 All additive (section 14). A Slop game is an ordinary game to an app that knows nothing of Slop.
 
-**Not here yet.** Asking from the Studio, opening a finished puzzle in the Studio, reporting a clue, saying how hard a puzzle felt, and asking with a crew each add routes to this section when they are built. An invitation to a waiting room will be section 12d's, with the same id from the wait to the game.
+**Not here yet.** Asking from the Studio, opening a finished puzzle in the Studio, reporting a clue, and saying how hard a puzzle felt each add routes to this section when they are built. Several people adding to one ask is not decided.
 
 ### Limits and errors
 
