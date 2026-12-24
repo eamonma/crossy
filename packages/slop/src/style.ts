@@ -85,6 +85,12 @@ const BAD: readonly (readonly [
     "It's always better than the movie",
   ],
   [
+    "BELIE",
+    "Give the lie to",
+    `"lie" is in the answer, and it is where the answer comes from. Nobody says the phrase, either`,
+    "Give a false picture of",
+  ],
+  [
     "OVEN",
     "Kitchen appliance",
     "true of ten things in the room. This is the commonest failing of all",
@@ -169,7 +175,8 @@ TEST EACH CLUE
 
 export const RULES = `RULES
 - An answer can be several words run together: IDO is "I do", OOHINGAT is "oohing at". Use the reading people know best, and ignore a dictionary line that is about something obscure.
-- Never use the answer, any word in it, or a form of it in its own clue. Do not use another answer of this board in a clue.
+- Never give the answer away. Before you keep a clue, read each of its words against the answer's letters. None may be the answer, a word in it, a form of it, or a word with the same root, however well the answer hides it: no "lie" for BELIE, no "far" for AFAR, no "do" for REDO, no "true" for TRUTH, no "long" for LENGTH, no "drop" for NAME DROP. A set phrase is no excuse: "Give the lie to" does mean BELIE, and it hands over three letters of five. Say it another way.
+- Do not use another answer of this board in a clue.
 - American English. Start with a capital, no full stop at the end (except after "Abbr."). No letter counts. No mention of other clues.
 - THEME answers belong to the request, and their clues may show it; they still obey everything above. Do not drag the theme into the others.
 - Nothing cruel, sexual or bigoted. No clue may need private knowledge. Say nothing about a person named in the request that the request does not say.
