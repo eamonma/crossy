@@ -251,11 +251,12 @@
         let parts: SlopParts
         var isMain = false
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.dynamicTypeSize) private var text
 
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
                 .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
+                .lineLimit(text.isAccessibilitySize ? 2 : 1)
                 .minimumScaleFactor(0.8)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 46)

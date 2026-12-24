@@ -89,8 +89,22 @@ struct SlopWatch: ViewModifier {
         }
 
         private func card(_ said: Said) -> some View {
-            let cut = text.isAccessibilitySize ? 0.26 : 0.42
-            return ZStack(alignment: .leading) {
+            let isLarge = text.isAccessibilitySize
+            let cut = isLarge ? 0.26 : 0.42
+            return VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: said.title).font(.headline)
+                    .foregroundStyle(Color(rgb: ground.tokens.ink))
+                Text(verbatim: said.line).font(.subheadline)
+                    .foregroundStyle(Color(rgb: ground.tokens.ink).opacity(0.68))
+            }
+            .lineLimit(isLarge ? nil : 2)
+            .minimumScaleFactor(isLarge ? 1 : 0.8)
+            .fixedSize(horizontal: false, vertical: isLarge)
+            .padding(.leading, 16).padding(.trailing, 12).padding(.vertical, isLarge ? 16 : 0)
+            .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in (width - 32) * (1 - cut) }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: isLarge ? nil : 88)
+            .background {
                 SlopStageView(stage: stage, isAsleep: phase != .active || !isInView)
                 GeometryReader { box in
                     SlopSlant(cut: cut)
@@ -98,20 +112,7 @@ struct SlopWatch: ViewModifier {
                         .shadow(color: .black.opacity(0.45), radius: 5, x: 3)
                         .onChange(of: box.size, initial: true) { _, size in dress(size, cut: cut) }
                 }
-                GeometryReader { box in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: said.title).font(.headline)
-                            .foregroundStyle(Color(rgb: ground.tokens.ink))
-                        Text(verbatim: said.line).font(.subheadline)
-                            .foregroundStyle(Color(rgb: ground.tokens.ink).opacity(0.68))
-                    }
-                    .lineLimit(text.isAccessibilitySize ? 3 : 2)
-                    .minimumScaleFactor(0.8)
-                    .frame(width: max(0, box.size.width * (1 - cut) - 28), height: box.size.height, alignment: .leading)
-                    .padding(.leading, 16)
-                }
             }
-            .frame(height: text.isAccessibilitySize ? 190 : 88)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)

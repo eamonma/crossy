@@ -52,6 +52,8 @@
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { zone = $0 }
                         .overlay(alignment: .bottom) { if hangsPosters { posters } }
                         .accessibilityElement(children: .contain)
+                        // The keyboard and the largest words need all of the screen.
+                        .frame(maxHeight: text.isAccessibilitySize && isTyping ? 0 : .infinity)
                     SlopAskCard(ask: ask, isTyping: $isTyping, isChanging: false)
                         .background {
                             UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
@@ -190,7 +192,10 @@
         var body: some View {
             ViewThatFits(in: .vertical) {
                 form
-                ScrollView { form }.scrollBounceBehavior(.basedOnSize)
+                ScrollViewReader { scroll in
+                    ScrollView { form }.scrollBounceBehavior(.basedOnSize)
+                        .onChange(of: ask.problem) { _, now in if now != nil { scroll.scrollTo("problem", anchor: .bottom) } }
+                }
             }
             .fixedSize(horizontal: false, vertical: !text.isAccessibilitySize)
         }
@@ -274,6 +279,7 @@
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.slopGold1.opacity(0.35), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .id("problem")
             } else if ask.isVague, case .words(let words) = AskedWords(ask.words) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(verbatim: Copy.slop.ask.vague).font(.footnote).foregroundStyle(quiet)
@@ -311,7 +317,10 @@
                 Picker(Copy.slop.ask.size, selection: $ask.size) {
                     ForEach([9, 15], id: \.self) { Text(verbatim: Copy.common.geometry(cols: $0, rows: $0)).tag($0) }
                 }
-                .frame(maxWidth: text.isAccessibilitySize ? .infinity : 168)
+                // Narrower on a narrow phone, where Medium would lose its end.
+                .containerRelativeFrame(.horizontal) { width, _ in
+                    text.isAccessibilitySize ? width - 40 : min(168, width * 0.4 - 10)
+                }
                 Picker(Copy.slop.ask.level, selection: $ask.level) {
                     Text(verbatim: Copy.slop.ask.easy).tag(SlopLevel.easy)
                     Text(verbatim: Copy.slop.ask.medium).tag(SlopLevel.medium)
