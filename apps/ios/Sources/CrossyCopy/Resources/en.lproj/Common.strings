@@ -42,6 +42,9 @@
 /* Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined. */
 "common.list.last" = "%1$@, and %2$@";
 
+/* Under a minute ago. Set into lines like "active just now" on a room's card, or alone in the Uploaded column of the puzzle library. */
+"common.time.ago.justNow" = "just now";
+
 /* Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field. */
 "common.displayName.prompt" = "Your name";
 

@@ -440,6 +440,50 @@ public enum Copy {
             }
         }
 
+        public enum time {
+            public enum ago {
+                /// just now
+                /// Note: Under a minute ago. Set into lines like "active just now" on a room's card, or alone in the Uploaded column of the puzzle library.
+                public static var justNow: String { CopyTable.string("common.time.ago.justNow", "Common") }
+
+                /// {minutes, plural, one {a minute ago} other {# minutes ago}}
+                /// Note: How long ago, in minutes, rounded. Set into lines like "active 5 minutes ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
+                public static func minutes(minutes: Int) -> String {
+                    CopyTable.format("common.time.ago.minutes", "Common", minutes)
+                }
+
+                /// {hours, plural, one {an hour ago} other {# hours ago}}
+                /// Note: How long ago, in hours, rounded. Set into lines like "active 3 hours ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
+                public static func hours(hours: Int) -> String {
+                    CopyTable.format("common.time.ago.hours", "Common", hours)
+                }
+
+                /// {days, plural, one {yesterday} other {# days ago}}
+                /// Note: How long ago, in days, rounded. One day reads yesterday. Set into lines like "active 2 days ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
+                public static func days(days: Int) -> String {
+                    CopyTable.format("common.time.ago.days", "Common", days)
+                }
+
+                /// {weeks, plural, one {a week ago} other {# weeks ago}}
+                /// Note: How long ago, in weeks, rounded. Set into lines like "active 2 weeks ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
+                public static func weeks(weeks: Int) -> String {
+                    CopyTable.format("common.time.ago.weeks", "Common", weeks)
+                }
+
+                /// {months, plural, one {a month ago} other {# months ago}}
+                /// Note: How long ago, in months of 30 days, rounded. Set into lines like "active 2 months ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
+                public static func months(months: Int) -> String {
+                    CopyTable.format("common.time.ago.months", "Common", months)
+                }
+
+                /// {years, plural, one {a year ago} other {# years ago}}
+                /// Note: How long ago, in years of 365 days, rounded. Set into lines like "active 2 years ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
+                public static func years(years: Int) -> String {
+                    CopyTable.format("common.time.ago.years", "Common", years)
+                }
+            }
+        }
+
         public enum displayName {
             /// Your name
             /// Note: Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field.
@@ -503,6 +547,950 @@ public enum Copy {
             /// Couldn't start the game. Try again.
             /// Note: Shown when starting a game failed for any other reason.
             public static var unknown: String { CopyTable.string("create.error.unknown", "Create") }
+        }
+    }
+
+    public enum crews {
+        /// Crews
+        /// Note: Heading over the crews on home, over those in the sidebar, and of the page that lists every crew.
+        public static var title: String { CopyTable.string("crews.title", "Crews") }
+
+        /// New crew
+        /// Note: Button that makes a crew of one, the person pressing, with a link to send. Also what a crew is called while its maker is alone in it and has not named it.
+        public static var new: String { CopyTable.string("crews.new", "Crews") }
+
+        /// Loading your crews…
+        /// Note: Spoken by screen readers while the crews first load. The placeholders on screen are silent.
+        public static var loading: String { CopyTable.string("crews.loading", "Crews") }
+
+        /// Couldn't load your crews.
+        /// Note: Shown in place of the crews when they failed to load. A Try again button follows.
+        public static var loadFailed: String { CopyTable.string("crews.loadFailed", "Crews") }
+
+        /// Try again
+        /// Note: Button under a failure to load. It loads again.
+        public static var retry: String { CopyTable.string("crews.retry", "Crews") }
+
+        public enum empty {
+            /// No crews yet.
+            /// Note: First line where the crews would be, for someone who is in none.
+            public static var title: String { CopyTable.string("crews.empty.title", "Crews") }
+
+            /// Make a crew for the people you solve with most. When one of you starts a puzzle, the others get an invitation.
+            /// Note: Second line where the crews would be, for someone who is in none. A New crew button follows.
+            public static var body: String { CopyTable.string("crews.empty.body", "Crews") }
+
+            /// Hide the card about crews
+            /// Note: Spoken label of the × on the card for someone who is in no crew. The card goes, and Crews with its New crew button stays.
+            public static var close: String { CopyTable.string("crews.empty.close", "Crews") }
+        }
+
+        /// Open {crew}
+        /// Note: Spoken label of a crew on home, which opens the crew's page. crew is its name, or its people's names.
+        public static func openCrew(crew: String) -> String {
+            CopyTable.format("crews.openCrew", "Crews", crew)
+        }
+
+        /// Someone
+        /// Note: A person who has not chosen a name, in a list of names or at a table.
+        public static var someone: String { CopyTable.string("crews.someone", "Crews") }
+
+        /// You
+        /// Note: The reader's own name at a crew's table and in lists of its people.
+        public static var you: String { CopyTable.string("crews.you", "Crews") }
+
+        /// {count} more
+        /// Note: Last in a list of names when there are too many to say, as in "Maya, Theo, and 4 more". count is how many are left out.
+        public static func more(count: Int) -> String {
+            CopyTable.format("crews.more", "Crews", count)
+        }
+
+        public enum card {
+            /// Solving {title}
+            /// Note: Line under a crew's name while its people are solving a puzzle. title is the puzzle's name.
+            public static func on(title: String) -> String {
+                CopyTable.format("crews.card.on", "Crews", title)
+            }
+
+            /// Invitations off
+            /// Note: Line under a crew's name when the reader has turned its invitations off. Only the reader sees this. Also the spoken label of the same mark in the sidebar.
+            public static var muted: String { CopyTable.string("crews.card.muted", "Crews") }
+
+            /// Invitations paused
+            /// Note: Line under a crew's name when its invitations stopped because three in a row went by. Only the reader sees this.
+            public static var quiet: String { CopyTable.string("crews.card.quiet", "Crews") }
+
+            /// Last solved {ago}
+            /// Note: Line under a crew's name. ago is how long ago its last puzzle was solved, as "2 days ago".
+            public static func lastSolved(ago: String) -> String {
+                CopyTable.format("crews.card.lastSolved", "Crews", ago)
+            }
+
+            /// No puzzles yet
+            /// Note: Line under a crew's name when it has solved nothing.
+            public static var none: String { CopyTable.string("crews.card.none", "Crews") }
+        }
+
+        public enum page {
+            /// Loading the crew…
+            /// Note: Spoken by screen readers while a crew's page first loads.
+            public static var loading: String { CopyTable.string("crews.page.loading", "Crews") }
+
+            /// Couldn't load this crew.
+            /// Note: Shown in place of a crew's page when the page failed to load. A Try again button follows.
+            public static var loadFailed: String { CopyTable.string("crews.page.loadFailed", "Crews") }
+
+            public enum missing {
+                /// Crew not found.
+                /// Note: Heading of a crew's page when there is no such crew, or the reader is not in it. The two are not told apart.
+                public static var title: String { CopyTable.string("crews.page.missing.title", "Crews") }
+
+                /// The crew may have ended, or you may not be in this crew. Your past rooms are still on your home page.
+                /// Note: Line under Crew not found.
+                public static var body: String { CopyTable.string("crews.page.missing.body", "Crews") }
+
+                /// Go to home page
+                /// Note: Button under Crew not found. It opens home.
+                public static var back: String { CopyTable.string("crews.page.missing.back", "Crews") }
+            }
+
+            /// People in this crew
+            /// Note: Spoken label of the picture of a crew as a round table with a chair for each person.
+            public static var table: String { CopyTable.string("crews.page.table", "Crews") }
+
+            /// Only you so far. Send the crew link to invite people.
+            /// Note: Line under a crew's name when its maker is alone in it. Copy crew link follows.
+            public static var alone: String { CopyTable.string("crews.page.alone", "Crews") }
+
+            /// {count, plural, one {{names} is solving {title}.} other {{names} are solving {title}.}}
+            /// Note: Line under a crew's name while some of its people have a puzzle open. names is those people, count how many, title the puzzle's name.
+            public static func here(names: String, count: Int, title: String) -> String {
+                CopyTable.format("crews.page.here", "Crews", names, count, title)
+            }
+
+            /// {title} is in progress.
+            /// Note: Line under a crew's name while a puzzle is being solved and nobody has the room open, or who does is not known. It never says that nobody is there.
+            public static func on(title: String) -> String {
+                CopyTable.format("crews.page.on", "Crews", title)
+            }
+
+            /// {count, plural, one {{names} has been invited.} other {{names} have been invited.}}
+            /// Note: Line under a crew's name for people who were invited and have not joined. Never says whether they have answered.
+            public static func asked(names: String, count: Int) -> String {
+                CopyTable.format("crews.page.asked", "Crews", names, count)
+            }
+
+            public enum together {
+                /// Solved puzzles
+                /// Note: Heading over the puzzles a crew has solved.
+                public static var title: String { CopyTable.string("crews.page.together.title", "Crews") }
+
+                /// Puzzles this crew solves will appear in this list.
+                /// Note: In place of the list when a crew has solved nothing.
+                public static var empty: String { CopyTable.string("crews.page.together.empty", "Crews") }
+
+                /// Solved {ago}
+                /// Note: Line under a solved puzzle's name when how long it took is not known. ago is as "2 days ago".
+                public static func solved(ago: String) -> String {
+                    CopyTable.format("crews.page.together.solved", "Crews", ago)
+                }
+
+                /// Solved {ago}, in {time}
+                /// Note: Line under a solved puzzle's name. ago is as "2 days ago", time as "41 minutes".
+                public static func solvedIn(ago: String, time: String) -> String {
+                    CopyTable.format("crews.page.together.solvedIn", "Crews", ago, time)
+                }
+
+                /// Solved by {names}
+                /// Note: Spoken label of the faces beside a solved puzzle. names is the crew's people who were in the room, and how many others.
+                public static func by(names: String) -> String {
+                    CopyTable.format("crews.page.together.by", "Crews", names)
+                }
+
+                /// {count, plural, one {# other} other {# others}}
+                /// Note: Last in a list of who solved a puzzle, for people in the room who are not in the crew. count is how many.
+                public static func others(count: Int) -> String {
+                    CopyTable.format("crews.page.together.others", "Crews", count)
+                }
+
+                /// Show older puzzles
+                /// Note: Button under a crew's solved puzzles. It adds ten more to the list.
+                public static var more: String { CopyTable.string("crews.page.together.more", "Crews") }
+            }
+
+            /// In progress
+            /// Note: Heading over a crew's puzzles that are being solved, when there is more than the one shown on the table.
+            public static var onNow: String { CopyTable.string("crews.page.onNow", "Crews") }
+
+            /// Join puzzle
+            /// Note: Button that puts the reader in the room of a crew's puzzle, under the puzzle's name.
+            public static var joinPuzzle: String { CopyTable.string("crews.page.joinPuzzle", "Crews") }
+
+            /// Open puzzle
+            /// Note: The same button when the reader is already in that room.
+            public static var openPuzzle: String { CopyTable.string("crews.page.openPuzzle", "Crews") }
+
+            /// Start a puzzle
+            /// Note: Button on a crew's table when nothing is being solved. It opens New game with the crew chosen.
+            public static var start: String { CopyTable.string("crews.page.start", "Crews") }
+
+            /// Start the first puzzle
+            /// Note: The same button when the crew has solved nothing yet.
+            public static var startFirst: String { CopyTable.string("crews.page.startFirst", "Crews") }
+        }
+
+        public enum time {
+            /// under a minute
+            /// Note: How long a puzzle took, inside a sentence. "Solved 2 days ago, in under a minute."
+            public static var underMinute: String { CopyTable.string("crews.time.underMinute", "Crews") }
+
+            /// {count, plural, one {# minute} other {# minutes}}
+            /// Note: How long a puzzle took, inside a sentence. "Solved 2 days ago, in 41 minutes."
+            public static func minutes(count: Int) -> String {
+                CopyTable.format("crews.time.minutes", "Crews", count)
+            }
+
+            /// {count, plural, one {# hour} other {# hours}}
+            /// Note: How long a puzzle took, inside a sentence, when it was whole hours.
+            public static func hours(count: Int) -> String {
+                CopyTable.format("crews.time.hours", "Crews", count)
+            }
+
+            /// {hours} {minutes}
+            /// Note: How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes".
+            public static func hoursMinutes(hours: String, minutes: String) -> String {
+                CopyTable.format("crews.time.hoursMinutes", "Crews", hours, minutes)
+            }
+        }
+
+        public enum person {
+            /// About {name}
+            /// Note: Spoken label of a chair at the table. Pressing the chair shows who the person is and what can be done.
+            public static func show(name: String) -> String {
+                CopyTable.format("crews.person.show", "Crews", name)
+            }
+
+            /// solving now
+            /// Note: Under a person's name at the table while they have the crew's puzzle open.
+            public static var here: String { CopyTable.string("crews.person.here", "Crews") }
+
+            /// invited
+            /// Note: Under a person's name in the picture of the crew while they have been invited and have not joined.
+            public static var asked: String { CopyTable.string("crews.person.asked", "Crews") }
+
+            /// Created this crew
+            /// Note: Under the name of the person who made the crew, in their details.
+            public static var madeCrew: String { CopyTable.string("crews.person.madeCrew", "Crews") }
+
+            /// Joined {ago}
+            /// Note: Under a person's name in their details. ago is when they came into the crew, as "2 days ago".
+            public static func joined(ago: String) -> String {
+                CopyTable.format("crews.person.joined", "Crews", ago)
+            }
+
+            /// Invited, not in the crew yet
+            /// Note: Under a person's name in their details while they have been invited and have not joined. Never says whether they have answered.
+            public static var notIn: String { CopyTable.string("crews.person.notIn", "Crews") }
+
+            /// Remove from crew…
+            /// Note: Button in a person's details. It opens a question before anything happens. Only the person who has been in longest has the button.
+            public static var remove: String { CopyTable.string("crews.person.remove", "Crews") }
+
+            /// Withdraw invitation…
+            /// Note: Button in the details of a person who has been invited to the crew. It opens a question before anything happens.
+            public static var takeBack: String { CopyTable.string("crews.person.takeBack", "Crews") }
+        }
+
+        public enum settings {
+            /// Crew settings
+            /// Note: Heading over what the reader can change about a crew. invitations, the link, the name, and leaving.
+            public static var title: String { CopyTable.string("crews.settings.title", "Crews") }
+
+            /// Invitations
+            /// Note: Label of the switch that turns a crew's invitations on and off for the reader alone.
+            public static var invitations: String { CopyTable.string("crews.settings.invitations", "Crews") }
+
+            /// Off. Only you can see this setting.
+            /// Note: Under Invitations while the reader has them off.
+            public static var invitationsMuted: String { CopyTable.string("crews.settings.invitationsMuted", "Crews") }
+
+            /// Paused, because you missed three puzzles in a row. Join a puzzle or turn invitations back on.
+            /// Note: Under Invitations when the server stopped sending them. The switch reads off.
+            public static var invitationsQuiet: String { CopyTable.string("crews.settings.invitationsQuiet", "Crews") }
+
+            /// Copy crew link
+            /// Note: Button that copies the crew's link to the clipboard. Anyone with the link can join.
+            public static var copyLink: String { CopyTable.string("crews.settings.copyLink", "Crews") }
+
+            /// Share crew link
+            /// Note: Button that opens the system share sheet with the crew's link. Anyone with the link can join.
+            public static var shareLink: String { CopyTable.string("crews.settings.shareLink", "Crews") }
+
+            /// Replace crew link…
+            /// Note: Button that replaces the crew's link. It opens a question before anything happens.
+            public static var newLink: String { CopyTable.string("crews.settings.newLink", "Crews") }
+
+            /// Name crew
+            /// Note: Button that opens a field for a crew's name, when nobody has named it.
+            public static var name: String { CopyTable.string("crews.settings.name", "Crews") }
+
+            /// Rename crew
+            /// Note: Button that opens a field for a crew's name.
+            public static var rename: String { CopyTable.string("crews.settings.rename", "Crews") }
+
+            /// Leave crew…
+            /// Note: Button that takes the reader out of a crew. It opens a question before anything happens.
+            public static var leave: String { CopyTable.string("crews.settings.leave", "Crews") }
+
+            /// Crew name
+            /// Note: Spoken label of the field for a crew's name.
+            public static var nameLabel: String { CopyTable.string("crews.settings.nameLabel", "Crews") }
+
+            /// Everyone in the crew sees the name. Leave the name blank to use people's names.
+            /// Note: Under the field for a crew's name.
+            public static var nameHint: String { CopyTable.string("crews.settings.nameHint", "Crews") }
+
+            /// Save name
+            /// Note: Button beside the field for a crew's name.
+            public static var nameSave: String { CopyTable.string("crews.settings.nameSave", "Crews") }
+
+            /// Cancel
+            /// Note: Button that leaves a crew's name, or a question, as it was.
+            public static var cancel: String { CopyTable.string("crews.settings.cancel", "Crews") }
+        }
+
+        public enum confirm {
+            public enum leave {
+                /// Leave {crew}?
+                /// Note: Heading of the question before leaving a crew.
+                public static func title(crew: String) -> String {
+                    CopyTable.format("crews.confirm.leave.title", "Crews", crew)
+                }
+
+                /// You keep your past rooms. To rejoin, use the crew link.
+                /// Note: Under Leave the crew?
+                public static var body: String { CopyTable.string("crews.confirm.leave.body", "Crews") }
+
+                /// Once you leave, {name} can remove people.
+                /// Note: Added under Leave the crew? when the reader is the one who can remove people. name is who can once they are gone.
+                public static func successor(name: String) -> String {
+                    CopyTable.format("crews.confirm.leave.successor", "Crews", name)
+                }
+
+                /// You're the only person in this crew, so the crew ends when you leave. You keep your past rooms.
+                /// Note: Under Leave the crew? for the last person in it.
+                public static var last: String { CopyTable.string("crews.confirm.leave.last", "Crews") }
+
+                /// Leave crew
+                /// Note: Button that leaves the crew.
+                public static var yes: String { CopyTable.string("crews.confirm.leave.yes", "Crews") }
+            }
+
+            public enum remove {
+                /// Remove {name} from {crew}?
+                /// Note: Heading of the question before removing a person from a crew.
+                public static func title(name: String, crew: String) -> String {
+                    CopyTable.format("crews.confirm.remove.title", "Crews", name, crew)
+                }
+
+                /// {name} will see a notice on their home page and can't rejoin with the crew link. Everyone keeps their past rooms.
+                /// Note: Under Remove from the crew? There is no way to undo removing a person.
+                public static func body(name: String) -> String {
+                    CopyTable.format("crews.confirm.remove.body", "Crews", name)
+                }
+
+                /// Remove {name}
+                /// Note: Button that removes the person.
+                public static func yes(name: String) -> String {
+                    CopyTable.format("crews.confirm.remove.yes", "Crews", name)
+                }
+            }
+
+            public enum takeBack {
+                /// Withdraw the invitation to {name}?
+                /// Note: Heading of the question before withdrawing an invitation to a crew.
+                public static func title(name: String) -> String {
+                    CopyTable.format("crews.confirm.takeBack.title", "Crews", name)
+                }
+
+                /// The invitation disappears from {name}'s home page. You can invite {name} again after you solve another puzzle together, or send the crew link.
+                /// Note: Under Withdraw the invitation?
+                public static func body(name: String) -> String {
+                    CopyTable.format("crews.confirm.takeBack.body", "Crews", name)
+                }
+
+                /// Withdraw invitation
+                /// Note: Button that withdraws the invitation.
+                public static var yes: String { CopyTable.string("crews.confirm.takeBack.yes", "Crews") }
+            }
+
+            public enum newLink {
+                /// Replace the link for {crew}?
+                /// Note: Heading of the question before replacing a crew's link.
+                public static func title(crew: String) -> String {
+                    CopyTable.format("crews.confirm.newLink.title", "Crews", crew)
+                }
+
+                /// The old link stops working right away. Everyone in the crew stays.
+                /// Note: Under Replace the link?
+                public static var body: String { CopyTable.string("crews.confirm.newLink.body", "Crews") }
+
+                /// Replace link
+                /// Note: Button that replaces the link.
+                public static var yes: String { CopyTable.string("crews.confirm.newLink.yes", "Crews") }
+            }
+        }
+
+        public enum said {
+            /// You left {crew}.
+            /// Note: Toast on home after leaving a crew.
+            public static func left(crew: String) -> String {
+                CopyTable.format("crews.said.left", "Crews", crew)
+            }
+
+            /// You're in {crew}.
+            /// Note: Toast on a crew's page after making a crew, or joining by link or invitation.
+            public static func joined(crew: String) -> String {
+                CopyTable.format("crews.said.joined", "Crews", crew)
+            }
+
+            /// {name} was removed from the crew.
+            /// Note: Toast after removing a person from a crew.
+            public static func removed(name: String) -> String {
+                CopyTable.format("crews.said.removed", "Crews", name)
+            }
+
+            /// Invitation to {name} withdrawn.
+            /// Note: Toast after withdrawing an invitation.
+            public static func takenBack(name: String) -> String {
+                CopyTable.format("crews.said.takenBack", "Crews", name)
+            }
+
+            /// Crew link replaced.
+            /// Note: Toast after replacing a crew's link.
+            public static var newLink: String { CopyTable.string("crews.said.newLink", "Crews") }
+
+            /// Moved below your rooms. Nobody is notified.
+            /// Note: Toast after Not now, with Undo for six seconds.
+            public static var passed: String { CopyTable.string("crews.said.passed", "Crews") }
+
+            /// Undo
+            /// Note: Button on that toast. The invitation goes back to the top of home.
+            public static var undo: String { CopyTable.string("crews.said.undo", "Crews") }
+        }
+
+        public enum error {
+            /// You're in 20 crews, the most anyone can be in. Leave a crew first.
+            /// Note: Shown when making or joining a crew is refused because the reader is in too many.
+            public static var limit: String { CopyTable.string("crews.error.limit", "Crews") }
+
+            /// This crew is full.
+            /// Note: Shown when joining a crew, or adding people to one, is refused because it would have more than twelve people.
+            public static var full: String { CopyTable.string("crews.error.full", "Crews") }
+
+            /// Your account can't make crews yet. You can still join a crew when someone invites you.
+            /// Note: Shown when a person who was invited to a crew tries to make one of their own before crews are open to everyone.
+            public static var notYet: String { CopyTable.string("crews.error.notYet", "Crews") }
+
+            /// The puzzle is already solved.
+            /// Note: Shown when joining a crew's puzzle comes too late.
+            public static var puzzleSolved: String { CopyTable.string("crews.error.puzzleSolved", "Crews") }
+
+            /// The room was closed before the puzzle was solved.
+            /// Note: Shown when joining a crew's puzzle whose host closed the room.
+            public static var puzzleClosed: String { CopyTable.string("crews.error.puzzleClosed", "Crews") }
+
+            /// Use 40 characters or fewer.
+            /// Note: Under the field for a crew's name.
+            public static var nameTooLong: String { CopyTable.string("crews.error.nameTooLong", "Crews") }
+
+            /// The name has a character Crossy can't show. Try another name.
+            /// Note: Under the field for a crew's name.
+            public static var nameInvalid: String { CopyTable.string("crews.error.nameInvalid", "Crews") }
+
+            /// The invitation was withdrawn.
+            /// Note: Shown when answering an invitation that is no longer there for the reader.
+            public static var withdrawn: String { CopyTable.string("crews.error.withdrawn", "Crews") }
+
+            /// The crew has ended.
+            /// Note: Shown when joining a crew whose last person has left.
+            public static var gone: String { CopyTable.string("crews.error.gone", "Crews") }
+        }
+
+        public enum link {
+            /// Opening the crew link…
+            /// Note: Spoken by screen readers while the page behind a crew's link loads.
+            public static var loading: String { CopyTable.string("crews.link.loading", "Crews") }
+
+            /// You're invited to a crew.
+            /// Note: Heading of the page behind a crew's link. The picture beside it is the crew's people around a table, with a place for the reader. One of the first lines a new person reads.
+            public static var title: String { CopyTable.string("crews.link.title", "Crews") }
+
+            /// {crew} is {names}.
+            /// Note: Under You're invited to a crew, for a crew with a name. names is the first names of the people in it.
+            public static func named(crew: String, names: String) -> String {
+                CopyTable.format("crews.link.named", "Crews", crew, names)
+            }
+
+            /// {count, plural, one {{names} wants to solve crosswords with you.} other {{names} solve crosswords together.}}
+            /// Note: Under You're invited to a crew, for a crew nobody has named. names is the first names of the people in it, count how many.
+            public static func unnamed(names: String, count: Int) -> String {
+                CopyTable.format("crews.link.unnamed", "Crews", names, count)
+            }
+
+            /// You'll get an invitation when someone in the crew starts a puzzle. You can turn invitations off or leave the crew at any time.
+            /// Note: What joining means, on the page behind a crew's link.
+            public static var reach: String { CopyTable.string("crews.link.reach", "Crews") }
+
+            /// Sign in first. You choose whether to join on the next screen.
+            /// Note: Over the sign-in buttons on the page behind a crew's link. After signing in the reader comes back to the page and presses Join.
+            public static var needsAccount: String { CopyTable.string("crews.link.needsAccount", "Crews") }
+
+            /// You're using Crossy as a guest. Sign in to join a crew.
+            /// Note: Over the sign-in buttons on the page behind a crew's link, for a guest.
+            public static var needsAccountGuest: String { CopyTable.string("crews.link.needsAccountGuest", "Crews") }
+
+            /// Join crew
+            /// Note: Main button on the page behind a crew's link, for someone signed in.
+            public static var join: String { CopyTable.string("crews.link.join", "Crews") }
+
+            /// Not now
+            /// Note: Button beside Join crew. It opens home and tells nobody.
+            public static var notNow: String { CopyTable.string("crews.link.notNow", "Crews") }
+
+            public enum full {
+                /// This crew is full.
+                /// Note: Heading of the page behind a crew's link when the crew has twelve people.
+                public static var title: String { CopyTable.string("crews.link.full.title", "Crews") }
+
+                /// A crew can have up to 12 people. If you're already in this crew, you can still open the crew's page.
+                /// Note: Under This crew is full. The page cannot tell who the reader is until they sign in or press the button.
+                public static var body: String { CopyTable.string("crews.link.full.body", "Crews") }
+
+                /// Open crew page
+                /// Note: Button under This crew is full, for someone signed in.
+                public static var goIn: String { CopyTable.string("crews.link.full.goIn", "Crews") }
+
+                /// Already in this crew? Sign in.
+                /// Note: Over the sign-in buttons under This crew is full.
+                public static var signIn: String { CopyTable.string("crews.link.full.signIn", "Crews") }
+            }
+
+            public enum replaced {
+                /// This link no longer works.
+                /// Note: Heading of the page behind a crew's old link.
+                public static var title: String { CopyTable.string("crews.link.replaced.title", "Crews") }
+
+                /// Someone in the crew replaced the link. Ask for the new link.
+                /// Note: Under This link no longer works.
+                public static var body: String { CopyTable.string("crews.link.replaced.body", "Crews") }
+            }
+
+            public enum notFound {
+                /// This crew link doesn't work.
+                /// Note: Heading of the page behind a crew's link that was never one, or whose crew has ended.
+                public static var title: String { CopyTable.string("crews.link.notFound.title", "Crews") }
+
+                /// The crew may have ended, or part of the link may be missing. Ask for the link again.
+                /// Note: Under This crew link doesn't work.
+                public static var body: String { CopyTable.string("crews.link.notFound.body", "Crews") }
+            }
+
+            public enum denied {
+                /// You can't join this crew.
+                /// Note: Heading after pressing Join crew, for someone who was removed from the crew.
+                public static var title: String { CopyTable.string("crews.link.denied.title", "Crews") }
+
+                /// Someone in the crew removed you. You keep your past rooms.
+                /// Note: Under You can't join this crew.
+                public static var body: String { CopyTable.string("crews.link.denied.body", "Crews") }
+            }
+
+            public enum failed {
+                /// The crew link didn't load.
+                /// Note: Heading of the page behind a crew's link when the server could not be reached. A Try again button follows.
+                public static var title: String { CopyTable.string("crews.link.failed.title", "Crews") }
+            }
+
+            /// Go to Crossy
+            /// Note: Button on the page behind a crew's link when there is nothing to join. It opens home.
+            public static var home: String { CopyTable.string("crews.link.home", "Crews") }
+        }
+
+        public enum waiting {
+            /// Invitations
+            /// Note: Heading over the one invitation at the top of home. Also the row in the sidebar that leads there, beside a count.
+            public static var one: String { CopyTable.string("crews.waiting.one", "Crews") }
+
+            /// {count} invitations
+            /// Note: Heading over several invitations at the top of home, and the first line of the message that stays on other pages when there are several. count is more than one.
+            public static func many(count: Int) -> String {
+                CopyTable.format("crews.waiting.many", "Crews", count)
+            }
+
+            /// While you were away
+            /// Note: Heading at the top of home over what ended before the reader answered. Nothing under it can be joined.
+            public static var away: String { CopyTable.string("crews.waiting.away", "Crews") }
+
+            /// {count, plural, one {# invitation on your home page} other {# invitations on your home page}}
+            /// Note: Spoken label of the count that leads home, in the sidebar, in a phone's header and on a room's back button.
+            public static func count(count: Int) -> String {
+                CopyTable.format("crews.waiting.count", "Crews", count)
+            }
+
+            /// Show invitations
+            /// Note: Button on the message that stays on other pages when there are several invitations. It opens home.
+            public static var show: String { CopyTable.string("crews.waiting.show", "Crews") }
+
+            /// Hide. The invitation stays on your home page.
+            /// Note: Spoken label of the × on the message that stays on other pages. It is not an answer.
+            public static var putAside: String { CopyTable.string("crews.waiting.putAside", "Crews") }
+
+            /// Not now
+            /// Note: Button beside Join puzzle or Join crew. The invitation moves below the rooms and nobody is told.
+            public static var notNow: String { CopyTable.string("crews.waiting.notNow", "Crews") }
+
+            /// Join crew
+            /// Note: Button on a question. It puts the reader in the crew.
+            public static var joinCrew: String { CopyTable.string("crews.waiting.joinCrew", "Crews") }
+
+            /// Done
+            /// Note: Button that clears a card with nothing to join from home.
+            public static var done: String { CopyTable.string("crews.waiting.done", "Crews") }
+        }
+
+        public enum invitation {
+            /// {name} started {title}
+            /// Note: Heading of a puzzle invitation. name is who started the puzzle, title the puzzle's name.
+            public static func started(name: String, title: String) -> String {
+                CopyTable.format("crews.invitation.started", "Crews", name, title)
+            }
+
+            /// {title} is in progress
+            /// Note: Heading of a puzzle invitation when whoever started the puzzle has deleted their account.
+            public static func isOn(title: String) -> String {
+                CopyTable.format("crews.invitation.isOn", "Crews", title)
+            }
+
+            /// For {crew}.
+            /// Note: Under the heading of a puzzle invitation, for a crew with a name.
+            public static func forCrew(crew: String) -> String {
+                CopyTable.format("crews.invitation.forCrew", "Crews", crew)
+            }
+
+            /// With {names}.
+            /// Note: Under the heading of an invitation. names is the other people in the crew. For a crew nobody has named, or a question.
+            public static func with(names: String) -> String {
+                CopyTable.format("crews.invitation.with", "Crews", names)
+            }
+
+            /// {count, plural, one {{names} is solving now.} other {{names} are solving now.}}
+            /// Note: Added under the heading of a puzzle invitation while people of the crew have the room open. Left out when nobody has, or when that is not known.
+            public static func here(names: String, count: Int) -> String {
+                CopyTable.format("crews.invitation.here", "Crews", names, count)
+            }
+
+            /// {name} invited you to {crew}
+            /// Note: Heading of an invitation to a crew with a name.
+            public static func asked(name: String, crew: String) -> String {
+                CopyTable.format("crews.invitation.asked", "Crews", name, crew)
+            }
+
+            /// {name} invited you to a crew
+            /// Note: Heading of an invitation to a crew nobody has named.
+            public static func askedUnnamed(name: String) -> String {
+                CopyTable.format("crews.invitation.askedUnnamed", "Crews", name)
+            }
+
+            /// You'll get an invitation when someone in the crew starts a puzzle.
+            /// Note: Added under the heading of an invitation to a crew. What joining the crew means.
+            public static var reach: String { CopyTable.string("crews.invitation.reach", "Crews") }
+
+            /// You're invited to {crew}
+            /// Note: Heading of an invitation to a crew with a name when whoever sent the invitation has left or deleted their account.
+            public static func chairKept(crew: String) -> String {
+                CopyTable.format("crews.invitation.chairKept", "Crews", crew)
+            }
+
+            /// You're invited to a crew
+            /// Note: The same heading for a crew nobody has named.
+            public static var chairKeptUnnamed: String { CopyTable.string("crews.invitation.chairKeptUnnamed", "Crews") }
+
+            /// {name} invited you, then left the crew.
+            /// Note: Added under that heading while the asker still has an account.
+            public static func askerLeft(name: String) -> String {
+                CopyTable.format("crews.invitation.askerLeft", "Crews", name)
+            }
+
+            /// Expires {date}
+            /// Note: Under an invitation to a crew the reader said Not now to. date is as "January 21".
+            public static func keptUntil(date: String) -> String {
+                CopyTable.format("crews.invitation.keptUntil", "Crews", date)
+            }
+
+            /// You can join until the puzzle is solved.
+            /// Note: Under a puzzle invitation the reader said Not now to.
+            public static var untilSolved: String { CopyTable.string("crews.invitation.untilSolved", "Crews") }
+        }
+
+        public enum over {
+            /// {title} is solved
+            /// Note: Heading of the card that says a puzzle was solved before the reader answered. Nothing on it shows the board, since the reader may still want to solve the puzzle.
+            public static func solved(title: String) -> String {
+                CopyTable.format("crews.over.solved", "Crews", title)
+            }
+
+            /// {names} finished in {time}.
+            /// Note: Under that heading. names is the crew's people who were there and how many others, time as "41 minutes".
+            public static func solvedBy(names: String, time: String) -> String {
+                CopyTable.format("crews.over.solvedBy", "Crews", names, time)
+            }
+
+            /// {names} finished the puzzle.
+            /// Note: The same line when how long it took is not known.
+            public static func solvedByUntimed(names: String) -> String {
+                CopyTable.format("crews.over.solvedByUntimed", "Crews", names)
+            }
+
+            /// You'll be invited to the crew's next puzzle.
+            /// Note: Added after who finished.
+            public static var next: String { CopyTable.string("crews.over.next", "Crews") }
+
+            /// {title} was closed
+            /// Note: Heading of the card that says a room was closed before its puzzle was solved and before the reader answered.
+            public static func closed(title: String) -> String {
+                CopyTable.format("crews.over.closed", "Crews", title)
+            }
+
+            /// {name} closed the room before the puzzle was solved.
+            /// Note: Under that heading. name is the room's host.
+            public static func closedBy(name: String) -> String {
+                CopyTable.format("crews.over.closedBy", "Crews", name)
+            }
+
+            /// The room was closed before the puzzle was solved.
+            /// Note: The same line when the host is not in the crew.
+            public static var closedByNobody: String { CopyTable.string("crews.over.closedByNobody", "Crews") }
+
+            /// {crew} has ended
+            /// Note: Heading of the card that says a crew ended before the reader answered its invitation.
+            public static func gone(crew: String) -> String {
+                CopyTable.format("crews.over.gone", "Crews", crew)
+            }
+
+            /// A crew you were invited to has ended
+            /// Note: The same heading for a crew nobody named.
+            public static var goneUnnamed: String { CopyTable.string("crews.over.goneUnnamed", "Crews") }
+
+            /// Everyone left the crew before you answered. You keep your past rooms.
+            /// Note: Under that heading.
+            public static var goneBody: String { CopyTable.string("crews.over.goneBody", "Crews") }
+        }
+
+        public enum passed {
+            /// You chose Not now for {title}
+            /// Note: Line below the rooms on home that opens what the reader said Not now to, when that is one puzzle.
+            public static func puzzle(title: String) -> String {
+                CopyTable.format("crews.passed.puzzle", "Crews", title)
+            }
+
+            /// You chose Not now for {crew}
+            /// Note: The same line for one invitation to a crew. crew is its name.
+            public static func crew(crew: String) -> String {
+                CopyTable.format("crews.passed.crew", "Crews", crew)
+            }
+
+            /// You chose Not now for a crew
+            /// Note: The same line for one invitation to a crew nobody has named.
+            public static var crewUnnamed: String { CopyTable.string("crews.passed.crewUnnamed", "Crews") }
+
+            /// You chose Not now for {count} invitations
+            /// Note: The same line for several. count is more than one.
+            public static func many(count: Int) -> String {
+                CopyTable.format("crews.passed.many", "Crews", count)
+            }
+        }
+
+        public enum quiet {
+            /// Invitations from {crew} are paused
+            /// Note: Heading of a card on home, said once, when a crew's invitations have stopped for the reader. crew is its name, or its people's names.
+            public static func title(crew: String) -> String {
+                CopyTable.format("crews.quiet.title", "Crews", crew)
+            }
+
+            /// You missed three puzzles in a row. Join one of the crew's puzzles, or turn invitations back on.
+            /// Note: Under that heading.
+            public static var body: String { CopyTable.string("crews.quiet.body", "Crews") }
+
+            /// Turn invitations on
+            /// Note: Button that starts the crew's invitations again.
+            public static var keep: String { CopyTable.string("crews.quiet.keep", "Crews") }
+
+            /// Keep invitations paused
+            /// Note: Button that puts the card away and leaves the crew's invitations stopped. The reader stays in the crew.
+            public static var leave: String { CopyTable.string("crews.quiet.leave", "Crews") }
+        }
+
+        public enum removed {
+            /// You're no longer in {crew}.
+            /// Note: Heading of a card on home, said once, for someone who was removed from a crew with a name.
+            public static func title(crew: String) -> String {
+                CopyTable.format("crews.removed.title", "Crews", crew)
+            }
+
+            /// You're no longer in one of your crews.
+            /// Note: The same heading for a crew nobody named.
+            public static var titleUnnamed: String { CopyTable.string("crews.removed.titleUnnamed", "Crews") }
+
+            /// You keep your past rooms.
+            /// Note: Under that heading. It does not say who removed the reader.
+            public static var body: String { CopyTable.string("crews.removed.body", "Crews") }
+        }
+
+        public enum newGame {
+            /// Play with
+            /// Note: Heading over the choice of who a new game is with.
+            public static var with: String { CopyTable.string("crews.newGame.with", "Crews") }
+
+            /// You're not in the crew you opened.
+            /// Note: Over Start game when a link to New game names a crew the reader is not in, or one that has ended. Another choice is made for the reader.
+            public static var missing: String { CopyTable.string("crews.newGame.missing", "Crews") }
+
+            /// Anyone with the link
+            /// Note: The choice of a room for nobody in particular.
+            public static var anyone: String { CopyTable.string("crews.newGame.anyone", "Crews") }
+
+            /// Everyone from the last puzzle
+            /// Note: The choice of the people the reader has just solved with, who are not exactly a crew yet. When they are nearly one of the reader's crews, that crew is chosen first.
+            public static var same: String { CopyTable.string("crews.newGame.same", "Crews") }
+
+            /// Starting the game makes a crew and sends everyone listed an invitation. You can start solving right away.
+            /// Note: What starting does when Everyone from the last puzzle is chosen.
+            public static var sameLine: String { CopyTable.string("crews.newGame.sameLine", "Crews") }
+
+            /// The crew has started a lot of puzzles today. Try again later.
+            /// Note: Shown when starting a game for a crew is refused because of how many there have been.
+            public static var tooMany: String { CopyTable.string("crews.newGame.tooMany", "Crews") }
+
+            /// Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.
+            /// Note: Shown when starting a game with everyone from the last puzzle is refused because another person made them a crew, or added the reader to one, a moment before.
+            public static var keptFirst: String { CopyTable.string("crews.newGame.keptFirst", "Crews") }
+        }
+
+        public enum finish {
+            /// Make a crew with {names}?
+            /// Note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
+            public static func title(names: String) -> String {
+                CopyTable.format("crews.finish.title", "Crews", names)
+            }
+
+            /// When someone in the crew starts a puzzle, everyone else gets an invitation.
+            /// Note: Under Make a crew with these people. What a crew is for.
+            public static var body: String { CopyTable.string("crews.finish.body", "Crews") }
+
+            /// Solve another puzzle?
+            /// Note: Heading of the same place in a crew's room, for someone alone in a crew nobody has named.
+            public static var again: String { CopyTable.string("crews.finish.again", "Crews") }
+
+            /// Solve another puzzle with {crew}?
+            /// Note: Heading of the same place when the people who solved this puzzle are a crew, or some of one. crew is its name, or its people's names.
+            public static func againWith(crew: String) -> String {
+                CopyTable.format("crews.finish.againWith", "Crews", crew)
+            }
+
+            /// Add {names} to {crew}?
+            /// Note: Heading of the same place when these people are a crew with a name and somebody new. names is the new people.
+            public static func add(names: String, crew: String) -> String {
+                CopyTable.format("crews.finish.add", "Crews", names, crew)
+            }
+
+            /// Add {names} to your crew with {crew}?
+            /// Note: The same heading for a crew nobody has named. crew is its people's names, as in "Add Oskar to your crew with Theo and Priya?"
+            public static func addUnnamed(names: String, crew: String) -> String {
+                CopyTable.format("crews.finish.addUnnamed", "Crews", names, crew)
+            }
+
+            /// Add {names} to your crew?
+            /// Note: The same heading in the room of a crew nobody has named, for someone alone in that crew.
+            public static func addAlone(names: String) -> String {
+                CopyTable.format("crews.finish.addAlone", "Crews", names)
+            }
+
+            /// {count, plural, one {Add {names}} other {Add # people}}
+            /// Note: Main button under that heading. It sends the invitations. names is the new person, count how many new people there are.
+            public static func addPeople(names: String, count: Int) -> String {
+                CopyTable.format("crews.finish.addPeople", "Crews", names, count)
+            }
+
+            /// Make a new crew
+            /// Note: Third and quietest button under that heading. It opens the dialog that makes a crew of everyone who solved this puzzle, and the crew in the heading stays as it is.
+            public static var newCrew: String { CopyTable.string("crews.finish.newCrew", "Crews") }
+
+            /// Invitation sent to {names}.
+            /// Note: Under Solve another puzzle after adding people to the crew, before Everyone in the crew can join. names is the people invited.
+            public static func invited(names: String) -> String {
+                CopyTable.format("crews.finish.invited", "Crews", names)
+            }
+
+            /// Couldn't invite {names} to the crew.
+            /// Note: Shown at the finish when someone could not be added to the crew. It gives no reason, because the reason may be private.
+            public static func notInvited(names: String) -> String {
+                CopyTable.format("crews.finish.notInvited", "Crews", names)
+            }
+
+            /// Choose next puzzle
+            /// Note: Second button at the finish. It opens New game with everyone from this puzzle chosen, and starting that game makes the crew too.
+            public static var pick: String { CopyTable.string("crews.finish.pick", "Crews") }
+
+            /// Choose next puzzle
+            /// Note: Button that opens New game with this crew chosen. The second button when there is somebody to add.
+            public static var next: String { CopyTable.string("crews.finish.next", "Crews") }
+
+            /// Make a crew
+            /// Note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
+            public static var keep: String { CopyTable.string("crews.finish.keep", "Crews") }
+
+            public enum name {
+                /// Make a crew
+                /// Note: Heading of the dialog that makes a crew of the people who solved a puzzle.
+                public static var title: String { CopyTable.string("crews.finish.name.title", "Crews") }
+
+                /// Each person gets an invitation to the crew. To leave someone out, select their picture.
+                /// Note: Under the field for the crew's name.
+                public static var body: String { CopyTable.string("crews.finish.name.body", "Crews") }
+
+                /// You already have a crew with most of these people: {crew}.
+                /// Note: In the dialog that makes a crew, when the people in it are nearly one of the reader's crews. crew is its name, or its people's names.
+                public static func near(crew: String) -> String {
+                    CopyTable.format("crews.finish.name.near", "Crews", crew)
+                }
+
+                /// You already have a crew with these people: {crew}.
+                /// Note: In the same place when the people in the dialog are exactly one of the reader's crews. Make a crew is then off.
+                public static func same(crew: String) -> String {
+                    CopyTable.format("crews.finish.name.same", "Crews", crew)
+                }
+
+                /// Leave {name} out
+                /// Note: Spoken label of a chair in that dialog.
+                public static func leaveOut(name: String) -> String {
+                    CopyTable.format("crews.finish.name.leaveOut", "Crews", name)
+                }
+
+                /// Include {name}
+                /// Note: Spoken label of the chair of someone who has been left out.
+                public static func bringBack(name: String) -> String {
+                    CopyTable.format("crews.finish.name.bringBack", "Crews", name)
+                }
+
+                /// not invited
+                /// Note: Under the name of someone who has been left out.
+                public static var leftOut: String { CopyTable.string("crews.finish.name.leftOut", "Crews") }
+
+                /// Someone else just invited you to a crew. Your invitation will appear in a moment.
+                /// Note: Shown at the finish when another person made these people a crew first, or added the reader to one.
+                public static var kept: String { CopyTable.string("crews.finish.name.kept", "Crews") }
+            }
         }
     }
 
