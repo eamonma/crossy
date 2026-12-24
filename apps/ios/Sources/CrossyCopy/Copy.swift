@@ -2890,6 +2890,24 @@ public enum Copy {
         /// Note: Second button under the notification. The invitation moves below the rooms, nobody is told and Crossy stays closed.
         public static var notNow: String { CopyTable.string("notifications.notNow", "Notifications") }
 
+        public enum ask {
+            /// Know when your crew starts a puzzle
+            /// Note: Title of a small sheet that asks once, over the picture of the person's crew, before the iPhone's own question about notifications. The buttons Turn on notifications and Not now follow.
+            public static var crew: String { CopyTable.string("notifications.ask.crew", "Notifications") }
+
+            /// Know when friends invite you
+            /// Note: The same title for someone who is in no crew yet and has an invitation waiting.
+            public static var invitation: String { CopyTable.string("notifications.ask.invitation", "Notifications") }
+
+            /// Not now
+            /// Note: The other button of that sheet. It closes the sheet, which does not come back.
+            public static var notNow: String { CopyTable.string("notifications.ask.notNow", "Notifications") }
+        }
+
+        /// Turn on notifications
+        /// Note: The main button of that sheet, and later a button on a crew's page, where the crew's invitations are set, for someone who has not been asked by the iPhone. It brings the iPhone's own question.
+        public static var turnOn: String { CopyTable.string("notifications.turnOn", "Notifications") }
+
         /// Notifications are off for Crossy on this iPhone.
         /// Note: One quiet line where a crew's invitations are set, for someone who has not allowed notifications. The crew's own switch still rules the invitations inside Crossy. Open iPhone Settings follows.
         public static var off: String { CopyTable.string("notifications.off", "Notifications") }

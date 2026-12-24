@@ -113,10 +113,9 @@ struct CrossyApp: App {
             LiveActivityLab.apply(url)
             // `crossy://debug?partyRemote=1` opens the party remote lab, `=0` closes it.
             RoomStandInLab.apply(url)
-            // `crossy://debug?notifications=1` asks for permission as a first crew does, for a phone
-            // whose account is in one already.
+            // `crossy://debug?notifications=1` brings the system's question about notifications.
             if url.absoluteString == "crossy://debug?notifications=1" {
-                CrewNotifications.shared.askAfterFirstCrew()
+                CrewNotifications.shared.ask()
             }
         #endif
         switch DeepLinkRouter.route(url) {
