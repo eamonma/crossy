@@ -45,6 +45,15 @@ final class CopyRatchetTests: XCTestCase {
                 + "run `pnpm copy:gen` (docs/design/copy-catalog.md).")
     }
 
+    func test_noCrewsSourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
+        let files = try Self.crewsFiles()
+        XCTAssertGreaterThan(files.count, 10)
+        XCTAssertEqual(
+            try Self.findings(in: files), [],
+            "Crews copy comes from copy/crews.yaml and copy/common.yaml through Copy; add the key "
+                + "there and run `pnpm copy:gen` (docs/design/copy-catalog.md).")
+    }
+
     func test_noRoomSourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
         XCTAssertEqual(
             try Self.findings(in: Self.roomFiles()), [],
@@ -244,6 +253,11 @@ final class CopyRatchetTests: XCTestCase {
         // The island clock's infinity mark (a glyph, written as a Unicode escape), pinned by
         // vectors/live-activity/clock-schedule.json.
         ("CrossyWidgets.swift", "\\u{221E}"),
+        // Names that tell one screen from another for when invitations are asked for, never shown.
+        ("ArrivalRootView.swift", "rooms"),
+        ("CrewsModel.swift", "home"),
+        ("CrewsModel.swift", "page:\\(name)"),
+        ("CrewsModel.swift", "room:\\(gameId)"),
     ]
 
     /// The widget extension's view file and the chooser of its words.
@@ -354,6 +368,13 @@ final class CopyRatchetTests: XCTestCase {
 
     private static func lobbyFiles() throws -> [URL] {
         lobbyNames.map { iosRoot.appendingPathComponent($0) }
+    }
+
+    /// Crews (copy/crews.yaml): the whole folder.
+    private static func crewsFiles() throws -> [URL] {
+        let folder = iosRoot.appendingPathComponent("Sources/CrossyUI/Crews")
+        return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" }
     }
 
     /// The room (copy/room.yaml, solve.yaml, check.yaml): the solve screen and its clue

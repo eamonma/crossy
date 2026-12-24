@@ -136,7 +136,7 @@ final class CrewVectorTests: XCTestCase {
     // MARK: - table.json
 
     func test_tableVectors_whereEachChairIsDrawn() throws {
-        // `order` and `longestIn` are the API's, which sends `people` in that order and `canRemove`.
+        // `order` is the API's, which sends `people` in that order.
         let cases = try CrewVectors.cases(
             "table.json", "seats", all: ["purpose", "order", "seats", "longestIn"])
         try each(cases, 16) { c, name in
@@ -152,6 +152,23 @@ final class CrewVectorTests: XCTestCase {
                 try wanted.only(["userId", "angle"])
                 XCTAssertEqual(seat.angle, try wanted.get("angle"), accuracy: 0.001, name)
             }
+        }
+    }
+
+    func test_tableVectors_whoHasBeenInLongest() throws {
+        let cases = try CrewVectors.cases(
+            "table.json", "longestIn", all: ["purpose", "order", "seats", "longestIn"])
+        try each(cases, 6) { c, name in
+            try c.only(["name", "given", "then"])
+            let given = try c.inside("given")
+            try given.only(["people"])
+            let people = try given.each("people").map { person in
+                try person.only(["userId"], optional: ["askedAt", "joinedAt"])
+                return ChairTimes(
+                    userId: try person.get("userId"), joinedAt: try person.maybe("joinedAt"))
+            }
+            XCTAssertEqual(longestIn(people), try c.maybe("then"), name)
+            XCTAssertEqual(longestIn(people.reversed()), try c.maybe("then"), name)
         }
     }
 

@@ -71,9 +71,10 @@ let package = Package(
         // a data set per still (scripts/animals/catalog.sh packs it).
         .target(
             // CrossyParty for the endgame's remote (Sources/CrossyUI/Room), which folds the room's
-            // playback; no solve view names a Room type (RoomFenceTests).
+            // playback; no solve view names a Room type (RoomFenceTests). CrossyCrews for the crews
+            // screens (Sources/CrossyUI/Crews), which decide nothing of their own about crews.
             name: "CrossyUI",
-            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty"],
+            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
@@ -116,6 +117,8 @@ let package = Package(
         // CrossyEngine appears here for parity pinning only (GridPuzzle's restated
         // word-run rule held against the engine's wordBounds, the vector-runner
         // pattern); the shipping CrossyUI target still may not import it (AD-2).
-        .testTarget(name: "CrossyUITests", dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty"]),
+        .testTarget(
+            name: "CrossyUITests",
+            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews"]),
     ]
 )
