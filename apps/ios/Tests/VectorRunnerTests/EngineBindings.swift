@@ -1,4 +1,5 @@
 import CrossyEngine
+import Foundation
 
 // The runner's single seam to the engine, mirroring the `bindings` map in vectors.test.ts.
 // Each family the Wave 3 port implements is added to `bound` and gets a matching `case` in
@@ -21,7 +22,9 @@ enum EngineBindings {
     /// when its contract became the attributed-majority vote flow (D32), and rebound here
     /// at Wave 15.5 once `applyWithVote` landed in CrossyEngine. Kept in sync with `run`
     /// and drained from vectors.skip.json as each binds.
-    static let bound: Set<VectorFamily> = [.reducer, .navigation, .comparator, .completion, .check]
+    static let bound: Set<VectorFamily> = [
+        .reducer, .navigation, .comparator, .completion, .check, .numbering,
+    ]
 
     /// Runs one case against the engine. Throws `.noEngineBinding` for any family the port
     /// has not implemented (which after Wave 3 is only the foreign client-store family).
@@ -37,6 +40,8 @@ enum EngineBindings {
             try runCompletion(rawCase)
         case .check:
             try runCheck(rawCase)
+        case .numbering:
+            try runNumbering(rawCase)
         default:
             throw VectorError.noEngineBinding(family)
         }
@@ -253,6 +258,37 @@ enum EngineBindings {
         // then.error follows the reducer convention; unasserted when absent.
         if then.keys.contains("error"), let expected = then["error"] {
             try expectMatch(jsonScalar(error), expected, "then.error")
+        }
+    }
+
+    // MARK: - Numbering
+
+    /// `then` is complete, an exception to the assertion rule (vectors/README.md): every number and
+    /// every entry, and no others.
+    private static func runNumbering(_ c: [String: Any]) throws {
+        guard let given = c["given"] as? [String: Any], let then = c["then"] as? [String: Any],
+            let cols = intValue(given["cols"]), let rows = intValue(given["rows"])
+        else {
+            throw VectorMismatch("numbering case missing given/then")
+        }
+        let blocks = (given["blocks"] as? [Int]) ?? []
+        let voids = (given["voids"] as? [Int]) ?? []
+        var bars: [Int: Pattern.Bars] = [:]
+        for (square, sides) in (given["bars"] as? [String: Int]) ?? [:] {
+            bars[Int(square) ?? -1] = Pattern.Bars(rawValue: sides)
+        }
+        let structure = numberGrid(
+            Pattern(cols: cols, rows: rows, blocks: Set(blocks), voids: Set(voids), bars: bars))
+        func plain(_ entries: [Entry]) -> [Any] {
+            entries.map { ["number": $0.number, "squares": $0.squares] as [String: Any] }
+        }
+        let numbers = structure.numbers.map { (String($0.key), $0.value) }
+        let actual: [String: Any] = [
+            "numbers": Dictionary(uniqueKeysWithValues: numbers),
+            "across": plain(structure.across), "down": plain(structure.down),
+        ]
+        guard (actual as NSDictionary).isEqual(to: then) else {
+            throw VectorMismatch("numbering: expected \(then), got \(actual)")
         }
     }
 }

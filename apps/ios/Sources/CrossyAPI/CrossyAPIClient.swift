@@ -340,6 +340,9 @@ public struct CrossyAPIClient: Sendable {
             var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         else { return url }
         components.queryItems = endpoint.query
+        // URLComponents leaves a plus as it is, and a server reads one in a query as a space.
+        components.percentEncodedQuery = components.percentEncodedQuery?
+            .replacingOccurrences(of: "+", with: "%2B")
         return components.url ?? url
     }
 

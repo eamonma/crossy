@@ -25,6 +25,7 @@ let package = Package(
     ],
     products: [
         .library(name: "CrossyEngine", targets: ["CrossyEngine"]),
+        .library(name: "CrossyStudio", targets: ["CrossyStudio"]),
         .library(name: "CrossyProtocol", targets: ["CrossyProtocol"]),
         .library(name: "CrossyStore", targets: ["CrossyStore"]),
         .library(name: "CrossyAPI", targets: ["CrossyAPI"]),
@@ -38,12 +39,17 @@ let package = Package(
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
         .target(name: "CrossyEngine"),
+        // domain: a puzzle being made (design/studio/ARCHITECTURE.md): its document, what is worked
+        // out from it and what each command does, pinned by vectors/studio, and the bodies of the
+        // Studio's routes. Pure, no Foundation. Not to be confused with the colour theme of that name.
+        .target(name: "CrossyStudio", dependencies: ["CrossyEngine"]),
         // domain edge: Codable twins of every wire and REST payload (PROTOCOL.md §2–12)
         .target(name: "CrossyProtocol"),
         // application: GameStore, overlay, reconciliation, connection state machine (AD-1)
         .target(name: "CrossyStore", dependencies: ["CrossyEngine", "CrossyProtocol"]),
-        // adapter: REST client, auth session, Keychain, issuer-pinned token handling
-        .target(name: "CrossyAPI", dependencies: ["CrossyProtocol"]),
+        // adapter: REST client, auth session, Keychain, issuer-pinned token handling. CrossyStudio
+        // for the Studio's routes: a maker's letters are in its types and in no other's (INV-S10).
+        .target(name: "CrossyAPI", dependencies: ["CrossyProtocol", "CrossyStudio"]),
         // adapter: URLSessionWebSocketTask transport implementing the store's port
         // It also routes the room's playback frames to the party's link (CrossyParty's port).
         .target(
@@ -82,6 +88,8 @@ let package = Package(
         // the chairs, and when to ask for the invitations.
         .target(name: "CrossyCrews", dependencies: ["CrossyProtocol"]),
         .testTarget(name: "VectorRunnerTests", dependencies: ["CrossyEngine"]),
+        // The vectors/studio reader, located from the checkout via #filePath like VectorRunnerTests.
+        .testTarget(name: "CrossyStudioTests", dependencies: ["CrossyStudio", "CrossyEngine"]),
         // The follow.json reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyPartyTests", dependencies: ["CrossyParty", "CrossyProtocol"]),
         // The vectors/crews reader, by path as above.
@@ -92,7 +100,7 @@ let package = Package(
             name: "CrossyProtocolTests", dependencies: ["CrossyProtocol"],
             exclude: ["Fixtures"]),
         .testTarget(name: "CrossyStoreTests", dependencies: ["CrossyStore"]),
-        .testTarget(name: "CrossyAPITests", dependencies: ["CrossyAPI"]),
+        .testTarget(name: "CrossyAPITests", dependencies: ["CrossyAPI", "CrossyStudio"]),
         .testTarget(name: "CrossySessionTests", dependencies: ["CrossySession", "CrossyParty"]),
         .testTarget(name: "CrossyDesignTests", dependencies: ["CrossyDesign"]),
         .testTarget(name: "CrossyCopyTests", dependencies: ["CrossyCopy"]),
