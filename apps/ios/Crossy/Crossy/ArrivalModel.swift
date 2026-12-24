@@ -968,7 +968,14 @@ final class ArrivalModel {
         self.puzzles = LoadingHold.wrap(puzzles)
         self.profile = profile
         self.crews = CrewsModel(
-            port: crews, lessMotion: { UIAccessibility.isReduceMotionEnabled })
+            port: crews, lessMotion: { UIAccessibility.isReduceMotionEnabled },
+            messageFor: {
+                // -i3Slow (evidence only): a walk presses as slowly as a reader who moves by swipes.
+                let isSlow =
+                    UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+                    || LaunchFacts.flag("i3Slow")
+                return .seconds(isSlow ? 60 : 10)
+            })
         self.liveRoomFacts = liveRoomFacts
         self.authConfigured = authConfigured
         self.privacyURL = privacyURL

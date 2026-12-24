@@ -7,7 +7,7 @@
 // before crews (PROTOCOL.md section 12d, "When to ask"). The server names the feature for anyone who is in
 // a crew or has been asked into one, so somebody who cannot make a crew still sees theirs.
 //
-// NOTIFICATIONS (#577) meet this model in three places: `open(invitation:)`, `join(invitation:)`, and
+// Notifications meet this model in three places: `open(invitation:)`, `join(invitation:)`, and
 // `onFirstCrew`.
 
 import CrossyCopy
@@ -138,6 +138,8 @@ public final class CrewsModel {
     @ObservationIgnored let port: any CrewsPort
     @ObservationIgnored private let now: () -> Int64
     @ObservationIgnored private let lessMotion: () -> Bool
+    /// How long a message and its Undo stand, for whoever is reading now.
+    @ObservationIgnored private let messageFor: () -> Duration
     @ObservationIgnored private let shelf: CrewsShelfStore
     @ObservationIgnored private var timing = InvitationTiming()
     @ObservationIgnored private var list: Invitations?
@@ -156,18 +158,17 @@ public final class CrewsModel {
     @ObservationIgnored private var reading = 0
     @ObservationIgnored private var newest: Task<Void, Never>?
 
-    /// How long Undo stands. Long enough to be reached with VoiceOver.
-    static let undoFor: Duration = .seconds(10)
-
     public init(
         port: any CrewsPort,
         now: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
-        lessMotion: @escaping () -> Bool = { false }, shelf: CrewsShelfStore = CrewsShelfStore()
+        lessMotion: @escaping () -> Bool = { false },
+        messageFor: @escaping () -> Duration = { .seconds(10) }, shelf: CrewsShelfStore = CrewsShelfStore()
     ) {
         self.shelf = shelf
         self.port = port
         self.now = now
         self.lessMotion = lessMotion
+        self.messageFor = messageFor
     }
 
     // MARK: - The account
@@ -348,8 +349,8 @@ public final class CrewsModel {
 
     // MARK: - Answering
 
-    /// Open an invitation by its id, from a notification: the room or the crew it is to, if it still
-    /// waits, and Rooms, which says what became of it, if it does not.
+    /// Show an invitation by its id, from a notification: on Rooms, where it waits for an answer or says
+    /// what became of it.
     public func open(invitation id: String) async {
         if rows[id] == nil { await ask() }
         onShowInvitations()
@@ -447,8 +448,9 @@ public final class CrewsModel {
     func say(_ text: String, undo: String? = nil) {
         message = CrewMessage(text, undo: undo)
         quiet?.cancel()
+        let stands = messageFor()
         quiet = Task { [weak self] in
-            try? await Task.sleep(for: Self.undoFor)
+            try? await Task.sleep(for: stands)
             guard !Task.isCancelled else { return }
             self?.message = nil
         }

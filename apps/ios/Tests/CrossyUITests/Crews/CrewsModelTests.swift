@@ -163,6 +163,19 @@ final class CrewsModelTests: XCTestCase {
 
     // MARK: Answers
 
+    /// Somebody who moves by swipes or a switch needs longer than a hand does to reach Undo.
+    func test_aMessage_standsForAsLongAsItsReaderNeeds() async {
+        var slow = false
+        model = CrewsModel(port: server, messageFor: { slow ? .seconds(60) : .zero }, shelf: shelf)
+        model.say("Said", undo: "p1")
+        await settle()
+        XCTAssertNil(model.message)
+        slow = true
+        model.say("Said", undo: "p1")
+        await settle()
+        XCTAssertEqual(model.message, CrewMessage("Said", undo: "p1"))
+    }
+
     func test_notNow_movesTheInvitationBelowTheRoomsAtOnce_andUndoBringsItBack() async {
         server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
         await open()
