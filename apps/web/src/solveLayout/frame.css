@@ -101,6 +101,7 @@
     position: absolute;
     left: var(--tray-x);
     top: var(--tray-y);
+    z-index: 1;
     display: flex;
     align-items: center;
     width: calc(var(--tray-w) - 17.5rem);
@@ -116,7 +117,6 @@
     top: calc(var(--tray-y) - 1.75rem);
     width: var(--tray-w);
     height: 1.75rem;
-    z-index: 1;
     background: var(--color-panel);
   }
 }
