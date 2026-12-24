@@ -1,0 +1,293 @@
+import CrossyCopy
+import CrossyCrews
+import CrossyProtocol
+import XCTest
+
+@testable import CrossyUI
+
+// What an answer does before the server has heard it, and what the model tells `placeInvitations`. Where
+// each thing shows is vectors/crews/placement.json; when the list is asked for is InvitationTimingTests.
+// The twin of apps/web/src/crews/invitationStore.test.ts.
+
+@MainActor
+final class CrewsModelTests: XCTestCase {
+    private var server = CrewsStandIn()
+    private var clock: Int64 = 0
+    private var shelf: CrewsShelfStore!
+    private var model: CrewsModel!
+
+    override func setUp() async throws {
+        server = CrewsStandIn()
+        clock = 1_797_969_600_000
+        shelf = CrewsShelfStore(UserDefaults(suiteName: "CrewsModelTests")!)
+        UserDefaults.standard.removePersistentDomain(forName: "CrewsModelTests")
+        model = CrewsModel(port: server, now: { [unowned self] in self.clock }, shelf: shelf)
+    }
+
+    override func tearDown() async throws { model.forget() }
+
+    /// Lets everything the last press started run to its end.
+    private func settle() async {
+        for _ in 0..<200 { await Task.yield() }
+        try? await Task.sleep(for: .milliseconds(20))
+        for _ in 0..<50 { await Task.yield() }
+    }
+
+    private func open(_ screen: CrewsScreen = .home, features: [String] = ["crews"]) async {
+        model.stand(at: screen)
+        model.account("priya", features: features)
+        model.inFront(true)
+        await settle()
+    }
+
+    private var drawn: [String] {
+        (model.placement?.band?.groups ?? []).flatMap(\.cards).map(\.id)
+    }
+
+    // MARK: Reading the crews
+
+    /// Whoever waits for a read has the crews when it is over, though a newer read overtook it.
+    func test_aReadThatWasOvertaken_waitsForTheOneThatCounts() async {
+        server.crewList = .success([Sample.crew("duo", [Sample.maya, Sample.theo])])
+        server.beforeCrews = { nth in for _ in 0..<(nth == 3 ? 80 : 10) { await Task.yield() } }
+        model.account("priya", features: ["crews"])
+        await Task.yield()
+        let overtaken = Task {
+            await model.reload()
+            return model.known.map(\.crewId)
+        }
+        await Task.yield()
+        let newest = Task { await model.reload() }
+        let had = await overtaken.value
+        XCTAssertEqual(had, ["duo"])
+        await newest.value
+        XCTAssertEqual(server.calls("crews").count, 3)
+    }
+
+    // MARK: Dark
+
+    func test_withoutTheFeature_nothingIsAskedAndNothingIsDrawn() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        await open(features: ["studio"])
+        model.stand(at: .elsewhere("puzzles", covered: false))
+        model.stand(at: .home)
+        model.inFront(false)
+        model.inFront(true)
+        model.online()
+        await model.reload()
+        await settle()
+        XCTAssertEqual(server.calls, [])
+        XCTAssertFalse(model.isOn)
+        XCTAssertNil(model.placement)
+    }
+
+    func test_signedOut_nothingOfTheAccountIsLeft() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        server.crewList = .success([Sample.crew()])
+        await open()
+        XCTAssertEqual(drawn, ["p1"])
+        model.forget()
+        XCTAssertNil(model.placement)
+        XCTAssertEqual(model.rows, [:])
+        XCTAssertEqual(model.crews, .loading)
+    }
+
+    // MARK: Rooms
+
+    func test_aCardThatIsDrawn_isMarkedSeenOnce_soNoBannerFollows() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        await open()
+        XCTAssertEqual(drawn, ["p1"])
+        model.online()
+        await settle()
+        XCTAssertEqual(server.calls("mark"), ["mark p1 aside"])
+        model.stand(at: .elsewhere("puzzles", covered: false))
+        XCTAssertNil(model.placement?.toast)
+        XCTAssertEqual(model.placement?.count, 1)
+    }
+
+    func test_aCardIsHeldBackUnderAHand_andComesInOnceThePageIsStill() async {
+        await open()
+        model.pressed()
+        clock += 200
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        model.online()
+        await settle()
+        XCTAssertEqual(drawn, [])
+        XCTAssertEqual(model.placement?.count, 1)
+        XCTAssertEqual(server.calls("mark"), [])
+        clock += 1000
+        model.settle()
+        XCTAssertEqual(drawn, ["p1"])
+    }
+
+    func test_aCardThatSaidItWasOver_staysUntilDone() async {
+        let over = EndedInvitation(
+            invitation: Sample.puzzle("e1"), end: .solved(CrewSolve(seconds: 60, by: ["maya"], others: 0)))
+        server.list = Sample.list(ended: [over])
+        await open()
+        await settle()
+        XCTAssertEqual(server.calls("mark"), ["mark e1 told"])
+        server.list = Sample.list()
+        model.online()
+        await settle()
+        XCTAssertEqual(drawn, ["e1"])
+        model.clear("e1")
+        XCTAssertEqual(drawn, [])
+    }
+
+    func test_theCardForSomebodyInNoCrew_onceClosed_staysClosedForTheAccount() async {
+        await open()
+        XCTAssertFalse(model.hidesCard)
+        model.hideCard()
+        let next = CrewsModel(port: server, shelf: shelf)
+        next.account("priya", features: ["crews"])
+        XCTAssertTrue(next.hidesCard)
+        next.account("theo", features: ["crews"])
+        XCTAssertFalse(next.hidesCard)
+        next.forget()
+    }
+
+    func test_aColdStart_holdsThePlaceOfAsManyCrewsAsLastTime() async {
+        server.crewList = .success([Sample.crew("a"), Sample.crew("b")])
+        await open()
+        let next = CrewsModel(port: server, shelf: shelf)
+        next.expect("priya")
+        XCTAssertEqual(next.blanks, 2)
+        next.account("priya", features: [])
+        XCTAssertNil(next.blanks)
+        let after = CrewsModel(port: server, shelf: shelf)
+        after.expect("priya")
+        XCTAssertNil(after.blanks)
+    }
+
+    // MARK: Answers
+
+    func test_notNow_movesTheInvitationBelowTheRoomsAtOnce_andUndoBringsItBack() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        await open()
+        server.list = Sample.list(
+            passed: [PassedInvitation(invitation: Sample.puzzle("p1"), keptUntil: nil)])
+        let press = Task { await model.notNow("p1") }
+        await Task.yield()
+        XCTAssertEqual(drawn, [])
+        XCTAssertEqual(model.placement?.passed, ["p1"])
+        XCTAssertEqual(model.message, CrewMessage(Copy.crews.said.passed, undo: "p1"))
+        await press.value
+        // Undo comes back under the hand that pressed it.
+        model.pressed()
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"), toast: false)])
+        await model.undo("p1")
+        await settle()
+        XCTAssertEqual(drawn, ["p1"])
+        XCTAssertNil(model.message)
+        XCTAssertEqual(server.calls("mark").suffix(2), ["mark p1 passed", "mark p1 waiting"])
+    }
+
+    func test_aQuestionAnsweredNotNow_isKeptForThirtyDays() {
+        let list = Sample.list(waiting: [Sample.waiting(Sample.question("q"))])
+            .passing("q", now: 1_797_969_600_000)
+        XCTAssertEqual(list.passed.first?.keptUntil, "2027-01-21T20:00:00Z")
+        XCTAssertEqual(list.waiting, [])
+    }
+
+    func test_joiningAPuzzle_goesToTheRoom_andClearsTheCard() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        server.joined = .success(.game(JoinedGame(gameId: "g-p1", role: .solver)))
+        await open()
+        var went: [CrewDestination] = []
+        model.onGo = { to, _ in went.append(to) }
+        server.list = Sample.list()
+        let to = await model.join(invitation: "p1")
+        XCTAssertEqual(to, .room(gameId: "g-p1"))
+        XCTAssertEqual(went, [.room(gameId: "g-p1")])
+        // Rooms keeps the card under the room that grew from it, and has let it go once they are back.
+        model.stand(at: .room("g-p1"))
+        XCTAssertEqual(model.home?.band?.groups.count, 1)
+        await settle()
+        model.stand(at: .home)
+        XCTAssertNil(model.home?.band)
+        XCTAssertTrue(model.busy.isEmpty)
+    }
+
+    func test_aPuzzleThatEndedUnderThePress_saysHow_andGoesNowhere() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        server.joined = .failure(CrewsFailure(.code(.invitationEnded), how: "solved"))
+        await open()
+        model.onGo = { _, _ in XCTFail("went somewhere") }
+        await model.join(invitation: "p1")
+        XCTAssertEqual(model.message?.text, Copy.crews.error.puzzleSolved)
+    }
+
+    func test_removedFromTheRoomByItsHost_isAboutTheRoom_notTheCrew() async {
+        server.joined = .failure(CrewsFailure(.code(.denied)))
+        await open()
+        await model.join(invitation: "p1")
+        XCTAssertEqual(model.message?.text, Copy.common.removedByHost)
+    }
+
+    // MARK: The seam for notifications
+
+    func test_theFirstCrew_isSaidOnce_andNotForASecond() async {
+        await open()
+        var said = 0
+        model.onFirstCrew = { said += 1 }
+        server.joined = .success(.crew(crewId: "sun"))
+        server.crewList = .success([Sample.crew("sun")])
+        await model.join(invitation: "q1")
+        XCTAssertEqual(said, 1)
+        server.crewList = .success([Sample.crew("moon"), Sample.crew("sun")])
+        server.joined = .success(.crew(crewId: "moon"))
+        await model.join(invitation: "q2")
+        XCTAssertEqual(said, 1)
+    }
+
+    func test_somebodyWithACrewAlready_isNotToldAboutAFirst() async {
+        server.crewList = .success([Sample.crew("sun")])
+        await open()
+        model.onFirstCrew = { XCTFail("not their first") }
+        server.made = .success(Sample.crew("new", name: nil, [Sample.priya]))
+        server.crewList = .success([Sample.crew("new"), Sample.crew("sun")])
+        await model.newCrew()
+    }
+
+    /// Somebody the feature is off for joins by a link: they are in a crew now, so they have crews.
+    func test_joiningByALink_turnsCrewsOn_andIsAFirstCrew() async {
+        await open(features: [])
+        var said = 0
+        model.onFirstCrew = { said += 1 }
+        server.crewList = .success([Sample.crew("sun")])
+        await model.joined(byLink: "sun", as: "priya")
+        XCTAssertTrue(model.isOn)
+        XCTAssertEqual(model.known.map(\.crewId), ["sun"])
+        XCTAssertEqual(said, 1)
+    }
+
+    func test_openingAnInvitationById_asksForTheListIfItIsNotKnown_andShowsRooms() async {
+        await open()
+        var shown = 0
+        model.onShowInvitations = { shown += 1 }
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p9"))])
+        await model.open(invitation: "p9")
+        XCTAssertNotNil(model.rows["p9"])
+        XCTAssertEqual(shown, 1)
+    }
+
+    // MARK: Places
+
+    func test_aBoardHasTheCountAlone_andAFinishShowsItsOwn() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1", from: "g"))])
+        await open(.room("g"))
+        XCTAssertEqual(model.placement?.count, 1)
+        XCTAssertNil(model.placement?.card)
+        let at = "2026-12-22T19:58:00.000Z"
+        model.finish(CrewsFinish(gameId: "g", crewId: nil, completedAt: at, playing: true))
+        XCTAssertNil(model.placement?.card)
+        XCTAssertEqual(model.placement?.count, 0)
+        model.finish(CrewsFinish(gameId: "g", crewId: nil, completedAt: at, playing: false))
+        XCTAssertEqual(model.placement?.card, "p1")
+        // Another room is a board again.
+        model.stand(at: .room("other"))
+        XCTAssertNil(model.placement?.card)
+    }
+}
