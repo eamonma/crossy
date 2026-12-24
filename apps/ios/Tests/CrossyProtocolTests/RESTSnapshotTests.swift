@@ -60,6 +60,17 @@ final class RESTSnapshotTests: XCTestCase {
             "SCREEN_CODE_INVALID": 422,
             "SCREEN_LIMIT": 422,
             "SCREEN_PAIRING_NOT_FOUND": 404,
+            // Crews (§12d).
+            "CREW_NOT_FOUND": 404,
+            "CREW_LINK_NOT_FOUND": 404,
+            "INVITATION_NOT_FOUND": 404,
+            "CREW_KEPT": 409,
+            "GAME_ENDED": 409,
+            "INVITATION_ENDED": 409,
+            "CREW_LINK_REPLACED": 410,
+            "NOT_TOGETHER": 422,
+            "CREW_FULL": 422,
+            "CREW_LIMIT": 422,
         ]
         XCTAssertEqual(Set(APIErrorCode.allCases.map(\.rawValue)), Set(table.keys))
         for code in APIErrorCode.allCases {
