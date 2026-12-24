@@ -127,9 +127,12 @@ export function rollRows(
 
 /** The lines somebody's name takes with what the row says after it, "with Sena, 18 Across". */
 function nameLines({ member, lit, partner }: RollRow): number {
-  const rest = lit === null ? 0 : 6 + (partner === null ? 0 : 3);
-  const ems = textEms(member.name) + textEms(partner ?? "") + rest;
-  return Math.min(NAME_LINES, Math.ceil((ems * NAME.em) / NAME.w));
+  const said = [
+    member.name,
+    ...(partner === null ? [] : ["with", `${partner},`]),
+    ...(lit === null ? [] : [`${lit.clue.number} ${lit.clue.direction}`]),
+  ].join(" ");
+  return Math.min(NAME_LINES, Math.ceil((textEms(said) * NAME.em) / NAME.w));
 }
 
 function rowUnits(row: RollRow, lines: number): number {

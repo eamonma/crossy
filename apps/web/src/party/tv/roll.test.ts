@@ -163,6 +163,27 @@ describe("rollFit", () => {
     expect(fit(LONG)).toBeLessThan(10);
   });
 
+  it("a name that fits its line with its clue's number costs the clues nothing", () => {
+    const names = [
+      "Wilhelmina Cholmondeley-Featherstone",
+      "Sena",
+      "Ivo",
+      "Lux",
+    ];
+    const members = names.map((name, i) => member(`p${i}`, name));
+    const clues = members.map((_, i) => clue(i + 1, "down", [i], long));
+    const l = litClues(
+      { acrossClues: [], downClues: clues },
+      clues.map((c, i) => word(members[i]!.userId, c)),
+      members,
+      new Map(),
+      new Set(),
+    );
+    // Four clues of two lines and the join code's seat only just fit: one more line of a name
+    // would take a line from every clue.
+    expect(rollFit(rollRows(members, l), true)).toEqual({ lines: 2, shown: 4 });
+  });
+
   it("holds the roll's height in TV units", () => {
     expect(ROLL_UNITS).toBe(49);
   });
