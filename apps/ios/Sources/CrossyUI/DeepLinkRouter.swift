@@ -20,8 +20,8 @@ public enum DeepLinkRoute: Equatable, Sendable {
     /// `crossy://room/<gameId>`: a tapped Live Activity returning to its room
     /// (SolveActivityLink). The person is already a member; no code rides it.
     case room(gameId: String)
-    /// `crossy://crew/<token>`: a crew's link, which its page on the web hands to the app
-    /// (PROTOCOL.md section 12d). The token is a secret and does not print.
+    /// `https://crossy.party/crew/<token>`, or `crossy://crew/<token>` from its page on the web: a crew's
+    /// link (PROTOCOL.md section 12d). The token is a secret and does not print.
     case crew(CrewToken)
     /// `https://crossy.party/slop/<token>`, or `crossy://slop/<token>` from its page on the web: a waiting
     /// room's link (PROTOCOL.md section 12e). The token is a secret and does not print.
@@ -56,27 +56,19 @@ public enum DeepLinkRouter {
         if let code = InviteScan.code(fromPayload: url.absoluteString) {
             return .invite(code: code)
         }
-        if let token = crewToken(from: url) { return .crew(token) }
-        return slop(url) ?? .ignore
+        // Last of all, so a link that meant something before these means it still.
+        return secret(url, of: "crew") { CrewToken($0).map(DeepLinkRoute.crew) }
+            ?? secret(url, of: "slop") { SlopToken($0).map(DeepLinkRoute.slop) }
+            ?? .ignore
     }
 
-    /// A waiting room's link. One that is not whole is the web page's to explain.
-    private static func slop(_ url: URL) -> DeepLinkRoute? {
+    /// The link of a crew or a waiting room, `kind`. One of the web's that is not whole is the web page's
+    /// to explain.
+    private static func secret(_ url: URL, of kind: String, _ read: (String) -> DeepLinkRoute?) -> DeepLinkRoute? {
         let path = url.pathComponents.filter { $0 != "/" }
-        if url.scheme == "crossy", url.host == "slop" {
-            return path.count == 1 ? SlopToken(path[0]).map(DeepLinkRoute.slop) : nil
-        }
-        guard url.scheme == "https", url.host == "crossy.party", path.first == "slop" else { return nil }
-        guard path.count == 2, let token = SlopToken(path[1]) else { return .web(url) }
-        return .slop(token)
-    }
-
-    /// Last of all, so a link that meant something before crews means it still.
-    private static func crewToken(from url: URL) -> CrewToken? {
-        guard url.scheme == "crossy", url.host == "crew" else { return nil }
-        let path = url.pathComponents.filter { $0 != "/" }
-        guard path.count == 1 else { return nil }
-        return CrewToken(path[0])
+        if url.scheme == "crossy", url.host == kind { return path.count == 1 ? read(path[0]) : nil }
+        guard url.scheme == "https", url.host == "crossy.party", path.first == kind else { return nil }
+        return path.count == 2 ? read(path[1]) ?? .web(url) : .web(url)
     }
 }
 
