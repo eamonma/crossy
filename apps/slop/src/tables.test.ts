@@ -401,8 +401,9 @@ describe("time that passes", () => {
 
   it("the heartbeat is one row", async () => {
     await tables.beat();
+    // Set back, since two beats can come within one millisecond, which is as finely as a Date tells time.
     const [first] = await db.rows<{ beat_at: Date }>(
-      "select * from slop_maker",
+      "update slop_maker set beat_at = beat_at - interval '1 minute' returning *",
     );
     await tables.beat();
     const [second, ...more] = await db.rows<{ beat_at: Date }>(
