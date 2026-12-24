@@ -55,6 +55,12 @@ final class SlopWalk: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 20), "no button \(label)", line: line)
         if button.exists { button.tap() }
     }
+    /// With less motion there is no snake to put away.
+    private func putSnakeAway() {
+        let button = app.buttons.matching(NSPredicate(format: "label == 'Pick a square instead'")).firstMatch
+        if button.waitForExistence(timeout: UIAccessibility.isReduceMotionEnabled ? 1 : 20) { button.tap() }
+        sees("Pick a square to start on")
+    }
     private func sees(_ words: String, for seconds: Double = 20, line: UInt = #line) {
         let found = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
         XCTAssertTrue(found.waitForExistence(timeout: seconds), "does not say \(words)", line: line)
@@ -71,6 +77,12 @@ final class SlopWalk: XCTestCase {
         let side = board.width / CGFloat(size)
         return CGPoint(
             x: board.minX + (CGFloat(cell % size) + 0.5) * side, y: board.minY + (CGFloat(cell / size) + 0.5) * side)
+    }
+    /// The words, and Return, which asks.
+    private func type(_ words: String, in field: XCUIElement) {
+        field.typeText(words)
+        Thread.sleep(forTimeInterval: 0.5)
+        field.typeText("\n")
     }
     /// The foil, off in strokes as a thumb takes it.
     private func scratch(_ share: Double = 1) {
@@ -105,7 +117,7 @@ final class SlopWalk: XCTestCase {
         still("04-foil", after: 0.5)
         sees("Placing the black squares")
         // The pattern is final: the way in without a snake is one press.
-        press("Pick a square instead")
+        putSnakeAway()
         let cell = 9 * 2 + 4
         at(square(cell)).tap()
         still("06-picked", after: 0.5)
@@ -165,12 +177,12 @@ final class SlopWalk: XCTestCase {
             still("13-patterns\(tail)", after: 5)
 
             launch("-i3Slop clues -i3SlopRoom -i3SlopSize \(size)")
-            press("Pick a square instead")
+            putSnakeAway()
             at(square(size == "15" ? 47 : 22, size: Int(size)!)).tap()
             still("14-pick\(tail)", after: 1)
 
             launch("-i3Slop clues -i3SlopRoom -i3SlopSize \(size)")
-            sees("Pick a square instead")
+            if !UIAccessibility.isReduceMotionEnabled { sees("Pick a square instead") }
             at(square(size == "15" ? 100 : 40, size: Int(size)!)).press(
                 forDuration: 0.02, thenDragTo: at(square(size == "15" ? 103 : 43, size: Int(size)!)))
             still("15-snake\(tail)", after: 1.2)
@@ -222,7 +234,7 @@ final class SlopWalk: XCTestCase {
             XCTAssertTrue(field.waitForExistence(timeout: 20))
             if ["offline", "words"].contains(why) {
                 field.tap()
-                field.typeText("a goose who keeps a hotel\n")
+                type("a goose who keeps a hotel", in: field)
             }
             still("40-no-\(why)", after: 2)
             sees(says)
@@ -233,7 +245,7 @@ final class SlopWalk: XCTestCase {
         let field = element("slop-words")
         XCTAssertTrue(field.waitForExistence(timeout: 20))
         field.tap()
-        field.typeText("a goose who keeps a hotel\n")
+        type("a goose who keeps a hotel", in: field)
         XCTAssertTrue(element("slop-line").waitForExistence(timeout: 10), "asking did not lead to it")
         still("41-no-running")
     }

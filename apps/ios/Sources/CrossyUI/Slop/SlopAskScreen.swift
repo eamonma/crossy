@@ -256,9 +256,11 @@
                     .textInputAutocapitalization(.never)
                     .accessibilityLabel(Copy.slop.ask.words)
                     .accessibilityIdentifier("slop-words")
+                    // Return makes the puzzle, on the screen's keyboard and on one of its own. A field of more
+                    // than one line is told so by some systems and handed a line break by others. A line break
+                    // that came with pasted words is a space.
+                    .onSubmit { Task { await ask.make() } }
                     .onChange(of: ask.words) { was, now in
-                        // Return makes the puzzle, on the screen's keyboard and on one of its own. A line break
-                        // that came with pasted words is a space.
                         guard now.contains(where: \.isNewline) else { return }
                         ask.words = now.split(whereSeparator: \.isNewline).joined(separator: " ")
                         if SlopAskModel.isReturn(from: was, to: now) { Task { await ask.make() } }
