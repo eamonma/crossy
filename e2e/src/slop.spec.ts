@@ -8,17 +8,14 @@ import type { Browser, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
+import { live, solved } from "./room";
 
 const harness = new SmokeHarness();
 let browser: Browser;
 const errors: string[] = [];
 test.beforeAll(async () => {
   test.setTimeout(120_000);
-  // Each answer of the model takes a while, so there is a wait to see.
-  await harness.start({
-    features: ["slop", "slopmaking"],
-    maker: { pauseMs: 4_000 },
-  });
+  await harness.start({ features: ["slop", "slopmaking"], maker: true });
   browser = await launchBrowser();
 });
 test.afterAll(async () => {
@@ -78,6 +75,7 @@ test("somebody asks, friends wait with them, and everyone is seated in the finis
   const ivo = await harness.account("Ivo");
   const guest = await harness.guest();
 
+  await harness.holdModel("words");
   const asked = await call<Wait>(mara, "/slop/rooms", "POST", {
     words: "a quiet farm",
     size: 9,
@@ -88,6 +86,7 @@ test("somebody asks, friends wait with them, and everyone is seated in the finis
     expect(await call(friend, `/slop/link/${token}/join`, "POST")).toEqual({
       waitingRoomId: asked.waitingRoomId,
     });
+  await harness.letModelGo();
 
   const seen: Wait[] = [];
   await expect
@@ -136,18 +135,6 @@ test("somebody asks, friends wait with them, and everyone is seated in the finis
     level: "easy",
   });
 });
-
-interface Crossy {
-  readonly store: {
-    readonly sync: string;
-    readonly status: string;
-    placeLetter(cell: number, value: string): void;
-  };
-}
-const crossy = <T>(page: Page, look: (crossy: Crossy) => T): Promise<T> =>
-  page.evaluate(
-    `(${look.toString()})(window.__crossy ?? { store: {} })`,
-  ) as Promise<T>;
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -215,6 +202,7 @@ test("in two browsers: she asks, he has only the link, and the clues land on the
   const heard = [heardBy(her), heardBy(him)];
 
   // She asks.
+  await harness.holdModel("words");
   await her.goto(harness.webUrl);
   await button(her, "Slop").click();
   await her
@@ -231,6 +219,7 @@ test("in two browsers: she asks, he has only the link, and the clues land on the
   await expect(her).toHaveTitle("Making a puzzle · Crossy");
   // What a page holds before there is a grid is the program's own: "ERROR" is a word too.
   const program = await memoryOf(her);
+  await harness.holdModel("clues");
 
   // He has the link and nothing else, and comes in while the puzzle is being made.
   await him.goto(address);
@@ -276,11 +265,10 @@ test("in two browsers: she asks, he has only the link, and the clues land on the
   expect(before.every((all) => !all.includes('"clues":{'))).toBe(true);
 
   // Nobody presses anything.
+  await harness.letModelGo();
   for (const page of [her, him]) {
     await page.waitForURL(/\/game\//, { timeout: 60_000 });
-    await expect
-      .poll(() => crossy(page, ({ store }) => store.sync))
-      .toBe("live");
+    await live(page);
   }
   const gameId = new URL(her.url()).pathname.split("/")[2]!;
   for (const [i, page] of [her, him].entries()) {
@@ -322,17 +310,12 @@ test("in two browsers: she asks, he has only the link, and the clues land on the
 
   // To a solved board.
   await her.evaluate((letters) => {
-    const { store } = (window as unknown as { __crossy: Crossy }).__crossy;
+    const { store } = window.__crossy!;
     letters.forEach((letter, cell) => {
       if (letter !== null) store.placeLetter(cell, letter);
     });
   }, solution);
-  for (const page of [her, him])
-    await expect
-      .poll(() => crossy(page, ({ store }) => store.status), {
-        timeout: 30_000,
-      })
-      .toBe("completed");
+  for (const page of [her, him]) await solved(page);
 
   // The link, after the solve: who solved, and a room of one's own. Never the finished board.
   const sena = await harness.account("Sena Okafor");
@@ -345,7 +328,7 @@ test("in two browsers: she asks, he has only the link, and the clues land on the
   await late.waitForURL(/\/game\//);
   expect(late.url()).not.toContain(gameId);
   await expect
-    .poll(() => crossy(late, ({ store }) => store.status))
+    .poll(() => late.evaluate(() => window.__crossy?.store.status))
     .toBe("ongoing");
   // Someone who was there goes back to the room.
   await him.goto(address);
@@ -361,6 +344,8 @@ test("words kept to whoever typed them, a stop, and another try with the link he
   const him = await (await signedIn(browser, harness, ivo, errors)).newPage();
   const heard = heardBy(him);
 
+  // Neither puzzle is to be finished before she stops it.
+  await harness.holdModel("words");
   await her.goto(`${harness.webUrl}/slop`);
   await her
     .getByLabel("What should the puzzle be about?")
@@ -391,6 +376,7 @@ test("words kept to whoever typed them, a stop, and another try with the link he
   await her
     .getByLabel("What should the puzzle be about?")
     .fill("a quiet farm at dawn");
+  await harness.holdModel("clues");
   await her.getByRole("switch", { name: "Keep the words private" }).click();
   await button(her, "Make the puzzle").click();
   await expect(him.getByText(/a quiet farm at dawn/).first()).toBeVisible();
