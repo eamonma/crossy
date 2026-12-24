@@ -56,13 +56,23 @@ struct RecordedRequest: Sendable {
 /// the methods of a case serially, so per-test `install` + read-back is race-free.
 final class StubURLProtocol: URLProtocol {
     typealias Handler = @Sendable (RecordedRequest) throws -> (status: Int, body: Data)
+    /// A responder that answers with headers too.
+    typealias FullHandler =
+        @Sendable (RecordedRequest) throws -> (status: Int, headers: [String: String], body: Data)
 
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var handler: Handler?
+    nonisolated(unsafe) private static var handler: FullHandler?
     nonisolated(unsafe) private static var recorded: [RecordedRequest] = []
 
     /// Set the responder for the requests that follow and clear the recording.
     static func install(_ handler: @escaping Handler) {
+        installWithHeaders { request in
+            let (status, body) = try handler(request)
+            return (status, [:], body)
+        }
+    }
+
+    static func installWithHeaders(_ handler: @escaping FullHandler) {
         lock.lock()
         defer { lock.unlock() }
         self.handler = handler
@@ -95,10 +105,10 @@ final class StubURLProtocol: URLProtocol {
             return
         }
         do {
-            let (status, body) = try handler(seen)
+            let (status, headers, body) = try handler(seen)
             let response = HTTPURLResponse(
                 url: seen.url, statusCode: status, httpVersion: "HTTP/1.1",
-                headerFields: ["Content-Type": "application/json"])!
+                headerFields: ["Content-Type": "application/json"].merging(headers) { $1 })!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
             client?.urlProtocol(self, didLoad: body)
             client?.urlProtocolDidFinishLoading(self)

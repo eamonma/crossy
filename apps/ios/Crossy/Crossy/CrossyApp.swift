@@ -113,7 +113,8 @@ struct CrossyApp: App {
             pendingInvite.code = code
         case .room(let gameId):
             pendingRoom.gameId = gameId
-        case .ignore:
+        // A crew's link has no screen to go to yet.
+        case .crew, .ignore:
             break
         }
     }
