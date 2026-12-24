@@ -280,3 +280,27 @@ how fast tries are played are each app's own. Three things are not:
 - Each change of stage is read aloud once: the title, the pattern done, the puzzle ready. Patterns being
   tried are not.
 - With less motion nothing loops, and a pattern changes by a short fade.
+
+**Looks, on the web.** The art round the two rooms, asking and waiting, comes in looks that take turns.
+`apps/web/src/slop/looks/look.ts` is what a look is, and `index.ts` beside it is the list: a new look is a
+folder and a line there. The rooms are the same in all of them. The bar, the line that says what is really
+happening, the board, who is here and what can be pressed are drawn once, and a look fills the places round
+them.
+
+- **Which look.** The ask's id is hashed with each look's name, and the highest wins (`pick.ts`). Friends
+  have the same id, so they see the same look. Adding a look moves only the asks that go to the new one.
+  Asking has no id yet, so an id is made for the visit and kept for the tab.
+- **What a look is told.** The step, the scenes so far, and the words unless they are kept, and nothing it
+  could act with. A joke is never the only word on anything: all of a look is hidden from a screen reader
+  and takes no press.
+- **When a look loads.** When it is picked, and nowhere outside Slop. Until it has come, and if it never
+  does, the rooms are Slop's own.
+- **When it goes.** All of it, before the solving starts, and the board does not move as it does.
+
+`looks.test.tsx` draws every look in the list at every stage of `wait.json` and holds it to these.
+
+**Snake, on the web.** Once the pattern is settled a person can play Snake on it, whichever look is on,
+with the black squares for walls (`apps/web/src/slop/snake/`). Nothing moves before the first key or swipe.
+When the puzzle is ready the snake stops, and the square its head is on is where that person's cursor
+starts. The square goes to nobody, and nor does the snake's length: only a square that is picked is sent.
+A white square can still be pressed, the snake can be put away, and with less motion there is none.

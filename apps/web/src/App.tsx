@@ -395,6 +395,7 @@ function Router({
         config={config}
         apiBase={apiBase}
         bearer={bearer}
+        asked={slopOn ? params.get("look") : null}
         // In the place of the page it came from: going back leaves, and never bounces off a page that
         // leads straight here again.
         onRoom={(token) =>

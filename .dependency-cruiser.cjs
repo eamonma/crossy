@@ -317,6 +317,34 @@ module.exports = {
       to: { path: "^(packages/studio/|@crossy/studio(/|$))" },
     },
     {
+      name: "a-slop-look-only-draws",
+      comment:
+        "A look (apps/web/src/slop/looks/look.ts) is art round Slop's rooms. It is told what is true and " +
+        "can do nothing about it: of the app it may import the kit the looks share, the shape of a look " +
+        "and the mascot, so none can reach the API, a waiting room's answers or another look.",
+      severity: "error",
+      from: {
+        path: "^apps/web/src/slop/looks/([^/]+)/",
+        pathNot: "\\.test\\.tsx?$",
+      },
+      to: {
+        path: "^(apps/|packages/|@crossy/)",
+        pathNot:
+          "^apps/web/src/slop/(Mascot\\.tsx|poses\\.ts|looks/((look|useAwake)\\.ts|kit/|$1/))",
+      },
+    },
+    {
+      name: "a-slop-look-loads-when-picked",
+      comment:
+        "A look's code, pictures and fonts are for the ask that got it. Only the list " +
+        "(apps/web/src/slop/looks/index.ts) names a look's folder, and only in an import().",
+      severity: "error",
+      from: {
+        pathNot: "^apps/web/src/slop/looks/[^/]+/|\\.test(-util)?\\.tsx?$",
+      },
+      to: { path: "^apps/web/src/slop/looks/[^/]+/", dynamic: false },
+    },
+    {
       name: "share-never-reads-keystrokes",
       comment:
         "INV-6: no source file in apps/api/src/share can reach the keystrokes read model " +

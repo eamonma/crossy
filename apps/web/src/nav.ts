@@ -65,10 +65,11 @@ export type Route =
   | { readonly kind: "studio-grid-lab" }
   | { readonly kind: "demo" };
 
-/** The dogfood/dev override params carried across every in-app link. */
-const PRESERVED = ["api", "ws", "token"] as const;
+/** The dogfood/dev override params carried across every in-app link. `look` names one of Slop's looks
+ * (slop/looks), for whoever has Slop. */
+const PRESERVED = ["api", "ws", "token", "look"] as const;
 
-/** Carry only the dev/smoke overrides (api, ws, token) across an in-app link. */
+/** Carry only the dev/smoke overrides (api, ws, token, look) across an in-app link. */
 export function preservedParams(params: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams();
   for (const key of PRESERVED) {

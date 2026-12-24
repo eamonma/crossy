@@ -2,7 +2,16 @@
 // so that when the clues come the board has not moved. The words stand on a stage until there is a
 // pattern, since a board with nothing on it is no picture of anything. Everything here is what
 // `waitScreen` says of a `SlopWait`, and no part of it could show a letter (INV-6).
-import { useEffect, useState } from "react";
+//
+// A look (looks/look.ts) fills the places round all of this with art and changes none of it: the bar, the
+// line, the board, who is here and the presses are the same elements with a look on and without.
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronLeftIcon } from "@radix-ui/react-icons";
 import { assignRoomColors, waitScreen } from "@crossy/protocol";
@@ -22,9 +31,15 @@ import { useTheme } from "../ui/useTheme";
 import { onBoardWidth } from "./act";
 import type { Act } from "./act";
 import { KeepWords } from "./AskForm";
+import { Art } from "./looks/Art";
+import type { Look, RoomShown, Scene } from "./looks/look";
+import { dealOf } from "./looks/pick";
+import { scenesFrom, stepOf } from "./looks/scenes";
 import { Mascot } from "./Mascot";
 import { blocksIn, PatternBoard } from "./PatternBoard";
 import type { Played } from "./patterns";
+import { SnakeBoard } from "./snake/SnakeBoard";
+import type { Facts, Table } from "./snake/table";
 import {
   fullName,
   hostName,
@@ -51,6 +66,31 @@ export interface WaitActions {
   readonly busy: boolean;
 }
 
+/** Snake, on the pattern while the clues are written. */
+export interface Play {
+  readonly table: Table;
+  /** Put away, it is as it was left. */
+  readonly on: boolean;
+  readonly toggle: (on: boolean) => void;
+  /** The snake has stood where it stopped, and goes. */
+  readonly leaving?: boolean;
+}
+const NOTHING = { subscribe: () => () => {}, getSnapshot: () => null };
+/** Whether there is a finger rather than a keyboard. */
+const byTouch = (): boolean =>
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(pointer: coarse)").matches;
+
+/** The art of a waiting room, and how far it has come. */
+export interface Dress {
+  readonly look: Look;
+  /** What has been on so far. Without any, only what is on now. */
+  readonly scenes?: readonly Scene[];
+  /** On its way out once the puzzle is ready, and then gone, with the room left as it was. */
+  readonly art?: "up" | "leaving" | "gone";
+  readonly broke?: () => void;
+}
+
 export function WaitView({
   wait,
   you,
@@ -64,6 +104,8 @@ export function WaitView({
   form,
   notice = null,
   actions,
+  dress = null,
+  play = null,
 }: {
   wait: SlopWait;
   you: string;
@@ -83,6 +125,8 @@ export function WaitView({
   notice?: string | null;
   /** Null once the puzzle is ready: there is nothing left to press. */
   actions: WaitActions | null;
+  dress?: Dress | null;
+  play?: Play | null;
 }) {
   const { ask } = wait;
   const yours = wait.host === you;
@@ -92,7 +136,12 @@ export function WaitView({
   const board = screen.stage === "tries" || screen.stage === "pattern";
   const line: WaitScreen["line"] =
     screen.stage === "pattern" && !settled ? "placing" : screen.line;
-  const picking = actions !== null && settled && screen.may.includes("start");
+  // The snake has the board and the arrow keys until it is put away. A square can be pressed under it.
+  const playing = play !== null && play.on && settled;
+  const { subscribe, getSnapshot } = play?.table ?? NOTHING;
+  const game = useSyncExternalStore<Facts | null>(subscribe, getSnapshot);
+  const mayPick = actions !== null && settled && screen.may.includes("start");
+  const picking = mayPick && !playing;
   const over = isOver(line);
   const doing = sayLine(line, { wait, yours, tryNumber: played.n });
   const time = long
@@ -101,9 +150,70 @@ export function WaitView({
       ? W.usual({ time: sayUsual(ask.usuallySeconds) })
       : null;
   const ready = line === "ready";
-  const aside = ready || over ? null : settled ? (long ? W.long : doing) : time;
+  const how =
+    playing && game?.moved !== true
+      ? byTouch()
+        ? S.snake.touch
+        : S.snake.keys
+      : null;
+  const aside =
+    ready || over
+      ? null
+      : playing
+        ? (how ?? (long ? W.long : null))
+        : settled
+          ? long
+            ? W.long
+            : doing
+          : time;
   const members = useMembers(wait);
   const isDark = useTheme().theme === "dark";
+
+  const art = dress?.art ?? "up";
+  const look = art === "gone" ? null : (dress?.look ?? null);
+  const deal = dealOf(ask.askId);
+  const shown: RoomShown = {
+    deal,
+    step: stepOf(line),
+    scenes: dress?.scenes ?? scenesFrom(stepOf(line)),
+    board,
+    settled,
+    // Kept words are for one reader's eyes, and theirs may not be the only ones on the screen. Nor does a
+    // look make a show of words that came to nothing, some of which Slop would not take.
+    words:
+      ask.words === null || ask.wordsPrivate || over
+        ? null
+        : typeset(ask.words),
+    kept: ask.wordsPrivate,
+    act: { on: act.on, pose: act.pose },
+    still,
+    leaving: art === "leaving",
+  };
+  // The presses go when the puzzle is ready, and the slab keeps the height it had, so the art over it takes
+  // its bow where it stood.
+  const slab = useRef<HTMLDivElement>(null);
+  const tall = useRef(0);
+  const pressing = actions !== null;
+  useLayoutEffect(() => {
+    const { current } = slab;
+    if (current === null || dress === null) return;
+    if (pressing) current.style.minHeight = "";
+    else if (tall.current > 0) current.style.minHeight = `${tall.current}px`;
+    tall.current = current.offsetHeight;
+  });
+
+  const broke = dress?.broke ?? (() => {});
+  /** What a look has for one place, or nothing. */
+  const place = (at: keyof Look["room"]): ReactNode => {
+    const Piece = look?.room[at];
+    return (
+      Piece !== undefined && (
+        <Art at={at.toLowerCase()} broke={broke}>
+          <Piece {...shown} />
+        </Art>
+      )
+    );
+  };
 
   return (
     <main
@@ -112,11 +222,15 @@ export function WaitView({
       data-line={line}
       data-stage={board ? "board" : "words"}
       data-settled={settled || undefined}
+      data-playing={(playing && !ready) || undefined}
       data-writing={form !== undefined || undefined}
+      data-dressed={dress !== null ? art : undefined}
+      data-still={still || undefined}
       style={keys ? undefined : ({ "--keys-block": "0px" } as CSSProperties)}
       inert={actions === null}
     >
-      <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border md:rounded-3 md:shadow-sm">
+      {place("Ground")}
+      <div className="slop-walls relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border md:rounded-3 md:shadow-sm">
         <header className={TOOLBAR_ROW}>
           <span className="slop-reach">
             <Button
@@ -170,16 +284,20 @@ export function WaitView({
               className="board-fit board-scroll relative"
               style={{ aspectRatio: "1 / 1" }}
             >
+              {place("Frame")}
               {board ? (
-                <>
+                <div className="slop-board">
                   <PatternBoard
                     size={ask.size}
                     blocks={played.blocks}
                     mask={settled ? ask.mask : null}
+                    playing={playing}
                     picked={
                       settled
                         ? wait.people.flatMap((person) =>
-                            person.start === null
+                            person.start === null ||
+                            // The snake is on it.
+                            (playing && person.userId === you)
                               ? []
                               : [
                                   {
@@ -194,10 +312,36 @@ export function WaitView({
                           )
                         : []
                     }
-                    onPick={picking ? actions.pick : null}
+                    onPick={
+                      !mayPick
+                        ? null
+                        : playing
+                          ? (cell) => {
+                              if (play.table.press(cell)) actions.pick(cell);
+                            }
+                          : actions.pick
+                    }
                   />
-                  <OverBoard act={act} size={ask.size} still={still} />
-                </>
+                  {playing && (
+                    <SnakeBoard
+                      table={play.table}
+                      color={identityColor(members.get(you)!.color, isDark)}
+                      leaving={play.leaving === true}
+                    />
+                  )}
+                  {!settled && (
+                    <OverBoard
+                      act={act}
+                      size={ask.size}
+                      still={still}
+                      deal={deal}
+                      Him={look?.Him}
+                      broke={broke}
+                    />
+                  )}
+                </div>
+              ) : look !== null ? (
+                place("Words")
               ) : (
                 <Bill
                   wait={wait}
@@ -217,37 +361,58 @@ export function WaitView({
               />
             </div>
           </div>
-          <section className="slop-wall slop-panel">
-            {form ?? (
-              <>
-                <About wait={wait} line={line} yours={yours} board={board} />
-                {aside !== null && !offline && (
-                  <p className="slop-aside-below">{aside}</p>
-                )}
-                <div className="slop-side">
-                  {act.on === "panel" && (
-                    <Mascot pose={act.pose} still={still} />
-                  )}
-                </div>
-                <People wait={wait} you={you} members={members} dark={isDark} />
-                {notice !== null && (
-                  <p className="slop-notice" role="alert">
-                    {notice}
-                  </p>
-                )}
-                {actions !== null && (
-                  <Presses
+          <section className={cn("slop-panel", dress === null && "slop-wall")}>
+            {place("Window")}
+            <div ref={slab} className="slop-slab">
+              {place("Beside")}
+              {form ?? (
+                <>
+                  <About
                     wait={wait}
                     screen={screen}
-                    settled={settled}
-                    actions={actions}
+                    line={line}
+                    yours={yours}
+                    board={board}
+                    dressed={dress !== null}
                   />
-                )}
-              </>
-            )}
+                  {aside !== null && !offline && (
+                    <p className="slop-aside-below">{aside}</p>
+                  )}
+                  {dress === null && (
+                    <div className="slop-side">
+                      {act.on === "panel" && (
+                        <Mascot pose={act.pose} still={still} />
+                      )}
+                    </div>
+                  )}
+                  <People
+                    wait={wait}
+                    you={you}
+                    members={members}
+                    dark={isDark}
+                    snake={playing && game?.moved === true ? game.best : null}
+                  />
+                  {notice !== null && (
+                    <p className="slop-notice" role="alert">
+                      {notice}
+                    </p>
+                  )}
+                  {actions !== null && (
+                    <Presses
+                      wait={wait}
+                      screen={screen}
+                      settled={settled}
+                      actions={actions}
+                      play={settled ? play : null}
+                    />
+                  )}
+                </>
+              )}
+            </div>
           </section>
         </div>
       </div>
+      {place("Foot")}
     </main>
   );
 }
@@ -304,6 +469,15 @@ function Faces({
   );
 }
 
+/** What stands on the stage until there is a board: the words, or why they are not there. */
+function sayStage(screen: WaitScreen, wait: SlopWait): string {
+  const { words } = wait.ask;
+  if (screen.stage === "note") return S.line.kept;
+  return words === null
+    ? S.line.asked({ name: hostName(wait) })
+    : typeset(words);
+}
+
 /** Each word is his for this long. */
 const WORD_MS = 1_100;
 
@@ -321,13 +495,7 @@ function Bill({
   still: boolean;
   reading: boolean;
 }) {
-  const { words } = wait.ask;
-  const text =
-    screen.stage === "words" && words !== null
-      ? typeset(words)
-      : screen.stage === "note"
-        ? S.line.kept
-        : S.line.asked({ name: hostName(wait) });
+  const text = sayStage(screen, wait);
   const each = text.split(" ");
   const lit = reading && !still && screen.stage === "words";
   const [at, setAt] = useState(0);
@@ -362,10 +530,17 @@ function OverBoard({
   act,
   size,
   still,
+  deal,
+  Him,
+  broke,
 }: {
   act: Act;
   size: number;
   still: boolean;
+  deal: number;
+  /** As the look has him. */
+  Him: Look["Him"] | undefined;
+  broke: () => void;
 }) {
   if (act.on !== "board") return null;
   return (
@@ -376,7 +551,18 @@ function OverBoard({
         }}
       >
         <div style={{ width: `${onBoardWidth(size) * 100}%` }}>
-          <Mascot pose={act.pose} flip={act.flip ?? false} still={still} />
+          {Him === undefined ? (
+            <Mascot pose={act.pose} flip={act.flip ?? false} still={still} />
+          ) : (
+            <Art at="him" broke={broke}>
+              <Him
+                deal={deal}
+                pose={act.pose}
+                flip={act.flip ?? false}
+                still={still}
+              />
+            </Art>
+          )}
         </div>
       </div>
     </div>
@@ -386,26 +572,45 @@ function OverBoard({
 /** What the puzzle is, as far as anyone may know. */
 function About({
   wait,
+  screen,
   line,
   yours,
   board,
+  dressed,
 }: {
   wait: SlopWait;
+  screen: WaitScreen;
   line: WaitScreen["line"];
   yours: boolean;
   /** The words have left the stage. */
   board: boolean;
+  /** There is art on the stage where the words would be, so they are read here. */
+  dressed: boolean;
 }) {
   const { title, idea, turned, words } = wait.ask;
-  if (isOver(line))
+  const over = isOver(line);
+  if (over && !dressed)
     return <p className="slop-lead">{sayOver(line, wait, yours)}</p>;
+  if (over || (title === null && dressed)) {
+    const said = sayStage(screen, wait);
+    return (
+      <div className="slop-about ph-no-capture">
+        {over && <p className="slop-lead">{sayOver(line, wait, yours)}</p>}
+        {screen.stage !== "note" && words !== null ? (
+          <q>{said}</q>
+        ) : (
+          <p>{said}</p>
+        )}
+      </div>
+    );
+  }
   if (title === null) return null;
   return (
     // The title comes in once, when it is known.
     <div className="slop-about ph-no-capture" key={title}>
       <h1>{typeset(title)}</h1>
       <p>{turned === null ? idea : W.turned({ line: turned })}</p>
-      {board && words !== null && <q>{typeset(words)}</q>}
+      {(board || dressed) && words !== null && <q>{typeset(words)}</q>}
     </div>
   );
 }
@@ -415,11 +620,14 @@ function People({
   you,
   members,
   dark,
+  snake,
 }: {
   wait: SlopWait;
   you: string;
   members: ReadonlyMap<string, StackMember>;
   dark: boolean;
+  /** How long your snake has been, once you have steered it. Nobody is sent anyone else's. */
+  snake: number | null;
 }) {
   return (
     <div className="slop-people">
@@ -432,7 +640,10 @@ function People({
               key={person.userId}
               data-away={!person.here || undefined}
               data-just-here={
-                (person.here && person.start === null) || undefined
+                (person.here &&
+                  person.start === null &&
+                  !(self && snake !== null)) ||
+                undefined
               }
             >
               {self ? (
@@ -443,7 +654,11 @@ function People({
               <b className="ph-no-capture">
                 {self ? Copy.crews.you : nameOf(person)}
               </b>
-              <span>{whereabouts(person, wait)}</span>
+              <span>
+                {self && snake !== null
+                  ? S.snake.longest({ count: snake })
+                  : whereabouts(person, wait)}
+              </span>
             </li>
           );
         })}
@@ -475,11 +690,13 @@ function Presses({
   screen,
   settled,
   actions,
+  play,
 }: {
   wait: SlopWait;
   screen: WaitScreen;
   settled: boolean;
   actions: WaitActions;
+  play: Play | null;
 }) {
   const { may, line } = screen;
   const again = may.includes("again");
@@ -531,6 +748,15 @@ function Presses({
             onClick={actions.stop}
           >
             {W.stop}
+          </Button>
+        )}
+        {play !== null && may.includes("start") && (
+          <Button
+            variant="ghost"
+            size="lg"
+            onClick={() => play.toggle(!play.on)}
+          >
+            {play.on ? S.snake.instead : S.snake.play}
           </Button>
         )}
       </div>

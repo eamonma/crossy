@@ -1,0 +1,337 @@
+/* Headline: metal letters over rays. */
+.hl-ground {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+
+  & > .art-rays {
+    & > [data-tone="0"] {
+      fill: #ffb400;
+    }
+    & > [data-tone="1"] {
+      fill: #d4145a;
+    }
+    & > [data-tone="2"] {
+      fill: #ff7a00;
+    }
+    & > [data-tone="3"] {
+      fill: #7a0fb5;
+    }
+  }
+}
+[data-theme="dark"] .hl-ground > .art-rays {
+  filter: brightness(0.66);
+}
+/* A poster, printed into the rays. */
+.hl-print {
+  position: absolute;
+  inset: 0;
+  opacity: 0.42;
+  mix-blend-mode: multiply;
+  animation: hl-in 700ms ease both;
+
+  & > .art-crop {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+}
+.hl-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 74% 34%,
+    rgb(40 0 70 / 0.5),
+    transparent 46%
+  );
+}
+/* Once people are on the board the ground goes down a little. */
+[data-settled] .hl-shade {
+  background: rgb(40 0 70 / 0.4);
+}
+[data-stage="words"] .hl-shade {
+  background: radial-gradient(
+    circle at 29% 48%,
+    rgb(40 0 70 / 0.5),
+    transparent 50%
+  );
+}
+@keyframes hl-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.hl-bill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.6cqh;
+}
+[data-at="words"] > .hl-bill {
+  justify-content: space-evenly;
+  padding-bottom: 2cqh;
+}
+[data-at="window"] > .hl-bill {
+  justify-content: flex-end;
+  padding-bottom: 18px;
+}
+.hl-boast {
+  flex: none;
+  animation: hl-slam 300ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+@keyframes hl-slam {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.hl-row {
+  display: none;
+}
+.hl-tail {
+  flex: none;
+  width: 100%;
+
+  & > .art-metal + .art-metal {
+    margin-top: 0.16em;
+  }
+  & > p {
+    margin: 6px 0 0;
+    padding: 0.3em 0.8em 0.36em;
+    background: #4a0509;
+    color: #ffe45c;
+    font-family: "Saira Extra Condensed", system-ui, sans-serif;
+    font-size: clamp(1em, 5cqw, 2.1em);
+    font-weight: 800;
+    line-height: 1.08;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+
+    &[data-length="m"] {
+      font-size: clamp(1em, 4.2cqw, 1.6em);
+    }
+    &[data-length="l"] {
+      font-size: clamp(0.94em, 3.4cqw, 1.25em);
+    }
+  }
+}
+/* The boasts before, on the board's side of the seal. */
+.hl-print-small {
+  position: absolute;
+  z-index: 1;
+  inset: 14px 27cqw auto 0;
+  margin: 0;
+  padding: 7px 12px;
+  background: rgb(74 5 9 / 0.92);
+  color: #ffe9a8;
+  font-family: "Saira Extra Condensed", system-ui, sans-serif;
+  font-size: clamp(0.84em, 3.3cqw, 1.15em);
+  font-weight: 800;
+  line-height: 1.12;
+  text-transform: uppercase;
+}
+.hl-plate {
+  position: absolute;
+  inset: 13cqh 12cqw 22cqh 5cqw;
+  display: grid;
+  place-items: center;
+  rotate: 3deg;
+  animation: hl-slam 300ms cubic-bezier(0.19, 1, 0.22, 1) 80ms both;
+
+  & > .art-crop {
+    height: 100%;
+    max-width: min(100%, var(--painted) * 1.35);
+    max-height: 100%;
+    box-shadow: 0 14px 36px rgb(0 0 0 / 0.5);
+  }
+}
+.hl-seal {
+  position: absolute;
+  z-index: 1;
+  top: 2cqh;
+  right: 0;
+  width: clamp(58px, min(25cqw, 34cqh), 176px);
+  rotate: 8deg;
+  animation: hl-slam 240ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+.hl-him {
+  position: absolute;
+  z-index: 2;
+  right: 10cqw;
+  bottom: -8px;
+  width: min(40cqw, 48cqh);
+}
+/* A short window has no room for the small print. */
+@container (max-height: 340px) {
+  .hl-print-small {
+    display: none;
+  }
+}
+
+/* The letters fall away as the puzzle opens. */
+[data-dressed="leaving"] :is(.hl-boast, .hl-tail) {
+  animation: hl-drop 700ms cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+@keyframes hl-drop {
+  to {
+    transform: translateY(120vh) rotate(9deg);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .hl-print-small,
+  .hl-rows {
+    display: none;
+  }
+  .hl-row {
+    display: block;
+  }
+  [data-at="window"] > .hl-bill {
+    justify-content: center;
+    gap: 0;
+    padding: 0 6px;
+  }
+  /* A strip under the board has room for one boast, and the words are on the slab. */
+  [data-stage="board"] :is(.hl-seal, .hl-tail > p:not([data-length="s"])) {
+    display: none;
+  }
+  .hl-plate {
+    inset: 5cqh 36cqw 9cqh 7cqw;
+  }
+  .hl-him {
+    right: 8cqw;
+    width: min(30cqw, 80cqh);
+  }
+}
+
+/* ---- Asking ---- */
+.slop-page:has(.hl-promise) {
+  & .slop-hero {
+    max-width: 700px;
+
+    & > h1 {
+      grid-column: 1 / -1;
+    }
+    & > .slop-hero-him {
+      position: absolute;
+      right: -104px;
+      bottom: 0;
+      width: 120px;
+      margin: 0;
+    }
+  }
+  & .slop-card {
+    box-shadow: 0 16px 44px rgb(20 0 8 / 0.4);
+    border-radius: var(--radius-4);
+  }
+  & .slop-hung {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+
+    & > button {
+      position: absolute;
+      rotate: -6deg;
+      width: 27vw;
+      max-width: 430px;
+      left: -4vw;
+      top: 22vh;
+
+      & .art-crop {
+        max-width: none;
+        box-shadow: 0 10px 28px rgb(20 0 8 / 0.45);
+      }
+    }
+    & > button:nth-child(2) {
+      rotate: 5deg;
+      left: auto;
+      right: -3vw;
+      top: 7vh;
+      width: 21vw;
+      max-width: 340px;
+    }
+    & > button:nth-child(3) {
+      rotate: -4deg;
+      left: auto;
+      right: 1vw;
+      top: auto;
+      bottom: 3vh;
+      width: 23vw;
+      max-width: 380px;
+    }
+  }
+}
+.hl-promise {
+  container-type: inline-size;
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+
+  & .hl-boast {
+    animation: none;
+  }
+}
+[data-at="name"]:has(.hl-promise) {
+  container-type: inline-size;
+}
+.hl-ask-seal {
+  position: absolute;
+  left: 20vw;
+  top: 6vh;
+  width: clamp(74px, 9vw, 128px);
+  rotate: 9deg;
+
+  &[data-second] {
+    left: 5vw;
+    top: 76vh;
+    rotate: -8deg;
+  }
+}
+@media (max-width: 63.99rem) {
+  .hl-ask-seal {
+    display: none;
+  }
+}
+@media (max-width: 63.99rem) {
+  /* No room at the sides: they hang in a row over the promise. */
+  .slop-page:has(.hl-promise) {
+    & .slop-hung {
+      position: relative;
+      inset: auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      overflow: visible;
+
+      & > button,
+      & > button:nth-child(n) {
+        position: relative;
+        inset: auto;
+        flex: 0 1 auto;
+        width: 30vw;
+        max-width: 220px;
+      }
+      & > button:nth-child(2) {
+        width: 17vw;
+        max-width: 130px;
+      }
+    }
+    & .slop-hero > .slop-hero-him {
+      right: 8px;
+      top: auto;
+      bottom: -86px;
+      width: 64px;
+    }
+  }
+}
+@media (max-height: 32rem) {
+  .hl-promise > .art-metal {
+    display: none;
+  }
+}

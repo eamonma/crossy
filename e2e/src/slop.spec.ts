@@ -246,7 +246,9 @@ test("in two browsers: she asks, he has only the link, and the clues land on the
       timeout: 60_000,
     });
   await expect(her.getByRole("heading", { name: "Field Work" })).toBeVisible();
-  await pattern(her).focus();
+  // She would rather pick than play snake for one.
+  await button(her, "Pick a square instead").click();
+  await expect(pattern(her)).toBeFocused();
   await her.keyboard.press("ArrowDown");
   await expect(her.getByTestId("slop-start")).toBeVisible();
   await her.keyboard.press("ArrowDown");

@@ -22,6 +22,8 @@ export function taskOf({ system }: Said): ModelCall["task"] {
 }
 
 export const TITLE = "Field Work";
+/** Words with this in them are refused, as the real one refuses something hateful. */
+export const REFUSED = "too unkind to print";
 export const IDEA = "Everything here has mud on its boots.";
 const THEME = [
   "scarecrow",
@@ -82,6 +84,7 @@ export function openBrain(): Brain {
     const { user } = said;
     switch (taskOf(said)) {
       case "words":
+        if (user.includes(REFUSED)) return { verdict: "refuse" };
         return {
           verdict: "make",
           names: [],
