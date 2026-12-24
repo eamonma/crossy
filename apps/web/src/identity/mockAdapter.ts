@@ -229,7 +229,7 @@ export function createMockIdentity(opts: MockIdentityOptions = {}): Identity {
       const canonical = canonicalizeDisplayName(name);
       meName = canonical;
       session = { ...session, displayName: canonical };
-      emit("refreshed");
+      emit("renamed");
       return Promise.resolve({ ok: true, profile: profileOf(session) });
     },
     setReactionSet(
