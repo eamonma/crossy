@@ -2905,6 +2905,110 @@ public enum Copy {
         public static var openSettings: String { CopyTable.string("notifications.openSettings", "Notifications") }
     }
 
+    public enum plan {
+        public enum name {
+            /// Free
+            /// Note: The name of the plan every account is made with. Large, under Your plan in Settings. A name.
+            public static var free: String { CopyTable.string("plan.name.free", "Plan") }
+
+            /// Deluxe
+            /// Note: The name of the other plan. Quiet, beside Settings in the account menu; spoken for the drawn letters under Your plan in Settings and on the card that says the plan is new. A name; keep the name as is.
+            public static var deluxe: String { CopyTable.string("plan.name.deluxe", "Plan") }
+        }
+
+        /// Your plan
+        /// Note: Heading of the section of Settings that says which plan the person is on and what is left. On the iPhone also the button beside the line about how many puzzles are left, on the page where a puzzle is asked for, which opens that section.
+        public static var title: String { CopyTable.string("plan.title", "Plan") }
+
+        /// Loading your plan…
+        /// Note: Spoken in the section Your plan while the plan loads. The placeholder on screen is silent.
+        public static var loading: String { CopyTable.string("plan.loading", "Plan") }
+
+        /// Couldn't load your plan.
+        /// Note: Under Your plan in Settings when the plan failed to load. A Try again button follows.
+        public static var loadFailed: String { CopyTable.string("plan.loadFailed", "Plan") }
+
+        /// Try again
+        /// Note: Button under Couldn't load your plan. Loads the plan again.
+        public static var retry: String { CopyTable.string("plan.retry", "Plan") }
+
+        public enum slopPuzzles {
+            /// Slop puzzles
+            /// Note: The thing that is counted, over how many are left, in Settings. Slop is a name.
+            public static var name: String { CopyTable.string("plan.slopPuzzles.name", "Plan") }
+
+            /// {count, plural, one {# Slop puzzle} other {# Slop puzzles}}
+            /// Note: How many Slop puzzles a plan has. Stands as what in plan.per, for example 5 Slop puzzles a day.
+            public static func count(count: Int) -> String {
+                CopyTable.format("plan.slopPuzzles.count", "Plan", count)
+            }
+        }
+
+        public enum per {
+            /// {what} a day
+            /// Note: What a plan has in 24 hours. what is a number alone in Settings, for example 5 a day, and plan.slopPuzzles.count on the card for a new plan.
+            public static func day(what: String) -> String {
+                CopyTable.format("plan.per.day", "Plan", what)
+            }
+
+            /// {what} a month
+            /// Note: As plan.per.day, for 30 days.
+            public static func month(what: String) -> String {
+                CopyTable.format("plan.per.month", "Plan", what)
+            }
+
+            /// {what} every {hours} hours
+            /// Note: As plan.per.day, for any other length of time.
+            public static func hours(what: String, hours: Int) -> String {
+                CopyTable.format("plan.per.hours", "Plan", what, hours)
+            }
+        }
+
+        /// {count} left
+        /// Note: How many of the thing are left, at the end of the line with its name. Never 0.
+        public static func left(count: Int) -> String {
+            CopyTable.format("plan.left", "Plan", count)
+        }
+
+        /// None left
+        /// Note: As plan.left, with none.
+        public static var noneLeft: String { CopyTable.string("plan.noneLeft", "Plan") }
+
+        /// Open {title}
+        /// Note: Spoken label of a puzzle's black squares in Settings. Opens the room where the puzzle is played.
+        public static func openPuzzle(title: String) -> String {
+            CopyTable.format("plan.openPuzzle", "Plan", title)
+        }
+
+        public enum resets {
+            /// Resets at {time}
+            /// Note: When the whole count is back, later today by the person's own clock, for example 4:10 PM. No full stop; the screen adds one where the line stands among sentences.
+            public static func at(time: String) -> String {
+                CopyTable.format("plan.resets.at", "Plan", time)
+            }
+
+            /// Resets tomorrow at {time}
+            /// Note: As plan.resets.at, on the next day.
+            public static func tomorrow(time: String) -> String {
+                CopyTable.format("plan.resets.tomorrow", "Plan", time)
+            }
+
+            /// Resets {date}
+            /// Note: As plan.resets.at, on a day after tomorrow. date is a month and a day, for example January 12.
+            public static func on(date: String) -> String {
+                CopyTable.format("plan.resets.on", "Plan", date)
+            }
+        }
+
+        /// Your plan is now
+        /// Note: First line of a card in the corner of the page, over the tabs on the iPhone, once, after an account is put on another plan. The name of the plan follows, large and drawn, and is part of the sentence.
+        public static var now: String { CopyTable.string("plan.now", "Plan") }
+
+        /// Close
+        /// Note: Spoken label of the × that closes the card for good.
+        public static var close: String { CopyTable.string("plan.close", "Plan") }
+    }
+
     public enum puzzles {
         /// Loading your puzzles…
         /// Note: Spoken by screen readers for the library while it first loads, once for the whole list. The placeholder cards on screen are silent.
