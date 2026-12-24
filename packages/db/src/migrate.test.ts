@@ -648,6 +648,60 @@ describe("live_activity_tokens registry: API single writer, session reader (0007
   });
 });
 
+describe("device_tokens: the API's alone (0024; INV-7; DESIGN.md D39)", () => {
+  const token = "ab".repeat(32);
+  const add = (value: string, environment = "sandbox") =>
+    pool.query(
+      "insert into device_tokens (token, user_id, apns_environment, registered_at) values ($1, $2, $3, now())",
+      [value, seed.userId, environment],
+    );
+
+  it("takes hex for a token, one of Apple's two hosts, and a phone once", async () => {
+    await expect(add("AB".repeat(32))).rejects.toThrow(/device_tokens_token/);
+    await expect(add("ab")).rejects.toThrow(/device_tokens_token/);
+    await expect(add(token, "staging")).rejects.toThrow(
+      /device_tokens_environment/,
+    );
+    await add(token);
+    await expect(add(token)).rejects.toThrow(/device_tokens_pkey/);
+  });
+
+  it("INV-7: lets the api role move a phone to another account and forget it", async () => {
+    await asRole("crossy_api", async (c) => {
+      await c.query("delete from device_tokens where token = $1", [token]);
+      await c.query(
+        `insert into device_tokens (token, user_id, apns_environment, registered_at)
+         values ($1, $2, 'production', now()) on conflict do nothing`,
+        [token, seed.userId],
+      );
+      const { rows } = await c.query(
+        "select apns_environment from device_tokens",
+      );
+      expect(rows).toEqual([{ apns_environment: "production" }]);
+      await c.query("delete from device_tokens where token = $1", [token]);
+    });
+  });
+
+  it("INV-7: gives the session and a browser's own role nothing", async () => {
+    for (const role of ["crossy_session", "authenticated"])
+      for (const statement of [
+        "select 1 from device_tokens",
+        "delete from device_tokens",
+      ])
+        await expect(
+          asRole(role, (c) => c.query(statement)),
+          `${role}: ${statement}`,
+        ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("keeps a deleted account's id, as every user_id does (§8)", async () => {
+    const { rows } = await pool.query<{ confdeltype: string }>(
+      "select confdeltype from pg_constraint where contype = 'f' and conrelid = 'device_tokens'::regclass",
+    );
+    expect(rows.map((r) => r.confdeltype)).toEqual(["a"]);
+  });
+});
+
 describe("share_tokens: API single writer, no session grant (0013; INV-7; DESIGN.md §9)", () => {
   it("gives the table its SHARE.md S2 key columns", async () => {
     const { rows } = await pool.query<{ column_name: string }>(
