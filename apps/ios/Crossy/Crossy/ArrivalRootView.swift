@@ -123,6 +123,8 @@ struct ArrivalRootView: View {
     /// keeps the plain push.
     @State private var puzzlesZoomSourceID: String?
     @Namespace private var puzzleZoom
+    /// A crew's link put by while somebody signs in another way.
+    @State private var linkWaits: CrewToken?
     /// How the person came into the room they are in, where it was from their crews.
     @State private var arrival: CrewsArrival?
     @Namespace private var joinZoom
@@ -161,6 +163,9 @@ struct ArrivalRootView: View {
     /// The room a tapped Live Activity named (CrossyApp set it via DeepLinkRouter): returned
     /// to here, pushed into Rooms unless it is already the room on screen.
     @Environment(PendingRoom.self) private var pendingRoom
+    /// A crew's link (CrossyApp set it via DeepLinkRouter): a sheet over whatever is on screen,
+    /// signed in or out.
+    @Environment(PendingCrew.self) private var pendingCrew
     /// The magic link a Universal Link or crossy://auth/confirm delivered (CrossyApp set
     /// it via DeepLinkRouter, roadmap I3b): completed against the session here, the PendingInvite precedent.
     @Environment(PendingMagicLink.self) private var pendingMagicLink
@@ -245,6 +250,7 @@ struct ArrivalRootView: View {
         .sheet(isPresented: $showJoin) {
             joinSheet
         }
+        .sheet(isPresented: showsCrewLink) { crewLinkSheet }
         // A cold launch straight from an invite link, already signed in: the code
         // is set before this view's observers register, so honor it once on appear.
         // A restored session is likewise already signed in before this view exists,
@@ -265,6 +271,11 @@ struct ArrivalRootView: View {
         .onChange(of: pendingInvite.code) { honorPendingInvite() }
         .onChange(of: pendingPlay.puzzleId) { honorPendingPlay() }
         .onChange(of: pendingRoom.gameId) { honorPendingRoom() }
+        .onChange(of: pendingCrew.token) { _, token in
+            guard token != nil else { return }
+            showJoin = false
+            showSettings = false
+        }
         .onChange(of: pendingMagicLink.link) { completePendingMagicLink() }
         .onChange(of: crewsScreen, initial: true) { _, screen in model.crews.stand(at: screen) }
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -284,6 +295,8 @@ struct ArrivalRootView: View {
                 honorPendingInvite()
                 honorPendingPlay()
                 honorPendingRoom()
+                if let linkWaits { pendingCrew.token = linkWaits }
+                linkWaits = nil
             } else {
                 // Sign-out, deletion, or a terminal refresh refusal: the identity is
                 // no longer standing, so analytics forgets it too.
@@ -777,11 +790,43 @@ struct ArrivalRootView: View {
 
     // MARK: - Crews (PROTOCOL.md section 12d)
 
+    /// A crew's link waits for the name prompt, which is a sheet as well, and closes what else is up.
+    private var showsCrewLink: Binding<Bool> {
+        Binding(
+            get: { pendingCrew.token != nil && !showNameOnboarding && !showJoin && !showSettings },
+            set: { if !$0 { pendingCrew.token = nil } })
+    }
+
+    @ViewBuilder private var crewLinkSheet: some View {
+        if let token = pendingCrew.token {
+            CrewLinkSheet(
+                token: token, crews: model.crews, signIn: model.isSignedIn ? nil : linkSignIn,
+                onJoined: { crewId in
+                    pendingCrew.token = nil
+                    guard let userId = model.session.userId else { return }
+                    Task {
+                        await model.crews.joined(byLink: crewId, as: userId)
+                        tab = .rooms
+                        path = [.crew(crewId)]
+                    }
+                }, onClose: { pendingCrew.token = nil })
+        }
+    }
+
+    private var linkSignIn: CrewLinkSignIn {
+        CrewLinkSignIn(
+            isBusy: model.welcomeState == .authenticating,
+            onApple: { Task { await model.session.signInWithApple() } },
+            onDiscord: { Task { await model.session.signIn() } },
+            // Welcome has the rest. The link waits, and shows again once somebody is signed in.
+            onOther: { linkWaits = pendingCrew.token; pendingCrew.token = nil })
+    }
+
     /// Where the person is, for where an invitation shows. Under a sheet no page is home: a card nobody
     /// can see has not been seen.
     private var crewsScreen: CrewsScreen {
         let isCovered =
-            showJoin || showSettings || showNameOnboarding || isChoosing
+            showJoin || showSettings || showNameOnboarding || isChoosing || pendingCrew.token != nil
         switch tab == .rooms ? path.last : puzzlesPath.last {
         case .room(let gameId, _): return .room(gameId)
         case .fixtureRoom: return .room("fixture")

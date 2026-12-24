@@ -246,6 +246,70 @@ final class CrewsWalk: XCTestCase {
         sees("Maya started Loose Change")
     }
 
+    // MARK: The finish
+
+    func test_theFinish_offersACrew_andMakesIt() {
+        launch("-i3Crews empty -demoEndgame five")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tuesday evening'")).firstMatch.tap()
+        sees("Make a crew with")
+        still("80-finish", after: 2)
+        press("Make a crew")
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        still("81-make-crew")
+        field.tap()
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 8)
+        field.typeText("Tuesday people")
+        still("82-make-crew-typed")
+        app.navigationBars.buttons["Make a crew"].firstMatch.tap()
+        sees("Tuesday people")
+        still("83-crew-made", after: 1.5)
+    }
+
+    func test_theFinish_nextPuzzle_offersEveryoneFromTheLast() {
+        launch("-i3Crews empty -demoEndgame five")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tuesday evening'")).firstMatch.tap()
+        press("Choose next puzzle")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Themeless Saturday'")).firstMatch.tap()
+        sees("Everyone from the last puzzle")
+        still("84-new-game-everyone")
+    }
+
+    // MARK: A crew's link
+
+    func test_aCrewsLink_signedIn() throws {
+        launch("-i3Crews none")
+        sees("New crew")
+        app.open(try XCTUnwrap(URL(string: "crossy://crew/mM3nq0aVt8Lx2cYb7RkQzA")))
+        sees("You're invited to a crew.")
+        still("90-link", after: 2)
+        press("Join crew")
+        sees("Solved puzzles")
+        for (letter, words) in [("R", "This link no longer works."), ("N", "This crew link doesn't work."), ("F", "This crew is full.")] {
+            app.open(try XCTUnwrap(URL(string: "crossy://crew/mM3nq0aVt8Lx2cYb7RkQz\(letter)")))
+            sees(words)
+            still("91-link-\(letter)", after: 1.5)
+            press(letter == "F" ? "Not now" : "Go to Crossy")
+        }
+        app.open(try XCTUnwrap(URL(string: "crossy://crew/mM3nq0aVt8Lx2cYb7RkQzD")))
+        press("Join crew")
+        sees("You can't join this crew.")
+        still("92-link-denied")
+    }
+
+    func test_aCrewsLink_signedOut_signsInFromTheSheet() throws {
+        launch("-i3Crews empty", signedIn: false)
+        XCTAssertTrue(button("Continue with Apple").waitForExistence(timeout: 30))
+        app.open(try XCTUnwrap(URL(string: "crossy://crew/mM3nq0aVt8Lx2cYb7RkQzA")))
+        sees("Sign in to join the crew.")
+        still("93-link-signed-out", after: 2)
+        // Welcome has the same button, under the sheet.
+        let ways = app.buttons.matching(NSPredicate(format: "label == 'Continue with Apple'"))
+        ways.element(boundBy: ways.count - 1).tap()
+        press("Join crew")
+        sees("Solved puzzles")
+    }
+
     // MARK: What a screen reader and a thumb need
 
     func test_audit() throws {

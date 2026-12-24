@@ -640,5 +640,6 @@ private struct RoomOpenFailure: View {
         .environment(PendingInvite())
         .environment(PendingPlay())
         .environment(PendingRoom())
+        .environment(PendingCrew())
         .environment(PendingMagicLink())
 }
