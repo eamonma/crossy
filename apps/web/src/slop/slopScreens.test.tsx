@@ -10,6 +10,7 @@ import { show, stubApi } from "../crews/crews.test-util";
 import type { Answers, Screen } from "../crews/crews.test-util";
 import { createMockIdentity } from "../identity";
 import type { Identity } from "../identity";
+import { CLOSE, deluxe, free, USAGE } from "../plan/plan.test-util";
 import { latelyIn, remember } from "./lately";
 import {
   MASK,
@@ -31,7 +32,6 @@ const READ = `GET /slop/rooms/${ROOM}`;
 const LINK = `GET /slop/link/${TOKEN}`;
 const JOIN = `POST /slop/link/${TOKEN}/join`;
 const ASKING = "GET /slop/asking";
-const LAST = "You have 1 puzzle left for now.";
 const canAsk = (left: number | null) => ({
   json: { can: true, why: null, nextAt: null, left },
 });
@@ -103,6 +103,16 @@ async function type(words: string): Promise<void> {
     field.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
+const timeOf = (at: Date): string =>
+  new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(at);
+/** What stands over the field, and at the foot of the form. */
+const notice = (n = 0) =>
+  document.querySelectorAll(".slop-notice")[n]?.textContent;
+const foot = () =>
+  document.querySelector(".slop-ask > p[role=status]")!.textContent;
 async function look(): Promise<void> {
   await act(async () => {
     document.dispatchEvent(new Event("visibilitychange"));
@@ -162,41 +172,55 @@ describe("asking", () => {
     expect(slopCalls(calls)).toEqual([ASKING]);
   });
 
-  it("has a line for the last puzzle a person has left, and none before or for one who is not counted", async () => {
-    for (const left of [1, 2, 5, null]) {
-      await open("/slop", signedInAs("mara"), { [ASKING]: canAsk(left) });
-      expect(page!.text().includes(LAST), String(left)).toBe(left === 1);
+  it("says how many are left at two or fewer, and when the count resets once one is used", async () => {
+    for (const [usage, line] of [
+      [deluxe({ left: 3 }), null],
+      [deluxe({ left: 2 }), "2 Slop puzzles left."],
+      [free(), "2 Slop puzzles left."],
+      [
+        free({ left: 1, resetsAt: new Date(2027, 1, 12, 9).toISOString() }),
+        "1 Slop puzzle left. Resets February 12.",
+      ],
+      // Nobody counts for this account.
+      [{ plan: "free", limits: [], card: false }, null],
+    ] as const) {
+      await open("/slop", signedInAs("mara"), { [USAGE]: { json: usage } });
+      expect(foot()).toBe(line ?? "");
+      expect(page!.host.querySelector(".slop-notice")).toBeNull();
       await page!.close();
     }
   });
 
-  it("with no puzzle left says when there is one, by the person's own clock, before they type and after", async () => {
-    // A little after a minute, so it says the minute at which it is true.
-    const at = (day: number, seconds: number) =>
-      new Date(2027, 0, day, 16, 9, seconds).toISOString();
-    vi.useFakeTimers({
-      now: new Date(2027, 0, 15, 12, 0),
-      toFake: ["Date"],
-    });
+  it("with none left says when the count resets, by the person's own clock, and takes no press", async () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 15, 12, 0), toFake: ["Date"] });
     try {
-      const time = new Intl.DateTimeFormat(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
-      }).format(new Date(2027, 0, 15, 16, 10));
-      for (const [nextAt, says] of [
-        [at(15, 1), `You can ask again at ${time}.`],
-        [at(16, 1), `You can ask again tomorrow at ${time}.`],
+      // A little after a minute, so it says the minute at which it is true.
+      const at = (day: number) =>
+        new Date(2027, 0, day, 16, 9, 1).toISOString();
+      const time = timeOf(new Date(2027, 0, 15, 16, 10));
+      for (const [resetsAt, says] of [
+        [at(15), `Resets at ${time}`],
+        [at(16), `Resets tomorrow at ${time}`],
+        [at(28), "Resets January 28"],
       ] as const) {
-        await open("/slop", signedInAs("mara"), {
-          [ASKING]: { json: { can: false, why: "dayFull", nextAt, left: 0 } },
-          "POST /slop/rooms": refused(429, "SLOP_DAY_FULL", { nextAt }),
+        const { calls } = await open("/slop", signedInAs("mara"), {
+          [USAGE]: { json: free({ left: 0, resetsAt, lastUsedAt: at(14) }) },
+          [ASKING]: {
+            json: { can: false, why: "dayFull", nextAt: resetsAt, left: 0 },
+          },
         });
-        expect(page!.text()).toContain(says);
+        expect(notice()).toContain(`No Slop puzzles left. ${says}`);
         await type("shrimp law");
-        expect(page!.text()).toContain(says);
         await page!.press("Make the puzzle");
-        expect(page!.text()).toContain(says);
-        expect(document.querySelector("textarea")!.value).toBe("shrimp law");
+        const field = document.querySelector("textarea")!;
+        await act(async () => {
+          field.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+          );
+        });
+        expect(calls).not.toContain("POST /slop/rooms");
+        expect(field.value).toBe("shrimp law");
+        expect(foot()).toBe("");
         await page!.close();
       }
     } finally {
@@ -204,11 +228,107 @@ describe("asking", () => {
     }
   });
 
+  it("a press that finds none, used on another device since: when that was, with the words still there", async () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 15, 14, 0), toFake: ["Date"] });
+    try {
+      const resetsAt = new Date(2027, 0, 16, 10, 10).toISOString();
+      for (const [lastUsedAt, says] of [
+        [
+          new Date(2027, 0, 15, 13, 2),
+          `You asked for your last Slop puzzle at ${timeOf(new Date(2027, 0, 15, 13, 2))}`,
+        ],
+        [
+          new Date(2027, 0, 14, 13, 2),
+          "You asked for your last Slop puzzle on January 14.",
+        ],
+      ] as const) {
+        let left = 1;
+        const { page } = await open("/slop", signedInAs("mara"), {
+          [USAGE]: () => ({
+            json: deluxe({
+              left,
+              resetsAt,
+              lastUsedAt: lastUsedAt.toISOString(),
+            }),
+          }),
+          "POST /slop/rooms": () => {
+            left = 0;
+            return refused(429, "SLOP_DAY_FULL", { nextAt: resetsAt });
+          },
+        });
+        expect(foot()).toContain("1 Slop puzzle left. Resets tomorrow at ");
+        await type("shrimp law");
+        await page.press("Make the puzzle");
+        await page.settle();
+        expect(notice()).toContain(says);
+        expect(notice()).toContain("Resets tomorrow at ");
+        expect(document.querySelector("textarea")!.value).toBe("shrimp law");
+        expect(foot()).toBe("");
+        await page.close();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("the count resets while the page is open: says how many there are, and takes a press again", async () => {
+    const resetsAt = new Date(2027, 0, 15, 12, 5).toISOString();
+    vi.useFakeTimers({ now: new Date(2027, 0, 15, 12, 0), toFake: ["Date"] });
+    try {
+      const has = () => Date.now() >= Date.parse(resetsAt);
+      const wait = waiting({ words: "shrimp law" });
+      const { page } = await open("/slop", signedInAs("mara"), {
+        [USAGE]: () => ({
+          json: has() ? deluxe() : deluxe({ left: 0, resetsAt }),
+        }),
+        [ASKING]: () =>
+          has()
+            ? canAsk(5)
+            : {
+                json: { can: false, why: "dayFull", nextAt: resetsAt, left: 0 },
+              },
+        "POST /slop/rooms": { status: 201, json: wait },
+        [READ]: { json: wait },
+      });
+      await type("shrimp law");
+      expect(notice()).toContain("No Slop puzzles left.");
+      vi.setSystemTime(Date.parse(resetsAt));
+      await look();
+      expect(notice()).toBeUndefined();
+      expect(foot()).toBe("5 Slop puzzles left.");
+      await page.press("Make the puzzle");
+      expect(window.location.pathname).toBe(`/slop/${TOKEN}`);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ten asks that came to little: when to ask again, and nothing false about how many are left", async () => {
+    const nextAt = new Date(Date.now() + 60 * 60_000).toISOString();
+    for (const usage of [{ json: deluxe({ left: 4 }) }, { status: 500 }]) {
+      await open("/slop", signedInAs("mara"), {
+        [USAGE]: usage,
+        [ASKING]: { json: { can: false, why: "dayFull", nextAt, left: 0 } },
+      });
+      expect(notice()).toMatch(/^You can ask for another puzzle /);
+      expect(page!.text()).not.toContain("left");
+      await page!.close();
+    }
+  });
+
+  it("asks for the plan's card nowhere, and shows none over the wall", async () => {
+    const { page, calls } = await open("/slop", signedInAs("mara"), {
+      [USAGE]: { json: deluxe({}, { card: true }) },
+    });
+    expect(page.text()).not.toContain("Your plan is now");
+    expect(calls).not.toContain(CLOSE);
+  });
+
   it("says nothing of a limit it could not ask about", async () => {
     const { page } = await open("/slop", signedInAs("mara"), {
       [ASKING]: refused(500, "INTERNAL"),
     });
-    expect(page.text()).not.toMatch(/left for now|ask again/);
+    expect(page.text()).not.toMatch(/ left|another puzzle/);
     expect(page.host.querySelector(".slop-notice")).toBeNull();
   });
 
@@ -270,12 +390,13 @@ describe("the waiting room", () => {
       "mara",
       waiting({ state: "words", words: "shrimp law" }),
       {
+        [USAGE]: { json: deluxe({ left: 0, resetsAt: nextAt }) },
         [ASKING]: { json: { can: false, why: "running", nextAt, left: 0 } },
       },
     );
     await page.press("Change the words");
     await page.settle();
-    expect(page.text()).toContain("You can ask again");
+    expect(notice(1)).toContain("No Slop puzzles left. Resets ");
     await type("ham law");
     await page.press("Make the puzzle");
     await page.settle();
@@ -359,7 +480,7 @@ describe("the waiting room", () => {
     await page.press(page.host.querySelector<HTMLElement>("[role=switch]")!);
     expect(sent).toEqual({ wordsPrivate: false });
     expect(page.text()).toContain(
-      "Friends in the waiting room can read the words.",
+      "Friends who wait or play can read the words.",
     );
   });
 

@@ -1,6 +1,7 @@
 // Settings (/settings): the whole tree as one scrolling column (design/settings/UX.md, "Web: one
 // column"), with a plain section index that holds still beside it on wide screens and scrolls
-// away above it on phones: Profile, Reactions, Solving, Appearance, Keyboard, Account, then
+// away above it on phones: Profile, Plan for an account with something that is counted
+// (plan/PlanSection.tsx), Reactions, Solving, Appearance, Keyboard, Account, then
 // Privacy · Terms. Each section is a heading plus rows in the page grammar (settings/layout.tsx).
 // Every string comes from the copy catalog (copy/settings.yaml, copy/keyboard.yaml) through
 // @crossy/copy/web.
@@ -12,7 +13,9 @@
 import { useEffect, useState } from "react";
 import type { Identity, IdentitySession } from "../identity";
 import type { Navigate } from "../nav";
-import { homeHref } from "../nav";
+import { gameHref, homeHref } from "../nav";
+import { usePlan } from "../plan/PlanProvider";
+import { PlanSection, showsPlan } from "../plan/PlanSection";
 import { type Bearer } from "./homeData";
 import { PageTitle } from "./primitives";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -53,9 +56,11 @@ export function Settings({
 
   const signedIn = session !== null;
   const S = Copy.settings;
+  const hasPlan = showsPlan(usePlan());
   const index: readonly { id: string; label: string }[] = signedIn
     ? [
         { id: "profile", label: S.profile.title },
+        ...(hasPlan ? [{ id: "plan", label: Copy.plan.index }] : []),
         { id: "reactions", label: S.reactions.title },
         { id: "solving", label: S.solving.title },
         { id: "appearance", label: S.appearance.title },
@@ -134,6 +139,9 @@ export function Settings({
                     key={session.userId}
                     identity={identity}
                     session={session}
+                  />
+                  <PlanSection
+                    onOpenGame={(gameId) => navigate(gameHref(gameId, params))}
                   />
                   <ReactionsSection identity={identity} session={session} />
                 </>

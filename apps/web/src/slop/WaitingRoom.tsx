@@ -21,10 +21,10 @@ import { stepOf, useScenes } from "./looks/scenes";
 import { useLook } from "./looks/useLook";
 import type { Dressed } from "./looks/useLook";
 import { hasNext, heard, step as nextPattern } from "./patterns";
-import { fullAlready, isOver, sayLine, sayWhyNot } from "./say";
+import { isOver, sayLine, sayWhyNot } from "./say";
 import { Table } from "./snake/table";
 import { sayMaking, sayNothing, sayReady } from "./tabTitle";
-import { useAsking } from "./useAsking";
+import { usePuzzlesLeft } from "./usePuzzlesLeft";
 import { useLong, usePlayed, useSince, useWait } from "./useWait";
 import type { WaitStore } from "./waitStore";
 import { WaitView } from "./WaitView";
@@ -173,7 +173,7 @@ function Waiting({
 
   // Pressing
   const [asking, setAsking] = useState<Asking | null>(null);
-  const standing = useAsking(api, asking !== null);
+  const left = usePuzzlesLeft(api, asking !== null);
   const [refused, setRefused] = useState<WhyNot | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -324,8 +324,8 @@ function Waiting({
             <AskForm
               asking={asking}
               onChange={setAsking}
-              refused={refused ?? fullAlready(standing)}
-              left={standing?.left ?? null}
+              refused={refused}
+              left={left}
               autoFocus
               note={over ? undefined : Copy.slop.wait.changeNote}
               cancel={{
@@ -336,6 +336,8 @@ function Waiting({
                 setRefused(null);
                 const answer = await store.askAgain(request);
                 if (answer.ok) setAsking(null);
+                else if (answer.why === "SLOP_DAY_FULL")
+                  await left.found(answer.body.nextAt);
                 else setRefused(answer);
               }}
             />
