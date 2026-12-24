@@ -144,6 +144,15 @@ export const SHORTCUTS: readonly Shortcut[] = [
   },
 
   {
+    // solveLayout/SolveFrame.tsx: on a desk or a tablet, whatever in the room has focus.
+    id: "hideClues",
+    group: "board",
+    scopes: ["board"],
+    chords: keys("\\"),
+    label: K.shortcut.hideClues,
+  },
+
+  {
     id: "react",
     group: "reactions",
     scopes: ["board", "endgame"],

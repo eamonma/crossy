@@ -77,6 +77,31 @@ messages:
     platforms: [android]
     note: Spoken state of a clue whose every square holds a letter, read after the clue in the clue list. Lowercase, as TalkBack reads it after the row.
 
+  # Where the clues stand on a desk or a tablet. Each name is under a small picture of the page.
+
+  solve.layout.title:
+    text: Clues
+    platforms: [web]
+    note: Heading over six small pictures of the solving page, each with the clues in another place. It is in the panel your own square opens.
+  solve.layout.place:
+    text: "{place, select, sides {Either side} right {Right} left {Left} under {Under} hidden {Hidden} other {Automatic}}"
+    args: { place: string }
+    platforms: [web]
+    note: Name under one of the six pictures. place says where the clues are. sides is Across to the left of the board and Down to the right; right, left and under have both lists there; hidden shows no clue lists; anything else is Automatic, where the page picks the place that suits the window.
+  solve.layout.command:
+    text: "{place, select, sides {Put the clues either side of the board} right {Put the clues to the right of the board} left {Put the clues to the left of the board} under {Put the clues under the board} hidden {Hide the clues} shown {Show the clues} other {Place the clues automatically}}"
+    args: { place: string }
+    platforms: [web]
+    note: Row in the command menu for each of those places. hidden and shown are one row, which hides the clue lists or brings them back.
+  solve.layout.commandKeywords:
+    text: clues list layout arrange move panel side left right under hide show
+    note: Never shown. Words someone might type to find those rows, separated by spaces.
+    platforms: [web]
+  solve.layout.boardSize:
+    text: Board size
+    platforms: [web]
+    note: Spoken label of the line between the board and the clues beside it, which can be dragged, or moved with the arrow keys, to make the board larger or smaller.
+
   # Spoken lines. Each is a whole message, so a translator can order it freely.
 
   solve.speech.clue:

@@ -66,8 +66,8 @@ import { pencilCells, pencilOffered } from "./input/pencil";
 import {
   ActiveClueHeader,
   ClueBar,
-  ClueDock,
-  ClueRail,
+  ClueColumns,
+  ClueColumnsLoading,
   ClueSheet,
   ClueStrip,
   clueOn,
@@ -118,6 +118,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SolveFrame, blankShape, shapeOf } from "./solveLayout/SolveFrame";
 import { useRoomClockSeconds, formatDuration } from "./ui/gameTime";
 import {
   keyboardRetired,
@@ -145,7 +146,13 @@ import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
 import { JOIN_BEAT_MS, JoinWatch, headerBlink } from "./crosstopher/joinBlink";
 import { spotlight } from "./crosstopher/spotlight";
 import { Commands } from "./commands/CommandMenuProvider";
-import { boardCommands } from "./ui/boardCommands";
+import { boardCommands, layoutCommands } from "./ui/boardCommands";
+import {
+  holdOf,
+  layoutStore,
+  useAsked,
+  useLayouts,
+} from "./solveLayout/layoutStore";
 import { roomLamp } from "./crosstopher/roomLamp";
 import { useReducedMotion } from "./ui/settings/useReducedMotion";
 import { useTheme } from "./ui/useTheme";
@@ -676,8 +683,8 @@ function ShellGate({ children }: { children: React.ReactNode }) {
 
 /**
  * The pre-REST loading treatment (item 4): the same framed game shell the live game
- * uses (panel chrome, dashed clue rule, the board-and-rail split that widens the rail into
- * twin columns at the wide breakpoint), filled with
+ * uses (panel chrome, and the solve page's frame, which places everything by the window and the
+ * grid's size alone), filled with
  * quiet placeholder blocks instead of a centered card. No geometry is known yet, so the
  * board area is a square shimmer; when REST lands, LiveGame renders the real grid at its
  * true geometry, and the chrome rows here match the live rows height for height, so only
@@ -685,24 +692,6 @@ function ShellGate({ children }: { children: React.ReactNode }) {
  * content frame the live game will, so nothing jumps when it settles.
  */
 function LoadingGameShell({ inShell }: { inShell: boolean }) {
-  const railList = (
-    <>
-      <Skeleton className="h-3.5 w-16 rounded-2" />
-      {Array.from({ length: 5 }).map((_, i) => (
-        <Skeleton key={i} className="h-3.5 w-full max-w-[18rem] rounded-2" />
-      ))}
-    </>
-  );
-  // A dock region's placeholder: the caps label, then a handful of clue-height rows. Narrower
-  // than the rail's so it reads as a newspaper column rather than a full-width row.
-  const dockColumn = (
-    <>
-      <Skeleton className="h-3.5 w-16 rounded-2" />
-      {Array.from({ length: 4 }).map((_, i) => (
-        <Skeleton key={i} className="h-3.5 w-full max-w-[14rem] rounded-2" />
-      ))}
-    </>
-  );
   return (
     <div
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
@@ -716,28 +705,33 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
             to the live room holds the chrome row and everything in it still. */}
         <GameToolbarSkeleton />
 
-        {/* The live band itself in its loading form: the strip on a desk, the bar on a phone. */}
-        <ClueStrip clue={undefined} loading />
-        <ClueBar
-          clue={undefined}
-          loading
-          onOpen={() => {}}
-          onPrev={() => {}}
-          onNext={() => {}}
-        />
-
-        <div className="flex-1 min-h-0 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] wide:grid-cols-[minmax(0,1fr)_45rem] ultra:grid-cols-1 ultra:grid-rows-[minmax(0,1fr)_auto]">
+        <SolveFrame shape={LOADING_SHAPE}>
+          {/* The live band itself in its loading form: the strip on a desk, the bar on a phone. */}
+          <div data-place="band">
+            <ClueStrip clue={undefined} loading />
+            <ClueBar
+              clue={undefined}
+              loading
+              onOpen={() => {}}
+              onPrev={() => {}}
+              onNext={() => {}}
+            />
+          </div>
           {/* The board's square at the default 15 by 15 (its cap and its scroll floor), the
               geometry most rooms have; then the tray's row, so the board stands where the
               live room's will. */}
-          <div className="board-stage h-full min-h-0 overflow-hidden p-3 md:p-6 ultra:[--cell-cap:5.5rem] flex flex-col md:justify-center">
+          <div
+            data-place="stage"
+            className="board-stage h-full min-h-0 overflow-hidden p-3 flex flex-col"
+          >
             <div
+              data-place="board"
               className="board-fit board-scroll"
               style={{ aspectRatio: "1 / 1" }}
             >
               <Skeleton className="w-full h-full rounded-2" />
             </div>
-            <div className={TRAY_ROW} aria-hidden>
+            <div data-place="tray" className={TRAY_ROW} aria-hidden>
               <Skeleton className="rounded-3">
                 <ReactionTray
                   options={DEFAULT_RESOLVED_REACTION_SET.options}
@@ -748,34 +742,27 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
               </Skeleton>
             </div>
           </div>
-
-          {/* The rail's placeholder below `ultra`; the dock's above it, so the frame the live
-              game settles into is the same one the skeleton already drew (no geometry jump). */}
-          <div
-            data-part="clues"
-            className="hidden md:grid ultra:hidden grid-rows-2 wide:grid-rows-1 wide:grid-cols-2 min-h-0 h-full border-l border-dashed border-border-dashed"
-          >
-            <div className="flex flex-col gap-2.5 p-4 border-b border-dashed border-border-dashed wide:border-b-0 wide:border-r">
-              {railList}
-            </div>
-            <div className="flex flex-col gap-2.5 p-4">{railList}</div>
-          </div>
-
-          <div
-            data-part="clues"
-            className="clue-dock hidden ultra:flex min-h-0 border-t border-dashed border-border-dashed"
-          >
-            <div className="shrink-0 w-[20rem] flex flex-col gap-2.5 p-4 border-r border-dashed border-border-dashed">
-              {dockColumn}
-            </div>
-            <div className="flex-1 flex flex-col gap-2.5 p-4 border-r border-dashed border-border-dashed">
-              {dockColumn}
-            </div>
-            <div className="flex-1 flex flex-col gap-2.5 p-4">{dockColumn}</div>
-          </div>
-        </div>
+          <ClueColumnsLoading />
+        </SolveFrame>
       </div>
     </div>
+  );
+}
+const LOADING_SHAPE = blankShape();
+
+/** Where the clues go, in the command menu: the second path to the pictures in your own panel. */
+function LayoutCommands({ heading }: { heading: string }) {
+  const asked = useAsked();
+  const layouts = useLayouts();
+  const hold = asked === null ? null : holdOf(asked);
+  return (
+    <Commands
+      commands={layoutCommands({
+        heading,
+        kept: hold === null ? null : layouts[hold],
+        set: (part) => hold !== null && layoutStore.set(hold, part),
+      })}
+    />
   );
 }
 
@@ -1473,6 +1460,7 @@ export function LiveGame({
     [showEndgame, inShell, completedAt, gameId, puzzle, members, ready.crew],
   );
   useStandAtFinish(finished, titlesPlaying);
+  const shape = useMemo(() => shapeOf(puzzle), [puzzle]);
   const endgame = useEndgameData({
     source: analysisSource,
     enabled: showEndgame,
@@ -1657,6 +1645,7 @@ export function LiveGame({
             onPerson: goToTeammate,
           })}
         />
+        <LayoutCommands heading={title} />
         {/* The milestone glance: at half and three quarters of the live fill, the black square
             nearest the word just finished glances at it, about a second (crosstopher/). */}
         <MilestoneMount fills={store} board={puzzle} gameId={gameId} />
@@ -1764,22 +1753,8 @@ export function LiveGame({
                         onFlashEnd={onFlashEnd}
                       />
                     ),
-                    rail: (
-                      <ClueRail
-                        across={puzzle.acrossClues}
-                        down={puzzle.downClues}
-                        activeAcross={activeAcross}
-                        activeDown={activeDown}
-                        currentDirection={selection.direction}
-                        filled={filled}
-                        presence={presenceByClue}
-                        referenced={referenced}
-                        solvingNow={solvingNow}
-                        onJump={() => {}}
-                      />
-                    ),
-                    dock: (
-                      <ClueDock
+                    clues: (
+                      <ClueColumns
                         across={puzzle.acrossClues}
                         down={puzzle.downClues}
                         activeAcross={activeAcross}
@@ -1812,254 +1787,237 @@ export function LiveGame({
             }
           />
         ) : (
-          <>
-            <CheckVoteSurface view={voteView} />
-            <ActiveClueHeader
-              clue={activeClue}
-              completed={boardCompleted}
-              // Hide the ClueStrip for the surface's WHOLE life, not just the open phase, so the bar swap
-              // is one-for-one across open -> resolution -> withdrawal and the board never lurches.
-              hideStripOnDesktop={voteView.active}
-              // A finished room's entry lands on Analysis, the post-game default; Clues is one tap away.
-              onOpen={() => openSheetTo(sheetEntryTab(store.status))}
-              onPrev={() => stepClue("backward")}
-              onNext={() => stepClue("forward")}
-            />
-
-            {/* At `ultra` the twin-column grid rotates to a stacked one: the board takes the top
-            row and grows toward its raised cap, the full-width ClueDock takes the bottom.
-            ClueRail hides at `ultra` and ClueDock hides below it, so exactly one is ever laid
-            out and the board-stage sibling is shared. */}
-            <div className="flex-1 min-h-0 md:grid md:grid-cols-[minmax(0,4fr)_minmax(0,3fr)] wide:grid-cols-[minmax(0,1fr)_45rem] ultra:grid-cols-1 ultra:grid-rows-[minmax(0,1fr)_auto]">
+          <SolveFrame shape={shape} solving={!frozen}>
+            <div data-place="band">
+              <CheckVoteSurface view={voteView} />
+              <ActiveClueHeader
+                clue={activeClue}
+                completed={boardCompleted}
+                // Hide the ClueStrip for the surface's WHOLE life, not just the open phase, so the bar swap
+                // is one-for-one across open -> resolution -> withdrawal and the board never lurches.
+                hideStripOnDesktop={voteView.active}
+                // A finished room's entry lands on Analysis, the post-game default; Clues is one tap away.
+                onOpen={() => openSheetTo(sheetEntryTab(store.status))}
+                onPrev={() => stepClue("backward")}
+                onNext={() => stepClue("forward")}
+              />
+            </div>
+            <div
+              ref={stageRef}
+              data-place="stage"
+              className="board-stage flex-1 min-h-0 overflow-auto p-3 flex flex-col"
+              style={{
+                ["--board-cols" as string]: puzzle.cols,
+                ["--board-aspect" as string]: `${puzzle.cols} / ${puzzle.rows}`,
+              }}
+            >
               <div
-                ref={stageRef}
-                className="board-stage h-full min-h-0 overflow-auto md:overflow-hidden p-3 md:p-6 ultra:[--cell-cap:5.5rem] flex flex-col md:justify-center"
-                style={{
-                  ["--board-cols" as string]: puzzle.cols,
-                  ["--board-aspect" as string]: `${puzzle.cols} / ${puzzle.rows}`,
-                }}
+                data-place="board"
+                className="board-fit board-scroll"
+                style={{ aspectRatio: `${puzzle.cols} / ${puzzle.rows}` }}
               >
-                <div
-                  className="board-fit board-scroll"
-                  style={{ aspectRatio: `${puzzle.cols} / ${puzzle.rows}` }}
-                >
-                  {/* The completed board's Analysis treatment: the contribution mosaic in place of the
+                {/* The completed board's Analysis treatment: the contribution mosaic in place of the
                   interactive grid (the mosaic renders the solved board itself). It blooms once on
                   the live finish (ink -> field -> wash), painted by first-correct attribution over a
                   last-writer fallback, then settles. It stays MOUNTED whenever the board is completed
                   and is only hidden on the Clues tab, so switching tabs never re-fires the bloom. */}
-                  {boardCompleted && (
-                    <div
-                      className="board-wrap relative outline-none"
-                      aria-label={Copy.completion.grid.focus}
-                      hidden={!showMosaic}
-                      ref={mosaicRef}
-                      tabIndex={0}
-                      onKeyDown={onKeyDown}
-                      onKeyUp={onKeyUp}
-                    >
-                      <CompletedMosaic
-                        store={store}
-                        puzzle={puzzle}
-                        letters={fills}
-                        members={members}
-                        bloom={bloomOnCompletion}
-                        replayTime={replay.time}
-                        sequence={sequence}
-                        isolatedId={isolatedSolver}
-                        source={{ apiBase, gameId, bearer }}
-                        onSettledChange={setMosaicSettled}
-                      />
-                      {/* The selection and aim layer: pointer targets and the liquid-glass word loupe
+                {boardCompleted && (
+                  <div
+                    className="board-wrap relative outline-none"
+                    aria-label={Copy.completion.grid.focus}
+                    hidden={!showMosaic}
+                    ref={mosaicRef}
+                    tabIndex={0}
+                    onKeyDown={onKeyDown}
+                    onKeyUp={onKeyUp}
+                  >
+                    <CompletedMosaic
+                      store={store}
+                      puzzle={puzzle}
+                      letters={fills}
+                      members={members}
+                      bloom={bloomOnCompletion}
+                      replayTime={replay.time}
+                      sequence={sequence}
+                      isolatedId={isolatedSolver}
+                      source={{ apiBase, gameId, bearer }}
+                      onSettledChange={setMosaicSettled}
+                    />
+                    {/* The selection and aim layer: pointer targets and the liquid-glass word loupe
                       over the mosaic art, so direction is visible and a reaction anchors anywhere
                       on the finished board (PROTOCOL.md §9). Above the mosaic (its clicks land) and
                       below the stickers (which are pointer-transparent, so order never steals a
                       click). It never repaints the mosaic, so the bloom is untouched. The loupe
                       visual waits for the settled record and hides during a replay (showsWordLoupe,
                       the iOS/Android parity); the targets stay live so reactions keep an anchor. */}
-                      <MosaicSelectLayer
-                        grid={grid}
-                        selectedCell={selection.cell}
-                        direction={selection.direction}
-                        onSelect={onMosaicCellClick}
-                        showsLoupe={showsWordLoupe(
-                          mosaicSettled,
-                          replay.time !== null,
-                        )}
-                      />
-                      {/* Reactions stay legal in any game status (PROTOCOL.md §9): the completed
+                    <MosaicSelectLayer
+                      grid={grid}
+                      selectedCell={selection.cell}
+                      direction={selection.direction}
+                      onSelect={onMosaicCellClick}
+                      showsLoupe={showsWordLoupe(
+                        mosaicSettled,
+                        replay.time !== null,
+                      )}
+                    />
+                    {/* Reactions stay legal in any game status (PROTOCOL.md §9): the completed
                       board celebrates, so stickers paint over the mosaic exactly as they paint
                       over the live grid (iOS renders them over its mosaic the same way). */}
-                      <ReactionStickers
+                    <ReactionStickers
+                      cols={puzzle.cols}
+                      rows={puzzle.rows}
+                      blocks={puzzle.blocks}
+                      reactions={reactions.entries}
+                      bursts={reactions.bursts}
+                    />
+                    {/* The `/` leader ring on the mosaic, same props as the live-grid mount so the aim
+                      HUD works post-completion. Anchored to the selection the overlay now moves. */}
+                    {reactions.hudOpen && reactions.hudCell !== null && (
+                      <ReactionHud
                         cols={puzzle.cols}
                         rows={puzzle.rows}
-                        blocks={puzzle.blocks}
-                        reactions={reactions.entries}
-                        bursts={reactions.bursts}
+                        cell={reactions.hudCell}
+                        options={reactionSet.options}
+                        onReact={reactions.sendFromHud}
+                        hold={hudHold(reactions)}
                       />
-                      {/* The `/` leader ring on the mosaic, same props as the live-grid mount so the aim
-                      HUD works post-completion. Anchored to the selection the overlay now moves. */}
-                      {reactions.hudOpen && reactions.hudCell !== null && (
-                        <ReactionHud
-                          cols={puzzle.cols}
-                          rows={puzzle.rows}
-                          cell={reactions.hudCell}
-                          options={reactionSet.options}
-                          onReact={reactions.sendFromHud}
-                          hold={hudHold(reactions)}
-                        />
-                      )}
-                    </div>
-                  )}
-                  {/* The interactive grid: the live board while solving, and the Clues-tab treatment once
+                    )}
+                  </div>
+                )}
+                {/* The interactive grid: the live board while solving, and the Clues-tab treatment once
                   completed (frozen, so a clue jump highlights its answer on the plain solved board). */}
-                  {!showMosaic && (
-                    <div
-                      className={`board-wrap relative outline-none transition-opacity duration-300 motion-reduce:transition-none${
-                        // A board that was there already does not dim while it connects.
-                        awaitingFirstSync && arrival === undefined
-                          ? " opacity-45"
-                          : ""
-                      }`}
-                      data-duck={flare.duckPhase}
-                      data-salience={salience?.stage}
-                      data-testid="grid"
-                      ref={gridRef}
-                      tabIndex={0}
-                      onKeyDown={onKeyDown}
-                      onKeyUp={onKeyUp}
-                      aria-label={Copy.solve.grid.focus}
-                      aria-busy={awaitingFirstSync}
-                    >
-                      <CrosswordGrid
-                        puzzle={markedPuzzle}
-                        fills={fills}
-                        pencil={pencil}
-                        pencilMode={pencilOn}
-                        selection={selection}
-                        presence={presence}
-                        flashes={flashes}
-                        xref={referencedCellSet}
-                        flare={flare.gridFlare}
-                        duck={flare.gridDuck}
-                        salience={salience}
-                        rebus={rebus.entry}
-                        onCellClick={onCellClick}
-                        onCellHold={onCellHold}
-                        onFlashEnd={onFlashEnd}
+                {!showMosaic && (
+                  <div
+                    className={`board-wrap relative outline-none transition-opacity duration-300 motion-reduce:transition-none${
+                      // A board that was there already does not dim while it connects.
+                      awaitingFirstSync && arrival === undefined
+                        ? " opacity-45"
+                        : ""
+                    }`}
+                    data-duck={flare.duckPhase}
+                    data-salience={salience?.stage}
+                    data-testid="grid"
+                    ref={gridRef}
+                    tabIndex={0}
+                    onKeyDown={onKeyDown}
+                    onKeyUp={onKeyUp}
+                    aria-label={Copy.solve.grid.focus}
+                    aria-busy={awaitingFirstSync}
+                  >
+                    <CrosswordGrid
+                      puzzle={markedPuzzle}
+                      fills={fills}
+                      pencil={pencil}
+                      pencilMode={pencilOn}
+                      selection={selection}
+                      presence={presence}
+                      flashes={flashes}
+                      xref={referencedCellSet}
+                      flare={flare.gridFlare}
+                      duck={flare.gridDuck}
+                      salience={salience}
+                      rebus={rebus.entry}
+                      onCellClick={onCellClick}
+                      onCellHold={onCellHold}
+                      onFlashEnd={onFlashEnd}
+                    />
+                    {/* The rebus entry, beside its square, off the word (REBUS.md R6). */}
+                    {rebus.entry !== null && (
+                      <RebusLens
+                        cols={puzzle.cols}
+                        rows={puzzle.rows}
+                        direction={selection.direction}
+                        entry={rebus.entry}
+                        pencil={pencilOn}
+                        hint={rebus.hint}
+                        full={rebus.full}
+                        onKeep={rebus.keep}
+                        onDone={rebus.press}
                       />
-                      {/* The rebus entry, beside its square, off the word (REBUS.md R6). */}
-                      {rebus.entry !== null && (
-                        <RebusLens
-                          cols={puzzle.cols}
-                          rows={puzzle.rows}
-                          direction={selection.direction}
-                          entry={rebus.entry}
-                          pencil={pencilOn}
-                          hint={rebus.hint}
-                          full={rebus.full}
-                          onKeep={rebus.keep}
-                          onDone={rebus.press}
-                        />
-                      )}
-                      {/* The reveal wash across the wrong cells on a passed vote. Decorative and
+                    )}
+                    {/* The reveal wash across the wrong cells on a passed vote. Decorative and
                       pointer-transparent; the vote's state lives in the Proscenium text and the
                       polite live region (PROTOCOL.md §6; D32; the UX spec). */}
-                      <VoteBoardOverlay
-                        view={voteView}
-                        cols={puzzle.cols}
-                        rows={puzzle.rows}
-                      />
-                      {/* The sticker layer, an HTML overlay above the SVG (the settle-pop fix;
+                    <VoteBoardOverlay
+                      view={voteView}
+                      cols={puzzle.cols}
+                      rows={puzzle.rows}
+                    />
+                    {/* The sticker layer, an HTML overlay above the SVG (the settle-pop fix;
                       reactions/ReactionStickers.tsx). Inside the board wrapper so its cell
                       percentages land at any board scale. */}
-                      <ReactionStickers
+                    <ReactionStickers
+                      cols={puzzle.cols}
+                      rows={puzzle.rows}
+                      blocks={puzzle.blocks}
+                      reactions={reactions.entries}
+                      bursts={reactions.bursts}
+                    />
+                    {/* The `/` leader ring, positioned over the anchor cell. Rendered inside the
+                      board wrapper so its cell-percentage math lands at any board scale. */}
+                    {reactions.hudOpen && reactions.hudCell !== null && (
+                      <ReactionHud
                         cols={puzzle.cols}
                         rows={puzzle.rows}
-                        blocks={puzzle.blocks}
-                        reactions={reactions.entries}
-                        bursts={reactions.bursts}
+                        cell={reactions.hudCell}
+                        options={reactionSet.options}
+                        onReact={reactions.sendFromHud}
+                        hold={hudHold(reactions)}
                       />
-                      {/* The `/` leader ring, positioned over the anchor cell. Rendered inside the
-                      board wrapper so its cell-percentage math lands at any board scale. */}
-                      {reactions.hudOpen && reactions.hudCell !== null && (
-                        <ReactionHud
-                          cols={puzzle.cols}
-                          rows={puzzle.rows}
-                          cell={reactions.hudCell}
-                          options={reactionSet.options}
-                          onReact={reactions.sendFromHud}
-                          hold={hudHold(reactions)}
-                        />
-                      )}
-                    </div>
-                  )}
-                </div>
-                {/* A host-ended room says so in one plain line under the frozen board, at every width
+                    )}
+                  </div>
+                )}
+              </div>
+              {/* A host-ended room says so in one plain line under the frozen board, at every width
                 (R10; the iOS and Android abandoned notice, verbatim). */}
-                {showsAbandonedNotice(store.status) && <AbandonedNotice />}
-                {/* The persistent mini-tray, set quietly below the board, in every game status
+              {showsAbandonedNotice(store.status) && <AbandonedNotice />}
+              {/* The persistent mini-tray, set quietly below the board, in every game status
                 (post-completion celebration is intended, §9), mosaic included; reactions anchor
                 to the current cursor cell, which survives completion. Drawn from the first frame
                 and held like the grid until the first welcome, so its arrival never moves the
                 board: on a desk the stage centres the board and this row together. */}
-                <div className={cn(TRAY_ROW, "relative")}>
-                  {/* A call to the room lies over this row while it lasts (FlareLine), never in
+              <div data-place="tray" className={cn(TRAY_ROW, "relative")}>
+                {/* A call to the room lies over this row while it lasts (FlareLine), never in
                   the flow, so nothing moves; the tray steps out under it and back after. */}
-                  <div
-                    className="flare-tray"
-                    data-covered={flare.covered || undefined}
-                    inert={flare.covered}
-                  >
-                    <ReactionTray
-                      options={reactionSet.options}
-                      disabled={awaitingFirstSync}
-                      onReact={(emoji) => reactions.send(emoji, selection.cell)}
-                      hold={cellHold(reactions, selection.cell)}
-                      trailing={flare.button}
-                    />
-                  </div>
-                  {flare.line !== null && (
-                    <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
-                      {flare.line}
-                    </div>
-                  )}
+                <div
+                  className="flare-tray"
+                  data-covered={flare.covered || undefined}
+                  inert={flare.covered}
+                >
+                  <ReactionTray
+                    options={reactionSet.options}
+                    disabled={awaitingFirstSync}
+                    onReact={(emoji) => reactions.send(emoji, selection.cell)}
+                    hold={cellHold(reactions, selection.cell)}
+                    trailing={flare.button}
+                  />
                 </div>
-                {/* What a screen reader hears of a call, quietly and after the person's own
-                typing (F18). */}
-                <p className="sr-only" aria-live="polite">
-                  {flare.announce}
-                </p>
+                {flare.line !== null && (
+                  <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
+                    {flare.line}
+                  </div>
+                )}
               </div>
-
-              <ClueRail
-                across={puzzle.acrossClues}
-                down={puzzle.downClues}
-                activeAcross={activeAcross}
-                activeDown={activeDown}
-                currentDirection={selection.direction}
-                filled={filled}
-                presence={presenceByClue}
-                referenced={referenced}
-                solvingNow={solvingNow}
-                analysisTab={analysisTab}
-                onJump={jumpToClue}
-              />
-
-              <ClueDock
-                across={puzzle.acrossClues}
-                down={puzzle.downClues}
-                activeAcross={activeAcross}
-                activeDown={activeDown}
-                currentDirection={selection.direction}
-                filled={filled}
-                presence={presenceByClue}
-                referenced={referenced}
-                solvingNow={solvingNow}
-                analysisTab={analysisTab}
-                onJump={jumpToClue}
-              />
+              {/* What a screen reader hears of a call, quietly and after the person's own
+                typing (F18). */}
+              <p className="sr-only" aria-live="polite">
+                {flare.announce}
+              </p>
             </div>
+
+            <ClueColumns
+              across={puzzle.acrossClues}
+              down={puzzle.downClues}
+              activeAcross={activeAcross}
+              activeDown={activeDown}
+              currentDirection={selection.direction}
+              filled={filled}
+              presence={presenceByClue}
+              referenced={referenced}
+              solvingNow={solvingNow}
+              analysisTab={analysisTab}
+              onJump={jumpToClue}
+            />
 
             {/* The on-screen keyboard leaves on a terminal status, where every key would be dead under
             a frozen board; desktop never shows it, so both widths read alike. */}
@@ -2071,7 +2029,7 @@ export function LiveGame({
                 rebus={{ open: rebus.entry !== null, onPress: rebus.press }}
               />
             )}
-          </>
+          </SolveFrame>
         )}
 
         {/* The status pill speaks only to a lost-then-recovering connection: `resyncing`

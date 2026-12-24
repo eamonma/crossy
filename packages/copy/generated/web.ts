@@ -4373,6 +4373,11 @@ export const keyboard = {
      */
     rebusCancel: "Close the box and leave the square as it was",
     /**
+     * Show or hide the clues
+     * Note: Row for the backslash key. The board and everything else stay where they are.
+     */
+    hideClues: "Show or hide the clues",
+    /**
      * Send a reaction
      * Note: Row. / opens a ring of reactions, each sent by its own key; ? and ! send one at once.
      */
@@ -7508,6 +7513,65 @@ export const solve = {
      * Note: Shown under Across or Down in the clue list when the puzzle has no clues in that direction.
      */
     empty: "No clues here.",
+  },
+  layout: {
+    /**
+     * Clues
+     * Note: Heading over six small pictures of the solving page, each with the clues in another place. It is in the panel your own square opens.
+     */
+    title: "Clues",
+    /**
+     * {place, select, sides {Either side} right {Right} left {Left} under {Under} hidden {Hidden} other {Automatic}}
+     * Note: Name under one of the six pictures. place says where the clues are. sides is Across to the left of the board and Down to the right; right, left and under have both lists there; hidden shows no clue lists; anything else is Automatic, where the page picks the place that suits the window.
+     */
+    place: (args: { place: string }): string => {
+      switch (args.place) {
+        case "sides":
+          return "Either side";
+        case "right":
+          return "Right";
+        case "left":
+          return "Left";
+        case "under":
+          return "Under";
+        case "hidden":
+          return "Hidden";
+        default:
+          return "Automatic";
+      }
+    },
+    /**
+     * {place, select, sides {Put the clues either side of the board} right {Put the clues to the right of the board} left {Put the clues to the left of the board} under {Put the clues under the board} hidden {Hide the clues} shown {Show the clues} other {Place the clues automatically}}
+     * Note: Row in the command menu for each of those places. hidden and shown are one row, which hides the clue lists or brings them back.
+     */
+    command: (args: { place: string }): string => {
+      switch (args.place) {
+        case "sides":
+          return "Put the clues either side of the board";
+        case "right":
+          return "Put the clues to the right of the board";
+        case "left":
+          return "Put the clues to the left of the board";
+        case "under":
+          return "Put the clues under the board";
+        case "hidden":
+          return "Hide the clues";
+        case "shown":
+          return "Show the clues";
+        default:
+          return "Place the clues automatically";
+      }
+    },
+    /**
+     * clues list layout arrange move panel side left right under hide show
+     * Note: Never shown. Words someone might type to find those rows, separated by spaces.
+     */
+    commandKeywords: "clues list layout arrange move panel side left right under hide show",
+    /**
+     * Board size
+     * Note: Spoken label of the line between the board and the clues beside it, which can be dragged, or moved with the arrow keys, to make the board larger or smaller.
+     */
+    boardSize: "Board size",
   },
   speech: {
     /**

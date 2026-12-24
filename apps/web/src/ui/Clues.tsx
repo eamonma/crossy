@@ -1,9 +1,8 @@
-// The clue surfaces. Desktop reads like v2's game screen: a quiet clue strip under the
-// toolbar (number tag, then the prose) closed by the dashed rule, and a right-hand rail of
-// the two lists with the gold-amber active row. Mobile keeps its own bar: prev/next steps,
-// and the label opens a bottom-sheet browser. Both active-clue bars remain after completion;
-// Analysis joins the clue panel instead of replacing its entry point. All of it is the dashed
-// rule and the one panel recipe, never new chrome. Empty axes state themselves plainly.
+// The clue surfaces. On a desk: the band over the board with the chosen clue, and the two lists
+// where the solve page's frame has them (solveLayout/SolveFrame.tsx), Across and Down, with the
+// people at the foot of Down. A phone keeps its own bar: prev/next steps, and the label opens a
+// bottom-sheet browser. Both active-clue bars remain after completion; Analysis joins the clue panel
+// instead of replacing its entry point. Empty axes state themselves plainly.
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { Copy } from "@crossy/copy/web";
 import {
@@ -21,6 +20,9 @@ import { Divider, cx } from "./primitives";
 import { identityColor } from "./identityRoster";
 import { useTheme } from "./useTheme";
 import { PanelTabs, type PanelTab } from "./PanelTabs";
+import { keepInView } from "./keepInView";
+import { useReducedMotion } from "./settings/useReducedMotion";
+import { useFrameState } from "../solveLayout/SolveFrame";
 import { Button } from "@/components/ui/button";
 import { SkeletonText } from "@/components/ui/skeleton";
 import {
@@ -89,47 +91,42 @@ export function clueOn(
   return clues.find((c) => c.direction === direction && c.cells.includes(cell));
 }
 
-/** The type steps a one-line strip's clue takes, largest first, before it ends in an ellipsis. */
-const LINE_STEPS = ["lead", "body", "ui"] as const;
+/** The type steps the band's clue takes, largest first: one line, then two, then three. */
+const BAND_STEPS = ["lead", "body", "ui"] as const;
 
-/** Set the clue in the largest step that fits its line; past the last, the line ends in an
- * ellipsis and the whole clue is the title. Direct DOM writes, measured before paint. */
-export function fitLine(el: HTMLElement): void {
+/** Set the clue in the largest step the band holds; past the last, the clue is cut and the whole of
+ * it is the title. Direct DOM writes, measured before paint. */
+export function fitBand(el: HTMLElement): void {
   el.removeAttribute("title");
-  for (const step of LINE_STEPS) {
+  for (const step of BAND_STEPS) {
     el.dataset.size = step;
-    if (el.scrollWidth <= el.clientWidth) return;
+    if (el.scrollHeight <= el.clientHeight + 1) return;
   }
   el.title = el.textContent ?? "";
 }
 
-/** Desktop only: the active clue as a calm line of text. Navigation lives in the rail
- * and the keyboard, so this strip carries no controls (v2's clue bar exactly). */
+/** Desktop only: the chosen clue, as wide as the board under it. Navigation lives in the lists and
+ * the keyboard, so the band carries no controls. Its height is the frame's, whatever the clue: a
+ * long one steps down the type scale and never moves the board. */
 export function ClueStrip({
   clue,
   hidden = false,
   loading = false,
-  oneLine = false,
 }: {
   clue: Clue | undefined;
-  /** Hidden on desktop while the check-vote Proscenium takes the strip's band (it replaces this
-   * chrome, then returns it on close). The mobile clue bar is untouched. */
+  /** Hidden on desktop while the check vote takes the band (it replaces this chrome, then returns
+   * it on close). The mobile clue bar is untouched. */
   hidden?: boolean;
-  /** The room's loading skeleton: bars in the clue's own line boxes, so the band it draws is
-   * the live strip's to the pixel. */
+  /** The room's loading skeleton. */
   loading?: boolean;
-  /** The finished room's band: held at the one-line height whatever the clue, so the board under
-   * it never moves as the band names another word. A clue too long for the line steps down the
-   * type scale (text-lead, text-body, text-ui) in the same line box, then ends in an ellipsis. */
-  oneLine?: boolean;
 }) {
   const prose = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = prose.current;
-    if (!oneLine || !el) return;
-    const fit = () => fitLine(el);
+    if (!el) return;
+    const fit = () => fitBand(el);
     fit();
-    // A new width (the window, the breakpoint) or the face arriving re-fits the line.
+    // A new width (the window, a line dragged) or the face arriving re-fits the clue.
     const resize = new ResizeObserver(fit);
     if (el.parentElement) resize.observe(el.parentElement);
     let live = true;
@@ -140,48 +137,35 @@ export function ClueStrip({
       live = false;
       resize.disconnect();
     };
-  }, [oneLine, clue]);
+  }, [clue]);
   return (
     <div
       data-part="clue-band"
-      // The strip, the vote Proscenium, and the resolution bar all share this one band height
-      // (line 1.75rem + py-1.5 + 1px rule), so swapping the ClueStrip for the vote surface never
-      // shifts the board (Wave 15.7 layout stability; mirrors CheckVoteSurface VOTE_BAND_MIN_H).
-      // With `oneLine` the clue never wraps, so this height is the band's, exactly.
-      className={`${hidden ? "md:hidden" : "md:flex"} hidden items-baseline px-4 py-1.5 min-h-[calc(1.75rem+0.75rem+1px)] border-b border-dashed border-border-dashed`}
+      className={`${hidden ? "md:hidden" : "md:flex"} hidden min-h-0 flex-1 items-center`}
     >
-      {loading ? (
-        <>
-          {/* Each bar sits in its text's own line box: the type class sets the box. */}
-          <div className="mr-3 shrink-0 text-ui">
-            <SkeletonText bar="w-6" />
-          </div>
+      <div className="flex w-full items-baseline">
+        {loading ? (
           <div className="min-w-0 flex-1 text-lead/7">
             <SkeletonText bar="w-2/3" />
           </div>
-        </>
-      ) : clue ? (
-        <>
-          <span className="w-[5ch] shrink-0 text-ui font-semibold text-text-muted tabular-nums">
-            {Copy.solve.clueTag({
-              number: clue.number,
-              direction: clue.direction,
-            })}
+        ) : clue ? (
+          <>
+            <span className="w-[5ch] shrink-0 text-ui font-semibold text-text-muted tabular-nums">
+              {Copy.solve.clueTag({
+                number: clue.number,
+                direction: clue.direction,
+              })}
+            </span>
+            <span ref={prose} className="band-prose font-medium text-text">
+              <ClueText clue={clue} />
+            </span>
+          </>
+        ) : (
+          <span className="text-body text-text-subtle">
+            {Copy.solve.noWord}
           </span>
-          <span
-            ref={prose}
-            className={
-              oneLine
-                ? "min-w-0 truncate text-lead/7 data-[size=body]:text-body/7 data-[size=ui]:text-ui/7 font-medium text-text"
-                : "min-w-0 text-lead/7 font-medium text-text"
-            }
-          >
-            <ClueText clue={clue} />
-          </span>
-        </>
-      ) : (
-        <span className="text-body text-text-subtle">{Copy.solve.noWord}</span>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -346,14 +330,77 @@ function PresenceDots({ people }: { people: readonly SolverEntry[] }) {
   );
 }
 
-/** One direction's list, v2's rows: a right-aligned number gutter, then the prose. The
- * active row is amber-5 on your axis and amber-3 on the crossing one, the same language
- * as the board's active word and cross-reference tints. A clue the active clue references
- * gets a quiet amber-3/40 wash, a step below the crossing row's solid amber-3, so it reads
- * as "look here" without competing with the selection. A solved row (every cell filled)
- * sits back like a crossed-off newsprint entry and recovers on hover; the active and
- * crossing rows never dim. Teammate presence dots ride the row's right edge (see
- * PresenceDots) and outlast the dimming. */
+/** One clue: a right-aligned number gutter, then the prose. The active row is amber-5 on your
+ * axis and amber-3 on the crossing one, the same language as the board's active word and
+ * cross-reference tints. A clue the active clue references gets a quiet amber-3/40 wash, a step
+ * below the crossing row's solid amber-3, so it reads as "look here" without competing with the
+ * selection. A solved row (every cell filled) sits back like a crossed-off newsprint entry and
+ * recovers on hover; the active and crossing rows never dim. Teammate presence dots ride the row's
+ * right edge (see PresenceDots) and outlast the dimming. */
+function ClueRow({
+  clue: c,
+  active,
+  isCurrentAxis,
+  filled,
+  presence,
+  referenced,
+  buttonRef,
+  onJump,
+}: {
+  clue: Clue;
+  active: boolean;
+  isCurrentAxis: boolean;
+  filled?: ReadonlySet<number> | undefined;
+  presence?: CluePresence | undefined;
+  referenced?: ReferencedClues | undefined;
+  buttonRef: React.Ref<HTMLButtonElement>;
+  onJump: (clue: Clue) => void;
+}) {
+  const isRef =
+    !active && referenced?.has(`${c.direction}-${c.number}`) === true;
+  const solved =
+    !active &&
+    filled !== undefined &&
+    c.cells.every((cell) => filled.has(cell));
+  const onClue = presence?.get(`${c.direction}-${c.number}`);
+  // The dimming lives on the content spans, not the whole button, so presence dots
+  // keep full strength on a solved row (a child can never exceed its parent's opacity).
+  const dim = solved && "opacity-40 group-hover:opacity-100";
+  return (
+    <button
+      ref={active ? buttonRef : undefined}
+      type="button"
+      onClick={() => onJump(c)}
+      aria-label={clueRowLabel(c, isRef)}
+      className={cx(
+        "group relative grid grid-cols-[3.2ch_1fr] w-full text-left cursor-pointer",
+        active
+          ? isCurrentAxis
+            ? "bg-amber-5"
+            : "bg-amber-3"
+          : isRef
+            ? "bg-amber-3/40 hover:bg-amber-3"
+            : "hover:bg-amber-3",
+      )}
+    >
+      <span
+        className={cx(
+          "py-1 pr-1.5 text-right text-ui font-semibold tabular-nums",
+          active ? "text-text" : "text-text-muted",
+          dim,
+        )}
+      >
+        {c.number}
+      </span>
+      <span className={cx("py-1 pl-2 pr-4 text-ui text-text", dim)}>
+        <ClueText clue={c} />
+      </span>
+      {onClue !== undefined && <PresenceDots people={onClue} />}
+    </button>
+  );
+}
+
+/** One direction's list in a phone's sheet. */
 function ClueList({
   title,
   clues,
@@ -393,357 +440,219 @@ function ClueList({
             {Copy.solve.clueList.empty}
           </li>
         )}
-        {clues.map((c) => {
-          const active = c.number === activeNumber;
-          const isRef =
-            !active && referenced?.has(`${c.direction}-${c.number}`);
-          const solved =
-            !active &&
-            filled !== undefined &&
-            c.cells.every((cell) => filled.has(cell));
-          const onClue = presence?.get(`${c.direction}-${c.number}`);
-          // The dimming lives on the content spans, not the whole button, so presence dots
-          // keep full strength on a solved row (a child can never exceed its parent's opacity).
-          const dim = solved && "opacity-40 group-hover:opacity-100";
-          return (
-            <li key={`${c.direction}-${c.number}`}>
-              <button
-                ref={active ? activeRef : undefined}
-                type="button"
-                onClick={() => onJump(c)}
-                aria-label={clueRowLabel(c, isRef)}
-                className={cx(
-                  "group relative grid grid-cols-[3.2ch_1fr] w-full text-left cursor-pointer",
-                  active
-                    ? isCurrentAxis
-                      ? "bg-amber-5"
-                      : "bg-amber-3"
-                    : isRef
-                      ? "bg-amber-3/40 hover:bg-amber-3"
-                      : "hover:bg-amber-3",
-                )}
-              >
-                <span
-                  className={cx(
-                    "py-1 pr-1.5 text-right text-ui font-semibold tabular-nums",
-                    active ? "text-text" : "text-text-muted",
-                    dim,
-                  )}
-                >
-                  {c.number}
-                </span>
-                <span className={cx("py-1 pl-2 pr-4 text-ui text-text", dim)}>
-                  <ClueText clue={c} />
-                </span>
-                {onClue !== undefined && <PresenceDots people={onClue} />}
-              </button>
-            </li>
-          );
-        })}
+        {clues.map((c) => (
+          <li key={`${c.direction}-${c.number}`}>
+            <ClueRow
+              clue={c}
+              active={c.number === activeNumber}
+              isCurrentAxis={isCurrentAxis}
+              filled={filled}
+              presence={presence}
+              referenced={referenced}
+              buttonRef={activeRef}
+              onJump={onJump}
+            />
+          </li>
+        ))}
       </ul>
     </div>
   );
 }
 
-/** Desktop rail: the two lists framed off the board by the dashed rule, with the optional
- * solving-now block docked above them at full rail width. Below the `wide` breakpoint the
- * lists stack (Across over Down, a horizontal rule between). At `wide` the rail column
- * widens (LiveApp's grid template) and the lists sit side by side at full height, split by
- * a vertical rule of the same dashed language: by then the board is height-bound, so the
- * second column spends the board's horizontal slack, not the board itself. Both forms keep
- * the active-row scroll and the solved-row dimming identically. */
-export function ClueRail({
-  across,
-  down,
-  activeAcross,
-  activeDown,
-  currentDirection,
-  filled,
-  presence,
-  referenced,
+/** What the lists on a desk say about the clues. */
+export interface ClueListProps {
+  readonly across: readonly Clue[];
+  readonly down: readonly Clue[];
+  readonly activeAcross: number | null;
+  readonly activeDown: number | null;
+  readonly currentDirection: Direction;
+  readonly filled?: ReadonlySet<number> | undefined;
+  readonly presence?: CluePresence | undefined;
+  readonly referenced?: ReferencedClues | undefined;
+  readonly onJump: (clue: Clue) => void;
+}
+
+/** The two lists on a desk or a tablet, each where the frame has it (SolveFrame.tsx), with the people
+ * at the foot of Down. A phone draws neither: its clues are the bar and the sheet. */
+export function ClueColumns({
   solvingNow,
   analysisTab,
-  onJump,
-}: {
-  across: readonly Clue[];
-  down: readonly Clue[];
-  activeAcross: number | null;
-  activeDown: number | null;
-  currentDirection: Direction;
-  filled?: ReadonlySet<number> | undefined;
-  presence?: CluePresence | undefined;
-  referenced?: ReferencedClues | undefined;
+  ...lists
+}: ClueListProps & {
   solvingNow?: React.ReactNode;
-  /** Present only once the room is completed; absent leaves the rail byte-identical to today. */
+  /** Present only once the room is completed and the endgame does not take its body: the
+   * [Clues | Analysis] header stands on the story's side of the board. */
   analysisTab?: AnalysisTab | undefined;
-  onJump: (clue: Clue) => void;
 }) {
-  // The frozen Clues body, unchanged. When the tab exists it becomes the "clues" child of the fade
-  // switch; when it does not, it renders directly, so the solving rail is exactly as it was.
-  const cluesBody = (
-    <div className="grid grid-rows-2 wide:grid-rows-1 wide:grid-cols-2 min-h-0 flex-1">
-      <div className="flex min-h-0 border-b border-dashed border-border-dashed wide:border-b-0 wide:border-r">
-        <ClueList
-          title={Copy.solve.direction.name({ direction: "across" })}
-          clues={across}
-          activeNumber={activeAcross}
-          isCurrentAxis={currentDirection === "across"}
-          filled={filled}
-          presence={presence}
-          referenced={referenced}
-          onJump={onJump}
-        />
-      </div>
-      <div className="flex min-h-0">
-        <ClueList
-          title={Copy.solve.direction.name({ direction: "down" })}
-          clues={down}
-          activeNumber={activeDown}
-          isCurrentAxis={currentDirection === "down"}
-          filled={filled}
-          presence={presence}
-          referenced={referenced}
-          onJump={onJump}
-        />
-      </div>
-    </div>
-  );
-
+  const frame = useFrameState();
+  if (frame === null) return null;
+  const { solved, hidden } = frame;
+  const analysis = analysisTab?.value === "analysis";
+  const onStorySide = (direction: Direction): boolean =>
+    solved.place !== "sides" || direction === "down";
+  const list = (direction: Direction) =>
+    analysis && onStorySide(direction) ? null : (
+      <ClueColumn
+        {...lists}
+        direction={direction}
+        columns={solved[direction].columns}
+        under={analysisTab !== undefined && onStorySide(direction)}
+        foot={
+          direction === "down" && solved.people && !analysis ? solvingNow : null
+        }
+      />
+    );
   return (
-    <div
-      data-part="clues"
-      className="hidden md:flex ultra:hidden flex-col min-h-0 h-full border-l border-dashed border-border-dashed"
-    >
-      {analysisTab !== undefined ? (
-        <>
+    <>
+      {analysisTab !== undefined && (
+        <div
+          data-place="story"
+          className={cx(
+            "flex flex-col",
+            !analysis && "z-[1] pointer-events-none *:pointer-events-auto",
+          )}
+        >
           <PanelTabs
             value={analysisTab.value}
             onChange={analysisTab.onChange}
             variant="rail"
             idBase="rail"
           />
-          {analysisTab.value === "clues" && solvingNow}
-          <TabbedBody tab={analysisTab} idBase="rail" clues={cluesBody} />
-        </>
-      ) : (
-        <>
-          {solvingNow}
-          {cluesBody}
-        </>
-      )}
-    </div>
-  );
-}
-
-/** One axis inside the dock: the caps label, the dashed rule, then a newspaper block of
- * clue rows (styles.css `.clue-dock-list`). The block is fixed-height and multi-column, so
- * clues fill a column top to bottom and flow rightward, wrapping to two or three lines and
- * never eliding; past the region's width the columns overflow and the block scrolls sideways.
- * The active row is scrolled into view horizontally (`inline: "nearest"`), the dock's answer
- * to the rail's vertical auto-scroll. Each region owns its own scroll, so Across and Down
- * never fight over one scroll position.
- *
- * The row markup is a deliberate twin of ClueList's row, not a shared extraction: a sibling
- * track is adding presence dots inside ClueList's row, so keeping the dock's row separate
- * lets both land without a merge across the same JSX. It speaks the same vocabulary (right
- * gutter, amber-5 on your axis, amber-3 crossing, solved rows dimmed with hover recovery). */
-function DockAxis({
-  title,
-  clues,
-  activeNumber,
-  isCurrentAxis,
-  filled,
-  presence,
-  referenced,
-  onJump,
-  className,
-}: {
-  title: string;
-  clues: readonly Clue[];
-  activeNumber: number | null;
-  isCurrentAxis: boolean;
-  filled?: ReadonlySet<number> | undefined;
-  presence?: CluePresence | undefined;
-  referenced?: ReferencedClues | undefined;
-  onJump: (clue: Clue) => void;
-  className?: string;
-}) {
-  const activeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    activeRef.current?.scrollIntoView({ inline: "nearest", block: "nearest" });
-  }, [activeNumber, isCurrentAxis]);
-
-  return (
-    <div className={cx("flex flex-col min-h-0 min-w-0 flex-1", className)}>
-      <div className="px-4 py-1 text-center">
-        <span className="text-caption font-semibold uppercase tracking-[var(--tracking-caps)] text-text">
-          {title}
-        </span>
-      </div>
-      <Divider />
-      <ul className="clue-dock-list list-none m-0 p-0 min-h-0 flex-1 overflow-x-auto overflow-y-hidden px-3 py-1">
-        {clues.length === 0 && (
-          <li className="px-1 py-2 text-ui text-text-subtle">
-            {Copy.solve.clueList.empty}
-          </li>
-        )}
-        {clues.map((c) => {
-          const active = c.number === activeNumber;
-          const isRef =
-            !active && referenced?.has(`${c.direction}-${c.number}`);
-          const solved =
-            !active &&
-            filled !== undefined &&
-            c.cells.every((cell) => filled.has(cell));
-          const onClue = presence?.get(`${c.direction}-${c.number}`);
-          // Same treatment as ClueList: dimming on the content spans, not the button, so a
-          // solved row's presence dots keep full strength.
-          const dim = solved && "opacity-40 group-hover:opacity-100";
-          return (
-            <li
-              key={`${c.direction}-${c.number}`}
-              className="break-inside-avoid"
-            >
-              <button
-                ref={active ? activeRef : undefined}
-                type="button"
-                onClick={() => onJump(c)}
-                aria-label={clueRowLabel(c, isRef)}
-                className={cx(
-                  "group relative grid grid-cols-[3.2ch_1fr] w-full text-left cursor-pointer",
-                  active
-                    ? isCurrentAxis
-                      ? "bg-amber-5"
-                      : "bg-amber-3"
-                    : isRef
-                      ? "bg-amber-3/40 hover:bg-amber-3"
-                      : "hover:bg-amber-3",
-                )}
-              >
-                <span
-                  className={cx(
-                    "py-1 pr-1.5 text-right text-ui font-semibold tabular-nums",
-                    active ? "text-text" : "text-text-muted",
-                    dim,
-                  )}
-                >
-                  {c.number}
-                </span>
-                <span className={cx("py-1 pl-2 pr-4 text-ui text-text", dim)}>
-                  <ClueText clue={c} />
-                </span>
-                {onClue !== undefined && <PresenceDots people={onClue} />}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-/** The ultrawide response (only at `ultra`): the rail rotates into a full-width dock under
- * the board, separated by the same dashed rule. Solving-now leads as a column, then Across
- * and Down as their own newspaper regions, each split off by the dashed vertical rule. The
- * board math (why `ultra` is 137.5rem, why the dock is bounded at 22rem) lives with the token
- * in styles.css. The solving-now column collapses out entirely in a solo game, where the
- * SolvingNow block renders nothing and `empty:hidden` takes its rule with it. */
-export function ClueDock({
-  across,
-  down,
-  activeAcross,
-  activeDown,
-  currentDirection,
-  filled,
-  presence,
-  referenced,
-  solvingNow,
-  analysisTab,
-  onJump,
-}: {
-  across: readonly Clue[];
-  down: readonly Clue[];
-  activeAcross: number | null;
-  activeDown: number | null;
-  currentDirection: Direction;
-  filled?: ReadonlySet<number> | undefined;
-  presence?: CluePresence | undefined;
-  referenced?: ReferencedClues | undefined;
-  solvingNow?: React.ReactNode;
-  /** Present only once the room is completed; absent leaves the dock byte-identical to today. */
-  analysisTab?: AnalysisTab | undefined;
-  onJump: (clue: Clue) => void;
-}) {
-  // The frozen dock body, unchanged: solving-now column, then the two newspaper axes.
-  const dockBody = (
-    <div className="flex min-h-0 flex-1">
-      <div className="empty:hidden shrink-0 w-[20rem] overflow-y-auto border-r border-dashed border-border-dashed">
-        {solvingNow}
-      </div>
-      <DockAxis
-        title={Copy.solve.direction.name({ direction: "across" })}
-        clues={across}
-        activeNumber={activeAcross}
-        isCurrentAxis={currentDirection === "across"}
-        filled={filled}
-        presence={presence}
-        referenced={referenced}
-        onJump={onJump}
-        className="border-r border-dashed border-border-dashed"
-      />
-      <DockAxis
-        title={Copy.solve.direction.name({ direction: "down" })}
-        clues={down}
-        activeNumber={activeDown}
-        isCurrentAxis={currentDirection === "down"}
-        filled={filled}
-        presence={presence}
-        referenced={referenced}
-        onJump={onJump}
-      />
-    </div>
-  );
-
-  if (analysisTab === undefined) {
-    return (
-      <div
-        data-part="clues"
-        className="clue-dock hidden ultra:flex min-h-0 border-t border-dashed border-border-dashed"
-      >
-        {dockBody}
-      </div>
-    );
-  }
-
-  // Completed: the tab header caps the dock, and the Analysis panel replaces the axes. The Analysis
-  // body is centered to a readable measure so it does not stretch across the whole ultrawide dock.
-  return (
-    <div
-      data-part="clues"
-      className="clue-dock hidden ultra:flex min-h-0 flex-col border-t border-dashed border-border-dashed"
-    >
-      <PanelTabs
-        value={analysisTab.value}
-        onChange={analysisTab.onChange}
-        variant="rail"
-        idBase="dock"
-      />
-      {analysisTab.value === "clues" ? (
-        <TabbedBody tab={analysisTab} idBase="dock" clues={dockBody} />
-      ) : (
-        <div
-          key="analysis"
-          role="tabpanel"
-          id="dock-panel-analysis"
-          aria-labelledby="dock-tab-analysis"
-          className="panel-fade flex min-h-0 flex-1 justify-center motion-reduce:animate-none"
-        >
-          <div className="w-full max-w-[34rem]">{analysisTab.content}</div>
+          {analysis && (
+            <TabbedBody tab={analysisTab} idBase="rail" clues={null} />
+          )}
         </div>
       )}
-    </div>
+      {!hidden && list("across")}
+      {!hidden && list("down")}
+    </>
   );
+}
+
+function ClueColumn({
+  direction,
+  columns,
+  under,
+  foot,
+  ...lists
+}: ClueListProps & {
+  direction: Direction;
+  /** Newspaper columns inside the list. */
+  columns: number;
+  /** The completed room's tabs stand over the top of this list. */
+  under: boolean;
+  foot: React.ReactNode;
+}) {
+  const { filled, presence, referenced, onJump } = lists;
+  const clues = lists[direction];
+  const active = direction === "across" ? lists.activeAcross : lists.activeDown;
+  const title = Copy.solve.direction.name({ direction });
+  const scroller = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLButtonElement>(null);
+  const settled = useRef(false);
+  const reduced = useReducedMotion();
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (box === null) return;
+    const follow = (smooth: boolean): void => {
+      const el = row.current;
+      if (el === null || box.clientHeight === 0) return;
+      const top =
+        el.getBoundingClientRect().top -
+        box.getBoundingClientRect().top +
+        box.scrollTop;
+      box.scrollTo({
+        top: keepInView({
+          top,
+          height: el.offsetHeight,
+          view: box.clientHeight,
+          scroll: box.scrollTop,
+        }),
+        behavior: smooth ? "smooth" : "instant",
+      });
+    };
+    follow(settled.current && !reduced);
+    settled.current = true;
+    // A list that changes size (the window, a line dragged, someone at its foot) keeps the clue.
+    const resize = new ResizeObserver(() => follow(false));
+    resize.observe(box);
+    return () => resize.disconnect();
+  }, [active, columns, reduced]);
+  return (
+    <section
+      className={cx("clue-column", under && "pt-9")}
+      data-part="clues"
+      data-place={direction}
+      aria-label={title}
+    >
+      <h2
+        className={cx(
+          "flex-none border-b border-dashed border-border-dashed py-2 pl-[calc(3.2ch+0.75rem)] text-caption font-semibold uppercase tracking-[var(--tracking-caps)]",
+          lists.currentDirection === direction
+            ? "text-text"
+            : "text-text-muted",
+        )}
+      >
+        {title}
+      </h2>
+      <div ref={scroller} className="clue-scroll">
+        {clues.length === 0 ? (
+          <p className="px-4 py-2 text-ui text-text-subtle">
+            {Copy.solve.clueList.empty}
+          </p>
+        ) : (
+          <ul style={columns > 1 ? { columnCount: columns } : undefined}>
+            {clues.map((c) => (
+              <li key={c.number}>
+                <ClueRow
+                  clue={c}
+                  active={c.number === active}
+                  isCurrentAxis={lists.currentDirection === direction}
+                  filled={filled}
+                  presence={presence}
+                  referenced={referenced}
+                  buttonRef={row}
+                  onJump={onJump}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {foot !== null && foot !== undefined && (
+        <div className="clue-people border-t border-dashed border-border-dashed empty:hidden">
+          {foot}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The lists while the room loads, where the real ones will stand. */
+export function ClueColumnsLoading() {
+  const frame = useFrameState();
+  if (frame === null || frame.hidden) return null;
+  return (["across", "down"] as const).map((direction) => (
+    <div
+      key={direction}
+      className="clue-column"
+      data-part="clues"
+      data-place={direction}
+    >
+      <div className="flex-none border-b border-dashed border-border-dashed py-2 pl-[calc(3.2ch+0.75rem)] text-caption">
+        <SkeletonText bar="w-16" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden py-3 pl-[calc(3.2ch+0.5rem)] pr-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <SkeletonText
+            key={i}
+            className="text-ui"
+            bar={i % 3 === 1 ? "w-1/2" : "w-4/5"}
+          />
+        ))}
+      </div>
+    </div>
+  ));
 }
 
 /** Mobile bottom sheet: both lists, a drag-handle header, dismissed by the scrim or the close. Once

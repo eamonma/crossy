@@ -3,9 +3,15 @@
 // roster's Go to can reach, canJump). Pure: the room passes its clues, its roster and the
 // handlers its clue lists and roster already call.
 import { Copy } from "@crossy/copy/web";
-import { MagnifyingGlassIcon, PersonIcon } from "@radix-ui/react-icons";
+import {
+  ColumnsIcon,
+  MagnifyingGlassIcon,
+  PersonIcon,
+} from "@radix-ui/react-icons";
 import type { Clue } from "../domain/types";
 import { gameGroup } from "../commands/groups";
+import { PLACES } from "../solveLayout/layout";
+import type { Kept } from "../solveLayout/layoutStore";
 import type { Command, CommandFilter } from "../commands/types";
 import { clueWords, matchClue } from "./clueQuery";
 import { canJump } from "./roster";
@@ -32,6 +38,35 @@ export interface BoardCommandInput {
   boardShown: boolean;
   onClue: (clue: Clue) => void;
   onPerson: (entry: SolverEntry) => void;
+}
+
+/** The solve page's arrangements as command menu rows (solveLayout/layoutStore.ts): every place but
+ * the one the clues are in, and the one row that hides them or brings them back. */
+export function layoutCommands(input: {
+  heading: string;
+  /** This window's choice, or null where there is none to make: a phone, a finished room. */
+  kept: Kept | null;
+  set: (part: Partial<Kept>) => void;
+}): Command[] {
+  const { kept, set } = input;
+  if (kept === null) return [];
+  const group = gameGroup(input.heading);
+  const row = (place: string, run: () => void): Command => ({
+    id: `board.clues.${place}`,
+    label: Copy.solve.layout.command({ place }),
+    keywords: words(Copy.solve.layout.commandKeywords),
+    icon: <ColumnsIcon />,
+    group,
+    run,
+  });
+  return [
+    row(kept.hidden ? "shown" : "hidden", () => set({ hidden: !kept.hidden })),
+    ...[null, ...PLACES]
+      .filter((place) => kept.hidden || place !== kept.place)
+      .map((place) =>
+        row(place ?? "auto", () => set({ place, hidden: false, board: null })),
+      ),
+  ];
 }
 
 export function boardCommands(input: BoardCommandInput): Command[] {

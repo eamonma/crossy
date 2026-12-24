@@ -32,9 +32,15 @@
   }
   & > .slop-walls > header,
   & .slop-band {
-    position: relative;
     z-index: 3;
     background: var(--color-panel);
+  }
+  & > .slop-walls > header {
+    position: relative;
+  }
+  /* The art round the board runs past its frame. */
+  & .solve-frame {
+    overflow: visible;
   }
   & .slop-stage {
     background: none;
@@ -183,6 +189,9 @@
 }
 @media (max-width: 47.99rem) {
   .slop-room[data-dressed] {
+    & .slop-band {
+      position: relative;
+    }
     & .slop-slab {
       gap: 8px;
       max-height: 100%;
@@ -247,20 +256,6 @@
     max-height: 100%;
   }
 }
-/* Where the clues are a dock along the foot, the slab is at its end. */
-@media (min-width: 137.5rem) {
-  .slop-room[data-dressed] {
-    & .slop-panel {
-      flex-direction: row;
-      padding: 0 20px 20px;
-    }
-    & .slop-slab {
-      width: 44rem;
-      max-height: 100%;
-    }
-  }
-}
-
 /* ---- The page where a puzzle is asked for ---- */
 .slop-page[data-dressed] {
   background: var(--color-panel);

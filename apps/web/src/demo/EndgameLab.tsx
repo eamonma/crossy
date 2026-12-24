@@ -235,8 +235,7 @@ function LabBloom({
 
 const labHandover = (fixture: EndgameFixture): SolveHandover => ({
   grid: null,
-  rail: null,
-  dock: null,
+  clues: null,
   keyboard: null,
   bloom: (onSettled, plain) => (
     <LabBloom fixture={fixture} onSettled={onSettled} plain={plain} />

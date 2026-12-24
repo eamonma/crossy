@@ -45,11 +45,6 @@
   /* Going, it is a picture: input reaches the endgame under it. */
   pointer-events: none;
 }
-/* The rail's own dashed rule lands on the column's. */
-.er-handover-rail {
-  left: -1px;
-  display: grid;
-}
 .er-handover-keys {
   top: auto;
 }
@@ -134,28 +129,59 @@
   }
 }
 
-/* From `ultra` (2200 px, styles.css) the solve docks its clues under the board. The dock's row
-   (.er-dock, which wears .clue-dock's height and rule) holds the column at the rail's width,
-   centred under the board, so the board's stage is the solve's to the pixel. Below `ultra` the
-   row is no box, and the solve's dock, hidden there, needs no layer. */
-.er-handover-dock {
-  display: none;
-}
-@media (min-width: 137.5rem) {
-  .er-dock {
-    position: relative;
-    justify-content: center;
-  }
-  .er-dock > .er-column {
-    width: min(100%, 45rem);
+/* On a desk the column stands where the frame has it, behind the rule the solve had there. */
+@media (min-width: 48rem) {
+  .solve-frame[data-framed="left"] .er-column {
+    border-left: 0;
     border-right: 1px dashed var(--color-border-dashed);
   }
-  /* The dock's own dashed rule lands on the row's. */
-  .er-handover-dock {
-    top: -1px;
+  .solve-frame[data-framed="under"] .er-column {
+    border-left: 0;
+  }
+  .er-under {
     display: flex;
-    flex-direction: column;
-    background: var(--eg-ground);
+    justify-content: center;
+  }
+}
+/* The clue list on the board's other side comes in as the solve's own lists go. */
+.er-side {
+  overflow: hidden;
+  border-right: 1px dashed var(--color-border-dashed);
+  transition: opacity calc(var(--er-handover) * 0.7) var(--eg-ease-out)
+    calc(var(--er-handover) * 0.3);
+
+  .er-room[data-handover="solve"] & {
+    opacity: 0;
+  }
+}
+
+/* The clues alone, where the room has no play to show. */
+.er-plain {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0 12px 16px;
+
+  & h2 {
+    margin: 0;
+    padding: 14px 0 8px;
+  }
+  & ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  & li {
+    display: grid;
+    grid-template-columns: 3.2ch 1fr;
+    gap: 10px;
+    padding-block: 4px;
+    font-size: var(--text-ui);
+    line-height: 1.25rem;
+
+    & > :first-child {
+      text-align: end;
+      color: var(--color-text-muted);
+    }
   }
 }
 
@@ -186,20 +212,6 @@
   border-top: 1px dashed var(--color-border-dashed);
   user-select: text;
   -webkit-user-select: text;
-}
-/* In the dock there is width and no height to spare, so what comes next stands beside the page. */
-@media (min-width: 137.5rem) {
-  .er-dock > .er-column:has(> .er-column-foot:not(:empty)) {
-    flex-direction: row;
-    width: min(100%, 74rem);
-  }
-  .er-column-foot {
-    display: grid;
-    align-items: stretch;
-    width: 29rem;
-    border-top: 0;
-    border-left: 1px dashed var(--color-border-dashed);
-  }
 }
 @media (max-width: 47.99rem) {
   .er-column {
@@ -1331,6 +1343,11 @@
 }
 /* The header line, Story's: the directions where Story keeps its pager, the close at its end. The
    page fades as one, so its header's parts do not fade on their own. */
+/* Standing beside the board, it has no foot under it. */
+.ec-cluepage[data-standing] {
+  bottom: 0;
+  transition: none;
+}
 .ec-cluehead > * {
   animation: none;
 }
