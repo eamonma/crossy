@@ -277,14 +277,14 @@ messages:
     args: { crew: string }
     note: Heading of the question before leaving a crew.
   crews.confirm.leave.body:
-    text: To rejoin, use the crew link.
+    text: You keep your past rooms. To rejoin, use the crew link.
     note: Under Leave the crew?
   crews.confirm.leave.successor:
     text: "Once you leave, {name} can remove people."
     args: { name: string }
     note: Added under Leave the crew? when the reader is the one who can remove people. name is who can once they are gone.
   crews.confirm.leave.last:
-    text: You're the only person in this crew, so the crew ends when you leave.
+    text: You're the only person in this crew, so the crew ends when you leave. You keep your past rooms.
     note: Under Leave the crew? for the last person in it.
   crews.confirm.leave.yes:
     text: Leave crew

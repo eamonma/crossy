@@ -1760,20 +1760,20 @@ export const crews = {
        */
       title: (args: { crew: string }): string => "Leave " + args.crew + "?",
       /**
-       * To rejoin, use the crew link.
+       * You keep your past rooms. To rejoin, use the crew link.
        * Note: Under Leave the crew?
        */
-      body: "To rejoin, use the crew link.",
+      body: "You keep your past rooms. To rejoin, use the crew link.",
       /**
        * Once you leave, {name} can remove people.
        * Note: Added under Leave the crew? when the reader is the one who can remove people. name is who can once they are gone.
        */
       successor: (args: { name: string }): string => "Once you leave, " + args.name + " can remove people.",
       /**
-       * You're the only person in this crew, so the crew ends when you leave.
+       * You're the only person in this crew, so the crew ends when you leave. You keep your past rooms.
        * Note: Under Leave the crew? for the last person in it.
        */
-      last: "You’re the only person in this crew, so the crew ends when you leave.",
+      last: "You’re the only person in this crew, so the crew ends when you leave. You keep your past rooms.",
       /**
        * Leave crew
        * Note: Button that leaves the crew.
