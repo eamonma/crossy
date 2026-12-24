@@ -62,12 +62,15 @@ async function open(
   });
   window.history.replaceState({}, "", path);
   page = await show(<App config={CONFIG} identity={identity} />);
-  // The page's code comes when it is opened.
-  await vi.waitFor(async () => {
-    await page!.settle();
-    if (page!.host.querySelector("[aria-busy]") !== null)
-      throw new Error("still loading");
-  });
+  // The page's code comes when it is opened, which on a busy machine takes a while the first time.
+  await vi.waitFor(
+    async () => {
+      await page!.settle();
+      if (page!.host.querySelector("[aria-busy]") !== null)
+        throw new Error("still loading");
+    },
+    { timeout: 15_000 },
+  );
   return { page, calls };
 }
 const slopCalls = (calls: readonly string[]) =>

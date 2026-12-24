@@ -290,3 +290,11 @@
   transition-delay: 420ms;
   transition-duration: 300ms;
 }
+
+.slop-room:has(.cam-ground) {
+  --tag: #ffe500;
+  --tag-ink: #111;
+  --tag-quiet: #4a4300;
+  --tag-edge: 3px 3px 0 #111;
+  --tag-round: 0px;
+}
