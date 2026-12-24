@@ -95,16 +95,16 @@ describe("firstCorrect invariants", () => {
     expect([...owners.values()]).not.toContain("STAR");
   });
 
-  it("INV-1: rebus first-character acceptance owns via matches, ASCII case-insensitively", () => {
-    // matches("STAR", "s") is true (first char, ASCII casing); the S writer owns.
+  it("INV-1: a whole rebus answer owns over an earlier first letter, ASCII case-insensitively", () => {
+    // "s" is accepted (first char, ASCII casing), but "star" is the whole answer: its writer owns.
     const solution: Solution = new Map([[0, "STAR"]]);
     const owners = firstCorrect(
       [
         { seq: 4, cell: 0, userId: "u1", value: "s" },
-        { seq: 8, cell: 0, userId: "u2", value: "STAR" },
+        { seq: 8, cell: 0, userId: "u2", value: "star" },
       ],
       solution,
     );
-    expect(owners.get(0)).toBe("u1");
+    expect(owners.get(0)).toBe("u2");
   });
 });

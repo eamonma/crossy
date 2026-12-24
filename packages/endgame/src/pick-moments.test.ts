@@ -430,3 +430,38 @@ describe("the shipped picker (ENDGAME.md sections 5.7 and 8)", () => {
     });
   });
 });
+
+describe("a rebus square before its whole answer", () => {
+  it("clearing a first letter nobody has completed yet is not writing over somebody's square", () => {
+    // ada types S in two rebus squares, takes both back, and bo enters both whole answers. The
+    // squares become bo's at that point, so ada wrote over nobody.
+    const solution = new Map([
+      [0, "STAR"],
+      [1, "STEM"],
+      [2, "C"],
+    ]);
+    const row = (
+      seq: number,
+      cell: number,
+      userId: string,
+      value: string | null,
+    ): SolveEvent => ({ seq, cell, userId, value, at: seq * 1000 });
+    const picks = pickMomentsV2(
+      [
+        row(1, 0, "ada", "S"),
+        row(2, 1, "ada", "S"),
+        row(3, 0, "ada", null),
+        row(4, 1, "ada", null),
+        row(5, 0, "bo", "STAR"),
+        row(6, 1, "bo", "STEM"),
+        row(7, 2, "bo", "C"),
+      ],
+      solution,
+      [{ number: 1, direction: "across", cells: [0, 1, 2] }],
+      [],
+      [],
+      PICKER_NUMBERS,
+    );
+    expect(picks.filter((p) => p.kind === "written-over")).toEqual([]);
+  });
+});

@@ -1,0 +1,104 @@
+[
+  {
+    "name": "the whole answer owns the square: B's STAR takes it from A's earlier S",
+    "intent": "A rebus square belongs to the first person who enters the whole answer. matches(\"STAR\", \"S\") is true, so u1's S is accepted, but it is only the first letter; u2's STAR at seq 8 is the first whole answer and owns. owners are userIds only (INV-6).",
+    "given": {
+      "solution": [[0, "STAR"]],
+      "events": [
+        {
+          "seq": 4,
+          "cell": 0,
+          "userId": "u1",
+          "value": "S"
+        },
+        {
+          "seq": 8,
+          "cell": 0,
+          "userId": "u2",
+          "value": "STAR"
+        }
+      ]
+    },
+    "then": {
+      "owners": {
+        "0": "u2"
+      }
+    }
+  },
+  {
+    "name": "nobody enters the whole answer: the first person to type its first letter owns the square",
+    "intent": "The first letter alone is accepted (D12) and can complete a puzzle, so the square still needs an owner: the first accepted entry, u1's S at seq 4. A partial (u3's ST) is not accepted and earns nothing.",
+    "given": {
+      "solution": [[0, "STAR"]],
+      "events": [
+        {
+          "seq": 2,
+          "cell": 0,
+          "userId": "u3",
+          "value": "ST"
+        },
+        {
+          "seq": 4,
+          "cell": 0,
+          "userId": "u1",
+          "value": "S"
+        },
+        {
+          "seq": 8,
+          "cell": 0,
+          "userId": "u2",
+          "value": "S"
+        }
+      ]
+    },
+    "then": {
+      "owners": {
+        "0": "u1"
+      }
+    }
+  },
+  {
+    "name": "the first whole answer owns for good: a later whole answer or first letter never moves it",
+    "intent": "First-ever-correct holds among whole answers: u2's STAR at seq 8 owns, and u1's S, a clear and u3's STAR after it change nothing.",
+    "given": {
+      "solution": [[0, "STAR"]],
+      "events": [
+        {
+          "seq": 4,
+          "cell": 0,
+          "userId": "u1",
+          "value": "S"
+        },
+        {
+          "seq": 8,
+          "cell": 0,
+          "userId": "u2",
+          "value": "STAR"
+        },
+        {
+          "seq": 9,
+          "cell": 0,
+          "userId": "u1",
+          "value": "S"
+        },
+        {
+          "seq": 10,
+          "cell": 0,
+          "userId": "u1",
+          "value": null
+        },
+        {
+          "seq": 12,
+          "cell": 0,
+          "userId": "u3",
+          "value": "STAR"
+        }
+      ]
+    },
+    "then": {
+      "owners": {
+        "0": "u2"
+      }
+    }
+  }
+]
