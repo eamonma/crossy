@@ -5,7 +5,6 @@
  * else.
  */
 .solve-frame {
-  position: relative;
   display: flex;
   flex: 1 1 0%;
   flex-direction: column;
@@ -14,6 +13,7 @@
 
 @media (min-width: 48rem) {
   .solve-frame {
+    position: relative;
     display: block;
     overflow: clip;
   }

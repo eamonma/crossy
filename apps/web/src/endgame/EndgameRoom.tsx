@@ -238,7 +238,7 @@ export function EndgameRoom({
         ) : (
           <Band clue={initialClue} />
         )}
-        <div className="solve-flow er-grid">
+        <div className="solve-flow er-grid flex-1 min-h-0">
           <div
             data-place="stage"
             className="board-stage h-full min-h-0 overflow-auto p-3 flex flex-col er-stage"

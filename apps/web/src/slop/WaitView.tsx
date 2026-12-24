@@ -8,7 +8,6 @@
 import {
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -22,7 +21,6 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { computeLayout } from "../domain/layout";
 import { ReactionTray, TRAY_ROW } from "../reactions/ReactionTray";
-import { SolveFrame, blankShape } from "../solveLayout/SolveFrame";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import { CopyButton } from "../ui/CopyButton";
 import { TOOLBAR_ROW } from "../ui/GameToolbar";
@@ -169,8 +167,6 @@ export function WaitView({
             : doing
           : time;
   const members = useMembers(wait);
-  // The room's own frame, so the board stands where the room will have it.
-  const shape = useMemo(() => blankShape(ask.size), [ask.size]);
   const isDark = useTheme().theme === "dark";
 
   const art = dress?.art ?? "up";
@@ -270,164 +266,151 @@ export function WaitView({
         </header>
         {banner}
         {/* The clue's own band, at its own heights on a desk and on a phone (ui/Clues.tsx). */}
-        <SolveFrame shape={shape}>
-          <div className="slop-band" data-place="band">
-            <p>{offline ? W.offline : picking ? W.pick : doing}</p>
-            {aside !== null && !offline && (
-              <p className="slop-aside">{aside}</p>
-            )}
-          </div>
-          <div className="slop-body solve-flow">
+        <div className="slop-band">
+          <p>{offline ? W.offline : picking ? W.pick : doing}</p>
+          {aside !== null && !offline && <p className="slop-aside">{aside}</p>}
+        </div>
+        <div className="slop-body">
+          <div
+            className="slop-stage board-stage"
+            style={
+              {
+                "--board-cols": ask.size,
+                "--board-aspect": "1 / 1",
+              } as CSSProperties
+            }
+          >
             <div
-              data-place="stage"
-              className="slop-stage board-stage"
-              style={
-                {
-                  "--board-cols": ask.size,
-                  "--board-aspect": "1 / 1",
-                } as CSSProperties
-              }
+              className="board-fit board-scroll relative"
+              style={{ aspectRatio: "1 / 1" }}
             >
-              <div
-                data-place="board"
-                className="board-fit board-scroll relative"
-                style={{ aspectRatio: "1 / 1" }}
-              >
-                {place("Frame")}
-                {board ? (
-                  <div className="slop-board">
-                    <PatternBoard
-                      size={ask.size}
-                      blocks={played.blocks}
-                      mask={settled ? ask.mask : null}
-                      playing={playing}
-                      picked={
-                        settled
-                          ? wait.people.flatMap((person) =>
-                              person.start === null ||
-                              // The snake is on it.
-                              (playing && person.userId === you)
-                                ? []
-                                : [
-                                    {
-                                      cell: person.start,
-                                      yours: person.userId === you,
-                                      color: identityColor(
-                                        members.get(person.userId)!.color,
-                                        isDark,
-                                      ),
-                                    },
-                                  ],
-                            )
-                          : []
-                      }
-                      onPick={
-                        !mayPick
-                          ? null
-                          : playing
-                            ? (cell) => {
-                                if (play.table.press(cell)) actions.pick(cell);
-                              }
-                            : actions.pick
-                      }
+              {place("Frame")}
+              {board ? (
+                <div className="slop-board">
+                  <PatternBoard
+                    size={ask.size}
+                    blocks={played.blocks}
+                    mask={settled ? ask.mask : null}
+                    playing={playing}
+                    picked={
+                      settled
+                        ? wait.people.flatMap((person) =>
+                            person.start === null ||
+                            // The snake is on it.
+                            (playing && person.userId === you)
+                              ? []
+                              : [
+                                  {
+                                    cell: person.start,
+                                    yours: person.userId === you,
+                                    color: identityColor(
+                                      members.get(person.userId)!.color,
+                                      isDark,
+                                    ),
+                                  },
+                                ],
+                          )
+                        : []
+                    }
+                    onPick={
+                      !mayPick
+                        ? null
+                        : playing
+                          ? (cell) => {
+                              if (play.table.press(cell)) actions.pick(cell);
+                            }
+                          : actions.pick
+                    }
+                  />
+                  {playing && (
+                    <SnakeBoard
+                      table={play.table}
+                      color={identityColor(members.get(you)!.color, isDark)}
+                      leaving={play.leaving === true}
                     />
-                    {playing && (
-                      <SnakeBoard
-                        table={play.table}
-                        color={identityColor(members.get(you)!.color, isDark)}
-                        leaving={play.leaving === true}
-                      />
-                    )}
-                    {!settled && (
-                      <OverBoard
-                        act={act}
-                        size={ask.size}
-                        still={still}
-                        deal={deal}
-                        Him={look?.Him}
-                        broke={broke}
-                      />
-                    )}
-                  </div>
-                ) : look !== null ? (
-                  place("Words")
-                ) : (
-                  <Bill
+                  )}
+                  {!settled && (
+                    <OverBoard
+                      act={act}
+                      size={ask.size}
+                      still={still}
+                      deal={deal}
+                      Him={look?.Him}
+                      broke={broke}
+                    />
+                  )}
+                </div>
+              ) : look !== null ? (
+                place("Words")
+              ) : (
+                <Bill
+                  wait={wait}
+                  screen={screen}
+                  act={act}
+                  still={still}
+                  reading={!over && ask.title === null}
+                />
+              )}
+            </div>
+            {/* The row the room has under its board, so the board stands where it will stand. */}
+            <div className={cn(TRAY_ROW, "invisible hidden md:flex")} inert>
+              <ReactionTray
+                options={DEFAULT_RESOLVED_REACTION_SET.options}
+                onReact={() => {}}
+                disabled
+              />
+            </div>
+          </div>
+          <section className={cn("slop-panel", dress === null && "slop-wall")}>
+            {place("Window")}
+            <div ref={slab} className="slop-slab">
+              {place("Beside")}
+              {form ?? (
+                <>
+                  <About
                     wait={wait}
                     screen={screen}
-                    act={act}
-                    still={still}
-                    reading={!over && ask.title === null}
+                    line={line}
+                    yours={yours}
+                    board={board}
+                    dressed={dress !== null}
                   />
-                )}
-              </div>
-              {/* The row the room has under its board, so the board stands where it will stand. */}
-              <div
-                data-place="tray"
-                className={cn(TRAY_ROW, "invisible hidden md:flex")}
-                inert
-              >
-                <ReactionTray
-                  options={DEFAULT_RESOLVED_REACTION_SET.options}
-                  onReact={() => {}}
-                  disabled
-                />
-              </div>
-            </div>
-            <section
-              data-place="beyond"
-              className={cn("slop-panel", dress === null && "slop-wall")}
-            >
-              {place("Window")}
-              <div ref={slab} className="slop-slab">
-                {place("Beside")}
-                {form ?? (
-                  <>
-                    <About
+                  {aside !== null && !offline && (
+                    <p className="slop-aside-below">{aside}</p>
+                  )}
+                  {dress === null && (
+                    <div className="slop-side">
+                      {act.on === "panel" && (
+                        <Mascot pose={act.pose} still={still} />
+                      )}
+                    </div>
+                  )}
+                  <People
+                    wait={wait}
+                    you={you}
+                    members={members}
+                    dark={isDark}
+                    snake={playing && game?.moved === true ? game.best : null}
+                  />
+                  {notice !== null && (
+                    <p className="slop-notice" role="alert">
+                      {notice}
+                    </p>
+                  )}
+                  {actions !== null && (
+                    <Presses
                       wait={wait}
                       screen={screen}
-                      line={line}
-                      yours={yours}
-                      board={board}
-                      dressed={dress !== null}
+                      settled={settled}
+                      actions={actions}
+                      play={settled ? play : null}
                     />
-                    {aside !== null && !offline && (
-                      <p className="slop-aside-below">{aside}</p>
-                    )}
-                    {dress === null && (
-                      <div className="slop-side">
-                        {act.on === "panel" && (
-                          <Mascot pose={act.pose} still={still} />
-                        )}
-                      </div>
-                    )}
-                    <People
-                      wait={wait}
-                      you={you}
-                      members={members}
-                      dark={isDark}
-                      snake={playing && game?.moved === true ? game.best : null}
-                    />
-                    {notice !== null && (
-                      <p className="slop-notice" role="alert">
-                        {notice}
-                      </p>
-                    )}
-                    {actions !== null && (
-                      <Presses
-                        wait={wait}
-                        screen={screen}
-                        settled={settled}
-                        actions={actions}
-                        play={settled ? play : null}
-                      />
-                    )}
-                  </>
-                )}
-              </div>
-            </section>
-          </div>
-        </SolveFrame>
+                  )}
+                </>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
       {place("Foot")}
     </main>

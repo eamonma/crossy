@@ -1,0 +1,69 @@
+---
+status: normative
+---
+
+# The solve page's frame (web)
+
+Owner direction, in their words: "should we make the panels movable and resizable with minimal
+affordances compared to studio", "we can wholly rethink the clues under on wide screens thing",
+and of the prototype: "i think layouts are good to implement."
+
+This covers the web's solve page from 768 points wide: a desk, and a tablet either way up. A
+phone keeps its own column (`apps/web/src/styles.css`, "Board sizing on a phone").
+
+## The rules
+
+| #   | Rule                                                                                                                                                                                                                                                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W1  | **One function places everything.** `solve()` in `apps/web/src/solveLayout/layout.ts` takes the room under the toolbar, the text size, the puzzle's shape and the person's own choice, and returns a rect for every panel. It is pure.                                                            |
+| W2  | **The board's place comes from the window and the grid's size.** Never from the clues, who is here, or what the room is doing. So the loading page draws the board where it will stand (it takes the grid for a 15 by 15, as most are), and nothing that happens in a room moves it. Only the window, or the person's own hand, does.              |
+| W3  | **One frame from loading to the finished room.** The loading page, the solve, the check vote, the finish and the finished room all stand in `SolveFrame`.                                                                                                                                         |
+| W4  | **A clue of any length has one height.** The band over the board sets a clue in one line, or two or three smaller ones.                                                                                                                                                                           |
+| W5  | **The next clue is in view.** A list that follows your clue keeps two rows past it.                                                                                                                                                                                                                |
+| W6  | **Nothing moves in the document.** A panel moves on the page only, so focus, scroll and the order a screen reader hears are the same in every arrangement: the chosen clue, the board, the reactions, Across, Down.                                                                                |
+| W7  | **A layout is one person's.** Kept on the device, once for wide windows and once for upright ones, and never sent. A value that cannot be read is the page's own choice.                                                                                                                           |
+
+## Where the clues go
+
+The page chooses the largest board, and then the most clues:
+
+- **Either side** where that costs the board nothing: Across on the left, Down on the right.
+- **One side** where two would make the board smaller. Across and Down stand next to each other if
+  there is room, else one over the other.
+- **Under** in an upright window.
+
+Where a side has room for more than one newspaper column, the list takes as many as show every
+clue, up to three. How many there is room for is the window's matter; how many are used is the
+clues', and moves only the list's outer edge (W2). The people stand at the foot of Down.
+
+In a short window the band and the reactions stand beside the board, which has their height. A
+board is never drawn past 1000 points: past that, the eyes travel further for no larger a word.
+
+## A person's own choice
+
+- **The six pictures** are in the panel your own square opens, at the end of the room's bar: a
+  layout is yours, and so is that panel. The command menu has the same choices.
+- **`\`** hides the clues and brings them back. Nothing else moves.
+- **The dashed line beside the board** lights as the pointer nears. Dragged, it moves the board's
+  edge; the lists' outer edges stay. Double-click is the usual size, Escape lets go, and the arrow
+  keys move it when it has the keyboard.
+
+A choice that would leave the squares too small waits for a window that holds it.
+
+## The finished room
+
+The story stands where Down was, or on the clues' one side, or under the board. With the clues
+either side, the clue list stands where Across was, from the finish on: the list the finished room
+already has (`design/post-game/ENDGAME-SURFACE.md` 5.1), with nothing to open. Elsewhere the circle
+at the end of the bar opens it.
+
+## Adding an arrangement
+
+1. Add its name to `Place` and `PLACES` in `layout.ts`, and give it a rect for every panel in
+   `solve()`. `layout.test.ts` then checks it at every window and puzzle: nothing overlaps, nothing
+   leaves the page, and the board ignores the clues.
+2. Name it in `solve.layout.place` and `solve.layout.command` (`copy/solve.yaml`). The picture draws
+   itself.
+
+A panel says which rect it takes by its `data-place` (`frame.css`). To add a panel, add its rect to
+`Solved` and its name to both.

@@ -282,12 +282,16 @@
 }
 
 @media (min-width: 48rem) {
+  /* Slop's waiting room still sizes its own (slop/WaitView.tsx). */
+  .board-stage {
+    container-type: size;
+  }
   /* The Studio's board is the largest its own container holds (studio/board/). */
   .board-fit {
     width: min(
       100cqw,
       calc(100cqh * var(--board-aspect, 1)),
-      calc(var(--board-cols, 15) * 64px)
+      calc(var(--board-cols, 15) * var(--cell-cap, 64px))
     );
   }
   .board-scroll {
