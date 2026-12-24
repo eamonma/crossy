@@ -200,10 +200,11 @@ export type SetReactionSetResult =
  * persisted session restoring at boot ("restored"), so consumers that must tell the two
  * apart (a welcome moment, the analytics bridge and its signed_in event, ANALYTICS.md)
  * never inspect vendor events. Adapters map whatever the vendor emits onto this closed
- * union; "refreshed" covers same-user re-emissions (token refresh, profile update).
+ * union; "refreshed" covers same-user re-emissions (token refresh, a profile read), and "renamed" the
+ * person choosing a name here, which the people in a room with them have yet to be told.
  */
 export type SessionChangeCause =
-  "restored" | "signed_in" | "signed_out" | "refreshed";
+  "restored" | "signed_in" | "signed_out" | "refreshed" | "renamed";
 
 export interface Identity {
   /**
@@ -294,7 +295,7 @@ export interface Identity {
   /**
    * Write the caller's display name via PATCH /me and adopt the canonical value the server
    * returns (DESIGN.md name-onboarding §7). On success the adapter updates the in-memory session
-   * name and fires onChange("refreshed") so the chrome re-renders with the new name; the caller
+   * name and fires onChange("renamed") so the chrome re-renders with the new name; the caller
    * reads the canonical profile from the result. A failure is a typed reason the caller renders
    * inline, never a thrown error (R4).
    */
