@@ -11,7 +11,9 @@ const clock = (hour: number, minute: number): string =>
   new Intl.DateTimeFormat(undefined, {
     hour: "numeric",
     minute: "2-digit",
-  }).format(new Date(2027, 0, 1, hour, minute));
+  })
+    .format(new Date(2027, 0, 1, hour, minute))
+    .replace(/\s/g, "\u00a0");
 
 describe("when a count resets", () => {
   it("has no words while nothing has been used", () => {

@@ -16,7 +16,7 @@ const MINUTE_MS = 60_000;
 /** "today" and "tomorrow" with a time of day, or a day after them with its date. */
 export interface Moment {
   readonly day: "today" | "tomorrow" | "later" | "before";
-  /** 4:10 PM */
+  /** 4:10 PM, which stays on one line. */
   readonly time: string;
   /** January 12 */
   readonly date: string;
@@ -37,7 +37,9 @@ function momentOf(at: Date, now: Date): Moment {
     time: new Intl.DateTimeFormat(undefined, {
       hour: "numeric",
       minute: "2-digit",
-    }).format(at),
+    })
+      .format(at)
+      .replace(/\s/g, "\u00a0"),
     date: new Intl.DateTimeFormat(undefined, {
       month: "long",
       day: "numeric",

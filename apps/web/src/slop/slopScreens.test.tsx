@@ -107,7 +107,9 @@ const timeOf = (at: Date): string =>
   new Intl.DateTimeFormat(undefined, {
     hour: "numeric",
     minute: "2-digit",
-  }).format(at);
+  })
+    .format(at)
+    .replace(/\s/g, "\u00a0");
 /** What stands over the field, and at the foot of the form. */
 const notice = (n = 0) =>
   document.querySelectorAll(".slop-notice")[n]?.textContent;

@@ -5,7 +5,7 @@
 # sentence case.
 # The web ships these today. The iPhone and Android widen `platforms` as they take each one up.
 # Free and Deluxe are names. A plan is a number of something and when the count resets, and says nothing
-# about a person. Say how many are left and when the count resets, and nothing about how to have more.
+# about a person. Say how many are left and when the count resets, and no more.
 # Read from other surfaces: a puzzle with no title is common.untitledRoom.
 surface: plan
 platforms: [web]
