@@ -100,7 +100,7 @@ function stringsIn(value: unknown): string[] {
 }
 
 describe("playLog and INV-6", () => {
-  // Square 0 is a rebus placed by its first character, square 1 only ever holds a wrong
+  // Square 0 is a rebus placed by its first character (nobody types the whole answer), square 1 only ever holds a wrong
   // letter, square 2 is placed. So STAR and Q are solution values that nobody typed.
   const solution: Solution = new Map([
     [0, "STAR"],
