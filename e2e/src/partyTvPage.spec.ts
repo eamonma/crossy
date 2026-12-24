@@ -15,8 +15,9 @@
 //
 // With TV_STILLS set to a folder, each state is captured at 1920 by 1080.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 
 let browser: Browser;
@@ -25,7 +26,7 @@ const STILLS = process.env["TV_STILLS"];
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch({ args: ["--disable-audio-output"] });
+  browser = await launchBrowser(["--disable-audio-output"]);
 });
 
 test.afterAll(async () => {

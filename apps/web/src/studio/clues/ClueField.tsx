@@ -156,6 +156,7 @@ export function ClueField({
   );
   useImperativeHandle(ref, () => {
     const element = (): HTMLElement => field.current!;
+    // What the browser says now comes first: `selectionchange` is late when keys come fast.
     const caret = (length: number): [number, number] => {
       const [from, to] = readSelection(element()) ?? lastSelection.current;
       return [Math.min(from, length), Math.min(to, length)];
@@ -163,14 +164,10 @@ export function ClueField({
     return {
       focus,
       restore() {
-        const at = lastSelection.current;
-        element().focus();
         const { length } = textOfRuns(readRuns(element()));
-        writeSelection(
-          element(),
-          Math.min(at[0], length),
-          Math.min(at[1], length),
-        );
+        const [from, to] = caret(length);
+        element().focus();
+        writeSelection(element(), from, to);
       },
       putName(name) {
         const clue = readRuns(element());

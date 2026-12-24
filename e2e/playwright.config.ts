@@ -1,11 +1,12 @@
-// Minimal Playwright config for the M1 smoke: chromium only, headless, one worker (the
-// tests are serial and share one Testcontainers Postgres and one pair of real services
-// stood up in the spec's beforeAll). Not wired into `pnpm test`; run with `pnpm smoke`,
-// which builds the web client first.
+// Minimal Playwright config for the M1 smoke: chromium only, headless, one worker (a file's
+// tests are serial and share one database and one pair of real services, stood up in its
+// beforeAll; the run's Postgres is globalSetup's). Not wired into `pnpm test`; run with
+// `pnpm smoke`, which builds the web client first.
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./src",
+  globalSetup: "./src/globalSetup.ts",
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env["CI"],

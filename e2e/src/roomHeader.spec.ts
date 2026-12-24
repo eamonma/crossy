@@ -9,8 +9,9 @@
 // plus "+n", and the solved slot shortens to Share. The time never yields, and your square
 // holds the far right.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED } from "./settle";
 import { expectToolbarClear } from "./toolbar";
@@ -20,7 +21,7 @@ let web: Awaited<ReturnType<typeof serveWeb>>;
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {

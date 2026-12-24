@@ -3,8 +3,9 @@
 // Postgres. Nothing waits for a time: each step waits for what a page says or the account holds.
 
 import { randomUUID } from "node:crypto";
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
 
@@ -17,7 +18,7 @@ test.beforeAll(async () => {
   test.setTimeout(120_000);
   await harness.start({ features: ["studio"] });
   maker = await harness.account("Ada");
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 test.afterAll(async () => {
   await browser?.close();

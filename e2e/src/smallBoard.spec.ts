@@ -6,8 +6,9 @@
 // scrolling the board's stage, for a 15 by 15 and a 21 by 21 at 320 and 375 px. No backend: the
 // built client's `?demo=endgame` lab (four is 15 by 15, big is 21 by 21).
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
 
@@ -16,7 +17,7 @@ let web: Awaited<ReturnType<typeof serveWeb>>;
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {

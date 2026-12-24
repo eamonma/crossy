@@ -29,8 +29,9 @@
 // the TV's row of controls in each of its states. Chromium runs with no audio output: the TV's sound would
 // otherwise hold the page to the audio clock in headless runs.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
 import { PINNED, settle } from "./settle";
@@ -54,7 +55,7 @@ test.beforeAll(async () => {
   test.setTimeout(300_000);
   harness = new SmokeHarness();
   await harness.start();
-  browser = await chromium.launch({ args: ["--disable-audio-output"] });
+  browser = await launchBrowser(["--disable-audio-output"]);
   game = await harness.createGame();
   // Names, so the TV names who moved the replay as a room would see it.
   await name(game.hostToken, "Ada");

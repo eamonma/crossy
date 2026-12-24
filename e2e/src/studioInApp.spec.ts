@@ -3,8 +3,9 @@
 // the few answers it needs from the API given here: no backend. What is held is what only a browser
 // can say: where the grid stands, and which element a key goes to.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
 
@@ -15,7 +16,7 @@ let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 test.afterAll(async () => {
   await browser?.close();

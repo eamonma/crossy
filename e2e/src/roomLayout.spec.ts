@@ -7,13 +7,14 @@
 // No backend: the built client served as static files, the game view answered here, and the
 // session socket played from this file, so each state can be held while it is measured.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type {
   Browser,
   BrowserContextOptions,
   Page,
   WebSocketRoute,
 } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { expectToolbarClear } from "./toolbar";
 import { PINNED, settle } from "./settle";
@@ -42,7 +43,7 @@ let web: Awaited<ReturnType<typeof serveWeb>>;
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {

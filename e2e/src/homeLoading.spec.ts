@@ -7,8 +7,9 @@
 // layout shift, so the box check is the sharper proof). The harness has no abandon notifier, so
 // the Ended section is covered by the pure tests (skeletonCount.test.ts), not here.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { PINNED, settle } from "./settle";
 
@@ -27,7 +28,7 @@ let browser: Browser;
 test.beforeAll(async () => {
   harness = new SmokeHarness();
   await harness.start();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {
