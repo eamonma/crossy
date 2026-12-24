@@ -19,15 +19,19 @@ public struct PuzzleCardModel: Identifiable, Equatable, Sendable {
     public let author: String?
     public let rows: Int
     public let cols: Int
+    /// The puzzle's black squares, pattern only (INV-6), as a room card has them. Empty from a
+    /// server that sends none, which draws the bare lattice.
+    public let mask: [String]
 
     public var id: String { puzzleId }
 
-    public init(puzzleId: String, title: String?, author: String?, rows: Int, cols: Int) {
+    public init(puzzleId: String, title: String?, author: String?, rows: Int, cols: Int, mask: [String]) {
         self.puzzleId = puzzleId
         self.title = title
         self.author = author
         self.rows = rows
         self.cols = cols
+        self.mask = mask
     }
 
     /// The headline: the title when the document carried one, else the honest
@@ -55,6 +59,7 @@ public struct PuzzleCard: View {
     /// nil while the library's first load is out.
     private let model: PuzzleCardModel?
     private let ground: GridGround
+    private let showsBlocks: Bool
     private let starting: Bool
     private let failure: String?
     private let onStart: () -> Void
@@ -62,12 +67,14 @@ public struct PuzzleCard: View {
     public init(
         model: PuzzleCardModel,
         ground: GridGround,
+        showsBlocks: Bool = false,
         starting: Bool = false,
         failure: String? = nil,
         onStart: @escaping () -> Void = {}
     ) {
         self.model = model
         self.ground = ground
+        self.showsBlocks = showsBlocks
         self.starting = starting
         self.failure = failure
         self.onStart = onStart
@@ -76,6 +83,7 @@ public struct PuzzleCard: View {
     private init(loadingOn ground: GridGround) {
         self.model = nil
         self.ground = ground
+        self.showsBlocks = false
         self.starting = false
         self.failure = nil
         self.onStart = {}
@@ -91,7 +99,10 @@ public struct PuzzleCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
                 Group {
-                    if let model {
+                    if let model, showsBlocks {
+                        PuzzleSilhouetteView(
+                            rows: model.rows, cols: model.cols, mask: model.mask, ground: ground)
+                    } else if let model {
                         GeometryFingerprintView(rows: model.rows, cols: model.cols, ground: ground)
                     } else {
                         BlankBlock(Rectangle(), ground: ground)
@@ -170,12 +181,13 @@ public struct PuzzleCard: View {
 
 #Preview("Puzzle cards, loading beside loaded") {
     let puzzle = PuzzleCardModel(
-        puzzleId: "preview", title: "A door left ajar", author: "June Park", rows: 9, cols: 9)
+        puzzleId: "preview", title: "A door left ajar", author: "June Park", rows: 9, cols: 9,
+        mask: ["...##....", "....#....", "....#....", "##.....#.", "...#.#...", ".#.....##", "....#....", "....#....", "....##..."])
     return VStack(spacing: 0) {
         ForEach(GridGround.allCases, id: \.self) { ground in
             VStack(spacing: 10) {
                 PuzzleCard.loading(ground: ground)
-                PuzzleCard(model: puzzle, ground: ground)
+                PuzzleCard(model: puzzle, ground: ground, showsBlocks: true)
             }
             .padding(16)
             .background(Color(rgb: ground.tokens.canvas))

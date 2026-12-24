@@ -44,8 +44,15 @@ public struct PuzzlesScreen: View {
     /// The library's remembered count (docs/design/loading.md, rule 4): read once for the
     /// first load's blank cards, written when a load lands.
     private let listShapes: ListShapeStore
+    /// The account's crews, for who a new game is with (PROTOCOL.md section 12d). Nil, or somebody
+    /// with nobody to choose between, starts a game as before crews: at once, with its link.
+    private let crews: CrewsOnPuzzles?
 
     @Environment(\.gridGround) private var ground
+    /// The puzzle whose New game sheet is up.
+    @State private var choosing: PuzzleCardModel?
+    /// The room that sheet started, opened once the sheet has gone, so it grows out of the card.
+    @State private var startedRoom: (gameId: String, puzzleId: String, isForCrew: Bool)?
     @State private var puzzles: [PuzzleCardModel] = []
     @State private var nextBefore: String?
     @State private var exhausted = false
@@ -74,8 +81,10 @@ public struct PuzzlesScreen: View {
         },
         onOpenRoom: @escaping (String) -> Void = { _ in },
         playIntent: String? = nil,
-        listShapes: ListShapeStore = ListShapeStore()
+        listShapes: ListShapeStore = ListShapeStore(),
+        crews: CrewsOnPuzzles? = nil
     ) {
+        self.crews = crews
         self.loadPage = loadPage
         self.startGame = startGame
         self.onOpenRoom = onOpenRoom
@@ -117,10 +126,15 @@ public struct PuzzlesScreen: View {
                         PuzzleCard(
                             model: puzzle,
                             ground: ground,
+                            showsBlocks: crews?.model.isOn == true,
                             starting: starting == puzzle.id,
                             failure: startFailures[puzzle.id],
-                            onStart: { Task { await start(puzzle) } }
+                            onStart: { newGame(puzzle) }
                         )
+                        .modifier(PuzzleRoomSource(zoom: crews?.zoom, puzzleId: puzzle.id))
+                        .modifier(PlayWithMenu(crews: crews, puzzle: puzzle) { whom in
+                            Task { await start(puzzle, with: whom) }
+                        })
                         .id(puzzle.id)
                         .overlay {
                             if highlighted == puzzle.id {
@@ -147,6 +161,15 @@ public struct PuzzlesScreen: View {
                 await honorIntent(proxy)
             }
             .onChange(of: playIntent) { Task { await honorIntent(proxy) } }
+            .sheet(item: $choosing, onDismiss: openStarted) { puzzle in
+                if let crews {
+                    NewGameSheet(puzzle: puzzle, crews: crews.model, next: crews.next) { gameId, isForCrew in
+                        startedRoom = (gameId, puzzle.id, isForCrew)
+                        choosing = nil
+                    }
+                }
+            }
+            .onChange(of: choosing) { crews?.onSheet(choosing != nil) }
         }
     }
 
@@ -172,6 +195,33 @@ public struct PuzzlesScreen: View {
             .frame(maxWidth: .infinity, alignment: .center)
             .multilineTextAlignment(.center)
             .padding(.top, 48)
+    }
+
+    // MARK: - Who a new game is with
+
+    /// New game on a card: at once where there is nobody to choose between, else the sheet.
+    private func newGame(_ puzzle: PuzzleCardModel) {
+        if let crews, crews.hasChoice { choosing = puzzle } else { Task { await start(puzzle) } }
+    }
+
+    private func openStarted() {
+        guard let started = startedRoom else { return }
+        startedRoom = nil
+        crews?.onStarted(started.gameId, started.puzzleId, started.isForCrew)
+    }
+
+    /// Start from a card's own menu, with no sheet. A failure reads on the card.
+    private func start(_ puzzle: PuzzleCardModel, with whom: NewGameModel.Whom) async {
+        guard let crews, starting == nil else { return }
+        starting = puzzle.id
+        startFailures[puzzle.id] = nil
+        defer { starting = nil }
+        let game = NewGameModel(puzzleId: puzzle.id, crews: crews.model, next: crews.next)
+        if let gameId = await game.start(with: whom) {
+            crews.onStarted(gameId, puzzle.id, whom != .anyone)
+        } else {
+            startFailures[puzzle.id] = game.problem
+        }
     }
 
     // MARK: - Start a game (POST /games; the create-flow slice, closed)
@@ -228,6 +278,72 @@ public struct PuzzlesScreen: View {
             // A failed load-more never blanks what is already on screen; pull to
             // refresh is the recovery.
             exhausted = false
+        }
+    }
+}
+
+// MARK: - Crews on the library
+
+/// What Puzzles needs to offer the account's crews, and where a started room goes.
+public struct CrewsOnPuzzles {
+    let model: CrewsModel
+    /// What a crew's page or a finish asked the next game for.
+    let next: NextGame?
+    /// Where a started room grows from: the card of its puzzle.
+    let zoom: RoomZoomSource?
+    let onStarted: (_ gameId: String, _ puzzleId: String, _ isForCrew: Bool) -> Void
+    /// The New game sheet went up or down.
+    let onSheet: (Bool) -> Void
+
+    @MainActor public init(
+        model: CrewsModel, next: NextGame?, zoom: RoomZoomSource?,
+        onStarted: @escaping (_ gameId: String, _ puzzleId: String, _ isForCrew: Bool) -> Void,
+        onSheet: @escaping (Bool) -> Void
+    ) {
+        self.model = model
+        self.next = next
+        self.zoom = zoom
+        self.onStarted = onStarted
+        self.onSheet = onSheet
+    }
+
+    /// There is somebody to choose besides anyone with the link.
+    @MainActor var hasChoice: Bool {
+        model.isOn && (!model.known.isEmpty || next?.after != nil)
+    }
+}
+
+/// Stamps a puzzle's card as what its room grows out of.
+private struct PuzzleRoomSource: ViewModifier {
+    let zoom: RoomZoomSource?
+    let puzzleId: String
+
+    func body(content: Content) -> some View {
+        content.modifier(RoomZoomSourceMark(source: zoom, id: RoomZoomSource.sourceID(forPuzzle: puzzleId)))
+    }
+}
+
+/// A long press on a puzzle: the crews on the spot, and one press starts the game.
+private struct PlayWithMenu: ViewModifier {
+    let crews: CrewsOnPuzzles?
+    let puzzle: PuzzleCardModel
+    let onStart: (NewGameModel.Whom) -> Void
+
+    func body(content: Content) -> some View {
+        if let crews, crews.hasChoice {
+            content.contextMenu { items(crews) }
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder private func items(_ crews: CrewsOnPuzzles) -> some View {
+        let game = NewGameModel(puzzleId: puzzle.id, crews: crews.model, next: crews.next)
+        Section(Copy.crews.newGame.with) {
+            ForEach(game.choices) { choice in
+                Button { onStart(choice.whom) } label: { Label(choice.title, systemImage: "person.3") }
+            }
+            Button { onStart(.anyone) } label: { Label(Copy.crews.newGame.anyone, systemImage: "link") }
         }
     }
 }

@@ -21,17 +21,18 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
   of `packages/studio`, green on `vectors/studio` but for `compiled`, which is the server's.
   Pure, no Foundation. Not yet wired into the app.
 - **`CrossyProtocol`**: Codable twins of every wire and REST payload, pinned by contract
-  snapshots.
+  snapshots; what an invitation's notification says and what a press on one does.
 - **`CrossyStore`**: GameStore, optimistic overlay, reconciliation, the connection state
   machine; the store ports are protocols defined here.
-- **`CrossyAPI`**: REST client, auth session, Keychain, issuer-pinned tokens.
+- **`CrossyAPI`**: REST client, auth session, Keychain, issuer-pinned tokens, and which account
+  this phone is sent notifications for (`PushRegistrar`).
 - **`CrossySession`**: the `URLSessionWebSocketTask` transport implementing the store's port.
 - **`CrossyDesign`**: tokens (grounds, roster, type scale, motion); shared with the widget.
 - **`CrossyUI`**: SwiftUI views, the Canvas grid, the key deck, haptics.
 - **`CrossyParty`**: the follower's pure fold over the room's playback, green on
   `vectors/party/follow.json`. Foundation only; not yet wired into the app.
 - **`CrossyCrews`**: the pure rules about crews, green on the parts of `vectors/crews` a
-  client runs, and the timing of `GET /invitations`. Not yet wired into the app.
+  client runs, and the timing of `GET /invitations`. Drawn by `CrossyUI/Crews`.
 
 `VectorRunnerTests` runs the conformance vectors; the other seven suites
 (`CrossyProtocolTests` through `CrossyUITests`) pin their own targets.
@@ -48,6 +49,9 @@ xcodebuild test -project apps/ios/Crossy/Crossy.xcodeproj -scheme Crossy \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
   -only-testing:CrossyAppUITests/DeckKeyboardUITests
 ```
+
+Crews without a server: launch with `-i3Fixture -i3SignedIn -i3Crews three` (the other states are
+listed in `Crossy/Crossy/Crews/FixtureCrews.swift`; `CrewsWalk` walks them).
 
 `CrossyAppUITests` is the app's XCUITest bundle (not the package's `CrossyUITests`, which
 is unit tests for `CrossyUI`). `DeckKeyboardUITests` holds the deck's claim on the system

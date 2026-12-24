@@ -4,14 +4,15 @@
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
-# The web ships these today. The iPhone and Android widen `platforms` as they take each one up.
+# The web and the iPhone ship these today; a key only one of them says is marked. Android widens
+# `platforms` as it takes each one up.
 # A crew nobody named is called by its other people, as each reader sees them, so `crew` below may
 # be "Sunday crew" or "Maya, Theo, and Priya". A sentence has to read well with both.
 # Read from other surfaces: names in a list are joined with common.list; how long ago is
 # common.time.ago; a puzzle with no title is common.untitledRoom; network and unknown failures are
 # common.errors; New game is shell.nav.newGame. The link's preview is site.crew.
 surface: crews
-platforms: [web]
+platforms: [web, ios]
 banned:
   slot: Never visible or spoken. A person has a chair and a colour.
   members: Say people.
@@ -94,6 +95,7 @@ messages:
     note: Line under a crew's name when it has solved nothing.
   crews.sidebar.on:
     text: In progress
+    platforms: [web]
     note: Beside a crew in the sidebar while its people are solving a puzzle.
 
   # A crew's page
@@ -123,6 +125,7 @@ messages:
   crews.page.count:
     text: "{count, plural, one {# person.} other {# people.}}"
     args: { count: number }
+    platforms: [web]
     note: Line under a crew's name when no puzzle is on. count is how many people are in the crew. One person has a line of their own, crews.page.alone.
   crews.page.here:
     text: "{count, plural, one {{names} is solving {title}.} other {{names} are solving {title}.}}"
@@ -233,6 +236,7 @@ messages:
     note: Label of the switch that turns a crew's invitations on and off for the reader alone.
   crews.settings.invitationsOn:
     text: You get an invitation when someone starts a puzzle.
+    platforms: [web]
     note: Under Invitations while they are on.
   crews.settings.invitationsMuted:
     text: Only you can see this setting.
@@ -243,6 +247,10 @@ messages:
   crews.settings.copyLink:
     text: Copy crew link
     note: Button that copies the crew's link to the clipboard. Anyone with the link can join.
+  crews.settings.shareLink:
+    text: Share crew link
+    platforms: [ios]
+    note: Button that opens the system share sheet with the crew's link. Anyone with the link can join.
   crews.settings.newLink:
     text: Replace crew link…
     opensConfirmation: true
@@ -613,16 +621,20 @@ messages:
   crews.newGame.showAll:
     text: "Show all {count} crews"
     args: { count: number }
+    platforms: [web]
     note: Under the five crews played most recently, when there are more. It lists the rest. count is always more than five.
   crews.newGame.change:
     text: "Play with {who}. Change who to play with."
     args: { who: string }
+    platforms: [web]
     note: Spoken label of the button at the foot of New game on a phone, which shows Play with and the choice. It opens every choice. who is a crew's name, Anyone with the link, or Everyone from the last puzzle.
   crews.newGame.who:
     text: Who to play with
+    platforms: [web]
     note: Spoken name of the panel that button opens.
   crews.newGame.back:
     text: Back to New game
+    platforms: [web]
     note: Button at the foot of that panel. The choices are kept.
   crews.newGame.missing:
     text: You're not in the crew you opened.
@@ -632,6 +644,7 @@ messages:
     note: The choice of a room for nobody in particular.
   crews.newGame.anyoneNote:
     text: You get the link when the game starts.
+    platforms: [web]
     note: Under Anyone with the link.
   crews.newGame.same:
     text: Everyone from the last puzzle
@@ -677,6 +690,7 @@ messages:
   crews.finish.addBody:
     text: "{count, plural, one {{names} gets an invitation to the crew.} other {Each new person gets an invitation to the crew.}}"
     args: { names: string, count: number }
+    platforms: [web]
     note: Under Add these people to the crew? names is the new people, count how many.
   crews.finish.addPeople:
     text: "{count, plural, one {Add {names}} other {Add # people}}"
@@ -702,6 +716,10 @@ messages:
   crews.finish.keep:
     text: Make a crew
     note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
+  crews.finish.close:
+    text: Hide offer
+    platforms: [ios]
+    note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
   crews.finish.name.title:
     text: Make a crew
     note: Heading of the dialog that makes a crew of the people who solved a puzzle.

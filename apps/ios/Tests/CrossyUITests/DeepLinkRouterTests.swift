@@ -109,13 +109,12 @@ final class DeepLinkRouterTests: XCTestCase {
         return try swift.map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8)) }
     }
 
-    /// Until there is a screen for it, the app does with a crew's link what it does with a link it
-    /// does not know: nothing.
-    func test_theAppRoutesACrewLinkNowhere() throws {
+    /// A crew's link waits for its sheet as the token it is, never as text.
+    func test_theAppHandsACrewLinkToItsSheet() throws {
         let app = try XCTUnwrap(appSources().first { $0.name == "CrossyApp.swift" }).text
-        let handled = try XCTUnwrap(app.range(of: "case .crew, .ignore:")).upperBound
+        let handled = try XCTUnwrap(app.range(of: "case .crew(let token):")).upperBound
         let body = app[handled...].split(separator: "\n").first
-        XCTAssertEqual(body?.trimmingCharacters(in: .whitespaces), "break")
+        XCTAssertEqual(body?.trimmingCharacters(in: .whitespaces), "pendingCrew.token = token")
     }
 
     /// The analytics library can send the address of a link that opened the app, whole. It is never

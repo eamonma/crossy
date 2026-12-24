@@ -223,7 +223,7 @@ final class LoadingCardFrameTests: XCTestCase {
 
     /// The typical upload: a title and an author.
     private let typicalPuzzle = PuzzleCardModel(
-        puzzleId: "p1", title: "A door left ajar", author: "June Park", rows: 9, cols: 9)
+        puzzleId: "p1", title: "A door left ajar", author: "June Park", rows: 9, cols: 9, mask: [])
 
     func test_aBarFillsItsLinesFullLineHeight_notTheFontSize_loadingMd3() {
         for style in [

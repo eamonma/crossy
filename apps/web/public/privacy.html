@@ -189,7 +189,7 @@
       <a class="home" href="/">← Crossy</a>
 
       <h1>Privacy</h1>
-      <p class="updated">Last updated: December 23, 2026</p>
+      <p class="updated">Last updated: December 24, 2026</p>
 
       <p class="lede">
         Crossy is a collaborative crossword app. You solve puzzles with other
@@ -256,9 +256,26 @@
         it receive.
       </p>
       <p>
+        <strong>Puzzles you ask Slop for.</strong> Slop is a part of Crossy that
+        uses AI to make a crossword about anything you type. We store the words
+        you typed and the size and difficulty you chose, and we send those three
+        things to Anthropic, whose AI writes the puzzle. We do not send your
+        name, your account or who you play with. Anyone who has your waiting
+        room's link, and anyone who plays the finished puzzle, can read your
+        words unless you keep the words private. The finished puzzle names you
+        as the person who asked. Please don't type private details about
+        yourself or anyone else.
+      </p>
+      <p>
         <strong>Live Activities.</strong> If you follow a solve from your
         iPhone's Lock Screen, we store a token from Apple that lets us update
         it.
+      </p>
+      <p>
+        <strong>Notifications.</strong> If you allow notifications on your
+        iPhone, we store a token from Apple that lets us send notifications to
+        that phone. An invitation's notification says who invited you, and names
+        the puzzle and the crew.
       </p>
       <p>
         <strong>Technical data.</strong> Our servers keep basic logs, including
@@ -336,7 +353,15 @@
           Your browser asks Adobe for it, so Adobe sees your IP address.
         </li>
         <li>
-          <strong>Apple</strong> delivers Live Activity updates to your iPhone.
+          <strong>Apple</strong> delivers notifications and Live Activity
+          updates to your iPhone, and receives the text in each one.
+        </li>
+        <li>
+          <strong>Anthropic</strong> makes the AI behind Slop. It receives the
+          words, size and difficulty of each puzzle someone asks for. Under our
+          agreement it may not train its models on them, and it deletes them
+          within 30 days. It may keep them for up to two years if its safety
+          systems flag them, or longer if the law requires.
         </li>
         <li>
           <strong>PostHog</strong> provides our usage analytics and stores that
@@ -388,20 +413,26 @@
         playing them keep working. You can withdraw one, and then no new room
         can start with it.
       </p>
+      <p>
+        The words you asked Slop with are kept until you delete your account, at
+        the latest. Slop's working drafts of a puzzle are deleted about a day
+        after it finishes.
+      </p>
 
       <h2 id="delete">Deleting your account</h2>
       <p>
         You can delete your account at any time from Settings, under Account.
         When you do, we remove the identifying information tied to your account,
-        including your display name and avatar, delete your Studio puzzles, take
-        you out of your crews, and sign you out on the device. If you signed in
-        with Apple, we also revoke Apple's sign-in token, as Apple requires.
+        including your display name and avatar, delete your Studio puzzles and
+        the words you asked Slop with, take you out of your crews, and sign you
+        out on the device. If you signed in with Apple, we also revoke Apple's
+        sign-in token, as Apple requires.
       </p>
       <p>
         Some records remain so that other people's rooms stay intact: the
-        letters entered during past solves, and puzzles you added or published.
-        Those records are no longer tied to your name or avatar once your
-        account is deleted.
+        letters entered during past solves, and puzzles you added, published or
+        asked Slop for. Those records are no longer tied to your name or avatar
+        once your account is deleted.
       </p>
       <p>
         Analytics records are kept under an internal ID, not your name or email.
@@ -450,10 +481,12 @@
 
       <h2 id="location">Where your data is handled</h2>
       <p>
-        Crossy is operated from the United States, and your data is processed
-        and stored there. If you use Crossy from outside the United States, you
-        are sending your information to the United States, where privacy laws
-        may differ from those in your own country.
+        We store your account, rooms, puzzles, crews and usage statistics in the
+        United States, on servers in Virginia. Some of the companies listed
+        above, such as Apple, Cloudflare and Adobe, may handle data in other
+        countries. If you use Crossy from outside the United States, you are
+        sending your information to the United States, where privacy laws may
+        differ from those in your own country.
       </p>
 
       <h2 id="changes">Changes and questions</h2>

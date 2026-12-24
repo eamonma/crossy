@@ -1,5 +1,6 @@
 # What an iPhone shows of an invitation while Crossy is not in front (PROTOCOL.md section 12d,
-# "Notifications"). The API writes these and the phone shows them as they come.
+# "Notifications"). The API writes its lines and the phone shows them as they come; its two buttons, and
+# the line that says notifications are off, are the app's.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
 # A notification and the card on home are one invitation, so its lines are crews.invitation.started,
@@ -8,20 +9,41 @@
 # common.untitledRoom.
 # Widths: the lock screen gives the first line about 35 characters before it cuts it, the second about 40.
 surface: notifications
-platforms: [server]
+platforms: [server, ios]
 messages:
   notifications.someone:
     text: Someone
+    platforms: [server]
     note: In place of name, for a person who has not chosen one.
   notifications.started:
     text: "{name} started {title}"
     args: { name: string, title: string }
+    platforms: [server]
     note: First line when someone starts a puzzle for a crew. name is who started the puzzle, title the puzzle's name. The crew's name may stand under it.
   notifications.asked:
     text: "{name} invited you to {crew}"
     args: { name: string, crew: string }
+    platforms: [server]
     note: The only line when someone invites the reader to a crew with a name.
   notifications.askedUnnamed:
     text: "{name} invited you to a crew"
     args: { name: string }
+    platforms: [server]
     note: The only line when someone invites the reader to a crew nobody has named.
+
+  notifications.join:
+    text: Join
+    platforms: [ios]
+    note: First button under the notification, for a puzzle and for a crew. The line over it names which. It opens Crossy.
+  notifications.notNow:
+    text: Not now
+    platforms: [ios]
+    note: Second button under the notification. The invitation moves below the rooms, nobody is told and Crossy stays closed.
+  notifications.off:
+    text: Notifications are off for Crossy on this iPhone.
+    platforms: [ios]
+    note: One quiet line where a crew's invitations are set, for someone who has not allowed notifications. The crew's own switch still rules the invitations inside Crossy. Open iPhone Settings follows.
+  notifications.openSettings:
+    text: Open iPhone Settings
+    platforms: [ios]
+    note: Button after that line. It leaves Crossy for the app's own page in iPhone Settings.

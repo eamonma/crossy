@@ -181,6 +181,9 @@ public struct PuzzleSummary: Sendable, Equatable, Codable {
     public let features: PuzzleFeatures
     public let title: String?
     public let author: String?
+    /// The black-square silhouette, as on `GET /games`: the pattern only. Additive (§14): an
+    /// older server omits it, which reads as empty.
+    public let mask: [String]
 
     public init(
         puzzleId: String,
@@ -189,7 +192,8 @@ public struct PuzzleSummary: Sendable, Equatable, Codable {
         cols: Int,
         features: PuzzleFeatures,
         title: String?,
-        author: String?
+        author: String?,
+        mask: [String] = []
     ) {
         self.puzzleId = puzzleId
         self.createdAt = createdAt
@@ -198,6 +202,7 @@ public struct PuzzleSummary: Sendable, Equatable, Codable {
         self.features = features
         self.title = title
         self.author = author
+        self.mask = mask
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -208,6 +213,7 @@ public struct PuzzleSummary: Sendable, Equatable, Codable {
         case features
         case title
         case author
+        case mask
     }
 
     public init(from decoder: any Decoder) throws {
@@ -219,6 +225,7 @@ public struct PuzzleSummary: Sendable, Equatable, Codable {
         features = try container.decode(PuzzleFeatures.self, forKey: .features)
         title = try container.decode(String?.self, forKey: .title)
         author = try container.decode(String?.self, forKey: .author)
+        mask = try container.decodeIfPresent([String].self, forKey: .mask) ?? []
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -230,6 +237,7 @@ public struct PuzzleSummary: Sendable, Equatable, Codable {
         try container.encode(features, forKey: .features)
         try container.encode(title, forKey: .title)
         try container.encode(author, forKey: .author)
+        if !mask.isEmpty { try container.encode(mask, forKey: .mask) }
     }
 }
 

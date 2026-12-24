@@ -5,6 +5,7 @@
 //  Created by Eamon Ma on 2026-07-10.
 //
 
+import CrossyProtocol
 import CrossyUI
 import Foundation
 import SwiftUI
@@ -12,6 +13,10 @@ import UIKit
 
 @main
 struct CrossyApp: App {
+    /// For what only an application delegate is told: this phone's push token, and a notification
+    /// pressed with the app closed (Notifications/CrewNotifications.swift).
+    @UIApplicationDelegateAdaptor(CrossyAppDelegate.self) private var delegate
+
     /// The one invite a Universal Link delivered, waiting for the arrival flow to
     /// honor it (the environment carries it down to ArrivalRootView).
     @State private var pendingInvite = PendingInvite()
@@ -25,6 +30,10 @@ struct CrossyApp: App {
     /// arrival flow to return to it. Its own channel, the PendingInvite precedent: the
     /// person is already a member, so it opens the room rather than joining one.
     @State private var pendingRoom = PendingRoom()
+
+    /// The one crew's link the app was opened with (crossy://crew/<token>), waiting for the arrival
+    /// flow to show it. Its own channel, the PendingInvite precedent; signed out it shows as well.
+    @State private var pendingCrew = PendingCrew()
 
     /// The one magic link a Universal Link delivered (roadmap I3b), waiting for the
     /// arrival flow to complete it against the session. Its own channel, distinct from
@@ -63,6 +72,7 @@ struct CrossyApp: App {
                 .environment(pendingInvite)
                 .environment(pendingPlay)
                 .environment(pendingRoom)
+                .environment(pendingCrew)
                 .environment(pendingMagicLink)
                 .environment(\.analytics, analytics)
                 // Every URL the app is handed goes through one router, from either handler.
@@ -103,6 +113,11 @@ struct CrossyApp: App {
             LiveActivityLab.apply(url)
             // `crossy://debug?partyRemote=1` opens the party remote lab, `=0` closes it.
             RoomStandInLab.apply(url)
+            // `crossy://debug?notifications=1` asks for permission as a first crew does, for a phone
+            // whose account is in one already.
+            if url.absoluteString == "crossy://debug?notifications=1" {
+                CrewNotifications.shared.askAfterFirstCrew()
+            }
         #endif
         switch DeepLinkRouter.route(url) {
         case .magicLink(let link):
@@ -113,8 +128,9 @@ struct CrossyApp: App {
             pendingInvite.code = code
         case .room(let gameId):
             pendingRoom.gameId = gameId
-        // A crew's link has no screen to go to yet.
-        case .crew, .ignore:
+        case .crew(let token):
+            pendingCrew.token = token
+        case .ignore:
             break
         }
     }
@@ -169,6 +185,14 @@ final class PendingPlay {
 @Observable
 final class PendingRoom {
     var gameId: String?
+}
+
+/// The pending crew's link (crossy://crew/<token>), cleared once its sheet has closed. The token is a
+/// secret: it never prints, and nothing here logs it (PROTOCOL.md section 12d, "The link").
+@MainActor
+@Observable
+final class PendingCrew {
+    var token: CrewToken?
 }
 
 /// The pending magic link a Universal Link or crossy://auth/confirm delivered (roadmap
