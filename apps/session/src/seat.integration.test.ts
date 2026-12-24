@@ -7,7 +7,7 @@
 // No silent skips (repo rule): if Docker is unreachable the suite fails with a clear message.
 
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Pool } from "pg";
 import { WebSocket } from "ws";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
@@ -23,6 +23,8 @@ import {
 } from "@crossy/protocol";
 import { createSessionServer } from "./server";
 import type { SessionServer, SessionServerConfig } from "./server";
+import { standingClock } from "./testing/clock";
+import type { Clock } from "./testing/clock";
 
 const POSTGRES_IMAGE = "postgres:16-alpine";
 const BOOT_TIMEOUT_MS = 180_000;
@@ -239,6 +241,14 @@ class Client {
     return (await this.waitForCount(type, 1))[0]!;
   }
 
+  /** Resolve once the server has taken in everything sent before: it answers a ping in order. */
+  handled(): Promise<void> {
+    return new Promise((resolve) => {
+      this.ws.once("pong", () => resolve());
+      this.ws.ping();
+    });
+  }
+
   waitForClose(): Promise<{ code: number; reason: string }> {
     if (this.closeInfo !== null) return Promise.resolve(this.closeInfo);
     return new Promise((resolve) => this.closeWaiters.push(resolve));
@@ -313,7 +323,22 @@ async function barrier(client: Client): Promise<void> {
   await client.waitForCount("sync", before + 1);
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Close a socket and wait until the server knows: what it does later is counted from there. `who` is
+ * the seat or the person, as the server's own line says it. */
+async function leaves(
+  clock: Clock,
+  client: Client,
+  who: string,
+): Promise<void> {
+  const info = vi.spyOn(console, "info");
+  client.close();
+  await clock.until(() =>
+    info.mock.calls.some(([line]) =>
+      new RegExp(`socket closed .*${who}`).test(String(line)),
+    ),
+  );
+  info.mockRestore();
+}
 
 const HTTP_BASE = (): string => server.url.replace(/^ws:/, "http:");
 
@@ -587,6 +612,7 @@ describe("the seat's frame gate (PROTOCOL.md §5, §12b)", () => {
   });
 
   it("§12b: a seat socket's second requestSync within a second is dropped; a member's is not (threat model 13)", async () => {
+    const clock = standingClock();
     const hostId = randomUUID();
     const gameId = await seedGame({
       members: [{ userId: hostId, role: "host" }],
@@ -602,9 +628,11 @@ describe("the seat's frame gate (PROTOCOL.md §5, §12b)", () => {
     host.send({ type: "requestSync" });
     host.send({ type: "requestSync" });
     await host.waitForCount("sync", 2);
-    await sleep(200);
+    await clock.advance(999);
+    client.send({ type: "requestSync" });
+    await client.handled();
     expect(client.ofType("sync")).toHaveLength(1);
-    await sleep(1000);
+    await clock.advance(1);
     await barrier(client);
     expect(client.ofType("sync")).toHaveLength(2);
     client.close();
@@ -613,7 +641,8 @@ describe("the seat's frame gate (PROTOCOL.md §5, §12b)", () => {
 });
 
 describe("re-read and revocation (PROTOCOL.md §12b)", () => {
-  it("§12b: a seat revoked by its row alone, with no hint, is closed DENIED within the re-read (threat model 6)", async () => {
+  it("§12b: a seat revoked by its row alone, with no hint, is closed DENIED at the next re-read (threat model 6)", async () => {
+    const clock = standingClock();
     const hostId = randomUUID();
     const gameId = await seedGame({
       members: [{ userId: hostId, role: "host" }],
@@ -626,7 +655,7 @@ describe("re-read and revocation (PROTOCOL.md §12b)", () => {
       "update screen_seats set revoked_at = now() where seat_id = $1",
       [tv.seatId],
     );
-    const started = Date.now();
+    await clock.advance(REREAD_MS);
     for (const socket of [client, second]) {
       expect(await socket.waitFor("error")).toMatchObject({
         code: "DENIED",
@@ -634,7 +663,6 @@ describe("re-read and revocation (PROTOCOL.md §12b)", () => {
       });
       expect((await socket.waitForClose()).code).toBe(1008);
     }
-    expect(Date.now() - started).toBeLessThan(REREAD_MS * 5);
   });
 
   it("§12b: the change: screen hint re-reads at once, long before the interval", async () => {
@@ -698,14 +726,20 @@ describe("re-read and revocation (PROTOCOL.md §12b)", () => {
   });
 
   it("§12b: a seat is closed UNAUTHORIZED at its expiry by timer", async () => {
+    const clock = standingClock();
     const hostId = randomUUID();
     const gameId = await seedGame({
       members: [{ userId: hostId, role: "host" }],
     });
-    const tv = await insertSeat(gameId, hostId, {
-      expiresIn: "1500 milliseconds",
+    // Nothing else is due before then: no re-read, which would close it too, and no reap.
+    const srv = await startServer({
+      seatRereadIntervalMs: 60 * 60_000,
+      livenessTimeoutMs: 60 * 60_000,
     });
-    const { client } = await seatJoins(gameId, tv.token);
+    const tv = await insertSeat(gameId, hostId, { expiresIn: "10 minutes" });
+    const { client } = await seatJoins(gameId, tv.token, { srv });
+    // Postgres wrote the ten minutes by its own clock, which has gone on meanwhile.
+    await clock.advance(11 * 60_000);
     expect(await client.waitFor("error")).toMatchObject({
       code: "UNAUTHORIZED",
     });
@@ -715,6 +749,7 @@ describe("re-read and revocation (PROTOCOL.md §12b)", () => {
 
 describe("board.screens, the socket cap and pacing (PROTOCOL.md §4, §9a, §12b)", () => {
   it("§12b: an entitled seat counts at once, cues the replay a member pressed, and falls out after the settle", async () => {
+    const clock = standingClock();
     const hostId = randomUUID();
     const gameId = await seedGame({
       members: [{ userId: hostId, role: "host" }],
@@ -767,9 +802,11 @@ describe("board.screens, the socket cap and pacing (PROTOCOL.md §4, §9a, §12b
     });
     await client.waitForCount("playback", 1);
 
-    client.close();
-    await sleep(SETTLE_MS / 3);
+    await leaves(clock, client, tv.seatId);
+    await clock.advance(SETTLE_MS - 1);
+    await host.handled();
     expect(host.ofType("screens")).toHaveLength(1);
+    await clock.advance(1);
     expect(await host.waitForCount("screens", 2)).toEqual([
       { type: "screens", count: 1 },
       { type: "screens", count: 0 },
@@ -944,9 +981,10 @@ describe("the session's seat handshake limits (PROTOCOL.md §12b rate limits)", 
 });
 
 describe("the idle grace (PROTOCOL.md §12b passivation; threat model 10)", () => {
-  const GRACE_MS = 800;
+  const GRACE_MS = 10_000;
 
   it("§12b: seats hold the actor only within the grace after the last member left; then 1013 without hydrating, until a member returns", async () => {
+    const clock = standingClock();
     const srv = await startServer({
       seatIdleGraceMs: GRACE_MS,
       passivateAfterMs: 50,
@@ -960,23 +998,22 @@ describe("the idle grace (PROTOCOL.md §12b passivation; threat model 10)", () =
     const host = await memberJoins(gameId, hostId, srv);
     const { client } = await seatJoins(gameId, tv.token, { srv });
 
-    host.close();
-    await host.waitForClose();
-    const leftAt = Date.now();
+    await leaves(clock, host, hostId);
     // Reconnecting inside the grace never restarts it.
-    await sleep(GRACE_MS / 2);
+    await clock.advance(GRACE_MS / 2);
     const again = (await seatJoins(gameId, tv.token, { srv })).client;
+    await clock.advance(GRACE_MS / 2 - 1);
+    await Promise.all([client.handled(), again.handled()]);
+    await clock.advance(1);
     const closes = await Promise.all([
       client.waitForClose(),
       again.waitForClose(),
     ]);
     expect(closes.map((c) => c.code)).toEqual([1013, 1013]);
-    expect(Date.now() - leftAt).toBeLessThan(GRACE_MS + 400);
     expect(again.ofType("error")).toHaveLength(0);
 
     // The actor passivates as usual; a seat's hello now hydrates nothing.
-    await sleep(300);
-    expect(srv.liveActorCount()).toBe(0);
+    await clock.until(() => srv.liveActorCount() === 0, 50);
     const refused = await seatHello(gameId, tv.token, { srv });
     expect((await refused.waitForClose()).code).toBe(1013);
     expect(refused.frames).toHaveLength(0);
@@ -991,6 +1028,7 @@ describe("the idle grace (PROTOCOL.md §12b passivation; threat model 10)", () =
   });
 
   it("§12b: with no member since the process started, the grace counts from the first seat admitted", async () => {
+    const clock = standingClock();
     const srv = await startServer({ seatIdleGraceMs: GRACE_MS });
     const hostId = randomUUID();
     const gameId = await seedGame({
@@ -998,9 +1036,12 @@ describe("the idle grace (PROTOCOL.md §12b passivation; threat model 10)", () =
     });
     const tv = await insertSeat(gameId, hostId);
     const first = (await seatJoins(gameId, tv.token, { srv })).client;
-    await sleep(GRACE_MS / 2);
-    first.close();
+    await clock.advance(GRACE_MS / 2);
+    await leaves(clock, first, tv.seatId);
     const second = (await seatJoins(gameId, tv.token, { srv })).client;
+    await clock.advance(GRACE_MS / 2 - 1);
+    await second.handled();
+    await clock.advance(1);
     expect((await second.waitForClose()).code).toBe(1013);
     const refused = await seatHello(gameId, tv.token, { srv });
     expect((await refused.waitForClose()).code).toBe(1013);

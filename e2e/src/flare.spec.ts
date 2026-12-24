@@ -3,8 +3,9 @@
 // Enter on their board and calls the room to their word; B sees the line and the marks, types as if
 // nothing were there, goes, and comes back, and A sees B's cursor do exactly that and nothing more.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
 
@@ -27,7 +28,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   harness = new SmokeHarness();
   await harness.start();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {

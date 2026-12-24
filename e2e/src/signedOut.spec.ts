@@ -7,8 +7,9 @@
 // won't open is the projector screen pointed at a room the API says is gone, the one way a
 // standalone page reaches it, with the API answered here.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
 
@@ -17,7 +18,7 @@ let web: Awaited<ReturnType<typeof serveWeb>>;
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {

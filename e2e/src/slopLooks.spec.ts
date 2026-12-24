@@ -5,8 +5,9 @@
 
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { repoRoot, SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
 
@@ -26,7 +27,7 @@ test.beforeAll(async () => {
     features: ["slop", "slopmaking"],
     maker: { pauseMs: 2_000 },
   });
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 test.afterAll(async () => {
   await browser?.close();
