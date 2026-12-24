@@ -62,6 +62,9 @@ struct CrewsSection: View {
             HStack { title; Spacer(minLength: 12); if !showsCard { newCrew } }.frame(minHeight: 44)
             VStack(alignment: .leading, spacing: 0) { title; if !showsCard { newCrew } }
         }
+        .accessibilityElement(children: .contain)
+        // The page's own title does not grow, and a section is not louder than its page.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     /// The card for someone in no crew has New crew on it, so the heading has none until the card goes.
@@ -74,6 +77,8 @@ struct CrewsSection: View {
         Text(verbatim: Copy.crews.title).font(.title3.bold()).foregroundStyle(Color(rgb: ground.tokens.ink))
             .lineLimit(1)
             .accessibilityAddTraits(.isHeader)
+            // New crew is the taller of the two, so without this it would be read first.
+            .accessibilitySortPriority(1)
     }
 
     private var newCrew: some View {
@@ -408,8 +413,11 @@ private struct CrewInvitationLine: View {
             : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
         layout {
             HStack(spacing: 10) {
-                CrewMark(chairs: row.chairs(you: crews.you), you: crews.you, size: 56, face: row.face)
-                    .modifier(CrewRoomSource(zoom: zoom, gameId: row.face?.gameId))
+                // The largest text needs the whole line, and says whose the invitation is.
+                if !type.isAccessibilitySize {
+                    CrewMark(chairs: row.chairs(you: crews.you), you: crews.you, size: 56, face: row.face)
+                        .modifier(CrewRoomSource(zoom: zoom, gameId: row.face?.gameId))
+                }
                 words
             }
             if type.isAccessibilitySize {
@@ -435,13 +443,18 @@ private struct CrewInvitationLine: View {
         .accessibilityLabel(Text(verbatim: row.said(you: crews.you).spoken))
     }
 
+    /// The same buttons stand on every line, so each says which invitation it answers.
     @ViewBuilder private var answers: some View {
+        let which = Text(verbatim: row.said(you: crews.you).title)
         HStack(spacing: 0) {
             if row.isEnded {
                 CrewCloseButton(label: Copy.crews.waiting.done) { crews.clear(row.id) }
+                    .accessibilityHint(which)
             } else {
                 CrewJoinButton(row: row, crews: crews, title: Copy.rooms.join).fixedSize()
+                    .accessibilityHint(which)
                 CrewCloseButton(label: Copy.crews.waiting.notNow) { Task { await crews.notNow(row.id) } }
+                    .accessibilityHint(which)
             }
         }
     }

@@ -136,7 +136,7 @@ public enum CrewWords {
 
     /// The line under a crew's name on its page, and nil where the picture has said everything: who is
     /// solving what, that the reader is alone, or who has been asked, where the chairs have no names.
-    public static func pageLine(_ crew: Crew, you: String) -> String? {
+    public static func pageLine(_ crew: Crew, you: String, chairsAreNamed: Bool) -> String? {
         let called = calledAtTable(crew.people)
         if let on = crew.on.first {
             let here = (on.here ?? []).filter { $0 != you }
@@ -147,7 +147,7 @@ public enum CrewWords {
         }
         if crew.people.count < 2 { return Copy.crews.page.alone }
         let asked = crew.people.filter(\.asked).map(\.userId)
-        return asked.isEmpty || crew.people.count <= namedChairs
+        return asked.isEmpty || chairsAreNamed
             ? nil : Copy.crews.page.asked(names: people(asked, called), count: asked.count)
     }
 

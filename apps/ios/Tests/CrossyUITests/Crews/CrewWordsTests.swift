@@ -65,21 +65,20 @@ final class CrewWordsTests: XCTestCase {
     // MARK: The page's line says only what the picture does not
 
     func test_theCrewsPage_saysNothingWhereThePictureHasSaidEverything() {
-        XCTAssertNil(CrewWords.pageLine(Sample.crew(), you: "priya"))
+        XCTAssertNil(CrewWords.pageLine(Sample.crew(), you: "priya", chairsAreNamed: true))
         XCTAssertEqual(
-            CrewWords.pageLine(Sample.crew(name: nil, [Sample.priya]), you: "priya"), Copy.crews.page.alone)
+            CrewWords.pageLine(Sample.crew(name: nil, [Sample.priya]), you: "priya", chairsAreNamed: true), Copy.crews.page.alone)
         let asked = Sample.crew(name: nil, [Sample.priya, Sample.person("theo", "Theo", asked: true)])
         // Each chair of a small crew says so itself.
-        XCTAssertNil(CrewWords.pageLine(asked, you: "priya"))
-        let many = (0..<7).map { Sample.person("p\($0)", "P\($0)") }
+        XCTAssertNil(CrewWords.pageLine(asked, you: "priya", chairsAreNamed: true))
         XCTAssertEqual(
-            CrewWords.pageLine(Sample.crew(name: nil, asked.people + many), you: "priya"), "Theo has been invited.")
+            CrewWords.pageLine(asked, you: "priya", chairsAreNamed: false), "Theo has been invited.")
         let on = Sample.crew(on: [
             CrewPuzzleOn(
                 face: Sample.face(), startedBy: "maya", startedAt: "2026-12-22T19:00:00.000Z",
                 here: ["maya", "priya"], inRoom: false)
         ])
-        XCTAssertEqual(CrewWords.pageLine(on, you: "priya"), "Maya is solving Loose Change.")
+        XCTAssertEqual(CrewWords.pageLine(on, you: "priya", chairsAreNamed: true), "Maya is solving Loose Change.")
     }
 
     /// Null is not nobody: the server could not find out who is there, and nothing is said about it.

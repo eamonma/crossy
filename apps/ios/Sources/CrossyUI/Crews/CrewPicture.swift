@@ -361,6 +361,8 @@ struct CrewTable<Middle: View, Items: View>: View {
         let isBelow = y >= -0.06
         let edge = (y + (isBelow ? 1 : -1) * shape.chair * 0.62) * size
         let height: CGFloat = 40
+        // A note is wider than its chair, and beside the table would run onto the top.
+        let clear = one.chair.note == nil ? 0 : sin(turn) * 13
         return VStack(spacing: 0) {
             Text(verbatim: one.chair.name).font(.footnote.weight(.semibold))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
@@ -370,7 +372,7 @@ struct CrewTable<Middle: View, Items: View>: View {
         }
         .lineLimit(1)
         .frame(width: 88, height: height, alignment: isBelow ? .top : .bottom)
-        .offset(x: sin(turn) * far * size, y: edge + (isBelow ? height / 2 : -height / 2))
+        .offset(x: sin(turn) * far * size + clear, y: edge + (isBelow ? height / 2 : -height / 2))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

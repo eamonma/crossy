@@ -107,10 +107,10 @@ public struct CrewPageScreen: View {
                 .font(model.name.count > 22 ? .title2.bold() : .title.bold())
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 .accessibilityAddTraits(.isHeader)
-            if let line = CrewWords.pageLine(crew, you: model.you) {
+            if let line = CrewWords.pageLine(crew, you: model.you, chairsAreNamed: chairsAreNamed(crew)) {
                 Text(verbatim: line).font(.subheadline).foregroundStyle(ground.crewQuiet)
             }
-            if crew.people.count > CrewWords.namedChairs { everyone(crew) }
+            if !chairsAreNamed(crew), crew.people.count > 1 { everyone(crew) }
             if let said = model.said {
                 Text(verbatim: said).font(.subheadline.weight(.medium))
                     .foregroundStyle(Color(rgb: ground.tokens.ink))
@@ -127,7 +127,7 @@ public struct CrewPageScreen: View {
         let size: CGFloat = type.isAccessibilitySize ? 220 : 318
         return CrewTable(
             chairs: CrewChair.of(crew.people, you: model.you, here: on?.here), you: model.you, size: size,
-            showsNames: crew.people.count <= CrewWords.namedChairs, menu: { details($0, crew) }
+            showsNames: chairsAreNamed(crew), menu: { details($0, crew) }
         ) {
             if let on {
                 CrewPuzzleFaceView(face: on.face).frame(width: size * 0.29, height: size * 0.29)
@@ -138,7 +138,12 @@ public struct CrewPageScreen: View {
         .accessibilityLabel(Text(verbatim: Copy.crews.page.table))
     }
 
-    /// Past seven people no name fits in the picture.
+    /// Past seven people no name fits in the picture, and a name in the picture does not grow to the
+    /// largest text. Then the names are words under it.
+    private func chairsAreNamed(_ crew: Crew) -> Bool {
+        crew.people.count <= CrewWords.namedChairs && !type.isAccessibilitySize
+    }
+
     private func everyone(_ crew: Crew) -> some View {
         let names = CrewWords.people(
             crew.people.map(\.userId), CrewWords.calledAtTable(crew.people), you: model.you,
