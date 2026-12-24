@@ -6,7 +6,7 @@ import { createServer } from "node:net";
 import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { compile, derive, migrate } from "@crossy/studio";
+import { compile, migrate } from "@crossy/studio";
 import { IDEA, openBrain, taskOf, TITLE } from "./testing/brain";
 import { readable, startDatabase, WORDS } from "./testing/database";
 import type { Database, Job } from "./testing/database";
@@ -16,7 +16,7 @@ import type { MessagesServer } from "./testing/messagesServer";
 const KEY = "the-key-nobody-sees";
 /** Every word the maker logs by itself. */
 const OURS =
-  "slop started port taken up ask at step ms next ending why sigterm words grid grids crossing crude pick clues checks choose compile done true false null";
+  "slop started port taken up ask at step ms next ending why SIGTERM words grid grids crossing crude pick clues checks choose compile done true false null";
 let db: Database;
 let api: MessagesServer;
 /** What the model is waited for on, when a test holds it. */
@@ -158,21 +158,18 @@ describe("the maker as it is run", () => {
     expect(await second.exit).toBe(0);
     const told = first.said() + second.said();
     expect(told).toContain("slop step");
-    // The grid is a new one each time, and may hold a word that a log line or a column is called by.
-    const ours = `${OURS} ${Object.keys(job).join(" ")}`.toUpperCase();
-    const answers = derive(document)
-      .entries.map((entry) => entry.letters!)
-      .filter((letters) => letters.length > 3 && !ours.includes(letters));
-    expect(answers.length).toBeGreaterThan(8);
-    // The title, the idea and the ask's id are meant to be read, and each can hold an answer by chance:
-    // THIN is in "Everything".
-    const rest = [TITLE, IDEA, askId].reduce(
+    // Every word in either is one of ours. An answer is not looked for: the grid is a new one each time,
+    // and THIN is in "Everything", ROSS in "crossing".
+    const ours = new Set(`${OURS} ${Object.keys(job).join(" ")}`.split(/[ _]/));
+    const rest = [TITLE, IDEA].reduce(
       (text, known) => text.replaceAll(known, " "),
       readable(job),
     );
-    for (const secret of [...answers, "Xq1"])
-      for (const text of [told.replaceAll(askId, " "), rest])
-        expect(text.toUpperCase()).not.toContain(secret.toUpperCase());
+    for (const text of [told, rest]) {
+      const words = text.replaceAll(askId, " ").match(/[A-Za-z]{3,}/g)!;
+      expect(words.filter((word) => !ours.has(word))).toEqual([]);
+      expect(text).not.toContain("Xq1");
+    }
     for (const secret of [WORDS, TITLE, IDEA, KEY, "maker@"])
       expect(told).not.toContain(secret);
   });
