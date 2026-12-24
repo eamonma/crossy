@@ -3,6 +3,9 @@
 /* Heading over the crews on home, over those in the sidebar, and of the page that lists every crew. */
 "crews.title" = "Crews";
 
+/* Link under the six crews played most recently, on home and in the sidebar, when there are more. It opens the page that lists every crew. */
+"crews.all" = "All crews";
+
 /* Button that makes a crew of one, the person pressing, with a link to send. Also what a crew is called while its maker is alone in it and has not named it. */
 "crews.new" = "New crew";
 
@@ -15,14 +18,11 @@
 /* Button under a failure to load. It loads again. */
 "crews.retry" = "Try again";
 
-/* First line where the crews would be, for someone who is in none. */
-"crews.empty.title" = "No crews yet.";
-
-/* Second line where the crews would be, for someone who is in none. A New crew button follows. */
+/* What a crew is, where the crews would be, for someone who is in none. A New crew button is beside the heading. */
 "crews.empty.body" = "Make a crew for the people you solve with most. When one of you starts a puzzle, the others get an invitation.";
 
-/* Spoken label of the × on the card for someone who is in no crew. The card goes, and Crews with its New crew button stays. */
-"crews.empty.close" = "Hide the card about crews";
+/* Spoken label of the × that puts the message away on home, for good. New crew stays beside the heading. */
+"crews.empty.close" = "Close message";
 
 /* Spoken label of a crew on home, which opens the crew's page. crew is its name, or its people's names. */
 "crews.openCrew" = "Open %1$@";
@@ -61,7 +61,7 @@
 "crews.page.missing.title" = "Crew not found.";
 
 /* Line under Crew not found. */
-"crews.page.missing.body" = "The crew may have ended, or you may not be in this crew. Your past rooms are still on your home page.";
+"crews.page.missing.body" = "The crew may have ended, or you may not be in this crew.";
 
 /* Button under Crew not found. It opens home. */
 "crews.page.missing.back" = "Go to home page";
@@ -70,16 +70,13 @@
 "crews.page.table" = "People in this crew";
 
 /* Line under a crew's name when its maker is alone in it. Copy crew link follows. */
-"crews.page.alone" = "Only you so far. Send the crew link to invite people.";
+"crews.page.alone" = "Send the crew link to invite people.";
 
 /* Line under a crew's name while a puzzle is being solved and nobody has the room open, or who does is not known. It never says that nobody is there. */
 "crews.page.on" = "%1$@ is in progress.";
 
 /* Heading over the puzzles a crew has solved. */
 "crews.page.together.title" = "Solved puzzles";
-
-/* In place of the list when a crew has solved nothing. */
-"crews.page.together.empty" = "Puzzles this crew solves will appear in this list.";
 
 /* Line under a solved puzzle's name when how long it took is not known. ago is as "2 days ago". */
 "crews.page.together.solved" = "Solved %1$@";
@@ -144,11 +141,11 @@
 /* Label of the switch that turns a crew's invitations on and off for the reader alone. */
 "crews.settings.invitations" = "Invitations";
 
-/* Under Invitations while the reader has them off. */
-"crews.settings.invitationsMuted" = "Off. Only you can see this setting.";
+/* Under Invitations while the reader has them off. Nobody else is told. */
+"crews.settings.invitationsMuted" = "Only you can see this setting.";
 
-/* Under Invitations when the server stopped sending them. The switch reads off. */
-"crews.settings.invitationsQuiet" = "Paused, because you missed three puzzles in a row. Join a puzzle or turn invitations back on.";
+/* Under Invitations when the server stopped sending them. The switch reads off, and turns them back on. */
+"crews.settings.invitationsQuiet" = "Paused, because you missed three puzzles in a row.";
 
 /* Button that copies the crew's link to the clipboard. Anyone with the link can join. */
 "crews.settings.copyLink" = "Copy crew link";
@@ -171,8 +168,8 @@
 /* Spoken label of the field for a crew's name. */
 "crews.settings.nameLabel" = "Crew name";
 
-/* Under the field for a crew's name. */
-"crews.settings.nameHint" = "Everyone in the crew sees the name. Leave the name blank to use people's names.";
+/* Under the field for a crew's name. The empty field shows the crew's people, which is what a crew with no name is called. */
+"crews.settings.nameHint" = "Everyone in the crew sees the name.";
 
 /* Button beside the field for a crew's name. */
 "crews.settings.nameSave" = "Save name";
@@ -184,13 +181,13 @@
 "crews.confirm.leave.title" = "Leave %1$@?";
 
 /* Under Leave the crew? */
-"crews.confirm.leave.body" = "You keep your past rooms. To rejoin, use the crew link.";
+"crews.confirm.leave.body" = "To rejoin, use the crew link.";
 
 /* Added under Leave the crew? when the reader is the one who can remove people. name is who can once they are gone. */
 "crews.confirm.leave.successor" = "Once you leave, %1$@ can remove people.";
 
 /* Under Leave the crew? for the last person in it. */
-"crews.confirm.leave.last" = "You're the only person in this crew, so the crew ends when you leave. You keep your past rooms.";
+"crews.confirm.leave.last" = "You're the only person in this crew, so the crew ends when you leave.";
 
 /* Button that leaves the crew. */
 "crews.confirm.leave.yes" = "Leave crew";
@@ -199,7 +196,7 @@
 "crews.confirm.remove.title" = "Remove %1$@ from %2$@?";
 
 /* Under Remove from the crew? There is no way to undo removing a person. */
-"crews.confirm.remove.body" = "%1$@ will see a notice on their home page and can't rejoin with the crew link. Everyone keeps their past rooms.";
+"crews.confirm.remove.body" = "%1$@ will see a notice on their home page and can't rejoin with the crew link.";
 
 /* Button that removes the person. */
 "crews.confirm.remove.yes" = "Remove %1$@";
@@ -217,7 +214,7 @@
 "crews.confirm.newLink.title" = "Replace the link for %1$@?";
 
 /* Under Replace the link? */
-"crews.confirm.newLink.body" = "The old link stops working right away. Everyone in the crew stays.";
+"crews.confirm.newLink.body" = "The old link stops working right away.";
 
 /* Button that replaces the link. */
 "crews.confirm.newLink.yes" = "Replace link";
@@ -244,7 +241,7 @@
 "crews.error.full" = "This crew is full.";
 
 /* Shown when a person who was invited to a crew tries to make one of their own before crews are open to everyone. */
-"crews.error.notYet" = "Your account can't make crews yet. You can still join a crew when someone invites you.";
+"crews.error.notYet" = "Your account can't make crews yet.";
 
 /* Shown when joining a crew's puzzle comes too late. */
 "crews.error.puzzleSolved" = "The puzzle is already solved.";
@@ -268,10 +265,10 @@
 "crews.link.named" = "%1$@ is %2$@.";
 
 /* What joining means, on the page behind a crew's link. */
-"crews.link.reach" = "You'll get an invitation when someone in the crew starts a puzzle. You can turn invitations off or leave the crew at any time.";
+"crews.link.reach" = "You'll get an invitation when someone in the crew starts a puzzle.";
 
-/* Over the sign-in buttons on the page behind a crew's link. After signing in the reader comes back to the page and presses Join. */
-"crews.link.needsAccount" = "Sign in first. You choose whether to join on the next screen.";
+/* Over the sign-in buttons on the page behind a crew's link. After signing in the reader comes back to the page and presses Join, so signing in alone joins nothing. */
+"crews.link.needsAccount" = "Sign in to join the crew.";
 
 /* Over the sign-in buttons on the page behind a crew's link, for a guest. */
 "crews.link.needsAccountGuest" = "You're using Crossy as a guest. Sign in to join a crew.";
@@ -285,8 +282,8 @@
 /* Heading of the page behind a crew's link when the crew has twelve people. */
 "crews.link.full.title" = "This crew is full.";
 
-/* Under This crew is full. The page cannot tell who the reader is until they sign in or press the button. */
-"crews.link.full.body" = "A crew can have up to 12 people. If you're already in this crew, you can still open the crew's page.";
+/* Under This crew is full. What follows is a way in for someone who is already in the crew. */
+"crews.link.full.body" = "A crew can have up to 12 people.";
 
 /* Button under This crew is full, for someone signed in. */
 "crews.link.full.goIn" = "Open crew page";
@@ -310,7 +307,7 @@
 "crews.link.denied.title" = "You can't join this crew.";
 
 /* Under You can't join this crew. */
-"crews.link.denied.body" = "Someone in the crew removed you. You keep your past rooms.";
+"crews.link.denied.body" = "Someone in the crew removed you.";
 
 /* Heading of the page behind a crew's link when the server could not be reached. A Try again button follows. */
 "crews.link.failed.title" = "The crew link didn't load.";
@@ -387,9 +384,6 @@
 /* The same line when how long it took is not known. */
 "crews.over.solvedByUntimed" = "%1$@ finished the puzzle.";
 
-/* Added after who finished. */
-"crews.over.next" = "You'll be invited to the crew's next puzzle.";
-
 /* Heading of the card that says a room was closed before its puzzle was solved and before the reader answered. */
 "crews.over.closed" = "%1$@ was closed";
 
@@ -406,7 +400,7 @@
 "crews.over.goneUnnamed" = "A crew you were invited to has ended";
 
 /* Under that heading. */
-"crews.over.goneBody" = "Everyone left the crew before you answered. You keep your past rooms.";
+"crews.over.goneBody" = "Everyone left the crew before you answered.";
 
 /* Line below the rooms on home that opens what the reader said Not now to, when that is one puzzle. */
 "crews.passed.puzzle" = "You chose Not now for %1$@";
@@ -423,8 +417,8 @@
 /* Heading of a card on home, said once, when a crew's invitations have stopped for the reader. crew is its name, or its people's names. */
 "crews.quiet.title" = "Invitations from %1$@ are paused";
 
-/* Under that heading. */
-"crews.quiet.body" = "You missed three puzzles in a row. Join one of the crew's puzzles, or turn invitations back on.";
+/* Under that heading. Turn invitations on is the button beside this line. */
+"crews.quiet.body" = "You missed three puzzles in a row.";
 
 /* Button that starts the crew's invitations again. */
 "crews.quiet.keep" = "Turn invitations on";
@@ -437,9 +431,6 @@
 
 /* The same heading for a crew nobody named. */
 "crews.removed.titleUnnamed" = "You're no longer in one of your crews.";
-
-/* Under that heading. It does not say who removed the reader. */
-"crews.removed.body" = "You keep your past rooms.";
 
 /* Toast after Not now, with Undo for six seconds. */
 "crews.said.passed" = "Moved below your rooms. Nobody is notified.";
@@ -466,7 +457,7 @@
 "crews.newGame.same" = "Everyone from the last puzzle";
 
 /* What starting does when Everyone from the last puzzle is chosen. */
-"crews.newGame.sameLine" = "Starting the game makes a crew and sends everyone listed an invitation. You can start solving right away.";
+"crews.newGame.sameLine" = "Starting the game makes a crew and sends everyone listed an invitation.";
 
 /* Shown when starting a game for a crew is refused because of how many there have been. */
 "crews.newGame.tooMany" = "The crew has started a lot of puzzles today. Try again later.";
@@ -498,7 +489,7 @@
 /* Third and quietest button under that heading. It opens the dialog that makes a crew of everyone who solved this puzzle, and the crew in the heading stays as it is. */
 "crews.finish.newCrew" = "Make a new crew";
 
-/* Under Solve another puzzle after adding people to the crew, before Everyone in the crew can join. names is the people invited. */
+/* Under Solve another puzzle after adding people to the crew. names is the people invited. */
 "crews.finish.invited" = "Invitation sent to %1$@.";
 
 /* Shown at the finish when someone could not be added to the crew. It gives no reason, because the reason may be private. */
@@ -512,6 +503,9 @@
 
 /* Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it. */
 "crews.finish.keep" = "Make a crew";
+
+/* Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again. */
+"crews.finish.close" = "Hide offer";
 
 /* Heading of the dialog that makes a crew of the people who solved a puzzle. */
 "crews.finish.name.title" = "Make a crew";

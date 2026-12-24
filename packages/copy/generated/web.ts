@@ -1415,9 +1415,14 @@ export const crews = {
     title: "No crews yet.",
     /**
      * Make a crew for the people you solve with most. When one of you starts a puzzle, the others get an invitation.
-     * Note: Second line where the crews would be, for someone who is in none. A New crew button follows.
+     * Note: What a crew is, where the crews would be, for someone who is in none. A New crew button is beside the heading.
      */
     body: "Make a crew for the people you solve with most. When one of you starts a puzzle, the others get an invitation.",
+    /**
+     * Close message
+     * Note: Spoken label of the × that puts the message away on home, for good. New crew stays beside the heading.
+     */
+    close: "Close message",
   },
   /**
    * Open {crew}
@@ -1491,10 +1496,10 @@ export const crews = {
        */
       title: "Crew not found.",
       /**
-       * The crew may have ended, or you may not be in this crew. Your past rooms are still on your home page.
+       * The crew may have ended, or you may not be in this crew.
        * Note: Line under Crew not found.
        */
-      body: "The crew may have ended, or you may not be in this crew. Your past rooms are still on your home page.",
+      body: "The crew may have ended, or you may not be in this crew.",
       /**
        * Go to home page
        * Note: Button under Crew not found. It opens home.
@@ -1507,12 +1512,12 @@ export const crews = {
      */
     table: "People in this crew",
     /**
-     * Only you so far. Send the crew link to invite people.
+     * Send the crew link to invite people.
      * Note: Line under a crew's name when its maker is alone in it. Copy crew link follows.
      */
-    alone: "Only you so far. Send the crew link to invite people.",
+    alone: "Send the crew link to invite people.",
     /**
-     * {count, plural, one {# person.} other {# people. Anyone in the crew can start a puzzle.}}
+     * {count, plural, one {# person.} other {# people.}}
      * Note: Line under a crew's name when no puzzle is on. count is how many people are in the crew. One person has a line of their own, crews.page.alone.
      */
     count: (args: { count: number }): string => {
@@ -1520,7 +1525,7 @@ export const crews = {
         case "one":
           return integer.format(args.count) + " person.";
         default:
-          return integer.format(args.count) + " people. Anyone in the crew can start a puzzle.";
+          return integer.format(args.count) + " people.";
       }
     },
     /**
@@ -1717,15 +1722,15 @@ export const crews = {
      */
     invitationsOn: "You get an invitation when someone starts a puzzle.",
     /**
-     * Off. Only you can see this setting.
-     * Note: Under Invitations while the reader has them off.
+     * Only you can see this setting.
+     * Note: Under Invitations while the reader has them off. Nobody else is told.
      */
-    invitationsMuted: "Off. Only you can see this setting.",
+    invitationsMuted: "Only you can see this setting.",
     /**
-     * Paused, because you missed three puzzles in a row. Join a puzzle or turn invitations back on.
-     * Note: Under Invitations when the server stopped sending them. The switch reads off.
+     * Paused, because you missed three puzzles in a row.
+     * Note: Under Invitations when the server stopped sending them. The switch reads off, and turns them back on.
      */
-    invitationsQuiet: "Paused, because you missed three puzzles in a row. Join a puzzle or turn invitations back on.",
+    invitationsQuiet: "Paused, because you missed three puzzles in a row.",
     /**
      * Copy crew link
      * Note: Button that copies the crew's link to the clipboard. Anyone with the link can join.
@@ -1757,10 +1762,10 @@ export const crews = {
      */
     nameLabel: "Crew name",
     /**
-     * Everyone in the crew sees the name. Leave the name blank to use people's names.
-     * Note: Under the field for a crew's name.
+     * Everyone in the crew sees the name.
+     * Note: Under the field for a crew's name. The empty field shows the crew's people, which is what a crew with no name is called.
      */
-    nameHint: "Everyone in the crew sees the name. Leave the name blank to use people’s names.",
+    nameHint: "Everyone in the crew sees the name.",
     /**
      * Save name
      * Note: Button beside the field for a crew's name.
@@ -1780,20 +1785,20 @@ export const crews = {
        */
       title: (args: { crew: string }): string => "Leave " + args.crew + "?",
       /**
-       * You keep your past rooms. To rejoin, use the crew link.
+       * To rejoin, use the crew link.
        * Note: Under Leave the crew?
        */
-      body: "You keep your past rooms. To rejoin, use the crew link.",
+      body: "To rejoin, use the crew link.",
       /**
        * Once you leave, {name} can remove people.
        * Note: Added under Leave the crew? when the reader is the one who can remove people. name is who can once they are gone.
        */
       successor: (args: { name: string }): string => "Once you leave, " + args.name + " can remove people.",
       /**
-       * You're the only person in this crew, so the crew ends when you leave. You keep your past rooms.
+       * You're the only person in this crew, so the crew ends when you leave.
        * Note: Under Leave the crew? for the last person in it.
        */
-      last: "You’re the only person in this crew, so the crew ends when you leave. You keep your past rooms.",
+      last: "You’re the only person in this crew, so the crew ends when you leave.",
       /**
        * Leave crew
        * Note: Button that leaves the crew.
@@ -1807,10 +1812,10 @@ export const crews = {
        */
       title: (args: { name: string; crew: string }): string => "Remove " + args.name + " from " + args.crew + "?",
       /**
-       * {name} will see a notice on their home page and can't rejoin with the crew link. Everyone keeps their past rooms.
+       * {name} will see a notice on their home page and can't rejoin with the crew link.
        * Note: Under Remove from the crew? There is no way to undo removing a person.
        */
-      body: (args: { name: string }): string => args.name + " will see a notice on their home page and can’t rejoin with the crew link. Everyone keeps their past rooms.",
+      body: (args: { name: string }): string => args.name + " will see a notice on their home page and can’t rejoin with the crew link.",
       /**
        * Remove {name}
        * Note: Button that removes the person.
@@ -1841,10 +1846,10 @@ export const crews = {
        */
       title: (args: { crew: string }): string => "Replace the link for " + args.crew + "?",
       /**
-       * The old link stops working right away. Everyone in the crew stays.
+       * The old link stops working right away.
        * Note: Under Replace the link?
        */
-      body: "The old link stops working right away. Everyone in the crew stays.",
+      body: "The old link stops working right away.",
       /**
        * Replace link
        * Note: Button that replaces the link.
@@ -1901,10 +1906,10 @@ export const crews = {
      */
     full: "This crew is full.",
     /**
-     * Your account can't make crews yet. You can still join a crew when someone invites you.
+     * Your account can't make crews yet.
      * Note: Shown when a person who was invited to a crew tries to make one of their own before crews are open to everyone.
      */
-    notYet: "Your account can’t make crews yet. You can still join a crew when someone invites you.",
+    notYet: "Your account can’t make crews yet.",
     /**
      * The puzzle is already solved.
      * Note: Shown when joining a crew's puzzle comes too late.
@@ -1965,15 +1970,15 @@ export const crews = {
       }
     },
     /**
-     * You'll get an invitation when someone in the crew starts a puzzle. You can turn invitations off or leave the crew at any time.
+     * You'll get an invitation when someone in the crew starts a puzzle.
      * Note: What joining means, on the page behind a crew's link.
      */
-    reach: "You’ll get an invitation when someone in the crew starts a puzzle. You can turn invitations off or leave the crew at any time.",
+    reach: "You’ll get an invitation when someone in the crew starts a puzzle.",
     /**
-     * Sign in first. You choose whether to join on the next screen.
-     * Note: Over the sign-in buttons on the page behind a crew's link. After signing in the reader comes back to the page and presses Join.
+     * Sign in to join the crew.
+     * Note: Over the sign-in buttons on the page behind a crew's link. After signing in the reader comes back to the page and presses Join, so signing in alone joins nothing.
      */
-    needsAccount: "Sign in first. You choose whether to join on the next screen.",
+    needsAccount: "Sign in to join the crew.",
     /**
      * You're using Crossy as a guest. Sign in to join a crew.
      * Note: Over the sign-in buttons on the page behind a crew's link, for a guest.
@@ -1996,10 +2001,10 @@ export const crews = {
        */
       title: "This crew is full.",
       /**
-       * A crew can have up to 12 people. If you're already in this crew, you can still open the crew's page.
-       * Note: Under This crew is full. The page cannot tell who the reader is until they sign in or press the button.
+       * A crew can have up to 12 people.
+       * Note: Under This crew is full. What follows is a way in for someone who is already in the crew.
        */
-      body: "A crew can have up to 12 people. If you’re already in this crew, you can still open the crew’s page.",
+      body: "A crew can have up to 12 people.",
       /**
        * Open crew page
        * Note: Button under This crew is full, for someone signed in.
@@ -2042,10 +2047,10 @@ export const crews = {
        */
       title: "You can’t join this crew.",
       /**
-       * Someone in the crew removed you. You keep your past rooms.
+       * Someone in the crew removed you.
        * Note: Under You can't join this crew.
        */
-      body: "Someone in the crew removed you. You keep your past rooms.",
+      body: "Someone in the crew removed you.",
     },
     failed: {
       /**
@@ -2240,10 +2245,10 @@ export const crews = {
      */
     goneUnnamed: "A crew you were invited to has ended",
     /**
-     * Everyone left the crew before you answered. You keep your past rooms.
+     * Everyone left the crew before you answered.
      * Note: Under that heading.
      */
-    goneBody: "Everyone left the crew before you answered. You keep your past rooms.",
+    goneBody: "Everyone left the crew before you answered.",
   },
   passed: {
     /**
@@ -2274,10 +2279,10 @@ export const crews = {
      */
     title: (args: { crew: string }): string => "Invitations from " + args.crew + " are paused",
     /**
-     * You missed three puzzles in a row. Join one of the crew's puzzles, or turn invitations back on.
-     * Note: Under that heading.
+     * You missed three puzzles in a row.
+     * Note: Under that heading. Turn invitations on is the button beside this line.
      */
-    body: "You missed three puzzles in a row. Join one of the crew’s puzzles, or turn invitations back on.",
+    body: "You missed three puzzles in a row.",
     /**
      * Turn invitations on
      * Note: Button that starts the crew's invitations again.
@@ -2358,10 +2363,10 @@ export const crews = {
      */
     crewLine: "Everyone in the crew can join. You can start solving right away.",
     /**
-     * Starting the game makes a crew and sends everyone listed an invitation. You can start solving right away.
+     * Starting the game makes a crew and sends everyone listed an invitation.
      * Note: What starting does when Everyone from the last puzzle is chosen.
      */
-    sameLine: "Starting the game makes a crew and sends everyone listed an invitation. You can start solving right away.",
+    sameLine: "Starting the game makes a crew and sends everyone listed an invitation.",
     /**
      * You get a room link to share as soon as the game starts.
      * Note: What starting does when Anyone with the link is chosen.
@@ -2450,7 +2455,7 @@ export const crews = {
     newCrew: "Make a new crew",
     /**
      * Invitation sent to {names}.
-     * Note: Under Solve another puzzle after adding people to the crew, before Everyone in the crew can join. names is the people invited.
+     * Note: Under Solve another puzzle after adding people to the crew. names is the people invited.
      */
     invited: (args: { names: string }): string => "Invitation sent to " + args.names + ".",
     /**

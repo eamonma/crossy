@@ -555,6 +555,10 @@ public enum Copy {
         /// Note: Heading over the crews on home, over those in the sidebar, and of the page that lists every crew.
         public static var title: String { CopyTable.string("crews.title", "Crews") }
 
+        /// All crews
+        /// Note: Link under the six crews played most recently, on home and in the sidebar, when there are more. It opens the page that lists every crew.
+        public static var all: String { CopyTable.string("crews.all", "Crews") }
+
         /// New crew
         /// Note: Button that makes a crew of one, the person pressing, with a link to send. Also what a crew is called while its maker is alone in it and has not named it.
         public static var new: String { CopyTable.string("crews.new", "Crews") }
@@ -572,16 +576,12 @@ public enum Copy {
         public static var retry: String { CopyTable.string("crews.retry", "Crews") }
 
         public enum empty {
-            /// No crews yet.
-            /// Note: First line where the crews would be, for someone who is in none.
-            public static var title: String { CopyTable.string("crews.empty.title", "Crews") }
-
             /// Make a crew for the people you solve with most. When one of you starts a puzzle, the others get an invitation.
-            /// Note: Second line where the crews would be, for someone who is in none. A New crew button follows.
+            /// Note: What a crew is, where the crews would be, for someone who is in none. A New crew button is beside the heading.
             public static var body: String { CopyTable.string("crews.empty.body", "Crews") }
 
-            /// Hide the card about crews
-            /// Note: Spoken label of the × on the card for someone who is in no crew. The card goes, and Crews with its New crew button stays.
+            /// Close message
+            /// Note: Spoken label of the × that puts the message away on home, for good. New crew stays beside the heading.
             public static var close: String { CopyTable.string("crews.empty.close", "Crews") }
         }
 
@@ -645,7 +645,7 @@ public enum Copy {
                 /// Note: Heading of a crew's page when there is no such crew, or the reader is not in it. The two are not told apart.
                 public static var title: String { CopyTable.string("crews.page.missing.title", "Crews") }
 
-                /// The crew may have ended, or you may not be in this crew. Your past rooms are still on your home page.
+                /// The crew may have ended, or you may not be in this crew.
                 /// Note: Line under Crew not found.
                 public static var body: String { CopyTable.string("crews.page.missing.body", "Crews") }
 
@@ -658,7 +658,7 @@ public enum Copy {
             /// Note: Spoken label of the picture of a crew as a round table with a chair for each person.
             public static var table: String { CopyTable.string("crews.page.table", "Crews") }
 
-            /// Only you so far. Send the crew link to invite people.
+            /// Send the crew link to invite people.
             /// Note: Line under a crew's name when its maker is alone in it. Copy crew link follows.
             public static var alone: String { CopyTable.string("crews.page.alone", "Crews") }
 
@@ -684,10 +684,6 @@ public enum Copy {
                 /// Solved puzzles
                 /// Note: Heading over the puzzles a crew has solved.
                 public static var title: String { CopyTable.string("crews.page.together.title", "Crews") }
-
-                /// Puzzles this crew solves will appear in this list.
-                /// Note: In place of the list when a crew has solved nothing.
-                public static var empty: String { CopyTable.string("crews.page.together.empty", "Crews") }
 
                 /// Solved {ago}
                 /// Note: Line under a solved puzzle's name when how long it took is not known. ago is as "2 days ago".
@@ -810,12 +806,12 @@ public enum Copy {
             /// Note: Label of the switch that turns a crew's invitations on and off for the reader alone.
             public static var invitations: String { CopyTable.string("crews.settings.invitations", "Crews") }
 
-            /// Off. Only you can see this setting.
-            /// Note: Under Invitations while the reader has them off.
+            /// Only you can see this setting.
+            /// Note: Under Invitations while the reader has them off. Nobody else is told.
             public static var invitationsMuted: String { CopyTable.string("crews.settings.invitationsMuted", "Crews") }
 
-            /// Paused, because you missed three puzzles in a row. Join a puzzle or turn invitations back on.
-            /// Note: Under Invitations when the server stopped sending them. The switch reads off.
+            /// Paused, because you missed three puzzles in a row.
+            /// Note: Under Invitations when the server stopped sending them. The switch reads off, and turns them back on.
             public static var invitationsQuiet: String { CopyTable.string("crews.settings.invitationsQuiet", "Crews") }
 
             /// Copy crew link
@@ -846,8 +842,8 @@ public enum Copy {
             /// Note: Spoken label of the field for a crew's name.
             public static var nameLabel: String { CopyTable.string("crews.settings.nameLabel", "Crews") }
 
-            /// Everyone in the crew sees the name. Leave the name blank to use people's names.
-            /// Note: Under the field for a crew's name.
+            /// Everyone in the crew sees the name.
+            /// Note: Under the field for a crew's name. The empty field shows the crew's people, which is what a crew with no name is called.
             public static var nameHint: String { CopyTable.string("crews.settings.nameHint", "Crews") }
 
             /// Save name
@@ -867,7 +863,7 @@ public enum Copy {
                     CopyTable.format("crews.confirm.leave.title", "Crews", crew)
                 }
 
-                /// You keep your past rooms. To rejoin, use the crew link.
+                /// To rejoin, use the crew link.
                 /// Note: Under Leave the crew?
                 public static var body: String { CopyTable.string("crews.confirm.leave.body", "Crews") }
 
@@ -877,7 +873,7 @@ public enum Copy {
                     CopyTable.format("crews.confirm.leave.successor", "Crews", name)
                 }
 
-                /// You're the only person in this crew, so the crew ends when you leave. You keep your past rooms.
+                /// You're the only person in this crew, so the crew ends when you leave.
                 /// Note: Under Leave the crew? for the last person in it.
                 public static var last: String { CopyTable.string("crews.confirm.leave.last", "Crews") }
 
@@ -893,7 +889,7 @@ public enum Copy {
                     CopyTable.format("crews.confirm.remove.title", "Crews", name, crew)
                 }
 
-                /// {name} will see a notice on their home page and can't rejoin with the crew link. Everyone keeps their past rooms.
+                /// {name} will see a notice on their home page and can't rejoin with the crew link.
                 /// Note: Under Remove from the crew? There is no way to undo removing a person.
                 public static func body(name: String) -> String {
                     CopyTable.format("crews.confirm.remove.body", "Crews", name)
@@ -931,7 +927,7 @@ public enum Copy {
                     CopyTable.format("crews.confirm.newLink.title", "Crews", crew)
                 }
 
-                /// The old link stops working right away. Everyone in the crew stays.
+                /// The old link stops working right away.
                 /// Note: Under Replace the link?
                 public static var body: String { CopyTable.string("crews.confirm.newLink.body", "Crews") }
 
@@ -988,7 +984,7 @@ public enum Copy {
             /// Note: Shown when joining a crew, or adding people to one, is refused because it would have more than twelve people.
             public static var full: String { CopyTable.string("crews.error.full", "Crews") }
 
-            /// Your account can't make crews yet. You can still join a crew when someone invites you.
+            /// Your account can't make crews yet.
             /// Note: Shown when a person who was invited to a crew tries to make one of their own before crews are open to everyone.
             public static var notYet: String { CopyTable.string("crews.error.notYet", "Crews") }
 
@@ -1038,12 +1034,12 @@ public enum Copy {
                 CopyTable.format("crews.link.unnamed", "Crews", names, count)
             }
 
-            /// You'll get an invitation when someone in the crew starts a puzzle. You can turn invitations off or leave the crew at any time.
+            /// You'll get an invitation when someone in the crew starts a puzzle.
             /// Note: What joining means, on the page behind a crew's link.
             public static var reach: String { CopyTable.string("crews.link.reach", "Crews") }
 
-            /// Sign in first. You choose whether to join on the next screen.
-            /// Note: Over the sign-in buttons on the page behind a crew's link. After signing in the reader comes back to the page and presses Join.
+            /// Sign in to join the crew.
+            /// Note: Over the sign-in buttons on the page behind a crew's link. After signing in the reader comes back to the page and presses Join, so signing in alone joins nothing.
             public static var needsAccount: String { CopyTable.string("crews.link.needsAccount", "Crews") }
 
             /// You're using Crossy as a guest. Sign in to join a crew.
@@ -1063,8 +1059,8 @@ public enum Copy {
                 /// Note: Heading of the page behind a crew's link when the crew has twelve people.
                 public static var title: String { CopyTable.string("crews.link.full.title", "Crews") }
 
-                /// A crew can have up to 12 people. If you're already in this crew, you can still open the crew's page.
-                /// Note: Under This crew is full. The page cannot tell who the reader is until they sign in or press the button.
+                /// A crew can have up to 12 people.
+                /// Note: Under This crew is full. What follows is a way in for someone who is already in the crew.
                 public static var body: String { CopyTable.string("crews.link.full.body", "Crews") }
 
                 /// Open crew page
@@ -1101,7 +1097,7 @@ public enum Copy {
                 /// Note: Heading after pressing Join crew, for someone who was removed from the crew.
                 public static var title: String { CopyTable.string("crews.link.denied.title", "Crews") }
 
-                /// Someone in the crew removed you. You keep your past rooms.
+                /// Someone in the crew removed you.
                 /// Note: Under You can't join this crew.
                 public static var body: String { CopyTable.string("crews.link.denied.body", "Crews") }
             }
@@ -1252,10 +1248,6 @@ public enum Copy {
                 CopyTable.format("crews.over.solvedByUntimed", "Crews", names)
             }
 
-            /// You'll be invited to the crew's next puzzle.
-            /// Note: Added after who finished.
-            public static var next: String { CopyTable.string("crews.over.next", "Crews") }
-
             /// {title} was closed
             /// Note: Heading of the card that says a room was closed before its puzzle was solved and before the reader answered.
             public static func closed(title: String) -> String {
@@ -1282,7 +1274,7 @@ public enum Copy {
             /// Note: The same heading for a crew nobody named.
             public static var goneUnnamed: String { CopyTable.string("crews.over.goneUnnamed", "Crews") }
 
-            /// Everyone left the crew before you answered. You keep your past rooms.
+            /// Everyone left the crew before you answered.
             /// Note: Under that heading.
             public static var goneBody: String { CopyTable.string("crews.over.goneBody", "Crews") }
         }
@@ -1318,8 +1310,8 @@ public enum Copy {
                 CopyTable.format("crews.quiet.title", "Crews", crew)
             }
 
-            /// You missed three puzzles in a row. Join one of the crew's puzzles, or turn invitations back on.
-            /// Note: Under that heading.
+            /// You missed three puzzles in a row.
+            /// Note: Under that heading. Turn invitations on is the button beside this line.
             public static var body: String { CopyTable.string("crews.quiet.body", "Crews") }
 
             /// Turn invitations on
@@ -1341,10 +1333,6 @@ public enum Copy {
             /// You're no longer in one of your crews.
             /// Note: The same heading for a crew nobody named.
             public static var titleUnnamed: String { CopyTable.string("crews.removed.titleUnnamed", "Crews") }
-
-            /// You keep your past rooms.
-            /// Note: Under that heading. It does not say who removed the reader.
-            public static var body: String { CopyTable.string("crews.removed.body", "Crews") }
         }
 
         public enum newGame {
@@ -1364,7 +1352,7 @@ public enum Copy {
             /// Note: The choice of the people the reader has just solved with, who are not exactly a crew yet. When they are nearly one of the reader's crews, that crew is chosen first.
             public static var same: String { CopyTable.string("crews.newGame.same", "Crews") }
 
-            /// Starting the game makes a crew and sends everyone listed an invitation. You can start solving right away.
+            /// Starting the game makes a crew and sends everyone listed an invitation.
             /// Note: What starting does when Everyone from the last puzzle is chosen.
             public static var sameLine: String { CopyTable.string("crews.newGame.sameLine", "Crews") }
 
@@ -1427,7 +1415,7 @@ public enum Copy {
             public static var newCrew: String { CopyTable.string("crews.finish.newCrew", "Crews") }
 
             /// Invitation sent to {names}.
-            /// Note: Under Solve another puzzle after adding people to the crew, before Everyone in the crew can join. names is the people invited.
+            /// Note: Under Solve another puzzle after adding people to the crew. names is the people invited.
             public static func invited(names: String) -> String {
                 CopyTable.format("crews.finish.invited", "Crews", names)
             }
@@ -1449,6 +1437,10 @@ public enum Copy {
             /// Make a crew
             /// Note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
             public static var keep: String { CopyTable.string("crews.finish.keep", "Crews") }
+
+            /// Hide offer
+            /// Note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
+            public static var close: String { CopyTable.string("crews.finish.close", "Crews") }
 
             public enum name {
                 /// Make a crew
