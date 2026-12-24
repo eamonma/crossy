@@ -16,7 +16,7 @@ import type { MessagesServer } from "./testing/messagesServer";
 const KEY = "the-key-nobody-sees";
 /** Every word the maker logs by itself. */
 const OURS =
-  "slop started port taken up ask at step ms next ending why sigterm words grid pick clues checks choose compile done true false null";
+  "slop started port taken up ask at step ms next ending why sigterm words grid grids crossing crude pick clues checks choose compile done true false null";
 let db: Database;
 let api: MessagesServer;
 /** What the model is waited for on, when a test holds it. */
