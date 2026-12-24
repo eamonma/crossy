@@ -115,6 +115,10 @@ describe("parseRoute (paths select the surface)", () => {
     });
     expect(slopHref(p("?api=x&code=X"))).toBe("/slop?api=x");
     expect(waitingRoomHref("a-_b", p("?api=x"))).toBe("/slop/a-_b?api=x");
+    // A look asked for by name goes along to the waiting room.
+    expect(waitingRoomHref("a-_b", p("?look=pileup"))).toBe(
+      "/slop/a-_b?look=pileup",
+    );
   });
 
   it("tolerates trailing slashes and falls back to home on unknown paths", () => {

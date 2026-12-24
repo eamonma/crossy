@@ -1,0 +1,186 @@
+/* Things the looks share: pictures, bursts and rays. Loaded with the look that was picked. */
+.art-crop {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  /* Past this a painted picture goes soft. */
+  max-width: calc(var(--painted) * 1.35);
+
+  & > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+[data-theme="dark"] .art-crop > img {
+  filter: brightness(0.82);
+}
+
+.art-rays {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.art-burst {
+  display: block;
+
+  & > svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  & .shade {
+    fill: rgb(20 0 0 / 0.35);
+  }
+  & .edge {
+    fill: #7c0a10;
+  }
+  & .face {
+    fill: #ffe600;
+  }
+  & text {
+    text-anchor: middle;
+    fill: #111;
+    font-family: "Saira Extra Condensed", sans-serif;
+    font-weight: 800;
+    font-style: italic;
+    text-transform: uppercase;
+  }
+  &[data-kind="red"] {
+    & .edge {
+      fill: #ffd84d;
+    }
+    & .face {
+      fill: #c80f22;
+    }
+    & text {
+      fill: #fff;
+    }
+  }
+  &[data-kind="seal"] {
+    & .edge {
+      fill: #6b3a02;
+    }
+    & .face {
+      fill: #eab020;
+    }
+    & .ring {
+      fill: none;
+      stroke: #fff0b0;
+      stroke-width: 1.6;
+    }
+    & text {
+      fill: #4a2302;
+    }
+  }
+  & > b {
+    display: block;
+    padding: 0.16em 0.7em 0.2em;
+    font:
+      800 1em/1.05 "Saira Extra Condensed",
+      sans-serif;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  &[data-kind="ribbon"] > b {
+    padding-inline: 1.1em;
+    background: linear-gradient(#e8263c, #a30820);
+    color: #ffe45c;
+    clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
+  }
+  &[data-kind="tag"] > b {
+    background: #ffe500;
+    color: #111;
+    border: 2px solid #111;
+  }
+}
+
+/* A gold frame round something. */
+.art-gilt {
+  border: 12px solid;
+  border-image: conic-gradient(
+      from 45deg,
+      #a45c05,
+      #ffe88a,
+      #c98612,
+      #fff2b0,
+      #a45c05,
+      #ffe88a,
+      #c98612,
+      #fff2b0,
+      #a45c05
+    )
+    1;
+  outline: 2px solid #4a2302;
+}
+/* And round the board: drawn outside its edge, and behind it. */
+.art-board-frame {
+  --w: 15px;
+  position: absolute;
+  inset: calc(var(--w) * -1);
+  border-radius: 5px;
+  background:
+    radial-gradient(
+        circle at 50% 50%,
+        #fff6bf 0 22%,
+        #b06a08 40%,
+        transparent 44%
+      )
+      0 0 / 14px 14px,
+    conic-gradient(
+      from 45deg,
+      #a45c05,
+      #ffe88a 12%,
+      #d28a12 25%,
+      #fff2b0 37%,
+      #a45c05 50%,
+      #ffe88a 62%,
+      #d28a12 75%,
+      #fff2b0 87%,
+      #a45c05
+    );
+  box-shadow:
+    0 0 0 2px #4a2302,
+    inset 0 0 0 3px #ffe99a,
+    inset 0 0 0 5px #7a4304,
+    0 14px 40px rgb(0 0 0 / 0.5);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    left: calc(50% - 15px);
+    width: 30px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 36% 32%,
+      #ffb3cf 0 8%,
+      #e0115f 22%,
+      #6d0028 52%,
+      #ffe07a 56% 66%,
+      #a45c05 70%
+    );
+    box-shadow: 0 0 0 2px #4a2302;
+  }
+  &::before {
+    top: -9px;
+  }
+  &::after {
+    bottom: -9px;
+  }
+}
+@media (max-width: 47.99rem) {
+  /* The board is as wide as the page. */
+  .art-board-frame {
+    display: none;
+  }
+  .art-gilt {
+    border-width: 6px;
+  }
+}

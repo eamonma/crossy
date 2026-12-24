@@ -1,0 +1,235 @@
+/* Pile-up: paper that warms, and everything that lands on it. */
+.pu-ground {
+  --heat: 0;
+  position: absolute;
+  inset: 0;
+  background: var(--color-slop-paper);
+
+  & > .art-rays {
+    opacity: calc(var(--heat) * var(--heat) * 0.95);
+    transition: opacity 1200ms ease;
+
+    & > [data-tone="0"] {
+      fill: #ffd21f;
+    }
+    & > [data-tone="1"] {
+      fill: #f3540f;
+    }
+  }
+}
+.pu-hot {
+  position: absolute;
+  inset: 0;
+  background: #ffb30f;
+  opacity: calc(var(--heat) * 0.9);
+  transition: opacity 1200ms ease;
+}
+[data-theme="dark"] .pu-ground > :is(.pu-hot, .art-rays) {
+  filter: brightness(0.55);
+}
+
+.pu-pile {
+  position: absolute;
+  inset: 0;
+}
+.pu-landed {
+  position: absolute;
+  width: 0;
+  height: 0;
+
+  & > div {
+    --wide: max(var(--size) * 1cqmin, var(--size) * 0.44cqw);
+    position: absolute;
+    left: calc(var(--wide) * -0.5);
+    width: var(--wide);
+    translate: 0 -50%;
+    rotate: var(--turn);
+    animation: pu-land 260ms cubic-bezier(0.19, 1, 0.22, 1)
+      calc(var(--nth) * 900ms) both;
+  }
+  &[data-before] > div {
+    animation: none;
+  }
+  &:is([data-is="ribbon"], [data-is="tag"]) > div {
+    left: 0;
+    width: max-content;
+    font-size: max(var(--size) * 0.22cqmin, var(--size) * 0.1cqw);
+    translate: -50% -50%;
+  }
+  & .round {
+    aspect-ratio: 1 !important;
+    margin-inline: auto;
+    border: 5px solid #f0b429;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 2px #5d3303,
+      0 6px 14px rgb(0 0 0 / 0.4);
+  }
+  & .square {
+    margin-inline: auto;
+    border: 5px solid #fff;
+    box-shadow: 0 6px 14px rgb(0 0 0 / 0.4);
+  }
+}
+/* Round the board, in shares of the board. */
+.pu-pile[data-where="stage"] {
+  container-type: size;
+
+  & .pu-landed > div {
+    --wide: calc(var(--size) * 1cqw);
+  }
+}
+.pu-arrow {
+  display: block;
+  width: 100%;
+  overflow: visible;
+
+  & > path {
+    fill: #e6101f;
+    stroke: #fff;
+    stroke-width: 3;
+  }
+}
+@keyframes pu-land {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+.pu-words {
+  position: absolute;
+  inset: 12cqh 5cqw auto;
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 11.5cqw;
+  font-weight: var(--font-weight-medium);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+
+  &[data-length="s"] {
+    font-size: 16cqw;
+  }
+  &[data-length="l"] {
+    font-size: 8.6cqw;
+  }
+  &[data-length="xl"] {
+    font-size: 6.2cqw;
+  }
+}
+.pu-words-him {
+  position: absolute;
+  right: 6cqw;
+  bottom: 5cqh;
+  width: 25cqw;
+}
+.pu-number {
+  position: absolute;
+  top: 14px;
+  left: 0;
+}
+.pu-him {
+  position: absolute;
+  right: 4cqw;
+  bottom: -6px;
+  width: min(32cqw, 46cqh);
+}
+/* In a strip he would be a speck. */
+@container (max-height: 130px) {
+  .pu-him {
+    display: none;
+  }
+}
+@media (max-width: 47.99rem) {
+  .pu-number {
+    top: 8px;
+    left: 8px;
+  }
+}
+
+/* Everything is swept off, and the quiet board is left. */
+[data-dressed="leaving"] {
+  & .pu-landed > div,
+  & .pu-landed[data-before] > div {
+    animation: pu-sweep 560ms cubic-bezier(0.5, 0, 0.75, 0) calc(var(--i) * 4ms)
+      both;
+  }
+}
+@keyframes pu-sweep {
+  to {
+    transform: translate(var(--away), 130vh) rotate(160deg);
+  }
+}
+
+/* ---- Asking ---- */
+.pu-calm {
+  position: absolute;
+  top: 38px;
+  right: 5vw;
+  width: clamp(74px, 9vw, 128px);
+  rotate: 9deg;
+}
+.slop-page:has(.pu-ask) {
+  & .slop-hung {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(10px, 2.4vw, 34px);
+    margin: auto auto 34px;
+
+    & > button:nth-child(odd) {
+      width: clamp(110px, 20vw, 290px);
+    }
+    & > button:nth-child(2) {
+      width: clamp(76px, 11vw, 158px);
+    }
+  }
+  & .slop-hero {
+    margin-top: 0;
+  }
+  & .slop-ask {
+    padding-inline: 0;
+    background: none;
+  }
+}
+.pu-print {
+  border: 4px solid #fff;
+  outline: 1px solid rgb(0 0 0 / 0.3);
+  box-shadow: 0 10px 28px rgb(20 0 8 / 0.35);
+}
+@media (max-width: 47.99rem) {
+  .pu-calm {
+    top: 14px;
+  }
+  .slop-page:has(.pu-ask) .slop-hung {
+    margin-top: 28px;
+    margin-bottom: 20px;
+  }
+}
+/* The field is on a short page without a scroll. */
+@media (min-width: 48rem) and (max-height: 44rem) {
+  .slop-page:has(.pu-ask) {
+    padding-block: 12px;
+
+    & .slop-hung {
+      gap: 14px;
+      margin-bottom: 6px;
+
+      & > button:nth-child(odd) {
+        width: 120px;
+      }
+      & > button:nth-child(2) {
+        width: 60px;
+      }
+    }
+    & .slop-hero > h1 > span {
+      font-size: 1.9em;
+    }
+    & .slop-hero-him {
+      width: 64px;
+    }
+  }
+}

@@ -1,0 +1,147 @@
+/* Snake, over the board and exactly on its squares. */
+.slop-snake {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+
+  &[data-leaving] {
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+  & :is(.slop-snake-edge, .slop-snake-body) {
+    fill: none;
+    stroke-width: 19.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  & .slop-snake-edge {
+    stroke: #1b130c;
+    stroke-width: 23;
+  }
+  & .slop-snake-head {
+    stroke: #1b130c;
+    stroke-width: 2;
+  }
+  & .white {
+    fill: #fffaf0;
+  }
+  & :is(.pupil, .eye) {
+    fill: #1b130c;
+  }
+}
+/* A swipe steers, so on these it never scrolls the page. */
+.slop-room[data-playing] :is(.slop-stage, .slop-panel, .slop-pattern svg) {
+  touch-action: none;
+}
+.slop-room[data-playing] .slop-stage {
+  user-select: none;
+}
+.slop-room[data-playing] .slop-slab {
+  touch-action: pan-y;
+}
+
+.slop-treat {
+  stroke: #3a1804;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+
+  & :is(.bone, .bone-end) {
+    fill: #fff6e0;
+  }
+  & .rind {
+    fill: #c23a4a;
+  }
+  & :is(.fat, .meat, .bone-end, .label, .eye) {
+    stroke: none;
+  }
+  & .fat {
+    fill: #ffe3d8;
+  }
+  & .meat {
+    fill: #ff8f9f;
+  }
+  & :is(.shell-edge, .shell, .shell-lines, .feeler, .ring) {
+    fill: none;
+  }
+  & .shell-edge {
+    stroke-width: 10.6;
+  }
+  & .shell {
+    stroke: #ff7a4d;
+    stroke-width: 7.8;
+  }
+  & .shell-lines {
+    stroke: #ffd0b8;
+    stroke-width: 1.5;
+  }
+  & .feeler {
+    stroke-width: 1.3;
+  }
+  & .tail {
+    fill: #e6452a;
+  }
+  & .tin {
+    fill: #c80f22;
+  }
+  & .label {
+    fill: #ffd84d;
+  }
+  & .lid {
+    fill: #e8edf2;
+  }
+  & .ring {
+    stroke: #7c8894;
+  }
+}
+
+/* What a crash cost, going; and a bite. Neither is more than a moment. */
+.slop-lost {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: slop-lost 420ms ease-out both;
+}
+@keyframes slop-lost {
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(0);
+  }
+}
+.slop-ate {
+  fill: none;
+  stroke: #e89b00;
+  stroke-width: 3;
+  animation: slop-ate 260ms ease-out both;
+}
+@keyframes slop-ate {
+  to {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+[data-hurt] {
+  animation: slop-hurt 420ms ease-in-out;
+}
+@keyframes slop-hurt {
+  25% {
+    transform: rotate(-11deg);
+  }
+  60% {
+    transform: rotate(9deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slop-lost,
+  .slop-ate,
+  [data-hurt] {
+    animation: none;
+    opacity: 0;
+  }
+  [data-hurt] {
+    opacity: 1;
+  }
+}

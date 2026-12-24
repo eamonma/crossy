@@ -1,0 +1,292 @@
+/* Camera: one wall, and a camera that moves along it. Only transforms move. */
+.cam-ground {
+  /* Where the shot lands on the page, and how near. */
+  --at-x: 42%;
+  --at-y: 46%;
+  --near: 1;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 40%, transparent, rgb(20 0 6 / 0.5) 75%),
+    repeating-linear-gradient(
+      90deg,
+      #7a1024 0 46px,
+      #6a0c1e 46px 50px,
+      #7a1024 50px 54px,
+      #650b1c 54px 100px
+    );
+}
+[data-stage="board"] .cam-ground {
+  --at-x: 78%;
+  --at-y: 34%;
+}
+.cam-spot {
+  position: absolute;
+  left: var(--at-x);
+  top: var(--at-y);
+  width: 0;
+  height: 0;
+
+  /* In from further off at every picture. There are two so that each starts the other over. */
+  &[data-beat="0"] {
+    animation: cam-in-0 900ms cubic-bezier(0.19, 1, 0.22, 1) both;
+  }
+  &[data-beat="1"] {
+    animation: cam-in-1 900ms cubic-bezier(0.19, 1, 0.22, 1) both;
+  }
+}
+@keyframes cam-in-0 {
+  from {
+    transform: scale(0.5);
+  }
+}
+@keyframes cam-in-1 {
+  from {
+    transform: scale(0.5);
+  }
+}
+.cam-drift {
+  animation: cam-drift 14s ease-in-out infinite alternate;
+}
+@keyframes cam-drift {
+  to {
+    transform: scale(1.12) translate(-14px, 9px) rotate(0.8deg);
+  }
+}
+.cam-wall {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: scale(calc(var(--zoom) * var(--near))) rotate(var(--turn))
+    translate(var(--x), var(--y));
+  transform-origin: 0 0;
+  transition: transform 700ms cubic-bezier(0.77, 0, 0.175, 1);
+  will-change: transform;
+}
+.cam-hung {
+  position: absolute;
+  outline: 3px solid #3a1804;
+  box-shadow:
+    0 0 0 11px #ffd75e,
+    0 0 0 14px #8a5a0c,
+    0 10px 26px 12px rgb(20 0 6 / 0.5);
+
+  & > .art-crop {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+}
+
+.cam-title {
+  position: absolute;
+  left: 3cqw;
+  bottom: 7cqh;
+  max-width: 92cqw;
+  margin: 0;
+  padding: 0.14em 0.4em 0.2em;
+  background: #ffe500;
+  color: #111;
+  box-shadow: 5px 5px 0 #111;
+  font-family: "Saira Extra Condensed", system-ui, sans-serif;
+  font-size: 11.5cqw;
+  font-weight: 800;
+  line-height: 0.98;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  rotate: -1.5deg;
+
+  &[data-length="s"] {
+    font-size: 17cqw;
+  }
+  &[data-length="l"] {
+    font-size: 8.4cqw;
+  }
+  &[data-length="xl"] {
+    font-size: 5.8cqw;
+  }
+}
+.cam-title-him {
+  position: absolute;
+  right: 4cqw;
+  bottom: 34cqh;
+  width: 24cqw;
+}
+.cam-caption {
+  position: absolute;
+  left: 0;
+  bottom: 16px;
+  z-index: 1;
+  max-width: 62cqw;
+  margin: 0;
+  padding: 5px 12px 6px;
+  background: #ffe500;
+  color: #111;
+  box-shadow: 3px 3px 0 #111;
+  font-family: "Saira Extra Condensed", system-ui, sans-serif;
+  font-size: clamp(1.05em, 4.4cqw, 1.55em);
+  font-weight: 800;
+  line-height: 1.02;
+  text-transform: uppercase;
+  text-wrap: balance;
+  transform: rotate(-1.5deg);
+  animation: cam-stamp 220ms cubic-bezier(0.19, 1, 0.22, 1) 340ms both;
+}
+@keyframes cam-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.35) rotate(-4deg);
+  }
+}
+.cam-numbers {
+  position: absolute;
+  top: 14px;
+  left: 0;
+}
+.cam-him {
+  position: absolute;
+  right: 3cqw;
+  bottom: -6px;
+  width: min(30cqw, 44cqh);
+}
+@container (max-height: 130px) {
+  .cam-him,
+  .cam-numbers {
+    display: none;
+  }
+}
+
+@container (max-height: 44px) {
+  .cam-caption {
+    display: none;
+  }
+}
+
+/* When the puzzle is ready the view closes to a point behind the board. */
+[data-dressed="leaving"] .slop-art[data-at="ground"] {
+  opacity: 1;
+}
+[data-dressed="leaving"] .cam-ground {
+  animation: cam-close 720ms cubic-bezier(0.77, 0, 0.175, 1) both;
+}
+@keyframes cam-close {
+  from {
+    clip-path: circle(90% at 32% 55%);
+  }
+  to {
+    clip-path: circle(0% at 32% 55%);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .cam-ground {
+    --at-x: 50%;
+    --at-y: 32%;
+    --near: 0.72;
+  }
+  [data-stage="board"] .cam-ground {
+    --at-x: 52%;
+    --at-y: 61%;
+    --near: 0.4;
+  }
+  .cam-numbers {
+    top: 8px;
+    left: 8px;
+  }
+  .cam-caption {
+    left: 10px;
+    bottom: 10px;
+    max-width: 78cqw;
+  }
+}
+
+/* ---- Asking: the wall in the dark, and the three in the light are the ones to press. ---- */
+.cam-ask {
+  --at-x: 50%;
+  --at-y: 50%;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgb(20 0 10 / 0.62);
+  }
+  & .cam-drift {
+    animation-duration: 28s;
+  }
+}
+.slop-page:has(.cam-ask) {
+  & .slop-hung {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: clamp(10px, 2.4vw, 34px);
+    margin: auto auto 0;
+
+    & > button:nth-child(odd) {
+      width: clamp(110px, 23vw, 340px);
+    }
+    & > button:nth-child(2) {
+      width: clamp(78px, 13vw, 190px);
+    }
+  }
+  & .slop-hero {
+    margin-top: -26px;
+
+    & > h1 {
+      width: max-content;
+      margin-bottom: -14px;
+      padding: 0.1em 0.3em 0.7em;
+      background: var(--color-slop-paper);
+      border-radius: 14px 14px 0 0;
+
+      & > span {
+        margin-bottom: 0.06em;
+        font-size: 2.6em;
+      }
+    }
+  }
+  & .slop-ask {
+    box-shadow: 0 16px 44px rgb(20 0 8 / 0.4);
+  }
+}
+.cam-print {
+  border: 4px solid #fff;
+  outline: 1px solid rgb(0 0 0 / 0.3);
+  box-shadow: 0 10px 28px rgb(20 0 8 / 0.55);
+}
+@media (max-width: 47.99rem) {
+  .slop-page:has(.cam-ask) {
+    & .slop-hung {
+      margin-top: 26px;
+    }
+    & .slop-hero {
+      margin-top: -8px;
+    }
+  }
+}
+@media (min-width: 48rem) and (max-height: 44rem) {
+  .slop-page:has(.cam-ask) {
+    padding-block: 12px;
+
+    & .slop-hung > button:nth-child(odd) {
+      width: 130px;
+    }
+    & .slop-hung > button:nth-child(2) {
+      width: 62px;
+    }
+    & .slop-hero > h1 > span {
+      font-size: 1.7em;
+    }
+    & .slop-hero-him {
+      width: 70px;
+    }
+  }
+}
+/* The plain room waits for the view to have closed. */
+.slop-room[data-dressed="leaving"]:has(.cam-ground) > .slop-walls {
+  transition-delay: 420ms;
+  transition-duration: 300ms;
+}

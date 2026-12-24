@@ -101,6 +101,10 @@ messages:
     text: Opening the room…
     note: The button Make the puzzle, once pressed, until the waiting room opens.
     inProgress: true
+  slop.ask.poster:
+    text: "Use the words “{words}”"
+    args: { words: string }
+    note: Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law.
 
   # Why nothing was asked
 
@@ -173,6 +177,22 @@ messages:
   slop.wait.pick:
     text: Pick a square to start on
     note: Over the empty crossword once its pattern of black squares is final. Each person may press a white square, which is where their cursor starts. The clues are still being written.
+  slop.snake.keys:
+    text: Steer the snake with the arrow keys. You'll start solving where the snake stops.
+    note: Beside the line that says what is being done, once the crossword's pattern is final, for a person with a keyboard. A small game of Snake is played on the empty crossword while the clues are written. When the puzzle is ready the snake stops, and the person's cursor starts on the square under its head. Gone after the first move.
+  slop.snake.touch:
+    text: Swipe to steer the snake. You'll start solving where the snake stops.
+    note: As slop.snake.keys, for a person with a touch screen.
+  slop.snake.instead:
+    text: Pick a square instead
+    note: Button that puts the snake away, so a person picks the square to start on by pressing a white square. At most 24 characters.
+  slop.snake.play:
+    text: Play snake
+    note: Button that brings the snake back, after Pick a square instead. At most 24 characters.
+  slop.snake.longest:
+    text: "Longest snake: {count}"
+    args: { count: number }
+    note: Beside the person's own name in the list of people, once they have steered the snake. count is how many squares long their snake has been at its longest.
   slop.wait.usual:
     text: "Usually takes about {time}"
     args: { time: string }
@@ -291,6 +311,13 @@ messages:
   slop.say.pattern:
     text: The pattern is done. Pick a square to start on with the arrow keys.
     note: Spoken by a screen reader when the pattern of black squares is final. Nothing is shown.
+  slop.say.snake:
+    text: "The pattern is done. To pick a square to start on, press the button Pick a square instead."
+    note: Spoken by a screen reader when the pattern is final and the snake is on the board. Pick a square instead is slop.snake.instead; use the same words. Nothing is shown.
+  slop.say.snakeBoard:
+    text: "The empty crossword, {cols} by {rows}, with a game of snake on the squares."
+    args: { cols: number, rows: number }
+    note: Spoken description of the finished pattern while the snake is on the board.
   slop.say.trying:
     text: Black squares moving as patterns are tried
     note: Spoken description of the picture while patterns of black squares are tried.

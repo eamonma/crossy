@@ -6841,6 +6841,11 @@ export const slop = {
      * Note: The button Make the puzzle, once pressed, until the waiting room opens.
      */
     making: "Opening the room…",
+    /**
+     * Use the words “{words}”
+     * Note: Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law.
+     */
+    poster: (args: { words: string }): string => "Use the words “" + args.words + "”",
   },
   no: {
     /**
@@ -7023,6 +7028,33 @@ export const slop = {
      */
     leaveNote: "The finished puzzle will be in your rooms.",
   },
+  snake: {
+    /**
+     * Steer the snake with the arrow keys. You'll start solving where the snake stops.
+     * Note: Beside the line that says what is being done, once the crossword's pattern is final, for a person with a keyboard. A small game of Snake is played on the empty crossword while the clues are written. When the puzzle is ready the snake stops, and the person's cursor starts on the square under its head. Gone after the first move.
+     */
+    keys: "Steer the snake with the arrow keys. You’ll start solving where the snake stops.",
+    /**
+     * Swipe to steer the snake. You'll start solving where the snake stops.
+     * Note: As slop.snake.keys, for a person with a touch screen.
+     */
+    touch: "Swipe to steer the snake. You’ll start solving where the snake stops.",
+    /**
+     * Pick a square instead
+     * Note: Button that puts the snake away, so a person picks the square to start on by pressing a white square. At most 24 characters.
+     */
+    instead: "Pick a square instead",
+    /**
+     * Play snake
+     * Note: Button that brings the snake back, after Pick a square instead. At most 24 characters.
+     */
+    play: "Play snake",
+    /**
+     * Longest snake: {count}
+     * Note: Beside the person's own name in the list of people, once they have steered the snake. count is how many squares long their snake has been at its longest.
+     */
+    longest: (args: { count: number }): string => "Longest snake: " + integer.format(args.count),
+  },
   line: {
     /**
      * {count, plural, one {# puzzle ahead of yours} other {# puzzles ahead of yours}}
@@ -7142,6 +7174,16 @@ export const slop = {
      * Note: Spoken by a screen reader when the pattern of black squares is final. Nothing is shown.
      */
     pattern: "The pattern is done. Pick a square to start on with the arrow keys.",
+    /**
+     * The pattern is done. To pick a square to start on, press the button Pick a square instead.
+     * Note: Spoken by a screen reader when the pattern is final and the snake is on the board. Pick a square instead is slop.snake.instead; use the same words. Nothing is shown.
+     */
+    snake: "The pattern is done. To pick a square to start on, press the button Pick a square instead.",
+    /**
+     * The empty crossword, {cols} by {rows}, with a game of snake on the squares.
+     * Note: Spoken description of the finished pattern while the snake is on the board.
+     */
+    snakeBoard: (args: { cols: number; rows: number }): string => "The empty crossword, " + integer.format(args.cols) + " by " + integer.format(args.rows) + ", with a game of snake on the squares.",
     /**
      * Black squares moving as patterns are tried
      * Note: Spoken description of the picture while patterns of black squares are tried.

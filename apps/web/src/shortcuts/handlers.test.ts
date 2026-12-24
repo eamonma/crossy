@@ -119,6 +119,10 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "A waiting room's empty crossword: the arrows move the square to start on.",
   },
+  "slop/snake/SnakeBoard.tsx": {
+    widget:
+      "Snake on a waiting room's empty crossword: the arrows and W, A, S, D steer.",
+  },
   "newGame/Puzzles.tsx": {
     widget:
       "Every puzzle, a radio group with a search over it: up and down go to the puzzle above and below, Enter takes one, Escape clears the search and then closes.",

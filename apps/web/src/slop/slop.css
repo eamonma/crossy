@@ -13,8 +13,8 @@
   background: var(--color-slop-wall);
   color: var(--on-wall);
 }
-.slop-panel > :not(.slop-ask),
-.slop-presses {
+.slop-wall > .slop-slab > :not(.slop-ask),
+.slop-wall .slop-presses {
   --color-text: var(--on-wall);
   --color-text-muted: var(--wall-quiet);
   --color-muted-foreground: var(--wall-quiet);
@@ -585,10 +585,17 @@
   scrollbar-width: thin;
   scrollbar-color: var(--wall-line) transparent;
   padding: 20px 18px max(20px, env(safe-area-inset-bottom));
+}
+/* What is written beside the board. Without a look it is the wall itself (looks/looks.css). */
+.slop-slab {
+  display: contents;
 
   & > .slop-ask {
     flex: none;
   }
+}
+.slop-board {
+  position: relative;
 }
 .slop-about {
   flex: none;
@@ -729,6 +736,15 @@
     }
     & .slop-aside-below {
       display: none;
+    }
+  }
+  /* How to play is too long for the band, and is said under the board until somebody has. */
+  .slop-room[data-playing] {
+    & .slop-band > .slop-aside {
+      display: none;
+    }
+    & .slop-aside-below {
+      display: block;
     }
   }
   .slop-body {
@@ -1043,18 +1059,18 @@
 /* The clues land. The board stays where it is; what was beside it goes, the clues come in down the
    lists, and on a phone the keys come up. */
 @media (prefers-reduced-motion: no-preference) {
+  [data-arrival="wall"] [data-part="clues"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--color-slop-wall);
+    pointer-events: none;
+    animation: slop-away 620ms cubic-bezier(0.77, 0, 0.175, 1) both;
+  }
   [data-arrival] [data-part="clues"] {
     position: relative;
     overflow: hidden;
 
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: var(--color-slop-wall);
-      pointer-events: none;
-      animation: slop-away 620ms cubic-bezier(0.77, 0, 0.175, 1) both;
-    }
     & li {
       animation: slop-rise 420ms var(--ease-out) calc(260ms + var(--down, 0ms))
         both;
@@ -1086,7 +1102,7 @@
   /* A phone's wall goes down as the keys come up: all that is under the bar, the clue and a board as
      wide as the page. */
   @media (max-width: 47.99rem) {
-    [data-arrival] > div::after {
+    [data-arrival="wall"] > div::after {
       content: "";
       position: absolute;
       inset: auto 0 0;
