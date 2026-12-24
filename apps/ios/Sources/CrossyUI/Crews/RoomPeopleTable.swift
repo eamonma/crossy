@@ -128,7 +128,7 @@ struct RoomPeopleTable: View {
         GeometryReader { proxy in
             let layout = layout(proxy)
             let band = layout.boardBand
-            let full = layout.boardFrame(rows: puzzle.rows, cols: puzzle.cols)
+            let full = Self.landing(in: layout, rows: puzzle.rows, cols: puzzle.cols)
             let small = small(band)
             let board = isGrown ? full.size : small
             ZStack {
@@ -159,6 +159,13 @@ struct RoomPeopleTable: View {
                 width: proxy.size.width + insets.leading + insets.trailing,
                 height: proxy.size.height + insets.top + insets.bottom),
             safeArea: SolveSafeArea(top: insets.top, bottom: insets.bottom), textSize: SlotTextSize(type))
+    }
+
+    /// Where the room draws the board: as large as fits, with no square past the camera's limit.
+    static func landing(in layout: SolveLayout, rows: Int, cols: Int) -> CGRect {
+        let whole = layout.boardFrame(rows: rows, cols: cols)
+        let share = min(1, GridCamera.maxCellPoints * CGFloat(cols) / whole.width)
+        return whole.insetBy(dx: whole.width * (1 - share) / 2, dy: whole.height * (1 - share) / 2)
     }
 
     /// The board with room round it for a chair on every side.

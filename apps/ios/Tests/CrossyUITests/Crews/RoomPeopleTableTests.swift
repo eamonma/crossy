@@ -42,4 +42,17 @@ final class RoomPeopleTableTests: XCTestCase {
             XCTAssertEqual(places.first?.side, 0)
         }
     }
+
+    /// The picture grows into the room's own board, whose squares stop growing at the camera's limit.
+    func test_aSmallBoard_growsNoLargerThanTheRoomDrawsIt() {
+        let layout = SolveLayout.make(
+            screen: CGSize(width: 390, height: 844), safeArea: SolveSafeArea(top: 47, bottom: 34))
+        let small = RoomPeopleTable.landing(in: layout, rows: 5, cols: 5)
+        let whole = layout.boardFrame(rows: 5, cols: 5)
+        XCTAssertEqual(small.width, 5 * GridCamera.maxCellPoints, accuracy: 0.01)
+        XCTAssertEqual(small.midX, whole.midX, accuracy: 0.01)
+        XCTAssertEqual(small.midY, whole.midY, accuracy: 0.01)
+        XCTAssertEqual(
+            RoomPeopleTable.landing(in: layout, rows: 15, cols: 15), layout.boardFrame(rows: 15, cols: 15))
+    }
 }
