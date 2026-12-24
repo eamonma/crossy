@@ -54,7 +54,9 @@ test("partners by symmetry", () => {
   expect(withPartners(1, 5, 5, "diagonal")).toEqual([1, 5]);
   expect(withPartners(1, 5, 5, "antiDiagonal")).toEqual([1, 19]);
   expect(withPartners(12, 5, 5, "quarterTurn")).toEqual([12]);
-  expect(withPartners(1, 3, 5, "quarterTurn")).toEqual([1]);
+  // On a grid that is not square, a quarter turn is a half turn and a diagonal is nothing.
+  expect(withPartners(1, 3, 5, "quarterTurn")).toEqual([1, 13]);
+  expect(withPartners(1, 3, 5, "diagonal")).toEqual([1]);
 });
 
 test("a sound pattern has runs of three both ways and one piece", () => {

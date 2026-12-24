@@ -1,6 +1,11 @@
-import type { FillResult, Place, SuggestedFix } from "@crossy/fill";
+import type {
+  BuildResult,
+  FillResult,
+  Place,
+  SuggestedFix,
+} from "@crossy/fill";
 import { describe, expect, test } from "vitest";
-import { endingText, fixText, troubleText } from "./wording";
+import { buildText, endingText, fixText, troubleText } from "./wording";
 
 const down: Place = { dir: "down", row: 0, col: 3 };
 const across: Place = { dir: "across", row: 4, col: 0 };
@@ -58,6 +63,46 @@ describe("autofill's endings", () => {
       ),
     ).toBe(
       "OREO is the only word that fits 51 Down, and 14 Across is already OREO. Change a letter in one of them.",
+    );
+  });
+});
+
+describe("a build that found no grid", () => {
+  const say = (more: Partial<BuildResult>) =>
+    buildText(
+      {
+        type: "result",
+        requestId: "",
+        symmetry: "quarterTurn",
+        ending: "cannotBeFilled",
+        pattern: null,
+        places: null,
+        arrangements: 0,
+        patterns: 0,
+        ms: 1,
+        ...more,
+      },
+      false,
+    );
+
+  test("names the symmetry that will not hold the theme entries, and one that will", () => {
+    expect(say({ fitsWith: "leftRight" })).toBe(
+      "No grid of this size with quarter-turn symmetry can hold these theme entries. These theme entries fit with left-right symmetry.",
+    );
+    expect(say({ ending: "ranOutOfTime", fitsWith: "rotational" })).toBe(
+      "No grid with quarter-turn symmetry was found. These theme entries fit with half-turn symmetry.",
+    );
+  });
+
+  test("with no symmetry to offer, says what else to change", () => {
+    expect(say({})).toBe(
+      "No grid of this size with quarter-turn symmetry can hold these theme entries. Remove a theme entry, or try a larger grid.",
+    );
+    expect(say({ symmetry: "none" })).toBe(
+      "No grid of this size can hold these theme entries. Remove a theme entry, or try a larger grid.",
+    );
+    expect(say({ ending: "ranOutOfTime" })).toBe(
+      "No grid was found in time. Try again, or remove a theme entry.",
     );
   });
 });

@@ -13,7 +13,8 @@
     "words": "tsx scripts/build-word-list.ts",
     "words:exclude": "tsx scripts/exclusions.ts",
     "words:crude": "tsx scripts/exclusions.ts crude",
-    "measure": "tsx scripts/measure.ts"
+    "measure": "tsx scripts/measure.ts",
+    "measure:build": "tsx scripts/measureBuild.ts"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

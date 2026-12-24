@@ -1097,6 +1097,16 @@ and go in by themselves before an edit, another run, or the page closing, so the
 and never replace what the maker typed. Changing the grid while a search runs ends the search,
 since its answer would be for a grid that has gone.
 
+**A grid is built in every symmetry the Studio has.** The filler works out a black square's partners
+for itself, since it knows no document types, and a test holds its rule to `partnersOf`. Each symmetry
+pairs theme entries its own way: a half turn puts two of one length opposite each other; left and
+right alike puts one in the middle of its row, or two in one row or in matching columns; top and
+bottom alike puts one above the other; a diagonal pairs an Across with a Down; a quarter turn takes
+four, two each way. Some theme entries fit one symmetry and not another. The request names the
+others to look at, and the result says which one holds the theme entries when the puzzle's own
+does not (`otherSymmetries`, `fitsWith`). The half turn and none give the grid they always gave for a
+seed; the rest are tuned apart from them (`PACES` in `build.ts`).
+
 **What a search says about itself.** `trace` asks for a record of what the search did, sent in
 batches with each progress: every step of an autofill (`packages/fill/src/trace.ts`), and for a
 build the states it held (`buildTrace.ts`). It is off by default, never changes a decision, costs a
