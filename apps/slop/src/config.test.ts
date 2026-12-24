@@ -8,7 +8,6 @@ const ENV = {
   SLOP_MODEL_PRICE: "in=4 out=20 read=0.2 write=5",
   SLOP_SMALL_MODEL: "solver",
   SLOP_SMALL_MODEL_PRICE: "in=1 out=5 read=0.1 write=1.25",
-  SLOP_PUZZLE_USD: "1.5",
 };
 const refusal = (env: Record<string, string | undefined>): string => {
   try {
@@ -36,7 +35,6 @@ describe("the settings", () => {
           price: { in: 1, out: 5, read: 0.1, write: 1.25 },
         },
       },
-      puzzleUsd: 1.5,
     });
     expect(readConfig({ ...ENV, PORT: "9000" }).port).toBe(9000);
   });
@@ -52,7 +50,7 @@ describe("the settings", () => {
     }
   });
 
-  it("a price or a limit that is no number is refused by name, and what was typed is not repeated", () => {
+  it("a price that is no number is refused by name, and what was typed is not repeated", () => {
     for (const price of [
       "4/20",
       "in=4 out=20 read=0.2",
@@ -62,10 +60,6 @@ describe("the settings", () => {
     ])
       expect(refusal({ ...ENV, SLOP_MODEL_PRICE: price })).toMatch(
         /SLOP_MODEL_PRICE.*in=/,
-      );
-    for (const usd of ["0", "-1", "lots", "Infinity"])
-      expect(refusal({ ...ENV, SLOP_PUZZLE_USD: usd })).toContain(
-        "SLOP_PUZZLE_USD",
       );
     expect(refusal({ ...ENV, PORT: "http" })).toContain("PORT");
     expect(refusal({ ...ENV, SLOP_MODEL_PRICE: "s3cret" })).not.toContain(

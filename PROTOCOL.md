@@ -633,7 +633,7 @@ The game `name` is optional user content shown back verbatim. It is never normal
 
 **Reaction set (`GET /me`, `PATCH /me`).** Every account carries a personal reaction set, the five emoji its client offers to send (section 9). `GET /me` returns `reactionSet`, either an array of five graphemes in slot order or null; null means the default five (section 9) and is the state of every account until it chooses otherwise, so a client with no stored preference renders the defaults without a write, and a fresh guest reads null like any account. `PATCH /me` is the single write path: `reactionSet` accepts null, which resets to the defaults, or an array of exactly five entries, each exactly one RGI emoji grapheme within the section 9 shape bound (matches `/^\p{RGI_Emoji}$/v`, at most 32 UTF-8 bytes), and all five distinct. There is no curated catalog: any emoji may fill a slot, the same posture the send gate takes (section 9). The set is account-synced, not device-local, so it follows a user across web and iOS, and it works for a guest, whose durable `users` row (the JIT upsert, DESIGN.md section 8) holds the column like any account's. Distinctness compares the exact grapheme strings: two entries that render alike but differ in code points (a variation selector, a skin-tone modifier) are distinct. A malformed body (wrong type, not an array of strings) is 400 `VALIDATION`; a well-formed body whose set violates a rule returns a named 422 in the style of the `NAME_*` codes, `REACTION_SET_LENGTH` (not exactly five), `REACTION_SET_INVALID` (an entry is not one RGI emoji grapheme within the bound), or `REACTION_SET_DUPLICATE` (a repeated entry). The API is the single writer of `users` (INV-7), so the set lives in one column it owns; the session service never reads it, since a `react` carries the grapheme itself (section 9). Both routes are additive and bump no version (section 14).
 
-**Features (`GET /me`, `PATCH /me`).** A feature is a part of Crossy that is on for some accounts and off for the rest. Both routes return `features`, an array of the names on for the caller, each at most once, in no promised order. The names are a closed list this document owns: `studio` (the Studio, for making crosswords), `crews` (section 12d, which also names it for anyone in a crew or asked into one), and `slop` and `slopmaking` (section 12e). The API decides and the client only reads. The array holds only what is on: a feature that is off, or that the server could not decide in time, is absent, and a guest's array is always empty. A client MUST treat a missing `features` as empty and ignore a name it does not know. `features` tells a client what to show; it never grants access. The API checks again on every route a feature gates, and answers an authenticated caller without the feature exactly as it answers an unknown route, `404` with the same body, so no error code is added. A change to who has a feature may take up to a minute to appear. The field is additive and bumps no version (section 14).
+**Features (`GET /me`, `PATCH /me`).** A feature is a part of Crossy that is on for some accounts and off for the rest. Both routes return `features`, an array of the names on for the caller, each at most once, in no promised order. The names are a closed list this document owns: `studio` (the Studio, for making crosswords), `crews` (section 12d, which also names it for anyone in a crew or asked into one), and `slop`, `slopmaking` and `slopunlimited` (section 12e). The API decides and the client only reads. The array holds only what is on: a feature that is off, or that the server could not decide in time, is absent, and a guest's array is always empty. A client MUST treat a missing `features` as empty and ignore a name it does not know. `features` tells a client what to show; it never grants access. The API checks again on every route a feature gates, and answers an authenticated caller without the feature exactly as it answers an unknown route, `404` with the same body, so no error code is added. A change to who has a feature may take up to a minute to appear. The field is additive and bumps no version (section 14).
 
 The puzzle `title` and `author` are display metadata parsed from the uploaded document at ingestion. They are shown back verbatim and are never normalized or compared, so INV-1 casing does not apply, and they are not solutions, so INV-6 is untouched; ingestion entity-decodes, trims, and caps each at 200 characters, and absent, null, empty, or non-string all read as null. One exception (owner ruling 2026-07-12, #186): a titleless NYT daily is named at ingest from the document's `publicationDate`, formatted "Weekday, Month D, YYYY" (e.g. "Sunday, July 12, 2026") from hardcoded English names, never locale-aware formatting, so the string is deterministic across servers and locales (the INV-1 spirit applied to display metadata). An explicit title always wins over synthesis. The date is parsed strictly (`YYYY-MM-DD`, round-trip validated, so a rolled-over date like `2026-02-30` is rejected); a malformed or absent date falls back to null and the client's "Untitled" rendering. Naming is display metadata and MUST NOT reject the puzzle. They live on the `puzzles` row (not on `ClientPuzzle`/`ServerPuzzle`, which the solve screen does not need), so they surface only where a client shows them back: `title` and `author` on `GET /puzzles`, `title` in the `puzzle` summary on `GET /games`, and both as the additive top-level `puzzleTitle`/`puzzleAuthor` on the `GET /games/{id}` view (the share card's masthead reads them there; the fields sit beside `puzzle`, which stays exactly `ClientPuzzle`).
 
@@ -1162,6 +1162,7 @@ Every route takes a bearer token, but the one public read. "Asks" needs a full a
 | ----- | --- | -------- |
 | `POST /slop/rooms` | asks | `{words, size, level, wordsPrivate?}` opens a waiting room with the ask in it; `201`, `SlopWait` |
 | `POST /slop/rooms/{id}/asks` | who opened it | the same body, for another try in the same room; `200`, `SlopWait`. When the room has a game already, nothing is asked and the answer says where the game is |
+| `GET /slop/asking` | asks | whether this person can ask now: `{can, why, nextAt, left}`; "How many puzzles" below |
 | `GET /slop/rooms/{id}` | in it | `SlopWait` as it is now for this reader |
 | `PATCH /slop/rooms/{id}/me` | in it | `{start}`, the square to start on, or null; `204`. A square that is not on the pattern showing is not kept |
 | `DELETE /slop/rooms/{id}/ask` | who opened it | stop the ask that is running; `200`, `SlopWait`. When the puzzle was first, the answer has its `gameId` |
@@ -1196,6 +1197,20 @@ Every route takes a bearer token, but the one public read. "Asks" needs a full a
 **When to ask.** `GET /slop/rooms/{id}` has an `ETag`, `Cache-Control: private, no-cache`, and is `304` to a matching `If-None-Match`. An app asks every 2 seconds while its person is looking at it, and never from the background. Every other answer is `no-store`. There is no alert when a puzzle is ready, so no words may promise one: a person who leaves finds the game among their rooms.
 
 **One at a time.** A person has one ask running. A second is `409 SLOP_RUNNING` with the `waitingRoomId` where the first can be watched. The same words, size and level again within a minute answer with that waiting room, `200`.
+
+**How many puzzles.** A person has **five puzzles in any 24 hours**, counted back from now, so no time zone comes into it. A puzzle that was made or is being made counts, and so does one that the person stopped after the model had been asked anything. One that failed or was refused does not. **Ten asks of any kind in any 24 hours** is the most all the same. An ask counts from `askedAt`, and exactly 24 hours later it no longer does. Deleting an account gives nobody an ask back. The feature `slopunlimited` lets an account off both counts, and off nothing else.
+
+Past either, an ask is `429 SLOP_DAY_FULL` with `nextAt`, the first time this person can ask again, and the same in seconds as `Retry-After`.
+
+What Slop spends on the model has a limit for everybody together, in any 24 hours and in a calendar month (UTC), and no account is let off. An ask that is running holds the most it could still use. When there is no room for one more puzzle an ask is `SLOP_BUSY` if the asks that are running hold that room, since they give back what they do not use, and `SLOP_CLOSED` if the money is spent. A puzzle being made is finished. No answer gives a figure or says that money is the reason. When the server cannot tell what was spent it is `SLOP_CLOSED`.
+
+`GET /slop/asking` says the same before anyone has typed, and asks for nothing: `{can, why, nextAt, left}`.
+
+- `why` is `running`, `closed`, `dayFull` or `busy`, in that order when more than one is true, and null when they can. A `why` an app does not know is still a no.
+- `left` is how many more this person can ask for now by the two counts, and null for an account that is not counted. An app says so when it is one, and not before.
+- `nextAt` is the first time they can ask for another when `left` is 0, and null otherwise. It comes with `running` too: an app that offers other words for a puzzle being made says so before it stops that one, which the person would lose for nothing.
+
+It is a hint. The ask itself decides, one at a time for everybody, so two at one moment cannot both take the last place.
 
 **The turn into a game.** The puzzle goes into the asker's library, a game is made, the asker is its host, and everyone in `people` is seated: full accounts as `solver`, guests as `spectator`, as section 12's join seats them. All of that and the waiting room's `gameId` are written together, or none of it is. A stop that comes first wins; one that comes later finds the game. The game's timer starts with its first letter, as always. The puzzle's author reads "Slop, for Mara", so an app that prints "By" before an author is right with no change.
 
@@ -1270,14 +1285,14 @@ Having once shared a room is not enough: a room's code can be passed on, and one
 | any letter or clue | nobody |
 
 - `painting` is `{people: [{userId, name, slot}], squares}`: for each square an index into `people`, or null. It is the first-correct map of `GET /games/{id}/analysis` and no letter. Without one an app draws the pattern.
-- `ask` is `{can, why}`: whether this person can ask now. `why` is `closed`, `busy` or `running`, and null when they can. A `why` an app does not know is still a no. `running` is their waiting room while an ask runs.
+- `ask` is the answer of `GET /slop/asking`. `running` is their waiting room while an ask runs.
 - Playing one is `POST /games` with its `puzzleId`, or going back to `room.gameId`.
 - `PATCH /slop/asks/{id}` with `onWall: false` takes a picture off everyone else's wall. Rooms playing it go on. `inHouse` hangs it for everyone, and is `FORBIDDEN` to every account but the one the API is told of.
 
 ### What changes elsewhere
 
 - **`GET /games/{id}`** gains `slop`, `{askId, level, askedBy, words, wordsPrivate}`, or null for a puzzle Slop did not make. The words follow the rules above for this reader.
-- **`GET /me`** can name `slop`, which opens the gallery and asking, and `slopmaking`, which has to be on as well for anything new to be made. No client needs the second: `ask` says what can be done.
+- **`GET /me`** can name `slop`, which opens the gallery and asking, and `slopmaking`, which has to be on as well for anything new to be made, and `slopunlimited`, which lets an account off the count of its own puzzles. No client needs the last two: `GET /slop/asking` says what can be done.
 
 All additive (section 14). A Slop game is an ordinary game to an app that knows nothing of Slop.
 
@@ -1288,11 +1303,13 @@ All additive (section 14). A Slop game is an ordinary game to an app that knows 
 | what | keyed by | limit |
 | ---- | -------- | ----- |
 | asks running | user | 1 |
+| puzzles | user | 5 in any 24 hours |
+| asks of any kind | user | 10 in any 24 hours |
 | `POST /slop/rooms`, `POST /slop/rooms/{id}/asks` | user | 10 per 10 minutes, together |
 | `GET /slop/link/{token}` | client IP | 60 per minute |
 | `POST /slop/link/{token}/join` | user | 30 per minute |
 
-The last three are per instance and answer `429 RATE_LIMITED` with `Retry-After`, as in section 12b, whose rule for a client IP applies. Section 12's error body, `{error, message}`, with these codes added. No message, and no log line, holds the words, a title or anything of a puzzle.
+The puzzles and the asks are counted from what is stored, and answer `429 SLOP_DAY_FULL`. The last three are per instance and answer `429 RATE_LIMITED` with `Retry-After`, as in section 12b, whose rule for a client IP applies. Section 12's error body, `{error, message}`, with these codes added. No message, and no log line, holds the words, a title or anything of a puzzle.
 
 | Code | HTTP | Meaning |
 | ---- | ---- | ------- |
@@ -1301,7 +1318,8 @@ The last three are per instance and answer `429 RATE_LIMITED` with `Retry-After`
 | `SLOP_RUNNING` | 409 | the caller has an ask running; carries `waitingRoomId` |
 | `SLOP_OVER` | 409 | there is nothing to join; carries `how`, and `puzzleId` with `solved` |
 | `SLOP_WORDS` | 422 | the words cannot be taken; carries `no` |
-| `SLOP_BUSY` | 503 | too many asks are waiting. Trying again in a few minutes is worth it |
+| `SLOP_DAY_FULL` | 429 | the caller has had their puzzles for now; carries `nextAt`, and `Retry-After` |
+| `SLOP_BUSY` | 503 | too many asks are waiting or being made. Trying again in a few minutes is worth it |
 | `SLOP_CLOSED` | 503 | nothing new is being made for now. The gallery stays open |
 
 ## 13. Conformance vectors

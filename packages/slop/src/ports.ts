@@ -25,6 +25,8 @@ export interface ModelReply extends Pick<
 /** Never rejects: what goes wrong is `dropped`. */
 export interface ModelPort {
   ask(call: ModelCall): Promise<ModelReply>;
+  /** The most a call could cost, in US dollars, known before it is made. */
+  most(call: ModelCall): number;
 }
 
 export interface GridPort {
@@ -51,7 +53,7 @@ export interface Tools {
   /** The time of day, ISO 8601, for the document's record. */
   readonly now: () => string;
   readonly seed: number;
-  /** The most one puzzle may take and use of the model, looked at before every call. */
+  /** The most one puzzle may take and use of the model. No call is begun that could go past `usd`. */
   readonly limits: { readonly ms: number; readonly usd: number };
   /** One writer for the whole board, or three with a third each. */
   readonly writers?: 1 | 3;

@@ -251,6 +251,7 @@ export async function faultsOf(look: Look): Promise<string[]> {
       return new Promise(() => {});
     },
     room: () => new Promise(() => {}),
+    asking: () => new Promise(() => {}),
   } as unknown as SlopApi;
   const page = await show(
     <AskWall

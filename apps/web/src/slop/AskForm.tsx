@@ -60,6 +60,7 @@ export function AskForm({
   onChange,
   onAsk,
   refused,
+  left = null,
   note,
   cancel,
   autoFocus = false,
@@ -70,6 +71,8 @@ export function AskForm({
   onAsk: (request: AskSlopRequest) => Promise<void>;
   /** Why the last ask came to nothing. */
   refused: WhyNot | null;
+  /** How many more puzzles this person can ask for, where that is known and counted. */
+  left?: number | null;
   /** Over the field: what asking does to a puzzle that is being made. */
   note?: string | undefined;
   cancel?: { readonly label: string; readonly run: () => void } | undefined;
@@ -225,6 +228,7 @@ export function AskForm({
           </Button>
         </div>
       </div>
+      {left === 1 && <p className="slop-last">{C.last}</p>}
     </form>
   );
 }

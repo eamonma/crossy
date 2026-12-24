@@ -128,6 +128,67 @@ describe("a call to the model", () => {
   });
 });
 
+describe("what a call that dropped is counted at", () => {
+  /** The longest answer it may give, at the writer's price. */
+  const LONGEST = (16_000 * 20) / 1e6;
+
+  it("the line was cut: what was read as it was said, and the longest answer, since nobody said how much", async () => {
+    for (const said of [
+      { cut: "{", usage: { input_tokens: 500 } },
+      { broke: "overloaded_error" },
+    ] as const) {
+      const { model } = await against(said);
+      const read = "usage" in said ? 500 : 100;
+      const reply = await model.ask(CALL, NEVER);
+      expect(reply).toMatchObject({ ended: "dropped", tokensIn: read });
+      expect(reply.usd).toBeCloseTo((read * 4) / 1e6 + LONGEST, 10);
+      expect(reply.usd).toBeLessThan(model.most(CALL));
+      await server!.close();
+    }
+  });
+
+  it("nothing was ever said, whoever hung up, or a gateway spoke for it: the most it could have been", async () => {
+    const silent = await against("silence", { longestMs: 100 });
+    const most = silent.model.most(CALL);
+    expect((await silent.model.ask(CALL, NEVER)).usd).toBe(most);
+    const job = new AbortController();
+    const reply = silent.model.ask(CALL, job.signal);
+    setTimeout(() => job.abort(), 50);
+    expect((await reply).usd).toBe(most);
+    await server!.close();
+    const { model } = await against({ status: 502, type: "" });
+    expect((await model.ask(CALL, NEVER)).usd).toBe(most);
+  });
+
+  it("the API turned it away, or it never left: nothing", async () => {
+    for (const said of [
+      { status: 429, type: "rate_limit_error" },
+      { status: 400, type: "" },
+      { status: 529, type: "overloaded_error" },
+    ]) {
+      const { model } = await against(said);
+      expect((await model.ask(CALL, NEVER)).usd).toBe(0);
+      await server!.close();
+    }
+    const { model, server: gone } = await against({ text: "{}" });
+    await gone.close();
+    expect((await model.ask(CALL, NEVER)).usd).toBe(0);
+    const over = AbortSignal.abort();
+    expect((await model.ask(CALL, over)).usd).toBe(0);
+  });
+
+  it("the most is every byte as a token, at the dearest way to read one, and the longest answer", async () => {
+    const { model } = await against({ text: "{}" });
+    const most = model.most({ ...CALL, task: "write", system: "é", user: "" });
+    expect(most).toBeCloseTo(((2 + 1000) * 5) / 1e6 + LONGEST, 10);
+    // The form an answer is held to is read too.
+    expect(model.most({ ...CALL, system: "é", user: "" })).toBeGreaterThan(
+      most,
+    );
+    expect(model.most({ ...CALL, model: "small" })).toBeLessThan(most);
+  });
+});
+
 describe("a call that goes wrong is dropped, and never thrown (INV-S11)", () => {
   for (const [name, said, code] of [
     ["busy", { status: 529, type: "overloaded_error" }, "overloaded_error"],
@@ -149,16 +210,6 @@ describe("a call that goes wrong is dropped, and never thrown (INV-S11)", () => 
       for (const secret of ["PIGEON", "bad", "key-one", "read the answers"])
         expect(lines.join("\n")).not.toContain(secret);
     });
-
-  it("what had been read before the line was cut is paid for", async () => {
-    const { model } = await against({
-      cut: "{",
-      usage: { input_tokens: 5000 },
-    });
-    const reply = await model.ask(CALL, NEVER);
-    expect(reply.tokensIn).toBe(5000);
-    expect(reply.usd).toBeCloseTo((5000 * 4 + 20) / 1e6, 10);
-  });
 
   it("nobody listening", async () => {
     const { model, server } = await against({ text: "{}" });
