@@ -173,8 +173,15 @@
     {
       "idx": 24,
       "version": "7",
-      "when": 1798082698347,
-      "tag": "0024_slop_spending",
+      "when": 1798081475711,
+      "tag": "0024_device_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798087568192,
+      "tag": "0025_slop_spending",
       "breakpoints": true
     }
   ]

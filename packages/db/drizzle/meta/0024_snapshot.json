@@ -1,5 +1,5 @@
 {
-  "id": "a0f63c9f-afab-4c6f-b825-a38248a8ecfc",
+  "id": "ce389c15-9fb5-4c99-9a42-f822ede5b0e0",
   "prevId": "af771be3-f5f3-49a5-be41-9103ee4e2892",
   "version": "7",
   "dialect": "postgresql",
@@ -888,6 +888,84 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.device_tokens": {
+      "name": "device_tokens",
+      "schema": "",
+      "columns": {
+        "token": {
+          "name": "token",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "apns_environment": {
+          "name": "apns_environment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "registered_at": {
+          "name": "registered_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "device_tokens_user_id_registered_at_idx": {
+          "name": "device_tokens_user_id_registered_at_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "registered_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "device_tokens_user_id_users_user_id_fk": {
+          "name": "device_tokens_user_id_users_user_id_fk",
+          "tableFrom": "device_tokens",
+          "tableTo": "users",
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["user_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "device_tokens_token": {
+          "name": "device_tokens_token",
+          "value": "\"device_tokens\".\"token\" ~ '^[0-9a-f]+$' AND length(\"device_tokens\".\"token\") BETWEEN 32 AND 512"
+        },
+        "device_tokens_environment": {
+          "name": "device_tokens_environment",
+          "value": "\"device_tokens\".\"apns_environment\" IN ('sandbox', 'production')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.game_denylist": {
@@ -2276,12 +2354,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "usd": {
-          "name": "usd",
-          "type": "numeric(12, 6)",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -2299,33 +2371,13 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "slop_calls_at_idx": {
-          "name": "slop_calls_at_idx",
-          "columns": [
-            {
-              "expression": "at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "slop_calls_usd": {
-          "name": "slop_calls_usd",
-          "value": "\"slop_calls\".\"usd\" >= 0 AND \"slop_calls\".\"usd\" < 'NaN'"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.slop_jobs": {
@@ -2482,13 +2534,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
-        },
-        "told": {
-          "name": "told",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
         }
       },
       "indexes": {},

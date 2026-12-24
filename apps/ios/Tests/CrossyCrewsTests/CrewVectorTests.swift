@@ -34,7 +34,9 @@ final class CrewVectorTests: XCTestCase {
         XCTAssertEqual(
             files.sorted(),
             [
-                "README.md", "names.json", "nearest.json", "placement.json",
+                "README.md", "names.json", "nearest.json",
+                // Its `read` is a phone's, once this app is sent notifications.
+                "notification.json", "placement.json",
                 // The API's alone: what an invitation is, and who is asked.
                 "quiet.json", "state.json",
                 "table.json",

@@ -198,7 +198,7 @@ select round(coalesce(sum(usd) filter (where at > now() - interval '24 hours'), 
 ```
 
 A call whose maker died with it in hand is never heard of, and stays at the most it could have cost. A call
-from before migration 0024 has no price. It is not in these sums, and the limits count it at a dear one.
+from before migration 0025 has no price. It is not in these sums, and the limits count it at a dear one.
 
 The maker logs `slop spending code=<code> puzzles=<n>` once when the last 24 hours, or the month, come to half
 of their limit (`dayHalf`, `monthHalf`), to four fifths (`dayMost`, `monthMost`) and to where nothing more is

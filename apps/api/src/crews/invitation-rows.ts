@@ -226,7 +226,7 @@ export async function askedSince(
   return past;
 }
 
-/** Ask people to a crew's puzzle. */
+/** Ask people to a crew's puzzle. Answers each invitation with its person. */
 export async function addInvitations(
   tx: DbTx,
   puzzle: {
@@ -239,11 +239,12 @@ export async function addInvitations(
     readonly fromGameId: string | null;
   }[],
   now: Date,
-): Promise<void> {
-  if (people.length === 0) return;
-  await tx
+): Promise<readonly { readonly id: string; readonly userId: string }[]> {
+  if (people.length === 0) return [];
+  return tx
     .insert(invitations)
-    .values(people.map((person) => ({ ...puzzle, ...person, askedAt: now })));
+    .values(people.map((person) => ({ ...puzzle, ...person, askedAt: now })))
+    .returning({ id: invitations.invitationId, userId: invitations.userId });
 }
 
 /** Write down what a person did about one invitation. */

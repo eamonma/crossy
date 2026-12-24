@@ -263,10 +263,11 @@ started. The crew's page shows them the puzzle, so its Join must work.
 A room has no limit on people and gets none. Leaving a crew takes nobody out of a room. Guests are not
 in crews, because a crew needs to know who it is asking and a guest is one device.
 
-## 5. Reaching people without push
+## 5. Reaching people
 
 **Ask every 30 seconds while the person is looking, and at once when they come back.** One request for
-home, the toast and the count, on every platform. Nothing runs in the background, so no phone is woken.
+home, the toast and the count, on every platform. Nothing runs in the background. An iPhone can also be
+sent a notification, for the person who is not looking; the end of this section is about that.
 
 | Choice                                  | How late                  | Costs                                                                                                                                                   |
 | --------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -301,6 +302,34 @@ ported by each phone. The reasons behind its less obvious rules:
   room.
 - **Less motion changes the slide and not the place.** Someone who asked for less motion has more reason
   not to want the page to jump.
+
+### A phone that is not being looked at
+
+**A notification is a row of the list, said once.** Nothing about it is stored. It is sent when the
+invitation is written, from the list its person would read at that moment, and only if the row is
+`waiting` there. That one test is why mute, quiet, the 30 days between two questions and "one start, one
+card" need no rules here: whatever the list does not say, a phone does not either.
+
+| Step      | Where                                 | What                                                                                  |
+| --------- | ------------------------------------- | ------------------------------------------------------------------------------------- |
+| Written   | the API, in the transaction           | the invitation, as before                                                             |
+| Committed | `apps/api/src/crews/notifying.ts`     | for each: is it waiting, what are its words, which phones                             |
+| Asked     | `POST /internal/push/invitation`      | one request for each invitation, not waited for by the person who started             |
+| Sent      | the session, `apps/session/src/push/` | an alert for each phone, by the sender the Live Activity uses; its own topic and type |
+| Answered  | the API                               | the tokens Apple says are gone are forgotten, unless they were registered again since |
+
+- **A question waits 15 seconds.** Making a crew and starting its next puzzle is one press and two
+  requests, so the question is written a moment before the puzzle that holds it back. The wait also
+  spares somebody still looking at the finish, whose screen has shown it by then.
+- **Sent again only when the connection failed.** Then nobody can say whether Apple took it. Both copies
+  have the invitation's id, so a phone shows one.
+- **Lost is allowed.** A slow session, a restart or a fault loses a notification and nothing else: the
+  invitation still waits on home. On a restart the API sends the questions it was holding.
+- **A dead token is Apple's word for this app on this phone.** The session does not remember it for an
+  alert, as it does for a Live Activity: the same phone can come back with the same token after signing
+  out and in, and the API's table is the record.
+- **The words are the app's own** for the same invitation, from the copy catalog, in English as the app
+  is. A person is called by their first name, or by their whole name where another chair shares it.
 
 ## 6. Who is in the room, shown outside it
 

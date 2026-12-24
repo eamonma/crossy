@@ -181,7 +181,7 @@ export const ALLOWLIST = new Map([
       "that it is running. Reviewed as expand-only 2026-12-23 (PROTOCOL.md section 12e).",
   ],
   [
-    "0024_slop_spending.sql",
+    "0025_slop_spending.sql",
     "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the maker's " +
       "column-level UPDATE grant on slop_calls, the known false positive of 0023 and those before " +
       "it. With its GRANT line removed the file trips no rule. It adds one nullable column with a " +

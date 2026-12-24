@@ -80,17 +80,20 @@ async function main(): Promise<void> {
   // INERT with one startup log line, so dev machines and CI run the session identically. The
   // bundle id is a code constant (com.eamonma.Crossy), never env.
   const apnsCreds = readApnsCredentials(process.env);
-  const pushEmitter: ActivityPushEmitter =
+  // One sender for the Live Activity and for an invitation's notification (D39): Apple limits how
+  // often a team signs a provider token, and the sender keeps one.
+  const apns =
     apnsCreds === null
+      ? null
+      : new ApnsAdapter(apnsCreds, createHttp2Transport());
+  const pushEmitter: ActivityPushEmitter =
+    apns === null
       ? (console.log(
           "APNs env incomplete (APNS_TEAM_ID / APNS_KEY_ID / APNS_PRIVATE_KEY): " +
-            "Live Activity push emitter is INERT",
+            "Live Activity push emitter is INERT and invitations are not sent to phones",
         ),
         createInertEmitter())
-      : new LiveActivityPushEmitter({
-          pool,
-          adapter: new ApnsAdapter(apnsCreds, createHttp2Transport()),
-        });
+      : new LiveActivityPushEmitter({ pool, adapter: apns });
 
   // Product analytics (posthog-node behind the src/analytics port). Absent POSTHOG_TOKEN
   // selects the noop and the SDK is never constructed, so dev machines and CI capture
@@ -116,6 +119,7 @@ async function main(): Promise<void> {
     host: process.env["HOST"] ?? "0.0.0.0",
     port: Number(process.env["PORT"] ?? "8081"),
     pushEmitter,
+    ...(apns !== null ? { alerts: apns } : {}),
     analytics,
     ...(internalBearer !== undefined && internalBearer !== ""
       ? { internalBearer }

@@ -534,7 +534,7 @@ describe("the migration and the login", () => {
   const deploy = (file: string): string =>
     fileURLToPath(new URL(`../../../deploy/${file}`, import.meta.url));
 
-  it.each(["0023_slop", "0024_slop_spending"])(
+  it.each(["0023_slop", "0025_slop_spending"])(
     "%s trips the guard on its grants alone",
     (file) => {
       const text = readFileSync(`${migrationsFolder}/${file}.sql`, "utf8");
