@@ -1,5 +1,5 @@
 ---
-verdict: approved
+verdict: liked
 date: 2026-12-24
 ---
 
