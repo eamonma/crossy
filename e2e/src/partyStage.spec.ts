@@ -16,6 +16,8 @@ import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { PINNED, settle } from "./settle";
+import { openRoom } from "./room";
+import { openTv, showOnTv, tvRoot } from "./tv";
 
 let harness: SmokeHarness;
 let browser: Browser;
@@ -35,18 +37,6 @@ test.afterAll(async () => {
   await harness?.stop();
 });
 
-async function name(token: string, displayName: string): Promise<void> {
-  const res = await fetch(`${harness.apiUrl}/me`, {
-    method: "PATCH",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ displayName }),
-  });
-  if (!res.ok) throw new Error(`PATCH /me -> ${res.status}`);
-}
-
 const TV_VIEW = { width: 1920, height: 1080 };
 
 async function context(
@@ -62,50 +52,6 @@ async function still(page: Page, name: string): Promise<void> {
   await settle(page);
   await page.screenshot({ path: `${STILLS}/${name}.png` });
 }
-
-async function openTv(page: Page): Promise<string> {
-  await page.goto(
-    `${harness.webUrl}/tv?api=${encodeURIComponent(harness.apiUrl)}`,
-  );
-  const squares = page.locator(".tv-code-group");
-  await expect(squares).toHaveCount(2);
-  await expect(page.locator(".tv")).toHaveAttribute("data-tv-state", "showing");
-  return (await squares.allTextContents()).join("");
-}
-
-async function openRoom(
-  page: Page,
-  token: string,
-  gameId: string,
-): Promise<void> {
-  await page.goto(
-    `${harness.webUrl}/game/${gameId}` +
-      `?api=${encodeURIComponent(harness.apiUrl)}` +
-      `&token=${encodeURIComponent(token)}`,
-  );
-  await page.waitForFunction(
-    () =>
-      (window as unknown as { __crossy?: { store: { sync: string } } }).__crossy
-        ?.store.sync === "live",
-    null,
-    { timeout: 30_000 },
-  );
-}
-
-/** Show on a TV, from inside the room: the sixth square sends and the dialog closes itself. */
-async function showOnTv(page: Page, code: string): Promise<void> {
-  await page.locator("[data-part=room-name]").first().click();
-  await page
-    .locator("[data-part=show-on-tv]")
-    .getByRole("button", { name: "Show on a TV" })
-    .click();
-  const entry = page.getByRole("dialog", { name: "Show on a TV" });
-  await expect(entry).toBeVisible();
-  await entry.getByLabel("Code on the TV").fill(code);
-  await expect(entry).toBeHidden({ timeout: 15_000 });
-}
-
-const tvRoot = (page: Page) => page.locator(".tv").first();
 
 /** Every screen in the room hears one more moment than the server picked: a wrong letter in
  * `cell`, put right at keystroke `fix`, named for `clue`. The server picks three moments on a 5
@@ -156,27 +102,24 @@ async function withWrongLetter(
   });
 }
 
-/** Place letters through the page's store, one at a time: `[cell, letter]`. */
+/** Place letters through the page's store, each once the server has the one before: `[cell, letter]`. */
 async function place(page: Page, keys: [number, string][]): Promise<void> {
+  const seqOf = () => page.evaluate(() => window.__crossy!.store.seq);
   for (const [cell, letter] of keys) {
-    await page.evaluate(
-      ([c, l]) =>
-        (
-          window as unknown as {
-            __crossy: { store: { placeLetter(c: number, l: string): void } };
-          }
-        ).__crossy.store.placeLetter(c as number, l as string),
-      [cell, letter] as const,
-    );
-    await page.waitForTimeout(60);
+    const seq = await seqOf();
+    await page.evaluate(([c, l]) => window.__crossy!.store.placeLetter(c, l), [
+      cell,
+      letter,
+    ] as const);
+    await expect.poll(seqOf, { intervals: [20] }).toBeGreaterThan(seq);
   }
 }
 
 test("the TV stages and the phones glance: a quiet phone, a still on a wrong letter, and a moment lifted to the TV", async () => {
   test.setTimeout(300_000);
   const room = await harness.createGame();
-  await name(room.hostToken, "Ada");
-  await name(room.bToken, "Bo");
+  await harness.name(room.hostToken, "Ada");
+  await harness.name(room.bToken, "Bo");
   const tv = await context({ viewport: TV_VIEW });
   const phone = await context({
     viewport: { width: 390, height: 844 },
@@ -208,9 +151,9 @@ test("the TV stages and the phones glance: a quiet phone, a still on a wrong let
       direction: "across",
     });
 
-  const code = await openTv(tv);
-  await openRoom(phone, room.hostToken, room.gameId);
-  await openRoom(other, room.bToken, room.gameId);
+  const code = await openTv(tv, harness);
+  await openRoom(phone, harness, room.gameId, room.hostToken);
+  await openRoom(other, harness, room.gameId, room.bToken);
   await showOnTv(other, code);
   await expect(tvRoot(tv)).toHaveAttribute("data-phase", "lobby", {
     timeout: 30_000,

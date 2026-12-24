@@ -7,6 +7,7 @@ import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
+import { live } from "./room";
 
 const harness = new SmokeHarness();
 let browser: Browser;
@@ -44,7 +45,7 @@ async function room(page: Page): Promise<Page> {
   // Where the short link leads: its host is not here.
   const theirs = await friend.newPage();
   await theirs.goto(`${harness.webUrl}${own}?code=${link.split("/").at(-1)}`);
-  await theirs.waitForFunction(() => window.__crossy?.store.sync === "live");
+  await live(theirs);
   return theirs;
 }
 

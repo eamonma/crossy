@@ -16,8 +16,9 @@ import type {
 } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
-import { expectToolbarClear } from "./toolbar";
 import { PINNED, settle } from "./settle";
+import { live } from "./room";
+import { expectToolbarClear } from "./toolbar";
 
 interface ShiftEntry {
   value: number;
@@ -26,7 +27,6 @@ interface ShiftEntry {
 }
 
 type HookedWindow = Window & {
-  __crossy?: { store: { sync: string; status: string } };
   __shifts?: ShiftEntry[];
 };
 
@@ -354,9 +354,6 @@ async function shiftsSince(page: Page): Promise<ShiftEntry[]> {
   });
 }
 
-const sync = (page: Page) =>
-  page.evaluate(() => (window as HookedWindow).__crossy?.store.sync);
-
 /** Walk the room from its shell to connected, measuring each state. */
 async function toConnected(room: Room, finished: boolean) {
   const { page } = room;
@@ -374,7 +371,7 @@ async function toConnected(room: Room, finished: boolean) {
   states["connecting"] = await frameOf(page);
 
   socket.send(JSON.stringify(welcome(finished, room.now)));
-  await expect.poll(() => sync(page)).toBe("live");
+  await live(page);
   return { socket, states, shifts };
 }
 
