@@ -28,7 +28,8 @@ import {
   readBody,
   readId,
 } from "../http/request";
-import { ask, stopAsk } from "./asking";
+import { ask, askingFor, stopAsk } from "./asking";
+import type { Allowed } from "./asking";
 import { isRefusal, refuse } from "./errors";
 import type { Refusal } from "./errors";
 import { joinByLink, linkView } from "./link";
@@ -91,11 +92,19 @@ export function slopRoutes(deps: AppDeps): Hono<ApiEnv> {
     return wait === null ? refuse(c, notFound) : c.json(wait, status);
   };
 
-  const mayAsk = [
+  const isAsker = [
     fullAccount("asking for a puzzle needs a full account"),
     requireFeature(deps, "slop"),
-    limit(10, 10 * MINUTE_MS, byUser),
   ] as const;
+  const mayAsk = [...isAsker, limit(10, 10 * MINUTE_MS, byUser)] as const;
+
+  const allowed = async (c: Context<ApiEnv>): Promise<Allowed> => {
+    const features = await featuresOf(deps, c.get("identity"));
+    return {
+      making: features.includes("slopmaking"),
+      unlimited: features.includes("slopunlimited"),
+    };
+  };
 
   /** Both ways of asking: in a waiting room of its own, or `into` one that is there. */
   const answerAsk = async (
@@ -107,21 +116,30 @@ export function slopRoutes(deps: AppDeps): Hono<ApiEnv> {
       return fail(c, "VALIDATION", "words, a size and a level are required");
     const typed = askedWords(request.words);
     if ("no" in typed) return refuse(c, { error: "SLOP_WORDS", no: typed.no });
-    const features = await featuresOf(deps, c.get("identity"));
     const asked = await ask(
       deps,
       byUser(c),
       { ...request, words: typed.words },
-      { into, making: features.includes("slopmaking") },
+      { into, ...(await allowed(c)) },
       now(),
     );
-    if (isRefusal(asked)) return refuse(c, asked);
+    if (isRefusal(asked)) {
+      if (asked.nextAt !== undefined) {
+        const ms = Date.parse(asked.nextAt) - now().getTime();
+        c.header("retry-after", String(Math.max(1, Math.ceil(ms / 1000))));
+      }
+      return refuse(c, asked);
+    }
     return answerWait(
       c,
       asked.roomId,
       asked.isNew && into === null ? 201 : 200,
     );
   };
+
+  app.get("/asking", ...isAsker, async (c) =>
+    c.json(await askingFor(deps, byUser(c), await allowed(c), now())),
+  );
 
   app.post("/rooms", ...mayAsk, (c) => answerAsk(c, null));
 

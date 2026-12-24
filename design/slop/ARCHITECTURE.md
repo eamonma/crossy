@@ -56,21 +56,69 @@ runs in Node as it does in a browser's worker. The maker keeps two threads, each
 | A job that kills the maker each time | A step is started twice at most. Then the ask fails.                                                                                                    |
 | Two jobs at once                     | Both run, and building takes turns on the two threads.                                                                                                  |
 | A third                              | Waits, and is told how many are ahead.                                                                                                                  |
-| Ten waiting                          | A new ask is refused, `SLOP_BUSY`.                                                                                                                      |
+| Ten waiting                          | A new ask is refused, `SLOP_BUSY`. What the asks that are running hold of the day's money (section 1a) stops one sooner.                                |
 | No maker is running                  | It writes a heartbeat every 10 seconds. When the last is over a minute old the API refuses new asks, `SLOP_CLOSED`, and does not queue them for nobody. |
 | No maker comes back to an ask        | Ten minutes after it was asked the API ends it as failed, or whoever asked could never ask again.                                                       |
 
-**What stops a runaway.** One running ask for each person, held by the database. A setting for the most
-one puzzle may use of the model, looked at before every call: past it the ask fails. The flag
-`slopmaking`, which stops new puzzles within a minute with no deploy and lets the ones being made finish.
+**What stops a runaway.** One running ask for each person, held by the database. The limits of section 1a.
+The flag `slopmaking`, which stops new puzzles within a minute with no deploy and lets the ones being made
+finish.
 
 **The model is a setting,** `SLOP_MODEL`, pinned to one exact version, since the level of a board is
 measured against how one model writes. The small one that measures is `SLOP_SMALL_MODEL`. Neither has a
-default in code, and nor does what a token of each costs, which is a setting beside its name: the most a
-puzzle may use means nothing without the two agreeing.
+default in code, and nor does what a token of each costs, which is a setting beside its name: every limit
+on money means nothing without the two agreeing.
 
 **The steps are `packages/slop`,** which is handed the model, the threads, the words, a clock and a seed.
 `pnpm slop:make` runs all of them on one machine and prints what each took.
+
+## 1a. What may be spent
+
+The numbers and the reason for each are `packages/protocol/src/slop/limits.ts`, and that is the only place
+they are. None is a setting, since the API and the maker have to agree on them and neither can read the
+other's settings. PROTOCOL.md section 12e has what a person is told.
+
+| Limit                                             | Checked by | When                                                    |
+| ------------------------------------------------- | ---------- | ------------------------------------------------------- |
+| three puzzles, and six asks, a person in 24 hours | API        | as an ask is written, in its transaction                |
+| the day's money and the month's, for everybody    | API        | the same                                                |
+| the most one puzzle may use                       | maker      | before every call, with the calls in hand at their most |
+| the month's money, and a little over              | maker      | before every call, as it is written down                |
+
+**One count.** `slop_calls` is the only record of money. The API adds it up each time and keeps no total of
+its own that could drift.
+
+**A call is written down before it is made,** at the most it could cost, and corrected when its price is
+known. So a maker that dies in the middle of a call, or cannot reach the database after it, leaves the most
+on the count and not nothing. A call that cannot be written down is not made.
+
+- The most is every byte sent as a token, at the dearer price of reading, and the longest answer allowed.
+- A call that drops costs what the API said. When the line went before the API said how much was written,
+  that part stays at its most, and when it said nothing at all, all of it does. A request the API turned
+  away, or that never left, cost nothing.
+- Rows from before there was a price are counted from their tokens at a dear price. That is too much, and
+  passes with the day and the month.
+
+**What is promised counts as spent.** An ask that is running holds the most a puzzle may use, less what it
+has used. The API takes a new one only when what was spent, what is held and one more puzzle fit in the day
+and in the month. It looks and writes under one lock for all of Slop, so two at one moment cannot both take
+the last place.
+
+**A puzzle keeps its promise.** A call waits until what was used, the calls in hand at their most and its own
+most fit in what the puzzle may use. Near the limit the calls that go side by side go one after another. With
+none in hand and still no room, the ask fails.
+
+**The maker's own look at the month** is for the day the API is wrong. It is over the API's by what a maker
+has in its hands, so it never stops a puzzle the API was right to take.
+
+**Hearing of it.** The maker looks every minute and logs `slop spending` with a code and how many puzzles, at
+half, four fifths and all of the day (`dayHalf`, `dayMost`, `dayAll`) and of the month (`monthHalf`,
+`monthMost`, `monthAll`). All means that there is no room for one more puzzle. Each is said once in 24 hours,
+or once in a month, whichever maker says it: `slop_maker.told` has when. The query for looking is in
+`deploy/README.md`.
+
+**What is not counted.** `pnpm slop:make` runs on its maker's own machine and account. A new account is a new
+person with three more puzzles. The money is what holds then.
 
 ## 2. The steps
 
@@ -199,8 +247,8 @@ Seven tables and one nullable column. One writer each (INV-7).
 | `slop_asks`      | API    | `ask_id`, `room_id`, `asked_by`, `words` (null once erased), `words_private` (null while nobody has chosen), `size`, `level`, `asked_at`, `ended_at`, `ended_how` (`landed`, `stopped`, `failed`), `puzzle_id`, `on_wall`, `house_at` |
 | `slop_paintings` | API    | `game_id`, who was first right in each square, no letters. Written once, on the first look after the solve                                                                                                                            |
 | `slop_jobs`      | maker  | `ask_id` (key), `state`, `leased_until`, `tries_by_step`, `checked`, `names_someone`, `title`, `idea`, `turned`, `patterns`, `mask`, `failed`, `finished_at`, `document`, and `work`: words, grid and clues so far                    |
-| `slop_calls`     | maker  | one row a model call: `ask_id`, `step`, `model`, tokens in, out and cached, `ms`, `ended`, `at`. No text, and kept when the waiting room goes                                                                                         |
-| `slop_maker`     | maker  | one row: `beat_at`                                                                                                                                                                                                                    |
+| `slop_calls`     | maker  | one row a model call, written before it is made: `ask_id`, `step`, `model`, tokens in, out and cached, `usd`, `ms`, `ended` (`begun` until it has), `at`. No text, and kept when the waiting room goes                                |
+| `slop_maker`     | maker  | one row: `beat_at`, and `told`, when each spending line was last logged                                                                                                                                                               |
 
 `puzzles.made_by` is null, or `slop`: the label, kept where no change of a title or a byline reaches.
 

@@ -25,6 +25,7 @@ const MESSAGES: Record<SlopErrorCode | SharedCode, string> = {
   SLOP_RUNNING: "you have a puzzle being made already",
   SLOP_OVER: "there is nothing to join",
   SLOP_WORDS: "these words cannot be taken",
+  SLOP_DAY_FULL: "you have had your puzzles for now",
   SLOP_BUSY: "too many are waiting; try again in a few minutes",
   SLOP_CLOSED: "nothing new is being made for now",
   DENIED: "you were removed from this",

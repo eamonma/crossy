@@ -245,6 +245,29 @@ describe("what each role may do (INV-7)", () => {
       );
   });
 
+  it("INV-7: the maker corrects what a call cost, and nothing else of it; the api role reads it", async () => {
+    const askId = await ask(await room());
+    await maker(
+      `insert into slop_calls (ask_id, step, model, tokens_in, tokens_out, tokens_cached, ms, ended, usd)
+       values ($1, 'words', 'pinned', 0, 0, 0, 0, 'begun', 0.4)`,
+      [askId],
+    );
+    await maker(
+      `update slop_calls set tokens_in = 900, tokens_out = 80, tokens_cached = 10, ms = 1200,
+              ended = 'done', usd = 0.0123456`,
+    );
+    const { rows } = await api("select usd::float8 as usd from slop_calls");
+    expect(rows).toEqual([{ usd: 0.012346 }]);
+    for (const sql of [
+      "update slop_calls set at = now()",
+      "update slop_calls set ask_id = gen_random_uuid()",
+      "update slop_calls set model = 'other'",
+      "delete from slop_calls",
+    ])
+      await expect(maker(sql), sql).rejects.toThrow(DENIED);
+    await expect(api("update slop_calls set usd = 0")).rejects.toThrow(DENIED);
+  });
+
   it("INV-7: the session and authenticated roles get nothing", async () => {
     for (const role of ["crossy_session", "authenticated"])
       for (const table of TABLES)
@@ -381,6 +404,19 @@ describe("the rules the database holds (ARCHITECTURE.md section 5)", () => {
     await expect(
       maker("insert into slop_maker (one, beat_at) values (false, now())"),
     ).rejects.toThrow("slop_maker_one");
+  });
+
+  it("what a call cost is a number of dollars that takes nothing off, or is not known", async () => {
+    const add = (usd: string | null) =>
+      maker(
+        `insert into slop_calls (ask_id, step, model, tokens_in, tokens_out, tokens_cached, ms, ended, usd)
+         values (gen_random_uuid(), 'words', 'pinned', 1, 1, 0, 1, 'done', $1)`,
+        [usd],
+      );
+    await add(null);
+    await add("0");
+    for (const bad of ["-0.01", "NaN"])
+      await expect(add(bad), bad).rejects.toThrow("slop_calls_usd");
   });
 
   it("puzzles.made_by is null or slop", async () => {

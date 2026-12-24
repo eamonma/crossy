@@ -11,6 +11,8 @@ import {
   asc,
   desc,
   eq,
+  gt,
+  gte,
   inArray,
   isNull,
   lt,
@@ -31,9 +33,10 @@ import type {
   SlopTry,
   WaitingPersonFacts,
 } from "@crossy/protocol";
-import { SLOP_TRIES_MAX } from "@crossy/protocol";
+import { SLOP_LIMITS, SLOP_TRIES_MAX } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
 import { mintToken } from "../http/secret-link";
+import type { Facts } from "./limits";
 
 const {
   gameDenylist,
@@ -41,6 +44,7 @@ const {
   games,
   memberships,
   slopAsks: asks,
+  slopCalls: calls,
   slopJobs: jobs,
   slopMaker,
   slopPeople: people,
@@ -398,6 +402,64 @@ export async function aheadOf(
       ),
     );
   return row!.n;
+}
+
+// What was asked and what was spent
+
+/**
+ * Hold everybody else's asks off until the transaction ends. Taken after a waiting room's lock and never
+ * before one, and by nothing else, so no two can wait for each other.
+ */
+export async function lockAsking(tx: DbTx): Promise<void> {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended('slop_asking', 0))`,
+  );
+}
+
+/** What a call counts for. One with no price is from before they had one (`SLOP_LIMITS.unpricedUsd`). */
+const cost = sql`coalesce(${calls.usd},
+  (${calls.tokensIn} * ${SLOP_LIMITS.unpricedUsd.in}::numeric
+    + ${calls.tokensOut} * ${SLOP_LIMITS.unpricedUsd.out}::numeric) / 1000000)`;
+
+/** The first moment of a time's calendar month, UTC. */
+const monthOf = (time: Date): Date =>
+  new Date(Date.UTC(time.getUTCFullYear(), time.getUTCMonth()));
+
+/** What decides whether a person may ask for one more puzzle (`standingFrom`). */
+export async function spendingFacts(
+  db: Reader,
+  userId: string,
+  now: Date,
+): Promise<Facts> {
+  const dayAgo = new Date(now.getTime() - SLOP_LIMITS.dayMs);
+  // A puzzle that was made or is being made, and one the person stopped once the model had been asked
+  // anything, unless the maker had already failed.
+  const counts = sql<boolean>`(${asks.endedAt} is null or ${asks.endedHow} = 'landed'
+    or (${asks.endedHow} = 'stopped' and ${jobs.state} is distinct from 'failed'
+      and exists (select 1 from ${calls} where ${calls.askId} = ${asks.askId})))`;
+  const theirs = await db
+    .select({ at: asks.askedAt, counts })
+    .from(asks)
+    .leftJoin(jobs, eq(jobs.askId, asks.askId))
+    .where(and(eq(asks.askedBy, userId), gt(asks.askedAt, dayAgo)));
+  // One statement, so one moment: a call written between two would be in neither, since what an ask has used
+  // comes off what it holds.
+  const inDay = gt(calls.at, dayAgo);
+  const inMonth = gte(calls.at, monthOf(now));
+  const { rows: money } = await db.execute<
+    Pick<Facts, "day" | "month" | "held">
+  >(sql`
+    with spent as (
+      select coalesce(sum(${cost}) filter (where ${inDay}), 0) as day,
+             coalesce(sum(${cost}) filter (where ${inMonth}), 0) as month
+        from ${calls} where ${or(inDay, inMonth)}),
+    running as (
+      select (select coalesce(sum(${cost}), 0) from ${calls} where ${calls.askId} = ${asks.askId}) as used
+        from ${asks} where ${isNull(asks.endedAt)})
+    select day::float8, month::float8,
+           (select coalesce(sum(greatest(${SLOP_LIMITS.puzzleUsd}::numeric - used, 0)), 0) from running)::float8 as held
+      from spent`);
+  return { asks: theirs, line: await inLine(db), ...money[0]! };
 }
 
 /** When a maker last said that it is running. */
