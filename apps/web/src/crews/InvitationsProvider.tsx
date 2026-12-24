@@ -85,6 +85,8 @@ export function InvitationsProvider({
         go.current.reload?.();
         if ("gameId" in answer.value)
           return go.current.onRoom(answer.value.gameId);
+        // A puzzle still being made: this app has no screen for one yet.
+        if (!("crewId" in answer.value)) return;
         if (crew !== undefined)
           toast({
             id: "crew",

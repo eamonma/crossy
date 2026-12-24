@@ -82,16 +82,16 @@ const state = read<{
   list: Case<Now & { invitations: InvitationRow[] }, InvitationLists>[];
 }>("state.json");
 
-each("crews/state.json: state", state.state, 33, ({ given, then }) => {
+each("crews/state.json: state", state.state, 43, ({ given, then }) => {
   expect(invitationState(given, given.now)).toEqual(then);
 });
-each("crews/state.json: chair", state.chair, 9, ({ given, then }) => {
+each("crews/state.json: chair", state.chair, 10, ({ given, then }) => {
   expect(holdsChair(given)).toBe(then);
 });
-each("crews/state.json: join", state.join, 18, ({ given, then }) => {
+each("crews/state.json: join", state.join, 23, ({ given, then }) => {
   expect(joinOutcome(given)).toEqual(then);
 });
-each("crews/state.json: list", state.list, 28, ({ given, then }) => {
+each("crews/state.json: list", state.list, 33, ({ given, then }) => {
   expect(invitationLists(given.invitations, given.now)).toEqual(then);
   expect(invitationLists([...given.invitations].reverse(), given.now)).toEqual(
     then,
@@ -112,7 +112,7 @@ const quiet = read<{
   }[];
 }>("quiet.json");
 
-each("crews/quiet.json: ask", quiet.ask, 25, ({ given, then }) => {
+each("crews/quiet.json: ask", quiet.ask, 29, ({ given, then }) => {
   expect(askOnStart(given.person, given.invitations, given.now)).toEqual(then);
 });
 each("crews/quiet.json: after", quiet.after, 12, (c) => {
@@ -135,7 +135,7 @@ const NOWHERE: Placement = {
 each(
   "crews/placement.json",
   read<Case<PlacementInput, Partial<Placement>>[]>("placement.json"),
-  60,
+  64,
   ({ given, then }) => {
     for (const key of Object.keys(then)) expect(NOWHERE).toHaveProperty(key);
     // `undefined` keys are dropped: a card that is not over has no `ended`.
@@ -201,7 +201,7 @@ each(
   read<{ made: Case<InvitationToSend, CrewNotificationSent>[] }>(
     "notification.json",
   ).made,
-  3,
+  5,
   ({ given, then }) => {
     // Strict: a field that is there and undefined is not one that is left out.
     expect(crewNotification(given)).toStrictEqual(then);

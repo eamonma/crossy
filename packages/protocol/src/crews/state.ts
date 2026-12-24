@@ -6,8 +6,11 @@
 // those are read each time and a stored state can never disagree with them. Pure: the clock is data.
 import { at, compareIds, isSet } from "./order";
 
-/** `puzzle`: come and solve this. `crew`: the question whether to join the crew. */
-export type InvitationKind = "puzzle" | "crew";
+/**
+ * `puzzle`: come and solve this. `wait`: come and wait for a puzzle Slop is making, which turns into
+ * `puzzle`, with the same id, when the puzzle lands. `crew`: the question whether to join the crew.
+ */
+export type InvitationKind = "puzzle" | "wait" | "crew";
 
 /** Why there is nothing left to join. */
 export type InvitationEnd = "solved" | "closed" | "crewGone";
@@ -31,8 +34,13 @@ export interface InvitationFacts {
   readonly toldAt?: string | null;
   /** Taken back, or its person left the crew or was removed from it. */
   readonly endedAt?: string | null;
-  /** They have a seat in the room, or for a question are in the crew, by any door. */
+  /**
+   * They have a seat in the room, for a puzzle being made are in its waiting room, or for a question
+   * are in the crew, by any door.
+   */
   readonly in?: boolean;
+  /** A puzzle being made whose waiting room has no game and no ask running. */
+  readonly neverMade?: boolean;
   /** The room's host removed them from the room. */
   readonly barred?: boolean;
   readonly completedAt?: string | null;
@@ -53,7 +61,7 @@ export type InvitationState =
 
 /** What ended it, or null while there is something to join. The first that is true. */
 function endOf(invitation: InvitationFacts): InvitationEnd | null {
-  if (invitation.kind === "puzzle") {
+  if (invitation.kind !== "crew") {
     if (isSet(invitation.completedAt)) return "solved";
     if (isSet(invitation.abandonedAt)) return "closed";
   }
@@ -70,15 +78,17 @@ export function invitationState(
   if (isSet(invitation.endedAt) || invitation.barred === true) {
     return { state: "done" };
   }
+  // A puzzle that was never made goes without a word, and comes back if another try is asked for.
+  if (invitation.neverMade === true) return { state: "done" };
   const how = endOf(invitation);
   if (how !== null) {
     const said = isSet(invitation.passedAt) || isSet(invitation.toldAt);
     // The question about the crew says that the crew has gone, so its puzzle does not say it again.
-    const saidElsewhere = invitation.kind === "puzzle" && how === "crewGone";
+    const saidElsewhere = invitation.kind !== "crew" && how === "crewGone";
     return said || saidElsewhere ? { state: "done" } : { state: "ended", how };
   }
   if (isSet(invitation.passedAt)) {
-    if (invitation.kind === "puzzle") {
+    if (invitation.kind !== "crew") {
       return { state: "passed", keptUntil: null };
     }
     const until = at(invitation.passedAt) + QUESTION_KEPT_MS;
@@ -103,12 +113,18 @@ export function holdsChair(invitation: InvitationFacts): boolean {
   );
 }
 
-/** What pressing Join does. `withdrawn`: taken back, or they have left or been removed. */
+/**
+ * What pressing Join does. `withdrawn`: taken back, or they have left or been removed. `neverMade`: a
+ * puzzle being made whose waiting room has no game and no ask running.
+ */
 export type JoinOutcome =
   | { readonly join: "in" }
   | { readonly join: "already" }
   | { readonly join: "denied" }
-  | { readonly join: "ended"; readonly how: InvitationEnd | "withdrawn" };
+  | {
+      readonly join: "ended";
+      readonly how: InvitationEnd | "withdrawn" | "neverMade";
+    };
 
 /**
  * Whether Join lets them in, decided under the crew's lock. INV-6: a finished board is the solution,
@@ -120,6 +136,7 @@ export function joinOutcome(invitation: InvitationFacts): JoinOutcome {
   if (isSet(invitation.endedAt) || isSet(invitation.joinedAt)) {
     return { join: "ended", how: "withdrawn" };
   }
+  if (invitation.neverMade === true) return { join: "ended", how: "neverMade" };
   const how = endOf(invitation);
   return how === null ? { join: "in" } : { join: "ended", how };
 }
@@ -160,7 +177,7 @@ export function heldByEarlierQuestion(
 
 /**
  * Sort one person's invitations into what home, the toast and the count read. A question is held back
- * while a puzzle of the same crew speaks for it, so one start is one card, and while they are in such a
+ * while a puzzle of the same crew, or one being made, speaks for it, so one start is one card, and while they are in such a
  * puzzle, so the crew asks at the finish and not over the board.
  */
 export function invitationLists(
@@ -177,7 +194,7 @@ export function invitationLists(
     if (row.kind !== "crew") return false;
     const spokenFor = rows.some(
       (other) =>
-        other.row.kind === "puzzle" &&
+        other.row.kind !== "crew" &&
         other.row.crewId === row.crewId &&
         (other.state === "waiting" ||
           (other.state === "passed" && state === "passed") ||

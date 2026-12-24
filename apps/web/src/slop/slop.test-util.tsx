@@ -38,6 +38,7 @@ export const waiting = (
   host: "mara",
   people: [person("mara"), person("ivo")],
   gameId: null,
+  crew: null,
   ...over,
   ask: {
     askId: "a1",

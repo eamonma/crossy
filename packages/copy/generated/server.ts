@@ -156,6 +156,11 @@ export const notifications = {
    */
   started: (args: { name: string; title: string }): string => args.name + " started " + args.title,
   /**
+   * {name} is making a puzzle
+   * Note: First line when someone asks Slop for a puzzle for a crew. name is who asked. Sent before Slop has read the words, so it never says what the puzzle is about. The crew's name may stand under it.
+   */
+  making: (args: { name: string }): string => args.name + " is making a puzzle",
+  /**
    * {name} invited you to {crew}
    * Note: The only line when someone invites the reader to a crew with a name.
    */

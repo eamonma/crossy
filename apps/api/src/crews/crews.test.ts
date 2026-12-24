@@ -83,6 +83,7 @@ describe("making a crew (PROTOCOL.md section 12d)", () => {
       ],
       you: { invitations: "on", asked: [] },
       on: [],
+      making: [],
       lastSolvedAt: null,
     });
     const page = await h.ok<CrewPage>(maya!, "GET", `/crews/${crew.crewId}`);
@@ -121,6 +122,7 @@ describe("making a crew (PROTOCOL.md section 12d)", () => {
         by: page.crew.people.map((p) => p.userId),
         others: 0,
         open: true,
+        slop: null,
       },
     ]);
     expect(page.nextBefore).toBeNull();
@@ -734,6 +736,7 @@ describe("the crew's page", () => {
         startedAt: expect.any(String) as string,
         here: [theo!.id],
         inRoom: false,
+        slop: null,
       },
     ]);
     expect((await crewOf(theo!, crewId)).on[0]!.inRoom).toBe(true);

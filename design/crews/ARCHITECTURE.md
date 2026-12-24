@@ -148,6 +148,18 @@ room's denylist again. Somebody can come back on another account; a new link is 
 the same answers and the same place on screen. Two tables would be two lists to merge on three
 platforms. The kind is whether `game_id` is set.
 
+**A puzzle being made is a third kind, not a puzzle with no game.** Slop's crew is asked when the
+puzzle is asked for, so the invitation exists before there is a game. An installed iPhone reads a row of
+`GET /invitations` with a kind it does not know as nothing and drops it alone
+(`CrewInvitationsList.swift`), and reads a notification of such a kind as no invitation, so pressing it
+opens the app. A `puzzle` with a null `game` would instead fail that build's reader where it expects a
+room. The kind turns to `puzzle`, on the same row, when the game is made: from then on those builds see
+it, and their Join works. The notification has a category of its own, `WAIT_INVITATION`, for the same
+reason: a build that does not know it shows the words with no buttons. A try that ends with no puzzle
+stores nothing on the invitation. Whether its waiting room has a game or an ask running is read, like a
+solve, so another try in the same room brings the same invitations back without a second write or a
+second notification.
+
 **What is stored is only what a person did. The rest is read.** The API is not told when a puzzle is
 solved: the session writes `completed_at` in its own table, and the API may read it. So "solved" is a
 join at read time and not a stored state that could disagree. The same goes for coming in by another

@@ -4,7 +4,7 @@
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
 # A notification and the card on home are one invitation, so its lines are crews.invitation.started,
-# asked and askedUnnamed again, word for word; packages/copy/src/serverTable.test.ts holds them to it.
+# making, asked and askedUnnamed again, word for word; packages/copy/src/serverTable.test.ts holds them to it.
 # Under a puzzle's line stands the crew's name alone, when it has one. A puzzle with no title is
 # common.untitledRoom, and somebody with no name is common.someone.
 # Widths: the lock screen gives the first line about 35 characters before it cuts it, the second about 40.
@@ -16,6 +16,11 @@ messages:
     args: { name: string, title: string }
     platforms: [server]
     note: First line when someone starts a puzzle for a crew. name is who started the puzzle, title the puzzle's name. The crew's name may stand under it.
+  notifications.making:
+    text: "{name} is making a puzzle"
+    args: { name: string }
+    platforms: [server]
+    note: First line when someone asks Slop for a puzzle for a crew. name is who asked. Sent before Slop has read the words, so it never says what the puzzle is about. The crew's name may stand under it.
   notifications.asked:
     text: "{name} invited you to {crew}"
     args: { name: string, crew: string }
@@ -30,11 +35,11 @@ messages:
   notifications.join:
     text: Join
     platforms: [ios]
-    note: First button under the notification, for a puzzle and for a crew. The line over it names which. It opens Crossy.
+    note: First button under the notification, for a puzzle, a puzzle being made and a crew. The line over it names which. It opens Crossy.
   notifications.notNow:
     text: Not now
     platforms: [ios]
-    note: Second button under the notification. The invitation moves below the rooms, nobody is told and Crossy stays closed.
+    note: Second button under the notification, for a puzzle, a puzzle being made and a crew. The invitation moves below the rooms, nobody is told and Crossy stays closed.
   notifications.off:
     text: Notifications are off for Crossy on this iPhone.
     platforms: [ios]

@@ -92,6 +92,71 @@
           }
         }
       }
+    },
+    {
+      "name": "a puzzle being made, for a crew with a name: who, and never what about",
+      "given": {
+        "invitationId": "a1000000-0000-4000-8000-000000000004",
+        "kind": "wait",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": null,
+        "waitingRoomId": "d1000000-0000-4000-8000-000000000001",
+        "askedAt": "2026-12-23T20:00:00.000Z",
+        "title": "Maya Lindqvist is making a puzzle",
+        "body": "Sunday crew"
+      },
+      "then": {
+        "collapseId": "a1000000-0000-4000-8000-000000000004",
+        "expiresAt": "2026-12-24T00:00:00.000Z",
+        "payload": {
+          "aps": {
+            "alert": {
+              "title": "Maya Lindqvist is making a puzzle",
+              "body": "Sunday crew"
+            },
+            "sound": "default",
+            "category": "WAIT_INVITATION",
+            "thread-id": "c1000000-0000-4000-8000-000000000001"
+          },
+          "invitation": {
+            "id": "a1000000-0000-4000-8000-000000000004",
+            "kind": "wait",
+            "crewId": "c1000000-0000-4000-8000-000000000001",
+            "waitingRoomId": "d1000000-0000-4000-8000-000000000001"
+          }
+        }
+      }
+    },
+    {
+      "name": "a puzzle being made, for a crew nobody named: who, and no second line",
+      "given": {
+        "invitationId": "a1000000-0000-4000-8000-000000000005",
+        "kind": "wait",
+        "crewId": "c1000000-0000-4000-8000-000000000002",
+        "gameId": null,
+        "waitingRoomId": "d1000000-0000-4000-8000-000000000001",
+        "askedAt": "2026-12-23T20:00:00.000Z",
+        "title": "Maya Lindqvist is making a puzzle",
+        "body": null
+      },
+      "then": {
+        "collapseId": "a1000000-0000-4000-8000-000000000005",
+        "expiresAt": "2026-12-24T00:00:00.000Z",
+        "payload": {
+          "aps": {
+            "alert": { "title": "Maya Lindqvist is making a puzzle" },
+            "sound": "default",
+            "category": "WAIT_INVITATION",
+            "thread-id": "c1000000-0000-4000-8000-000000000002"
+          },
+          "invitation": {
+            "id": "a1000000-0000-4000-8000-000000000005",
+            "kind": "wait",
+            "crewId": "c1000000-0000-4000-8000-000000000002",
+            "waitingRoomId": "d1000000-0000-4000-8000-000000000001"
+          }
+        }
+      }
     }
   ],
   "read": [
@@ -172,6 +237,36 @@
     {
       "name": "another notification of this app's",
       "input": { "aps": { "alert": { "title": "Solved together" } } },
+      "then": null
+    },
+    {
+      "name": "a puzzle being made",
+      "input": {
+        "aps": { "alert": { "title": "Maya Lindqvist is making a puzzle" } },
+        "invitation": {
+          "id": "a1000000-0000-4000-8000-000000000004",
+          "kind": "wait",
+          "crewId": "c1000000-0000-4000-8000-000000000001",
+          "waitingRoomId": "d1000000-0000-4000-8000-000000000001"
+        }
+      },
+      "then": {
+        "id": "a1000000-0000-4000-8000-000000000004",
+        "kind": "wait",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": null,
+        "waitingRoomId": "d1000000-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "name": "a puzzle being made with no waiting room is none",
+      "input": {
+        "invitation": {
+          "id": "a1000000-0000-4000-8000-000000000004",
+          "kind": "wait",
+          "crewId": "c1000000-0000-4000-8000-000000000001"
+        }
+      },
       "then": null
     }
   ]

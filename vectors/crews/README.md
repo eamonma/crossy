@@ -38,19 +38,24 @@ No case holds a letter, a clue or a room's invite code (INV-6).
 
 An invitation, in `state`, `chair`, `join` and each row of `list`:
 
-- `kind`: `puzzle`, come and solve this, or `crew`, the question whether to join the crew.
+- `kind`: `puzzle`, come and solve this, `wait`, come and wait for a puzzle Slop is making (PROTOCOL.md
+  section 12d, "A puzzle being made"), or `crew`, the question whether to join the crew. Every rule
+  below that names a puzzle holds for a `wait` too; a `wait` has no game, so it is never solved or
+  closed.
 - What people did, which is stored: `askedAt`, `asideAt` (the toast's cross, or the card seen),
   `passedAt` (Not now), `joinedAt` (Join), `toldAt` (home has said that it is over), `endedAt` (taken
   back, or they left the crew or were removed from it).
-- What is true now, which is read: `in`, they have a seat in the room, or for a question are in the
-  crew, by any door; `barred`, the room's host removed them from the room; `completedAt` and
+- What is true now, which is read: `in`, they have a seat in the room, for a `wait` are in its
+  waiting room, or for a question are in the crew, by any door; `neverMade`, a `wait` whose waiting
+  room has no game and no ask running; `barred`, the room's host removed them from the room; `completedAt` and
   `abandonedAt`, the puzzle's; `crewEndedAt`, when the crew's last person left.
 - `now`.
 
 **`state`.** The first rule that fits:
 
 1. `joined`: `in`, or `joinedAt` is set.
-2. `done`: `endedAt` is set, or `barred`.
+2. `done`: `endedAt` is set, or `barred`, or `neverMade`. Nothing is stored for `neverMade`, so the
+   same facts without it, after another try, are waiting again.
 3. The puzzle is solved (`how: "solved"`) or closed (`"closed"`), or the crew has gone
    (`"crewGone"`), the first of the three that is true. Then `done` if `passedAt` or `toldAt` is
    set, or if a puzzle's `how` is `crewGone`, since the question says that; otherwise `ended`.
@@ -67,6 +72,7 @@ can see chairs and must not learn either.
 1. `already`: `in`. The same answer as the first time.
 2. `denied`: `barred`.
 3. `ended` with `how: "withdrawn"`: `endedAt` is set, or `joinedAt` is and they are no longer in.
+   Then `ended` with `how: "neverMade"`: `neverMade`.
 4. `ended` with the `how` of rule 3 above. No seat is ever made in a room that is over (INV-6).
 5. `in`: they come in.
 
@@ -76,9 +82,10 @@ finished with, and every question asked in the last 30 days, whatever became of 
 `waiting`, `passed` and `ended`, as ids, newest `askedAt` first and then by id in ASCII byte order. A
 row is listed by its state, unless it is a question that is held back:
 
-- while the same crew has a puzzle `waiting` for this person;
-- while this person is in a puzzle of the same crew that is neither solved nor closed;
-- when it is `passed`, while the same crew has a puzzle `passed` too;
+- while the same crew has a puzzle, or a `wait`, `waiting` for this person;
+- while this person is in a puzzle of the same crew that is neither solved nor closed, or in the
+  waiting room of a `wait`;
+- when it is `passed`, while the same crew has a puzzle or a `wait` `passed` too;
 - for 30 days from an earlier question by the same person that was not answered with Join, from any
   crew, whatever became of that question.
 
@@ -94,10 +101,12 @@ because it must not matter.
   asked. Otherwise take the invitations asked at or after `countingFrom`, and of those the last
   three. If there are three and all have gone by, they are not asked and the crew goes quiet. An
   invitation has gone by when it was not joined and either was answered with Not now or was asked at
-  least 24 hours ago.
+  least 24 hours ago. One with `neverMade`, a puzzle being made that never was, is left out before
+  the three are taken: it neither went by nor stops the count.
 - Someone only asked has `in: false`, the question's `askedAt` and `passedAt`, and `held` when the
   question is held back by the last rule of `list` above. They are asked once: not if `passedAt` is
-  set, not if `held`, and not if they have had one of the crew's puzzles since the question.
+  set, not if `held`, and not if they have had one of the crew's puzzles since the question. A puzzle
+  being made is one of those, decided when it was asked for, so it counts even with `neverMade`.
 
 **`after`.** What one act leaves behind. `do` is `goQuiet`, `seen` (home has said so), `join` (any of
 the crew's puzzles, by any door), `on` (the switch, or "Keep showing them") or `mute`.
@@ -110,7 +119,8 @@ A bare array. One pure function, run on every answer to `GET /invitations`, on e
 and when the page comes to rest at its top or a second passes after a press. Nothing else decides
 what shows.
 
-`given.list` is the answer, reduced: `waiting` rows with `id`, `kind`, `crewId`, `askedAt`, `toast`
+`given.list` is the answer, reduced: `waiting` rows with `id`, `kind` (`wait` is placed as a
+`puzzle` is), `crewId`, `askedAt`, `toast`
 and `fromGameId`; `passed` and `ended` rows with `id` and `crewId`; `notices` with an `id` the app
 gives them (`quiet:{crewId}`, `removed:{crewId}`). `given.lessMotion`: the person asked for less
 motion. `given.place` is one of:
@@ -160,9 +170,9 @@ that leads home. Never while `covered`.
 
 **A board** has the count alone.
 
-**A finish** shows one waiting card, and not while `playing`: the first puzzle, or else the first
-question, that belongs to this finish. One belongs when its `fromGameId` is this room, or when it is
-a puzzle from the crew `crewId` names asked at or after `completedAt`. The count leaves that one out, titles
+**A finish** shows one waiting card, and not while `playing`: the first puzzle or `wait`, or else the
+first question, that belongs to this finish. One belongs when its `fromGameId` is this room, or when it
+is a puzzle or a `wait` from the crew `crewId` names asked at or after `completedAt`. The count leaves that one out, titles
 playing or not.
 
 ## `names.json`
@@ -229,8 +239,10 @@ Someone only asked is not in. `then` is null when nobody is.
 **`made`.** `given` is one invitation with the words the API chose for it; `body` is null where there is
 no second line. `then.payload` is what is sent, whole: a field that is not listed is not there.
 `collapseId` is the invitation's id, so one invitation is one notification on a phone however often it
-is sent. `expiresAt` is when it is no longer worth delivering: four hours after `askedAt` for a puzzle, a
-day for a question.
+is sent. `expiresAt` is when it is no longer worth delivering: four hours after `askedAt` for a puzzle or
+a `wait`, a day for a question. A `wait` has `waitingRoomId` in its `given` (absent is null) and its
+payload, no `gameId`, and the category `WAIT_INVITATION`; the others have `INVITATION`.
 
-**`read`.** What a phone takes from a notification that arrives, `gameId` null for a question. `then` is
-null for one that is not an invitation it can answer, which opens the app and nothing more.
+**`read`.** What a phone takes from a notification that arrives, `gameId` null for a question and a
+`wait`. A `wait`'s `then` has `waitingRoomId` too, and is null without one. `then` is null for one that
+is not an invitation it can answer, which opens the app and nothing more.

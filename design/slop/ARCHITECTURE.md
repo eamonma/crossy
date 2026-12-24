@@ -176,6 +176,13 @@ The API does this when anyone's screen asks, and every 5 seconds by itself, so a
 walked away from still lands in the asker's rooms. A screen that learns the game's id opens it in place:
 the pattern is already there and the clues arrive over it.
 
+**A crew's waiting room asks the crew at once.** Asked with a crew, the invitations are written in the
+ask's transaction, as `kind: "wait"` rows pointing at the waiting room, and the turn into a game gives the
+same rows the game and turns them into `puzzle` invitations in its own transaction. One row from the wait
+to the game keeps one id, one notification and one answer: someone who said Not now while it was made is
+not asked again when it lands. Why a new kind and not a puzzle with no game is in
+`design/crews/ARCHITECTURE.md` section 3.
+
 **The link is on `crossy.party`** and not `crossy.ing`, for the reason a crew's is
 (`design/crews/ARCHITECTURE.md` section 2): every installed iPhone claims all of `crossy.ing` but
 `/tv/*`, and a friend with no new build has to be able to wait. The page is `noindex` and `no-referrer`,

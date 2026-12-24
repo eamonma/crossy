@@ -73,6 +73,8 @@ type Allowed =
       | "from"
     )
   | ("onWall" | "played" | "room" | "painting" | "squares")
+  // the waiting room's crew, for a reader in it
+  | ("crew" | "crewId" | "joinedAt" | "asked")
   // errors
   | ("error" | "message" | "how" | "no");
 
@@ -333,6 +335,32 @@ describe("reading answers (PROTOCOL.md section 12e)", () => {
     });
   });
 
+  it("the waiting room's crew is read when there is one, and an older server's silence is none", () => {
+    const crew = {
+      crewId: "sun",
+      name: "Sunday crew",
+      people: [
+        {
+          userId: "ivo",
+          name: "Ivo",
+          avatarUrl: null,
+          slot: 2,
+          joinedAt: "2026-12-01T19:00:00.000Z",
+          asked: false,
+        },
+      ],
+    };
+    expect(slopWait({ ...FACTS, crew }).crew).toEqual(crew);
+    expect(WAIT.crew).toBeNull();
+    expect(readSlopWait({ ...WAIT, crew })?.crew).toEqual(crew);
+    const older = Object.fromEntries(
+      Object.entries(WAIT).filter(([key]) => key !== "crew"),
+    );
+    expect(readSlopWait(older)).toEqual(WAIT);
+    // A crew that does not read is no crew, and the wait still shows.
+    expect(readSlopWait({ ...WAIT, crew: { crewId: 3 } })).toEqual(WAIT);
+  });
+
   it("a reason not to ask that it has never heard of is still a no", () => {
     const ask = { can: false, why: "somethingNew", nextAt: null, left: null };
     expect(readSlopWall({ ...WALL, ask })?.ask).toEqual(ask);
@@ -372,6 +400,15 @@ describe("reading requests (PROTOCOL.md section 12e)", () => {
       null,
     ])
       expect(readAskSlop(bad)).toBeNull();
+  });
+
+  it("POST /slop/rooms: a crew may be named, as an id", () => {
+    expect(readAskSlop({ ...ASK, crewId: "sun" })).toEqual({
+      ...ASK,
+      crewId: "sun",
+    });
+    expect(readAskSlop({ ...ASK, crewId: 3 })).toBeNull();
+    expect(readAskSlop({ ...ASK, crewId: null })).toBeNull();
   });
 
   it("POST /slop/rooms: a switch left off is no choice, so words that name someone are still kept", () => {

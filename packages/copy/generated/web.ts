@@ -2101,6 +2101,11 @@ export const crews = {
      */
     started: (args: { name: string; title: string }): string => args.name + " started " + args.title,
     /**
+     * {name} is making a puzzle
+     * Note: Heading of an invitation to a puzzle Slop is still making for the crew. name is who asked for it. The heading never says what the puzzle is about. Once the puzzle is ready the invitation says crews.invitation.started.
+     */
+    making: (args: { name: string }): string => args.name + " is making a puzzle",
+    /**
      * {title} is in progress
      * Note: Heading of a puzzle invitation when whoever started the puzzle has deleted their account.
      */

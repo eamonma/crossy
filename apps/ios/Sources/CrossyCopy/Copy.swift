@@ -1162,6 +1162,12 @@ public enum Copy {
                 CopyTable.format("crews.invitation.started", "Crews", name, title)
             }
 
+            /// {name} is making a puzzle
+            /// Note: Heading of an invitation to a puzzle Slop is still making for the crew. name is who asked for it. The heading never says what the puzzle is about. Once the puzzle is ready the invitation says crews.invitation.started.
+            public static func making(name: String) -> String {
+                CopyTable.format("crews.invitation.making", "Crews", name)
+            }
+
             /// {title} is in progress
             /// Note: Heading of a puzzle invitation when whoever started the puzzle has deleted their account.
             public static func isOn(title: String) -> String {
@@ -2883,11 +2889,11 @@ public enum Copy {
 
     public enum notifications {
         /// Join
-        /// Note: First button under the notification, for a puzzle and for a crew. The line over it names which. It opens Crossy.
+        /// Note: First button under the notification, for a puzzle, a puzzle being made and a crew. The line over it names which. It opens Crossy.
         public static var join: String { CopyTable.string("notifications.join", "Notifications") }
 
         /// Not now
-        /// Note: Second button under the notification. The invitation moves below the rooms, nobody is told and Crossy stays closed.
+        /// Note: Second button under the notification, for a puzzle, a puzzle being made and a crew. The invitation moves below the rooms, nobody is told and Crossy stays closed.
         public static var notNow: String { CopyTable.string("notifications.notNow", "Notifications") }
 
         /// Notifications are off for Crossy on this iPhone.

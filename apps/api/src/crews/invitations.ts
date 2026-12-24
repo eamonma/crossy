@@ -96,10 +96,12 @@ export async function invitationsFor(
       crew: brief(row.crewId, row.crewName),
       fromGameId: inCrew ? null : row.fromGameId,
     };
-    if (row.gameId === null) return { ...base, kind: "crew", game: null };
+    if (row.gameId === null)
+      return { ...base, kind: "crew", game: null, wait: null };
     return {
       ...base,
       kind: "puzzle",
+      wait: null,
       game: {
         ...puzzles.get(row.gameId)!.face,
         // Who is in a room that is over is not for somebody who was never in it.

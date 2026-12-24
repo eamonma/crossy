@@ -21,20 +21,20 @@ import {
   Unreadable,
 } from "../reading";
 import type { Fields } from "../reading";
-import { SLOT_COUNT } from "../room-colors";
+import { crewBrief as brief, isSlot } from "./brief";
+import { isSlopLevel, isSlopSize, readGameSlop } from "../slop/read";
 import { CREW_TOKEN } from "./wire";
 import type {
   AddPeopleRequest,
   Crew,
-  CrewBrief,
   CrewGames,
   CrewLinkPerson,
   CrewLinkView,
   CrewList,
+  CrewMaking,
   CrewMeRequest,
   CrewNotice,
   CrewPage,
-  CrewPerson,
   CrewPuzzleFace,
   CrewPuzzleOn,
   CrewPuzzleSolved,
@@ -44,6 +44,7 @@ import type {
   InvitationMark,
   Invitations,
   InvitedPuzzle,
+  InvitedWait,
   JoinCrewRequest,
   JoinedInvitation,
   MakeCrewRequest,
@@ -51,31 +52,10 @@ import type {
   NameCrewRequest,
   PassedInvitation,
   PuzzleInvitation,
+  WaitInvitation,
   WaitingInvitation,
 } from "./wire";
-
-const isSlot = (v: unknown): v is number => isCount(v) && v < SLOT_COUNT;
-
-function person(value: unknown): CrewPerson {
-  const o = fields(value);
-  return {
-    userId: check(o.userId, isText),
-    name: check(o.name, orNull(isText)),
-    avatarUrl: check(o.avatarUrl, orNull(isText)),
-    slot: check(o.slot, isSlot),
-    joinedAt: check(o.joinedAt, orNull(isTime)),
-    asked: check(o.asked, isFlag),
-  };
-}
-
-function brief(value: unknown): CrewBrief {
-  const o = fields(value);
-  return {
-    crewId: check(o.crewId, isText),
-    name: check(o.name, orNull(isText)),
-    people: rows(o.people, person),
-  };
-}
+import type { GameSlop } from "../slop/wire";
 
 function face(o: Fields): CrewPuzzleFace {
   const rowCount = check(o.rows, isCount);
@@ -97,6 +77,26 @@ function puzzleOn(value: unknown): CrewPuzzleOn {
     startedAt: check(o.startedAt, isTime),
     here: check(o.here, orNull(isTexts)),
     inRoom: check(o.inRoom, isFlag),
+    slop: slopOf(o),
+  };
+}
+
+/** Who asked Slop for a puzzle, and its words. An older server leaves it out, which reads as null. */
+function slopOf(o: Fields): GameSlop | null {
+  return o.slop == null ? null : readGameSlop(o.slop);
+}
+
+function making(value: unknown): CrewMaking {
+  const o = fields(value);
+  return {
+    waitingRoomId: check(o.waitingRoomId, isText),
+    askedBy: check(o.askedBy, isText),
+    askedAt: check(o.askedAt, isTime),
+    size: check(o.size, isSlopSize),
+    level: check(o.level, isSlopLevel),
+    words: check(o.words, orNull(isText)),
+    here: check(o.here, isTexts),
+    inRoom: check(o.inRoom, isFlag),
   };
 }
 
@@ -115,6 +115,7 @@ function puzzleSolved(value: unknown): CrewPuzzleSolved {
     ...solve(o),
     completedAt: check(o.completedAt, isTime),
     open: check(o.open, isFlag),
+    slop: slopOf(o),
   };
 }
 
@@ -135,6 +136,8 @@ function crew(value: unknown): Crew {
     // A server from before people could be added does not say.
     you: { invitations, asked: check(asked, optional(isTexts)) ?? [] },
     on: rows(o.on, puzzleOn),
+    // A server from before puzzles could be made for a crew does not say.
+    making: o.making === undefined ? [] : rows(o.making, making),
     lastSolvedAt: check(o.lastSolvedAt, orNull(isTime)),
   };
 }
@@ -197,7 +200,9 @@ export function readCrewLinkView(value: unknown): CrewLinkView | null {
 }
 
 /** What every invitation carries, its kind and puzzle included. */
-function invitation(o: Fields): PuzzleInvitation | CrewQuestion {
+function invitation(
+  o: Fields,
+): PuzzleInvitation | WaitInvitation | CrewQuestion {
   const by = o.askedBy === null ? null : fields(o.askedBy);
   const base = {
     invitationId: check(o.invitationId, isText),
@@ -213,14 +218,26 @@ function invitation(o: Fields): PuzzleInvitation | CrewQuestion {
     crew: brief(o.crew),
     fromGameId: check(o.fromGameId, orNull(isText)),
   };
-  if (o.kind === "crew") return { ...base, kind: o.kind, game: null };
+  if (o.kind === "crew")
+    return { ...base, kind: o.kind, game: null, wait: null };
+  if (o.kind === "wait") {
+    const w = fields(o.wait);
+    const wait: InvitedWait = {
+      waitingRoomId: check(w.waitingRoomId, isText),
+      size: check(w.size, isSlopSize),
+      level: check(w.level, isSlopLevel),
+      words: check(w.words, orNull(isText)),
+      here: check(w.here, isTexts),
+    };
+    return { ...base, kind: o.kind, game: null, wait };
+  }
   if (o.kind !== "puzzle") throw new Unreadable();
   const g = fields(o.game);
   const game: InvitedPuzzle = {
     ...face(g),
     here: check(g.here, orNull(isTexts)),
   };
-  return { ...base, kind: o.kind, game };
+  return { ...base, kind: o.kind, game, wait: null };
 }
 
 function waiting(value: unknown): WaitingInvitation {
@@ -239,6 +256,8 @@ function passed(value: unknown): PassedInvitation {
 function ended(value: unknown): EndedInvitation {
   const o = fields(value);
   const one = invitation(o);
+  // A puzzle that was never made is in no list, so one being made is never over here.
+  if (one.kind === "wait") throw new Unreadable();
   if (one.kind === "crew") {
     if (o.how === "crewGone") return { ...one, how: o.how };
   } else if (o.how === "solved") {
@@ -276,11 +295,15 @@ export function readInvitations(value: unknown): Invitations | null {
   });
 }
 
-/** `POST /invitations/{id}/join`, and `POST /crews/join`, which answers with a crew. */
+/**
+ * `POST /invitations/{id}/join`, and `POST /crews/join`, which answers with a crew. A puzzle still being
+ * made answers with its waiting room.
+ */
 export function readJoinedInvitation(value: unknown): JoinedInvitation | null {
   return attempt((): JoinedInvitation => {
     const o = fields(value);
     if (isText(o.crewId)) return { crewId: o.crewId };
+    if (isText(o.waitingRoomId)) return { waitingRoomId: o.waitingRoomId };
     const { role } = o;
     if (role !== "host" && role !== "solver" && role !== "spectator") {
       throw new Unreadable();

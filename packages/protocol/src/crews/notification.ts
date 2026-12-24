@@ -8,10 +8,20 @@ import type { InvitationKind } from "./state";
 /** The two buttons under it, Join and Not now, which each app names for itself. */
 export const INVITATION_CATEGORY = "INVITATION";
 
+/**
+ * The same two buttons, for a puzzle being made. A category of its own so that an iPhone build from
+ * before it, which does not know the category, shows the words with no buttons and opens the app.
+ */
+export const WAIT_INVITATION_CATEGORY = "WAIT_INVITATION";
+
+export type InvitationCategory =
+  typeof INVITATION_CATEGORY | typeof WAIT_INVITATION_CATEGORY;
+
 const HOUR_MS = 60 * 60_000;
 /** How long after it was asked a notification is still worth delivering. */
 const WORTH_MS: Readonly<Record<InvitationKind, number>> = {
   puzzle: 4 * HOUR_MS,
+  wait: 4 * HOUR_MS,
   crew: 24 * HOUR_MS,
 };
 
@@ -19,8 +29,10 @@ export interface InvitationToSend {
   readonly invitationId: string;
   readonly kind: InvitationKind;
   readonly crewId: string;
-  /** Null for a question. */
+  /** Null for a question and for a puzzle being made. */
   readonly gameId: string | null;
+  /** A puzzle being made's. Absent or null for the other two kinds. */
+  readonly waitingRoomId?: string | null;
   readonly askedAt: string;
   readonly title: string;
   /** Null for no second line. */
@@ -38,7 +50,7 @@ export interface CrewNotificationPayload {
   readonly aps: {
     readonly alert: { readonly title: string; readonly body?: string };
     readonly sound: "default";
-    readonly category: typeof INVITATION_CATEGORY;
+    readonly category: InvitationCategory;
     readonly "thread-id": string;
   };
   readonly invitation: {
@@ -46,6 +58,7 @@ export interface CrewNotificationPayload {
     readonly kind: InvitationKind;
     readonly crewId: string;
     readonly gameId?: string;
+    readonly waitingRoomId?: string;
   };
 }
 
@@ -54,6 +67,7 @@ export function crewNotification(
 ): CrewNotificationSent {
   const { invitationId, kind, crewId, gameId, askedAt, title, body } =
     invitation;
+  const waitingRoomId = invitation.waitingRoomId ?? null;
   return {
     collapseId: invitationId,
     expiresAt: new Date(at(askedAt) + WORTH_MS[kind]).toISOString(),
@@ -61,7 +75,8 @@ export function crewNotification(
       aps: {
         alert: { title, ...(body === null ? {} : { body }) },
         sound: "default",
-        category: INVITATION_CATEGORY,
+        category:
+          kind === "wait" ? WAIT_INVITATION_CATEGORY : INVITATION_CATEGORY,
         "thread-id": crewId,
       },
       invitation: {
@@ -69,6 +84,7 @@ export function crewNotification(
         kind,
         crewId,
         ...(gameId === null ? {} : { gameId }),
+        ...(waitingRoomId === null ? {} : { waitingRoomId }),
       },
     },
   };
