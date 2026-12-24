@@ -57,6 +57,8 @@ async function open(size: Size, query: string, clock: boolean) {
     await page.clock.pauseAt(T0 + 500);
   }
   await page.goto(`${web.url}/?demo=endgame&${query}`);
+  // Before the clock is stepped: a reveal that is not there yet has none of its time gone by.
+  await expect(page.locator(".er-board")).toBeVisible();
   return { context, page };
 }
 
