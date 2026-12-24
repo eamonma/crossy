@@ -345,8 +345,11 @@ The line that says what is really happening is about the board, so it hangs from
 and as wide as it. A phone keeps its bar: it meets three edges of the window and the board, so no art
 shows between.
 
-- **Where the board stands** is `BoardPlace.tsx` and nowhere else in Slop. When the room's frame changes,
-  that is the file to change with it.
+- **Where the board stands** is `BoardPlace.tsx` and nowhere else in Slop: on a desk or a tablet, the
+  solve page's own frame (`design/solve/FRAME.md`), the person's own layout with it, so they wait where
+  their room will stand. What is written beside the board has the clues' side, or the page under the board
+  in an upright window. In a short window the line stands beside the board, where the clue will.
+  `e2e/src/slopPlace.spec.ts` watches the clues land in four windows, with every look and with none.
 - **Which look.** The ask's id is hashed with each look's name, and the highest wins (`pick.ts`). Friends
   have the same id, so they see the same look. Adding a look moves only the asks that go to the new one.
   Asking has no id yet, so an id is made for the visit and kept for the tab.

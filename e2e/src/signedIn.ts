@@ -9,7 +9,12 @@ import { PINNED } from "./settle";
 export async function signedIn(
   browser: Browser,
   harness: SmokeHarness,
-  account: { readonly userId: string; readonly token: string },
+  account: {
+    readonly userId: string;
+    readonly token: string;
+    /** Somebody with no account (harness.guest). */
+    readonly guest?: boolean;
+  },
   /** Gets every error the pages throw. */
   errors: string[],
 ): Promise<BrowserContext> {
@@ -23,7 +28,7 @@ export async function signedIn(
     user: {
       id: account.userId,
       aud: "authenticated",
-      is_anonymous: false,
+      is_anonymous: account.guest === true,
       app_metadata: {},
       user_metadata: {},
     },

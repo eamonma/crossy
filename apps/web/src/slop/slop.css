@@ -469,41 +469,32 @@
   line-height: 1.25rem;
   color: var(--wall-quiet);
 }
-/* The room's own columns, from its breakpoints (LiveApp.tsx). */
 .slop-body {
   flex: 1 1 0;
   min-height: 0;
 }
+/* On a desk or a tablet the board stands in the solve page's frame (BoardPlace.tsx), and beside it, or
+   under it, is the wall's to the window's edge. */
 @media (min-width: 48rem) {
-  .slop-body {
-    display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 3fr);
+  .slop-under {
+    inset-inline: calc(var(--tray-x) - var(--board-x));
   }
-  .slop-stage {
-    height: 100%;
-    min-height: 0;
-    padding: var(--spacing-6);
-    justify-content: center;
+  /* A short window: the board has the height, and the line stands where the clue will. */
+  .slop-room .solve-frame[data-short] {
+    & .slop-line {
+      inset: calc(var(--band-y) - var(--board-y)) auto auto
+        calc(var(--band-x) - var(--board-x));
+      width: var(--band-w);
+    }
+    & .slop-under {
+      display: none;
+    }
+    & .slop-panel {
+      padding-top: calc(var(--band-y) + 44px);
+    }
   }
-  /* Beside the board is the wall's from the bar down: the strip over it is only the clue's. */
-  .slop-panel {
-    margin-top: calc(-1 * (1.75rem + 0.75rem + 1px));
-  }
-}
-@media (min-width: 100rem) {
-  .slop-body {
-    grid-template-columns: minmax(0, 1fr) 45rem;
-  }
-}
-@media (min-width: 137.5rem) {
-  .slop-body {
-    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-  }
-  .slop-stage {
-    --cell-cap: 5.5rem;
-  }
-  .slop-panel {
-    margin-top: 0;
+  .slop-room:not([data-dressed]) .solve-frame[data-short] .slop-line {
+    color: var(--color-slop-cream);
   }
 }
 .slop-stage {
@@ -922,14 +913,41 @@
   }
 }
 @media (min-width: 48rem) {
-  .slop-hold {
-    --hold: calc(1.75rem + 0.75rem + 1px);
-  }
-  .slop-aside-below {
+  .solve-frame:not([data-short]) .slop-aside-below {
     display: none;
   }
   .slop-panel {
-    padding: clamp(20px, 3vw, 48px) clamp(20px, 3.2vw, 52px) 28px;
+    padding: 28px 24px;
+  }
+  /* Under the board there is width and little height: what the puzzle is, him, and who is here with the
+     presses under them, side by side. */
+  .solve-frame[data-framed="under"] .slop-panel {
+    display: grid;
+    grid-template:
+      "about people" auto
+      "side notice" auto
+      "side presses" 1fr / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px 32px;
+    padding-block: 20px;
+
+    & .slop-about {
+      grid-area: about;
+    }
+    & .slop-side {
+      grid-area: side;
+    }
+    & .slop-people {
+      grid-area: people;
+    }
+    & .slop-notice {
+      grid-area: notice;
+    }
+    & .slop-presses {
+      grid-area: presses;
+    }
+    & .slop-ask {
+      grid-area: 1 / 1 / -1 / -1;
+    }
   }
   .slop-people > ul {
     flex-direction: column;
@@ -956,21 +974,6 @@
     }
   }
 }
-/* Where the clues are a dock along the foot, so is this. */
-@media (min-width: 137.5rem) {
-  .slop-panel {
-    display: grid;
-    grid-template-columns: 1.4fr auto 1fr 1fr;
-    align-items: start;
-    gap: 48px;
-    height: min(34vh, 22rem);
-  }
-  .slop-side {
-    width: 200px;
-    height: 100%;
-  }
-}
-
 /* The page behind a waiting room's link: him on his wall, where the other pages have their plate. */
 .slop-plate {
   container-type: size;
@@ -1084,16 +1087,26 @@
 /* The clues land. The board stays where it is; what was beside it goes, the clues come in down the
    lists, and on a phone the keys come up. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-arrival="wall"] [data-part="clues"]::after {
+  [data-arrival="wall"] .solve-frame[data-framed]::after {
+    --away: 101% 0;
     content: "";
     position: absolute;
-    inset: 0;
+    z-index: 3;
+    left: var(--beyond-x);
+    top: var(--beyond-y);
+    width: var(--beyond-w);
+    height: var(--beyond-h);
     background: var(--color-slop-wall);
     pointer-events: none;
     animation: slop-away 620ms cubic-bezier(0.77, 0, 0.175, 1) both;
   }
+  [data-arrival="wall"] .solve-frame[data-framed="left"]::after {
+    --away: -101% 0;
+  }
+  [data-arrival="wall"] .solve-frame[data-framed="under"]::after {
+    --away: 0 101%;
+  }
   [data-arrival] [data-part="clues"] {
-    position: relative;
     overflow: hidden;
 
     & li {
@@ -1158,7 +1171,7 @@
 }
 @keyframes slop-away {
   to {
-    transform: translateX(101%);
+    translate: var(--away);
   }
 }
 @keyframes slop-down {

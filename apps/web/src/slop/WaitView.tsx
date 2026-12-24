@@ -29,7 +29,7 @@ import { useTheme } from "../ui/useTheme";
 import { onBoardWidth } from "./act";
 import type { Act } from "./act";
 import { KeepWords } from "./AskForm";
-import { BoardPlace, ClueHold } from "./BoardPlace";
+import { BoardPlace, RoomFrame } from "./BoardPlace";
 import { Art } from "./looks/Art";
 import type { Look, RoomShown, Scene } from "./looks/look";
 import { dealOf } from "./looks/pick";
@@ -276,8 +276,7 @@ export function WaitView({
           </div>
         </header>
         {Boolean(banner) && <div className="slop-guest">{banner}</div>}
-        <ClueHold />
-        <div className="slop-body">
+        <RoomFrame size={ask.size}>
           <BoardPlace
             size={ask.size}
             line={offline ? W.offline : picking ? W.pick : doing}
@@ -351,7 +350,10 @@ export function WaitView({
               />
             )}
           </BoardPlace>
-          <section className={cn("slop-panel", dress === null && "slop-wall")}>
+          <section
+            data-place="beyond"
+            className={cn("slop-panel", dress === null && "slop-wall")}
+          >
             {place("Window")}
             <div ref={slab} className="slop-slab">
               {place("Beside")}
@@ -400,7 +402,7 @@ export function WaitView({
               )}
             </div>
           </section>
-        </div>
+        </RoomFrame>
       </div>
       {place("Foot")}
     </main>
