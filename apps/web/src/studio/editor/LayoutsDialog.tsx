@@ -1,4 +1,4 @@
-// Every layout with what it is for, the ones a person saved, and the one new puzzles open in.
+// Every layout with its picture, the ones a person saved, and the one new puzzles open in.
 import { useId } from "react";
 import { TrashIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/studio";
@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -39,18 +38,20 @@ export function LayoutsDialog({
     onOpenChange(false);
   };
   const all = [
-    ...PRESETS.map(({ id, name, about }) => ({ id, name, about })),
-    ...state.saved.map(({ id, name }) => ({ id, name, about: null })),
+    ...PRESETS.map(({ id, name }) => ({ id, name, saved: false })),
+    ...state.saved.map(({ id, name }) => ({ id, name, saved: true })),
   ];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-md">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-dvh overflow-y-auto sm:max-w-md"
+      >
         <DialogHeader>
           <DialogTitle>{words.title}</DialogTitle>
-          <DialogDescription>{words.description}</DialogDescription>
         </DialogHeader>
         <ul className="st-layouts">
-          {all.map(({ id, name, about }) => (
+          {all.map(({ id, name, saved }) => (
             <li key={id} data-current={id === state.current || undefined}>
               <button
                 type="button"
@@ -59,16 +60,9 @@ export function LayoutsDialog({
                 onClick={() => choose(id)}
               >
                 <LayoutPicture layout={layouts.layoutFor(id)} />
-                <span className="min-w-0">
-                  <span className="block text-ui font-medium">{name}</span>
-                  {about !== null && (
-                    <span className="block text-caption text-text-muted">
-                      {about}
-                    </span>
-                  )}
-                </span>
+                <span className="min-w-0 text-ui font-medium">{name}</span>
               </button>
-              {about === null && (
+              {saved && (
                 <Button
                   variant="ghost"
                   size="icon"

@@ -21,15 +21,10 @@ export const studio = {
      */
     home: "Back to Crossy",
     /**
-     * Your puzzles are saved in this browser, on this device.
+     * Saved in this browser only.
      * Note: Line under the heading of the list of puzzles, for someone whose puzzles do not go to an account. Another browser or device does not show them.
      */
-    kept: "Your puzzles are saved in this browser, on this device.",
-    /**
-     * New puzzles are saved to your account.
-     * Note: The same line for someone signed in whose new puzzles go to their account. A puzzle made before, or signed out, may still be on this device only.
-     */
-    keptInAccount: "New puzzles are saved to your account.",
+    kept: "Saved in this browser only.",
     /**
      * Not in your account
      * Note: On a puzzle in the list that was in the person's account and is not any more. It is saved on this device only.
@@ -45,11 +40,6 @@ export const studio = {
      * Note: Shown in place of the list when the person has made no puzzle.
      */
     empty: "No puzzles yet.",
-    /**
-     * Choose a size and start with an empty grid, or with your theme entries.
-     * Note: Under the line that says there are no puzzles yet. The button beside it is New puzzle.
-     */
-    emptyHint: "Choose a size and start with an empty grid, or with your theme entries.",
     /**
      * Loading your puzzles…
      * Note: Spoken while the list of puzzles loads.
@@ -123,11 +113,6 @@ export const studio = {
      */
     title: "Recently deleted",
     /**
-     * Deleted puzzles stay here for 30 days.
-     * Note: Under the Recently deleted heading.
-     */
-    hint: "Deleted puzzles stay here for 30 days.",
-    /**
      * {count, plural, one {Show # deleted puzzle} other {Show # deleted puzzles}}
      * Note: Button under the list of puzzles that opens Recently deleted.
      */
@@ -198,11 +183,6 @@ export const studio = {
      */
     title: "New puzzle",
     /**
-     * This makes an empty grid. You add the black squares.
-     * Note: Under the heading of the box that makes a new puzzle.
-     */
-    description: "This makes an empty grid. You add the black squares.",
-    /**
      * Size
      * Note: Label over the choice of grid size.
      */
@@ -253,20 +233,15 @@ export const studio = {
      */
     symmetryHint: "Adding a black square also adds its matching squares.",
     /**
-     * Theme entries
-     * Note: Label of the field for the entries the puzzle is about. Optional.
+     * Theme entries (optional)
+     * Note: Label of the field for the entries the puzzle is about.
      */
-    theme: "Theme entries",
+    theme: "Theme entries (optional)",
     /**
-     * Optional. One on each line.
-     * Note: Under the theme entries field.
+     * ice cream root beer
+     * Note: Examples in the empty theme entries field: two answers as they are written, one on each line, which is how the field is read.
      */
-    themeHint: "Optional. One on each line.",
-    /**
-     * ice cream
-     * Note: Example in the empty theme entries field: an answer as it is written, with its space.
-     */
-    themePlaceholder: "ice cream",
+    themePlaceholder: "ice cream\nroot beer",
     /**
      * {answer} has more letters than this grid is wide or tall.
      * Note: Warning under the theme entries field. The puzzle can still be made. answer is what the person typed.
@@ -374,10 +349,10 @@ export const studio = {
      */
     notSaved: "Not saved",
     /**
-     * This puzzle isn't ready to publish. Errors and warnings lists what is left.
+     * This puzzle isn't ready to publish.
      * Note: Said when Publish puzzle is pressed, the puzzle still has errors, and the window is too narrow to show the list. A button beside it opens the list. Where the list shows, the list says it.
      */
-    publishLeft: "This puzzle isn’t ready to publish. Errors and warnings lists what is left.",
+    publishLeft: "This puzzle isn’t ready to publish.",
     tool: {
       /**
        * Type letters
@@ -430,10 +405,10 @@ export const studio = {
      */
     title: "This puzzle can’t be opened right now.",
     /**
-     * The puzzle isn't on this device, and your account can't be reached. Check your connection, then try again.
+     * Your account can't be reached. Check your connection, then try again.
      * Note: Under that heading.
      */
-    body: "The puzzle isn’t on this device, and your account can’t be reached. Check your connection, then try again.",
+    body: "Your account can’t be reached. Check your connection, then try again.",
     /**
      * Try again
      * Note: Button that opens the puzzle again.
@@ -447,11 +422,6 @@ export const studio = {
      */
     title: "This puzzle needs a newer version of Crossy.",
     /**
-     * Reload the page to open the puzzle.
-     * Note: Under that heading.
-     */
-    body: "Reload the page to open the puzzle.",
-    /**
      * Reload
      * Note: Button that reloads the page.
      */
@@ -464,10 +434,10 @@ export const studio = {
      */
     title: "This puzzle can’t be read.",
     /**
-     * The puzzle's saved data is damaged. That data is still in this browser, and nothing was changed.
+     * The puzzle's saved data is damaged, but is still in this browser.
      * Note: Under that heading.
      */
-    body: "The puzzle’s saved data is damaged. That data is still in this browser, and nothing was changed.",
+    body: "The puzzle’s saved data is damaged, but is still in this browser.",
     /**
      * Your puzzles
      * Note: Button that goes to the list of puzzles.
@@ -552,10 +522,10 @@ export const studio = {
      */
     tooLarge: "This puzzle is too large to save to your account, so the only copy is on this device.",
     /**
-     * Your account is full, so this puzzle is on this device only. Delete one you don't need, then try again.
+     * Your account is full, so this puzzle is on this device only. Delete a puzzle you don't need, then try again.
      * Note: A line over the grid. The button beside it is Try again.
      */
-    tooMany: "Your account is full, so this puzzle is on this device only. Delete one you don’t need, then try again.",
+    tooMany: "Your account is full, so this puzzle is on this device only. Delete a puzzle you don’t need, then try again.",
     /**
      * This puzzle can't be saved to your account, so the only copy is on this device.
      * Note: A line over the grid.
@@ -574,11 +544,6 @@ export const studio = {
        * Note: The name of the Grid panel on a tab.
        */
       tab: "Grid",
-      /**
-       * The grid.
-       * Note: What the Grid panel holds, in one line.
-       */
-      about: "The grid.",
     },
     fill: {
       /**
@@ -591,11 +556,6 @@ export const studio = {
        * Note: The name of the Fill panel on a tab.
        */
       tab: "Fill",
-      /**
-       * Words that fit the selected entry.
-       * Note: What the Fill panel holds, in one line.
-       */
-      about: "Words that fit the selected entry.",
     },
     todo: {
       /**
@@ -608,11 +568,6 @@ export const studio = {
        * Note: The name of the To do panel on a tab.
        */
       tab: "To do",
-      /**
-       * Entries to fill or clue, hardest to fill first.
-       * Note: What the To do panel holds, in one line.
-       */
-      about: "Entries to fill or clue, hardest to fill first.",
     },
     statistics: {
       /**
@@ -625,11 +580,6 @@ export const studio = {
        * Note: The name of the Statistics panel on a tab.
        */
       tab: "Stats",
-      /**
-       * Word count, lengths and letters.
-       * Note: What the Statistics panel holds, in one line.
-       */
-      about: "Word count, lengths and letters.",
     },
     clues: {
       /**
@@ -642,11 +592,6 @@ export const studio = {
        * Note: The name of the Clues panel on a tab.
        */
       tab: "Clues",
-      /**
-       * All the clues, in order.
-       * Note: What the Clues panel holds, in one line.
-       */
-      about: "All the clues, in order.",
     },
     problems: {
       /**
@@ -659,11 +604,6 @@ export const studio = {
        * Note: The name of the Errors and warnings panel on a tab. It is the list of the Review step.
        */
       tab: "Review",
-      /**
-       * What to fix before you publish.
-       * Note: What the Errors and warnings panel holds, in one line.
-       */
-      about: "What to fix before you publish.",
     },
     wordList: {
       /**
@@ -676,11 +616,6 @@ export const studio = {
        * Note: The name of the Word list panel on a tab.
        */
       tab: "Word list",
-      /**
-       * Search for words by length and letters.
-       * Note: What the Word list panel holds, in one line.
-       */
-      about: "Search for words by length and letters.",
     },
     themeEntries: {
       /**
@@ -693,11 +628,6 @@ export const studio = {
        * Note: The name of the Theme entries panel on a tab.
        */
       tab: "Theme",
-      /**
-       * The entries your puzzle is about.
-       * Note: What the Theme entries panel holds, in one line.
-       */
-      about: "The entries your puzzle is about.",
     },
     /**
      * This panel isn't ready yet.
@@ -707,15 +637,10 @@ export const studio = {
   },
   notLoaded: {
     /**
-     * Not loaded
-     * Note: Heading of a box that could not load what was asked for.
+     * This part of the page didn't load.
+     * Note: In place of a panel or a box whose file did not come: the connection failed, or the site was updated since the page was opened. Also the heading of the box.
      */
-    title: "Not loaded",
-    /**
-     * This part of the page did not load. Reload the page to try again.
-     * Note: In place of a panel or a box whose file did not come: the connection failed, or the site was updated since the page was opened.
-     */
-    body: "This part of the page did not load. Reload the page to try again.",
+    body: "This part of the page didn’t load.",
     /**
      * Reload
      * Note: Button under that. Reloads the page.
@@ -729,11 +654,6 @@ export const studio = {
        * Note: The name of a layout: a set of panels for one step of making a puzzle.
        */
       name: "Theme",
-      /**
-       * Start here for a first puzzle or a gift. Add your theme entries, then build a grid around them.
-       * Note: What the Theme layout is for.
-       */
-      about: "Start here for a first puzzle or a gift. Add your theme entries, then build a grid around them.",
     },
     fill: {
       /**
@@ -741,11 +661,6 @@ export const studio = {
        * Note: The name of a layout: a set of panels for one step of making a puzzle.
        */
       name: "Fill",
-      /**
-       * Fill the grid, with a list of what's left.
-       * Note: What the Fill layout is for.
-       */
-      about: "Fill the grid, with a list of what’s left.",
     },
     allFillTools: {
       /**
@@ -753,11 +668,6 @@ export const studio = {
        * Note: The name of a layout: a set of panels for one step of making a puzzle.
        */
       name: "All fill tools",
-      /**
-       * Fill the grid with the to-do list, word list and statistics open.
-       * Note: What the All fill tools layout is for.
-       */
-      about: "Fill the grid with the to-do list, word list and statistics open.",
     },
     clues: {
       /**
@@ -765,11 +675,6 @@ export const studio = {
        * Note: The name of a layout: a set of panels for one step of making a puzzle.
        */
       name: "Clues",
-      /**
-       * Write the clues one entry at a time, with the grid at full size.
-       * Note: What the Clues layout is for.
-       */
-      about: "Write the clues one entry at a time, with the grid at full size.",
     },
     allClueTools: {
       /**
@@ -777,11 +682,6 @@ export const studio = {
        * Note: The name of a layout: a set of panels for one step of making a puzzle.
        */
       name: "All clue tools",
-      /**
-       * Write the clues with the list of clues and the words that fit open.
-       * Note: What the All clue tools layout is for.
-       */
-      about: "Write the clues with the list of clues and the words that fit open.",
     },
     review: {
       /**
@@ -789,11 +689,6 @@ export const studio = {
        * Note: The name of a layout: a set of panels for one step of making a puzzle.
        */
       name: "Review",
-      /**
-       * Fix errors and warnings, then publish.
-       * Note: What the Review layout is for.
-       */
-      about: "Fix errors and warnings, then publish.",
     },
   },
   layout: {
@@ -803,13 +698,8 @@ export const studio = {
      */
     title: "Layouts",
     /**
-     * Switch at any time. Your puzzle stays the same.
-     * Note: Under the Layouts heading.
-     */
-    description: "Switch at any time. Your puzzle stays the same.",
-    /**
      * All layouts
-     * Note: Last row of the Layouts menu. It opens the box that lists every layout with what it is for.
+     * Note: Last row of the Layouts menu. It opens the box that lists every layout with its picture.
      */
     all: "All layouts",
     /**
@@ -822,11 +712,6 @@ export const studio = {
      * Note: Button at the end of the row of steps. It opens the other layouts and the person's own.
      */
     more: "Layouts",
-    /**
-     * More layouts, and your own
-     * Note: Tip of that button.
-     */
-    moreAbout: "More layouts, and your own",
     /**
      * {name}, {count} left
      * Note: Spoken label of a step that has things left to do. name is the step's: Fill. count is how many.
@@ -858,11 +743,6 @@ export const studio = {
      */
     yours: "Your layouts",
     /**
-     * More tools open
-     * Note: Heading over the layouts that show more panels at once, in the Layouts menu.
-     */
-    tools: "More tools open",
-    /**
      * Edit layout
      * Note: Button that shows the name of every panel, so they can be moved, closed and added.
      */
@@ -872,11 +752,6 @@ export const studio = {
      * Note: Heading in the top bar while a layout is being edited. name is the layout's.
      */
     editing: (args: { name: string }): string => "Editing layout: " + args.name,
-    /**
-     * Changes to this layout are saved as you make them.
-     * Note: Under that heading.
-     */
-    editingHint: "Changes to this layout are saved as you make them.",
     /**
      * Done
      * Note: Button that stops editing a layout.
@@ -923,15 +798,10 @@ export const studio = {
      */
     hidden: "Hidden panels",
     /**
-     * Every panel is in this layout.
-     * Note: Shown when there are no hidden panels.
+     * Drag a panel by its name, or the line between two panels.
+     * Note: Beside the hidden panels while a layout is being edited. The line between two panels resizes them.
      */
-    noneHidden: "Every panel is in this layout.",
-    /**
-     * Drag a panel by its name to move it. Drag a line between panels to resize.
-     * Note: Beside the hidden panels while a layout is being edited.
-     */
-    dragHint: "Drag a panel by its name to move it. Drag a line between panels to resize.",
+    dragHint: "Drag a panel by its name, or the line between two panels.",
     /**
      * {name}, changed
      * Note: Spoken label of the step or layout in use when the person has changed its panels. name can hold what is left too: Fill, 71 left.
@@ -1373,16 +1243,6 @@ export const studio = {
      * Note: One letter and its count, as it is spoken.
      */
     letterRow: (args: { letter: string; count: number }): string => args.letter + ", " + integer.format(args.count) + " in the grid",
-    /**
-     * Not used yet: {letters}
-     * Note: Under the letter counts. letters is such as J Q X.
-     */
-    missing: (args: { letters: string }): string => "Not used yet: " + args.letters,
-    /**
-     * No letters in the grid yet.
-     * Note: Shown in place of the letter counts.
-     */
-    noLetters: "No letters in the grid yet.",
   },
 } as const;
 
@@ -1428,10 +1288,10 @@ export const studioClues = {
      */
     allFilledWritten: "Every filled entry has a clue",
     /**
-     * No entries are filled yet. Fill an entry to write its clue.
+     * Fill an entry to write its clue.
      * Note: Shown in place of the clue list's heading line when no entry in the grid has all its letters.
      */
-    nothingFilled: "No entries are filled yet. Fill an entry to write its clue.",
+    nothingFilled: "Fill an entry to write its clue.",
     /**
      * {final} of {total} final
      * Note: Beside the heading. How many entries have a clue the maker is done with, of all entries.
@@ -1608,10 +1468,10 @@ export const studioClues = {
      */
     none: "Select an entry to write its clue.",
     /**
-     * {entry} is not filled yet. Fill {entry}, then write the clue.
+     * Fill {entry}, then write the clue.
      * Note: Shown in place of the clue field. entry is like 14 Across.
      */
-    notFilled: (args: { entry: string }): string => args.entry + " is not filled yet. Fill " + args.entry + ", then write the clue.",
+    notFilled: (args: { entry: string }): string => "Fill " + args.entry + ", then write the clue.",
     /**
      * Previous entry
      * Note: Button that goes to the entry before this one in the clue list.
@@ -1628,27 +1488,10 @@ export const studioClues = {
      */
     nextWithoutClue: "Next without a clue",
     /**
-     * {count, plural, one {# clue to write} other {# clues to write}}
-     * Note: Beside the buttons at the foot of the page.
-     */
-    toWrite: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " clue to write";
-        default:
-          return integer.format(args.count) + " clues to write";
-      }
-    },
-    /**
      * All clues
      * Note: Button on a phone that opens the clue list.
      */
     openList: "All clues",
-    /**
-     * This puzzle is open in another tab, so clues cannot be changed here.
-     * Note: Shown over the clue field when another tab is editing the puzzle.
-     */
-    readOnly: "This puzzle is open in another tab, so clues cannot be changed here.",
   },
   field: {
     /**
@@ -1692,31 +1535,19 @@ export const studioClues = {
      */
     accept: "Accept clue",
     /**
-     * {source, select, clueBook {This is one of your saved clues. Accept the clue to use it.} dictionary {This clue came from a dictionary. Accept the clue to use it.} imported {This clue came from an imported file. Accept the clue to use it.} other {This clue is a suggestion. Accept the clue to use it.}}
-     * Note: Beside a clue the maker did not write and has not accepted. source is where it came from.
+     * {source, select, clueBook {This is one of your saved clues.} dictionary {This clue came from a dictionary.} imported {This clue came from an imported file.} other {This clue is a suggestion.}}
+     * Note: Beside a clue the maker did not write and has not accepted. source is where it came from. The button beside it is Accept clue.
      */
     suggested: (args: { source: string }): string => {
       switch (args.source) {
         case "clueBook":
-          return "This is one of your saved clues. Accept the clue to use it.";
+          return "This is one of your saved clues.";
         case "dictionary":
-          return "This clue came from a dictionary. Accept the clue to use it.";
+          return "This clue came from a dictionary.";
         case "imported":
-          return "This clue came from an imported file. Accept the clue to use it.";
+          return "This clue came from an imported file.";
         default:
-          return "This clue is a suggestion. Accept the clue to use it.";
-      }
-    },
-    /**
-     * {lines, plural, one {No warnings. # line when printed.} other {No warnings. # lines when printed.}}
-     * Note: Beside a clue with no warnings. lines is how many lines it takes in a printed column.
-     */
-    clean: (args: { lines: number }): string => {
-      switch (plural.select(args.lines)) {
-        case "one":
-          return "No warnings. " + integer.format(args.lines) + " line when printed.";
-        default:
-          return "No warnings. " + integer.format(args.lines) + " lines when printed.";
+          return "This clue is a suggestion.";
       }
     },
   },
@@ -1771,11 +1602,6 @@ export const studioClues = {
      */
     label: "Written as",
     /**
-     * Add spaces, hyphens and capitals, such as ice cream.
-     * Note: Under the field.
-     */
-    hint: "Add spaces, hyphens and capitals, such as ice cream.",
-    /**
      * This does not spell {answer}. Use the same letters.
      * Note: Error under the field. answer is the entry's letters in capitals.
      */
@@ -1797,11 +1623,6 @@ export const studioClues = {
      * Note: Label of a field for the maker's own note on an answer.
      */
     label: "Private note",
-    /**
-     * Only you can see this.
-     * Note: Under the private note field.
-     */
-    hint: "Only you can see this.",
   },
   themeEntry: {
     /**
@@ -1836,15 +1657,10 @@ export const studioClues = {
      */
     action: "Add entry name",
     /**
-     * Press an entry to add its name to the clue for {entry}.
-     * Note: Under the grid while a press in the grid names an entry in place of going to it. entry is the one the clue is for, like 17 Across. A Cancel button is beside it.
+     * Choose an entry to add its name to the clue for {entry}.
+     * Note: Under the grid while a press in the grid, or the arrow keys and Enter, names an entry in place of going to it. entry is the one the clue is for, like 17 Across. A Cancel button is beside it.
      */
-    ask: (args: { entry: string }): string => "Press an entry to add its name to the clue for " + args.entry + ".",
-    /**
-     * Arrow keys and Enter work too.
-     * Note: After studioClues.naming.ask where there is a keyboard.
-     */
-    keys: "Arrow keys and Enter work too.",
+    ask: (args: { entry: string }): string => "Choose an entry to add its name to the clue for " + args.entry + ".",
     /**
      * Cancel
      * Note: Button beside studioClues.naming.ask. The grid goes back to what a press does as usual.
@@ -1887,15 +1703,15 @@ export const studioClues = {
       }
     },
     /**
-     * {count, plural, one {{entries} already has a clue. That clue stays as it is.} other {{entries} already have clues. Those clues stay as they are.}}
+     * {count, plural, one {{entries} already has a clue.} other {{entries} already have clues.}}
      * Note: In the same place, about the entries of a long answer that somebody has written a clue for.
      */
     clued: (args: { count: number; entries: string }): string => {
       switch (plural.select(args.count)) {
         case "one":
-          return args.entries + " already has a clue. That clue stays as it is.";
+          return args.entries + " already has a clue.";
         default:
-          return args.entries + " already have clues. Those clues stay as they are.";
+          return args.entries + " already have clues.";
       }
     },
   },
@@ -1913,30 +1729,30 @@ export const studioClues = {
   },
   kept: {
     /**
-     * This entry was {answer}. The clue for {answer} is kept, and comes back if {answer} does.
-     * Note: On an entry whose letters changed after it had a clue. answer is the earlier answer in capitals.
+     * This entry was {answer}.
+     * Note: On an entry whose letters changed after it had a clue. answer is the earlier answer in capitals. The clue it had is under this line.
      */
-    was: (args: { answer: string }): string => "This entry was " + args.answer + ". The clue for " + args.answer + " is kept, and comes back if " + args.answer + " does.",
+    was: (args: { answer: string }): string => "This entry was " + args.answer + ".",
     /**
      * Use the earlier clue
      * Note: Button after studioClues.kept.was. Copies the earlier answer's clue to this one, as a draft.
      */
     use: "Use the earlier clue",
     /**
-     * {answer} has a clue. The clue is kept, and comes back if {answer} does.
-     * Note: Before a change that puts another word where answer is.
+     * The clue for {answer} is kept.
+     * Note: Before a change that puts another word where answer is. The clue comes back if the answer does.
      */
-    replaceOne: (args: { answer: string }): string => args.answer + " has a clue. The clue is kept, and comes back if " + args.answer + " does.",
+    replaceOne: (args: { answer: string }): string => "The clue for " + args.answer + " is kept.",
     /**
-     * {count, plural, one {# clue is kept, and comes back with its answer.} other {# clues are kept. Each comes back with its answer.}}
-     * Note: Before a change that replaces several entries. count is how many of them have clues.
+     * {count, plural, one {# clue is kept.} other {# clues are kept.}}
+     * Note: Before a change that replaces several entries. count is how many of them have clues. Each comes back with its answer.
      */
     replaceMany: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
         case "one":
-          return integer.format(args.count) + " clue is kept, and comes back with its answer.";
+          return integer.format(args.count) + " clue is kept.";
         default:
-          return integer.format(args.count) + " clues are kept. Each comes back with its answer.";
+          return integer.format(args.count) + " clues are kept.";
       }
     },
   },
@@ -1959,10 +1775,10 @@ export const studioClues = {
      */
     title: "Saved clues",
     /**
-     * Clues you mark as final are saved on this device. You see them again when you use the same answer.
+     * Clues you mark as final are saved on this device.
      * Note: Under the title.
      */
-    about: "Clues you mark as final are saved on this device. You see them again when you use the same answer.",
+    about: "Clues you mark as final are saved on this device.",
     /**
      * From your saved clues
      * Note: Heading over saved clues for the answer on the page.
@@ -1979,10 +1795,10 @@ export const studioClues = {
      */
     search: "Search by answer",
     /**
-     * No saved clues yet. Mark a clue as final to save it.
+     * No saved clues yet.
      * Note: Shown in place of the list.
      */
-    none: "No saved clues yet. Mark a clue as final to save it.",
+    none: "No saved clues yet.",
     /**
      * No saved clues for that answer.
      * Note: Shown when the search finds nothing.
@@ -2282,11 +2098,6 @@ export const studioClues = {
      */
     none: (args: { answer: string }): string => "No definition found for " + args.answer + ".",
     /**
-     * Definitions cover {count} words for now.
-     * Note: After studioClues.definition.none while the Studio ships only some of the dictionary.
-     */
-    sample: (args: { count: number }): string => "Definitions cover " + integer.format(args.count) + " words for now.",
-    /**
      * Look up each word
      * Note: Spoken and shown before a button for each word of a phrase that has no definition of its own.
      */
@@ -2333,11 +2144,6 @@ export const studioClues = {
      * Note: Heading over links to Wiktionary and Wikipedia.
      */
     elsewhere: "Search other sites",
-    /**
-     * Opens a new tab and sends that site this word.
-     * Note: Under the links, since the Studio itself sends the word nowhere.
-     */
-    elsewhereNote: "Opens a new tab and sends that site this word.",
     /**
      * Show the definition for every entry
      * Note: Switch. When off, the maker asks for each definition.
@@ -2464,11 +2270,6 @@ export const studioClues = {
      * Note: Title of the credits for the dictionaries, and the button that opens them.
      */
     title: "Definition sources",
-    /**
-     * Definitions load from this site in groups, by first letter. Your puzzle is not sent to a dictionary.
-     * Note: Under the title.
-     */
-    fetched: "Definitions load from this site in groups, by first letter. Your puzzle is not sent to a dictionary.",
     /**
      * Open English WordNet Team, 2026, based on Princeton WordNet 3.1. Definitions selected and regrouped by entry.
      * Note: Credit under the name Open English WordNet, required by its license.
@@ -2916,23 +2717,6 @@ export const studioControls = {
     themeTooLong: "A theme entry doesn’t fit",
   },
   /**
-   * {count, plural, one {# letter} other {# letters}}
-   * Note: How many letters are in the selected area, on the bar beside it.
-   */
-  letters: (args: { count: number }): string => {
-    switch (plural.select(args.count)) {
-      case "one":
-        return integer.format(args.count) + " letter";
-      default:
-        return integer.format(args.count) + " letters";
-    }
-  },
-  /**
-   * {count} suggested
-   * Note: Added after how many letters are selected, when autofill put some of them in.
-   */
-  suggested: (args: { count: number }): string => integer.format(args.count) + " suggested",
-  /**
    * {count, plural, one {# locked letter stays.} other {# locked letters stay.}}
    * Note: Added on that bar when clearing leaves locked letters.
    */
@@ -3052,28 +2836,18 @@ export const studioControls = {
      * Note: Button in the toolbar after the first few commands for the entry or square the cursor is on. It opens the menu a right click on that square opens.
      */
     more: "More",
-    /**
-     * Every command for this. A right click on the grid opens the same menu.
-     * Note: Tip of that button.
-     */
-    moreAbout: "Every command for this. A right click on the grid opens the same menu.",
   },
   refused: {
     /**
-     * That square is locked. Unlock the square to change it.
-     * Note: A short message after typing in a locked square, beside an Unlock button.
+     * That square is locked.
+     * Note: A short message after typing in a locked square, or when a black square did not go in one, beside an Unlock button.
      */
-    letter: "That square is locked. Unlock the square to change it.",
+    letter: "That square is locked.",
     /**
-     * Those letters are locked. Unlock them to clear them.
+     * Those letters are locked.
      * Note: A short message when clearing did nothing because every letter is locked, beside an Unlock button.
      */
-    cleared: "Those letters are locked. Unlock them to clear them.",
-    /**
-     * That square is locked, so it can't be a black square.
-     * Note: A short message when a black square did not go in, beside an Unlock button.
-     */
-    black: "That square is locked, so it can’t be a black square.",
+    cleared: "Those letters are locked.",
     /**
      * The matching square is locked, so no black square went in.
      * Note: A short message when a black square did not go in because its matching square is locked, beside an Unlock button.
@@ -3104,11 +2878,6 @@ export const studioControls = {
   },
   setup: {
     /**
-     * Changes apply when you save them. Undo brings the old ones back.
-     * Note: Under the heading of the settings box.
-     */
-    about: "Changes apply when you save them. Undo brings the old ones back.",
-    /**
      * Title
      * Note: Label of the field for the puzzle's title.
      */
@@ -3119,10 +2888,10 @@ export const studioControls = {
      */
     byline: "Byline",
     /**
-     * Your name as solvers will see it.
-     * Note: Under the byline field.
+     * Your name
+     * Note: Inside the byline field when it is empty.
      */
-    bylineHint: "Your name as solvers will see it.",
+    bylinePlaceholder: "Your name",
     /**
      * Size
      * Note: Heading over the fields for columns and rows.
@@ -3175,15 +2944,10 @@ export const studioControls = {
      */
     lopsided: "The black squares in this grid don’t match this symmetry. None of them will move.",
     /**
-     * Notes
-     * Note: Label of the field for the maker's own notes.
+     * Private notes
+     * Note: Label of the field for the maker's own notes, which are never published.
      */
-    notes: "Notes",
-    /**
-     * Only you see these. They are never published.
-     * Note: Under the notes field.
-     */
-    notesHint: "Only you see these. They are never published.",
+    notes: "Private notes",
     /**
      * Save
      * Note: Button that keeps the changes.
@@ -3201,11 +2965,6 @@ export const studioControls = {
     cancel: "Cancel",
   },
   keys: {
-    /**
-     * Press these while the grid has the keyboard. Those with a modifier work anywhere outside a field.
-     * Note: Under the heading of the shortcuts box.
-     */
-    about: "Press these while the grid has the keyboard. Those with a modifier work anywhere outside a field.",
     /**
      * In the grid
      * Note: Heading over the keys that type and move.
@@ -3371,20 +3130,20 @@ export const studioFill = {
      */
     nothingToFill: "There are no empty squares to fill.",
     /**
-     * This grid can't be filled. Every entry has words that fit, but they don't work together. Try a suggested fix.
+     * This grid can't be filled. Every entry has words that fit, but they don't work together.
      * Note: Autofill tried every possibility with this word list and minimum score. Suggested fixes are listed beside it.
      */
-    cannotBeFilled: "This grid can’t be filled. Every entry has words that fit, but they don’t work together. Try a suggested fix.",
+    cannotBeFilled: "This grid can’t be filled. Every entry has words that fit, but they don’t work together.",
     /**
-     * Autofill ran out of time with {filled} of {entries} entries filled. Keep the new words, or try for longer.
-     * Note: The time limit passed before autofill finished. The grid might still be possible to fill, so this must not say it can't be. filled is the most entries it filled at once, and entries is how many there are.
+     * Autofill ran out of time with {filled} of {entries} entries filled.
+     * Note: The time limit passed before autofill finished. The grid might still be possible to fill, so this must not say it can't be. filled is the most entries it filled at once, and entries is how many there are. The button beside it goes on.
      */
-    ranOutOfTime: (args: { filled: number; entries: number }): string => "Autofill ran out of time with " + integer.format(args.filled) + " of " + integer.format(args.entries) + " entries filled. Keep the new words, or try for longer.",
+    ranOutOfTime: (args: { filled: number; entries: number }): string => "Autofill ran out of time with " + integer.format(args.filled) + " of " + integer.format(args.entries) + " entries filled.",
     /**
-     * Autofill stopped with {filled} of {entries} entries filled. Keep the new words, or carry on.
-     * Note: The person stopped autofill. It can go on from where it was.
+     * Autofill stopped with {filled} of {entries} entries filled.
+     * Note: The person stopped autofill. The button beside this line goes on from where it was.
      */
-    stopped: (args: { filled: number; entries: number }): string => "Autofill stopped with " + integer.format(args.filled) + " of " + integer.format(args.entries) + " entries filled. Keep the new words, or carry on.",
+    stopped: (args: { filled: number; entries: number }): string => "Autofill stopped with " + integer.format(args.filled) + " of " + integer.format(args.entries) + " entries filled.",
   },
   trouble: {
     /**
@@ -3488,20 +3247,20 @@ export const studioFill = {
      */
     filled: "The grid is built and filled.",
     /**
-     * Building stopped. Your grid has not changed.
+     * Building stopped.
      * Note: The person stopped Build a grid before a grid was found.
      */
-    stopped: "Building stopped. Your grid has not changed.",
+    stopped: "Building stopped.",
     /**
-     * No grid of this size can hold these theme entries. Remove one, or try a larger grid.
+     * No grid of this size can hold these theme entries. Remove a theme entry, or try a larger grid.
      * Note: Every arrangement of the theme entries was tried, within the most black squares allowed and with this word list.
      */
-    cannotBeFilled: "No grid of this size can hold these theme entries. Remove one, or try a larger grid.",
+    cannotBeFilled: "No grid of this size can hold these theme entries. Remove a theme entry, or try a larger grid.",
     /**
-     * No grid was found in time. One might still exist. Try again, or remove a theme entry.
+     * No grid was found in time. Try again, or remove a theme entry.
      * Note: The time limit passed before a grid was found, which does not mean that there is none. Trying again starts in different places.
      */
-    ranOutOfTime: "No grid was found in time. One might still exist. Try again, or remove a theme entry.",
+    ranOutOfTime: "No grid was found in time. Try again, or remove a theme entry.",
   },
   error: {
     /**
@@ -3510,10 +3269,10 @@ export const studioFill = {
      */
     wordListUnavailable: "The word list didn’t load. Check your connection and try again.",
     /**
-     * Autofill stopped working and was started again. Nothing in your grid changed. Try again.
-     * Note: A fault, often too little memory. The puzzle itself is safe.
+     * Autofill stopped working. Try again.
+     * Note: A fault, often too little memory. Autofill was started again and the puzzle itself is safe.
      */
-    restarted: "Autofill stopped working and was started again. Nothing in your grid changed. Try again.",
+    restarted: "Autofill stopped working. Try again.",
     /**
      * Autofill isn't working. Reload the page to try again.
      * Note: Autofill failed several times in a row and was not started again.
@@ -4014,10 +3773,10 @@ export const studioMotion = {
      */
     result: "Result",
     /**
-     * The lowest result goes next: words left, divided by ran out plus 1. The longest entry breaks a tie. Ran out is how often words ran out where the entry crosses another.
+     * The lowest result goes next: words left, divided by ran out plus 1. Ran out is how often words ran out where the entry crosses another.
      * Note: Under the table of the hardest entries. Result and Ran out are columns of the table.
      */
-    hardestNote: "The lowest result goes next: words left, divided by ran out plus 1. The longest entry breaks a tie. Ran out is how often words ran out where the entry crosses another.",
+    hardestNote: "The lowest result goes next: words left, divided by ran out plus 1. Ran out is how often words ran out where the entry crosses another.",
     /**
      * What {word} does to its crossing entries
      * Note: Heading over a table of the entries that cross a word that just went in.
@@ -4066,11 +3825,6 @@ export const studioMotion = {
      * Note: Heading of the list of words autofill has chosen, beside the grid while the replay is paused.
      */
     words: "Words so far",
-    /**
-     * Newest first.
-     * Note: Under Words so far.
-     */
-    newest: "Newest first.",
     /**
      * {count, plural, one {# more word followed from these.} other {# more words followed from these.}}
      * Note: Under Words so far. Entries with only one word left are filled without a choice.
@@ -4154,15 +3908,15 @@ export const studioMotion = {
      */
     movedOn: "Enough grid patterns were tried there",
     /**
-     * {count, plural, one {# step was not recorded, to keep the record small.} other {# steps were not recorded, to keep the record small.}}
+     * {count, plural, one {# step was not recorded.} other {# steps were not recorded.}}
      * Note: Under the counts, while the making of a grid is paused.
      */
     notRecorded: (args: { count: number }): string => {
       switch (plural.select(args.count)) {
         case "one":
-          return integer.format(args.count) + " step was not recorded, to keep the record small.";
+          return integer.format(args.count) + " step was not recorded.";
         default:
-          return integer.format(args.count) + " steps were not recorded, to keep the record small.";
+          return integer.format(args.count) + " steps were not recorded.";
       }
     },
   },
@@ -4244,11 +3998,6 @@ export const studioMotion = {
      * Note: Heading over the entries that gave the most trouble in the whole run.
      */
     ranOut: "Where words ran out most",
-    /**
-     * Press an entry to follow it through the run.
-     * Note: Under those entries.
-     */
-    follow: "Press an entry to follow it through the run.",
   },
   step: {
     /**
@@ -4499,10 +4248,10 @@ export const studioMotion = {
      */
     rest: "Autofill repeats these steps until every entry is filled.",
     /**
-     * A real run on a 5 by 5 grid, slowed down. Autofill tries words from a word list and doesn't use AI.
-     * Note: Under the explanation. The grid is not drawn to a script.
+     * Autofill uses a word list, not AI.
+     * Note: Under the explanation.
      */
-    real: "A real run on a 5 by 5 grid, slowed down. Autofill tries words from a word list and doesn’t use AI.",
+    real: "Autofill uses a word list, not AI.",
     /**
      * Step {step} of {steps}
      * Note: Where the explanation is.
@@ -4546,25 +4295,10 @@ export const studioPublish = {
      */
     action: "Publish puzzle",
     /**
-     * Nothing is left to fix. Publishing makes a copy that people can solve, and you can keep editing.
+     * People solve a copy, so you can keep editing.
      * Note: Over that button.
      */
-    ready: "Nothing is left to fix. Publishing makes a copy that people can solve, and you can keep editing.",
-    /**
-     * Fix the errors above, then you can publish.
-     * Note: In place of the button while there are errors and everything else is finished. The list over the line names them.
-     */
-    fix: "Fix the errors above, then you can publish.",
-    /**
-     * Finish what is above, then you can publish.
-     * Note: In place of the button while nothing is wrong and something is not done yet, such as a clue. The list over the line is headed To finish.
-     */
-    finish: "Finish what is above, then you can publish.",
-    /**
-     * Fix the errors above and finish the rest, then you can publish.
-     * Note: In place of the button while there are both errors and things to finish.
-     */
-    fixAndFinish: "Fix the errors above and finish the rest, then you can publish.",
+    ready: "People solve a copy, so you can keep editing.",
     /**
      * Saving your changes…
      * Note: After Publish puzzle is pressed, while the last changes are saved.
@@ -4588,30 +4322,30 @@ export const studioPublish = {
   },
   cannot: {
     /**
-     * Sign in to publish. Your puzzle stays on this device.
+     * Sign in to publish.
      * Note: For someone who is not signed in.
      */
-    signedOut: "Sign in to publish. Your puzzle stays on this device.",
+    signedOut: "Sign in to publish.",
     /**
      * Sign in
      * Note: Button beside that line.
      */
     signIn: "Sign in",
     /**
-     * Publishing isn't available for your account yet. Your puzzle stays on this device.
+     * Publishing isn't available for your account yet.
      * Note: For an account that can't publish.
      */
-    notAllowed: "Publishing isn’t available for your account yet. Your puzzle stays on this device.",
+    notAllowed: "Publishing isn’t available for your account yet.",
     /**
-     * Save this puzzle to your account, then publish it.
+     * Save this puzzle to your account to publish.
      * Note: For a puzzle on this device only. The button beside it is Save to your account.
      */
-    here: "Save this puzzle to your account, then publish it.",
+    here: "Save this puzzle to your account to publish.",
     /**
-     * This puzzle was deleted on another device. Restore the puzzle, then publish it.
+     * This puzzle was deleted on another device.
      * Note: The button beside it is Restore puzzle.
      */
-    deleted: "This puzzle was deleted on another device. Restore the puzzle, then publish it.",
+    deleted: "This puzzle was deleted on another device.",
     /**
      * You're offline. Connect to the internet, then publish.
      * Note: When the puzzle can't be saved to the account.
@@ -4633,10 +4367,10 @@ export const studioPublish = {
      */
     refused: "This puzzle can’t be saved to your account, so it can’t be published.",
     /**
-     * This puzzle is open in another tab. Edit the puzzle here to publish it.
+     * This puzzle is open in another tab.
      * Note: The button beside it is Edit here.
      */
-    elsewhere: "This puzzle is open in another tab. Edit the puzzle here to publish it.",
+    elsewhere: "This puzzle is open in another tab.",
   },
   stopped: {
     /**
@@ -4672,15 +4406,10 @@ export const studioPublish = {
      */
     title: (args: { ago: string }): string => "Published " + args.ago,
     /**
-     * Start a room, then send people the link to solve the puzzle.
+     * Start a room, then send people the link.
      * Note: Under that heading, before there is a room.
      */
-    body: "Start a room, then send people the link to solve the puzzle.",
-    /**
-     * Send this link to the people you want to solve the puzzle.
-     * Note: Under that heading, once there is a room. The link is below.
-     */
-    sendLink: "Send this link to the people you want to solve the puzzle.",
+    body: "Start a room, then send people the link.",
     /**
      * Changed since you published
      * Note: Heading, when what people would solve is not what is on screen.
@@ -4701,11 +4430,6 @@ export const studioPublish = {
      * Note: What the button in the top bar says, and the heading of the panel in Review, while what people solve is the puzzle as it stands. The button leads to Review.
      */
     now: "Published",
-    /**
-     * There are no changes to publish.
-     * Note: Under that heading in Review.
-     */
-    nothingNew: "There are no changes to publish.",
     /**
      * Withdrawn {ago}
      * Note: Heading for a puzzle that was published and taken back. ago is a relative time.
@@ -4766,10 +4490,10 @@ export const studioPublish = {
      */
     title: "Withdraw this puzzle?",
     /**
-     * No new rooms can start on this puzzle. Rooms already playing go on. Your puzzle stays here, and you can publish it again.
+     * No new rooms can start. Rooms already playing go on. You can publish the puzzle again.
      * Note: Under that heading.
      */
-    body: "No new rooms can start on this puzzle. Rooms already playing go on. Your puzzle stays here, and you can publish it again.",
+    body: "No new rooms can start. Rooms already playing go on. You can publish the puzzle again.",
     /**
      * Withdraw puzzle
      * Note: Button that withdraws it.
@@ -4904,10 +4628,10 @@ export const studioVersions = {
    */
   older: "Show older versions",
   /**
-   * No versions yet. A version is kept every ten minutes or so while you work.
+   * A version is kept every ten minutes or so while you work.
    * Note: In place of the list when there are none.
    */
-  none: "No versions yet. A version is kept every ten minutes or so while you work.",
+  none: "A version is kept every ten minutes or so while you work.",
   /**
    * Loading versions…
    * Note: Spoken while the list loads.
@@ -5014,10 +4738,10 @@ export const studioVersions = {
      */
     compare: "Compare",
     /**
-     * Use that one
+     * Use the other copy
      * Note: Button that puts the other device's copy in the place of what is on screen.
      */
-    use: "Use that one",
+    use: "Use the other copy",
   },
   stopped: {
     /**
@@ -5090,10 +4814,10 @@ export const studioWords = {
   },
   fill: {
     /**
-     * No grid yet. Build a grid around your theme entries, or add black squares yourself. The words that fit each entry are listed here.
+     * Build a grid around your theme entries, or add black squares.
      * Note: In the Fill panel beside a new puzzle that has theme entries and an empty grid, in place of the list of words. Build a grid is the button in the Theme entries panel.
      */
-    notYet: "No grid yet. Build a grid around your theme entries, or add black squares yourself. The words that fit each entry are listed here.",
+    notYet: "Build a grid around your theme entries, or add black squares.",
     /**
      * Stop autofill
      * Note: Button while autofill works. What it has so far is kept.
@@ -5183,18 +4907,6 @@ export const studioWords = {
      */
     noneFit: "No words fit",
     /**
-     * {count, plural, one {# word matches the letters in this entry.} other {# words match the letters in this entry.}}
-     * Note: Under the count of words that fit, when more match the entry's own letters but don't work with the crossing entries.
-     */
-    matching: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " word matches the letters in this entry.";
-        default:
-          return integer.format(args.count) + " words match the letters in this entry.";
-      }
-    },
-    /**
      * Finding words that fit…
      * Note: Before the first words arrive.
      */
@@ -5220,10 +4932,10 @@ export const studioWords = {
      */
     wordsLabel: (args: { entry: string }): string => "Words that fit " + args.entry,
     /**
-     * These words match the letters in this entry. Whether they work can't be checked until {entry} can be filled.
-     * Note: Over the list when another entry in the grid has no words. entry is its name.
+     * These words can't be checked until {entry} can be filled.
+     * Note: Over the list when another entry in the grid has no words: the words match this entry's letters, and whether they work is not known. entry is the other entry's name.
      */
-    blocked: (args: { entry: string }): string => "These words match the letters in this entry. Whether they work can’t be checked until " + args.entry + " can be filled.",
+    blocked: (args: { entry: string }): string => "These words can’t be checked until " + args.entry + " can be filled.",
     /**
      * No word that matches these letters works with the crossing entries. Change one of the letters.
      * Note: In place of the list.
@@ -5272,10 +4984,10 @@ export const studioWords = {
      */
     score: (args: { score: number }): string => "Score " + integer.format(args.score),
     /**
-     * How good a word is for a crossword, from the word list. Higher is better.
+     * How good a word is for a crossword. Higher is better.
      * Note: Explains a score.
      */
-    scoreTip: "How good a word is for a crossword, from the word list. Higher is better.",
+    scoreTip: "How good a word is for a crossword. Higher is better.",
     /**
      * Use {word}
      * Note: Button that puts a word in the grid.
@@ -5335,35 +5047,20 @@ export const studioWords = {
        */
       suggested: "Suggested",
       /**
-       * {word} isn't in the word list. If the spelling is right, you can keep the word.
-       * Note: Under an entry the person filled.
-       */
-      notListed: (args: { word: string }): string => args.word + " isn’t in the word list. If the spelling is right, you can keep the word.",
-      /**
        * Accept word
        * Note: Button that keeps a suggested word.
        */
       accept: "Accept word",
-      /**
-       * Clear entry
-       * Note: Button that empties the selected entry.
-       */
-      clear: "Clear entry",
-      /**
-       * Letters used by filled crossing entries stay.
-       * Note: Under Clear entry.
-       */
-      clearHint: "Letters used by filled crossing entries stay.",
       /**
        * Show other words
        * Note: Button on a filled entry. Lists words that could stand in its place.
        */
       others: "Show other words",
       /**
-       * Locked. Autofill and fixes won't change this entry.
-       * Note: Under an entry that is locked.
+       * Locked
+       * Note: Under an entry that autofill and fixes leave alone.
        */
-      locked: "Locked. Autofill and fixes won’t change this entry.",
+      locked: "Locked",
     },
     /**
      * Autofill grid
@@ -5396,20 +5093,15 @@ export const studioWords = {
      */
     moreActions: "More ways to fill",
     /**
-     * Every square is filled.
-     * Note: In place of the buttons that fill the grid.
-     */
-    gridFilled: "Every square is filled.",
-    /**
      * Minimum score
      * Note: Label of a choice of 50, 60 or 80.
      */
     minScore: "Minimum score",
     /**
-     * The lowest score autofill may use. A higher one gives better words and makes the grid harder to fill.
-     * Note: Explains Minimum score.
+     * A higher score gives better words, and a grid that is harder to fill.
+     * Note: Under Minimum score.
      */
-    minScoreHint: "The lowest score autofill may use. A higher one gives better words and makes the grid harder to fill.",
+    minScoreHint: "A higher score gives better words, and a grid that is harder to fill.",
     options: {
       /**
        * Autofill options
@@ -5421,11 +5113,6 @@ export const studioWords = {
        * Note: The same button where Autofill is right beside it.
        */
       short: "Options",
-      /**
-       * The minimum score is kept with this puzzle. The rest is for every puzzle on this device.
-       * Note: Under the heading of the box.
-       */
-      about: "The minimum score is kept with this puzzle. The rest is for every puzzle on this device.",
       /**
        * Done
        * Note: Button. Closes the box. Every choice took effect as it was made.
@@ -5444,16 +5131,6 @@ export const studioWords = {
    */
   dismiss: "Close",
   list: {
-    /**
-     * {percent}% loaded
-     * Note: How much of the word list has come.
-     */
-    loaded: (args: { percent: number }): string => integer.format(args.percent) + "% loaded",
-    /**
-     * You can type while the word list loads.
-     * Note: Under Loading the word list….
-     */
-    loadingHint: "You can type while the word list loads.",
     /**
      * Try again
      * Note: Button after the word list did not load.
@@ -5474,15 +5151,10 @@ export const studioWords = {
       }
     },
     /**
-     * All done
-     * Note: Nothing is left to do on the puzzle.
-     */
-    allDone: "All done",
-    /**
-     * Nothing to do yet. Add black squares or theme entries to begin.
+     * Add black squares or theme entries to begin.
      * Note: The grid has no black squares, letters or theme entries.
      */
-    notStarted: "Nothing to do yet. Add black squares or theme entries to begin.",
+    notStarted: "Add black squares or theme entries to begin.",
     /**
      * Every entry is filled and has a clue.
      * Note: Shown when nothing is left.
@@ -5568,16 +5240,6 @@ export const studioWords = {
      * Note: The same heading once nothing stops the puzzle being published.
      */
     ready: "Ready to publish",
-    /**
-     * There are no errors or warnings.
-     * Note: Under Ready to publish.
-     */
-    clear: "There are no errors or warnings.",
-    /**
-     * You can publish with warnings.
-     * Note: Under Ready to publish, when there are warnings. They are listed below.
-     */
-    readyWithWarnings: "You can publish with warnings.",
     /**
      * Errors
      * Note: Heading over what is wrong and stops the puzzle being published. A count stands beside it.
@@ -5740,15 +5402,15 @@ export const studioWords = {
         }
       },
       /**
-       * {count, plural, one {# letter is a suggestion.} other {# letters are suggestions.}}
+       * {count, plural, one {# suggested letter is not accepted.} other {# suggested letters are not accepted.}}
        * Note: Something to finish. Autofill put the letters in.
        */
       suggestionNotAccepted: (args: { count: number }): string => {
         switch (plural.select(args.count)) {
           case "one":
-            return integer.format(args.count) + " letter is a suggestion.";
+            return integer.format(args.count) + " suggested letter is not accepted.";
           default:
-            return integer.format(args.count) + " letters are suggestions.";
+            return integer.format(args.count) + " suggested letters are not accepted.";
         }
       },
       /**
@@ -5836,75 +5498,10 @@ export const studioWords = {
     },
     fix: {
       /**
-       * {count, plural, one {Type a letter in the empty square, or autofill the grid.} other {Type a letter in each empty square, or autofill the grid.}}
-       * Note: Under the line for studioWords.problems.error.squareEmpty: what to do.
-       */
-      squareEmpty: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return "Type a letter in the empty square, or autofill the grid.";
-          default:
-            return "Type a letter in each empty square, or autofill the grid.";
-        }
-      },
-      /**
-       * {count, plural, one {Accept the suggestion, or type another letter.} other {Accept the suggestions, or type other letters.}}
-       * Note: Under the line for studioWords.problems.error.suggestionNotAccepted: what to do.
-       */
-      suggestionNotAccepted: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return "Accept the suggestion, or type another letter.";
-          default:
-            return "Accept the suggestions, or type other letters.";
-        }
-      },
-      /**
-       * {count, plural, one {Write a clue for the entry.} other {Write a clue for each entry.}}
-       * Note: Under the line for studioWords.problems.error.clueMissing: what to do.
-       */
-      clueMissing: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return "Write a clue for the entry.";
-          default:
-            return "Write a clue for each entry.";
-        }
-      },
-      /**
-       * {count, plural, one {Accept the clue, or write another.} other {Accept each clue, or write another.}}
-       * Note: Under the line for studioWords.problems.error.clueNotAccepted: what to do.
-       */
-      clueNotAccepted: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return "Accept the clue, or write another.";
-          default:
-            return "Accept each clue, or write another.";
-        }
-      },
-      /**
-       * {count, plural, one {Change the clue so that every entry named is in the grid.} other {Change each clue so that every entry named is in the grid.}}
-       * Note: Under the line for studioWords.problems.error.clueReferenceMissing: what to do.
-       */
-      clueReferenceMissing: (args: { count: number }): string => {
-        switch (plural.select(args.count)) {
-          case "one":
-            return "Change the clue so that every entry named is in the grid.";
-          default:
-            return "Change each clue so that every entry named is in the grid.";
-        }
-      },
-      /**
        * This puzzle prints word lengths, so the spaces must be right.
        * Note: Under the line for studioWords.problems.error.answerFormGuessed: what to do.
        */
       answerFormGuessed: "This puzzle prints word lengths, so the spaces must be right.",
-      /**
-       * Type a title at the top of the page.
-       * Note: Under the line for studioWords.problems.error.titleMissing: what to do.
-       */
-      titleMissing: "Type a title at the top of the page.",
       /**
        * Rooms can't show bars yet. Take the bars out of the grid.
        * Note: Under the line for studioWords.problems.error.notPlayableBars: what to do.
@@ -5986,15 +5583,10 @@ export const studioWords = {
      */
     crude: "Include crude words",
     /**
-     * Suggest swear words and sexual terms, and let autofill use them. You can always type one.
-     * Note: Under that switch.
+     * Words below the minimum score are not listed.
+     * Note: Beside the Autofill options button at the end of the word list. The minimum score is set there.
      */
-    crudeHint: "Suggest swear words and sexual terms, and let autofill use them. You can always type one.",
-    /**
-     * The minimum score and crude words change what is listed here.
-     * Note: Beside the Autofill options button at the end of the word list.
-     */
-    optionsHint: "The minimum score and crude words change what is listed here.",
+    optionsHint: "Words below the minimum score are not listed.",
     excluded: {
       /**
        * Excluded words
@@ -6002,10 +5594,10 @@ export const studioWords = {
        */
       title: "Excluded words",
       /**
-       * No excluded words. Exclude a word to stop autofill from using it.
-       * Note: Under that heading.
+       * Autofill doesn't use excluded words.
+       * Note: Under that heading while there are none.
        */
-      none: "No excluded words. Exclude a word to stop autofill from using it.",
+      none: "Autofill doesn’t use excluded words.",
       /**
        * In this puzzle
        * Note: Heading over words excluded from one puzzle.
@@ -6045,10 +5637,10 @@ export const studioWords = {
   },
   theme: {
     /**
-     * The entries your puzzle is about. Add them first, and the rest of the grid goes around them.
+     * The entries your puzzle is about.
      * Note: Shown when there are none.
      */
-    intro: "The entries your puzzle is about. Add them first, and the rest of the grid goes around them.",
+    intro: "The entries your puzzle is about.",
     /**
      * Theme entry
      * Note: Label of a field.
@@ -6184,15 +5776,10 @@ export const studioWords = {
      */
     buildAgain: "Build another grid",
     /**
-     * Places your theme entries, adds black squares and fills the rest.
-     * Note: Under Build a grid.
-     */
-    buildHint: "Places your theme entries, adds black squares and fills the rest.",
-    /**
-     * This replaces everything in the grid. You can undo the change.
+     * Replaces the whole grid.
      * Note: Under Build another grid.
      */
-    buildReplaces: "This replaces everything in the grid. You can undo the change.",
+    buildReplaces: "Replaces the whole grid.",
     cannot: {
       /**
        * Building works only when the grid is as wide as it is tall.
@@ -6232,11 +5819,6 @@ export const studioWords = {
      * Note: In place of a score.
      */
     none: "Not in the word list",
-    /**
-     * Scores come from the word list. A higher one usually means a better word for a crossword.
-     * Note: Under the lowest-scored entries.
-     */
-    hint: "Scores come from the word list. A higher one usually means a better word for a crossword.",
   },
 } as const;
 

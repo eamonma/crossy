@@ -39,11 +39,7 @@ const never = (): (() => void) => () => {};
 export function useStanding(
   studio: StudioStore,
   online: PuzzleOnline | undefined,
-): {
-  readonly standing: Standing;
-  /** What people solve is known here, so "published" means there is no change at all. */
-  readonly known: boolean;
-} {
+): { readonly standing: Standing } {
   const publishing = online?.publishing;
   const read = useCallback(() => publishing?.read() ?? null, [publishing]);
   const state = useSyncExternalStore(publishing?.subscribe ?? never, read);
@@ -53,7 +49,6 @@ export function useStanding(
     () => ({
       standing:
         state === null ? "notPublished" : standingOf(state, document, view),
-      known: state !== null && state.print !== null,
     }),
     [state, document, view],
   );

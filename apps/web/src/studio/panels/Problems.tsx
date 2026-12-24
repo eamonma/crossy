@@ -49,8 +49,7 @@ export function Problems({ Foot, ...props }: PanelProps) {
   const { errors, warnings, ignored, clues } = useFindings(studio, services);
   const wrong = errors.filter(isWrong);
   const unfinished = errors.filter((error) => !isWrong(error));
-  const { standing, known } = useStanding(studio, services.online);
-  const clear = warnings.length === 0 && clues === 0;
+  const { standing } = useStanding(studio, services.online);
   const [showIgnored, setShowIgnored] = useState(false);
   const setIgnored = (warning: Warning, on: boolean): void =>
     services.ignored.set(id, nameOfWarning(warning), on);
@@ -104,15 +103,7 @@ export function Problems({ Foot, ...props }: PanelProps) {
                   : "ready"
           }
           line={
-            errors.length > 0
-              ? text.toDoFirst({ count: errors.length })
-              : standing !== "published"
-                ? clear
-                  ? text.clear
-                  : text.readyWithWarnings
-                : known
-                  ? Copy.studioPublish.published.nothingNew
-                  : null
+            errors.length > 0 ? text.toDoFirst({ count: errors.length }) : null
           }
         />
       </div>
@@ -336,8 +327,8 @@ function Finding({
   finding: Problem | Warning;
   kind: "wrong" | "unfinished" | "warning";
   line: string;
-  /** What to do about it. */
-  advice?: string;
+  /** Why, or what to do, where the line does not say as much. */
+  advice?: string | undefined;
   children?: ReactNode;
 }) {
   const view = useStudio(studio, (s) => s.view);

@@ -392,14 +392,14 @@ function Build({ studio, services }: PanelProps) {
       >
         {fresh ? text.build : text.buildAgain}
       </Button>
-      <p className="m-0 min-w-0 flex-1 basis-40 text-caption text-text-muted">
-        {why !== null
-          ? text.cannot[why]
-          : fresh
-            ? text.buildHint
-            : text.buildReplaces}
-      </p>
-      <AutofillOptionsButton {...{ studio, services }} short />
+      {(why !== null || !fresh) && (
+        <p className="m-0 min-w-0 flex-1 basis-40 text-caption text-text-muted">
+          {why !== null ? text.cannot[why] : text.buildReplaces}
+        </p>
+      )}
+      <span className="ml-auto">
+        <AutofillOptionsButton {...{ studio, services }} short />
+      </span>
     </div>
   );
 }

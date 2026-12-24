@@ -1,6 +1,6 @@
-// The commands beside a selected area, and what clearing it would take: how many letters are in it,
-// which of them stay because they are locked, and which entries outside it would lose one. On a
-// computer it stands where it covers least; on a phone it is a strip under the tabs.
+// The commands beside a selected area, and what clearing it would take: which letters stay
+// because they are locked, and which entries outside it would lose one. On a computer it stands where
+// it covers least; on a phone it is a strip under the tabs.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Cross2Icon } from "@radix-ui/react-icons";
@@ -10,7 +10,7 @@ import type { MutableSource, Source } from "../../grid/source";
 import { clearing } from "../actions/clearing";
 import { rowOf, useActionsNow } from "../actions/rows";
 import type { Rect } from "../layout/solve";
-import { lettersIn, takesFrom } from "../actions/says";
+import { takesFrom } from "../actions/says";
 import { whereIs } from "../actions/where";
 import { words } from "../actions/words";
 import type {
@@ -69,7 +69,6 @@ function Bar({
   useEffect(() => () => losing.set(NONE), [losing]);
 
   const notes = [
-    lettersIn(about),
     about.locked.length > 0 && about.losing.length > 0
       ? words.lockedStay({ count: about.locked.length })
       : null,

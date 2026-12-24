@@ -185,7 +185,6 @@ export function EntryPage({
             <DefinitionStrip
               letters={letters}
               state={known.get(letters)}
-              coverage={known.coverage}
               shown={preferences.showDefinitions}
               open={definitionOpen}
               onOpen={() => onDefinition()}
@@ -279,7 +278,7 @@ function Write({
   record: AnswerRecord | undefined;
 }) {
   const desk = useClueDesk();
-  const { clue, act, numbers, editable, startingDraft, printedLines } = desk;
+  const { clue, act, numbers, editable, startingDraft } = desk;
   const notesId = useId();
   const naming = useNaming({
     ask: desk.ask,
@@ -341,9 +340,6 @@ function Write({
           }
         />
         <div id={notesId} className="sc-notes" aria-live="polite">
-          {!editable && (
-            <p className="m-0 text-ui text-text">{text.entry.readOnly}</p>
-          )}
           {suggested && (
             <p className="m-0 text-ui text-text">
               {text.field.suggested({
@@ -353,13 +349,6 @@ function Write({
           )}
           <RestOfAnswer entry={entry} />
           <Warnings warnings={warnings} />
-          {clue !== null && !suggested && warnings.length === 0 && (
-            <p className="m-0 text-ui text-text-muted">
-              {text.field.clean({
-                lines: printedLines(plainText(clue.parts, numbers)),
-              })}
-            </p>
-          )}
         </div>
       </div>
       <div
@@ -625,6 +614,7 @@ function About({
     else setForm(saved);
   };
   const known = written !== null && written.from !== "maker" ? written : null;
+  const guess = known?.from === "guess" && form === "" ? known.text : null;
   const others = themeReferences(entries, index).filter((p) => "ref" in p);
 
   return (
@@ -634,13 +624,18 @@ function About({
         <Input
           id={ids.form}
           value={form}
-          placeholder={known?.from === "guess" ? undefined : known?.text}
+          // As it is taken to be written until the maker says otherwise.
+          placeholder={
+            known === null || known.from === "guess"
+              ? letters.toLowerCase()
+              : known.text
+          }
           disabled={!editable}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
           aria-invalid={wrong}
-          aria-describedby={ids.hint}
+          aria-describedby={wrong || guess !== null ? ids.hint : undefined}
           onChange={(event) => {
             setForm(event.target.value);
             setWrong(false);
@@ -650,30 +645,29 @@ function About({
             if (event.key === "Enter") commit();
           }}
         />
-        <p
-          id={ids.hint}
-          role={wrong ? "alert" : undefined}
-          className={cx(
-            "m-0 text-caption",
-            wrong ? "text-danger-text" : "text-text-muted",
-          )}
-        >
-          {wrong
-            ? text.written.wrong({ answer: letters })
-            : known?.from === "guess" && form === ""
-              ? text.written.guess({ form: known.text })
-              : text.written.hint}
-          {!wrong && known?.from === "guess" && form === "" && (
-            <Button
-              variant="quietLink"
-              className="ml-2"
-              disabled={!editable}
-              onClick={() => act.setWritten(known.text)}
-            >
-              {text.written.useGuess}
-            </Button>
-          )}
-        </p>
+        {wrong ? (
+          <p
+            id={ids.hint}
+            role="alert"
+            className="m-0 text-caption text-danger-text"
+          >
+            {text.written.wrong({ answer: letters })}
+          </p>
+        ) : (
+          guess !== null && (
+            <p id={ids.hint} className="m-0 text-caption text-text-muted">
+              {text.written.guess({ form: guess })}
+              <Button
+                variant="quietLink"
+                className="ml-2"
+                disabled={!editable}
+                onClick={() => act.setWritten(guess)}
+              >
+                {text.written.useGuess}
+              </Button>
+            </p>
+          )
+        )}
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor={ids.note}>{text.note.label}</Label>
@@ -684,7 +678,6 @@ function About({
           autoComplete="off"
           onChange={(event) => act.setNote(event.target.value)}
         />
-        <p className="m-0 text-caption text-text-muted">{text.note.hint}</p>
       </div>
       <div className="sc-switches">
         <Label htmlFor={ids.theme}>
@@ -762,9 +755,6 @@ export function EntrySteps({ list }: { list?: ReactNode }) {
           {text.entry.nextWithoutClue}
         </Button>
       )}
-      <span className="sc-wide-only ml-auto text-caption text-text-muted">
-        {left > 0 && <Figures>{text.entry.toWrite({ count: left })}</Figures>}
-      </span>
     </nav>
   );
 }

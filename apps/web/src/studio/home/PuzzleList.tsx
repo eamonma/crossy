@@ -162,7 +162,7 @@ export function PuzzleList({
   return (
     <ListPage
       title={words.title}
-      line={inAccount ? words.keptInAccount : words.kept}
+      line={inAccount ? null : words.kept}
       action={shelf.state === "ready" && !empty && newButton}
       params={params}
       navigate={navigate}
@@ -186,9 +186,6 @@ export function PuzzleList({
       {empty && (
         <section className="flex flex-col items-start gap-3">
           <h2 className="m-0 text-lead font-medium">{words.empty}</h2>
-          <p className="st-prose m-0 text-ui text-text-muted">
-            {words.emptyHint}
-          </p>
           {newButton}
         </section>
       )}
@@ -229,48 +226,40 @@ export function PuzzleList({
               : Copy.studio.trash.show({ count: shelf.deleted.length })}
           </Button>
           {showDeleted && (
-            <>
-              <h2 className="m-0 text-body font-semibold">
-                {Copy.studio.trash.title}
-              </h2>
-              <p className="m-0 text-ui text-text-muted">
-                {Copy.studio.trash.hint}
-              </p>
-              <ul className="st-trash">
-                {shelf.deleted.map((puzzle) => (
-                  <li key={puzzle.id} className="flex items-center gap-3 py-2">
-                    <GridPicture puzzle={puzzle} className="st-trash-picture" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-ui font-medium">
-                        {titleOf(puzzle)}
-                      </span>
-                      <span className="text-caption text-text-muted">
-                        {Copy.studio.trash.left({
-                          days: Math.max(
-                            1,
-                            Math.ceil(
-                              (puzzle.deletedAt! + KEEP_DELETED_MS - now()) /
-                                DAY_MS,
-                            ),
-                          ),
-                        })}
-                      </span>
+            <ul className="st-trash" aria-label={Copy.studio.trash.title}>
+              {shelf.deleted.map((puzzle) => (
+                <li key={puzzle.id} className="flex items-center gap-3 py-2">
+                  <GridPicture puzzle={puzzle} className="st-trash-picture" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-ui font-medium">
+                      {titleOf(puzzle)}
                     </span>
-                    <Button
-                      variant="secondary"
-                      aria-label={Copy.studio.trash.restoreNamed({
-                        title: titleOf(puzzle),
+                    <span className="text-caption text-text-muted">
+                      {Copy.studio.trash.left({
+                        days: Math.max(
+                          1,
+                          Math.ceil(
+                            (puzzle.deletedAt! + KEEP_DELETED_MS - now()) /
+                              DAY_MS,
+                          ),
+                        ),
                       })}
-                      onClick={() =>
-                        void attempt(() => repository.restore(puzzle.id))
-                      }
-                    >
-                      {Copy.studio.trash.restore}
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </>
+                    </span>
+                  </span>
+                  <Button
+                    variant="secondary"
+                    aria-label={Copy.studio.trash.restoreNamed({
+                      title: titleOf(puzzle),
+                    })}
+                    onClick={() =>
+                      void attempt(() => repository.restore(puzzle.id))
+                    }
+                  >
+                    {Copy.studio.trash.restore}
+                  </Button>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       )}

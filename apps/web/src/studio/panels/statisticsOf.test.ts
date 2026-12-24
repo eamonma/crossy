@@ -17,14 +17,14 @@ describe("statistics", () => {
     expect(averageLength).toBe(2.4);
   });
 
-  it("counts letters, and names the ones not used", () => {
-    const { letters, unused } = of("ABA", "...");
+  it("counts letters, with the ones not used", () => {
+    const { letters } = of("ABA", "...");
     expect(letters.slice(0, 3)).toEqual([
       { letter: "A", count: 2 },
       { letter: "B", count: 1 },
       { letter: "C", count: 0 },
     ]);
-    expect(unused).toHaveLength(24);
+    expect(letters.filter(({ count }) => count === 0)).toHaveLength(24);
   });
 
   it("has nothing to say about a grid with no entries", () => {

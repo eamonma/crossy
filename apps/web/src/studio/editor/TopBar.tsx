@@ -291,7 +291,7 @@ function StepRow({
         }}
       >
         {STEPS.map((step, index) => {
-          const { id, name, about } = step;
+          const { id, name } = step;
           const key = keyHint(keyOfStep(step), mac);
           const current = id === layout.current;
           const count = left[id];
@@ -327,7 +327,7 @@ function StepRow({
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={6} hidden={!canHover()}>
                 <span className="st-tip">
-                  {about}
+                  {said(name, count)}
                   {key !== null && <kbd>{key}</kbd>}
                 </span>
               </TooltipContent>
@@ -336,29 +336,21 @@ function StepRow({
         })}
       </div>
       <DropdownMenu>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="st-segment st-more-layouts"
-                data-current={other !== undefined || undefined}
-              >
-                {other?.name ?? copy.more}
-                <ChevronDownIcon aria-hidden />
-              </button>
-            </DropdownMenuTrigger>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6} hidden={!canHover()}>
-            {copy.moreAbout}
-          </TooltipContent>
-        </Tooltip>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className="st-segment st-more-layouts"
+            data-current={other !== undefined || undefined}
+          >
+            {other?.name ?? copy.more}
+            <ChevronDownIcon aria-hidden />
+          </button>
+        </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-56">
           <DropdownMenuRadioGroup
             value={layout.current}
             onValueChange={(id) => layouts.select(id)}
           >
-            <DropdownMenuLabel>{copy.tools}</DropdownMenuLabel>
             {MORE_LAYOUTS.map(({ id, name }) => (
               <DropdownMenuRadioItem key={id} value={id}>
                 {name}
@@ -412,7 +404,6 @@ function EditingBar({ layouts, layout }: TopBarProps) {
         <h2 className="m-0 truncate text-body font-semibold">
           {copy.editing({ name: current })}
         </h2>
-        <span className="st-title-facts">{copy.editingHint}</span>
       </div>
       <Button
         variant="ghost"

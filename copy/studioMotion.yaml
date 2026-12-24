@@ -230,7 +230,7 @@ messages:
     text: Result
     note: Heading of a column of numbers. Words left, divided by ran out plus 1.
   studioMotion.why.hardestNote:
-    text: "The lowest result goes next: words left, divided by ran out plus 1. The longest entry breaks a tie. Ran out is how often words ran out where the entry crosses another."
+    text: "The lowest result goes next: words left, divided by ran out plus 1. Ran out is how often words ran out where the entry crosses another."
     note: Under the table of the hardest entries. Result and Ran out are columns of the table.
   studioMotion.why.does:
     text: "What {word} does to its crossing entries"
@@ -252,9 +252,6 @@ messages:
   studioMotion.sofar.words:
     text: Words so far
     note: Heading of the list of words autofill has chosen, beside the grid while the replay is paused.
-  studioMotion.sofar.newest:
-    text: Newest first.
-    note: Under Words so far.
   studioMotion.sofar.followed:
     text: "{count, plural, one {# more word followed from these.} other {# more words followed from these.}}"
     args: { count: number }
@@ -305,7 +302,7 @@ messages:
     text: Enough grid patterns were tried there
     note: A reason a way of placing the theme entries was given up.
   studioMotion.sofar.notRecorded:
-    text: "{count, plural, one {# step was not recorded, to keep the record small.} other {# steps were not recorded, to keep the record small.}}"
+    text: "{count, plural, one {# step was not recorded.} other {# steps were not recorded.}}"
     args: { count: number }
     note: Under the counts, while the making of a grid is paused.
 
@@ -336,9 +333,6 @@ messages:
   studioMotion.sum.ranOut:
     text: Where words ran out most
     note: Heading over the entries that gave the most trouble in the whole run.
-  studioMotion.sum.follow:
-    text: Press an entry to follow it through the run.
-    note: Under those entries.
 
   studioMotion.step.next:
     text: "{entry} is next, with {count, plural, one {# word that fits} other {# words that fit}}."
@@ -492,8 +486,8 @@ messages:
     text: Autofill repeats these steps until every entry is filled.
     note: The last of six steps of the explanation.
   studioMotion.explain.real:
-    text: A real run on a 5 by 5 grid, slowed down. Autofill tries words from a word list and doesn't use AI.
-    note: Under the explanation. The grid is not drawn to a script.
+    text: Autofill uses a word list, not AI.
+    note: Under the explanation.
   studioMotion.explain.step:
     text: "Step {step} of {steps}"
     args: { step: number, steps: number }

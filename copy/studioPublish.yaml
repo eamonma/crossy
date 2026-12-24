@@ -14,17 +14,8 @@ messages:
     text: "Publish puzzle"
     note: "The one filled button when nothing is left to fix. The button in the top bar says so too until the puzzle is published, and leads to Review. It puts a copy of the puzzle where people can solve it."
   studioPublish.publish.ready:
-    text: "Nothing is left to fix. Publishing makes a copy that people can solve, and you can keep editing."
+    text: "People solve a copy, so you can keep editing."
     note: "Over that button."
-  studioPublish.publish.fix:
-    text: "Fix the errors above, then you can publish."
-    note: "In place of the button while there are errors and everything else is finished. The list over the line names them."
-  studioPublish.publish.finish:
-    text: "Finish what is above, then you can publish."
-    note: "In place of the button while nothing is wrong and something is not done yet, such as a clue. The list over the line is headed To finish."
-  studioPublish.publish.fixAndFinish:
-    text: "Fix the errors above and finish the rest, then you can publish."
-    note: "In place of the button while there are both errors and things to finish."
   studioPublish.publish.saving:
     text: "Saving your changes…"
     inProgress: true
@@ -42,19 +33,19 @@ messages:
 
   # Why a puzzle can't be published from here, each with what to do
   studioPublish.cannot.signedOut:
-    text: "Sign in to publish. Your puzzle stays on this device."
+    text: "Sign in to publish."
     note: "For someone who is not signed in."
   studioPublish.cannot.signIn:
     text: "Sign in"
     note: "Button beside that line."
   studioPublish.cannot.notAllowed:
-    text: "Publishing isn't available for your account yet. Your puzzle stays on this device."
+    text: "Publishing isn't available for your account yet."
     note: "For an account that can't publish."
   studioPublish.cannot.here:
-    text: "Save this puzzle to your account, then publish it."
+    text: "Save this puzzle to your account to publish."
     note: "For a puzzle on this device only. The button beside it is Save to your account."
   studioPublish.cannot.deleted:
-    text: "This puzzle was deleted on another device. Restore the puzzle, then publish it."
+    text: "This puzzle was deleted on another device."
     note: "The button beside it is Restore puzzle."
   studioPublish.cannot.offline:
     text: "You're offline. Connect to the internet, then publish."
@@ -69,7 +60,7 @@ messages:
     text: "This puzzle can't be saved to your account, so it can't be published."
     note: "When the account does not take the puzzle."
   studioPublish.cannot.elsewhere:
-    text: "This puzzle is open in another tab. Edit the puzzle here to publish it."
+    text: "This puzzle is open in another tab."
     note: "The button beside it is Edit here."
 
   # Why a press of Publish came to nothing
@@ -95,11 +86,8 @@ messages:
     args: { ago: string }
     note: "Heading. ago is a relative time such as 2 hours ago."
   studioPublish.published.body:
-    text: "Start a room, then send people the link to solve the puzzle."
+    text: "Start a room, then send people the link."
     note: "Under that heading, before there is a room."
-  studioPublish.published.sendLink:
-    text: "Send this link to the people you want to solve the puzzle."
-    note: "Under that heading, once there is a room. The link is below."
   studioPublish.published.changed:
     text: "Changed since you published"
     note: "Heading, when what people would solve is not what is on screen."
@@ -113,9 +101,6 @@ messages:
   studioPublish.published.now:
     text: "Published"
     note: "What the button in the top bar says, and the heading of the panel in Review, while what people solve is the puzzle as it stands. The button leads to Review."
-  studioPublish.published.nothingNew:
-    text: "There are no changes to publish."
-    note: "Under that heading in Review."
   studioPublish.published.withdrawn:
     text: "Withdrawn {ago}"
     args: { ago: string }
@@ -158,7 +143,7 @@ messages:
     text: "Withdraw this puzzle?"
     note: "Heading of that question."
   studioPublish.withdraw.body:
-    text: "No new rooms can start on this puzzle. Rooms already playing go on. Your puzzle stays here, and you can publish it again."
+    text: "No new rooms can start. Rooms already playing go on. You can publish the puzzle again."
     note: "Under that heading."
   studioPublish.withdraw.confirm:
     text: "Withdraw puzzle"

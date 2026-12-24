@@ -29,7 +29,7 @@ export function keptAnswers(
   ];
 }
 
-/** "TOES has a clue. The clue is kept, and comes back if TOES does." Null when none has one. */
+/** "The clue for TOES is kept." Null when none has one. */
 export function keptText(answers: readonly Letters[]): string | null {
   const text = Copy.studioClues.kept;
   if (answers.length === 0) return null;

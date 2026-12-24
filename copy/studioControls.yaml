@@ -263,14 +263,6 @@ messages:
     note: "Why Build a grid cannot run: a theme entry has more letters than the grid is wide, or fewer than three."
 
   # What a command would take out, said before it runs
-  studioControls.letters:
-    text: "{count, plural, one {# letter} other {# letters}}"
-    args: { count: number }
-    note: "How many letters are in the selected area, on the bar beside it."
-  studioControls.suggested:
-    text: "{count} suggested"
-    args: { count: number }
-    note: "Added after how many letters are selected, when autofill put some of them in."
   studioControls.lockedStay:
     text: "{count, plural, one {# locked letter stays.} other {# locked letters stay.}}"
     args: { count: number }
@@ -331,20 +323,14 @@ messages:
   studioControls.tools.more:
     text: "More"
     note: "Button in the toolbar after the first few commands for the entry or square the cursor is on. It opens the menu a right click on that square opens."
-  studioControls.tools.moreAbout:
-    text: "Every command for this. A right click on the grid opens the same menu."
-    note: "Tip of that button."
 
   # Said when a change did not go in
   studioControls.refused.letter:
-    text: "That square is locked. Unlock the square to change it."
-    note: "A short message after typing in a locked square, beside an Unlock button."
+    text: "That square is locked."
+    note: "A short message after typing in a locked square, or when a black square did not go in one, beside an Unlock button."
   studioControls.refused.cleared:
-    text: "Those letters are locked. Unlock them to clear them."
+    text: "Those letters are locked."
     note: "A short message when clearing did nothing because every letter is locked, beside an Unlock button."
-  studioControls.refused.black:
-    text: "That square is locked, so it can't be a black square."
-    note: "A short message when a black square did not go in, beside an Unlock button."
   studioControls.refused.partner:
     text: "The matching square is locked, so no black square went in."
     note: "A short message when a black square did not go in because its matching square is locked, beside an Unlock button."
@@ -361,18 +347,15 @@ messages:
     note: "Button beside those messages. It unlocks the letters that are in the way."
 
   # Puzzle settings
-  studioControls.setup.about:
-    text: "Changes apply when you save them. Undo brings the old ones back."
-    note: "Under the heading of the settings box."
   studioControls.setup.title:
     text: "Title"
     note: "Label of the field for the puzzle's title."
   studioControls.setup.byline:
     text: "Byline"
     note: "Label of the field for who made the puzzle."
-  studioControls.setup.bylineHint:
-    text: "Your name as solvers will see it."
-    note: "Under the byline field."
+  studioControls.setup.bylinePlaceholder:
+    text: "Your name"
+    note: "Inside the byline field when it is empty."
   studioControls.setup.size:
     text: "Size"
     note: "Heading over the fields for columns and rows."
@@ -395,11 +378,8 @@ messages:
     text: "The black squares in this grid don't match this symmetry. None of them will move."
     note: "Under the symmetry choice when the grid's black squares do not follow it."
   studioControls.setup.notes:
-    text: "Notes"
-    note: "Label of the field for the maker's own notes."
-  studioControls.setup.notesHint:
-    text: "Only you see these. They are never published."
-    note: "Under the notes field."
+    text: "Private notes"
+    note: "Label of the field for the maker's own notes, which are never published."
   studioControls.setup.save:
     text: "Save"
     note: "Button that keeps the changes."
@@ -411,9 +391,6 @@ messages:
     note: "Button that closes the box and changes nothing."
 
   # The list of keyboard shortcuts
-  studioControls.keys.about:
-    text: "Press these while the grid has the keyboard. Those with a modifier work anywhere outside a field."
-    note: "Under the heading of the shortcuts box."
   studioControls.keys.grid:
     text: "In the grid"
     note: "Heading over the keys that type and move."

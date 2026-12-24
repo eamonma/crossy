@@ -20,13 +20,12 @@ import { useStudio } from "../contracts";
 import type {
   CannotPublish,
   PanelProps,
-  Problem,
   PublishStop,
   PublishingState,
   PuzzleOnline,
   StudioStore,
 } from "../contracts";
-import { findingsOf, isWrong } from "../panels/findings";
+import { findingsOf } from "../panels/findings";
 import { printOf } from "./print";
 import { viewOf } from "./view";
 import type { PublishView } from "./view";
@@ -69,17 +68,6 @@ function Foot({
   );
 }
 
-/** In the words of the list over it: errors, or what is only not finished. */
-function InTheWay({ errors }: { errors: readonly Problem[] }) {
-  const { fix, finish, fixAndFinish } = words.publish;
-  const line = errors.every(isWrong)
-    ? fix
-    : errors.some(isWrong)
-      ? fixAndFinish
-      : finish;
-  return <p className="sp-line">{line}</p>;
-}
-
 function Stage({
   view,
   state,
@@ -94,9 +82,9 @@ function Stage({
   const now = useNow(online);
   switch (view.stage) {
     case "unknown":
-      return null;
     case "notReady":
-      return <InTheWay errors={view.errors} />;
+      // The list over it says what is in the way.
+      return null;
     case "cannot":
       // The line over it has said the same, about the press that has just come to nothing.
       return state.stop?.why === view.hurdle ? null : (
@@ -117,12 +105,8 @@ function Stage({
           <Heading>
             {words.published.title({ ago: ago(view.edition.publishedAt, now) })}
           </Heading>
-          {(state.room.step === "none" || state.room.step === "open") && (
-            <p className="sp-line sp-quiet">
-              {state.room.step === "none"
-                ? words.published.body
-                : words.published.sendLink}
-            </p>
+          {state.room.step === "none" && (
+            <p className="sp-line sp-quiet">{words.published.body}</p>
           )}
           <Rooms state={state} online={online} main />
           <Withdraw state={state} online={online} />
@@ -137,9 +121,7 @@ function Stage({
               ago: ago(view.edition.publishedAt, now),
             })}
           </p>
-          {view.errors.length > 0 ? (
-            <InTheWay errors={view.errors} />
-          ) : (
+          {view.errors.length === 0 && (
             <Main label={words.published.publishChanges} onClick={publish} />
           )}
           <Rooms state={state} online={online} />
@@ -155,9 +137,7 @@ function Stage({
             })}
           </Heading>
           <p className="sp-line sp-quiet">{words.published.withdrawnBody}</p>
-          {view.errors.length > 0 ? (
-            <InTheWay errors={view.errors} />
-          ) : (
+          {view.errors.length === 0 && (
             <Main label={words.publish.action} onClick={publish} />
           )}
         </>

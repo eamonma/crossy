@@ -8,11 +8,7 @@ import { CapsLabel, cx } from "../../ui/primitives";
 import type { DefinitionState } from "./definitionStore";
 import { formLine, kindText } from "./definitionText";
 import { senses } from "@crossy/definitions";
-import type {
-  Definition,
-  DefinitionCoverage,
-  SenseLine,
-} from "@crossy/definitions";
+import type { Definition, SenseLine } from "@crossy/definitions";
 import "./definitions.css";
 
 const text = Copy.studioClues.definition;
@@ -56,13 +52,11 @@ export function SenseText({
 export function NoDefinition({
   letters,
   state,
-  coverage,
   onRetry,
   onLookUp,
 }: {
   letters: string;
   state: DefinitionState;
-  coverage: DefinitionCoverage | null;
   onRetry: () => void;
   /** Look up one word of a phrase. */
   onLookUp: (letters: string) => void;
@@ -89,12 +83,7 @@ export function NoDefinition({
       <p className="m-0 text-ui text-text">
         {text.none({
           answer: parts.length > 1 ? `“${reading!.text}”` : letters,
-        })}{" "}
-        {coverage?.complete === false && (
-          <span className="text-text-muted">
-            {text.sample({ count: coverage.words })}
-          </span>
-        )}
+        })}
       </p>
       {parts.length > 1 && (
         <p className="m-0 flex flex-wrap items-center gap-2 text-caption text-text-muted">
@@ -119,7 +108,6 @@ export function NoDefinition({
 export function DefinitionStrip({
   letters,
   state,
-  coverage,
   shown,
   open,
   onOpen,
@@ -129,7 +117,6 @@ export function DefinitionStrip({
 }: {
   letters: string;
   state: DefinitionState;
-  coverage: DefinitionCoverage | null;
   /** The setting: show it without being asked. */
   shown: boolean;
   /** Whether the full definition is open beside it. */
@@ -168,7 +155,6 @@ export function DefinitionStrip({
         <NoDefinition
           letters={letters}
           state={state}
-          coverage={coverage}
           onRetry={onRetry}
           onLookUp={onLookUp}
         />

@@ -177,7 +177,7 @@ const reads = (letters: string): Promise<void> =>
 async function newPuzzle(theme = ""): Promise<void> {
   await show();
   await press("New puzzle");
-  if (theme !== "") await type("Theme entries", theme);
+  if (theme !== "") await type("Theme entries (optional)", theme);
   await press("Create puzzle");
   await find(/crossword|grid/i, '[role="grid"]');
   await vi.waitFor(async () => {

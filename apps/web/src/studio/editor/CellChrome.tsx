@@ -131,7 +131,12 @@ export function CellChrome({
             className="st-tab"
             aria-selected={id === cell.on}
             tabIndex={id === cell.on ? 0 : -1}
-            title={cell.tabs.length > 1 ? panelTitle(id) : undefined}
+            // A short name has the whole one behind it.
+            title={
+              cell.tabs.length > 1 && panelTab(id) !== panelTitle(id)
+                ? panelTitle(id)
+                : undefined
+            }
             onClick={() => onFront(id)}
             onKeyDownCapture={(e) => step(e, id)}
             {...handle(id)}

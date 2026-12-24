@@ -37,7 +37,7 @@ messages:
     text: Every filled entry has a clue
     note: Heading of the clue list when no filled entry is missing a clue and some entries are not filled yet.
   studioClues.list.nothingFilled:
-    text: No entries are filled yet. Fill an entry to write its clue.
+    text: Fill an entry to write its clue.
     note: Shown in place of the clue list's heading line when no entry in the grid has all its letters.
   studioClues.list.final:
     text: "{final} of {total} final"
@@ -130,7 +130,7 @@ messages:
     text: Select an entry to write its clue.
     note: Shown on the clue page when the cursor is not on an entry.
   studioClues.entry.notFilled:
-    text: "{entry} is not filled yet. Fill {entry}, then write the clue."
+    text: "Fill {entry}, then write the clue."
     args: { entry: string }
     note: Shown in place of the clue field. entry is like 14 Across.
   studioClues.entry.previous:
@@ -142,16 +142,9 @@ messages:
   studioClues.entry.nextWithoutClue:
     text: Next without a clue
     note: Button that goes to the next entry in the list that needs a clue.
-  studioClues.entry.toWrite:
-    text: "{count, plural, one {# clue to write} other {# clues to write}}"
-    args: { count: number }
-    note: Beside the buttons at the foot of the page.
   studioClues.entry.openList:
     text: All clues
     note: Button on a phone that opens the clue list.
-  studioClues.entry.readOnly:
-    text: This puzzle is open in another tab, so clues cannot be changed here.
-    note: Shown over the clue field when another tab is editing the puzzle.
 
   # The clue field
 
@@ -182,13 +175,9 @@ messages:
     text: Accept clue
     note: Button on a suggested clue. Accepting makes it the maker's own draft, which can then be final.
   studioClues.field.suggested:
-    text: "{source, select, clueBook {This is one of your saved clues. Accept the clue to use it.} dictionary {This clue came from a dictionary. Accept the clue to use it.} imported {This clue came from an imported file. Accept the clue to use it.} other {This clue is a suggestion. Accept the clue to use it.}}"
+    text: "{source, select, clueBook {This is one of your saved clues.} dictionary {This clue came from a dictionary.} imported {This clue came from an imported file.} other {This clue is a suggestion.}}"
     args: { source: string }
-    note: Beside a clue the maker did not write and has not accepted. source is where it came from.
-  studioClues.field.clean:
-    text: "{lines, plural, one {No warnings. # line when printed.} other {No warnings. # lines when printed.}}"
-    args: { lines: number }
-    note: Beside a clue with no warnings. lines is how many lines it takes in a printed column.
+    note: "Beside a clue the maker did not write and has not accepted. source is where it came from. The button beside it is Accept clue."
 
   studioClues.difficulty.label:
     text: Difficulty
@@ -221,9 +210,6 @@ messages:
   studioClues.written.label:
     text: Written as
     note: Label of the field for an answer with its spaces, like ice cream for ICECREAM.
-  studioClues.written.hint:
-    text: Add spaces, hyphens and capitals, such as ice cream.
-    note: Under the field.
   studioClues.written.wrong:
     text: This does not spell {answer}. Use the same letters.
     args: { answer: string }
@@ -238,9 +224,6 @@ messages:
   studioClues.note.label:
     text: Private note
     note: Label of a field for the maker's own note on an answer.
-  studioClues.note.hint:
-    text: Only you can see this.
-    note: Under the private note field.
   studioClues.themeEntry.toggle:
     text: Theme entry
     note: Switch that marks the answer as one the puzzle is about.
@@ -257,12 +240,9 @@ messages:
     text: Add entry name
     note: Button beside the clue field. The next entry pressed in the grid has its name put in the clue, like 17-Across. Pressed again, the button calls that off.
   studioClues.naming.ask:
-    text: Press an entry to add its name to the clue for {entry}.
+    text: "Choose an entry to add its name to the clue for {entry}."
     args: { entry: string }
-    note: Under the grid while a press in the grid names an entry in place of going to it. entry is the one the clue is for, like 17 Across. A Cancel button is beside it.
-  studioClues.naming.keys:
-    text: Arrow keys and Enter work too.
-    note: After studioClues.naming.ask where there is a keyboard.
+    note: "Under the grid while a press in the grid, or the arrow keys and Enter, names an entry in place of going to it. entry is the one the clue is for, like 17 Across. A Cancel button is beside it."
   studioClues.naming.cancel:
     text: Cancel
     note: Button beside studioClues.naming.ask. The grid goes back to what a press does as usual.
@@ -285,7 +265,7 @@ messages:
     args: { count: number, clue: string, entries: string }
     note: Button after studioClues.rest.noClue, which names the entries. clue is the clue it writes, like See 17-Across.
   studioClues.rest.clued:
-    text: "{count, plural, one {{entries} already has a clue. That clue stays as it is.} other {{entries} already have clues. Those clues stay as they are.}}"
+    text: "{count, plural, one {{entries} already has a clue.} other {{entries} already have clues.}}"
     args: { count: number, entries: string }
     note: In the same place, about the entries of a long answer that somebody has written a clue for.
 
@@ -300,20 +280,20 @@ messages:
   # A clue whose answer changed
 
   studioClues.kept.was:
-    text: This entry was {answer}. The clue for {answer} is kept, and comes back if {answer} does.
+    text: "This entry was {answer}."
     args: { answer: string }
-    note: On an entry whose letters changed after it had a clue. answer is the earlier answer in capitals.
+    note: On an entry whose letters changed after it had a clue. answer is the earlier answer in capitals. The clue it had is under this line.
   studioClues.kept.use:
     text: Use the earlier clue
     note: Button after studioClues.kept.was. Copies the earlier answer's clue to this one, as a draft.
   studioClues.kept.replaceOne:
-    text: "{answer} has a clue. The clue is kept, and comes back if {answer} does."
+    text: "The clue for {answer} is kept."
     args: { answer: string }
-    note: Before a change that puts another word where answer is.
+    note: Before a change that puts another word where answer is. The clue comes back if the answer does.
   studioClues.kept.replaceMany:
-    text: "{count, plural, one {# clue is kept, and comes back with its answer.} other {# clues are kept. Each comes back with its answer.}}"
+    text: "{count, plural, one {# clue is kept.} other {# clues are kept.}}"
     args: { count: number }
-    note: Before a change that replaces several entries. count is how many of them have clues.
+    note: Before a change that replaces several entries. count is how many of them have clues. Each comes back with its answer.
 
   # Crossing entries
 
@@ -331,7 +311,7 @@ messages:
     text: Saved clues
     note: The maker's clues from this and earlier puzzles. Title of the list, and the button that opens it.
   studioClues.saved.about:
-    text: Clues you mark as final are saved on this device. You see them again when you use the same answer.
+    text: Clues you mark as final are saved on this device.
     note: Under the title.
   studioClues.saved.forThis:
     text: From your saved clues
@@ -343,7 +323,7 @@ messages:
     text: Search by answer
     note: Label of the search field in the list of saved clues.
   studioClues.saved.none:
-    text: No saved clues yet. Mark a clue as final to save it.
+    text: No saved clues yet.
     note: Shown in place of the list.
   studioClues.saved.noMatch:
     text: No saved clues for that answer.
@@ -538,10 +518,6 @@ messages:
     text: No definition found for {answer}.
     args: { answer: string }
     note: answer is the entry's letters in capitals, or how it is written in curly quotes.
-  studioClues.definition.sample:
-    text: Definitions cover {count} words for now.
-    args: { count: number }
-    note: After studioClues.definition.none while the Studio ships only some of the dictionary.
   studioClues.definition.parts:
     text: Look up each word
     note: Spoken and shown before a button for each word of a phrase that has no definition of its own.
@@ -569,9 +545,6 @@ messages:
   studioClues.definition.elsewhere:
     text: Search other sites
     note: Heading over links to Wiktionary and Wikipedia.
-  studioClues.definition.elsewhereNote:
-    text: Opens a new tab and sends that site this word.
-    note: Under the links, since the Studio itself sends the word nowhere.
   studioClues.definition.setting:
     text: Show the definition for every entry
     note: Switch. When off, the maker asks for each definition.
@@ -657,9 +630,6 @@ messages:
   studioClues.sources.title:
     text: Definition sources
     note: Title of the credits for the dictionaries, and the button that opens them.
-  studioClues.sources.fetched:
-    text: Definitions load from this site in groups, by first letter. Your puzzle is not sent to a dictionary.
-    note: Under the title.
   studioClues.sources.wordnet:
     text: Open English WordNet Team, 2026, based on Princeton WordNet 3.1. Definitions selected and regrouped by entry.
     note: Credit under the name Open English WordNet, required by its license.

@@ -27,8 +27,6 @@ export type ClueWarnings = readonly (readonly ClueWarning[])[];
 export interface ClueChecks {
   /** The puzzle's definitions, asked for once. */
   readonly definitions: DefinitionStore;
-  /** Lines a text takes in a print column. */
-  readonly printedLines: (text: string) => number;
   /** The warnings about the clue each entry shows, or about another one while it is in the field. */
   find(
     entries: readonly EntryView[],
@@ -46,7 +44,6 @@ function createClueChecks(source: DefinitionSource): ClueChecks {
   } | null = null;
   return {
     definitions: createDefinitionStore(source),
-    printedLines,
     find(entries, answers, known, editing) {
       const input = {
         entries,

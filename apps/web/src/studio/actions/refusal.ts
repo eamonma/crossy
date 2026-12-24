@@ -53,7 +53,7 @@ export function refusal(
       );
       if (command.squares.length > 1)
         return { text: words.refused.some({ count: stopped.length }), unlock };
-      if (locked.has(square)) return { text: words.refused.black, unlock };
+      if (locked.has(square)) return { text: words.refused.letter, unlock };
       const entry = entries.find((e) => e.squares.includes(unlock[0]!));
       return {
         text:

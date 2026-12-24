@@ -35,7 +35,7 @@ it("draws a panel once its file is here, and asks for the file once", async () =
 it("says so, with a way on, when the file does not come", async () => {
   await show(laterPanel(() => Promise.reject(new Error("gone"))));
   expect(host.querySelector('[role="alert"]')?.textContent).toContain(
-    "Reload the page",
+    "didn’t load",
   );
   expect(host.querySelector("button")).not.toBeNull();
 });

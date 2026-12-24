@@ -21,7 +21,7 @@ test.afterAll(async () => {
 const LETTERS = "STARSTOESTODDSOARMSRSEEDS";
 const grid = (page: Page) => page.getByRole("grid");
 const field = (page: Page) => page.getByRole("textbox", { name: /^Clue for / });
-const asks = (page: Page) => page.getByText(/^Press an entry to add its name/);
+const asks = (page: Page) => page.getByText(/^Choose an entry to add its name/);
 
 /** A mini, every square filled, with the clue for 1 Across in hand. */
 async function open(width: number, height: number): Promise<Page> {

@@ -17,7 +17,7 @@ export function Statistics({ studio, services }: PanelProps) {
   const view = useStudio(studio, (state) => state.view);
   const limit = useStudio(studio, (s) => s.document.rules.maxWordCount);
   const { numbers, entries, slices } = view;
-  const { averageLength, lengths, letters, unused } = useMemo(
+  const { averageLength, lengths, letters } = useMemo(
     () => statisticsOf({ entries, slices }),
     [entries, slices],
   );
@@ -82,34 +82,25 @@ export function Statistics({ studio, services }: PanelProps) {
         </section>
       )}
 
-      <section>
-        <h3 className="st-stats-head">{words.letters}</h3>
-        {slices.letters.size === 0 ? (
-          <p className="m-0 text-ui text-text-muted">{words.noLetters}</p>
-        ) : (
-          <>
-            <ul className="st-letters">
-              {letters.map(({ letter, count }) => (
-                <li
-                  key={letter}
-                  aria-label={words.letterRow({ letter, count })}
-                  className={cx(count === 0 && "st-letters-none")}
-                >
-                  <span aria-hidden>{letter}</span>
-                  <span aria-hidden className="st-letters-n">
-                    {count}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {unused.length > 0 && unused.length <= 10 && (
-              <p className="mt-2 mb-0 text-caption text-text-muted">
-                {words.missing({ letters: unused.join(" ") })}
-              </p>
-            )}
-          </>
-        )}
-      </section>
+      {slices.letters.size > 0 && (
+        <section>
+          <h3 className="st-stats-head">{words.letters}</h3>
+          <ul className="st-letters">
+            {letters.map(({ letter, count }) => (
+              <li
+                key={letter}
+                aria-label={words.letterRow({ letter, count })}
+                className={cx(count === 0 && "st-letters-none")}
+              >
+                <span aria-hidden>{letter}</span>
+                <span aria-hidden className="st-letters-n">
+                  {count}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
@@ -149,14 +140,11 @@ function Scores({ studio, services }: Pick<PanelProps, "studio" | "services">) {
           </li>
         ))}
       </ul>
-      <p className="mt-2 mb-0 text-caption text-text-muted">
-        {average !== null && (
-          <span className="text-text">
-            {scoreWords.averageIs({ score: average })}{" "}
-          </span>
-        )}
-        {scoreWords.hint}
-      </p>
+      {average !== null && (
+        <p className="mt-2 mb-0 text-caption">
+          {scoreWords.averageIs({ score: average })}
+        </p>
+      )}
     </section>
   );
 }

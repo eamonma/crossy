@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -97,10 +96,9 @@ function MissingPanel() {
 function MissingDialog({ open, onOpenChange }: Box) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>{words.title}</DialogTitle>
-          <DialogDescription>{words.body}</DialogDescription>
+          <DialogTitle>{words.body}</DialogTitle>
         </DialogHeader>
         <DialogFooter>
           <Button size="lg" onClick={reload}>

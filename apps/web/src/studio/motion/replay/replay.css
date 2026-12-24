@@ -267,10 +267,15 @@
   position: absolute;
   inset: -5px -6px;
 }
+/* Pressed, the entry is followed through the run: it looks like something to press. */
+.rp-name {
+  text-decoration: underline;
+  text-decoration-color: var(--color-text-muted);
+  text-underline-offset: 3px;
+}
 @media (hover: hover) {
   .rp-name:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration-color: currentcolor;
   }
 }
 

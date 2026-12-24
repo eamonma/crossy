@@ -181,7 +181,8 @@ function Naming({
           {words.nameAction}
         </Button>
       </div>
-      <p role="status" className="sv-line sv-quiet sv-named">
+      {/* The list shows it, to whoever sees the list. */}
+      <p role="status" className="sr-only">
         {named !== null && words.named({ name: named.name ?? "" })}
       </p>
     </form>
@@ -244,7 +245,7 @@ function VersionRow({
           </>
         }
       >
-        {version.name !== null && (
+        {version.name !== null && version.kind !== "named" && (
           <span className="sv-why">{words.why[version.kind]}</span>
         )}
         <span className="sv-why">

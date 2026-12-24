@@ -106,7 +106,6 @@ function useAsking(
 ): NoticeMessage | null {
   const ask = entryAsk(studio);
   const by = useSource(ask.now, (asked) => asked?.by ?? null);
-  const keys = useSource(ask.now, (asked) => asked?.keys === true);
   const named = useSource(ask.named);
   const words = Copy.studioClues.naming;
   useEffect(() => {
@@ -121,13 +120,11 @@ function useAsking(
   }, [named, notify, words]);
   return useMemo(() => {
     if (by === null) return null;
-    const text = words.ask({ entry: entryName(by) });
-    const typed = keys && !window.matchMedia("(pointer: coarse)").matches;
     return {
-      text: typed ? `${text} ${words.keys}` : text,
+      text: words.ask({ entry: entryName(by) }),
       action: { label: words.cancel, run: ask.end },
     };
-  }, [by, keys, ask, words]);
+  }, [by, ask, words]);
 }
 
 const NOWHERE: FrameSlots = {};

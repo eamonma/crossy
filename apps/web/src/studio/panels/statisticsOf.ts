@@ -7,7 +7,6 @@ export interface Statistics {
   /** From the shortest entry to the longest, with the lengths nobody has between them. */
   lengths: readonly { length: number; count: number }[];
   letters: readonly { letter: string; count: number }[];
-  unused: readonly string[];
 }
 
 const ALPHABET = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
@@ -44,7 +43,6 @@ export function statisticsOf({
             count: byLength.get(least + i) ?? 0,
           })),
     letters,
-    unused: letters.filter((l) => l.count === 0).map((l) => l.letter),
   };
 }
 

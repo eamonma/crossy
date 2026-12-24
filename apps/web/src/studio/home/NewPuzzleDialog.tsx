@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -42,10 +41,12 @@ export function NewPuzzleDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-md">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-dvh overflow-y-auto sm:max-w-md"
+      >
         <DialogHeader>
           <DialogTitle>{words.title}</DialogTitle>
-          <DialogDescription>{words.description}</DialogDescription>
         </DialogHeader>
         <Form
           error={error}
@@ -158,7 +159,9 @@ function Form({
         <Select
           id={`${id}-symmetry`}
           value={chosen}
-          aria-describedby={`${id}-symmetry-hint`}
+          aria-describedby={
+            chosen === "none" ? undefined : `${id}-symmetry-hint`
+          }
           onChange={(e) => setSymmetry(e.target.value as Symmetry)}
         >
           {SYMMETRIES.filter((s) => square || !needsSquare(s)).map((s) => (
@@ -167,12 +170,14 @@ function Form({
             </option>
           ))}
         </Select>
-        <p
-          id={`${id}-symmetry-hint`}
-          className="m-0 text-caption text-text-muted"
-        >
-          {words.symmetryHint}
-        </p>
+        {chosen !== "none" && (
+          <p
+            id={`${id}-symmetry-hint`}
+            className="m-0 text-caption text-text-muted"
+          >
+            {words.symmetryHint}
+          </p>
+        )}
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor={`${id}-theme`}>{words.theme}</Label>
@@ -183,14 +188,17 @@ function Form({
           spellCheck={false}
           placeholder={words.themePlaceholder}
           value={theme}
-          aria-describedby={`${id}-theme-hint`}
+          aria-describedby={long === null ? undefined : `${id}-theme-long`}
           onChange={(e) => setTheme(e.target.value)}
         />
-        <p id={`${id}-theme-hint`} className="m-0 text-caption text-text-muted">
-          {long === null
-            ? words.themeHint
-            : words.themeTooLong({ answer: long })}
-        </p>
+        {long !== null && (
+          <p
+            id={`${id}-theme-long`}
+            className="m-0 text-caption text-text-muted"
+          >
+            {words.themeTooLong({ answer: long })}
+          </p>
+        )}
       </div>
       {error !== null && (
         <p role="alert" className="m-0 text-caption text-danger-text">

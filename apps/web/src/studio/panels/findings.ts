@@ -117,29 +117,19 @@ export function errorLine({ code, squares, entries, data }: Problem): string {
 }
 
 /** What to do about an error. */
-export function adviceFor({ code, squares, entries, data }: Problem): string {
-  const count = squares?.length ?? entries?.length ?? 0;
+/** What the line alone does not say: why it is in the way, or a way round what rooms can't do. */
+export function adviceFor({ code, data }: Problem): string | undefined {
   switch (code) {
-    case "SQUARE_EMPTY":
-      return text.fix.squareEmpty({ count });
-    case "SUGGESTION_NOT_ACCEPTED":
-      return text.fix.suggestionNotAccepted({ count });
-    case "CLUE_MISSING":
-      return text.fix.clueMissing({ count });
-    case "CLUE_NOT_ACCEPTED":
-      return text.fix.clueNotAccepted({ count });
-    case "CLUE_REFERENCE_MISSING":
-      return text.fix.clueReferenceMissing({ count });
     case "ANSWER_FORM_GUESSED":
       return text.fix.answerFormGuessed;
-    case "TITLE_MISSING":
-      return text.fix.titleMissing;
     case "NOT_PLAYABLE_BARS":
       return text.fix.notPlayableBars;
     case "NOT_PLAYABLE_GIVEN":
       return text.fix.notPlayableGiven;
     case "OVERSIZE_GRID":
       return text.fix.oversizeGrid({ max: number(data?.max) });
+    default:
+      return undefined;
   }
 }
 

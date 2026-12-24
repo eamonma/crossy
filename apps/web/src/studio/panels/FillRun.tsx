@@ -88,14 +88,12 @@ export function WordListState({
         )}
       </Card>
     );
-  const percent = Math.round(state.share * 100);
   return (
     <Card>
       <p className="m-0 font-medium" role="status">
         {Copy.studioFill.loading}
       </p>
-      <Bar share={state.share} label={text.list.loaded({ percent })} />
-      <p className="m-0 text-text-muted">{text.list.loadingHint}</p>
+      <Bar share={state.share} />
     </Card>
   );
 }
@@ -279,15 +277,17 @@ function FixButton({ studio, autofill, fix }: Parts & { fix: Fix }) {
   );
 }
 
-function Bar({ share, label }: { share: number; label: string }) {
+function Bar({ share, label }: { share: number; label?: string }) {
   return (
     <div className="flex flex-col gap-1">
       <div className="sw-bar" aria-hidden>
         <div style={{ transform: `scaleX(${share})` }} />
       </div>
-      <p className="m-0 text-text-muted">
-        <Figures>{label}</Figures>
-      </p>
+      {label !== undefined && (
+        <p className="m-0 text-text-muted">
+          <Figures>{label}</Figures>
+        </p>
+      )}
     </div>
   );
 }

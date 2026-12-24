@@ -119,7 +119,7 @@ function Stopped({
   onAction,
 }: {
   title: string;
-  body: string;
+  body?: string;
   action: string;
   onAction: () => void;
 }) {
@@ -127,7 +127,9 @@ function Stopped({
   return (
     <Main className="st-home flex flex-col items-start justify-center gap-3">
       <h1 className="m-0 text-title font-medium">{title}</h1>
-      <p className="st-prose m-0 text-body text-text-muted">{body}</p>
+      {body !== undefined && (
+        <p className="st-prose m-0 text-body text-text-muted">{body}</p>
+      )}
       <Button size="lg" onClick={onAction}>
         {action}
       </Button>

@@ -123,6 +123,26 @@ no changes since it was published, the first line is Published.
 The button in the top bar says where the puzzle stands, and leads to Review: Publish puzzle,
 Published, or Publish the changes.
 
+## When to have a line at all
+
+Before a line is worded: open the screen it is on, and take the line away. **Does the person now not
+know something they need, at that moment?** If they still know, there is no line.
+
+The owner's example is a tip that stood on the toolbar's More button: "Every command for this. A right
+click on the grid opens the same menu." Pressing More shows the menu, and a second way to open the
+menu is nothing anyone needs in order to use the first.
+
+- **No line for** what the control says or shows when pressed, a second way to do the same thing (keys
+  are in Keyboard shortcuts and beside their commands), a heading said again, a tip that repeats its
+  button, reassurance, or how the Studio works inside.
+- **A line for** what went wrong and what to do next, what is about to be lost, replaced or made
+  public, where the work is saved when that is not the account, why something is refused, and a rule
+  the screen does not show and that would surprise.
+- **A line that explains a control means the control is unclear.** Fix the control: a better label
+  (Private notes), a count on the button, an example in the field.
+- **What is seen and what is spoken are two questions.** A control always has a name, even where the
+  eye needs none.
+
 ## Rules for messages
 
 1. **Thing, fact, next step.** Name what the message is about, say what is true, say what to do.
@@ -131,7 +151,7 @@ Published, or Publish the changes.
 3. **Buttons are a verb and an object.** Autofill grid. Add black square. Lock entry. Short
    everyday buttons stay as they are: Undo, Done, Cancel, Close.
 4. **Say what we know, and no more.** Say "can't" only when the search finished. If time ran out,
-   say so, and that it might still work.
+   say so, and never that it can't be done.
 5. **Give a number only if it helps someone decide.** "12 words fit" does. "Found in 32 ms" does
    not. Use digits, not number words.
 6. **Leave out how it works.** No engine, search, proof or benchmark. A help page can have them.
@@ -149,18 +169,18 @@ Published, or Publish the changes.
 
 ### Patterns
 
-| Case                        | Write                                                                                                         | Not                                                                                      |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| An entry with no words      | 51 Down can't be filled. No word matches ??TL?N. Change a letter in 51 Down.                                  | 51-Down has no word. Its letters so far, ··TL·N, fit nothing at Good.                    |
-| A grid that can't be filled | This grid can't be filled. Every entry has words that fit, but they don't work together. Try a suggested fix. | No fill from here. Every slot still has words, yet they cannot all agree. Proved in 2 s. |
-| Autofill ran out of time    | Autofill ran out of time with 61 of 78 entries filled. Keep the new words, or try for longer.                 | Not settled in 10 s. It reached 61 of 78 words and proved nothing either way.            |
-| A fix and its cost          | Clear TEMPO. 12 words would then fit 51 Down. This removes a theme entry.                                     | Clear TEMPO. Its E is at fault. TEMPO is one of yours.                                   |
-| A warning                   | 14 Across also uses "tennis" in its clue, and crosses this entry. [Ignore warning]                            | Tennis is also in 14-Across, which crosses this word. [Let it stand]                     |
-| A missing clue              | 12 entries need clues                                                                                         | 12 clues still to write                                                                  |
-| An empty panel              | No locked entries. Lock an entry to stop autofill and fixes from changing it.                                 | None. Keep a word from its own panel, and no way out will offer to lift it.              |
-| Progress                    | Autofilling the grid… 41 of 78 entries filled so far. [Stop autofill]                                         | Filling. 41 of 78 words at best. It keeps failing at 51-Down.                            |
-| Done                        | Autofill filled 34 squares. Accept the words you want to keep.                                                | Pencilled in 34 squares in 230 ms. Ink what you like.                                    |
-| A word being tried          | Trying MAMBO. With MAMBO here, 34 Down can't be filled. Try another word.                                     | MAMBO, in pencil. It leaves 34-Down no word.                                             |
+| Case                        | Write                                                                                    | Not                                                                                      |
+| --------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| An entry with no words      | 51 Down can't be filled. No word matches ??TL?N. Change a letter in 51 Down.             | 51-Down has no word. Its letters so far, ··TL·N, fit nothing at Good.                    |
+| A grid that can't be filled | This grid can't be filled. Every entry has words that fit, but they don't work together. | No fill from here. Every slot still has words, yet they cannot all agree. Proved in 2 s. |
+| Autofill ran out of time    | Autofill ran out of time with 61 of 78 entries filled. [Keep going for 20 seconds]       | Not settled in 10 s. It reached 61 of 78 words and proved nothing either way.            |
+| A fix and its cost          | Clear TEMPO. 12 words would then fit 51 Down. This removes a theme entry.                | Clear TEMPO. Its E is at fault. TEMPO is one of yours.                                   |
+| A warning                   | 14 Across also uses "tennis" in its clue, and crosses this entry. [Ignore warning]       | Tennis is also in 14-Across, which crosses this word. [Let it stand]                     |
+| A missing clue              | 12 entries need clues                                                                    | 12 clues still to write                                                                  |
+| An empty panel              | No locked entries. Lock an entry to stop autofill and fixes from changing it.            | None. Keep a word from its own panel, and no way out will offer to lift it.              |
+| Progress                    | Autofilling the grid… 41 of 78 entries filled so far. [Stop autofill]                    | Filling. 41 of 78 words at best. It keeps failing at 51-Down.                            |
+| Done                        | Autofill filled 34 squares. Accept the words you want to keep.                           | Pencilled in 34 squares in 230 ms. Ink what you like.                                    |
+| A word being tried          | Trying MAMBO. With MAMBO here, 34 Down can't be filled. Try another word.                | MAMBO, in pencil. It leaves 34-Down no word.                                             |
 
 A fix starts with the action, then what it fixes, then its cost. A cost names what the person
 loses: a theme entry, an accepted word, a clue, a number of squares.

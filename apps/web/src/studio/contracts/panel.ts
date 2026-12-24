@@ -54,8 +54,6 @@ export interface PanelDefinition {
   readonly title: string;
   /** The short form for a tab, such as "Stats". The title when absent. */
   readonly tab?: string;
-  /** One line: what is in it. Shown where the panel is offered. */
-  readonly about: string;
   /** Below this it is collapsed, not squeezed. */
   readonly minSize: PanelSize;
   /** `narrow` suits a list. `wide` suits prose or a row of squares. */

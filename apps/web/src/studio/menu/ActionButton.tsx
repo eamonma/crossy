@@ -67,11 +67,13 @@ export function ActionButton({
       )}
     </Button>
   );
+  // A tip that would only say the button's own name is none.
+  const says = row.title !== row.short || key !== null || note !== null;
   if (tip === null) return button;
   return (
     <Tooltip>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent side={tip} sideOffset={6}>
+      <TooltipContent side={tip} sideOffset={6} hidden={!says}>
         <span className="st-tip">
           {row.title}
           {key !== null && <kbd>{key}</kbd>}
