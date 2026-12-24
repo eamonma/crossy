@@ -253,7 +253,7 @@
 /* Heading of the page behind a waiting room's link until the puzzle has a title. */
 "slop.link.making" = "A puzzle is being made";
 
-/* Under the heading. name is a first name. Slop is the name of the part of Crossy that makes crosswords. */
+/* Under the heading. name is a person's name. Slop is the name of the part of Crossy that makes crosswords. */
 "slop.link.asked" = "%1$@ asked Slop for a crossword.";
 
 /* Under the heading, when the words are not private. words is what the person typed. */

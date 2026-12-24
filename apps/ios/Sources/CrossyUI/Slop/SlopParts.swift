@@ -114,7 +114,7 @@
             let shape = RoundedRectangle(cornerRadius: isYou ? side * 0.26 : side / 2, style: .continuous)
             ZStack {
                 shape.fill(color)
-                Text(verbatim: String(SlopWords.name(person).prefix(1)))
+                Text(verbatim: PersonName.initial(of: SlopWords.name(person)))
                     .font(.system(size: side * 0.46, weight: .bold))
                     .foregroundStyle(Color(rgb: ground.tokens.cell))
                 if let url = person.avatarUrl, let picture = cache?.image(for: url) {

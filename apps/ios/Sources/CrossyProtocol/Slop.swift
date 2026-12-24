@@ -298,7 +298,7 @@ public struct SlopLinkView: Sendable, Equatable, Decodable, Unprinted {
         case waiting, on, solved, closed, neverMade
     }
     public let state: State
-    /// First names, nil for an account without one. `host` is also nil when that account is gone.
+    /// Names, whole, nil for an account without one. `host` is also nil when that account is gone.
     public let host: String?
     /// Who is waiting, then who has a seat, then who had one when the puzzle was solved.
     public let people: [String?]

@@ -2,7 +2,6 @@
 // a line's key, and here each key gets its words from copy/slop.yaml. The twin of apps/web/src/slop/say.ts. Pure.
 
 import CrossyCopy
-import CrossyCrews
 import CrossyProtocol
 import CrossySlop
 import Foundation
@@ -11,7 +10,9 @@ enum SlopWords {
     /// Curly quotes and apostrophes, as the rest of the screen has. Only for showing what was typed.
     static func typeset(_ words: String) -> String { words.replacingOccurrences(of: "'", with: "’") }
 
-    static func name(_ person: SlopPerson?) -> String { person?.name ?? Copy.crews.someone }
+    static func name(_ person: SlopPerson?) -> String {
+        PersonName.whole(person?.name) ?? Copy.common.someone
+    }
 
     static func host(_ wait: SlopWait) -> String { name(wait.people.first { $0.userId == wait.host }) }
 
@@ -139,7 +140,7 @@ enum SlopWords {
     private static let namesSaid = 5
 
     static func names(_ people: [String?]) -> String {
-        var names = people.map { $0 ?? Copy.crews.someone }
+        var names = people.map { $0 ?? Copy.common.someone }
         if names.count > namesSaid {
             names = names.prefix(namesSaid - 1) + [Copy.crews.more(count: names.count - namesSaid + 1)]
         }
@@ -147,7 +148,7 @@ enum SlopWords {
     }
 
     static func asked(_ link: SlopLinkView) -> String {
-        let name = link.host ?? Copy.crews.someone
+        let name = link.host ?? Copy.common.someone
         return link.words.map { Copy.slop.link.askedAbout(name: name, words: typeset($0)) }
             ?? Copy.slop.link.asked(name: name)
     }

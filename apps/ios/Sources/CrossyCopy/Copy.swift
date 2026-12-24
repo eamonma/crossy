@@ -4471,7 +4471,7 @@ public enum Copy {
             public static var making: String { CopyTable.string("slop.link.making", "Slop") }
 
             /// {name} asked Slop for a crossword.
-            /// Note: Under the heading. name is a first name. Slop is the name of the part of Crossy that makes crosswords.
+            /// Note: Under the heading. name is a person's name. Slop is the name of the part of Crossy that makes crosswords.
             public static func asked(name: String) -> String {
                 CopyTable.format("slop.link.asked", "Slop", name)
             }
@@ -4483,19 +4483,19 @@ public enum Copy {
             }
 
             /// {count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}
-            /// Note: Who is waiting for the puzzle to be made. names is a list of first names.
+            /// Note: Who is waiting for the puzzle to be made. names is a list of people's names.
             public static func waiting(names: String, count: Int) -> String {
                 CopyTable.format("slop.link.waiting", "Slop", names, count)
             }
 
             /// {count, plural, one {{names} is solving.} other {{names} are solving.}}
-            /// Note: Who has a seat in the room while the puzzle is being solved. names is a list of first names.
+            /// Note: Who has a seat in the room while the puzzle is being solved. names is a list of people's names.
             public static func solving(names: String, count: Int) -> String {
                 CopyTable.format("slop.link.solving", "Slop", names, count)
             }
 
             /// {count, plural, one {{names} solved the puzzle.} other {{names} solved the puzzle.}}
-            /// Note: Who solved the puzzle, once the puzzle is over. names is a list of first names.
+            /// Note: Who solved the puzzle, once the puzzle is over. names is a list of people's names.
             public static func solved(names: String, count: Int) -> String {
                 CopyTable.format("slop.link.solved", "Slop", names, count)
             }

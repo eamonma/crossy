@@ -163,7 +163,7 @@ import SwiftUI
             }
             return .success(
                 SlopLinkView(
-                    state: state, host: "Maya", people: ["Maya", "Theo"], title: state == .waiting ? nil : Self.puzzle.title,
+                    state: state, host: "Maya Lindqvist", people: ["Maya Lindqvist", "Theo Adeyemi"], title: state == .waiting ? nil : Self.puzzle.title,
                     words: keepsWords ? nil : words, wordsPrivate: keepsWords))
         }
         func join(_ token: SlopToken) async -> SlopAnswer<JoinedSlop> {

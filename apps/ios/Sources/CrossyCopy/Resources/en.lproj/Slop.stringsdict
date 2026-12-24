@@ -88,7 +88,7 @@
 			<string>%1$lld minutes</string>
 		</dict>
 	</dict>
-	<!-- Who is waiting for the puzzle to be made. names is a list of first names. -->
+	<!-- Who is waiting for the puzzle to be made. names is a list of people's names. -->
 	<key>slop.link.waiting</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -105,7 +105,7 @@
 			<string>%1$@ are in the waiting room.</string>
 		</dict>
 	</dict>
-	<!-- Who has a seat in the room while the puzzle is being solved. names is a list of first names. -->
+	<!-- Who has a seat in the room while the puzzle is being solved. names is a list of people's names. -->
 	<key>slop.link.solving</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -122,7 +122,7 @@
 			<string>%1$@ are solving.</string>
 		</dict>
 	</dict>
-	<!-- Who solved the puzzle, once the puzzle is over. names is a list of first names. -->
+	<!-- Who solved the puzzle, once the puzzle is over. names is a list of people's names. -->
 	<key>slop.link.solved</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
