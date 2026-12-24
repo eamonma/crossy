@@ -183,6 +183,13 @@
       "when": 1798087568192,
       "tag": "0025_slop_spending",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798129905920,
+      "tag": "0026_plans",
+      "breakpoints": true
     }
   ]
 }

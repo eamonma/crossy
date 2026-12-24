@@ -1,0 +1,127 @@
+[
+  {
+    "name": "no row and the flag off: Free, since always",
+    "given": { "kept": null, "flag": false, "now": "2027-01-15T12:00:00.000Z" },
+    "then": {
+      "plan": "free",
+      "source": "default",
+      "since": null,
+      "cardClosed": false
+    }
+  },
+  {
+    "name": "no row and no answer: Free",
+    "given": { "kept": null, "flag": null, "now": "2027-01-15T12:00:00.000Z" },
+    "then": {
+      "plan": "free",
+      "source": "default",
+      "since": null,
+      "cardClosed": false
+    }
+  },
+  {
+    "name": "the flag comes on: Deluxe from now, with its card to show",
+    "given": { "kept": null, "flag": true, "now": "2027-01-15T12:00:00.000Z" },
+    "then": {
+      "plan": "deluxe",
+      "source": "given",
+      "since": "2027-01-15T12:00:00.000Z",
+      "cardClosed": false
+    }
+  },
+  {
+    "name": "the flag is still on: the same plan, begun when it was, with its card still closed",
+    "given": {
+      "kept": {
+        "plan": "deluxe",
+        "source": "given",
+        "since": "2027-01-10T08:00:00.000Z",
+        "cardClosed": true
+      },
+      "flag": true,
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": {
+      "plan": "deluxe",
+      "source": "given",
+      "since": "2027-01-10T08:00:00.000Z",
+      "cardClosed": true
+    }
+  },
+  {
+    "name": "nobody answers: somebody on Deluxe stays on Deluxe",
+    "given": {
+      "kept": {
+        "plan": "deluxe",
+        "source": "given",
+        "since": "2027-01-10T08:00:00.000Z",
+        "cardClosed": true
+      },
+      "flag": null,
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": {
+      "plan": "deluxe",
+      "source": "given",
+      "since": "2027-01-10T08:00:00.000Z",
+      "cardClosed": true
+    }
+  },
+  {
+    "name": "the flag is taken away: Free from now",
+    "given": {
+      "kept": {
+        "plan": "deluxe",
+        "source": "given",
+        "since": "2027-01-10T08:00:00.000Z",
+        "cardClosed": true
+      },
+      "flag": false,
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": {
+      "plan": "free",
+      "source": "default",
+      "since": "2027-01-15T12:00:00.000Z",
+      "cardClosed": false
+    }
+  },
+  {
+    "name": "the flag comes on again: Deluxe anew, and its card with it",
+    "given": {
+      "kept": {
+        "plan": "free",
+        "source": "default",
+        "since": "2027-01-12T08:00:00.000Z",
+        "cardClosed": false
+      },
+      "flag": true,
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": {
+      "plan": "deluxe",
+      "source": "given",
+      "since": "2027-01-15T12:00:00.000Z",
+      "cardClosed": false
+    }
+  },
+  {
+    "name": "Free with a row and the flag off: nothing changes",
+    "given": {
+      "kept": {
+        "plan": "free",
+        "source": "default",
+        "since": "2027-01-12T08:00:00.000Z",
+        "cardClosed": false
+      },
+      "flag": false,
+      "now": "2027-01-15T12:00:00.000Z"
+    },
+    "then": {
+      "plan": "free",
+      "source": "default",
+      "since": "2027-01-12T08:00:00.000Z",
+      "cardClosed": false
+    }
+  }
+]

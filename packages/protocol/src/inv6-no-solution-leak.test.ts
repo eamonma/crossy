@@ -29,6 +29,7 @@ import type {
   SlopWait,
   SlopWall,
 } from "./slop";
+import type { Usage } from "./plans";
 import {
   toFill,
   type EditionList,
@@ -103,6 +104,8 @@ function structuralProof(): void {
   const slopWall: IsFalse<ContainsAnswers<SlopWall>> = true;
   const slopOfGame: IsFalse<ContainsAnswers<GameSlop>> = true;
   const slopError: IsFalse<ContainsAnswers<SlopErrorBody>> = true;
+  // An account's own puzzles in `GET /me/usage` (PROTOCOL.md section 12f), which it may not have solved.
+  const usage: IsFalse<ContainsAnswers<Usage>> = true;
   // INV-S10: a maker's letter cannot ride out in a string field such as a clue's text.
   // @ts-expect-error a Fill is not a string
   const text: string = toFill("CAT");
@@ -137,6 +140,7 @@ function structuralProof(): void {
     slopWall,
     slopOfGame,
     slopError,
+    usage,
     text,
     fill,
   ];
