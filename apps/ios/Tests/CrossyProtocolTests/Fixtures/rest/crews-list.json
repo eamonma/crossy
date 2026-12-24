@@ -6,14 +6,35 @@
       "madeBy": "u-maya",
       "canRemove": "u-maya",
       "people": [
-        { "userId": "u-maya", "name": "Maya", "avatarUrl": null, "slot": 0, "joinedAt": "2026-12-22T19:42:00.000Z", "asked": false },
-        { "userId": "u-theo", "name": "Theo", "avatarUrl": "https://example.com/theo.png", "slot": 3, "joinedAt": null, "asked": true }
+        {
+          "userId": "u-maya",
+          "name": "Maya",
+          "avatarUrl": null,
+          "slot": 0,
+          "joinedAt": "2026-12-22T19:42:00.000Z",
+          "asked": false
+        },
+        {
+          "userId": "u-theo",
+          "name": "Theo",
+          "avatarUrl": "https://example.com/theo.png",
+          "slot": 3,
+          "joinedAt": null,
+          "asked": true
+        }
       ],
       "you": { "invitations": "on", "asked": ["u-theo"] },
       "on": [
         {
-          "gameId": "g-1", "title": "Second Breakfast", "rows": 3, "cols": 3, "mask": ["..#", "...", "#.."],
-          "startedBy": "u-maya", "startedAt": "2026-12-22T20:00:00.000Z", "here": ["u-maya"], "inRoom": false
+          "gameId": "g-1",
+          "title": "Second Breakfast",
+          "rows": 3,
+          "cols": 3,
+          "mask": ["..#", "...", "#.."],
+          "startedBy": "u-maya",
+          "startedAt": "2026-12-22T20:00:00.000Z",
+          "here": ["u-maya"],
+          "inRoom": false
         }
       ],
       "lastSolvedAt": "2026-12-22T19:41:00.000Z"

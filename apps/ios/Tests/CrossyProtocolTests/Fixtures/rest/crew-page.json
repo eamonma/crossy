@@ -5,7 +5,14 @@
     "madeBy": "u-maya",
     "canRemove": "u-theo",
     "people": [
-      { "userId": "u-theo", "name": null, "avatarUrl": null, "slot": 11, "joinedAt": "2026-12-22T19:42:00.000Z", "asked": false }
+      {
+        "userId": "u-theo",
+        "name": null,
+        "avatarUrl": null,
+        "slot": 11,
+        "joinedAt": "2026-12-22T19:42:00.000Z",
+        "asked": false
+      }
     ],
     "you": { "invitations": "quiet", "asked": [] },
     "on": [],
@@ -14,8 +21,16 @@
   "link": "https://crossy.party/crew/AbCdEfGhIjKlMnOpQrSt_-",
   "games": [
     {
-      "gameId": "g-0", "title": null, "rows": 1, "cols": 2, "mask": [".#"],
-      "completedAt": "2026-12-22T19:41:00.000Z", "seconds": 754.5, "by": ["u-maya", "u-theo"], "others": 1, "open": true
+      "gameId": "g-0",
+      "title": null,
+      "rows": 1,
+      "cols": 2,
+      "mask": [".#"],
+      "completedAt": "2026-12-22T19:41:00.000Z",
+      "seconds": 754.5,
+      "by": ["u-maya", "u-theo"],
+      "others": 1,
+      "open": true
     }
   ],
   "nextBefore": "2026-12-22T19:41:00.000Z"

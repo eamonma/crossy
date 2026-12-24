@@ -1,5 +1,8 @@
 {
   "name": null,
-  "people": [{ "firstName": "Maya", "slot": 0 }, { "firstName": null, "slot": 4 }],
+  "people": [
+    { "firstName": "Maya", "slot": 0 },
+    { "firstName": null, "slot": 4 }
+  ],
   "full": false
 }
