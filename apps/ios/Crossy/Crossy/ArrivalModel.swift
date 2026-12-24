@@ -984,6 +984,10 @@ final class ArrivalModel {
         self.turnstile = TurnstileProvider(siteKey: turnstileSiteKey)
     }
 
+    /// The one composition of this process. A notification answered with the app closed needs the
+    /// session before there is any screen, and two sessions would spend each other's refresh token.
+    static let shared = resolve()
+
     /// The launch-time resolution described in the header comment.
     static func resolve() -> ArrivalModel {
         if LaunchFacts.flag("i3Fixture") {

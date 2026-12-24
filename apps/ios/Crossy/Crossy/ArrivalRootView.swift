@@ -57,7 +57,9 @@ struct DeepLinkRefusal: Equatable {
 }
 
 struct ArrivalRootView: View {
-    @State private var model = ArrivalModel.resolve()
+    @State private var model = ArrivalModel.shared
+    /// An invitation pressed on the lock screen, waiting for this view to act on it.
+    @State private var notifications = CrewNotifications.shared
     @State private var path: [ArrivalRoute] = []
     /// The Puzzles tab's own navigation path: starting a game from a puzzle pushes
     /// the created room inside this tab, the same way an opened room card pushes
@@ -262,6 +264,7 @@ struct ArrivalRootView: View {
             honorPendingPlay()
             honorPendingRoom()
             leadCrews()
+            honorPendingInvitation()
             // A cold launch straight from a magic link: the link is set before this
             // view's observers register (the invite's cold-launch reasoning), so
             // complete it once on appear. AuthSession no-ops it when already signing in.
@@ -276,6 +279,7 @@ struct ArrivalRootView: View {
             showJoin = false
             showSettings = false
         }
+        .onChange(of: notifications.pending) { honorPendingInvitation() }
         .onChange(of: pendingMagicLink.link) { completePendingMagicLink() }
         .onChange(of: crewsScreen, initial: true) { _, screen in model.crews.stand(at: screen) }
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -444,6 +448,25 @@ struct ArrivalRootView: View {
         roomZoomSourceID = nil
         tab = .rooms
         path = [route]
+    }
+
+    /// Act on a press on an invitation's notification (PROTOCOL.md section 12d). A puzzle is joined and
+    /// its room opened. Everything else opens Rooms, where the invitation is, or where it says what
+    /// became of it. The crews screens take both over: `CrewsModel.join(invitation:)` and `open(invitation:)`.
+    /// Cleared on consumption, so it fires exactly once.
+    private func honorPendingInvitation() {
+        guard model.isSignedIn, let answer = notifications.pending else { return }
+        notifications.pending = nil
+        Task {
+            if case .join(let id) = answer, let gameId = await notifications.join(id) {
+                pendingRoom.gameId = gameId
+                return
+            }
+            showJoin = false
+            showSettings = false
+            tab = .rooms
+            path.removeAll()
+        }
     }
 
     /// Honor a crossy://play/<id> deep link from the Safari extension's "Play in Crossy".

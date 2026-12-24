@@ -52,6 +52,15 @@ The Live Activity ships as a widget extension importing `CrossyDesign` plus a sm
 shared attributes type; its exact home is formalized at Phase I5, recorded here so
 the graph has no surprise edge.
 
+An invitation as a notification (PROTOCOL.md section 12d) has its rules in the packages and
+its system calls in the app target. `CrewNotification` reads one and says what a press does;
+`PushRegistrar` keeps a phone and an account in step, and remembers in the Keychain what it
+still has to tell the server, so a phone signed out with no network is forgotten later and a
+phone signed in again is not. `PushSigning` reads which of Apple's hosts takes the build's
+tokens from its provisioning profile, never from Debug or Release. `CrewNotifications` in
+the app holds the permission, the two buttons and the press the shell has still to act on.
+The process has one `ArrivalModel` (`shared`), because a press can start the app with no screen.
+
 ## 3. The GameStore (AD-1)
 
 The session service's core insight was that the Game aggregate needs a runtime: one
