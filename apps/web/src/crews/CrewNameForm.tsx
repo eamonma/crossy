@@ -11,10 +11,13 @@ const C = Copy.crews.settings;
 
 export function CrewNameForm({
   name,
+  unnamed,
   save,
   onDone,
 }: {
   name: string | null;
+  /** What the crew is called without a name, which is what an empty field saves. */
+  unnamed: string;
   /** Resolves to why not as a sentence, or null once it is saved. */
   save: (name: string | null) => Promise<string | null>;
   onDone: () => void;
@@ -49,6 +52,7 @@ export function CrewNameForm({
         value={draft}
         autoFocus
         autoComplete="off"
+        placeholder={unnamed}
         aria-label={C.nameLabel}
         aria-describedby={hint}
         aria-invalid={refused !== null || undefined}

@@ -170,7 +170,7 @@
     },
     {
       "name": "rebus: a first-char-correct write is not a wrongWrite; upgrading a correct first char to the full rebus is not an overwrite",
-      "intent": "Correctness is everywhere the engine comparator `matches`, never string equality (TITLES.md, FIRST-CORRECT.md): u1's \"S\" against solution \"STAR\" matches (D12 first-char acceptance), so it is a fill, not a wrongWrite. u1's \"STAR\" over own \"S\" and u1's \"TEN\" over u2's matching \"T\" are correct-to-correct rewrites: the replacement still matches, so neither is an overwrite, whoever owns the cell.",
+      "intent": "Correctness is everywhere the engine comparator `matches`, never string equality (TITLES.md, FIRST-CORRECT.md): u1's \"S\" against solution \"STAR\" matches (D12 first-char acceptance), so it is not a wrongWrite. u1's \"STAR\" over own \"S\" and u1's \"TEN\" over u2's matching \"T\" are correct-to-correct rewrites: the replacement still matches, so neither is an overwrite. Both squares are u1's fills, because u1 entered both whole answers; u2's first letter earns none.",
       "given": {
         "rows": 1,
         "cols": 2,
@@ -218,17 +218,40 @@
       "then": {
         "solvers": {
           "u1": {
-            "fills": 1,
+            "fills": 2,
             "writes": 3,
             "wrongWrites": 0,
             "overwrites": 0
           },
           "u2": {
-            "fills": 1,
+            "fills": 0,
             "writes": 1,
             "wrongWrites": 0,
             "overwrites": 0
           }
+        }
+      }
+    },
+    {
+      "name": "rebus: clearing a first letter before anybody has entered the whole answer is not an overwrite",
+      "intent": "An overwrite destroys a placed square, and STAR is placed at seq 3 by u2. At seq 2 only u1's first letter stands, so u1 taking it back is not an overwrite of u2's square. After the placement it is one: u1 clears u2's STAR at seq 4. u2 restores it, and the square is still u2's one fill.",
+      "given": {
+        "rows": 1,
+        "cols": 1,
+        "solution": [[0, "STAR"]],
+        "slots": [{ "cells": [0], "starred": false }],
+        "events": [
+          { "seq": 1, "cell": 0, "userId": "u1", "value": "S", "at": 1000 },
+          { "seq": 2, "cell": 0, "userId": "u1", "value": null, "at": 2000 },
+          { "seq": 3, "cell": 0, "userId": "u2", "value": "STAR", "at": 3000 },
+          { "seq": 4, "cell": 0, "userId": "u1", "value": null, "at": 4000 },
+          { "seq": 5, "cell": 0, "userId": "u2", "value": "STAR", "at": 5000 }
+        ]
+      },
+      "then": {
+        "solvers": {
+          "u1": { "fills": 0, "writes": 3, "wrongWrites": 0, "overwrites": 1 },
+          "u2": { "fills": 1, "writes": 2, "wrongWrites": 0, "overwrites": 0 }
         }
       }
     },
