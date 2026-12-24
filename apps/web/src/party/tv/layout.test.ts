@@ -6,12 +6,13 @@ import {
   OPEN,
   PAGE,
   boardBox,
-  castForm,
+  castFit,
   fitBox,
   joinShown,
   openCluesBox,
   pageBoard,
   rollBoard,
+  textEms,
   spacedCode,
 } from "./layout";
 import type { TvPhase } from "./phase";
@@ -125,15 +126,16 @@ describe("the screening's Page (owner ruling 2026-12-19)", () => {
   });
 });
 
-describe("the cast key's form: every name whole, never elided", () => {
-  const six = (name: string) => Array.from({ length: 6 }, () => name);
+describe("the cast key's form: every name whole, while two lines can hold them", () => {
+  const all = (n: number, name: string) =>
+    Array.from({ length: n }, () => name);
   it("a room of short names wears faces", () => {
-    expect(castForm(six("Mara"))).toBe("faces");
+    expect(castFit(all(6, "Mara"))).toEqual({ form: "faces", max: null });
   });
 
-  it("six long first names give up their faces for dots before any name is cut", () => {
+  it("six longer names give up their faces for dots", () => {
     expect(
-      castForm([
+      castFit([
         "Bartholomew",
         "Maximiliana",
         "Konstantinos",
@@ -141,12 +143,29 @@ describe("the cast key's form: every name whole, never elided", () => {
         "Christabelle",
         "Alessandro",
       ]),
-    ).toBe("dots");
+    ).toEqual({ form: "dots", max: null });
   });
 
   it("a room too wide even for dots takes a second line, still whole", () => {
-    expect(castForm(Array.from({ length: 12 }, () => "Konstantinos"))).toBe(
-      "lines",
-    );
+    expect(castFit(all(10, "Konstantinos"))).toEqual({
+      form: "lines",
+      max: null,
+    });
+  });
+
+  it("past two lines a long name ends in an ellipsis, and a short one keeps its place", () => {
+    const { form, max } = castFit([
+      ...all(8, "Wilhelmina Cholmondeley-Featherstone"),
+      "Ivo",
+    ]);
+    expect(form).toBe("lines");
+    // Four to a line, with their dots and the gaps between.
+    expect(max).toBeGreaterThan(15);
+    expect(max).toBeLessThan(26);
+  });
+
+  it("a name in a script of wide letters is measured wide", () => {
+    expect(textEms("山田太郎")).toBeGreaterThan(1.7 * textEms("abcd"));
+    expect(textEms("👩‍👩‍👧")).toBeLessThan(1.5);
   });
 });

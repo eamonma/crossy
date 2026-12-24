@@ -4,6 +4,7 @@
 // itself is the go (its spoken label "Go to 12 Across"); after going it offers the way back for a
 // few seconds; a small close dismisses it. It takes no focus when it arrives (F13), and hands focus
 // back to the board if it leaves while holding it.
+import { initialOf } from "@crossy/protocol";
 import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { ArrowLeftIcon, Cross2Icon } from "@radix-ui/react-icons";
@@ -69,11 +70,11 @@ export function FlareLine({
                   : identityColor(c.color, isDark),
             }}
           >
-            {(names[i] ?? "").slice(0, 1).toUpperCase()}
+            {initialOf(names[i] ?? "")}
           </span>
         ))}
       </span>
-      <span className="shrink-0 font-semibold text-text">
+      <span className="min-w-0 truncate font-semibold text-text">
         {hereLine(shown)}
       </span>
       <span className="shrink-0 text-caption font-bold tabular-nums text-text-subtle">
@@ -81,7 +82,7 @@ export function FlareLine({
       </span>
       {/* After going the clue is yours, in the clue bar: the line keeps room for the way back. */}
       {shown.went === null && (
-        <span className="min-w-0 truncate text-text-muted">
+        <span className="min-w-0 shrink-99 truncate text-text-muted">
           {shown.clue.text ?? ""}
         </span>
       )}

@@ -1,8 +1,8 @@
 {
   "name": null,
   "people": [
-    { "firstName": "Maya", "slot": 0 },
-    { "firstName": null, "slot": 4 }
+    { "name": "Maya Lindqvist", "firstName": "Maya Lindqvist", "slot": 0 },
+    { "name": null, "firstName": null, "slot": 4 }
   ],
   "full": false
 }

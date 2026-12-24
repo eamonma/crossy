@@ -232,9 +232,11 @@
   left: 50%;
   top: 50%;
   width: calc(2 * min(var(--room) * 100cqw - 2px, var(--longest) / 2));
-  display: flex;
-  flex-direction: column;
-  align-items: safe center;
+  /* As wide as the wider of the name and its note, so each is centred on the other. */
+  display: grid;
+  grid-template-columns: max-content;
+  justify-content: safe center;
+  justify-items: center;
   color: var(--color-text-muted);
   font-size: var(--text-caption);
   line-height: 1rem;
@@ -249,18 +251,26 @@
 }
 .crew-name > span {
   direction: ltr;
-  flex: none;
   max-width: var(--longest);
 }
+/* On two lines before it is cut, and round a full table, where the names are as close as they go, on one. */
 .crew-name-who {
-  display: block;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
   color: var(--color-text);
   font-size: var(--text-ui);
   line-height: 1.25rem;
   font-weight: 600;
+}
+.crew-table[data-many] > .crew-name > .crew-name-who {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .crew-name-note {
   display: block;
@@ -268,7 +278,7 @@
 }
 @container (max-width: 27rem) {
   .crew-name {
-    --longest: 5.5rem;
+    --longest: 5.75rem;
   }
 }
 
@@ -300,11 +310,19 @@
 .crew-words {
   max-width: 44ch;
   text-wrap: pretty;
+  /* A name in Chinese or Japanese breaks where there is no other way. */
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 h1.crew-words {
   max-width: none;
   text-wrap: balance;
+}
+/* Called by its people's names, which are a sentence more than a title. */
+h1.crew-words.crew-words-long {
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
 }
 
 .crew-cards {

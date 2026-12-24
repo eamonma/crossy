@@ -96,9 +96,7 @@ describe("credits order and identity (TITLES.md: wire order IS ladder order; nev
       members: [{ userId: "u-ada", name: "Ada", color: "#3e63dd" }],
     });
     const { data } = assembleShareCard(departed, NOW);
-    expect(
-      data.solvers.some((s) => s.name === Copy.analysis.unknownSolver),
-    ).toBe(true);
+    expect(data.solvers.some((s) => s.name === Copy.common.someone)).toBe(true);
   });
 });
 

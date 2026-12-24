@@ -9,6 +9,7 @@
 import { Hono } from "hono";
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
+import { Copy } from "@crossy/copy/server";
 import { deriveMask, toClientPuzzle } from "@crossy/protocol";
 import type {
   ClientPuzzle,
@@ -68,13 +69,6 @@ function normalizeGameName(
   if (trimmed === "") return { ok: true, name: null };
   return { ok: true, name: trimmed.slice(0, MAX_GAME_NAME) };
 }
-
-/**
- * The wire fallback for a member whose mirror row holds no display name (DESIGN.md §8): the
- * same string the session's participant payload sends (apps/session/src/server.ts), so the REST
- * member stack and the live roster read one value and cannot drift (PROTOCOL.md §4, §12).
- */
-const FORMER_PARTICIPANT = "former participant";
 
 /** A game's host row plus the caller's role in it, resolved in one read pair. */
 interface GameAccess {
@@ -212,7 +206,7 @@ interface GameSummary {
    * (the first joiner leads, ties by userId), so the order is total and deterministic and a
    * client can open the room chrome or paint the card's avatar stack true without a second
    * fetch. `name` is the §4 display name resolved at the identity mirror, never null on the
-   * wire (a null mirror reads as the same "former participant" the session sends, DESIGN.md
+   * wire (a null mirror reads as the same common.someone the session sends, DESIGN.md
    * §8); `avatarUrl` is the same opaque nullable field as §4, never an email (INV-6 spirit);
    * `role` carries the solvers/spectators fact (a guest seats spectator; no guest flag on the
    * wire), so clients can apply the standing solvers-only display filters.
@@ -609,7 +603,7 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
         members: sql<GameSummaryMember[]>`(
           select coalesce(jsonb_agg(jsonb_build_object(
             'userId', ms."user_id",
-            'name', coalesce(us."display_name", ${FORMER_PARTICIPANT}),
+            'name', coalesce(us."display_name", ${Copy.common.someone}),
             'avatarUrl', us."avatar",
             'role', ms."role"
           ) order by ms."joined_at", ms."user_id"), '[]'::jsonb)

@@ -9,7 +9,7 @@
 # After an edit, run `pnpm copy:gen` and commit the outputs.
 # The share link opens a page the server renders (share.page): its link preview and the replay.
 # Read from other surfaces: the card's numbers are labelled by analysis.stats, a departed solver is
-# analysis.unknownSolver, and the credits are the titles in copy/titles.yaml. Inviting people into
+# common.someone, and the credits are the titles in copy/titles.yaml. Inviting people into
 # a room that is still playing is room.share. The share page's site name is common.appName, and the
 # plain page a browser gets after too many requests is common.page.tooManyRequests.
 surface: share

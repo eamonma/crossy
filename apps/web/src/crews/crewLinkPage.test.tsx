@@ -14,8 +14,8 @@ const READ = `GET /crews/link/${TOKEN}`;
 const VIEW: CrewLinkView = {
   name: "Sunday crew",
   people: [
-    { firstName: "Maya", slot: 0 },
-    { firstName: "Theo", slot: 1 },
+    { name: "Maya Lindqvist", slot: 0 },
+    { name: "Theo", slot: 1 },
   ],
   full: false,
 };
@@ -58,12 +58,12 @@ const refused = (status: number, error: string) => ({
 });
 
 describe("a crew's link, opened", () => {
-  it("signed out: who is in it by first name, a gold chair, and that signing in does not join", async () => {
+  it("signed out: who is in it by name, a gold chair, and that signing in does not join", async () => {
     const { page, calls } = await openLink(signedOut(), {
       [READ]: { json: VIEW },
     });
     expect(page.text()).toContain("You’re invited to a crew.");
-    expect(page.text()).toContain("Sunday crew is Maya and Theo.");
+    expect(page.text()).toContain("Sunday crew is Maya Lindqvist and Theo.");
     expect(page.text()).toContain("Sign in to join the crew.");
     expect(page.find("Continue with Apple")).toBeDefined();
     // A guest seat is no use to a crew, so none is offered.

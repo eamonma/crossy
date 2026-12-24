@@ -61,10 +61,6 @@ messages:
     args: { version: string, build: string }
     platforms: [ios, android]
     note: Footer at the bottom of Settings. version is the app version (1.0), build the build number (12). Keep Crossy as is.
-  settings.root.guestAccount:
-    text: Guest
-    platforms: [ios, android]
-    note: Trailing value on the Account row when the person uses a guest account.
   settings.root.provider:
     text: "{provider, select, discord {Discord} apple {Apple} hisbaan {Hisbaan} email {Email} other {}}"
     args: { provider: string }
@@ -81,9 +77,6 @@ messages:
   settings.profile.addName:
     text: Add your name
     note: Shown in place of the person's name when they have not set one. Opens the name editor.
-  settings.profile.guestName:
-    text: Guest
-    note: Shown in place of a name for a guest account. Guests cannot set a name.
   settings.profile.name:
     text: Name
     note: Label of the name row, and the spoken label of the name field while editing.
@@ -603,7 +596,7 @@ messages:
     text: Delete your account?
     note: Title of the confirmation dialog.
   settings.account.deleteConfirm.body:
-    text: This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, credited to a former participant.
+    text: This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.
     note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
   settings.account.deleteConfirm.action:
     text: Delete account

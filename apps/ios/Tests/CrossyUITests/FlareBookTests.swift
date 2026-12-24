@@ -209,7 +209,7 @@ final class FlareBookTests: XCTestCase {
     func test_aSenderWithNoKnownNameShowsAsTheUnnamedPerson_F15() {
         var book = FlareBook()
         _ = flare(&book, "ghost", 8, at: 0)
-        XCTAssertEqual(book.showing?.callers.first?.name, Copy.room.unnamedPerson)
+        XCTAssertEqual(book.showing?.callers.first?.name, Copy.common.someone)
         XCTAssertEqual(
             book.showing?.callers.first?.identity, IdentityRoster.color(for: "ghost"),
             "coloured as an unknown cursor is")

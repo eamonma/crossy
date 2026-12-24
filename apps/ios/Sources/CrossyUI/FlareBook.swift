@@ -8,6 +8,7 @@
 
 import CrossyCopy
 import CrossyDesign
+import CrossyProtocol
 import Foundation
 
 /// A member as the book needs them: a name and the wire colour their roster slot comes from.
@@ -89,7 +90,7 @@ public struct FlareCaller: Equatable, Sendable {
     /// Their name as the room knew it when they called, or the unnamed person (F15).
     public let name: String
     public let identity: IdentityColor
-    /// The puck's initial (GridPresence.initial), ASCII-uppercased.
+    /// The puck's initial (PersonName.initial), ASCII-uppercased.
     public let initial: String
     public var cell: Int
 }
@@ -196,11 +197,11 @@ public struct FlareBook: Equatable, Sendable {
     ) -> FlareCaller {
         let member = members[userId]
         let known = member.map(\.name).flatMap { $0.isEmpty ? nil : $0 }
-        let name = known ?? Copy.room.unnamedPerson
+        let name = known ?? Copy.common.someone
         return FlareCaller(
             userId: userId, name: name,
             identity: GridPresence.rosterColor(wireColor: member?.wireColor ?? "", userId: userId),
-            initial: GridPresence.initial(of: name), cell: cell)
+            initial: PersonName.initial(of: name), cell: cell)
     }
 
     // MARK: - Clearing

@@ -357,7 +357,7 @@ describe("a crew nobody else can read", () => {
 });
 
 describe("the crew's link", () => {
-  it("shows whoever holds it first names and colours, and no id, picture or email", async () => {
+  it("shows whoever holds it names, whole, and colours, and no id, picture or email", async () => {
     const maya = await h.person("Maya Okafor");
     const theo = await h.person("Theo Lindqvist");
     const june = await h.person("June Asked");
@@ -375,13 +375,21 @@ describe("the crew's link", () => {
       name: "Sunday crew",
       // June was only asked, and has not said that she is part of this.
       people: [
-        { firstName: "Maya", slot: slot(maya) },
-        { firstName: "Theo", slot: slot(theo) },
+        {
+          name: "Maya Okafor",
+          firstName: "Maya Okafor",
+          slot: slot(maya),
+        },
+        {
+          name: "Theo Lindqvist",
+          firstName: "Theo Lindqvist",
+          slot: slot(theo),
+        },
       ],
       full: false,
     } satisfies CrewLinkView);
     for (const who of [maya, theo, june])
-      for (const secret of [who.id, "pictures.test", "@", "Okafor", "June"])
+      for (const secret of [who.id, "pictures.test", "@", "June"])
         expect(text).not.toContain(secret);
     expect(text).not.toContain(crew.crewId);
   });
@@ -393,7 +401,7 @@ describe("the crew's link", () => {
       maya!.id,
     ]);
     const view = await h.ok<CrewLinkView>(null, "GET", `/crews/link/${token}`);
-    expect(view.people[0]!.firstName).toBeNull();
+    expect(view.people[0]).toMatchObject({ name: null, firstName: null });
   });
 
   it("stops at once when somebody makes a new one, and says that it was replaced", async () => {

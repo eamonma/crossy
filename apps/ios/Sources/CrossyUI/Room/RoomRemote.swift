@@ -162,7 +162,7 @@ struct RoomMoverFace: View {
         HStack(spacing: 10) {
             ZStack {
                 Circle().fill(Color(rgb: people.color(mover.userId)))
-                Text(verbatim: mover.name.first.map { String($0) } ?? "")
+                Text(verbatim: PersonName.initial(of: mover.name))
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color(rgb: ground.tokens.cell))
             }

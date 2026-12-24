@@ -186,7 +186,7 @@ public final class ScreensModel {
         let self_ = me()
         return seats.map { seat in
             let mine = seat.pairedBy == self_
-            let name = nameOf(seat.pairedBy) ?? Copy.remote.someone
+            let name = nameOf(seat.pairedBy) ?? Copy.common.someone
             return ScreenRow(
                 seatId: seat.seatId,
                 title: Copy.remote.tv.listName,

@@ -126,7 +126,7 @@ describe("titleCards (the wire's awards become the section's cards)", () => {
     expect(titleCards([], members, "me", roster)).toEqual([]);
   });
 
-  it("falls back for a departed member: analysis.unknownSolver and a null color, never a crash", () => {
+  it("falls back for a departed member: common.someone and a null color, never a crash", () => {
     const cards = titleCards(
       [award("u-gone", "bullseye", 9)],
       members,
@@ -136,7 +136,7 @@ describe("titleCards (the wire's awards become the section's cards)", () => {
     expect(cards).toEqual([
       {
         userId: "u-gone",
-        name: Copy.analysis.unknownSolver,
+        name: Copy.common.someone,
         color: null, // the panel's Dot renders neutral sand for a null color
         label: Copy.titles.bullseye.label,
         detail: Copy.titles.bullseye.detail({ count: 9 }),

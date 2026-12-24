@@ -114,7 +114,7 @@ export function sayEnded(invitation: EndedInvitation): Said {
   }
   const { by, others: more, seconds } = invitation.solve;
   const names = joinList([
-    ...by.map((id) => called.get(id) ?? C.someone),
+    ...by.map((id) => called.get(id) ?? Copy.common.someone),
     ...(more > 0 ? [C.page.together.others({ count: more })] : []),
   ]);
   return {

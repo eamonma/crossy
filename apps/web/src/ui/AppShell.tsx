@@ -28,6 +28,7 @@
 // The brand block and user card below are shaped for that: the mark, the trigger, and
 // the avatar are single persistent elements (focus survives a toggle), and wide content
 // is pinned to the expanded width so nothing reflows or re-truncates mid-flight.
+import { initialOf } from "@crossy/protocol";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CheckIcon,
@@ -899,7 +900,7 @@ function UserCard({
   onSettings: () => void;
 }) {
   const name = session?.displayName ?? Copy.shell.account.you;
-  const initial = name.slice(0, 1).toUpperCase() || "·";
+  const initial = initialOf(name) || "·";
   const avatarUrl = session?.avatarUrl;
   const avatar = (
     <Avatar size="sm">
@@ -920,11 +921,6 @@ function UserCard({
             <div className="truncate text-ui font-semibold text-text">
               {name}
             </div>
-            {session?.isAnonymous === true && (
-              <div className="text-caption text-text-subtle">
-                {Copy.shell.account.guest}
-              </div>
-            )}
           </div>
         </div>
         <DropdownMenu>

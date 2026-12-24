@@ -10,7 +10,7 @@
 # since nothing can, and none says how long a puzzle takes but with a time the server measured.
 # Read from other surfaces: names in a list are joined with common.list; a grid's size is
 # common.geometry; network and unknown failures are common.errors; You and Someone are crews.you and
-# crews.someone; a guest's line over the board is room.spectator.signIn. The link's preview is site.slop.
+# common.someone; a guest's line over the board is room.spectator.signIn. The link's preview is site.slop.
 surface: slop
 platforms: [web]
 banned:
@@ -408,7 +408,7 @@ messages:
   slop.link.asked:
     text: "{name} asked Slop for a crossword."
     args: { name: string }
-    note: Under the heading. name is a first name. Slop is the name of the part of Crossy that makes crosswords.
+    note: Under the heading. name is a person's name. Slop is the name of the part of Crossy that makes crosswords.
   slop.link.askedAbout:
     text: "{name} asked Slop for a crossword about “{words}”."
     args: { name: string, words: string }
@@ -416,15 +416,15 @@ messages:
   slop.link.waiting:
     text: "{count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}"
     args: { names: string, count: number }
-    note: Who is waiting for the puzzle to be made. names is a list of first names.
+    note: Who is waiting for the puzzle to be made. names is a list of people's names.
   slop.link.solving:
     text: "{count, plural, one {{names} is solving.} other {{names} are solving.}}"
     args: { names: string, count: number }
-    note: Who has a seat in the room while the puzzle is being solved. names is a list of first names.
+    note: Who has a seat in the room while the puzzle is being solved. names is a list of people's names.
   slop.link.solved:
     text: "{count, plural, one {{names} solved the puzzle.} other {{names} solved the puzzle.}}"
     args: { names: string, count: number }
-    note: Who solved the puzzle, once the puzzle is over. names is a list of first names.
+    note: Who solved the puzzle, once the puzzle is over. names is a list of people's names.
   slop.link.closed:
     text: The room was closed before the puzzle was solved.
     note: On the page behind a waiting room's link, when the person who asked ended the game early.

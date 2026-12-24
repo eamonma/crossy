@@ -303,7 +303,8 @@
   justify-content: center;
   align-items: flex-start;
   gap: calc(var(--u) * 1.4);
-  min-height: calc(var(--u) * 7.4);
+  /* Room for a name on two lines, so that nobody's name moves the board. */
+  min-height: calc(var(--u) * 8.85);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -313,7 +314,9 @@
   flex-direction: column;
   align-items: center;
   gap: calc(var(--u) * 0.6);
-  width: calc(var(--u) * 9);
+  /* A long name widens its place while the row has room, then takes a second line. */
+  min-width: calc(var(--u) * 9);
+  max-width: calc(var(--u) * 15);
   transition: opacity 500ms ease-out;
 }
 .tv-person[data-enter] {
@@ -351,12 +354,17 @@
   object-fit: cover;
 }
 .tv-name {
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
   font-size: calc(var(--u) * 1.6);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 /* How each face is lit (strip.ts Glow). */
 .tv-person[data-glow="on"] .tv-face,
@@ -1004,13 +1012,16 @@
   color: var(--who);
   border: calc(var(--u) * 0.2) dashed var(--who);
 }
+/* roll.ts counts these lines (nameLines). */
 .tv-roll-meta {
+  display: -webkit-box;
   overflow: hidden;
   font-size: calc(var(--u) * 1.8);
   font-weight: 600;
   line-height: 1.2;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 .tv-roll-name {
   color: var(--who);
@@ -1018,6 +1029,10 @@
 .tv-roll-where {
   color: var(--tv-muted);
   font-weight: 500;
+}
+/* "18 Across" goes to the next line whole. */
+.tv-roll-body .tv-roll-where {
+  white-space: nowrap;
 }
 .tv-roll-clue {
   display: -webkit-box;
@@ -1562,9 +1577,14 @@
   border-radius: 999px;
   background: var(--who);
 }
-/* A name is never elided: one too long for its place wraps, whole. */
+/* A name too long for its place takes a second line, and ends in an ellipsis past that: every row is as
+   tall as the tallest. */
 .tv-page-name {
+  display: -webkit-box;
   min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: calc(var(--u) * 2.4);
   font-weight: 600;
   line-height: 1.15;
@@ -1685,11 +1705,14 @@
   font-size: calc(var(--u) * 2.4);
   font-weight: 600;
   line-height: 1.2;
+  max-width: var(--name-max, none);
+  overflow: hidden;
   color: var(--who-rest);
+  text-overflow: ellipsis;
   white-space: nowrap;
   transition: color 900ms ease-out;
 }
-/* Every name whole (layout.ts castForm): a crowded room gives up its faces for dots, a step
+/* Every name whole while it can be (layout.ts castFit): a crowded room gives up its faces for dots, a step
    smaller; a crowd past that takes a second line. */
 .tv-cast:is([data-form="dots"], [data-form="lines"]) {
   gap: calc(var(--u) * 0.8) calc(var(--u) * 2.4);

@@ -12,7 +12,7 @@ final class CrewLinkModelTests: XCTestCase {
     private var model: CrewLinkModel!
     private let view = CrewLinkView(
         name: "Sunday crew",
-        people: [CrewLinkPerson(firstName: "Maya", slot: 0), CrewLinkPerson(firstName: nil, slot: 3)], full: false)
+        people: [CrewLinkPerson(name: "Maya", slot: 0), CrewLinkPerson(name: nil, slot: 3)], full: false)
 
     override func setUp() async throws {
         server = CrewsStandIn()

@@ -106,7 +106,7 @@ object EndgameSentenceCatalog : SentenceCatalog {
 
     override fun clueName(clue: ClueRef): String = Copy.solve.clueName(number = clue.number, direction = directionWire(clue.direction))
 
-    override val unknownPerson: String get() = Copy.analysis.unknownSolver
+    override val unknownPerson: String get() = Copy.common.someone
 }
 
 /** The wire's spelling of an axis, the select code the clue accessors take. */

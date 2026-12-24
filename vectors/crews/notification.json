@@ -9,7 +9,7 @@
         "crewId": "c1000000-0000-4000-8000-000000000001",
         "gameId": "b1000000-0000-4000-8000-000000000001",
         "askedAt": "2026-12-23T20:00:00.000Z",
-        "title": "Maya started Tuesday Mini",
+        "title": "Maya Lindqvist started Tuesday Mini",
         "body": "Sunday crew"
       },
       "then": {
@@ -18,7 +18,7 @@
         "payload": {
           "aps": {
             "alert": {
-              "title": "Maya started Tuesday Mini",
+              "title": "Maya Lindqvist started Tuesday Mini",
               "body": "Sunday crew"
             },
             "sound": "default",
@@ -42,7 +42,7 @@
         "crewId": "c1000000-0000-4000-8000-000000000002",
         "gameId": "b1000000-0000-4000-8000-000000000002",
         "askedAt": "2026-12-23T20:00:00.000Z",
-        "title": "Maya started Tuesday Mini",
+        "title": "Maya Lindqvist started Tuesday Mini",
         "body": null
       },
       "then": {
@@ -50,7 +50,7 @@
         "expiresAt": "2026-12-24T00:00:00.000Z",
         "payload": {
           "aps": {
-            "alert": { "title": "Maya started Tuesday Mini" },
+            "alert": { "title": "Maya Lindqvist started Tuesday Mini" },
             "sound": "default",
             "category": "INVITATION",
             "thread-id": "c1000000-0000-4000-8000-000000000002"
@@ -72,7 +72,7 @@
         "crewId": "c1000000-0000-4000-8000-000000000001",
         "gameId": null,
         "askedAt": "2026-12-23T20:00:00.000Z",
-        "title": "Maya invited you to Sunday crew",
+        "title": "Maya Lindqvist invited you to Sunday crew",
         "body": null
       },
       "then": {
@@ -80,7 +80,7 @@
         "expiresAt": "2026-12-24T20:00:00.000Z",
         "payload": {
           "aps": {
-            "alert": { "title": "Maya invited you to Sunday crew" },
+            "alert": { "title": "Maya Lindqvist invited you to Sunday crew" },
             "sound": "default",
             "category": "INVITATION",
             "thread-id": "c1000000-0000-4000-8000-000000000001"
@@ -98,7 +98,7 @@
     {
       "name": "a puzzle",
       "input": {
-        "aps": { "alert": { "title": "Maya started Tuesday Mini" } },
+        "aps": { "alert": { "title": "Maya Lindqvist started Tuesday Mini" } },
         "invitation": {
           "id": "a1000000-0000-4000-8000-000000000001",
           "kind": "puzzle",

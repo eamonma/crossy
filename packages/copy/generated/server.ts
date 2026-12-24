@@ -28,11 +28,6 @@ export const analysis = {
       }
     },
   },
-  /**
-   * A solver
-   * Note: Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits. On the card the server draws, it also stands in for a solver still in the room whose name is unknown.
-   */
-  unknownSolver: "A solver",
 } as const;
 
 export const common = {
@@ -53,6 +48,11 @@ export const common = {
    * Note: A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by".
    */
   untitledRoom: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows) + " crossword",
+  /**
+   * Someone
+   * Note: Stands where a person's name would, for somebody whose name is not known or who has not chosen one, on every screen, in a notification and on the share card, alone or inside a sentence ("Someone started Tuesday Mini"). On a small face only its first letter shows. The browser extension's popup uses it for an account whose sign-in gave no name ("Signed in as Someone").
+   */
+  someone: "Someone",
 } as const;
 
 export const completion = {
@@ -150,11 +150,6 @@ export const join = {
 } as const;
 
 export const notifications = {
-  /**
-   * Someone
-   * Note: In place of name, for a person who has not chosen one.
-   */
-  someone: "Someone",
   /**
    * {name} started {title}
    * Note: First line when someone starts a puzzle for a crew. name is who started the puzzle, title the puzzle's name. The crew's name may stand under it.

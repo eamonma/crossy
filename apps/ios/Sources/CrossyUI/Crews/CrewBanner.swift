@@ -68,7 +68,7 @@ public struct CrewBanner: View {
             picture()
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: title).font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink)).lineLimit(2)
+                    .foregroundStyle(Color(rgb: ground.tokens.ink)).lineLimit(3)
                 if let under {
                     Text(verbatim: under).font(.caption).foregroundStyle(ground.crewQuiet).lineLimit(1)
                 }

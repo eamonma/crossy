@@ -42,9 +42,9 @@ describe("F11 the line says who and where", () => {
     );
   });
 
-  it("F15: a sender with no known name is room.unnamedPerson", () => {
-    expect(callerNames(shown([null]))).toEqual([Copy.room.unnamedPerson]);
-    expect(hereLine(shown([null]))).toBe(`${Copy.room.unnamedPerson} is here`);
+  it("F15: a sender with no known name is common.someone", () => {
+    expect(callerNames(shown([null]))).toEqual([Copy.common.someone]);
+    expect(hereLine(shown([null]))).toBe(`${Copy.common.someone} is here`);
   });
 
   it("F11: the clue's short label is solve.clueTag", () => {

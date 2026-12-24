@@ -9,9 +9,9 @@ package crossy.ui
 import crossy.design.IdentityRoster
 import crossy.design.RGBColor
 import crossy.protocol.Cursor
+import crossy.protocol.DisplayName
 import crossy.protocol.Participant
 import crossy.protocol.Role
-import crossy.protocol.asciiUppercase
 
 /** One teammate cursor rendered in a cell: the direction arrow, the avatar puck, and any conflict
  *  flash all borrow this color. The 8 px puck is always the initial, never the avatar image (at
@@ -45,7 +45,7 @@ object Presence {
                 ?: IdentityRoster.color(cursor.userId)
             val mark = PresenceMark(
                 userId = cursor.userId,
-                initial = initialOf(participant?.displayName ?: ""),
+                initial = DisplayName.initialOf(participant?.displayName ?: ""),
                 color = ground.rosterColor(identity),
                 isAcross = cursor.direction == crossy.protocol.Direction.ACROSS,
             )
@@ -63,12 +63,5 @@ object Presence {
         val identity = own?.let { IdentityRoster.colorForWireColor(it.color) ?: IdentityRoster.color(selfUserId) }
             ?: IdentityRoster.color(selfUserId)
         return ground.rosterColor(identity)
-    }
-
-    /** The avatar's fallback initial: the display name's first character, ASCII-uppercased via
-     *  :protocol (INV-1; a non-ASCII initial passes through verbatim), empty when the name is empty. */
-    fun initialOf(displayName: String): String {
-        if (displayName.isEmpty()) return ""
-        return asciiUppercase(displayName.substring(0, 1))
     }
 }

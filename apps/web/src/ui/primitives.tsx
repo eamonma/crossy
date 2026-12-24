@@ -94,6 +94,7 @@ export interface StackMember {
   /** The full display name, for anywhere the member is named: the roster rows, the kick
    * confirm, the chip tooltip. The stack's chip itself renders only `initial`. */
   name: string;
+  /** `initialOf` the name. */
   initial: string;
   /**
    * The opaque avatar URL, or null (PROTOCOL.md §4). When present the chip renders the image; while
@@ -174,7 +175,7 @@ export function AvatarStack({
                   : "bg-sand-4 text-sand-11"
               }
             >
-              {m.initial.toUpperCase().slice(0, 1)}
+              {m.initial}
             </AvatarFallback>
           </Avatar>
         ))}

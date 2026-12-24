@@ -1,7 +1,7 @@
 // The chairs at a crew's table, from what the server says about the crew. Pure.
+import { initialOf } from "@crossy/protocol";
 import type { Crew, CrewPerson, CrewPuzzleOn } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
-import { initialOf } from "./CrewTable";
 import type { Chair } from "./CrewTable";
 import { calledAtTable } from "./words";
 
@@ -21,7 +21,7 @@ export function crewChairs(
 ): Chair[] {
   const called = calledAtTable(people);
   return people.map((person) => {
-    const name = called.get(person.userId) ?? Copy.crews.someone;
+    const name = called.get(person.userId) ?? Copy.common.someone;
     const inRoom = here?.includes(person.userId) ?? false;
     return {
       id: person.userId,

@@ -123,10 +123,10 @@ test("from one finish to the next: one asks, the other is asked where they are, 
   await solved(her);
   // The titles are a ceremony: nothing is offered over them.
   await expect(
-    her.getByRole("heading", { name: "Make a crew with Theo?" }),
+    her.getByRole("heading", { name: "Make a crew with Theo Adeyemi?" }),
   ).toHaveCount(0);
   await expect(
-    her.getByRole("heading", { name: "Make a crew with Theo?" }),
+    her.getByRole("heading", { name: "Make a crew with Theo Adeyemi?" }),
   ).toBeVisible({ timeout: 90_000 });
   await expect(button(her, "Make a crew")).toBeVisible();
 
@@ -137,7 +137,7 @@ test("from one finish to the next: one asks, the other is asked where they are, 
   const next = await start(her, "Second Breakfast");
 
   // His finish is still on screen. What she started comes to it, by itself.
-  await says(him, "Maya started Second Breakfast");
+  await says(him, "Maya Lindqvist started Second Breakfast");
   expect(gameOf(him)).toBe(room.gameId);
   // Seen here, so the count says nothing of it.
   await expect(count(him)).toHaveCount(0);
@@ -150,26 +150,32 @@ test("from one finish to the next: one asks, the other is asked where they are, 
   await expect(count(him)).toHaveCount(0);
   await solve(her, PUZZLES["Second Breakfast"]);
   await expect(
-    him.getByText("Maya invited you to a crew", { exact: true }).first(),
+    him
+      .getByText("Maya Lindqvist invited you to a crew", { exact: true })
+      .first(),
   ).toBeVisible({ timeout: 90_000 });
   expect(gameOf(him)).toBe(next);
   await expect(count(him)).toHaveCount(0);
   await button(him, "Join crew").click();
   await him.waitForURL(/\/crews\//);
-  await expect(him.getByRole("heading", { level: 1 })).toHaveText("Maya");
-  await says(her, "Solve another puzzle with Theo?");
+  await expect(him.getByRole("heading", { level: 1 })).toHaveText(
+    "Maya Lindqvist",
+  );
+  await says(her, "Solve another puzzle with Theo Adeyemi?");
 });
 
 test("away from a finish: a toast that stays, a count on a board, and home", async () => {
   const crew = new URL(him.url()).pathname;
   await him.goto(`${harness.webUrl}/puzzles`);
   await her.goto(`${harness.webUrl}${crew}`);
-  await expect(her.getByRole("heading", { level: 1 })).toHaveText("Theo");
+  await expect(her.getByRole("heading", { level: 1 })).toHaveText(
+    "Theo Adeyemi",
+  );
   await button(her, "Start a puzzle").click();
   await start(her, "Slow Burn");
 
   const toast = him.getByTestId("crew-stay");
-  await expect(toast).toContainText("Maya started Slow Burn", {
+  await expect(toast).toContainText("Maya Lindqvist started Slow Burn", {
     timeout: 45_000,
   });
   // On a board there is the count and nothing else.
@@ -187,12 +193,12 @@ test("away from a finish: a toast that stays, a count on a board, and home", asy
 
   await count(him).click();
   const band = him.getByRole("region", { name: "Invitations" });
-  await expect(band).toContainText("Maya started Slow Burn");
+  await expect(band).toContainText("Maya Lindqvist started Slow Burn");
   await button(him, "Not now").click();
   await expect(band).toHaveCount(0);
   await says(him, "You chose Not now for Slow Burn");
   await button(him, "Undo").click();
-  await expect(band).toContainText("Maya started Slow Burn");
+  await expect(band).toContainText("Maya Lindqvist started Slow Burn");
 });
 
 test("INV-6: solved without him, he hears who and how long, and is let into nothing", async () => {
@@ -202,7 +208,9 @@ test("INV-6: solved without him, he hears who and how long, and is let into noth
   await him.reload();
   const over = him.getByRole("region", { name: "While you were away" });
   await expect(over).toContainText("Slow Burn is solved");
-  await expect(over).toContainText("Maya finished in under a minute.");
+  await expect(over).toContainText(
+    "Maya Lindqvist finished in under a minute.",
+  );
   await expect(button(him, "Join puzzle")).toHaveCount(0);
   await over.getByRole("button", { name: "Done" }).click();
   await expect(over).toHaveCount(0);
@@ -231,11 +239,14 @@ test("a crew's link: a page of its own that names nobody to a chat, and a chair 
   const context = await signedIn(browser, harness, lena, errors);
   const page = await context.newPage();
   await page.goto(`${harness.webUrl}${path}`);
-  await says(page, "Maya and Theo solve crosswords together.");
+  await says(
+    page,
+    "Maya Lindqvist and Theo Adeyemi solve crosswords together.",
+  );
   await button(page, "Join crew").click();
   await page.waitForURL(/\/crews\//);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Maya and Theo",
+    "Maya Lindqvist and Theo Adeyemi",
   );
   await context.close();
 });
@@ -302,27 +313,29 @@ test("a crew of two and somebody who came by the room's link: added at the finis
   await solved(guest);
 
   await expect(
-    host.getByRole("heading", { name: "Add Oskar to your crew with Omar?" }),
+    host.getByRole("heading", {
+      name: "Add Oskar Berg to your crew with Omar Haddad?",
+    }),
   ).toBeVisible({ timeout: 90_000 });
   // He is told nothing of a crew he is not in.
   await expect(
-    guest.getByRole("heading", { name: "Make a crew with Ines?" }),
+    guest.getByRole("heading", { name: "Make a crew with Ines Duarte?" }),
   ).toBeVisible({ timeout: 90_000 });
   await expect(guest.getByText("Omar")).toHaveCount(0);
 
-  await button(host, "Add Oskar").click();
+  await button(host, "Add Oskar Berg").click();
   await expect(
     host.getByRole("heading", {
-      name: "Solve another puzzle with Omar and Oskar?",
+      name: "Solve another puzzle with Omar Haddad and Oskar Berg?",
     }),
   ).toBeVisible();
   await expect(button(host, "Choose next puzzle")).toBeFocused();
 
-  await says(guest, "Ines invited you to a crew");
+  await says(guest, "Ines Duarte invited you to a crew");
   await button(guest, "Join crew").click();
   await guest.waitForURL(new RegExp(crew.crewId));
   await expect(guest.getByRole("heading", { level: 1 })).toHaveText(
-    "Ines and Omar",
+    "Ines Duarte and Omar Haddad",
   );
   for (const context of contexts) await context.close();
 });

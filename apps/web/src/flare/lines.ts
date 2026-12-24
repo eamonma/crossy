@@ -7,9 +7,9 @@ import type { FlareShown } from "./model";
 
 type Word = Pick<Clue, "number" | "direction">;
 
-/** The callers' names in call order, a stranger as room.unnamedPerson (F15). */
+/** The callers' names in call order, a stranger as common.someone (F15). */
 export function callerNames(shown: FlareShown): string[] {
-  return shown.callers.map((c) => c.name ?? Copy.room.unnamedPerson);
+  return shown.callers.map((c) => c.name ?? Copy.common.someone);
 }
 
 /** "Mara is here", "Mara and Jun are here" (F11, F14). */

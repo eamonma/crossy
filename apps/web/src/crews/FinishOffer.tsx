@@ -3,7 +3,7 @@
 // the crew these people are or nearly are, with whoever is extra to add and its next puzzle, or else a
 // crew to make of them. Nothing of it shows while the titles run.
 import { useEffect, useId, useRef, useState } from "react";
-import { assignRoomSlots, crewTitle } from "@crossy/protocol";
+import { assignRoomSlots, crewTitle, initialOf } from "@crossy/protocol";
 import type { CrewBrief } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ import { ErrorLine } from "../ui/ErrorLine";
 import { slotForWireColor } from "../ui/identityRoster";
 import { Silhouette } from "../ui/Silhouette";
 import { crewChairs } from "./chairs";
-import { CrewTable, initialOf } from "./CrewTable";
+import { CrewTable } from "./CrewTable";
 import type { Chair } from "./CrewTable";
 import { useCrewsDesk } from "./desk";
 import type { CrewsDesk } from "./desk";

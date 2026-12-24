@@ -185,6 +185,14 @@ describe("§12a emitter: content-state build (pucks + counts, INV-6)", () => {
     expect(ann.connected).toBe(true);
   });
 
+  it("draws somebody with no name as the room does, by the S of Someone", () => {
+    const cs = buildContentState(
+      [member({ userId: "aaaa", displayName: null })],
+      facts(),
+    );
+    expect(cs.pucks.map((p) => p.initial)).toEqual(["S"]);
+  });
+
   it("colors a puck by the session's own wire derivation (colorForUser round trip)", () => {
     const userId = "12345678-1234-1234-1234-123456789abc";
     const cs = buildContentState(

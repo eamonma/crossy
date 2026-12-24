@@ -108,7 +108,8 @@ public struct CrewPageScreen: View {
         return VStack(spacing: 6) {
             picture(crew, on)
             Text(verbatim: model.name)
-                .font(model.name.count > 22 ? .title2.bold() : .title.bold())
+                // Called by its people's names, a crew has a sentence for a title.
+                .font(model.name.count > 48 ? .title3.bold() : model.name.count > 22 ? .title2.bold() : .title.bold())
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 .accessibilityAddTraits(.isHeader)
             if let line = CrewWords.pageLine(crew, you: model.you, chairsAreNamed: chairsAreNamed(crew)) {
@@ -201,7 +202,7 @@ public struct CrewPageScreen: View {
                 // A menu with nothing to press would not open.
                 Text(verbatim: facts(person, crew))
             } header: {
-                Text(verbatim: person.name ?? Copy.crews.someone)
+                Text(verbatim: PersonName.whole(person.name) ?? Copy.common.someone)
             }
         }
     }

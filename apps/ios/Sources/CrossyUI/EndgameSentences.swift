@@ -412,7 +412,7 @@ public enum EndgameSentences {
     /// read.
     ///
     /// `nameOf` resolves a person to their display name, or nil for someone the roster no longer
-    /// holds, who is named with `analysis.unknownSolver`. The viewer is named like everyone else.
+    /// holds, who is named with `common.someone`. The viewer is named like everyone else.
     public static func render(_ pick: EndgamePick, nameOf: (String) -> String?) -> RenderedPick? {
         guard !pick.sentences.isEmpty else { return nil }
         var clues: [EndgameClue] = []
@@ -445,7 +445,7 @@ public enum EndgameSentences {
             }
             let sentence = split(known.format(args), people: people).map { part -> SentencePart in
                 guard case .person(let id, _) = part else { return part }
-                return .person(userId: id, name: nameOf(id) ?? Copy.analysis.unknownSolver)
+                return .person(userId: id, name: nameOf(id) ?? Copy.common.someone)
             }
             if index == 0 {
                 paragraph = sentence

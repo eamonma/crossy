@@ -24,8 +24,8 @@ describe("a crew's name", () => {
   it("is its other people, so no two readers read the same and none reads their own", () => {
     const crew = { name: null, people: people("Maya Lin", "Theo", "Priya") };
     expect(crewName(crew, "u0")).toBe("Theo and Priya");
-    expect(crewName(crew, "u1")).toBe("Maya and Priya");
-    expect(crewName(crew, null)).toBe("Maya, Theo, and Priya");
+    expect(crewName(crew, "u1")).toBe("Maya Lin and Priya");
+    expect(crewName(crew, null)).toBe("Maya Lin, Theo, and Priya");
   });
 
   it("is New crew for someone alone in one, and Someone for a person with no name", () => {
@@ -61,12 +61,12 @@ describe("a crew's name", () => {
 });
 
 describe("people at the table", () => {
-  it("go by a first name, and by the whole of it where two share one", () => {
+  it("go by the whole of their names, and Someone for none", () => {
     const called = calledAtTable(people("Sam Hill", "Sam Reed", "Bea Fox", ""));
     expect([...called.values()]).toEqual([
       "Sam Hill",
       "Sam Reed",
-      "Bea",
+      "Bea Fox",
       "Someone",
     ]);
   });

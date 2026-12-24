@@ -48,11 +48,6 @@ export const analysis = {
       }
     },
   },
-  /**
-   * A solver
-   * Note: Stands in for the name of someone who solved squares but is no longer in the room, on a title in the panel and in the share card's credits. On the card the server draws, it also stands in for a solver still in the room whose name is unknown.
-   */
-  unknownSolver: "A solver",
   legend: {
     /**
      * Each square shows who solved it first.
@@ -996,6 +991,16 @@ export const common = {
       },
     },
   },
+  /**
+   * Someone
+   * Note: Stands where a person's name would, for somebody whose name is not known or who has not chosen one, on every screen, in a notification and on the share card, alone or inside a sentence ("Someone started Tuesday Mini"). On a small face only its first letter shows. The browser extension's popup uses it for an account whose sign-in gave no name ("Signed in as Someone").
+   */
+  someone: "Someone",
+  /**
+   * Guest
+   * Note: Stands where a person's name would for a guest account, which has no name of its own and cannot set one. On iOS and Android, also what the Account row of Settings says at its end.
+   */
+  guest: "Guest",
   displayName: {
     /**
      * Your name
@@ -1409,11 +1414,6 @@ export const crews = {
    * Note: Spoken label of a crew on home, which opens the crew's page. crew is its name, or its people's names.
    */
   openCrew: (args: { crew: string }): string => "Open " + args.crew,
-  /**
-   * Someone
-   * Note: A person who has not chosen a name, in a list of names or at a table.
-   */
-  someone: "Someone",
   /**
    * You
    * Note: The reader's own name at a crew's table and in lists of its people.
@@ -1929,12 +1929,12 @@ export const crews = {
     title: "You’re invited to a crew.",
     /**
      * {crew} is {names}.
-     * Note: Under You're invited to a crew, for a crew with a name. names is the first names of the people in it.
+     * Note: Under You're invited to a crew, for a crew with a name. names is the people in it, by name.
      */
     named: (args: { crew: string; names: string }): string => args.crew + " is " + args.names + ".",
     /**
      * {count, plural, one {{names} wants to solve crosswords with you.} other {{names} solve crosswords together.}}
-     * Note: Under You're invited to a crew, for a crew nobody has named. names is the first names of the people in it, count how many.
+     * Note: Under You're invited to a crew, for a crew nobody has named. names is the people in it, by name, count how many.
      */
     unnamed: (args: { names: string; count: number }): string => {
       switch (plural.select(args.count)) {
@@ -4473,7 +4473,7 @@ export const party = {
   roll: {
     /**
      * {name} with {other}, {label}
-     * Note: A row in the TV's roll of who is solving, for a person on the same word as someone in a row above, who carries that word's clue. name is this person's first name, set in their colour; other is the other person's first name; label is the word's name, like 18 Across (solve.clueName).
+     * Note: A row in the TV's roll of who is solving, for a person on the same word as someone in a row above, who carries that word's clue. name is this person's name, set in their colour; other is the other person's name; label is the word's name, like 18 Across (solve.clueName).
      */
     with: (args: { name: string; other: string; label: string }): string => args.name + " with " + args.other + ", " + args.label,
   },
@@ -5062,11 +5062,6 @@ export const remote = {
     closeLabel: (args: { label: string }): string => "Close " + args.label + " on the TV",
   },
   /**
-   * Someone
-   * Note: Stands in for a member's name in the band's second line when the room no longer lists them.
-   */
-  someone: "Someone",
-  /**
    * Back to the room
    * Note: Button on the band after the person looked around on their own. Their screen goes back to following the room's replay.
    */
@@ -5463,11 +5458,6 @@ export const room = {
    * Note: Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title.
    */
   you: "You",
-  /**
-   * Player
-   * Note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face. The browser extension's popup uses it too, for an account whose sign-in gave no name ("Signed in as Player").
-   */
-  unnamedPerson: "Player",
   /**
    * +{count}
    * Note: Shown after a row of faces when more people are in it than fit. count is how many more. Used by the roster at the top of the room, the clue list, who is solving now and the check vote.
@@ -5973,11 +5963,6 @@ export const settings = {
      * Note: Shown in place of the person's name when they have not set one. Opens the name editor.
      */
     addName: "Add your name",
-    /**
-     * Guest
-     * Note: Shown in place of a name for a guest account. Guests cannot set a name.
-     */
-    guestName: "Guest",
     /**
      * Name
      * Note: Label of the name row, and the spoken label of the name field while editing.
@@ -6505,10 +6490,10 @@ export const settings = {
        */
       title: "Delete your account?",
       /**
-       * This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, credited to a former participant.
+       * This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.
        * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
        */
-      body: "This can’t be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, credited to a former participant.",
+      body: "This can’t be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.",
       /**
        * Delete account
        * Note: Destructive button in the confirmation dialog.
@@ -6668,16 +6653,6 @@ export const shell = {
      * Note: Shown in place of the person's name in the sidebar's account card when no name is known yet.
      */
     you: "You",
-    /**
-     * Guest
-     * Note: Line under the name in the sidebar's account card for a guest account.
-     */
-    guest: "Guest",
-    /**
-     * {name} (guest)
-     * Note: The person's name at the top of the header's account menu, marked as a guest account. name is the name they show in rooms.
-     */
-    guestName: (args: { name: string }): string => args.name + " (guest)",
   },
   theme: {
     /**
@@ -7397,7 +7372,7 @@ export const slop = {
     making: "A puzzle is being made",
     /**
      * {name} asked Slop for a crossword.
-     * Note: Under the heading. name is a first name. Slop is the name of the part of Crossy that makes crosswords.
+     * Note: Under the heading. name is a person's name. Slop is the name of the part of Crossy that makes crosswords.
      */
     asked: (args: { name: string }): string => args.name + " asked Slop for a crossword.",
     /**
@@ -7407,7 +7382,7 @@ export const slop = {
     askedAbout: (args: { name: string; words: string }): string => args.name + " asked Slop for a crossword about “" + args.words + "”.",
     /**
      * {count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}
-     * Note: Who is waiting for the puzzle to be made. names is a list of first names.
+     * Note: Who is waiting for the puzzle to be made. names is a list of people's names.
      */
     waiting: (args: { names: string; count: number }): string => {
       switch (plural.select(args.count)) {
@@ -7419,7 +7394,7 @@ export const slop = {
     },
     /**
      * {count, plural, one {{names} is solving.} other {{names} are solving.}}
-     * Note: Who has a seat in the room while the puzzle is being solved. names is a list of first names.
+     * Note: Who has a seat in the room while the puzzle is being solved. names is a list of people's names.
      */
     solving: (args: { names: string; count: number }): string => {
       switch (plural.select(args.count)) {
@@ -7431,7 +7406,7 @@ export const slop = {
     },
     /**
      * {count, plural, one {{names} solved the puzzle.} other {{names} solved the puzzle.}}
-     * Note: Who solved the puzzle, once the puzzle is over. names is a list of first names.
+     * Note: Who solved the puzzle, once the puzzle is over. names is a list of people's names.
      */
     solved: (args: { names: string; count: number }): string => {
       switch (plural.select(args.count)) {

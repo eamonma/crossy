@@ -206,10 +206,10 @@ describe("the screening", () => {
     expect(host.querySelector(".tv-page .tv-board")).not.toBeNull();
     expect(host.querySelector(".tv-screening-side")).not.toBeNull();
     expect(host.querySelector(".tv-strip")).toBeNull();
-    // Every member, in room order, by first name.
+    // Every member, in room order, by name, whole.
     expect(
       [...host.querySelectorAll(".tv-cast-name")].map((n) => n.textContent),
-    ).toEqual(fixture.members.map((m) => m.name.split(" ")[0]));
+    ).toEqual(fixture.members.map((m) => m.name));
     expect(host.querySelector(".tv-mover")?.textContent).toBe(
       Copy.remote.mover.them({ verb: "play", name: MOVER.name }),
     );

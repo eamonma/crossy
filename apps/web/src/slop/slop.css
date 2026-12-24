@@ -705,10 +705,14 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    max-width: 100%;
     font-size: var(--text-ui);
   }
   & b {
+    min-width: 0;
     font-weight: var(--font-weight-semibold);
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
   }
   & li > span:last-child {
     color: var(--wall-quiet);
@@ -968,12 +972,8 @@
     &:last-child {
       border-bottom: 1px solid var(--wall-line);
     }
-    & > b {
-      flex: 0 1 8ch;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    & > span:last-child {
+      flex: none;
     }
   }
 }

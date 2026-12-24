@@ -70,8 +70,8 @@ absent is `a1`.
 4. `wait`.
 
 **`link`.** What the link's page is sent for anybody who holds it. `state` follows `join` for a
-stranger. The words and the title are what `ask` gives someone who did not ask. Names are first names
-(`vectors/crews/names.json`, `first`). `given.people` are the display names of whoever is waiting,
+stranger. The words and the title are what `ask` gives someone who did not ask. Names are whole
+(`vectors/crews/names.json`, `whole`). `given.people` are the display names of whoever is waiting,
 then of whoever has a seat. `closed` names nobody but the person who asked, and `neverMade` nobody.
 
 **`screen`.** What to draw for an answer, from its `ask`, its `gameId`, and `yours`. `then.stage` is

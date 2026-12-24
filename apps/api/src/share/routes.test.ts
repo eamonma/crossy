@@ -520,9 +520,7 @@ describe("the server card's words come from the catalog, end to end (copy-catalo
     expect(card.puzzle.title).toBe(
       Copy.share.card.untitled({ cols: 2, rows: 2 }),
     );
-    expect(card.solvers.map((s) => s.name)).toContain(
-      Copy.analysis.unknownSolver,
-    );
+    expect(card.solvers.map((s) => s.name)).toContain(Copy.common.someone);
     const { svg } = completionCardSvg(card, { ground: "light", variant: "og" });
     expect(svg).toContain(Copy.share.card.solvers({ count: 2 }));
     expect(svg).toContain(Copy.share.card.untitled({ cols: 2, rows: 2 }));
@@ -538,10 +536,7 @@ describe("the server card's words come from the catalog, end to end (copy-catalo
     );
     const assembly = await assembleShareCard(deps.db, gameId);
     const names = assembly!.card.solvers.map((s) => s.name);
-    expect([...names].sort()).toEqual(
-      ["Ada", Copy.analysis.unknownSolver].sort(),
-    );
-    expect(names).not.toContain("former participant");
+    expect([...names].sort()).toEqual(["Ada", Copy.common.someone].sort());
   });
 });
 

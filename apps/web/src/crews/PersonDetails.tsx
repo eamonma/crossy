@@ -1,5 +1,6 @@
 // What a press on a chair opens: who sits there, since when, and, for whoever may, the way to take the
 // chair back.
+import { wholeName } from "@crossy/protocol";
 import type { Crew } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,6 @@ export function PersonDetails({
 }) {
   const person = crew.people.find((one) => one.userId === userId);
   if (person === undefined) return null;
-  const full = person.name?.trim() ?? "";
   const facts = person.asked
     ? [C.notIn]
     : [
@@ -44,8 +44,8 @@ export function PersonDetails({
           size="lg"
         />
         <div className="min-w-0">
-          <div className="truncate font-semibold text-text">
-            {full === "" ? Copy.crews.someone : full}
+          <div className="font-semibold text-text wrap-anywhere">
+            {wholeName(person.name) ?? Copy.common.someone}
           </div>
           {facts.map((fact) => (
             <div key={fact} className="text-caption text-text-muted">

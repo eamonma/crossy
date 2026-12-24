@@ -9,6 +9,7 @@
 
 import CrossyCopy
 import CrossyDesign
+import CrossyProtocol
 
 /// A member's live cursor as the roster needs it (PROTOCOL.md §4, §9: `board.cursors`
 /// carries `{userId, cell, direction}` for every connected solver, best-effort,
@@ -73,7 +74,7 @@ public struct RosterMember: Sendable, Equatable, Identifiable {
 
     /// The puck initial, ASCII-uppercased (INV-1).
     public var initial: String {
-        GridPresence.initial(of: displayName)
+        PersonName.initial(of: displayName)
     }
 }
 
@@ -152,7 +153,7 @@ public enum RosterList {
     /// the unnamed person, never an empty gap in the sentence.
     public static func removeTitle(_ member: RosterMember) -> String {
         Copy.room.roster.remove.title(
-            name: member.displayName.isEmpty ? Copy.room.unnamedPerson : member.displayName)
+            name: member.displayName.isEmpty ? Copy.common.someone : member.displayName)
     }
 
     /// Whether the room shows the spectator edge (EXPERIENCE.md: Watching): the

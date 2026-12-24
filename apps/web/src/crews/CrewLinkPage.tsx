@@ -1,5 +1,5 @@
 // The page behind a crew's link (`/crew/{token}`): the crew's table with one gold chair kept for whoever
-// opened the link, first names, and Join once they are signed in. Signing in comes back here, and joins
+// opened the link, who is in it, and Join once they are signed in. Signing in comes back here, and joins
 // nothing by itself. It stands on its own, out of the signed-in shell, since most who open it have never
 // been in Crossy. The address is a secret: it is never shown on the page, and the adapter keeps it from
 // analytics (analytics/posthogAdapter.ts).
@@ -33,9 +33,9 @@ const YOU = "you";
 /** The people in it as the table and the sentences take them. No ids cross the link, so a person's
  * place in the list is who they are. */
 const peopleOf = (crew: CrewLinkView) =>
-  crew.people.map(({ firstName, slot }, i) => ({
+  crew.people.map(({ name, slot }, i) => ({
     userId: String(i),
-    name: firstName,
+    name,
     slot,
   }));
 
@@ -44,7 +44,7 @@ function chairsFor(crew: CrewLinkView): Chair[] {
   const called = calledAtTable(people);
   const chairs = people.map(({ userId, slot }): Chair => ({
     id: userId,
-    name: called.get(userId) ?? Copy.crews.someone,
+    name: called.get(userId) ?? Copy.common.someone,
     slot,
     state: "up",
   }));

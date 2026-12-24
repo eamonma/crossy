@@ -430,7 +430,7 @@ export function PartyTv({
     [titles, sawFinish, writerSet],
   );
   const nameOrUnknown = (id: string): string =>
-    nameOf(id) ?? Copy.analysis.unknownSolver;
+    nameOf(id) ?? Copy.common.someone;
   const run = useReveal({
     titles,
     scene,

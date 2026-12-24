@@ -6,10 +6,6 @@ import { cx } from "./primitives";
 import type { StackMember } from "./primitives";
 import { identityColor } from "./identityRoster";
 
-function initialOf(m: StackMember): string {
-  return m.initial.toUpperCase().slice(0, 1);
-}
-
 /** A face in its player colour, round. The away dimming and the stack's ring ride a wrapper, so
  * the Avatar keeps its own shape. */
 export function Face({
@@ -42,7 +38,7 @@ export function Face({
           className="text-white"
           style={{ background: identityColor(member.color, isDark) }}
         >
-          {initialOf(member)}
+          {member.initial}
         </AvatarFallback>
       </Avatar>
     </span>
@@ -70,7 +66,7 @@ export function SelfSquare({
       )}
       style={{ background: identityColor(member.color, isDark) }}
     >
-      {initialOf(member)}
+      {member.initial}
     </span>
   );
 }

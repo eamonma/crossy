@@ -63,15 +63,6 @@ messages:
     text: You
     platforms: [web]
     note: Shown in place of the person's name in the sidebar's account card when no name is known yet.
-  shell.account.guest:
-    text: Guest
-    platforms: [web]
-    note: Line under the name in the sidebar's account card for a guest account.
-  shell.account.guestName:
-    text: "{name} (guest)"
-    args: { name: string }
-    platforms: [web]
-    note: The person's name at the top of the header's account menu, marked as a guest account. name is the name they show in rooms.
   shell.theme.toLight:
     text: Switch to light theme
     platforms: [web]

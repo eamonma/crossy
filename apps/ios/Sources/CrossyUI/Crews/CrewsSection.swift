@@ -219,8 +219,10 @@ private struct CrewPin: View {
                     chairs: CrewChair.of(crew.people, you: you, here: on?.here), you: you, size: 100,
                     face: on?.face)
                     .modifier(CrewRoomSource(zoom: zoom, gameId: on?.face.gameId))
+                // A crew nobody named is called by its people's names.
                 Text(verbatim: name).font(.footnote.weight(.semibold))
                     .foregroundStyle(Color(rgb: ground.tokens.ink))
+                    .lineLimit(3)
                 TimelineView(.periodic(from: .now, by: 60)) { context in
                     Text(verbatim: CrewWords.line(crew, now: context.date)).font(.caption2)
                         .foregroundStyle(ground.crewQuiet)
@@ -437,7 +439,7 @@ private struct CrewInvitationLine: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: row.said(you: crews.you).title).font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
-                .lineLimit(type.isAccessibilitySize ? nil : 2)
+                .lineLimit(type.isAccessibilitySize ? nil : 3)
             Text(verbatim: CrewWords.name(row.invitation.crew, you: crews.you)).font(.caption)
                 .foregroundStyle(ground.crewQuiet)
                 .lineLimit(type.isAccessibilitySize ? nil : 1)

@@ -87,7 +87,7 @@ describe("sessionFromTokenResponse", () => {
       tokenResponse({ user: { email: "x9q2@privaterelay.appleid.com" } }),
       NOW,
     );
-    expect(relay?.displayName).toBe(Copy.room.unnamedPerson);
+    expect(relay?.displayName).toBe(Copy.common.someone);
   });
 });
 

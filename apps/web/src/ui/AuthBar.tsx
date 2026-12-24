@@ -7,6 +7,7 @@
 // one data-driven list so the landing and the invite gates can never diverge) and AuthBar (the
 // slim top-bar affordance: the signed-in name plus a sign-out menu, or a single "Sign in" link
 // that routes to the landing, where the provider choice is presented in full).
+import { initialOf } from "@crossy/protocol";
 import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
 import { Copy } from "@crossy/copy/web";
@@ -232,7 +233,7 @@ export function AuthBar({
             <AvatarFallback className="bg-gold-4 text-gold-11 text-caption font-medium">
               {/* A permanent account renders a neutral initial until GET /me reconciles the
                   app-DB name (R5): the bootstrap displayName is empty, never a synthesized name. */}
-              {session.displayName.slice(0, 1).toUpperCase() || "·"}
+              {initialOf(session.displayName) || "·"}
             </AvatarFallback>
           </Avatar>
           <span className="max-w-[10ch] truncate">{session.displayName}</span>
@@ -241,11 +242,7 @@ export function AuthBar({
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="flex items-center gap-2 font-normal text-text-muted">
           <PersonIcon className="text-text-subtle" />
-          <span className="truncate">
-            {session.isAnonymous
-              ? Copy.shell.account.guestName({ name: session.displayName })
-              : session.displayName}
-          </span>
+          <span className="truncate">{session.displayName}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => void identity.signOut()}>

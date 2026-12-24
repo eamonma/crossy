@@ -1,6 +1,8 @@
 // The other people on the board, square by square, as the grid draws them. A participant's `color` is
 // a wire value that is never painted (PROTOCOL.md section 4): here it becomes the roster colour every
 // other surface shows for that person.
+import { Copy } from "@crossy/copy/web";
+import { initialOf } from "@crossy/protocol";
 import type { Direction } from "@crossy/engine";
 import type { PresenceEntry } from "./CrosswordGrid";
 import { IDENTITY_ROSTER, identityColor } from "./identityRoster";
@@ -43,7 +45,7 @@ export function boardPresence(
     const person = participants.find((p) => p.userId === userId);
     const entry: PresenceEntry = {
       userId,
-      initial: person?.displayName.charAt(0) ?? "?",
+      initial: initialOf(person?.displayName ?? Copy.common.someone),
       avatarUrl: person?.avatarUrl ?? null,
       color: boardColor(participants, userId, isDark),
       direction,

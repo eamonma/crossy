@@ -258,9 +258,9 @@ describe("F15, F16 what shows nothing", () => {
     expect(line()).toBeNull();
   });
 
-  it("F15: a sender the roster does not hold shows as room.unnamedPerson", () => {
+  it("F15: a sender the roster does not hold shows as common.someone", () => {
     flare("ghost", 8, "across");
-    expect(line()!.textContent).toContain(`${Copy.room.unnamedPerson} is here`);
+    expect(line()!.textContent).toContain(`${Copy.common.someone} is here`);
   });
 
   it("F16: a flare while the board is off screen shows nothing, and is not kept for later", () => {

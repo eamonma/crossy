@@ -45,6 +45,12 @@
 /* Under a minute ago. Set into lines like "active just now" on a room's card, or alone in the Uploaded column of the puzzle library. */
 "common.time.ago.justNow" = "just now";
 
+/* Stands where a person's name would, for somebody whose name is not known or who has not chosen one, on every screen, in a notification and on the share card, alone or inside a sentence ("Someone started Tuesday Mini"). On a small face only its first letter shows. The browser extension's popup uses it for an account whose sign-in gave no name ("Signed in as Someone"). */
+"common.someone" = "Someone";
+
+/* Stands where a person's name would for a guest account, which has no name of its own and cannot set one. On iOS and Android, also what the Account row of Settings says at its end. */
+"common.guest" = "Guest";
+
 /* Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field. */
 "common.displayName.prompt" = "Your name";
 

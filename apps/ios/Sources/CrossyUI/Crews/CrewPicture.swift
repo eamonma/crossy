@@ -69,6 +69,9 @@ struct CrewChair: Identifiable, Equatable {
     /// A place kept for whoever opens a link, in nobody's colour.
     var isAnyones = false
 
+    /// Wider than the chair, so it stands on two lines and further out.
+    var isLongNamed: Bool { name.count > 10 }
+
     var spoken: String { note.map { "\(name), \($0)" } ?? name }
 
     /// A crew's chairs. A chair is pushed back only when its person is known not to have the room open:
@@ -79,21 +82,17 @@ struct CrewChair: Identifiable, Equatable {
     {
         let called = CrewWords.calledAtTable(people)
         return people.map { person in
-            let name = called[person.userId] ?? Copy.crews.someone
+            let name = called[person.userId] ?? Copy.common.someone
             let isYou = person.userId == you
             let inRoom = here?.contains(person.userId) ?? false
             let stands: Stands =
                 isYou && waitsForYou ? .yours : person.asked ? .asked : here == nil || inRoom ? .up : .back
             return CrewChair(
-                id: person.userId, name: isYou ? Copy.crews.you : name, initial: initial(name),
+                id: person.userId, name: isYou ? Copy.crews.you : name, initial: PersonName.initial(of: name),
                 avatarUrl: person.avatarUrl, slot: person.slot, stands: stands,
                 note: stands == .yours
                     ? nil : person.asked ? Copy.crews.person.asked : inRoom ? Copy.crews.person.here : nil)
         }
-    }
-
-    static func initial(_ name: String) -> String {
-        name.first.map { String($0).uppercased(with: Locale(identifier: "en_US_POSIX")) } ?? ""
     }
 }
 
@@ -138,7 +137,7 @@ struct CrewFaces: View {
         HStack(spacing: -size * 0.24) {
             ForEach(shown, id: \.userId) { person in
                 CrewFace(
-                    initial: CrewChair.initial(firstName(person.name) ?? Copy.crews.someone),
+                    initial: PersonName.initial(of: PersonName.whole(person.name) ?? Copy.common.someone),
                     avatarUrl: person.avatarUrl, slot: person.slot, size: size,
                     ring: Color(rgb: ground.tokens.cell))
             }
@@ -307,7 +306,8 @@ struct CrewTable<Middle: View, Items: View>: View {
         }
         .frame(width: size, height: size)
         // The names at the head and the foot stand past the table's own square.
-        .padding(.vertical, showsNames ? 24 : 0)
+        .padding(.top, showsNames ? (chairs.contains(where: \.isLongNamed) ? 40 : 24) : 0)
+        .padding(.bottom, showsNames ? 24 : 0)
         // Every name in the picture is also in words on the page, at the reader's own size.
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
@@ -360,18 +360,20 @@ struct CrewTable<Middle: View, Items: View>: View {
         let y = -cos(turn) * far
         let isBelow = y >= -0.06
         let edge = (y + (isBelow ? 1 : -1) * shape.chair * 0.62) * size
-        let height: CGFloat = 40
-        // A note is wider than its chair, and beside the table would run onto the top.
-        let clear = one.chair.note == nil ? 0 : sin(turn) * 13
+        let height: CGFloat = 56
+        // A note and a long name are wider than the chair, and beside the table would run onto the top.
+        let clear = sin(turn) * (one.chair.isLongNamed ? 18 : one.chair.note == nil ? 0 : 13)
         return VStack(spacing: 0) {
+            // Two lines before it is cut.
             Text(verbatim: one.chair.name).font(.footnote.weight(.semibold))
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
+                .lineLimit(2)
             if let note = one.chair.note {
-                Text(verbatim: note).font(.caption2).foregroundStyle(ground.crewQuiet)
+                Text(verbatim: note).font(.caption2).foregroundStyle(ground.crewQuiet).lineLimit(1)
             }
         }
-        .lineLimit(1)
-        .frame(width: 88, height: height, alignment: isBelow ? .top : .bottom)
+        .multilineTextAlignment(.center)
+        .frame(width: 92, height: height, alignment: isBelow ? .top : .bottom)
         .offset(x: sin(turn) * far * size + clear, y: edge + (isBelow ? height / 2 : -height / 2))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
