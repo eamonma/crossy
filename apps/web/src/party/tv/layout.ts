@@ -92,26 +92,58 @@ export const PAGE = {
   cast: { x: 3.5, y: 58.5, w: 113, h: 4.6 },
 } as const;
 
-/** How the cast key sets its people so every name stands whole (names are never elided): each
+const letters = new Intl.Segmenter("en", { granularity: "grapheme" });
+const WIDE =
+  /\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Hangul}|\p{Extended_Pictographic}/u;
+
+/** About how wide a line of the semibold sans is, in ems: a generous average for a letter, and a whole
+ * em for a character as wide as it is tall. */
+export function textEms(text: string): number {
+  let ems = 0;
+  for (const { segment } of letters.segment(text))
+    ems += WIDE.test(segment) ? 1.05 : 0.55;
+  return ems;
+}
+
+/** How the cast key sets its people so that every name stands whole for as long as it can: each
  * with a face while they fit along the foot, with a dot and a step smaller once faces would crowd
  * them, and on a second line past that. */
 export type CastForm = "faces" | "dots" | "lines";
 
-/** A name's width per character, in units, at the cast key's sizes (a generous average for the
- * semibold sans); and each form's mark, mark gap and gap between people. */
+/** Each form's type size, mark with its gap, and gap between people, in units. */
 const CAST = {
   faces: { em: 2.4, mark: 3.6 + 1.2, gap: 3 },
   dots: { em: 2.25, mark: 1.2 + 0.8, gap: 2.4 },
-  char: 0.55,
 } as const;
+/** The narrowest a long name is drawn: about eight letters and its ellipsis. */
+const CAST_NAME_MIN = 10;
 
-export function castForm(names: readonly string[]): CastForm {
-  const width = (f: { em: number; mark: number; gap: number }): number =>
-    names.reduce((w, n) => w + f.mark + [...n].length * CAST.char * f.em, 0) +
-    Math.max(0, names.length - 1) * f.gap;
-  if (width(CAST.faces) <= PAGE.cast.w) return "faces";
-  if (width(CAST.dots) <= PAGE.cast.w) return "dots";
-  return "lines";
+/** The form, and the widest a name may be in units: null while every name is whole. Two lines are all
+ * the foot has, so past them the longest names end in an ellipsis and the short ones stay whole. */
+export function castFit(names: readonly string[]): {
+  readonly form: CastForm;
+  readonly max: number | null;
+} {
+  /** How many lines they take, no name wider than `max`. */
+  const lines = (form: "faces" | "dots", max = Infinity): number => {
+    const { em, mark, gap } = CAST[form];
+    let at = 0;
+    let taken = 1;
+    for (const name of names) {
+      const width = mark + Math.min(max, textEms(name) * em);
+      if (at > 0 && at + gap + width > PAGE.cast.w) {
+        taken += 1;
+        at = width;
+      } else at += (at > 0 ? gap : 0) + width;
+    }
+    return taken;
+  };
+  if (lines("faces") === 1) return { form: "faces", max: null };
+  if (lines("dots") === 1) return { form: "dots", max: null };
+  if (lines("dots") <= 2) return { form: "lines", max: null };
+  let max = PAGE.cast.w / 2;
+  while (max > CAST_NAME_MIN && lines("dots", max) > 2) max -= 0.5;
+  return { form: "lines", max };
 }
 
 /** The Page's board: as large as its room allows, its aspect kept, centred across that room. */

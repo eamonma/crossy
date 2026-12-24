@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.design.IdentityColor
 import crossy.design.IdentityRoster
-import crossy.protocol.asciiUppercase
+import crossy.protocol.DisplayName
 
 /**
  * The puck as pixels: a circle in the person's roster color, the initial in the paper's `cell`
@@ -85,7 +85,7 @@ fun RosterPuck(
             .border(1.5.dp, cell, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        val initial = puckInitial(displayName)
+        val initial = DisplayName.initialOf(displayName)
         if (initial.isNotEmpty()) {
             Text(
                 text = initial,
@@ -116,12 +116,3 @@ fun RosterPuck(
  *  the hash, so those pucks read exactly as before. */
 internal fun puckIdentity(userId: String, wireColor: String?): IdentityColor =
     wireColor?.let { IdentityRoster.colorForWireColor(it) } ?: IdentityRoster.color(userId)
-
-/** The puck's initial: the display name's first character, ASCII-uppercased via :protocol (INV-1;
- *  a non-ASCII initial passes through verbatim), empty when the name is empty (the colored circle
- *  stands alone). The same rule Presence.initialOf pins for the on-board cursor puck, restated here
- *  as the puck's own contract so the fallback is greppable and unit-tested against this surface. */
-internal fun puckInitial(displayName: String): String {
-    if (displayName.isEmpty()) return ""
-    return asciiUppercase(displayName.substring(0, 1))
-}

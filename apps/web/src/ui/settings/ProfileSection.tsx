@@ -2,6 +2,7 @@
 // size, "Signed in with …" beneath, and an inline Edit. Validation, sanitizing, and the error mapping
 // are unchanged (docs/design/name-onboarding.md); the strings are the catalog's. The avatar initial
 // follows the draft while editing. A guest sees "Guest", read-only, and the guest footer.
+import { initialOf } from "@crossy/protocol";
 import { useState } from "react";
 import type {
   Identity,
@@ -36,10 +37,10 @@ export function ProfileSection({
   const [error, setError] = useState<SetDisplayNameReason | null>(null);
 
   const guest = session.isAnonymous;
-  const name = guest ? COPY.guestName : session.displayName;
+  const name = guest ? Copy.common.guest : session.displayName;
   const source = editing ? draft : name;
   // A neutral "Y" (you) while a permanent account has no name yet.
-  const initial = source.trim().slice(0, 1).toUpperCase() || "Y";
+  const initial = initialOf(source) || "Y";
   const ready = isCompleteDisplayName(draft);
 
   function beginEdit(): void {

@@ -7,7 +7,7 @@
 # Read from other surfaces: the room's name when it has none is common.untitledRoom; who is solving
 # now, the QR code's spoken label and the connection pill are room.*; clue labels are
 # solve.clueTag; the board's spoken label is solve.grid.name; who moved the room's replay is
-# remote.mover.them and remote.someone.
+# remote.mover.them; somebody with no name is common.someone.
 #
 # A TV opened on its own (party.pair.*) shows a code until a member types it into Show on a TV
 # inside the room; then it shows that room. Once the room is solved and someone presses play, the
@@ -33,7 +33,7 @@ messages:
   party.roll.with:
     text: "{name} with {other}, {label}"
     args: { name: string, other: string, label: string }
-    note: A row in the TV's roll of who is solving, for a person on the same word as someone in a row above, who carries that word's clue. name is this person's first name, set in their colour; other is the other person's first name; label is the word's name, like 18 Across (solve.clueName).
+    note: A row in the TV's roll of who is solving, for a person on the same word as someone in a row above, who carries that word's clue. name is this person's name, set in their colour; other is the other person's name; label is the word's name, like 18 Across (solve.clueName).
   party.openClues.name:
     text: Open clues
     note: Spoken name of the TV's list of the clues that still have an empty square. It takes the screen when the room has gone quiet for a while (a minute on a small grid, up to three on a big one), or while someone has turned it on from their phone.

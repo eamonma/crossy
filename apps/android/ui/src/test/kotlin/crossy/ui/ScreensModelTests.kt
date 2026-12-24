@@ -132,7 +132,7 @@ class ScreensModelTests {
         val screens = model(port)
         screens.refresh()
         val rows = screens.rows
-        assertEquals(listOf(Copy.remote.tv.pairedByYou, Copy.remote.tv.pairedBy(name = "Ana"), Copy.remote.tv.pairedBy(name = Copy.remote.someone)), rows.map { it.byline })
+        assertEquals(listOf(Copy.remote.tv.pairedByYou, Copy.remote.tv.pairedBy(name = "Ana"), Copy.remote.tv.pairedBy(name = Copy.common.someone)), rows.map { it.byline })
         assertEquals(Copy.remote.tv.disconnectYoursLabel, rows[0].disconnectLabel)
         assertEquals(Copy.remote.tv.disconnectLabel(name = "Ana"), rows[1].disconnectLabel)
         assertTrue(rows.all { it.title == Copy.remote.tv.listName })

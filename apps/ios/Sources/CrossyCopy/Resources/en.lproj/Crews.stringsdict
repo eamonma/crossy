@@ -88,7 +88,7 @@
 			<string>%1$lld hours</string>
 		</dict>
 	</dict>
-	<!-- Under You're invited to a crew, for a crew nobody has named. names is the first names of the people in it, count how many. -->
+	<!-- Under You're invited to a crew, for a crew nobody has named. names is the people in it, by name, count how many. -->
 	<key>crews.link.unnamed</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

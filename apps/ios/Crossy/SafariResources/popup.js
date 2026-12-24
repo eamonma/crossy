@@ -111,7 +111,8 @@
       unauthorized: "Your sign-in expired. Sign in again.",
       fullAccountRequired: "This needs a signed-in account.",
       unknown: "Something went wrong. Try again."
-    }
+    },
+    someone: "Someone"
   };
   var create = {
     error: {
@@ -140,9 +141,6 @@
     finishInPopup: "Open Crossy to finish",
     refused: "Can't open this puzzle",
     hide: "Hide on this site"
-  };
-  var room = {
-    unnamedPerson: "Player"
   };
 
   // src/diagnostic.ts
@@ -261,7 +259,7 @@
       expiresAt: s.expiresAt,
       userId: typeof s.userId === "string" ? s.userId : null,
       email: typeof s.email === "string" ? s.email : null,
-      displayName: typeof s.displayName === "string" ? s.displayName : room.unnamedPerson
+      displayName: typeof s.displayName === "string" ? s.displayName : common.someone
     };
   }
   async function loadWebIdentity(area) {

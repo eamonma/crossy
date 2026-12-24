@@ -1,11 +1,12 @@
 // Some of a crew's people in a row, each in their colour in that crew: who solved a puzzle, who is in a
 // room. Everyone is round but the reader, who is a crossword square, as in a room's bar (roomFaces.tsx).
+import { initialOf } from "@crossy/protocol";
 import type { CSSProperties } from "react";
 import type { CrewPerson } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
 import { useTheme } from "../ui/useTheme";
-import { crewColor, initialOf } from "./CrewTable";
+import { crewColor } from "./CrewTable";
 import { calledAtTable } from "./words";
 
 export function CrewFace({
@@ -67,7 +68,7 @@ export function CrewFaces({
           key={person.userId}
           // Whoever was there, was there: being asked into the crew since does not change it.
           person={{ ...person, asked: false }}
-          name={called.get(person.userId) ?? Copy.crews.someone}
+          name={called.get(person.userId) ?? Copy.common.someone}
           you={you}
         />
       ))}

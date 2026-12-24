@@ -32,7 +32,7 @@ import {
 } from "../follower/wordPage";
 import type { SquareFace, StoryParts, StoryRow } from "../follower/wordPage";
 import type { Screening } from "../follower/wordScreening";
-import { PAGE, castForm, pageBoard } from "./layout";
+import { PAGE, castFit, pageBoard } from "./layout";
 import type { Box } from "./layout";
 import { Lifted } from "./LiftedWord";
 import type { WordShow } from "./LiftedWord";
@@ -90,7 +90,7 @@ export function ScreeningPage(p: ScreeningPageProps) {
   const playing =
     up && row !== null ? (story.parts.rows[row]?.userId ?? null) : null;
   const nameOf = (id: string): string =>
-    p.cast.find((m) => m.userId === id)?.name ?? Copy.remote.someone;
+    p.cast.find((m) => m.userId === id)?.name ?? Copy.common.someone;
 
   return (
     <div
@@ -188,7 +188,8 @@ function place(b: Box): CSSProperties {
 
 // ---- The cast key -----------------------------------------------------------------------------
 
-/** Every member, always, in their colour, every name whole (layout.ts castForm). Lit: in the word
+/** Every member, always, in their colour, every name whole while two lines hold them (layout.ts
+ * castFit). Lit: in the word
  * up, or typing at the replay's moment. The one whose go is playing also wears a ring. The rest
  * rest: the face unlit, the name quieter (tvColor.ts restingName), never faint. */
 function CastKey({
@@ -202,9 +203,18 @@ function CastKey({
   playing: string | null;
   colorOf: (userId: string | null) => string;
 }) {
-  const form = useMemo(() => castForm(cast.map((m) => m.name)), [cast]);
+  const { form, max } = useMemo(() => castFit(cast.map((m) => m.name)), [cast]);
   return (
-    <ul className="tv-cast" data-form={form} style={place(PAGE.cast)}>
+    <ul
+      className="tv-cast"
+      data-form={form}
+      style={
+        {
+          ...place(PAGE.cast),
+          ...(max !== null && { "--name-max": `calc(var(--u) * ${max})` }),
+        } as CSSProperties
+      }
+    >
       {cast.map((m) => {
         const color = colorOf(m.userId);
         const on = lit.has(m.userId);
@@ -244,7 +254,7 @@ function CastKey({
 const ROW_INSET = 1.4;
 const TIME_W = 7;
 const ROW_GAPS = 3;
-/** Room for a name as long as Bartholomew beside the squares, before the name drops under them. */
+/** Room for a name beside the squares, two lines of about fourteen letters, before it drops under them. */
 const NAME_W = 19;
 /** A row's squares: no larger than this, and no smaller than the floor before the name drops. */
 const SQUARE_MAX = 4.2;

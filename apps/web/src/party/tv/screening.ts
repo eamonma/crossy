@@ -30,7 +30,7 @@ export function moverWords(
   nameOf: (userId: string) => string | null,
 ): string | null {
   if (line === null) return null;
-  const name = nameOf(line.userId)?.trim() || Copy.remote.someone;
+  const name = nameOf(line.userId)?.trim() || Copy.common.someone;
   return Copy.remote.mover.them({ verb: line.verb, name });
 }
 
@@ -56,7 +56,7 @@ export function shownWordLines(
   const clues = dir === "across" ? puzzle.acrossClues : puzzle.downClues;
   const clue = clues.find((c) => c.number === num);
   if (clue === undefined) return null;
-  const name = nameOf(shown.by)?.trim() || Copy.remote.someone;
+  const name = nameOf(shown.by)?.trim() || Copy.common.someone;
   return {
     clue,
     label: Copy.solve.clueName({ number: num, direction: dir }),

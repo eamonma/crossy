@@ -10,6 +10,7 @@
 // (identity.loadProfile) on a real session and opens iff the server says needsName (R3). The
 // name the chrome renders is the app-DB value the adapter reconciles on load (R5); this dialog
 // only writes it.
+import { initialOf } from "@crossy/protocol";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ErrorLine } from "./ErrorLine";
 import { Copy } from "@crossy/copy/web";
@@ -180,7 +181,7 @@ function OnboardingBody({
 
   // The live avatar preview initial, from the sanitized draft (aria-hidden; the name is announced
   // by the field). Empty draft falls back to a neutral dot so the puck is never blank-jarring.
-  const initial = draft.trim().slice(0, 1).toUpperCase() || "?";
+  const initial = initialOf(draft) || "?";
   const fieldId = useId();
 
   return (

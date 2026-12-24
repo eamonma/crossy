@@ -382,7 +382,7 @@ function merged(parts: readonly SentencePart[]): SentencePart[] {
  * declares and the sentence lacks. `kind` and `slot` are never read.
  *
  * `nameOf` resolves a person to their display name, or null for someone the roster no longer
- * holds, who is named with `analysis.unknownSolver`. The viewer is named like everyone else.
+ * holds, who is named with `common.someone`. The viewer is named like everyone else.
  */
 export function renderPick(
   wire: WirePick,
@@ -427,7 +427,7 @@ export function renderPick(
       const userId = people.get(part.arg) as string;
       return {
         user: userId,
-        name: nameOf(userId) ?? Copy.analysis.unknownSolver,
+        name: nameOf(userId) ?? Copy.common.someone,
       };
     });
 

@@ -6,6 +6,7 @@
 // the people it cannot seat. Pure.
 import type { Clue, Puzzle } from "../../domain/types";
 import type { StripMember } from "./strip";
+import { textEms } from "./layout";
 import type { NewestWord } from "./words";
 
 /** The roll's height under its head, in TV units (the 58-unit column less the head and its gap):
@@ -18,12 +19,19 @@ const SLIM = 4.55;
 const LIT_META = 3.75;
 const LINE = 2.83;
 const SEAT = 10.9;
+/** What a second line of somebody's name adds to a slim row, whose face is taller than one line, and to a
+ * lit one. */
+const NAME_LINE = { slim: 1.12, lit: 2.16 } as const;
+/** A name's line: its type size and its width, the column's less the face and the gap after it. */
+const NAME = { em: 1.8, w: 45 } as const;
+/** The most lines a name and what follows it are drawn on (tv.css .tv-roll-meta). */
+const NAME_LINES = 3;
 /** About this many characters of the serif at 2.4 units fill one line of the roll. */
 const CHARS_PER_LINE = 40;
 
 export interface RollPerson {
   readonly userId: string;
-  /** The first word of their name, as the strip sets it. */
+  /** Their name, whole. */
   readonly name: string;
   /** The wire colour. */
   readonly color: string;
@@ -117,14 +125,26 @@ export function rollRows(
   });
 }
 
+/** The lines somebody's name takes with what the row says after it, "with Sena, 18 Across". */
+function nameLines({ member, lit, partner }: RollRow): number {
+  const said = [
+    member.name,
+    ...(partner === null ? [] : ["with", `${partner},`]),
+    ...(lit === null ? [] : [`${lit.clue.number} ${lit.clue.direction}`]),
+  ].join(" ");
+  return Math.min(NAME_LINES, Math.ceil((textEms(said) * NAME.em) / NAME.w));
+}
+
 function rowUnits(row: RollRow, lines: number): number {
-  if (!row.first || row.lit === null) return SLIM;
+  const more = nameLines(row) - 1;
+  if (!row.first || row.lit === null)
+    return SLIM + (more > 0 ? NAME_LINE.slim + (more - 1) * NAME_LINE.lit : 0);
   const text = row.lit.clue.text ?? "";
   const n = Math.max(
     1,
     Math.min(lines, Math.ceil(text.length / CHARS_PER_LINE)),
   );
-  return LIT_META + n * LINE;
+  return LIT_META + more * NAME_LINE.lit + n * LINE;
 }
 
 function units(rows: readonly RollRow[], lines: number, qr: boolean): number {

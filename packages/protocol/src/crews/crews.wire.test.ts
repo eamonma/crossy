@@ -213,8 +213,8 @@ const PAGE = {
 const LINK_VIEW = {
   name: "Sunday crew",
   people: [
-    { firstName: "Maya", slot: 0 },
-    { firstName: null, slot: 3 },
+    { name: "Maya Lindqvist", slot: 0 },
+    { name: null, slot: 3 },
   ],
   full: false,
 };
@@ -301,13 +301,24 @@ describe("reading answers (PROTOCOL.md section 12d)", () => {
   it("the link's page has no ids and no pictures to pass on", () => {
     const people = [{ ...MAYA, firstName: "Maya" }];
     expect(readCrewLinkView({ ...LINK_VIEW, people })?.people).toEqual([
+      { name: "Maya", slot: 0 },
+    ]);
+  });
+
+  it("the link's page from a server that sends only firstName still has its names", () => {
+    const people = [
       { firstName: "Maya", slot: 0 },
+      { firstName: null, slot: 3 },
+    ];
+    expect(readCrewLinkView({ ...LINK_VIEW, people })?.people).toEqual([
+      { name: "Maya", slot: 0 },
+      { name: null, slot: 3 },
     ]);
   });
 
   it("a slot is one of the roster's", () => {
     for (const slot of [-1, SLOT_COUNT, 0.5, "3", null]) {
-      const people = [{ firstName: "Maya", slot }];
+      const people = [{ name: "Maya", slot }];
       expect(readCrewLinkView({ ...LINK_VIEW, people })?.people).toEqual([]);
     }
   });

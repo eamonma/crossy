@@ -233,7 +233,9 @@ test("in two browsers: she asks, he has only the link, and the clues land on the
 
   // He has the link and nothing else, and comes in while the puzzle is being made.
   await him.goto(address);
-  await expect(him.getByText("Mara is in the waiting room.")).toBeVisible();
+  await expect(
+    him.getByText("Mara Lindqvist is in the waiting room."),
+  ).toBeVisible();
   await button(him, "Join the waiting room").click();
   await expect(him.getByTestId("waiting-room")).toBeVisible();
   await expect(
@@ -335,7 +337,9 @@ test("in two browsers: she asks, he has only the link, and the clues land on the
   const sena = await harness.account("Sena Okafor");
   const late = await (await signedIn(browser, harness, sena, errors)).newPage();
   await late.goto(address);
-  await expect(late.getByText("Mara and Ivo solved the puzzle.")).toBeVisible();
+  await expect(
+    late.getByText("Mara Lindqvist and Ivo Brandt solved the puzzle."),
+  ).toBeVisible();
   await button(late, "Solve the puzzle").click();
   await late.waitForURL(/\/game\//);
   expect(late.url()).not.toContain(gameId);
@@ -365,7 +369,9 @@ test("words kept to whoever typed them, a stop, and another try with the link he
   await expect(her.getByTestId("waiting-room")).toBeVisible();
   const address = her.url();
   await him.goto(address);
-  await expect(him.getByText("Mara asked Slop for a crossword.")).toBeVisible();
+  await expect(
+    him.getByText("Mara Lindqvist asked Slop for a crossword."),
+  ).toBeVisible();
   await button(him, "Join the waiting room").click();
   await expect(him.getByText("The words are private")).toBeVisible();
 
@@ -374,7 +380,9 @@ test("words kept to whoever typed them, a stop, and another try with the link he
   await her.waitForURL(address);
   await button(her, "Stop making the puzzle").click();
   await expect(her.getByText("You stopped the puzzle").first()).toBeVisible();
-  await expect(him.getByText("Mara stopped the puzzle").first()).toBeVisible();
+  await expect(
+    him.getByText("Mara Lindqvist stopped the puzzle").first(),
+  ).toBeVisible();
   // Nothing he was sent held a word of them.
   expect(heard.join("\n")).not.toMatch(/coriander/i);
 

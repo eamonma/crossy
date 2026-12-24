@@ -64,7 +64,7 @@ export function CrewCard({
         }
       />
       <span className="min-w-0">
-        <span className="line-clamp-2 text-ui font-semibold text-text">
+        <span className="line-clamp-3 text-ui font-semibold text-text">
           {name}
         </span>
         <span className="block truncate text-caption text-text-muted">

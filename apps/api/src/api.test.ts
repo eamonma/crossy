@@ -2975,7 +2975,7 @@ describe("GET /games list (PROTOCOL.md §12; DESIGN.md §8, §9; INV-6)", () => 
     expect(row.members).toEqual([
       {
         userId: sub,
-        name: "former participant",
+        name: "Someone",
         avatarUrl: null,
         role: "host",
       },

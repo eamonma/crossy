@@ -4,8 +4,7 @@
 //
 //   1. the twelve dark-ground roster colors and the slot rule
 //      (apps/ios/Sources/CrossyDesign/IdentityRoster.swift, the ratified canonical, its header note),
-//   2. the puck initial rule
-//      (apps/ios/Sources/CrossyUI/GridPresence.swift `initial(of:)`), and
+//   2. the puck's letter, which is `initialOf` (vectors/crews/names.json), and
 //   3. the cluster rule: which members become pucks, in what order, capped at 4
 //      (apps/ios/Sources/CrossyUI/RosterList.swift `cluster`/`ordered`).
 //
@@ -13,10 +12,10 @@
 // test pins the twelve values and the slot rule against those files (roster.test.ts). INV-6: a puck
 // carries presence and render facts only (initial, color, connected), the same facts the §4
 // participant payload already puts on the wire; nothing here is solution-bearing. INV-1: the
-// initial is ASCII-uppercased bytewise, no locale folding, the same way values.ts normalizes.
+// letter has ASCII capitals and no locale's, the same way values.ts normalizes.
 
 import type { LiveActivityPuck } from "@crossy/protocol";
-import { LIVE_ACTIVITY_MAX_PUCKS } from "@crossy/protocol";
+import { LIVE_ACTIVITY_MAX_PUCKS, initialOf } from "@crossy/protocol";
 
 /** An 8-bit sRGB triple, the dark-ground form a puck paints directly (RGBColor.swift). */
 export interface Rgb {
@@ -94,24 +93,6 @@ export function darkGroundForWireColor(color: string): Rgb | null {
   return slot === null ? null : ROSTER_DARK_GROUND[slot]!;
 }
 
-/**
- * The puck initial: the display name's first character, ASCII-uppercased bytewise (INV-1), empty
- * when the name is empty. Exact port of `GridPresence.initial(of:)`: it takes the first character
- * (a full Unicode scalar / grapheme in Swift `String.first`; here the first code point via the
- * iterator so a surrogate pair stays whole), then uppercases each of its UTF-8 bytes in the ASCII
- * range only (0x61-0x7A minus 0x20), leaving non-ASCII bytes verbatim. For the ASCII display names
- * this reduces to "uppercase the first letter"; the byte rule is what keeps a non-ASCII name from
- * diverging between the two ports.
- */
-export function puckInitial(displayName: string): string {
-  const iterator = displayName[Symbol.iterator]();
-  const first = iterator.next();
-  if (first.done === true) return "";
-  const bytes = new TextEncoder().encode(first.value);
-  const upped = bytes.map((b) => (b >= 0x61 && b <= 0x7a ? b - 0x20 : b));
-  return new TextDecoder().decode(upped);
-}
-
 /** A member the cluster rule reads: the presence and render facts, no board content (INV-6). */
 export interface RosterMember {
   readonly userId: string;
@@ -180,7 +161,7 @@ export function puckFromMember(member: RosterMember): LiveActivityPuck {
     darkGroundForWireColor(member.wireColor) ??
     darkGroundForUserId(member.userId);
   return {
-    initial: puckInitial(member.displayName),
+    initial: initialOf(member.displayName),
     red: color.red,
     green: color.green,
     blue: color.blue,

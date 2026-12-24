@@ -1580,12 +1580,12 @@ public struct SolveScreen: View {
     }
 
     /// An elector's roster identity for the card's pucks (real avatars and colors). A
-    /// departed member reads as the neutral unnamed person (room.unnamedPerson), never a raw
+    /// departed member reads as the neutral unnamed person (common.someone), never a raw
     /// userId, colored by the id hash exactly as GridPresence colors an unknown cursor.
     private func checkVoteMember(_ userId: String) -> RosterMember {
         rosterMembers.first { $0.userId == userId }
             ?? RosterMember(
-                userId: userId, displayName: Copy.room.unnamedPerson, wireColor: "",
+                userId: userId, displayName: Copy.common.someone, wireColor: "",
                 avatarUrl: nil, isHost: false, isSpectator: false, connected: true)
     }
 
@@ -2116,7 +2116,7 @@ public struct SolveScreen: View {
         let identity = GridPresence.rosterColor(wireColor: me?.color ?? "", userId: selfUserId)
         return FlareCallFace(
             color: ground.rosterColor(identity),
-            initial: GridPresence.initial(of: me?.displayName ?? ""),
+            initial: PersonName.initial(of: me?.displayName ?? ""),
             holding: call.heldSince != nil,
             resting: call.isResting(at: Date().timeIntervalSinceReferenceDate),
             fillOverride: chrome.callFillOverride)

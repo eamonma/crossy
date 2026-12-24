@@ -133,7 +133,7 @@ final class CrewPageModel {
                         .compactMap { $0 }.joined(separator: " "),
                 yes: words.leave.yes, act: act)
         case .remove(let person):
-            let who = called[person.userId] ?? Copy.crews.someone
+            let who = called[person.userId] ?? Copy.common.someone
             question =
                 person.asked
                 ? CrewQuestion(
@@ -162,7 +162,7 @@ final class CrewPageModel {
                 }
             case .remove(let person):
                 let who =
-                    CrewWords.calledAtTable(crew?.people ?? [])[person.userId] ?? Copy.crews.someone
+                    CrewWords.calledAtTable(crew?.people ?? [])[person.userId] ?? Copy.common.someone
                 switch await crews.port.remove(person.userId, from: crewId) {
                 case .success:
                     said =

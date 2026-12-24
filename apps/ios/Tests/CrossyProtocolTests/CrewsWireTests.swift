@@ -79,13 +79,23 @@ final class CrewsWireTests: XCTestCase {
         }
     }
 
-    func test_theLinksView_namesPeopleByFirstNameAlone_PROTOCOL12d() throws {
+    func test_theLinksView_callsPeopleByTheirWholeNames_PROTOCOL12d() throws {
         let view = try read(CrewLinkView.self, "crew-link-view")
         XCTAssertNil(view.name)
         XCTAssertEqual(
             view.people,
-            [CrewLinkPerson(firstName: "Maya", slot: 0), CrewLinkPerson(firstName: nil, slot: 4)])
+            [CrewLinkPerson(name: "Maya Lindqvist", slot: 0), CrewLinkPerson(name: nil, slot: 4)])
         XCTAssertFalse(view.full)
+    }
+
+    func test_theLinksView_fromAServerThatSendsOnlyFirstName_stillHasItsNames_PROTOCOL12d() throws {
+        let sent: [String: Any] = [
+            "name": NSNull(), "full": false,
+            "people": [["firstName": "Maya", "slot": 0], ["firstName": NSNull(), "slot": 4]],
+        ]
+        XCTAssertEqual(
+            try read(CrewLinkView.self, json: sent).people,
+            [CrewLinkPerson(name: "Maya", slot: 0), CrewLinkPerson(name: nil, slot: 4)])
     }
 
     // MARK: - Invitations

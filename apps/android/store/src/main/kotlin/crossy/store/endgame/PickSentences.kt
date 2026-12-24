@@ -30,7 +30,7 @@ interface SentenceCatalog {
     /** `solve.clueName`, "17 Across". */
     fun clueName(clue: ClueRef): String
 
-    /** `analysis.unknownSolver`, for a person the roster no longer holds. */
+    /** `common.someone`, for a person the roster no longer holds. */
     val unknownPerson: String
 }
 

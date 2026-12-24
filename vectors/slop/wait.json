@@ -2072,7 +2072,7 @@
   ],
   "link": [
     {
-      "name": "signed out, words not checked yet: a first name, and nothing of what was asked",
+      "name": "signed out, words not checked yet: names, whole, and nothing of what was asked",
       "given": {
         "now": "2026-12-22T21:00:00.000Z",
         "host": "Mara Lindqvist",
@@ -2086,8 +2086,8 @@
       },
       "then": {
         "state": "waiting",
-        "host": "Mara",
-        "people": ["Mara", "Ivo", null]
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo", null]
       }
     },
     {
@@ -2125,8 +2125,8 @@
       },
       "then": {
         "state": "waiting",
-        "host": "Mara",
-        "people": ["Mara", "Ivo", null],
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo", null],
         "words": "a pigeon's five year plan",
         "title": "Coo d'État"
       }
@@ -2161,8 +2161,8 @@
       },
       "then": {
         "state": "waiting",
-        "host": "Mara",
-        "people": ["Mara", "Ivo", null],
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo", null],
         "wordsPrivate": true,
         "title": "Coo d'État"
       }
@@ -2185,8 +2185,8 @@
       },
       "then": {
         "state": "waiting",
-        "host": "Mara",
-        "people": ["Mara", "Ivo", null]
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo", null]
       }
     },
     {
@@ -2220,8 +2220,8 @@
       },
       "then": {
         "state": "on",
-        "host": "Mara",
-        "people": ["Mara", "Ivo", null],
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo", null],
         "words": "a pigeon's five year plan",
         "title": "Coo d'État"
       }
@@ -2259,8 +2259,8 @@
       },
       "then": {
         "state": "solved",
-        "host": "Mara",
-        "people": ["Mara", "Ivo"],
+        "host": "Mara Lindqvist",
+        "people": ["Mara Lindqvist", "Ivo"],
         "words": "a pigeon's five year plan",
         "title": "Coo d'État"
       }
@@ -2298,7 +2298,7 @@
       },
       "then": {
         "state": "closed",
-        "host": "Mara",
+        "host": "Mara Lindqvist",
         "words": "a pigeon's five year plan",
         "title": "Coo d'État"
       }

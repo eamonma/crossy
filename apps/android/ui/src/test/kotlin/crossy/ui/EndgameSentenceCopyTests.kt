@@ -82,7 +82,7 @@ class EndgameSentenceCopyTests {
         val p = pick(WireSentence("silence.next", mapOf("user" to WireValue.User("zed"), "clue" to WireValue.Clue(ClueRef(30, Direction.DOWN)))))
         val rendered = renderPick(p, names::get, EndgameSentenceCatalog)!!
         assertTrue(rendered.text.endsWith("typed next in 30 Down."), rendered.text)
-        assertEquals(SentencePart.Person("zed", crossy.ui.copy.Copy.analysis.unknownSolver), rendered.parts.first())
+        assertEquals(SentencePart.Person("zed", crossy.ui.copy.Copy.common.someone), rendered.parts.first())
     }
 
     @Test

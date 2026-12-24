@@ -12,6 +12,8 @@
 //   wide=1                the 21 by 21, its top row one 21-letter answer
 //   rebus=1               rebus squares of two to ten letters among the standing letters
 //   join=1                the room's Show the join code is on
+//   names=hard            names that are long, short, not Latin and not letters (hardNames.ts)
+//   lobby=1               nobody has typed yet: the faces under the board (with drive=0)
 //   drive=0               nobody types: the room goes quiet, and the TV stalls (phase.ts stallMs)
 //   rest=Ivo              that person stops after warming up, so their glow fades a minute later
 //   chrome=0              no panel, for a clean screen
@@ -25,7 +27,7 @@
 //     at=0.55             where the replay stands, as a share of its rows; 1 is the end row
 //     fresh=1             nobody has pressed: the TV rests on the finished board until a word
 //                         goes up, at the end row, as a room's first Show on TV does
-//     names=long          every member's name long
+//     names=long          every member's name long; names=hard, as above
 //                         `window.partyTvLab.show("6D" | null)` and `.play(row)` move it from a script.
 //
 // On the solve screen `window.partyTvLab.react("Mara", "🔥")` sends a reaction from that person on
@@ -59,15 +61,15 @@ function ScreeningLab({ params }: { params: URLSearchParams }) {
   const reduced = useReducedMotion();
   const at = Number(params.get("at") ?? "0.55");
   const fresh = params.get("fresh") === "1";
-  const longNames = params.get("names") === "long";
+  const names = params.get("names");
   const lab = useMemo(
     () =>
       screeningLab({
         reduced,
         at: fresh ? 1 : Number.isFinite(at) ? at : 0.55,
-        longNames,
+        names: names === "long" || names === "hard" ? names : "usual",
       }),
-    [reduced, at, fresh, longNames],
+    [reduced, at, fresh, names],
   );
   useEffect(() => () => lab.dispose(), [lab]);
   useEffect(() => {
@@ -112,15 +114,17 @@ function SolveLab({ params }: { params: URLSearchParams }) {
   const marks = params.get("marks") === "1";
   const rebus = params.get("rebus") === "1";
   const wide = params.get("wide") === "1";
+  const hardNames = params.get("names") === "hard";
+  const lobby = params.get("lobby") === "1";
   const room = useMemo(
     () =>
       labRoom(
         7,
         open === "" ? undefined : Number(open),
         rest === null ? [] : rest.split(","),
-        { marks, wide, rebus },
+        { marks, wide, rebus, hardNames, lobby },
       ),
-    [open, rest, marks, wide, rebus],
+    [open, rest, marks, wide, rebus, hardNames, lobby],
   );
   // A handle for proof scripts: one step of the room, the letter that ends a stall; and a
   // reaction from someone, on their own square or on a square whose words are both full.

@@ -120,7 +120,7 @@ moves their square and restarts the time.
 
 **F15 Whose flare.** A flare whose `userId` is the viewer's own (sent from their other device)
 shows nothing. A flare whose `cell` is not a playable square of the puzzle shows nothing. A
-sender with no known name shows as `room.unnamedPerson`. A sender who disconnects while their
+sender with no known name shows as `common.someone`. A sender who disconnects while their
 flare shows does not clear it.
 
 **F16 Nothing queues.** A flare that arrives while the board is not on screen (a sheet, the clue

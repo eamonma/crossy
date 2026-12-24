@@ -487,6 +487,10 @@ This keeps one writer of the display name that the app reads: the API, on `users
 
 ### 7.3 The session fallback wording (active-null vs tombstoned)
 
+> **Superseded (2026-12-24).** Anybody with no name is "Someone" (PROTOCOL.md section 12d, "Names"), a
+> deleted account included, so the session and `GET /games` send that word, `common.someone`, for every
+> null name and `"former participant"` is gone. The rest of this section is the reasoning it replaced.
+
 `apps/session/src/server.ts` currently maps any null `display_name` to `"former
 participant"` (`buildBoardPayload` line 584, `buildPlayerConnected` line 612;
 `apps/api/src/games/routes.ts` shares the constant). After this feature, an **active**

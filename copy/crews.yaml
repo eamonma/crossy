@@ -63,9 +63,6 @@ messages:
 
   # Who
 
-  crews.someone:
-    text: Someone
-    note: A person who has not chosen a name, in a list of names or at a table.
   crews.you:
     text: You
     note: The reader's own name at a crew's table and in lists of its people.
@@ -389,11 +386,11 @@ messages:
   crews.link.named:
     text: "{crew} is {names}."
     args: { crew: string, names: string }
-    note: Under You're invited to a crew, for a crew with a name. names is the first names of the people in it.
+    note: Under You're invited to a crew, for a crew with a name. names is the people in it, by name.
   crews.link.unnamed:
     text: "{count, plural, one {{names} wants to solve crosswords with you.} other {{names} solve crosswords together.}}"
     args: { names: string, count: number }
-    note: Under You're invited to a crew, for a crew nobody has named. names is the first names of the people in it, count how many.
+    note: Under You're invited to a crew, for a crew nobody has named. names is the people in it, by name, count how many.
   crews.link.reach:
     text: You'll get an invitation when someone in the crew starts a puzzle.
     note: What joining means, on the page behind a crew's link.

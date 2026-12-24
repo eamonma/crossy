@@ -1,7 +1,6 @@
 // The roster puck's fallback contract (PROTOCOL.md §4): the initial is the floor a null, loading, or
-// failed avatar url falls back to, so the puck always renders something legible. These pin the pure
-// decision the composable reads (puckInitial) with no Compose host: an empty name is a blank circle,
-// a name's first character folds ASCII-only (INV-1), and a non-ASCII initial passes through verbatim.
+// failed avatar url falls back to, so the puck always renders something legible. The letter itself is
+// DisplayName.initialOf (PersonInitialVectorTests); the colour it stands on is pinned here.
 // The delete-failure copy is pinned here too, the same "say what happened, offer the retry" voice the
 // arrival errors hold.
 
@@ -34,24 +33,5 @@ class RosterPuckTests {
         // read the identity hash, so those pucks render exactly as before.
         assertEquals(IdentityRoster.color("ada"), puckIdentity("ada", null))
         assertEquals(IdentityRoster.color("ada"), puckIdentity("ada", ""))
-    }
-
-    @Test
-    fun puckInitial_emptyName_isBlank_soTheColoredCircleStandsAlone() {
-        // PROTOCOL.md §4: a nameless account (pre-onboarding) shows the colored circle, no letter.
-        assertEquals("", puckInitial(""))
-    }
-
-    @Test
-    fun puckInitial_foldsFirstCharacterAsciiOnly_INV1() {
-        assertEquals("A", puckInitial("ada"))
-        assertEquals("Z", puckInitial("zeb"))
-    }
-
-    @Test
-    fun puckInitial_nonAsciiInitial_passesThroughVerbatim_INV1() {
-        // Locale-aware casing is forbidden (INV-1): a non-ASCII first character is never folded.
-        assertEquals("Ω", puckInitial("Ωmega"))
-        assertEquals("é", puckInitial("éric"))
     }
 }

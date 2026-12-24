@@ -4,6 +4,7 @@
 // (copy/check.yaml), the remaining-time clamp, solo detection, the elector chips, and the
 // resolution lines. Kept pure and data-in/data-out so the whole vote UX is testable under the node
 // suite, the roomActions.ts posture.
+import { initialOf } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import type {
   CheckVoteCloseReason,
@@ -260,12 +261,12 @@ export function electorChips(
   const byId = new Map(participants.map((p) => [p.userId, p]));
   return vote.electorate.map((userId) => {
     const p = byId.get(userId);
-    const name = p?.displayName ?? Copy.room.unnamedPerson;
+    const name = p?.displayName ?? Copy.common.someone;
     const isSelf = userId === selfUserId;
     return {
       userId,
       name,
-      initial: name.charAt(0).toUpperCase() || "?",
+      initial: initialOf(name),
       avatarUrl: p?.avatarUrl ?? null,
       color: p?.color ?? "#8C99BA",
       // The self chip settles the instant you cast, from the pending ballot; the wire wins on echo.

@@ -174,8 +174,16 @@
   }
 
   // ../../packages/copy/generated/extension.ts
-  var room = {
-    unnamedPerson: "Player"
+  var common = {
+    appName: "Crossy",
+    signOut: "Sign out",
+    errors: {
+      network: "Couldn't reach Crossy. Check your connection and try again.",
+      unauthorized: "Your sign-in expired. Sign in again.",
+      fullAccountRequired: "This needs a signed-in account.",
+      unknown: "Something went wrong. Try again."
+    },
+    someone: "Someone"
   };
 
   // src/auth/session.ts
@@ -194,7 +202,7 @@
       const local = email.split("@")[0];
       if (local !== void 0 && local !== "") return local;
     }
-    return room.unnamedPerson;
+    return common.someone;
   }
   function sessionFromTokenResponse(raw, nowSec2) {
     if (typeof raw !== "object" || raw === null) return null;
@@ -259,7 +267,7 @@
       expiresAt: s.expiresAt,
       userId: typeof s.userId === "string" ? s.userId : null,
       email: typeof s.email === "string" ? s.email : null,
-      displayName: typeof s.displayName === "string" ? s.displayName : room.unnamedPerson
+      displayName: typeof s.displayName === "string" ? s.displayName : common.someone
     };
   }
   async function saveSession(session, area2) {

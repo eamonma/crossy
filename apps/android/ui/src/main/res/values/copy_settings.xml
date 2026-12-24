@@ -17,8 +17,6 @@
     <string name="settings_load_error_back">Back</string>
     <!-- Footer at the bottom of Settings. version is the app version (1.0), build the build number (12). Keep Crossy as is. -->
     <string name="settings_root_version">Crossy %1$s (%2$s)</string>
-    <!-- Trailing value on the Account row when the person uses a guest account. -->
-    <string name="settings_root_guest_account">Guest</string>
     <!-- Trailing value on the Account row naming how the person signs in. Discord, Apple and Hisbaan are brand names. Empty when the sign-in method is unknown. -->
     <string name="settings_root_provider__discord">Discord</string>
     <string name="settings_root_provider__apple">Apple</string>
@@ -29,8 +27,6 @@
     <string name="settings_profile_title">Profile</string>
     <!-- Shown in place of the person's name when they have not set one. Opens the name editor. -->
     <string name="settings_profile_add_name">Add your name</string>
-    <!-- Shown in place of a name for a guest account. Guests cannot set a name. -->
-    <string name="settings_profile_guest_name">Guest</string>
     <!-- Label of the name row, and the spoken label of the name field while editing. -->
     <string name="settings_profile_name">Name</string>
     <!-- Button that saves the edited name. -->
@@ -234,7 +230,7 @@
     <!-- Title of the confirmation dialog. -->
     <string name="settings_account_delete_confirm_title">Delete your account?</string>
     <!-- Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. -->
-    <string name="settings_account_delete_confirm_body">This can\'t be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, credited to a former participant.</string>
+    <string name="settings_account_delete_confirm_body">This can\'t be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.</string>
     <!-- Destructive button in the confirmation dialog. -->
     <string name="settings_account_delete_confirm_action">Delete account</string>
     <!-- Button that closes the confirmation dialog without deleting. -->

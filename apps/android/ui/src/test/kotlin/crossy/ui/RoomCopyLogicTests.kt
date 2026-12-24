@@ -208,9 +208,9 @@ class RoomCopyLogicTests {
     @Test
     fun aBlankNameReadsUnnamedPersonInTheRowAndTheRemoveDialog_copyCatalog() {
         assertEquals("Ana", RosterList.displayName(member("Ana")))
-        assertEquals(Copy.room.unnamedPerson, RosterList.displayName(member(" ")))
+        assertEquals(Copy.common.someone, RosterList.displayName(member(" ")))
         assertEquals(Copy.room.roster.remove.title(name = "Ana"), rosterRemoveTitle(member("Ana")))
-        assertEquals(Copy.room.roster.remove.title(name = Copy.room.unnamedPerson), rosterRemoveTitle(member("")))
+        assertEquals(Copy.room.roster.remove.title(name = Copy.common.someone), rosterRemoveTitle(member("")))
     }
 
     // --- The facts sheet and the check control ---

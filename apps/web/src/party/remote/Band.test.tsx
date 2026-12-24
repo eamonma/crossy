@@ -119,7 +119,7 @@ describe("Band", () => {
   it("names someone the room no longer lists as Someone, never an id", () => {
     render({ line: { userId: "gone", self: false, verb: "moving" } });
     expect(text()).toContain(
-      Copy.remote.mover.them({ verb: "moving", name: Copy.remote.someone }),
+      Copy.remote.mover.them({ verb: "moving", name: Copy.common.someone }),
     );
     expect(text()).not.toContain("gone");
   });

@@ -4,6 +4,7 @@
 // (activity.ts), and rests unlit after, the strip dims through a stall, a vote turns it into
 // the ballot (faces, not numbers: the room never reads a count, ui/checkVote/voteView.ts), and
 // the finish lights everyone who wrote the board. Pure.
+import { initialOf } from "@crossy/protocol";
 import type { CheckVoteView, Participant } from "@crossy/protocol";
 import { chipSide } from "../../ui/checkVote/voteView";
 import type { TvPhase } from "./phase";
@@ -17,7 +18,7 @@ export type Glow = "on" | "idle" | "rest" | "check" | "keep" | "undecided";
 
 export interface StripMember {
   readonly userId: string;
-  /** The name as a TV sets it: the first word of a long one. */
+  /** Their name, whole (PeopleStrip.tsx wraps a long one). */
   readonly name: string;
   readonly initial: string;
   /** The wire colour; the view maps it to the night ground (ui/identityRoster.ts). */
@@ -41,19 +42,6 @@ export interface StripInputs {
 
 /** As many faces as a TV row holds at a size read from across a room. */
 export const STRIP_CAP = 10;
-
-/** ASCII-only uppercase of one character (INV-1): a-z to A-Z, anything else as it is. */
-function asciiUpper(ch: string): string {
-  const code = ch.charCodeAt(0);
-  return ch.length === 1 && code >= 97 && code <= 122
-    ? String.fromCharCode(code - 32)
-    : ch;
-}
-
-function firstWord(displayName: string): string {
-  const name = displayName.trim();
-  return name.split(/\s+/)[0] ?? name;
-}
 
 function glowFor(i: StripInputs, userId: string): Glow {
   switch (i.phase) {
@@ -88,7 +76,7 @@ export function herePeople(
  * their colour, lit or resting by what the screen is telling. */
 export interface CastMember {
   readonly userId: string;
-  /** The first word of the name, as the strip sets it. */
+  /** Their name, whole. */
   readonly name: string;
   readonly initial: string;
   /** The wire colour; the view lifts it for the TV (tvColor.ts). */
@@ -101,15 +89,12 @@ export function castOf(
   participants: readonly Participant[],
   selfUserId: string | null,
 ): CastMember[] {
-  return roomPeople(participants, selfUserId).map((p) => {
-    const name = firstWord(p.displayName);
-    return {
-      userId: p.userId,
-      name,
-      initial: asciiUpper([...name][0] ?? ""),
-      color: p.color,
-    };
-  });
+  return roomPeople(participants, selfUserId).map((p) => ({
+    userId: p.userId,
+    name: p.displayName,
+    initial: initialOf(p.displayName),
+    color: p.color,
+  }));
 }
 
 /** Everyone in the room, here or gone, never the TV's own seat or a watcher. Room order. */
@@ -151,17 +136,13 @@ export function strip(
       : finished
         ? roomPeople(i.participants, i.selfUserId)
         : herePeople(i.participants, i.selfUserId);
-  const members = people.slice(0, cap).map((p): StripMember => {
-    const name = firstWord(p.displayName);
-    const first = [...name][0] ?? "";
-    return {
-      userId: p.userId,
-      name,
-      initial: asciiUpper(first),
-      color: p.color,
-      avatarUrl: p.avatarUrl,
-      glow: glowFor(i, p.userId),
-    };
-  });
+  const members = people.slice(0, cap).map((p): StripMember => ({
+    userId: p.userId,
+    name: p.displayName,
+    initial: initialOf(p.displayName),
+    color: p.color,
+    avatarUrl: p.avatarUrl,
+    glow: glowFor(i, p.userId),
+  }));
   return { members, extra: Math.max(0, people.length - cap) };
 }

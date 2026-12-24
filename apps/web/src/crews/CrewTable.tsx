@@ -4,7 +4,7 @@
 // who has not come in, and gold for the one kept for you. crews.css draws and moves all of it.
 import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { tableSeats } from "@crossy/protocol";
+import { tableSeats, initialOf } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -226,6 +226,3 @@ export function ChairFace({
     </span>
   );
 }
-
-export const initialOf = (name: string): string =>
-  [...name.trim()][0]?.toUpperCase() ?? "";

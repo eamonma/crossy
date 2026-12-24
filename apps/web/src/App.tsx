@@ -7,6 +7,7 @@
 // word-lens material lab and `?demo=endgame` the endgame's review lab. The `?api=`/`?ws=`/`?token=`
 // overrides (smoke and dogfood) stay query params on any route. Navigation is pushState so
 // the app never full-reloads between screens, and the identity session survives.
+import { initialOf } from "@crossy/protocol";
 import {
   Suspense,
   lazy,
@@ -722,7 +723,7 @@ function DemoApp({
     return store.participants.map((p) => ({
       userId: p.userId,
       name: p.displayName,
-      initial: p.displayName.charAt(0) || "?",
+      initial: initialOf(p.displayName),
       avatarUrl: p.avatarUrl,
       color: p.color,
       connected: p.connected,

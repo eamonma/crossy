@@ -19,7 +19,7 @@ export type Role = "host" | "solver" | "spectator";
 /**
  * One member on a GET /games row (PROTOCOL section 12): display identity only. `name` is the
  * resolved display name the live roster shows, never null on the wire (a nameless mirror reads
- * "former participant" server-side, the same section 4 fallback). `avatarUrl` is the same opaque
+ * "Someone" server-side, the same section 4 fallback). `avatarUrl` is the same opaque
  * nullable field the participant carries (PROTOCOL section 4): render the image when present,
  * fall back to the initial when null. `role` is the member's seat, so the standing solvers-only
  * display filters apply; a guest seats spectator and there is no guest flag on the wire.

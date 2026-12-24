@@ -57,7 +57,7 @@ class CheckVoteBenchModelTests {
     @Test
     fun anUnknownElectorsChipFallsBackToPlayerNotARawId_D32() {
         val chips = CheckVoteBenchModel.chips(vote(), selfUserId = "u2", names = { null })
-        assertTrue(chips.all { it.name == Copy.room.unnamedPerson }, "an unresolved elector chip reads unnamedPerson, never its userId")
+        assertTrue(chips.all { it.name == Copy.common.someone }, "an unresolved elector chip reads unnamedPerson, never its userId")
     }
 
     // --- The merged chip summary: the room's only tally for TalkBack (U5, Wave 15.9a) ---

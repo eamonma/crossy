@@ -258,12 +258,12 @@ describe("ribbonLinePath / ribbonAreaPath (a smooth curve, never NaN in the d st
   });
 });
 
-describe("nameOf (self as room.you, a departed solver as analysis.unknownSolver)", () => {
+describe("nameOf (self as room.you, a departed solver as common.someone)", () => {
   const people = [{ userId: "a", name: "Mara", color: RED }];
-  it("names self room.you, a member by their name, anyone else analysis.unknownSolver", () => {
+  it("names self room.you, a member by their name, anyone else common.someone", () => {
     expect(nameOf(people, "me", "me")).toBe(Copy.room.you);
     expect(nameOf(people, "a", "me")).toBe("Mara");
-    expect(nameOf(people, "gone", "me")).toBe(Copy.analysis.unknownSolver);
+    expect(nameOf(people, "gone", "me")).toBe(Copy.common.someone);
   });
 });
 

@@ -4,6 +4,7 @@
 // 6 Down's clue the longest. The real store is fed a completed board with the room's playback, and
 // the TV's real replay player and follower read it, as TvApp builds them. Fixture only; no
 // networking.
+import { HARD_NAMES } from "./hardNames";
 import type { Board, Participant, RoomPlayback } from "@crossy/protocol";
 import type { Puzzle } from "../domain/types";
 import { createFollower, roomFeedOf } from "../party/follower/follower";
@@ -73,8 +74,8 @@ export function screeningLab(opts: {
   reduced: boolean;
   /** Where the room's replay stands, as a share of its rows. */
   at: number;
-  /** Every member's name long. */
-  longNames?: boolean;
+  /** `long`: every member's name long. `hard`: hardNames.ts. */
+  names?: "usual" | "long" | "hard";
 }): ScreeningLab {
   const f = endgameFixture("big");
   const folded = fold(f.keystrokes);
@@ -101,8 +102,8 @@ export function screeningLab(opts: {
   const members = f.members.slice(0, 6).map((m, i) => ({
     ...m,
     name:
-      opts.longNames === true
-        ? (LONG_NAMES[i] ?? m.name)
+      opts.names === "long" || opts.names === "hard"
+        ? ((opts.names === "long" ? LONG_NAMES : HARD_NAMES)[i] ?? m.name)
         : m.userId === most
           ? SCREENING_LONG_NAME
           : m.name,

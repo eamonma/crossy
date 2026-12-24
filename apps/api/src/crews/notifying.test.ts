@@ -104,8 +104,8 @@ describe("a puzzle started for a crew", () => {
     const all = await sent();
     expect(all).toHaveLength(2);
     expect(words(all)).toEqual([
-      ["Maya started Second Breakfast", "Sunday crew"],
-      ["Maya started Second Breakfast", "Sunday crew"],
+      ["Maya Lindqvist started Second Breakfast", "Sunday crew"],
+      ["Maya Lindqvist started Second Breakfast", "Sunday crew"],
     ]);
     for (const [who, i] of [
       [theo!, 0],
@@ -151,18 +151,17 @@ describe("a puzzle started for a crew", () => {
     ]);
   });
 
-  it("calls a person as the table does: the whole name where two share a first, Someone for none", async () => {
-    const [maya, other, theo] = await withPhones(
-      "Maya Lindqvist",
-      "Maya Chen",
+  it("calls a person by the whole of their name, tidied, and Someone for none", async () => {
+    const [maya, theo] = await withPhones(
+      " Wilhelmina  Cholmondeley-Featherstone",
       "Theo",
     );
-    const crew = await h.crew(maya!, other!, theo!);
+    const crew = await h.crew(maya!, theo!);
     await sent();
     asked = [];
     await h.start(maya!, crew.crewId);
     expect((await sent())[0]!.title).toBe(
-      "Maya Lindqvist started Second Breakfast",
+      "Wilhelmina Cholmondeley-Featherstone started Second Breakfast",
     );
 
     asked = [];

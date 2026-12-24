@@ -33,7 +33,7 @@ public enum CrewWords {
         case .people(let names, let more):
             guard !names.isEmpty else { return Copy.crews.new }
             let counted = more > 0 ? [Copy.crews.more(count: more)] : []
-            return CopyList.names(names.map { $0 ?? Copy.crews.someone } + counted)
+            return CopyList.names(names.map { $0 ?? Copy.common.someone } + counted)
         }
     }
 
@@ -41,20 +41,11 @@ public enum CrewWords {
         name(crew.name, crew.people.map(\.named), you: you)
     }
 
-    /// What each person is called at the table: a first name, or the whole of it where two share one.
+    /// What each person is called: by their name, whole.
     public static func calledAtTable(_ people: [NamedPerson]) -> [String: String] {
-        let firsts = people.map { firstName($0.name) }
-        var called: [String: String] = [:]
-        for (person, first) in zip(people, firsts) {
-            guard let first else {
-                called[person.userId] = Copy.crews.someone
-                continue
-            }
-            let shared = firsts.filter { $0 == first }.count > 1
-            called[person.userId] =
-                shared ? (person.name ?? first).trimmingCharacters(in: .whitespacesAndNewlines) : first
-        }
-        return called
+        Dictionary(
+            people.map { ($0.userId, PersonName.whole($0.name) ?? Copy.common.someone) },
+            uniquingKeysWith: { first, _ in first })
     }
 
     public static func calledAtTable(_ people: [CrewPerson]) -> [String: String] {
@@ -65,7 +56,7 @@ public enum CrewWords {
     public static func people(
         _ ids: [String], _ called: [String: String], you: String? = nil, max: Int = 5
     ) -> String {
-        var names = ids.filter { $0 != you }.map { called[$0] ?? Copy.crews.someone }
+        var names = ids.filter { $0 != you }.map { called[$0] ?? Copy.common.someone }
         if let you, ids.contains(you) { names.insert(Copy.crews.you, at: 0) }
         if names.count > max {
             names = names.prefix(max - 1) + [Copy.crews.more(count: names.count - max + 1)]
@@ -227,7 +218,7 @@ public enum CrewWords {
     /// Who solved a puzzle: the crew's people who were there, and how many others.
     static func solvers(_ solve: CrewSolve, _ called: [String: String]) -> String {
         let others = solve.others > 0 ? [Copy.crews.page.together.others(count: solve.others)] : []
-        return CopyList.names(solve.by.map { called[$0] ?? Copy.crews.someone } + others)
+        return CopyList.names(solve.by.map { called[$0] ?? Copy.common.someone } + others)
     }
 
     /// The line that opens what the reader said Not now to.

@@ -9,13 +9,12 @@
 # Read from other surfaces: the room's name when it has none is common.untitledRoom; being
 # removed is common.removedByHost; a room that would not open reads join.failed.title and the
 # code-keyed sentences in join.error and common.errors; the clue, grid and key words are in
-# copy/solve.yaml; checking and the vote are in copy/check.yaml, which reads room.unnamedPerson
-# and room.overflow; lists of names join with common.list. Once a game is solved, the room's
-# own words are in copy/completion.yaml and the analysis in copy/analysis.yaml. The browser
-# extension reads room.unnamedPerson, so this surface ships to it; every other key says
-# platforms: [web, ios, android].
+# copy/solve.yaml; checking and the vote are in copy/check.yaml, which reads room.overflow;
+# lists of names join with common.list. Once a game is solved, the room's
+# own words are in copy/completion.yaml and the analysis in copy/analysis.yaml. Somebody
+# with no name is common.someone.
 surface: room
-platforms: [web, ios, android, extension]
+platforms: [web, ios, android]
 banned:
   kick: Say remove. The host removes a person from the room.
   cell: Say square, the solver's word.
@@ -249,9 +248,6 @@ messages:
     text: You
     platforms: [web, ios, android]
     note: Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title.
-  room.unnamedPerson:
-    text: Player
-    note: Stands in for the name of someone in the room whose name is unknown or blank, in the roster and on the check vote. Usually only its first letter shows, on the person's face. The browser extension's popup uses it too, for an account whose sign-in gave no name ("Signed in as Player").
   room.overflow:
     text: +{count}
     args: { count: number }

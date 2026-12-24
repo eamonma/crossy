@@ -5,7 +5,7 @@
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; the verbs are Check puzzle and Keep solving, and the word vote nearly disappears
 # (design/check-vote/UX.md U1); failure lines are collective and calm.
-# Read from other surfaces: an unknown elector's name is room.unnamedPerson, faces past the
+# Read from other surfaces: an unknown elector's name is common.someone, faces past the
 # first few are room.overflow, and lists of names join with common.list.
 surface: check
 platforms: [web, ios, android]

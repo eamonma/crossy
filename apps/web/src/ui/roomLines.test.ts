@@ -83,9 +83,9 @@ describe("removeTitle", () => {
     );
   });
 
-  it("reads room.unnamedPerson for a blank or missing name", () => {
+  it("reads common.someone for a blank or missing name", () => {
     const unnamed = Copy.room.roster.remove.title({
-      name: Copy.room.unnamedPerson,
+      name: Copy.common.someone,
     });
     expect(removeTitle("")).toBe(unnamed);
     expect(removeTitle("   ")).toBe(unnamed);

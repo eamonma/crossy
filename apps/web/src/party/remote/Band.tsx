@@ -53,7 +53,7 @@ function Mover({
   nameOf: BandProps["nameOf"];
   colorOf: BandProps["colorOf"];
 }) {
-  const name = line.self ? null : (nameOf(line.userId) ?? Copy.remote.someone);
+  const name = line.self ? null : (nameOf(line.userId) ?? Copy.common.someone);
   const parts =
     name === null
       ? [{ text: Copy.remote.mover.you({ verb: line.verb }) }]
@@ -111,7 +111,7 @@ function Shown({
     number: shown.word.num,
     direction: shown.word.dir,
   });
-  const name = self ? null : (nameOf(shown.by) ?? Copy.remote.someone);
+  const name = self ? null : (nameOf(shown.by) ?? Copy.common.someone);
   const parts =
     name === null
       ? [{ text: Copy.remote.shown.you({ label }) }]

@@ -31,6 +31,10 @@
     <string name="common_list_series">%1$s, %2$s</string>
     <!-- Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined. -->
     <string name="common_list_last">%1$s, and %2$s</string>
+    <!-- Stands where a person's name would, for somebody whose name is not known or who has not chosen one, on every screen, in a notification and on the share card, alone or inside a sentence ("Someone started Tuesday Mini"). On a small face only its first letter shows. The browser extension's popup uses it for an account whose sign-in gave no name ("Signed in as Someone"). -->
+    <string name="common_someone">Someone</string>
+    <!-- Stands where a person's name would for a guest account, which has no name of its own and cannot set one. On iOS and Android, also what the Account row of Settings says at its end. -->
+    <string name="common_guest">Guest</string>
     <!-- Placeholder in the empty name field, in Settings and in the first-run name prompt. Also the spoken label of the first-run name field. -->
     <string name="common_display_name_prompt">Your name</string>
     <!-- Error when the person tries to save an empty name. -->

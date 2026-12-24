@@ -105,7 +105,7 @@ final class EndgameSentencesTests: XCTestCase {
 
     func test_namesAPersonItCannotResolveWithUnknownSolver() {
         let r = render([s("wrongLetter.replaced", ["user": user("gone")])])
-        XCTAssertEqual(r?.parts.first, .person(userId: "gone", name: Copy.analysis.unknownSolver))
+        XCTAssertEqual(r?.parts.first, .person(userId: "gone", name: Copy.common.someone))
     }
 
     func test_aDisplayNameHoldingFormatSyntaxIsPlacedWholeAndSplitsNothing() {

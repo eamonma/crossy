@@ -447,21 +447,22 @@ public struct CrewLinkView: Sendable, Equatable, Decodable {
 
 /// No id and no picture: a picture's address can be made from an email.
 public struct CrewLinkPerson: Sendable, Equatable, Decodable {
-    public let firstName: String?
+    public let name: String?
     public let slot: Int
 
-    public init(firstName: String?, slot: Int) {
-        self.firstName = firstName
+    public init(name: String?, slot: Int) {
+        self.name = name
         self.slot = slot
     }
 
     private enum CodingKeys: String, CodingKey {
-        case firstName, slot
+        case name, firstName, slot
     }
 
     public init(from decoder: any Decoder) throws {
         let o = try decoder.container(keyedBy: CodingKeys.self)
-        firstName = try o.decodeIfPresent(String.self, forKey: .firstName)
+        // A server from before `name` sends only the other.
+        name = try o.decodeIfPresent(String.self, forKey: o.contains(.name) ? .name : .firstName)
         slot = try o.slot(forKey: .slot)
     }
 }

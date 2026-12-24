@@ -1,8 +1,8 @@
 // The places round a square board, for whoever the game is with. The reader is at the foot of their own
 // view, and everyone else follows clockwise in the crew's order. Pure.
+import { initialOf } from "@crossy/protocol";
 import type { CrewPerson } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
-import { initialOf } from "../crews/CrewTable";
 import { calledAtTable } from "../crews/words";
 
 /** How many sit at the foot, left, head and right, for one person to twelve, which is a full crew. */
@@ -51,7 +51,7 @@ export function seatsFor(
   return sides.flatMap((count, side) =>
     Array.from({ length: count }, (_, i): Seat => {
       const person = round[next++]!;
-      const name = called.get(person.userId) ?? Copy.crews.someone;
+      const name = called.get(person.userId) ?? Copy.common.someone;
       const share = (i + 0.5) / count;
       return {
         id: person.userId,

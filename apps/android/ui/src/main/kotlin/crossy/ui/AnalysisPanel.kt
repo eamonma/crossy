@@ -132,7 +132,7 @@ object AnalysisPanelModel {
      *  someone who has left (a titled solver can outlive their roster row). Twin of the iOS name(for:). */
     fun nameFor(userId: String, members: List<RosterMember>, selfUserId: String?): String {
         if (userId == selfUserId) return Copy.room.you
-        return members.firstOrNull { it.userId == userId }?.displayName ?: Copy.analysis.unknownSolver
+        return members.firstOrNull { it.userId == userId }?.displayName ?: Copy.common.someone
     }
 
     /** The roster color for a userId, through the same seam the avatars and mosaic use: the member's

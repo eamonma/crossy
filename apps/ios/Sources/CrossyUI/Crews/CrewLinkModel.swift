@@ -75,7 +75,7 @@ final class CrewLinkModel {
 
     /// Who the crew is, to somebody looking in.
     static func line(_ view: CrewLinkView) -> String {
-        let people = view.people.enumerated().map { NamedPerson(userId: "\($0)", name: $1.firstName) }
+        let people = view.people.enumerated().map { NamedPerson(userId: "\($0)", name: $1.name) }
         let names = CrewWords.name(nil, people, you: nil)
         return view.name.map { Copy.crews.link.named(crew: $0, names: names) }
             ?? Copy.crews.link.unnamed(names: names, count: people.count)
@@ -84,9 +84,9 @@ final class CrewLinkModel {
     /// The crew's chairs, with one in gold for the reader where there is one.
     static func chairs(_ view: CrewLinkView) -> [CrewChair] {
         let people = view.people.enumerated().map { index, person in
-            let name = person.firstName ?? Copy.crews.someone
+            let name = PersonName.whole(person.name) ?? Copy.common.someone
             return CrewChair(
-                id: "\(index)", name: name, initial: CrewChair.initial(name), avatarUrl: nil,
+                id: "\(index)", name: name, initial: PersonName.initial(of: name), avatarUrl: nil,
                 slot: person.slot, stands: .up)
         }
         guard !view.full else { return people }

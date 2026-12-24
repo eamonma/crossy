@@ -13,7 +13,7 @@ which crew the people at a finish are, how a crew's table is drawn, and an invit
 | `state.json`        | an invitation's state, whether it holds a chair, what Join does, and what a person's list holds      | the API                                                     |
 | `quiet.json`        | who is asked when someone starts a puzzle, when a crew goes quiet, what starts it again              | the API                                                     |
 | `placement.json`    | from the list and the place: the band, the toast, the count, the finish                              | web, iOS, Android                                           |
-| `names.json`        | what a crew nobody named is called for each person, and a first name                                 | the API, web, iOS, Android                                  |
+| `names.json`        | what a crew nobody named is called for each person, a person's name as it is said, and an initial    | the API, web, iOS, Android                                  |
 | `nearest.json`      | at a finish, which of the reader's crews these people are, or nearly are                             | web, iOS, Android                                           |
 | `table.json`        | the order of chairs, where each is drawn, and who has been in longest                                | the API (`order`, `longestIn`), web, iOS, Android (`seats`) |
 | `notification.json` | an invitation as a phone's notification: what is sent (`made`), what a phone takes from one (`read`) | the session (`made`), iOS (`read`)                          |
@@ -169,15 +169,21 @@ playing or not.
 
 **`crew`.** `given.people` are the crew's people as the server sends them, asked ones included;
 `given.you` is the reader, null for someone looking in. A crew somebody named is `then.name`, as
-typed. Otherwise `then.names` are the others' first names in the order given, without `you`: all of
-them up to five, else the first four with the rest in `more`, so `more` is never 1. Where two of the
-names that would stand side by side are the same, exactly, each is the whole display name instead.
+typed. Otherwise `then.names` are the others' names in the order given, without `you`, each as
+`whole` below says it: all of them up to five, else the first four with the rest in `more`, so `more`
+is never 1. Two people of one name are both said by it.
 A person with no name is null, which the app reads "Someone". No names at all is a crew of one, for
 which the app has its own words.
 
-**`first`.** The display name without white space at its ends, up to the first white space: the
+**`whole`.** A display name as every screen and notification says it: whole, without white space at its
+ends and with one space for each run inside, as a name somebody types is stored. White space is the
 scalars of `COLLAPSIBLE_WHITESPACE` in `packages/protocol/src/display-name.ts`. Null for none. No
-casing and no folding (INV-1).
+casing and no folding (INV-1). Nothing cuts a name at a space. Where a name has too little room it wraps,
+or ends in an ellipsis by width, which is the layout's to do.
+
+**`initial`.** The letter on a person's face: the first character of `whole`, a character being an
+extended grapheme cluster, with its ASCII letters made capitals and any other left as it is (INV-1).
+Empty for a name of nothing. Someone with no name has the initial of the word the app reads for them.
 
 ## `nearest.json`
 

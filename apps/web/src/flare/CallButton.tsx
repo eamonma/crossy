@@ -63,7 +63,7 @@ export function CallButton({
         className="call-face flex size-5 items-center justify-center rounded-2 text-caption font-medium text-white shadow-xs"
         style={{ background: colour }}
       >
-        {face.initial.toUpperCase().slice(0, 1)}
+        {face.initial}
       </span>
     </button>
   );

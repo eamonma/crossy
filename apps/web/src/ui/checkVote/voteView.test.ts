@@ -163,10 +163,10 @@ describe("§6 roles and chips (the room reads faces, not numbers)", () => {
       initial: "A",
     });
     expect(chips[1]).toMatchObject({ isSelf: true, side: "keep", name: "Bo" });
-    // A departed elector still shows (the electorate is frozen), with room.unnamedPerson.
+    // A departed elector still shows (the electorate is frozen), with common.someone.
     expect(chips[2]).toMatchObject({
       side: "undecided",
-      name: Copy.room.unnamedPerson,
+      name: Copy.common.someone,
     });
   });
 });

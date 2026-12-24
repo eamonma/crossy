@@ -49,6 +49,7 @@ import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
 import type { AuthPort } from "@crossy/auth";
+import { Copy } from "@crossy/copy/server";
 import {
   PROTOCOL_VERSION,
   SEAT_IDLE_CLOSE_CODE,
@@ -145,9 +146,6 @@ const INTERNAL_PUSH_PATH = "/internal/push/invitation";
 const MAX_INTERNAL_BODY_BYTES = 4096;
 /** The one that is larger: ten phones, and two lines of up to a few kilobytes each. */
 const MAX_PUSH_BODY_BYTES = 16_384;
-
-/** A tombstoned user has a null display name; render it per DESIGN.md §8. */
-const FORMER_PARTICIPANT = "former participant";
 
 /**
  * Liveness window (PROTOCOL.md §9): 45 s with no inbound frame of any type marks a connection
@@ -1260,7 +1258,7 @@ function boardFromMembers(
   const colors = assignRoomColors(members);
   const participants: Participant[] = members.map((member) => ({
     userId: member.userId,
-    displayName: member.displayName ?? FORMER_PARTICIPANT,
+    displayName: member.displayName ?? Copy.common.someone,
     // Opaque, nullable, resolved API-side (PROTOCOL.md §4); the session only relays it.
     avatarUrl: member.avatarUrl,
     color: colors.get(member.userId) ?? colorForUser(member.userId),
@@ -1274,8 +1272,8 @@ function boardFromMembers(
  * Build a `playerConnected` notice (PROTOCOL.md §6). Reuses the same `loadMembers` machinery as
  * `buildBoardPayload`, so the display name and avatar (the read grant is display_name and avatar),
  * color, and role match the participant list; the color is assigned over the same full member
- * list (D28), so the notice and the §4 payload agree for one room. The "former participant"
- * fallback applies to a tombstoned user's null display name (DESIGN.md §8). If the member row is
+ * list (D28), so the notice and the §4 payload agree for one room. The common.someone
+ * fallback applies to a null display name, a tombstoned user's included (DESIGN.md §8). If the member row is
  * somehow absent, fall back to the connection's handshake-verified role, a null avatar, and the
  * bare hash color so the notice is still well-formed.
  */
@@ -1289,7 +1287,7 @@ async function buildPlayerConnected(
   return {
     type: "playerConnected",
     userId: conn.userId,
-    displayName: member?.displayName ?? FORMER_PARTICIPANT,
+    displayName: member?.displayName ?? Copy.common.someone,
     // Same opaque nullable field the participant carries (PROTOCOL.md §4, §6); null when the member
     // row is absent, which matches the initial-avatar fallback clients already render.
     avatarUrl: member?.avatarUrl ?? null,

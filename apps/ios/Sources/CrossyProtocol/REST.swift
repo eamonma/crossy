@@ -425,7 +425,7 @@ public struct GameSummary: Sendable, Equatable, Codable {
 
     /// One member on a row (§12): display identity only, the §4 participant's naming.
     /// `name` is the server-resolved display name and never null on the wire (a nameless
-    /// mirror reads "former participant" server-side, the same fallback the live roster
+    /// mirror reads "Someone" server-side, the same fallback the live roster
     /// shows, DESIGN.md §8). `avatarUrl` is the same opaque nullable field as §4: the
     /// current server writes a mirror NULL as an explicit JSON null, so encode writes
     /// the key back (null included) to keep the fixture round trip wire-honest, and

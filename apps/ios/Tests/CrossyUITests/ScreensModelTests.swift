@@ -185,8 +185,8 @@ final class ScreensModelTests: XCTestCase {
                     disconnectLabel: Copy.remote.tv.disconnectLabel(name: "Ana")),
                 ScreenRow(
                     seatId: "s-3", title: Copy.remote.tv.listName,
-                    byline: Copy.remote.tv.pairedBy(name: Copy.remote.someone),
-                    disconnectLabel: Copy.remote.tv.disconnectLabel(name: Copy.remote.someone)),
+                    byline: Copy.remote.tv.pairedBy(name: Copy.common.someone),
+                    disconnectLabel: Copy.remote.tv.disconnectLabel(name: Copy.common.someone)),
             ])
     }
 

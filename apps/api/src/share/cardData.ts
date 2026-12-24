@@ -38,13 +38,11 @@ import { titleLabelOf } from "./titleLabels";
 
 /** A solver the membership no longer knows (a departed member who still owns squares): the neutral
  * treatment, one fixed hex per ground, byte-identical to the web assembly's DEPARTED, named by the
- * catalog's analysis.unknownSolver. A member whose mirror row holds no display name (scrubbed, or
- * never set) takes the same word: the card is the server's own render, so it words the gap from the
- * catalog rather than with the English placeholder the wire carries for that case (PROTOCOL.md §4,
- * "former participant"; copy-catalog.md §8, "Names and placeholders"). The member keeps their wire
+ * catalog's common.someone. A member whose mirror row holds no display name (scrubbed, or
+ * never set) takes the same word, as the wire does (PROTOCOL.md §12). The member keeps their wire
  * color; only the name is the stand-in. */
 const DEPARTED = {
-  name: Copy.analysis.unknownSolver,
+  name: Copy.common.someone,
   light: "#8C8880",
   dark: "#75717B",
 } as const;

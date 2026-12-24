@@ -104,7 +104,7 @@ internal fun SettingsProfilePage(
         else -> currentName.orEmpty()
     }
     val displayedName = when {
-        identity.isGuest -> Copy.settings.profile.guestName
+        identity.isGuest -> Copy.common.guest
         !currentName.isNullOrEmpty() -> currentName
         else -> Copy.settings.profile.addName
     }

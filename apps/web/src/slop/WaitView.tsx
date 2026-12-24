@@ -14,7 +14,12 @@ import {
 } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronLeftIcon } from "@radix-ui/react-icons";
-import { assignRoomColors, waitScreen } from "@crossy/protocol";
+import {
+  assignRoomColors,
+  waitScreen,
+  initialOf,
+  wholeName,
+} from "@crossy/protocol";
 import type { SlopPerson, SlopWait, WaitScreen } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
@@ -40,7 +45,6 @@ import type { Played } from "./patterns";
 import { SnakeBoard } from "./snake/SnakeBoard";
 import type { Facts, Table } from "./snake/table";
 import {
-  fullName,
   hostName,
   isOver,
   nameOf,
@@ -258,7 +262,7 @@ export function WaitView({
               </span>
               {ask.title !== null && (
                 <span className="hidden shrink-0 text-ui text-text-muted sm:inline">
-                  {W.byline({ name: fullName(wait) })}
+                  {W.byline({ name: hostName(wait) })}
                 </span>
               )}
             </div>
@@ -420,13 +424,13 @@ function useMembers(wait: SlopWait): ReadonlyMap<string, StackMember> {
   );
   return new Map(
     wait.people.map((person) => {
-      const name = person.name?.trim() || Copy.crews.someone;
+      const name = wholeName(person.name) ?? Copy.common.someone;
       return [
         person.userId,
         {
           userId: person.userId,
           name,
-          initial: name.charAt(0),
+          initial: initialOf(name),
           avatarUrl: person.avatarUrl,
           color: colors.get(person.userId)!,
           connected: person.here,

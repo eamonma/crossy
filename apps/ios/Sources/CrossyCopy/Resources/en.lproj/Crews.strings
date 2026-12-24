@@ -27,9 +27,6 @@
 /* Spoken label of a crew on home, which opens the crew's page. crew is its name, or its people's names. */
 "crews.openCrew" = "Open %1$@";
 
-/* A person who has not chosen a name, in a list of names or at a table. */
-"crews.someone" = "Someone";
-
 /* The reader's own name at a crew's table and in lists of its people. */
 "crews.you" = "You";
 
@@ -261,7 +258,7 @@
 /* Heading of the page behind a crew's link. The picture beside it is the crew's people around a table, with a place for the reader. One of the first lines a new person reads. */
 "crews.link.title" = "You're invited to a crew.";
 
-/* Under You're invited to a crew, for a crew with a name. names is the first names of the people in it. */
+/* Under You're invited to a crew, for a crew with a name. names is the people in it, by name. */
 "crews.link.named" = "%1$@ is %2$@.";
 
 /* What joining means, on the page behind a crew's link. */
