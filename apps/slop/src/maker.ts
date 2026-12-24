@@ -1,6 +1,7 @@
 // The loop (design/slop/ARCHITECTURE.md section 1). It looks for an ask every second, works on two at once,
 // and says every ten seconds that it is running. Told to stop, it takes nothing new and gives back what it
 // holds, so another maker carries on from the last step saved.
+import { SLOP_LIMITS } from "@crossy/protocol";
 import { runJob } from "./job";
 import type { Making, Running } from "./job";
 import { fault, note } from "./log";
@@ -10,7 +11,8 @@ const LOOK_EVERY_MS = 1_000;
 const BEAT_EVERY_MS = 10_000;
 /** Words that were erased leave what was made of them behind for this long at most. */
 const TIDY_EVERY_MS = 60_000;
-const AT_ONCE = 2;
+/** What was spent is looked at this often, to be told of. */
+const NEWS_EVERY_MS = 60_000;
 
 export interface Maker {
   /** When the database last took its word that it is running. Null before the first. */
@@ -31,7 +33,7 @@ export function startMaker(
   const look = async (): Promise<void> => {
     for (const ask of await tables.failOld())
       note("failed", { ask, why: "outOfTime" });
-    while (running.size < AT_ONCE && !stopping) {
+    while (running.size < SLOP_LIMITS.atOnce && !stopping) {
       const held = await tables.claim();
       if (held === null) return;
       note("taken up", { ask: held.askId, at: held.work.next });
@@ -49,6 +51,9 @@ export function startMaker(
     repeat("look", lookEveryMs, look),
     repeat("tidy", TIDY_EVERY_MS, async () => {
       await tables.tidy();
+    }),
+    repeat("spending", NEWS_EVERY_MS, async () => {
+      for (const news of await tables.news()) note("spending", news);
     }),
   ];
 

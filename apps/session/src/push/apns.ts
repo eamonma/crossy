@@ -1,5 +1,5 @@
-// The APNs adapter: the edge that carries a Live Activity content-state to Apple over HTTP/2. Node
-// builtins ONLY (node:http2 for the transport, node:crypto for the ES256 provider-token JWT); no
+// The APNs adapter: the edge that carries a Live Activity content-state, and an invitation as an
+// alert (PROTOCOL.md section 12d), to Apple over HTTP/2. Node builtins ONLY (node:http2 for the transport, node:crypto for the ES256 provider-token JWT); no
 // new npm dependency. This file is the only place that talks to Apple, so the fire-and-forget
 // isolation (emitter.ts) has one throat to hold.
 //
@@ -15,7 +15,9 @@
 //
 // Dead set: a 410 Unregistered (or 400 BadDeviceToken) means the token is gone. We add it to an
 // in-memory set consulted before every send and never write the registry (the session is SELECT
-// only, INV-7); the row ages out of the TTL window on its own.
+// only, INV-7); the row ages out of the TTL window on its own. An alert neither reads the set nor
+// adds to it: the API keeps those tokens and is told which are gone, and a phone that was signed out
+// can come back with the same one.
 
 import { connect } from "node:http2";
 import type { ClientHttp2Session } from "node:http2";
@@ -85,7 +87,30 @@ export interface Http2Transport {
     headers: Record<string, string>,
     body: string,
   ): Promise<{ status: number; body: string }>;
+  /** Send what follows to a host over a new connection: the one there says nothing any more. */
+  renew?(host: string): void;
 }
+
+/** One alert to one phone. */
+export interface AlertRequest {
+  readonly token: string;
+  readonly environment: ApnsEnvironment;
+  /** The serialized payload. */
+  readonly body: string;
+  /** Two alerts with one id are one notification on a phone. */
+  readonly collapseId: string;
+  /** Epoch seconds after which Apple stops trying. */
+  readonly expiration: number;
+}
+
+/**
+ * What became of one alert. `why` is a status and Apple's own word for it, or "no connection": never a
+ * token or anything that was sent, so it can be logged.
+ */
+export type AlertResult =
+  | { readonly as: "sent" }
+  | { readonly as: "dead" }
+  | { readonly as: "failed"; readonly why: string };
 
 /** The clock as data (INV-9 spirit): the adapter never reads Date.now directly, tests inject it. */
 export type Clock = () => number;
@@ -234,12 +259,64 @@ export class ApnsAdapter {
     return { ok: false, status: response.status, dead };
   }
 
+  /**
+   * Deliver one alert, waiting `waitMs` for each of two attempts at most. The second is made only when
+   * nothing came back, over a new connection: Apple's goes quiet when nothing has been sent for a
+   * while. The first may have landed all the same, and the collapse id makes the two one. Never throws.
+   */
+  async alert(req: AlertRequest, waitMs: number): Promise<AlertResult> {
+    const host = HOSTS[req.environment];
+    const headers = {
+      ":method": "POST",
+      ":path": `/3/device/${req.token}`,
+      authorization: `bearer ${this.providerToken()}`,
+      "apns-topic": this.creds.bundleId,
+      "apns-push-type": "alert",
+      "apns-priority": "10",
+      "apns-expiration": String(req.expiration),
+      "apns-collapse-id": req.collapseId,
+    };
+    const attempt = () =>
+      within(
+        waitMs,
+        this.transport.post(host, headers[":path"], headers, req.body),
+      );
+    let response = await attempt();
+    if (response === null) {
+      this.transport.renew?.(host);
+      response = await attempt();
+    }
+    if (response === null) return { as: "failed", why: "no connection" };
+    const { status, body } = response;
+    if (status >= 200 && status < 300) return { as: "sent" };
+    if (this.isDeadResponse(status, body)) return { as: "dead" };
+    const reason = parseReason(body);
+    // Apple's reasons are single words. Anything else came from something in between.
+    const known = reason !== null && /^[A-Za-z]{1,40}$/.test(reason);
+    return { as: "failed", why: known ? `${status} ${reason}` : `${status}` };
+  }
+
   /** A 410 is always dead; a 400 is dead only when its `reason` is a dead-token reason. */
   private isDeadResponse(status: number, body: string): boolean {
     if (status === 410) return true;
     if (status !== 400) return false;
     const reason = parseReason(body);
     return reason !== null && DEAD_REASONS.has(reason);
+  }
+}
+
+/** What a promise comes to within a time, or null for nothing: too late, or a fault. */
+async function within<T>(ms: number, promise: Promise<T>): Promise<T | null> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  try {
+    return await Promise.race([promise, late]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -280,7 +357,7 @@ export function createHttp2Transport(): Http2Transport {
     const session = connect(`https://${host}:${APNS_PORT}`);
     session.on("error", () => {
       // Drop the broken session; the next send reopens. Never throw out of the event handler.
-      sessions.delete(host);
+      if (sessions.get(host) === session) sessions.delete(host);
     });
     sessions.set(host, session);
     return session;
@@ -309,6 +386,11 @@ export function createHttp2Transport(): Http2Transport {
         req.on("error", (error) => reject(error));
         req.end(body);
       });
+    },
+    renew(host) {
+      // Closed and not destroyed, so a Live Activity push still under way on it can finish.
+      sessions.get(host)?.close();
+      sessions.delete(host);
     },
   };
 }

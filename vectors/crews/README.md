@@ -5,19 +5,21 @@ status: normative
 # Crew vectors
 
 What an invitation is, when a crew stops asking, where an invitation shows, what a crew is called,
-which crew the people at a finish are, and how a crew's table is drawn. The law is PROTOCOL.md section 12d; the reasons are in
+which crew the people at a finish are, how a crew's table is drawn, and an invitation as a notification. The law is PROTOCOL.md section 12d; the reasons are in
 `design/crews/ARCHITECTURE.md`. Each file was written before the code it pins (CLAUDE.md).
 
-| File             | Pins                                                                                            | Readers                                                     |
-| ---------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `state.json`     | an invitation's state, whether it holds a chair, what Join does, and what a person's list holds | the API                                                     |
-| `quiet.json`     | who is asked when someone starts a puzzle, when a crew goes quiet, what starts it again         | the API                                                     |
-| `placement.json` | from the list and the place: the band, the toast, the count, the finish                         | web, iOS, Android                                           |
-| `names.json`     | what a crew nobody named is called for each person, and a first name                            | the API, web, iOS, Android                                  |
-| `nearest.json`   | at a finish, which of the reader's crews these people are, or nearly are                        | web, iOS, Android                                           |
-| `table.json`     | the order of chairs, where each is drawn, and who has been in longest                           | the API (`order`, `longestIn`), web, iOS, Android (`seats`) |
+| File                | Pins                                                                                                 | Readers                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `state.json`        | an invitation's state, whether it holds a chair, what Join does, and what a person's list holds      | the API                                                     |
+| `quiet.json`        | who is asked when someone starts a puzzle, when a crew goes quiet, what starts it again              | the API                                                     |
+| `placement.json`    | from the list and the place: the band, the toast, the count, the finish                              | web, iOS, Android                                           |
+| `names.json`        | what a crew nobody named is called for each person, and a first name                                 | the API, web, iOS, Android                                  |
+| `nearest.json`      | at a finish, which of the reader's crews these people are, or nearly are                             | web, iOS, Android                                           |
+| `table.json`        | the order of chairs, where each is drawn, and who has been in longest                                | the API (`order`, `longestIn`), web, iOS, Android (`seats`) |
+| `notification.json` | an invitation as a phone's notification: what is sent (`made`), what a phone takes from one (`read`) | the session (`made`), iOS (`read`)                          |
 
-`packages/protocol/src/crews/` implements all six, and its tests run every case. Swift and Kotlin
+`packages/protocol/src/crews/` implements all of them but `read`, which is the phones', and its tests run
+every case of the rest. Swift and Kotlin
 port `placement.json`, `names.json`, `nearest.json` and `table.json`'s `seats`, each reading the
 file by path. The
 colour a person wears in a crew's room is `vectors/identity/room-colors.json`, its cases named
@@ -215,3 +217,14 @@ person is at the foot. Compare angles to within 0.001.
 
 **`longestIn`.** Who can remove people: the earliest `joinedAt`, then by id in ASCII byte order.
 Someone only asked is not in. `then` is null when nobody is.
+
+## `notification.json`
+
+**`made`.** `given` is one invitation with the words the API chose for it; `body` is null where there is
+no second line. `then.payload` is what is sent, whole: a field that is not listed is not there.
+`collapseId` is the invitation's id, so one invitation is one notification on a phone however often it
+is sent. `expiresAt` is when it is no longer worth delivering: four hours after `askedAt` for a puzzle, a
+day for a question.
+
+**`read`.** What a phone takes from a notification that arrives, `gameId` null for a question. `then` is
+null for one that is not an invitation it can answer, which opens the app and nothing more.

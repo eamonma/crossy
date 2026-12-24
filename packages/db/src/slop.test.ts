@@ -245,6 +245,29 @@ describe("what each role may do (INV-7)", () => {
       );
   });
 
+  it("INV-7: the maker corrects what a call cost, and nothing else of it; the api role reads it", async () => {
+    const askId = await ask(await room());
+    await maker(
+      `insert into slop_calls (ask_id, step, model, tokens_in, tokens_out, tokens_cached, ms, ended, usd)
+       values ($1, 'words', 'pinned', 0, 0, 0, 0, 'begun', 0.4)`,
+      [askId],
+    );
+    await maker(
+      `update slop_calls set tokens_in = 900, tokens_out = 80, tokens_cached = 10, ms = 1200,
+              ended = 'done', usd = 0.0123456`,
+    );
+    const { rows } = await api("select usd::float8 as usd from slop_calls");
+    expect(rows).toEqual([{ usd: 0.012346 }]);
+    for (const sql of [
+      "update slop_calls set at = now()",
+      "update slop_calls set ask_id = gen_random_uuid()",
+      "update slop_calls set model = 'other'",
+      "delete from slop_calls",
+    ])
+      await expect(maker(sql), sql).rejects.toThrow(DENIED);
+    await expect(api("update slop_calls set usd = 0")).rejects.toThrow(DENIED);
+  });
+
   it("INV-7: the session and authenticated roles get nothing", async () => {
     for (const role of ["crossy_session", "authenticated"])
       for (const table of TABLES)
@@ -383,6 +406,50 @@ describe("the rules the database holds (ARCHITECTURE.md section 5)", () => {
     ).rejects.toThrow("slop_maker_one");
   });
 
+  it("the query in deploy/README.md says what was spent", async () => {
+    const readme = readFileSync(
+      fileURLToPath(new URL("../../../deploy/README.md", import.meta.url)),
+      "utf8",
+    );
+    const query = /\*\*What it has spent\.\*\*.*?```sql\n(.*?)```/s.exec(
+      readme,
+    );
+    for (const [usd, ended, at] of [
+      ["0.25", "done", "now()"],
+      ["0.40", "begun", "now() - interval '6 minutes'"],
+      [null, "done", "now()"],
+      ["9.00", "done", "now() - interval '40 days'"],
+    ])
+      await maker(
+        `insert into slop_calls (ask_id, step, model, tokens_in, tokens_out, tokens_cached, ms, ended, usd, at)
+         values (gen_random_uuid(), 'words', 'pinned', 1, 1, 0, 1, $1, $2, ${at})`,
+        [ended, usd],
+      );
+    expect((await api(query![1]!)).rows).toEqual([
+      {
+        last_24_hours: "0.65",
+        this_month: expect.any(String),
+        puzzles_24_hours: "3",
+        puzzles_this_month: expect.any(String),
+        calls_with_no_price: "1",
+        calls_never_heard_of: "1",
+      },
+    ]);
+  });
+
+  it("what a call cost is a number of dollars that takes nothing off, or is not known", async () => {
+    const add = (usd: string | null) =>
+      maker(
+        `insert into slop_calls (ask_id, step, model, tokens_in, tokens_out, tokens_cached, ms, ended, usd)
+         values (gen_random_uuid(), 'words', 'pinned', 1, 1, 0, 1, 'done', $1)`,
+        [usd],
+      );
+    await add(null);
+    await add("0");
+    for (const bad of ["-0.01", "NaN"])
+      await expect(add(bad), bad).rejects.toThrow("slop_calls_usd");
+  });
+
   it("puzzles.made_by is null or slop", async () => {
     const add = (madeBy: string | null) =>
       api("insert into puzzles (data, made_by) values ('{}', $1)", [madeBy]);
@@ -467,15 +534,18 @@ describe("the migration and the login", () => {
   const deploy = (file: string): string =>
     fileURLToPath(new URL(`../../../deploy/${file}`, import.meta.url));
 
-  it("trips the guard on its grants alone", () => {
-    const text = readFileSync(`${migrationsFolder}/0023_slop.sql`, "utf8");
-    const rest = text
-      .split("--> statement-breakpoint")
-      .filter((s) => !/^\s*(--.*\n\s*)*GRANT\b/.test(s))
-      .join(";");
-    expect(scanSql(text)).toEqual(["UPDATE"]);
-    expect(scanSql(rest)).toEqual([]);
-  });
+  it.each(["0023_slop", "0025_slop_spending"])(
+    "%s trips the guard on its grants alone",
+    (file) => {
+      const text = readFileSync(`${migrationsFolder}/${file}.sql`, "utf8");
+      const rest = text
+        .split("--> statement-breakpoint")
+        .filter((s) => !/^\s*(--.*\n\s*)*GRANT\b/.test(s))
+        .join(";");
+      expect(scanSql(text)).toEqual(["UPDATE"]);
+      expect(scanSql(rest)).toEqual([]);
+    },
+  );
 
   it("deploy/bind-slop-role.sql gives the maker a login and touches no other role's", async () => {
     for (const role of ["crossy_api", "crossy_session"])

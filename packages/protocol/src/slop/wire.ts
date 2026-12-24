@@ -182,10 +182,20 @@ export interface SlopPicture {
   } | null;
 }
 
+/** `GET /slop/asking`: whether this person can ask now. */
+export interface SlopAsking {
+  readonly can: boolean;
+  /** `running`, `closed`, `dayFull` or `busy`. Null when they can; one an app does not know is a no. */
+  readonly why: string | null;
+  /** With 0 `left`: the first time they can ask for another. */
+  readonly nextAt: string | null;
+  /** How many more they can ask for now. Null for an account that is not counted. */
+  readonly left: number | null;
+}
+
 /** `GET /slop`. */
 export interface SlopWall {
-  /** Whether this person can ask now. `why` is null when they can; one an app does not know is a no. */
-  readonly ask: { readonly can: boolean; readonly why: string | null };
+  readonly ask: SlopAsking;
   /** The waiting room of the ask they have running, or null. */
   readonly running: string | null;
   /** Newest first, twenty at a time. */
@@ -214,6 +224,7 @@ export type SlopErrorCode =
   | "SLOP_RUNNING"
   | "SLOP_OVER"
   | "SLOP_WORDS"
+  | "SLOP_DAY_FULL"
   | "SLOP_BUSY"
   | "SLOP_CLOSED";
 
@@ -224,6 +235,7 @@ export const SLOP_ERRORS: Readonly<Record<SlopErrorCode, number>> = {
   SLOP_RUNNING: 409,
   SLOP_OVER: 409,
   SLOP_WORDS: 422,
+  SLOP_DAY_FULL: 429,
   SLOP_BUSY: 503,
   SLOP_CLOSED: 503,
 };
@@ -240,6 +252,8 @@ export interface SlopErrorBody {
   readonly puzzleId?: string;
   /** `SLOP_WORDS`. */
   readonly no?: "short" | "long" | "characters";
+  /** `SLOP_DAY_FULL`: the first time this person can ask again. */
+  readonly nextAt?: string;
 }
 
 /** Why there is nothing to join. */

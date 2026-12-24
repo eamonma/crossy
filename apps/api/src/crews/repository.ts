@@ -505,7 +505,7 @@ export async function addCrew(
   return crewId;
 }
 
-/** Ask people into a crew, each with the chair the question holds. */
+/** Ask people into a crew, each with the chair the question holds. Answers each question with its person. */
 export async function addQuestions(
   tx: DbTx,
   crewId: string,
@@ -513,18 +513,21 @@ export async function addQuestions(
   fromGameId: string,
   people: readonly Pick<Chair, "userId" | "slot">[],
   now: Date,
-): Promise<void> {
-  if (people.length === 0) return;
-  await tx.insert(invitations).values(
-    people.map(({ userId, slot }) => ({
-      crewId,
-      userId,
-      askedBy,
-      fromGameId,
-      slot,
-      askedAt: now,
-    })),
-  );
+): Promise<readonly { readonly id: string; readonly userId: string }[]> {
+  if (people.length === 0) return [];
+  return tx
+    .insert(invitations)
+    .values(
+      people.map(({ userId, slot }) => ({
+        crewId,
+        userId,
+        askedBy,
+        fromGameId,
+        slot,
+        askedAt: now,
+      })),
+    )
+    .returning({ id: invitations.invitationId, userId: invitations.userId });
 }
 
 export async function setName(

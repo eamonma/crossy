@@ -24,6 +24,27 @@ describe("@crossy/copy/server", () => {
     );
   });
 
+  it("says an invitation on a lock screen as the card on home says it", () => {
+    const puzzle = { name: "Maya", title: "Tuesday Mini" };
+    expect(Server.notifications.started(puzzle)).toBe(
+      "Maya started Tuesday Mini",
+    );
+    expect(Server.notifications.started(puzzle)).toBe(
+      Web.crews.invitation.started(puzzle),
+    );
+    const crew = { name: "Maya", crew: "Sunday crew" };
+    expect(Server.notifications.asked(crew)).toBe(
+      Web.crews.invitation.asked(crew),
+    );
+    expect(Server.notifications.askedUnnamed({ name: "Maya" })).toBe(
+      Web.crews.invitation.askedUnnamed({ name: "Maya" }),
+    );
+    expect(Server.notifications.someone).toBe(Web.crews.someone);
+    expect(Server.common.untitledRoom({ cols: 5, rows: 6 })).toBe(
+      Web.common.untitledRoom({ cols: 5, rows: 6 }),
+    );
+  });
+
   it("leaves out what only a client shows", () => {
     // @ts-expect-error the panel's loading line is not the server's
     expect(Server.analysis.loading).toBeUndefined();

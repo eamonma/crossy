@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 import { crewTitle, firstName } from "./names";
 import type { CrewTitle, NamedPerson } from "./names";
 import { nearestCrew } from "./nearest";
+import { crewNotification } from "./notification";
+import type { CrewNotificationSent, InvitationToSend } from "./notification";
 import type { NearCrew, NearestInput } from "./nearest";
 import { placeInvitations } from "./placement";
 import type { Placement, PlacementInput } from "./placement";
@@ -63,6 +65,7 @@ it("reads every file of vectors/crews", () => {
     "README.md",
     "names.json",
     "nearest.json",
+    "notification.json",
     "placement.json",
     "quiet.json",
     "state.json",
@@ -186,3 +189,16 @@ each("crews/table.json: seats", table.seats, 16, ({ given, then }) => {
 each("crews/table.json: longestIn", table.longestIn, 6, ({ given, then }) => {
   expect(longestIn(given.people)?.userId ?? null).toBe(then);
 });
+
+// `read` is what a phone does, so the phones run it.
+each(
+  "crews/notification.json: made",
+  read<{ made: Case<InvitationToSend, CrewNotificationSent>[] }>(
+    "notification.json",
+  ).made,
+  3,
+  ({ given, then }) => {
+    // Strict: a field that is there and undefined is not one that is left out.
+    expect(crewNotification(given)).toStrictEqual(then);
+  },
+);

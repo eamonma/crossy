@@ -1,6 +1,6 @@
 // What the maker is told by its environment. Nothing here has a default but the port: a puzzle's level is
 // measured against how one model writes (design/slop/ARCHITECTURE.md section 1), so a model nobody chose is
-// a fault and not a convenience.
+// a fault and not a convenience. What may be spent is no setting: packages/protocol's `SLOP_LIMITS`.
 
 /** US dollars for a million tokens: read in, written out, read from the cache and written to it. */
 export interface Price {
@@ -18,8 +18,6 @@ export interface Config {
   readonly port: number;
   readonly apiKey: string;
   readonly models: Readonly<Record<"main" | "small", ModelSetting>>;
-  /** The most one puzzle may use of the model. */
-  readonly puzzleUsd: number;
 }
 
 /** The maker cannot start. The message names settings and never repeats a value. */
@@ -83,11 +81,6 @@ export function readConfig(
       main: model("SLOP_MODEL", "the model that writes and checks"),
       small: model("SLOP_SMALL_MODEL", "the model that measures"),
     },
-    puzzleUsd: setting(
-      "SLOP_PUZZLE_USD",
-      "the most one puzzle may use of the model, in US dollars",
-      (value) => (Number.isFinite(+value) && +value > 0 ? +value : null),
-    ),
   };
   if (wrong.length > 0)
     throw new NotSet(`the maker cannot start\n  ${wrong.join("\n  ")}`);

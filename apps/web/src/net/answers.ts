@@ -42,12 +42,12 @@ export function answersWith<Code extends string, Body>(
     response: Response,
   ): Promise<WhyNotOf<Code, Body>> => {
     if (response.status === 401) return { why: "signedOut" };
-    if (response.status === 429) return { why: "busy" };
     const body = (await response.json().catch(() => null)) as
       (Partial<Body> & { readonly error?: string }) | null;
-    // A code first: some that a surface knows are the server saying "not now", with a 503.
+    // A code first: some that a surface knows are the server saying "not now", with a 503 or a 429.
     if (body?.error !== undefined && known.has(body.error))
       return { why: body.error as Code, body };
+    if (response.status === 429) return { why: "busy" };
     if (response.status >= 500) return { why: "offline" };
     return { why: response.status === 404 ? "notOpen" : "unknown" };
   };

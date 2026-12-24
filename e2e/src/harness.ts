@@ -453,7 +453,6 @@ export class SmokeHarness {
       SLOP_MODEL_PRICE: price,
       SLOP_SMALL_MODEL: "small",
       SLOP_SMALL_MODEL_PRICE: price,
-      SLOP_PUZZLE_USD: "1",
     });
     await serviceUp(this.model, "model", `http://127.0.0.1:${modelPort}/`);
     // Well once it has read its words and said that it is running, which the API waits for too.
