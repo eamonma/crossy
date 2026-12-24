@@ -194,6 +194,9 @@
                 form
                 ScrollViewReader { scroll in
                     ScrollView { form }.scrollBounceBehavior(.basedOnSize)
+                        // Or what is scrolled away runs on under the bar, over the poster.
+                        .clipShape(
+                            UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous))
                         .onChange(of: ask.problem) { _, now in if now != nil { scroll.scrollTo("problem", anchor: .bottom) } }
                 }
             }
