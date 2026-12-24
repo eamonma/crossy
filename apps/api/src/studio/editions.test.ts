@@ -11,6 +11,7 @@ import type {
   StudioErrorBody,
   VersionList,
 } from "@crossy/protocol/studio";
+import { createNoopFeatureFlags } from "../analytics/feature-flags";
 import {
   BOOT_TIMEOUT_MS,
   DAY,
@@ -563,7 +564,7 @@ describe("who may ask", () => {
   it("asks for the feature for a puzzle's first edition and no other", async () => {
     const maker = await h.maker();
     const { id } = await h.create(maker, finished("CATS"));
-    const app = h.makeApp({ featureFlags: { on: () => Promise.resolve([]) } });
+    const app = h.makeApp({ featureFlags: createNoopFeatureFlags() });
     const press = (method: string, tail: string, body?: object) =>
       h.call(maker, method, `/puzzles/${id}/editions${tail}`, {
         app,
