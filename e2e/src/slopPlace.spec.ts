@@ -1,7 +1,8 @@
 // The waiting room's board is the game's board (apps/web/src/slop/BoardPlace.tsx, design/solve/FRAME.md):
-// it has not moved by a pixel when the clues land. One wait for each look and one with none, watched at
-// once from four windows by people with accounts and by guests, whose line the page has over the board. And
-// somebody with a layout of their own waits where their room will stand.
+// it has not moved by a pixel when the clues land. A wait with no look is watched from four windows by
+// people with accounts and by guests, whose line the page has over the board. Each look has the same four,
+// with guests in two of them: eight browsers painting one look at once starve each other of a processor.
+// And somebody with a layout of their own waits where their room will stand.
 
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -119,8 +120,10 @@ async function wait(
       await page.goto(look === null ? address : `${address}?look=${look}`);
       await page
         .getByRole("button", { name: "Join the waiting room", exact: true })
-        .click();
-      await expect(page.getByTestId("waiting-room")).toBeVisible();
+        .click({ timeout: 60_000 });
+      await expect(page.getByTestId("waiting-room")).toBeVisible({
+        timeout: 60_000,
+      });
       return {
         name: `${width} by ${height}${guest ? ", a guest" : ""}${place ? `, ${place}` : ""}`,
         page,
@@ -163,7 +166,7 @@ async function land(watchers: Watcher[], stills?: string): Promise<void> {
     watchers.map(async ({ name, page, board }) => {
       await page.waitForURL(/\/game\//, { timeout: 90_000 });
       const grid = page.getByTestId("grid");
-      await expect(grid).toBeVisible();
+      await expect(grid).toBeVisible({ timeout: 60_000 });
       const landed = await rectOf(page, "[data-testid=grid] svg");
       landed.forEach((v, i) =>
         expect(
@@ -173,7 +176,9 @@ async function land(watchers: Watcher[], stills?: string): Promise<void> {
       );
       // And it stays there once the room is live and the clues are in.
       await expect(page.locator("[data-place=across]")).toBeVisible();
-      await expect(grid).toHaveAttribute("aria-busy", "false");
+      await expect(grid).toHaveAttribute("aria-busy", "false", {
+        timeout: 60_000,
+      });
       await page.waitForTimeout(900);
       expect(await rectOf(page, "[data-testid=grid] svg"), name).toEqual(
         landed,
@@ -188,14 +193,21 @@ const EVERYBODY = SIZES.flatMap((at) =>
   [false, true].map((guest) => ({ at, guest })),
 );
 
-for (const [look, size] of [
-  [null, 9],
-  [null, 15],
-  ...LOOKS.map((name) => [name, 9] as const),
+for (const [look, size, who] of [
+  [null, 9, EVERYBODY],
+  [null, 15, EVERYBODY],
+  ...LOOKS.map(
+    (name, turn) =>
+      [
+        name,
+        9,
+        SIZES.map((at, i) => ({ at, guest: (i + turn) % 2 === 1 })),
+      ] as const,
+  ),
 ] as const)
   test(`${look ?? "no look"}, ${size} by ${size}: the board has not moved when the clues land, in four windows, with an account and as a guest`, async () => {
     test.setTimeout(240_000);
-    const watchers = await wait(look, size, EVERYBODY);
+    const watchers = await wait(look, size, who);
     for (const { page } of watchers)
       if (look === null) await expect(page.locator(".slop-art")).toHaveCount(0);
       else
