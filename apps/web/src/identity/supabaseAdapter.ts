@@ -389,7 +389,10 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
    * chrome, the tray, and the HUD re-render (the identity itself did not change, so
    * identityChanged would not have fired). Returns nothing; the caller already holds the profile.
    */
-  function adoptProfile(profile: UserProfile): void {
+  function adoptProfile(
+    profile: UserProfile,
+    cause: "refreshed" | "renamed" = "refreshed",
+  ): void {
     if (current === null) return;
     if (current.userId !== profile.userId) return;
     let next = current;
@@ -410,7 +413,7 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
     }
     if (next === current) return;
     current = next;
-    for (const cb of listeners) cb(current, "refreshed");
+    for (const cb of listeners) cb(current, cause);
   }
 
   return {
@@ -576,10 +579,10 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
     },
     async setDisplayName(name: string): Promise<SetDisplayNameResult> {
       // PATCH /me and, on success, adopt the canonical name the server returns into the session
-      // (firing onChange("refreshed") so the chrome updates). A failure is a typed reason the
+      // (firing onChange("renamed") so the chrome updates). A failure is a typed reason the
       // caller renders inline; this method never throws (R4).
       const result = await setDisplayName(deps.apiBase, bearer, name);
-      if (result.ok) adoptProfile(result.profile);
+      if (result.ok) adoptProfile(result.profile, "renamed");
       return result;
     },
     async setReactionSet(
