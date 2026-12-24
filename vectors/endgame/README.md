@@ -94,7 +94,7 @@ An event's index in the array is its identity; `seq` does not travel.
   (`packages/engine/src/comparator.ts`): ASCII-case-insensitive (INV-1), and a rebus
   square accepts its first character (D12). The vectors never invent equality.
 - `first`: the keystroke is its square's entry in `solveTrace` (scheme 1,
-  `FIRST-CORRECT.md`), the **placement**. At most one per square. Its `userId` is the
+  `FIRST-CORRECT.md`), the **placement**. For a rebus that is its first whole answer. At most one per square. Its `userId` is the
   square's owner.
 
 ### `then.rows`

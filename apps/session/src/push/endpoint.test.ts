@@ -1,0 +1,115 @@
+// `POST /internal/push/invitation` over the session's real listeners (DESIGN.md section 6, D39). It reads
+// no table, so the pool here connects to nothing.
+import { afterEach, describe, expect, it } from "vitest";
+import { Pool } from "pg";
+import { createFakeAuthProvider } from "@crossy/auth";
+import { createSessionServer } from "../server";
+import type { SessionServer, SessionServerConfig } from "../server";
+import type { AlertRequest, AlertResult } from "./apns";
+
+const BEARER = "the-internal-secret";
+const phone = (n: number) => ({
+  token: `${n}`.padStart(160, "0"),
+  environment: "production",
+});
+const BODY = {
+  invitationId: "a1000000-0000-4000-8000-000000000001",
+  kind: "puzzle",
+  crewId: "c1000000-0000-4000-8000-000000000001",
+  gameId: "b1000000-0000-4000-8000-000000000001",
+  askedAt: "2026-12-23T20:00:00.000Z",
+  title: "Maya started Tuesday Mini",
+  body: "Sunday crew",
+  devices: [phone(1), phone(2)],
+};
+
+let server: SessionServer | undefined;
+afterEach(async () => {
+  await server?.close();
+  server = undefined;
+});
+
+async function start(over: Partial<SessionServerConfig>): Promise<string> {
+  server = await createSessionServer({
+    authPort: await createFakeAuthProvider(),
+    pool: new Pool({ connectionString: "postgres://127.0.0.1:1/none" }),
+    internalBearer: BEARER,
+    ...over,
+  });
+  return server.url.replace(/^ws:/, "http:");
+}
+const ask = (
+  base: string,
+  body: unknown,
+  bearer: string | null = BEARER,
+): Promise<Response> =>
+  fetch(`${base}/internal/push/invitation`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(bearer !== null && { authorization: `Bearer ${bearer}` }),
+    },
+    body: JSON.stringify(body),
+  });
+function apple(...results: AlertResult[]) {
+  const sent: AlertRequest[] = [];
+  return {
+    sent,
+    alerts: {
+      alert: (request: AlertRequest): Promise<AlertResult> =>
+        Promise.resolve(results[sent.push(request) - 1] ?? { as: "sent" }),
+    },
+  };
+}
+
+describe("an invitation, sent to a phone", () => {
+  it("goes to each phone, and answers what became of them", async () => {
+    const { alerts, sent } = apple({ as: "sent" }, { as: "dead" });
+    const res = await ask(await start({ alerts }), BODY);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      sent: 1,
+      failed: 0,
+      dead: [phone(2).token],
+    });
+    expect(sent.map(({ token }) => token)).toEqual(
+      BODY.devices.map(({ token }) => token),
+    );
+  });
+
+  it("takes the longest words there are, for ten phones", async () => {
+    const { alerts } = apple();
+    const res = await ask(await start({ alerts }), {
+      ...BODY,
+      title: "👩‍👩‍👧".repeat(80),
+      body: "👩‍👩‍👧".repeat(40),
+      devices: Array.from({ length: 10 }, (_, n) => phone(n)),
+    });
+    expect(await res.json()).toEqual({ sent: 10, failed: 0, dead: [] });
+  });
+
+  it("sends nothing without Apple's key, and says that nothing was sent", async () => {
+    const res = await ask(await start({}), BODY);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ sent: 0, failed: 0, dead: [] });
+  });
+
+  it("refuses a body that is not an invitation", async () => {
+    const { alerts, sent } = apple();
+    const base = await start({ alerts });
+    for (const body of [null, {}, { ...BODY, devices: [] }])
+      expect((await ask(base, body)).status).toBe(400);
+    expect(sent).toEqual([]);
+  });
+
+  it("is on the private listener alone, behind the same bearer", async () => {
+    const { alerts, sent } = apple();
+    const base = await start({ alerts });
+    expect((await ask(base, BODY, null)).status).toBe(401);
+    expect((await ask(base, BODY, "wrong")).status).toBe(403);
+    await server!.close();
+    const split = await start({ alerts, internalPort: 0 });
+    expect((await ask(split, BODY)).status).toBe(404);
+    expect(sent).toEqual([]);
+  });
+});

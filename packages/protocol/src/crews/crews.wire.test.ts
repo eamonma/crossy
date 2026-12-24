@@ -21,6 +21,7 @@ import {
   readMarkInvitation,
   readNameCrew,
 } from "./read";
+import type { CrewNotificationPayload } from "./notification";
 import { CREW_ERRORS } from "./wire";
 import type {
   CrewAnswer,
@@ -92,6 +93,11 @@ const nothingForbidden: Same<
   Extract<FieldsIn<Answers>, Forbidden>,
   never
 > = true;
+/** What Apple is sent of an invitation, and every phone shows on its lock screen. */
+const nothingOnTheLockScreen: Same<
+  Extract<FieldsIn<CrewNotificationPayload>, Forbidden>,
+  never
+> = true;
 // The checks bite: a field added at any depth is seen.
 type Leaky = { games: readonly { game: { inviteCode: string } | null }[] };
 const control: Same<Extract<FieldsIn<Leaky>, Forbidden>, "inviteCode"> = true;
@@ -99,7 +105,12 @@ const control: Same<Extract<FieldsIn<Leaky>, Forbidden>, "inviteCode"> = true;
 describe("INV-6: a crews answer has nowhere to put a letter, a clue or a room's code", () => {
   it("INV-6: the closed list of fields compiles, and holds none of the forbidden ones", () => {
     // `pnpm typecheck` is the check. These keep the symbols alive.
-    expect([closedList, nothingForbidden, control]).not.toContain(false);
+    expect([
+      closedList,
+      nothingForbidden,
+      nothingOnTheLockScreen,
+      control,
+    ]).not.toContain(false);
   });
 
   it("INV-6: a letter, a clue or a code in an answer goes no further than the reader", () => {

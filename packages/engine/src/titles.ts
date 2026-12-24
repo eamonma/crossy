@@ -449,7 +449,9 @@ export function titleStats(
   // writes, wrongWrites, overwrites: one seq-ordered replay with a running board.
   // An overwrite destroys a currently-matching cell whose trace owner is ANOTHER solver
   // (owner ruling: second-guessing yourself is not sabotage); a correct-to-correct
-  // rewrite (the rebus first-char upgraded to the full string) is never an overwrite.
+  // rewrite (the rebus first-char upgraded to the full string) is never an overwrite. A
+  // rebus's first letter standing before its whole answer has placed the square is nobody's
+  // yet, so clearing it is not one either.
   // wrongWrites reads independently of the board: a non-null value that does not match
   // the solution at its cell (dual counting with overwrites is deliberate).
   const board = new Map<number, string | null>();
@@ -464,12 +466,15 @@ export function titleStats(
       matches(expected, event.value);
     if (event.value !== null && !valueMatches) acc.wrongWrites++;
     const current = board.get(event.cell);
+    const placed = ownerByCell.get(event.cell);
     if (
       current !== undefined &&
       current !== null &&
       expected !== undefined &&
       matches(expected, current) &&
-      ownerByCell.get(event.cell)?.userId !== event.userId &&
+      placed !== undefined &&
+      placed.seq < event.seq &&
+      placed.userId !== event.userId &&
       !valueMatches
     ) {
       acc.overwrites++;

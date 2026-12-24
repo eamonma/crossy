@@ -7,6 +7,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import type { Identity } from "../identity";
 import { CrewsRoute } from "./CrewsRoute";
 import { CrewsDeskProvider, useCrewsDesk } from "./desk";
+import { emptyClosed } from "./emptyCard";
 import { HomeCrews } from "./HomeCrews";
 import { SidebarCrews } from "./SidebarCrews";
 import { crewPageLine } from "./CrewScreen";
@@ -312,9 +313,42 @@ describe("home and the sidebar", () => {
       "POST /crews": { status: 201, json: { crew: crew({ crewId: "new" }) } },
     });
     open = await shown;
-    expect(open.text()).toContain("No crews yet.");
+    expect(open.text()).toContain("Make a crew for the people you solve with");
     await open.press("New crew");
     expect(went.crew).toHaveBeenCalledWith("new");
+  });
+
+  it("put away what a crew is, for good and for this account, and leave the way to make one", async () => {
+    window.localStorage.clear();
+    const about = "Make a crew for the people you solve with";
+    open = await lists([]).shown;
+    await open.press("Close message");
+    expect(open.text()).not.toContain(about);
+    expect(document.activeElement?.textContent).toBe("New crew");
+    await open.close();
+    open = await lists([]).shown;
+    expect(open.text()).not.toContain(about);
+    expect(open.find("New crew")).toBeDefined();
+    await open.close();
+
+    // The page that lists every crew still says so, and somebody else on this browser reads it at home.
+    const list = maya();
+    open = await show(
+      under(
+        list,
+        <CrewsRoute
+          crewId={undefined}
+          identity={list}
+          onCrew={went.crew}
+          onRoom={went.room}
+          onHome={went.home}
+          onStart={vi.fn()}
+        />,
+      ),
+    );
+    expect(open.text()).toContain(about);
+    expect(open.find("Close message")).toBeUndefined();
+    expect(emptyClosed("theo")).toBe(false);
   });
 
   it("say so to someone who was asked into a crew and cannot make one yet", async () => {

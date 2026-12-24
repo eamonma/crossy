@@ -82,7 +82,7 @@ messages:
   common.untitledRoom:
     text: "{cols} × {rows} crossword"
     args: { cols: number, rows: number }
-    platforms: [web, ios, android]
+    platforms: [web, ios, android, server]
     note: A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by".
   common.removedByHost:
     text: The host removed you from this room.

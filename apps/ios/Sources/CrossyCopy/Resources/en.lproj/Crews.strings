@@ -181,13 +181,13 @@
 "crews.confirm.leave.title" = "Leave %1$@?";
 
 /* Under Leave the crew? */
-"crews.confirm.leave.body" = "To rejoin, use the crew link.";
+"crews.confirm.leave.body" = "You keep your past rooms. To rejoin, use the crew link.";
 
 /* Added under Leave the crew? when the reader is the one who can remove people. name is who can once they are gone. */
 "crews.confirm.leave.successor" = "Once you leave, %1$@ can remove people.";
 
 /* Under Leave the crew? for the last person in it. */
-"crews.confirm.leave.last" = "You're the only person in this crew, so the crew ends when you leave.";
+"crews.confirm.leave.last" = "You're the only person in this crew, so the crew ends when you leave. You keep your past rooms.";
 
 /* Button that leaves the crew. */
 "crews.confirm.leave.yes" = "Leave crew";

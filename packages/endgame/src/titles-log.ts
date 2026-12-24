@@ -35,7 +35,7 @@ export interface TitleKey {
   /** A letter was typed; false for an erasure. */
   readonly letter: boolean;
   readonly correct: boolean;
-  /** This keystroke placed its square: the first right letter it ever got. */
+  /** This keystroke placed its square (playLog's `first`). */
   readonly first: boolean;
   readonly sitting: number;
   /** What stood in the square just before: nothing, a right letter or a wrong one. */

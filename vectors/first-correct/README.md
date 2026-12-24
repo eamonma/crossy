@@ -29,6 +29,8 @@ Precedence when sources disagree: these vectors, then PROTOCOL.md, then any impl
   the owner NEVER changes, whatever later clears, overwrites, or re-corrections occur, by
   anyone. This is the case `cleanup-pass-immunity` pins against a scheme-2 (last-correct)
   reading.
+- **A rebus belongs to its first whole answer.** The first letter alone is accepted, and owns
+  the cell only when no event holds the whole answer (ASCII case-insensitively).
 - A cell that never receives a correct value is ABSENT from the map. A clear (`value: null`)
   is never correct. Block cells never appear.
 
@@ -60,7 +62,7 @@ vectors/
     cleanup-pass-immunity.json  scheme 1: A correct, B clears, C re-corrects; owner stays A
     wrong-then-right.json       a wrong guess earns no credit; the first CORRECT writer owns
     correct-overwritten.json    a same-correct overwrite never moves an assigned owner
-    rebus-first-char.json       comparator first-char acceptance owns the cell (INV-1)
+    rebus-whole-answer.json     the first whole answer owns a rebus; a first letter only when nobody entered it
     never-correct.json          a cell only ever wrong is absent from the map
     empty.json                  no events yields an empty map
 ```

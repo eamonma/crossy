@@ -1,0 +1,178 @@
+{
+  "purpose": "An invitation as a phone's notification: what is sent for one (made), and what a phone takes from one that arrives (read).",
+  "made": [
+    {
+      "name": "a puzzle for a crew with a name: the crew is the second line",
+      "given": {
+        "invitationId": "a1000000-0000-4000-8000-000000000001",
+        "kind": "puzzle",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "askedAt": "2026-12-23T20:00:00.000Z",
+        "title": "Maya started Tuesday Mini",
+        "body": "Sunday crew"
+      },
+      "then": {
+        "collapseId": "a1000000-0000-4000-8000-000000000001",
+        "expiresAt": "2026-12-24T00:00:00.000Z",
+        "payload": {
+          "aps": {
+            "alert": {
+              "title": "Maya started Tuesday Mini",
+              "body": "Sunday crew"
+            },
+            "sound": "default",
+            "category": "INVITATION",
+            "thread-id": "c1000000-0000-4000-8000-000000000001"
+          },
+          "invitation": {
+            "id": "a1000000-0000-4000-8000-000000000001",
+            "kind": "puzzle",
+            "crewId": "c1000000-0000-4000-8000-000000000001",
+            "gameId": "b1000000-0000-4000-8000-000000000001"
+          }
+        }
+      }
+    },
+    {
+      "name": "a crew nobody named: no second line, and never an empty one",
+      "given": {
+        "invitationId": "a1000000-0000-4000-8000-000000000002",
+        "kind": "puzzle",
+        "crewId": "c1000000-0000-4000-8000-000000000002",
+        "gameId": "b1000000-0000-4000-8000-000000000002",
+        "askedAt": "2026-12-23T20:00:00.000Z",
+        "title": "Maya started Tuesday Mini",
+        "body": null
+      },
+      "then": {
+        "collapseId": "a1000000-0000-4000-8000-000000000002",
+        "expiresAt": "2026-12-24T00:00:00.000Z",
+        "payload": {
+          "aps": {
+            "alert": { "title": "Maya started Tuesday Mini" },
+            "sound": "default",
+            "category": "INVITATION",
+            "thread-id": "c1000000-0000-4000-8000-000000000002"
+          },
+          "invitation": {
+            "id": "a1000000-0000-4000-8000-000000000002",
+            "kind": "puzzle",
+            "crewId": "c1000000-0000-4000-8000-000000000002",
+            "gameId": "b1000000-0000-4000-8000-000000000002"
+          }
+        }
+      }
+    },
+    {
+      "name": "the question whether to join a crew: no puzzle, and a day to arrive in",
+      "given": {
+        "invitationId": "a1000000-0000-4000-8000-000000000003",
+        "kind": "crew",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": null,
+        "askedAt": "2026-12-23T20:00:00.000Z",
+        "title": "Maya invited you to Sunday crew",
+        "body": null
+      },
+      "then": {
+        "collapseId": "a1000000-0000-4000-8000-000000000003",
+        "expiresAt": "2026-12-24T20:00:00.000Z",
+        "payload": {
+          "aps": {
+            "alert": { "title": "Maya invited you to Sunday crew" },
+            "sound": "default",
+            "category": "INVITATION",
+            "thread-id": "c1000000-0000-4000-8000-000000000001"
+          },
+          "invitation": {
+            "id": "a1000000-0000-4000-8000-000000000003",
+            "kind": "crew",
+            "crewId": "c1000000-0000-4000-8000-000000000001"
+          }
+        }
+      }
+    }
+  ],
+  "read": [
+    {
+      "name": "a puzzle",
+      "input": {
+        "aps": { "alert": { "title": "Maya started Tuesday Mini" } },
+        "invitation": {
+          "id": "a1000000-0000-4000-8000-000000000001",
+          "kind": "puzzle",
+          "crewId": "c1000000-0000-4000-8000-000000000001",
+          "gameId": "b1000000-0000-4000-8000-000000000001"
+        }
+      },
+      "then": {
+        "id": "a1000000-0000-4000-8000-000000000001",
+        "kind": "puzzle",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": "b1000000-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "name": "a question",
+      "input": {
+        "invitation": {
+          "id": "a1000000-0000-4000-8000-000000000003",
+          "kind": "crew",
+          "crewId": "c1000000-0000-4000-8000-000000000001"
+        }
+      },
+      "then": {
+        "id": "a1000000-0000-4000-8000-000000000003",
+        "kind": "crew",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": null
+      }
+    },
+    {
+      "name": "a field this phone does not know changes nothing",
+      "input": {
+        "invitation": {
+          "id": "a1000000-0000-4000-8000-000000000003",
+          "kind": "crew",
+          "crewId": "c1000000-0000-4000-8000-000000000001",
+          "mood": "blue"
+        },
+        "later": true
+      },
+      "then": {
+        "id": "a1000000-0000-4000-8000-000000000003",
+        "kind": "crew",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": null
+      }
+    },
+    {
+      "name": "a kind this phone does not know is no invitation it can answer",
+      "input": {
+        "invitation": {
+          "id": "a1000000-0000-4000-8000-000000000003",
+          "kind": "tournament",
+          "crewId": "c1000000-0000-4000-8000-000000000001"
+        }
+      },
+      "then": null
+    },
+    {
+      "name": "a puzzle with no room is none either",
+      "input": {
+        "invitation": {
+          "id": "a1000000-0000-4000-8000-000000000001",
+          "kind": "puzzle",
+          "crewId": "c1000000-0000-4000-8000-000000000001"
+        }
+      },
+      "then": null
+    },
+    {
+      "name": "another notification of this app's",
+      "input": { "aps": { "alert": { "title": "Solved together" } } },
+      "then": null
+    }
+  ]
+}

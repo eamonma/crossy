@@ -28,6 +28,7 @@ import type {
   JoinedSlop,
   SlopAsk,
   SlopAskChange,
+  SlopAsking,
   SlopLevel,
   SlopLinkView,
   SlopName,
@@ -213,16 +214,26 @@ function picture(value: unknown): SlopPicture {
   };
 }
 
+function asking(value: unknown): SlopAsking {
+  const o = fields(value);
+  return {
+    can: check(o.can, isFlag),
+    why: check(o.why, orNull(isText)),
+    nextAt: check(o.nextAt, orNull(isTime)),
+    left: check(o.left, orNull(isCount)),
+  };
+}
+
+/** `GET /slop/asking`. */
+export const readSlopAsking = (value: unknown): SlopAsking | null =>
+  attempt(() => asking(value));
+
 /** `GET /slop`. */
 export function readSlopWall(value: unknown): SlopWall | null {
   return attempt(() => {
     const o = fields(value);
-    const asking = fields(o.ask);
     return {
-      ask: {
-        can: check(asking.can, isFlag),
-        why: check(asking.why, orNull(isText)),
-      },
+      ask: asking(o.ask),
       running: check(o.running, orNull(isText)),
       pictures: rows(o.pictures, picture),
       nextBefore: check(o.nextBefore, orNull(isTime)),

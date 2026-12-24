@@ -50,10 +50,6 @@ messages:
   crews.retry:
     text: Try again
     note: Button under a failure to load. It loads again.
-  crews.empty.title:
-    text: No crews yet.
-    platforms: [web]
-    note: First line where the crews would be, for someone who is in none.
   crews.empty.body:
     text: Make a crew for the people you solve with most. When one of you starts a puzzle, the others get an invitation.
     note: What a crew is, where the crews would be, for someone who is in none. A New crew button is beside the heading.
@@ -146,10 +142,6 @@ messages:
   crews.page.together.title:
     text: Solved puzzles
     note: Heading over the puzzles a crew has solved.
-  crews.page.together.empty:
-    text: Puzzles this crew solves will appear in this list.
-    platforms: [web]
-    note: In place of the list when a crew has solved nothing.
   crews.page.together.solved:
     text: "Solved {ago}"
     args: { ago: string }
@@ -293,14 +285,14 @@ messages:
     args: { crew: string }
     note: Heading of the question before leaving a crew.
   crews.confirm.leave.body:
-    text: To rejoin, use the crew link.
+    text: You keep your past rooms. To rejoin, use the crew link.
     note: Under Leave the crew?
   crews.confirm.leave.successor:
     text: "Once you leave, {name} can remove people."
     args: { name: string }
     note: Added under Leave the crew? when the reader is the one who can remove people. name is who can once they are gone.
   crews.confirm.leave.last:
-    text: You're the only person in this crew, so the crew ends when you leave.
+    text: You're the only person in this crew, so the crew ends when you leave. You keep your past rooms.
     note: Under Leave the crew? for the last person in it.
   crews.confirm.leave.yes:
     text: Leave crew
@@ -474,10 +466,6 @@ messages:
   crews.waiting.show:
     text: Show invitations
     note: Button on the message that stays on other pages when there are several invitations. It opens home.
-  crews.waiting.answerAtHome:
-    text: Answer on your home page.
-    platforms: [web]
-    note: Second line of the message that stays on other pages when there are several invitations.
   crews.waiting.putAside:
     text: Hide. The invitation stays on your home page.
     note: Spoken label of the × on the message that stays on other pages. It is not an answer.
@@ -553,10 +541,6 @@ messages:
     text: "{names} finished the puzzle."
     args: { names: string }
     note: The same line when how long it took is not known.
-  crews.over.next:
-    text: You'll be invited to the crew's next puzzle.
-    platforms: [web]
-    note: Added after who finished.
   crews.over.closed:
     text: "{title} was closed"
     args: { title: string }
@@ -615,10 +599,6 @@ messages:
   crews.removed.titleUnnamed:
     text: You're no longer in one of your crews.
     note: The same heading for a crew nobody named.
-  crews.removed.body:
-    text: You keep your past rooms.
-    platforms: [web]
-    note: Under that heading. It does not say who removed the reader.
 
   crews.said.passed:
     text: Moved below your rooms. Nobody is notified.
@@ -664,21 +644,14 @@ messages:
     note: The choice of a room for nobody in particular.
   crews.newGame.anyoneNote:
     text: You get the link when the game starts.
+    platforms: [web]
     note: Under Anyone with the link.
   crews.newGame.same:
     text: Everyone from the last puzzle
     note: The choice of the people the reader has just solved with, who are not exactly a crew yet. When they are nearly one of the reader's crews, that crew is chosen first.
-  crews.newGame.crewLine:
-    text: Everyone in the crew can join. You can start solving right away.
-    platforms: [web]
-    note: What starting does when a crew is chosen. It does not say who is asked, since some people have the crew muted.
   crews.newGame.sameLine:
     text: Starting the game makes a crew and sends everyone listed an invitation.
     note: What starting does when Everyone from the last puzzle is chosen.
-  crews.newGame.anyoneLine:
-    text: You get a room link to share as soon as the game starts.
-    platforms: [web]
-    note: What starting does when Anyone with the link is chosen.
   crews.newGame.tooMany:
     text: The crew has started a lot of puzzles today. Try again later.
     note: Shown when starting a game for a crew is refused because of how many there have been.
@@ -702,10 +675,6 @@ messages:
     text: "Solve another puzzle with {crew}?"
     args: { crew: string }
     note: Heading of the same place when the people who solved this puzzle are a crew, or some of one. crew is its name, or its people's names.
-  crews.finish.againBody:
-    text: Everyone in the crew can join.
-    platforms: [web]
-    note: Under Solve another puzzle?
   crews.finish.add:
     text: "Add {names} to {crew}?"
     args: { names: string, crew: string }

@@ -56,7 +56,8 @@ minutes, the sitting boundary; DESIGN.md D29). A vector cites these, never a mag
 - `trace`: one entry per cell that ever went correct, the FIRST (min `seq`) matching event, as
   `{ cell, userId, seq, at }`, **ordered by `seq` ascending**. Scheme 1, first-ever-correct
   (FIRST-CORRECT.md): once a cell is in the trace, no later clear, overwrite, or re-correction
-  moves its entry, and its `at` stays the first correct's timestamp. A cell only ever wrong, or
+  moves its entry, and its `at` stays the first correct's timestamp. A rebus takes its first
+  whole answer as that event, and its first letter only when nobody entered the whole answer. A cell only ever wrong, or
   cleared, is absent.
 
 ### momentum

@@ -218,7 +218,6 @@ export function LinkPage({
         <p className="ph-no-capture">
           {says({ names: sayNames(link.people), count: link.people.length })}
         </p>
-        {over && <p>{L.solvedBody}</p>}
       </div>
       <SceneControls>
         {canPress ? (

@@ -4,6 +4,7 @@
 import type { SlopWait } from "@crossy/protocol";
 import type { pageMoments } from "../net/moments";
 import type { Answer, SlopApi, WhyNot } from "./api";
+import { fullAlready } from "./say";
 
 export const ASK_MS = 2_000;
 
@@ -16,7 +17,10 @@ export type WaitState =
   | { readonly at: "failed"; readonly why: WhyNot };
 
 export interface WaitDeps {
-  readonly api: Pick<SlopApi, "room" | "start" | "stop" | "keepWords" | "ask">;
+  readonly api: Pick<
+    SlopApi,
+    "room" | "start" | "stop" | "keepWords" | "ask" | "asking"
+  >;
   readonly roomId: string;
   readonly you: string;
   readonly moments: typeof pageMoments;
@@ -112,12 +116,18 @@ export class WaitStore {
     return this.settle(await this.deps.api.stop(this.deps.roomId));
   }
 
-  /** Another try in this waiting room, in place of one that is running. */
+  /**
+   * Another try in this waiting room, in place of one that is running. That one is left alone when the
+   * person has had their puzzles: stopping it would lose it and get them nothing.
+   */
   async askAgain(
     request: Parameters<SlopApi["ask"]>[0],
   ): Promise<Answer<SlopWait>> {
     const state = this.wait()?.ask.state;
     if (state !== "stopped" && state !== "failed" && state !== "refused") {
+      const asking = await this.deps.api.asking();
+      const full = asking.ok ? fullAlready(asking.value) : null;
+      if (full !== null) return { ok: false, ...full };
       const stopped = await this.stop();
       if (!stopped.ok || stopped.value.gameId !== null) return stopped;
     }

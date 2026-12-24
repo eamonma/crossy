@@ -58,5 +58,29 @@
     "then": {
       "trace": []
     }
+  },
+  {
+    "name": "rebus: the first whole answer is the square's entry, with its own seq and at, after a square that went right in between",
+    "intent": "The entry credits whoever enters the whole answer: u2's STAR at seq 3, not u1's S at seq 1, which is only the first letter. The trace stays seq-ordered, so cell 1 (seq 2) comes first. Cell 2 never gets its whole answer, so its first accepted entry stands. INV-6: no value rides the trace.",
+    "given": {
+      "solution": [
+        [0, "STAR"],
+        [1, "B"],
+        [2, "TEN"]
+      ],
+      "events": [
+        { "seq": 1, "cell": 0, "userId": "u1", "value": "S", "at": 1000 },
+        { "seq": 2, "cell": 1, "userId": "u1", "value": "B", "at": 2000 },
+        { "seq": 3, "cell": 0, "userId": "u2", "value": "STAR", "at": 3000 },
+        { "seq": 4, "cell": 2, "userId": "u1", "value": "T", "at": 4000 }
+      ]
+    },
+    "then": {
+      "trace": [
+        { "cell": 1, "userId": "u1", "seq": 2, "at": 2000 },
+        { "cell": 0, "userId": "u2", "seq": 3, "at": 3000 },
+        { "cell": 2, "userId": "u1", "seq": 4, "at": 4000 }
+      ]
+    }
   }
 ]

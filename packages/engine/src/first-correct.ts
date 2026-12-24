@@ -1,9 +1,10 @@
 // First-correct attribution (DESIGN §5, PROTOCOL §13, the vectors/first-correct family).
-// A projection over the raw write log: for each cell that ever received a correct value,
-// who wrote the FIRST (min seq) matching value. Scheme 1, first-ever-correct: once a cell
-// has an owner, that owner NEVER changes, whatever later clear, overwrite, or re-correction
-// occurs, by anyone. This is what the cleanup-pass-immunity vector pins against a scheme-2
-// (last-correct) reading.
+// A projection over the raw write log: for each cell that ever received a correct value, who
+// placed it. A rebus is placed by the FIRST (min seq) write of its whole answer; its first
+// letter alone is accepted by the comparator, and places the square only when nobody ever
+// entered the whole answer. Scheme 1, first-ever-correct: no later clear, overwrite, or
+// re-correction, by anyone, moves the owner. This is what the cleanup-pass-immunity vector
+// pins against a scheme-2 (last-correct) reading.
 //
 // Correctness is not decided here: this reuses matches from ./comparator, the same predicate
 // the completion driver runs, so ASCII casing (INV-1) and the rebus first-character rule
@@ -15,7 +16,7 @@
 // Map<cell, userId>. It carries user ids only, never a solution value, so a cell's expected
 // letter can never leak through this projection; attribution, not answers.
 
-import { matches } from "./comparator";
+import { isWholeAnswer, matches } from "./comparator";
 import type { Solution } from "./types";
 
 /**
@@ -36,28 +37,47 @@ export interface WriteEvent {
 export type OwnerMap = ReadonlyMap<number, string>;
 
 /**
- * Project the write log to first-correct ownership (scheme 1). Events are processed in
- * ascending seq order (sorted defensively; the log and the real query are already ordered).
- * The first matching write to a solution cell claims it and is never displaced.
+ * Each square's placement: the write that earns it. That is the first (min seq) write of the
+ * whole answer. The comparator also accepts a rebus's first letter alone, so a square whose
+ * whole answer nobody ever entered falls back to its first accepted write. Returned in
+ * ascending seq order, at most one per square; no later write moves a placement.
+ *
+ * This is the one definition: firstCorrect reads the owner from it, and solveTrace the timing.
  */
-export function firstCorrect(
-  events: readonly WriteEvent[],
+export function placements<E extends WriteEvent>(
+  events: readonly E[],
   solution: Solution,
-): OwnerMap {
-  const owners = new Map<number, string>();
+): E[] {
+  const accepted = new Map<number, E>();
+  const whole = new Map<number, E>();
 
+  // Sorted defensively; the log and the real query are already ordered.
   const ordered = [...events].sort((a, b) => a.seq - b.seq);
   for (const event of ordered) {
     // A clear is never correct.
     if (event.value === null) continue;
-    // First correct write wins and never changes.
-    if (owners.has(event.cell)) continue;
     // No solution entry means a block or absent cell: it can never go correct.
     const expected = solution.get(event.cell);
     if (expected === undefined) continue;
     // Correctness is the shared comparator (INV-1, rebus first-char).
-    if (matches(expected, event.value)) owners.set(event.cell, event.userId);
+    if (!matches(expected, event.value)) continue;
+    if (!accepted.has(event.cell)) accepted.set(event.cell, event);
+    if (!whole.has(event.cell) && isWholeAnswer(expected, event.value)) {
+      whole.set(event.cell, event);
+    }
   }
 
-  return owners;
+  return [...accepted.values()]
+    .map((event) => whole.get(event.cell) ?? event)
+    .sort((a, b) => a.seq - b.seq);
+}
+
+/** Project the write log to first-correct ownership (scheme 1): each placement's writer. */
+export function firstCorrect(
+  events: readonly WriteEvent[],
+  solution: Solution,
+): OwnerMap {
+  return new Map(
+    placements(events, solution).map((event) => [event.cell, event.userId]),
+  );
 }

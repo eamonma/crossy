@@ -2,7 +2,9 @@
 // sent, what the words are to anyone else, and who may do what.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { SLOP_LIMITS } from "@crossy/protocol";
 import type { MePayload } from "../identity/me";
+import { landFinished } from "./landing";
 import {
   BOOT_TIMEOUT_MS,
   DAY,
@@ -228,23 +230,23 @@ describe("when nothing new is made", () => {
     expect((await h.look(mara, wait.waitingRoomId)).gameId).not.toBeNull();
   });
 
-  it("ten waiting: the eleventh is refused until the maker takes one up", async () => {
+  it("a line as long as the day's money holds: one more is refused until an ask ends", async () => {
+    // How many can wait by number alone is limits.test.ts's: what they hold runs out first.
+    const most = Math.floor(SLOP_LIMITS.dayUsd / SLOP_LIMITS.puzzleUsd);
     const waits = [];
-    for (let i = 0; i < 10; i += 1) {
+    for (let i = 0; i < most; i += 1) {
       waits.push(await h.ask(await h.person(`P${i}`)));
       h.wait(100);
     }
-    expect((await h.call(mara, "POST", "/slop/rooms", body)).status).toBe(503);
     expect(
       await errorOf(await h.call(mara, "POST", "/slop/rooms", body)),
     ).toEqual({ status: 503, error: "SLOP_BUSY" });
-    expect(waits.map((w) => w.ask.ahead)).toEqual([
-      0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
-    ]);
-    await h.maker.save(waits[0]!.ask.askId, {});
+    expect(waits.map((w) => w.ask.ahead)).toEqual([0, 1, 2, 3, 4, 5]);
+    await h.maker.fail(waits[0]!.ask.askId, "unfinished");
+    await landFinished(h.deps, new Date(h.clock.now));
     await h.maker.save(waits[1]!.ask.askId, {});
     // One being made is not in the line.
-    expect((await h.ask(mara)).ask.ahead).toBe(8);
+    expect((await h.ask(mara)).ask.ahead).toBe(4);
   });
 
   it("nothing at all with the flags off, for a person without them", async () => {

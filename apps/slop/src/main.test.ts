@@ -16,7 +16,7 @@ import type { MessagesServer } from "./testing/messagesServer";
 const KEY = "the-key-nobody-sees";
 /** Every word the maker logs by itself. */
 const OURS =
-  "slop started port taken up ask at step ms next ending why sigterm words grid pick clues checks choose compile done true false null";
+  "slop started port taken up ask at step ms next ending why sigterm words grid grids crossing crude pick clues checks choose compile done true false null";
 let db: Database;
 let api: MessagesServer;
 /** What the model is waited for on, when a test holds it. */
@@ -73,7 +73,6 @@ async function run(env: Record<string, string> = {}): Promise<Child> {
         SLOP_MODEL_PRICE: "in=1 out=1 read=1 write=1",
         SLOP_SMALL_MODEL: "solver",
         SLOP_SMALL_MODEL_PRICE: "in=1 out=1 read=1 write=1",
-        SLOP_PUZZLE_USD: "1",
         ...env,
       },
     },

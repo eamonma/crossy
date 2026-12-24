@@ -343,7 +343,7 @@ Both routes and both documents use these words exactly.
 - **Standing letter.** A square's latest keystroke at a given moment, unless that was
   an erasure.
 - **Placement.** The keystroke that is a square's first correct entry: the solve trace
-  (`solveTrace`). One per square. Its author is the square's **owner**.
+  (`solveTrace`). For a rebus, its first whole answer (`FIRST-CORRECT.md`). One per square. Its author is the square's **owner**.
 - **Word.** A clue's squares. A word is **complete** when every square's standing letter
   is correct.
 - **Finished.** A word is finished at the first keystroke at which it is complete. Every

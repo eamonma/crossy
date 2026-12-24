@@ -48,6 +48,11 @@ export const common = {
      */
     tooManyRequests: "Too many requests. Wait a moment and try again.",
   },
+  /**
+   * {cols} × {rows} crossword
+   * Note: A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by".
+   */
+  untitledRoom: (args: { cols: number; rows: number }): string => integer.format(args.cols) + " × " + integer.format(args.rows) + " crossword",
 } as const;
 
 export const completion = {
@@ -142,6 +147,29 @@ export const join = {
      */
     openCrossy: "Open Crossy",
   },
+} as const;
+
+export const notifications = {
+  /**
+   * Someone
+   * Note: In place of name, for a person who has not chosen one.
+   */
+  someone: "Someone",
+  /**
+   * {name} started {title}
+   * Note: First line when someone starts a puzzle for a crew. name is who started the puzzle, title the puzzle's name. The crew's name may stand under it.
+   */
+  started: (args: { name: string; title: string }): string => args.name + " started " + args.title,
+  /**
+   * {name} invited you to {crew}
+   * Note: The only line when someone invites the reader to a crew with a name.
+   */
+  asked: (args: { name: string; crew: string }): string => args.name + " invited you to " + args.crew,
+  /**
+   * {name} invited you to a crew
+   * Note: The only line when someone invites the reader to a crew nobody has named.
+   */
+  askedUnnamed: (args: { name: string }): string => args.name + " invited you to a crew",
 } as const;
 
 export const share = {
@@ -544,6 +572,6 @@ export const titles = {
 } as const;
 
 /** Every server string, in English. */
-export const Copy = { analysis, common, completion, join, share, titles } as const;
+export const Copy = { analysis, common, completion, join, notifications, share, titles } as const;
 
 export type CopyTable = typeof Copy;

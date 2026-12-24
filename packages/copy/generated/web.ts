@@ -1089,10 +1089,10 @@ export const completion = {
 export const create = {
   gate: {
     /**
-     * Guests can watch but not host. Continue to create your own games.
-     * Note: Line under the title of the new game page for a guest, above the sign-in buttons. Continue refers to the Continue with buttons below it.
+     * Guests can watch but not host.
+     * Note: Line under the title of the new game page for a guest, above the sign-in buttons.
      */
-    guest: "Guests can watch but not host. Continue to create your own games.",
+    guest: "Guests can watch but not host.",
     /**
      * Upload a puzzle and share the link. Hosting takes an account.
      * Note: Line under the title of the new game page for someone signed out, above the sign-in buttons.
@@ -1198,23 +1198,13 @@ export const create = {
        */
       title: "Add a file",
       /**
-       * A crossword JSON file.
-       * Note: Line under Add a file, naming the kind of file. JSON is a file format; keep it as is.
+       * Choose JSON file
+       * Note: Button that opens the computer's file picker. JSON is a file format; keep it as is.
        */
-      body: "A crossword JSON file.",
-      /**
-       * You can also drop the file anywhere on the page.
-       * Note: Follows the line under Add a file, on a computer with a mouse.
-       */
-      drop: "You can also drop the file anywhere on the page.",
-      /**
-       * Choose puzzle file
-       * Note: Button that opens the computer's file picker.
-       */
-      choose: "Choose puzzle file",
+      choose: "Choose JSON file",
       /**
        * Puzzle file
-       * Note: Spoken label of the file field behind Choose puzzle file.
+       * Note: Spoken label of the file field behind Choose JSON file.
        */
       label: "Puzzle file",
     },
@@ -1229,11 +1219,6 @@ export const create = {
        * Note: Heading of the way to add a puzzle by pasting text.
        */
       title: "Paste a puzzle",
-      /**
-       * The text of a crossword JSON file.
-       * Note: Line under Paste a puzzle. JSON is a file format; keep it as is.
-       */
-      body: "The text of a crossword JSON file.",
       /**
        * Paste puzzle JSON
        * Note: Button that opens a field for the pasted text.
@@ -1262,10 +1247,10 @@ export const create = {
        */
       title: "Use the browser extension",
       /**
-       * On a crossword site, press the Crossy button. The crossword on the page is added to your puzzles.
+       * On a crossword site, press the Crossy button.
        * Note: Line under Use the browser extension. The Crossy button is the extension's, in the browser's toolbar and on the page.
        */
-      body: "On a crossword site, press the Crossy button. The crossword on the page is added to your puzzles.",
+      body: "On a crossword site, press the Crossy button.",
     },
   },
   name: {
@@ -1408,11 +1393,6 @@ export const crews = {
    */
   retry: "Try again",
   empty: {
-    /**
-     * No crews yet.
-     * Note: First line where the crews would be, for someone who is in none.
-     */
-    title: "No crews yet.",
     /**
      * Make a crew for the people you solve with most. When one of you starts a puzzle, the others get an invitation.
      * Note: What a crew is, where the crews would be, for someone who is in none. A New crew button is beside the heading.
@@ -1563,11 +1543,6 @@ export const crews = {
        * Note: Heading over the puzzles a crew has solved.
        */
       title: "Solved puzzles",
-      /**
-       * Puzzles this crew solves will appear in this list.
-       * Note: In place of the list when a crew has solved nothing.
-       */
-      empty: "Puzzles this crew solves will appear in this list.",
       /**
        * Solved {ago}
        * Note: Line under a solved puzzle's name when how long it took is not known. ago is as "2 days ago".
@@ -1785,20 +1760,20 @@ export const crews = {
        */
       title: (args: { crew: string }): string => "Leave " + args.crew + "?",
       /**
-       * To rejoin, use the crew link.
+       * You keep your past rooms. To rejoin, use the crew link.
        * Note: Under Leave the crew?
        */
-      body: "To rejoin, use the crew link.",
+      body: "You keep your past rooms. To rejoin, use the crew link.",
       /**
        * Once you leave, {name} can remove people.
        * Note: Added under Leave the crew? when the reader is the one who can remove people. name is who can once they are gone.
        */
       successor: (args: { name: string }): string => "Once you leave, " + args.name + " can remove people.",
       /**
-       * You're the only person in this crew, so the crew ends when you leave.
+       * You're the only person in this crew, so the crew ends when you leave. You keep your past rooms.
        * Note: Under Leave the crew? for the last person in it.
        */
-      last: "You’re the only person in this crew, so the crew ends when you leave.",
+      last: "You’re the only person in this crew, so the crew ends when you leave. You keep your past rooms.",
       /**
        * Leave crew
        * Note: Button that leaves the crew.
@@ -2099,11 +2074,6 @@ export const crews = {
      */
     show: "Show invitations",
     /**
-     * Answer on your home page.
-     * Note: Second line of the message that stays on other pages when there are several invitations.
-     */
-    answerAtHome: "Answer on your home page.",
-    /**
      * Hide. The invitation stays on your home page.
      * Note: Spoken label of the × on the message that stays on other pages. It is not an answer.
      */
@@ -2215,11 +2185,6 @@ export const crews = {
      */
     solvedByUntimed: (args: { names: string }): string => args.names + " finished the puzzle.",
     /**
-     * You'll be invited to the crew's next puzzle.
-     * Note: Added after who finished.
-     */
-    next: "You’ll be invited to the crew’s next puzzle.",
-    /**
      * {title} was closed
      * Note: Heading of the card that says a room was closed before its puzzle was solved and before the reader answered.
      */
@@ -2305,11 +2270,6 @@ export const crews = {
      * Note: The same heading for a crew nobody named.
      */
     titleUnnamed: "You’re no longer in one of your crews.",
-    /**
-     * You keep your past rooms.
-     * Note: Under that heading. It does not say who removed the reader.
-     */
-    body: "You keep your past rooms.",
   },
   newGame: {
     /**
@@ -2348,30 +2308,20 @@ export const crews = {
      */
     anyone: "Anyone with the link",
     /**
-     * Share the room link yourself
+     * You get the link when the game starts.
      * Note: Under Anyone with the link.
      */
-    anyoneNote: "Share the room link yourself",
+    anyoneNote: "You get the link when the game starts.",
     /**
      * Everyone from the last puzzle
      * Note: The choice of the people the reader has just solved with, who are not exactly a crew yet. When they are nearly one of the reader's crews, that crew is chosen first.
      */
     same: "Everyone from the last puzzle",
     /**
-     * Everyone in the crew can join. You can start solving right away.
-     * Note: What starting does when a crew is chosen. It does not say who is asked, since some people have the crew muted.
-     */
-    crewLine: "Everyone in the crew can join. You can start solving right away.",
-    /**
      * Starting the game makes a crew and sends everyone listed an invitation.
      * Note: What starting does when Everyone from the last puzzle is chosen.
      */
     sameLine: "Starting the game makes a crew and sends everyone listed an invitation.",
-    /**
-     * You get a room link to share as soon as the game starts.
-     * Note: What starting does when Anyone with the link is chosen.
-     */
-    anyoneLine: "You get a room link to share as soon as the game starts.",
     /**
      * The crew has started a lot of puzzles today. Try again later.
      * Note: Shown when starting a game for a crew is refused because of how many there have been.
@@ -2404,11 +2354,6 @@ export const crews = {
      * Note: Heading of the same place when the people who solved this puzzle are a crew, or some of one. crew is its name, or its people's names.
      */
     againWith: (args: { crew: string }): string => "Solve another puzzle with " + args.crew + "?",
-    /**
-     * Everyone in the crew can join.
-     * Note: Under Solve another puzzle?
-     */
-    againBody: "Everyone in the crew can join.",
     /**
      * Add {names} to {crew}?
      * Note: Heading of the same place when these people are a crew with a name and somebody new. names is the new people.
@@ -6777,10 +6722,10 @@ export const slop = {
      */
     count: (args: { count: number; max: number }): string => integer.format(args.count) + " of " + integer.format(args.max) + " characters",
     /**
-     * One word works. Naming a person, a place or a thing works better.
+     * Name a person, a place or a thing for a better puzzle.
      * Note: Under the field when only one or two words are typed. The three buttons after the sentence add a word to what was typed.
      */
-    vague: "One word works. Naming a person, a place or a thing works better.",
+    vague: "Name a person, a place or a thing for a better puzzle.",
     /**
      * {words} with…
      * Note: Button that adds the word with to what was typed and puts the cursor after, for example "cheese with…". The dots stand for what the person types next.
@@ -6847,6 +6792,11 @@ export const slop = {
      */
     making: "Opening the room…",
     /**
+     * You have 1 puzzle left for now.
+     * Note: Quiet line at the foot of the form when the person can ask for one more puzzle, and never before. How many puzzles a person may have is counted over the last 24 hours, so do not say today. A person with more left, or with no limit, reads nothing.
+     */
+    last: "You have 1 puzzle left for now.",
+    /**
      * Use the words “{words}”
      * Note: Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law.
      */
@@ -6869,25 +6819,35 @@ export const slop = {
      */
     characters: "The words have a character Crossy can’t show. Take the character out and try again.",
     /**
-     * Slop has too many puzzles to make. Try again in a few minutes. Your words stay in the field.
+     * You've had all your puzzles for now. You can ask again at {time}.
+     * Note: Over the field when the person has asked for as many puzzles as one person may in 24 hours. Shown before anything is typed when that is already known, so do not speak of the words. time is a time of day by the person's own clock, for example 4:10 PM.
+     */
+    dayFull: (args: { time: string }): string => "You’ve had all your puzzles for now. You can ask again at " + args.time + ".",
+    /**
+     * You've had all your puzzles for now. You can ask again tomorrow at {time}.
+     * Note: As slop.no.dayFull, when the time is on the next day.
+     */
+    dayFullTomorrow: (args: { time: string }): string => "You’ve had all your puzzles for now. You can ask again tomorrow at " + args.time + ".",
+    /**
+     * Slop has too many puzzles to make. Try again in a few minutes.
      * Note: Over the field when too many people are waiting for a puzzle and no more are taken for now.
      */
-    busy: "Slop has too many puzzles to make. Try again in a few minutes. Your words stay in the field.",
+    busy: "Slop has too many puzzles to make. Try again in a few minutes.",
     /**
-     * Slop is closed for now. Your words stay in the field.
+     * Slop is closed for now.
      * Note: Over the field when no new puzzles are being made, for a reason that is not the person's and with no time when making starts again.
      */
-    closed: "Slop is closed for now. Your words stay in the field.",
+    closed: "Slop is closed for now.",
     /**
      * You've asked for a lot of puzzles. Try again in a few minutes.
      * Note: Over the field when one person has asked more than 10 times in 10 minutes.
      */
     often: "You’ve asked for a lot of puzzles. Try again in a few minutes.",
     /**
-     * Your account can't ask Slop for puzzles yet. You can still join a waiting room with a link.
+     * Your account can't ask Slop for puzzles yet.
      * Note: Over the field when asking is not open to the person's account.
      */
-    notOpen: "Your account can’t ask Slop for puzzles yet. You can still join a waiting room with a link.",
+    notOpen: "Your account can’t ask Slop for puzzles yet.",
     /**
      * You're using Crossy as a guest. Sign in to ask Slop for a puzzle.
      * Note: Over the field when a guest asks. A guest can wait with friends and watch a puzzle being solved.
@@ -6936,10 +6896,10 @@ export const slop = {
      */
     linkCopied: "Link copied",
     /**
-     * Only you so far. Send the room link to friends and wait together.
+     * Send the room link to friends and wait together.
      * Note: Under the list of people while nobody else is in the waiting room.
      */
-    alone: "Only you so far. Send the room link to friends and wait together.",
+    alone: "Send the room link to friends and wait together.",
     /**
      * Here
      * Note: Beside a person who has the waiting room open.
@@ -6988,10 +6948,10 @@ export const slop = {
      */
     turned: (args: { line: string }): string => "Slop changed the subject. " + args.line,
     /**
-     * Private because the words name someone. Turn the switch off to let friends read the words.
+     * Private because the words name someone.
      * Note: Under the switch Keep the words private when Slop turned the switch on by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
      */
-    namesSomeone: "Private because the words name someone. Turn the switch off to let friends read the words.",
+    namesSomeone: "Private because the words name someone.",
     /**
      * Change the words
      * Note: Button for the person who asked. Opens the field with the words in place, to ask for a different puzzle in the same waiting room. At most 24 characters.
@@ -7013,10 +6973,10 @@ export const slop = {
      */
     cancel: "Cancel",
     /**
-     * Making a new puzzle stops the puzzle being made now. Everyone stays in the waiting room.
+     * Making a new puzzle stops the puzzle being made now.
      * Note: Over the field opened by Change the words, while a puzzle is still being made.
      */
-    changeNote: "Making a new puzzle stops the puzzle being made now. Everyone stays in the waiting room.",
+    changeNote: "Making a new puzzle stops the puzzle being made now.",
     /**
      * Stop making the puzzle
      * Note: Button for the person who asked. The puzzle is dropped and everyone stays in the waiting room. At most 24 characters.
@@ -7158,11 +7118,6 @@ export const slop = {
      */
     noCrosswordBody: "Name a person, a place or an event, then ask again.",
     /**
-     * Try the same words again, or change the words. Everyone can stay in the waiting room.
-     * Note: Under slop.over.stoppedYou and slop.over.unfinished, for the person who asked.
-     */
-    againBody: "Try the same words again, or change the words. Everyone can stay in the waiting room.",
-    /**
      * {name} can ask again. Stay in the waiting room to see the next puzzle.
      * Note: For a friend, under the line saying there is no puzzle. name is the person who asked.
      */
@@ -7276,11 +7231,6 @@ export const slop = {
      * Note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
      */
     title: "Type a few words",
-    /**
-     * Slop makes a crossword from your words.
-     * Note: Line under Type a few words. Slop is a name; keep the name as is.
-     */
-    body: "Slop makes a crossword from your words.",
   },
   link: {
     /**
@@ -7339,11 +7289,6 @@ export const slop = {
           return args.names + " solved the puzzle.";
       }
     },
-    /**
-     * Start a room of your own to solve the puzzle.
-     * Note: Under slop.link.solved. The finished room is never shown to someone who was not there, since the finished puzzle holds the answers.
-     */
-    solvedBody: "Start a room of your own to solve the puzzle.",
     /**
      * The room was closed before the puzzle was solved.
      * Note: On the page behind a waiting room's link, when the person who asked ended the game early.

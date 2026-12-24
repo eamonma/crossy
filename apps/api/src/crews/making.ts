@@ -9,6 +9,7 @@ import type { MakeCrewRequest } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
 import type { Refusal } from "./errors";
 import { readName } from "./names";
+import type { Written } from "./push";
 import {
   addCrew,
   addQuestions,
@@ -32,6 +33,8 @@ export interface Made {
   readonly crewId: string;
   /** False when these people were one of the maker's crews already. */
   readonly made: boolean;
+  /** What was written, for their phones. */
+  readonly asked: readonly Written[];
 }
 
 export async function makeCrew(
@@ -55,7 +58,7 @@ export async function makeCrew(
     const same = await crewOfThese(tx, maker, asked, room.crewId);
     if (same !== null) {
       await giveRoom(tx, fromGameId, same);
-      return { crewId: same, made: false };
+      return { crewId: same, made: false, asked: [] };
     }
     // Somebody else pressed first and asked the maker, who is shown that in place of a second crew.
     const kept = await askedAtFinish(tx, maker, fromGameId, room.crewId);
@@ -120,11 +123,14 @@ async function start(
     { name, madeBy: maker, slot: first!.slot },
     now,
   );
-  if (room !== null) {
-    await addQuestions(tx, crewId, maker, room.id, rest, now);
-    await giveRoom(tx, room.id, crewId);
-  }
-  return { crewId, made: true };
+  if (room === null) return { crewId, made: true, asked: [] };
+  const questions = await addQuestions(tx, crewId, maker, room.id, rest, now);
+  await giveRoom(tx, room.id, crewId);
+  return {
+    crewId,
+    made: true,
+    asked: questions.map((one) => ({ ...one, kind: "crew" })),
+  };
 }
 
 /** Whole seconds until something is a day old. */

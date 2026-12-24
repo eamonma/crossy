@@ -863,7 +863,7 @@ public enum Copy {
                     CopyTable.format("crews.confirm.leave.title", "Crews", crew)
                 }
 
-                /// To rejoin, use the crew link.
+                /// You keep your past rooms. To rejoin, use the crew link.
                 /// Note: Under Leave the crew?
                 public static var body: String { CopyTable.string("crews.confirm.leave.body", "Crews") }
 
@@ -873,7 +873,7 @@ public enum Copy {
                     CopyTable.format("crews.confirm.leave.successor", "Crews", name)
                 }
 
-                /// You're the only person in this crew, so the crew ends when you leave.
+                /// You're the only person in this crew, so the crew ends when you leave. You keep your past rooms.
                 /// Note: Under Leave the crew? for the last person in it.
                 public static var last: String { CopyTable.string("crews.confirm.leave.last", "Crews") }
 

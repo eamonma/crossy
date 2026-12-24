@@ -49,10 +49,15 @@ const taken = async (more?: Parameters<Database["ask"]>[0]) => {
   expect(held.askId).toBe(askId);
   return held;
 };
+/** A call, written down before it is made and corrected after. */
+const paid = async (held: Held, call: CallRecord): Promise<void> => {
+  const written = await held.pay(call.step, "writer", 0.5);
+  if (typeof written !== "string") await held.paid(written.id, call);
+};
 /** Everything a holder can write. */
 const writeAll = async (held: Held): Promise<boolean[]> => {
   await held.renew();
-  await held.paid(CALL, "writer");
+  await paid(held, CALL);
   return [
     await held.begin("grid", 1),
     await held.addTries([{ n: 1, mask: MASK }]),
@@ -138,7 +143,7 @@ describe("holding a job", () => {
     for (const write of [
       () => held.renew(),
       () => held.begin("words", 1),
-      () => held.paid(CALL, "writer"),
+      () => paid(held, CALL),
       () => held.addTries([{ n: 1, mask: MASK }]),
       () => held.save(saved()),
     ]) {
@@ -169,7 +174,7 @@ describe("holding a job", () => {
       held.begin("words", 1),
       held.renew(),
       held.addTries([{ n: 1, mask: MASK }]),
-      held.paid(CALL, "writer"),
+      paid(held, CALL),
       held.addTries([{ n: 2, mask: MASK }]),
       held.renew(),
     ]);
@@ -199,6 +204,7 @@ describe("holding a job", () => {
   it("an ask that was stopped takes no more, but for what its last call cost", async () => {
     const held = await taken();
     await held.save(saved());
+    const last = await held.pay("grid", "writer", 0.5);
     await db.end(held.askId);
     const before = await db.job(held.askId);
     expect(await held.begin("grid", 1)).toBe(false);
@@ -207,8 +213,11 @@ describe("holding a job", () => {
     expect(
       await held.save(saved({ end: { state: "done", document: {} } })),
     ).toBe(false);
-    await held.paid({ ...CALL, ended: "dropped" }, "writer");
-    expect(await db.calls(held.askId)).toHaveLength(1);
+    expect(await held.pay("grid", "writer", 0.5)).toBe("over");
+    await held.paid((last as { id: string }).id, { ...CALL, ended: "dropped" });
+    expect(await db.calls(held.askId)).toEqual([
+      { step: "grid", model: "writer", ended: "dropped" },
+    ]);
     await held.release();
     expect({
       ...(await db.job(held.askId)),
@@ -233,8 +242,8 @@ describe("holding a job", () => {
 
   it("a call is written down as it ends, and is known to whoever carries on", async () => {
     const held = await taken();
-    await held.paid(CALL, "writer");
-    await held.paid({ ...CALL, usd: 0.02, ended: "dropped" }, "writer");
+    await paid(held, CALL);
+    await paid(held, { ...CALL, usd: 0.02, ended: "dropped" });
     expect(await db.calls(held.askId)).toEqual([
       { step: "words", model: "writer", ended: "done" },
       { step: "words", model: "writer", ended: "dropped" },
@@ -370,6 +379,7 @@ describe("time that passes", () => {
     await halfway.save(saved());
     const other = await taken();
     await other.save(saved());
+    const last = await halfway.pay("grid", "writer", 0.5);
     await db.erase(finished.askId);
     await db.erase(halfway.askId);
     expect(await tables.tidy()).toBe(2);
@@ -382,7 +392,7 @@ describe("time that passes", () => {
         work: null,
       });
     // A call in hand when they went is still counted, and nothing of theirs comes back with it.
-    await halfway.paid(CALL, "writer");
+    await halfway.paid((last as { id: string }).id, CALL);
     await tables.tidy();
     expect((await db.job(halfway.askId))!.work).toBeNull();
     expect(await tables.tidy()).toBe(0);
@@ -391,8 +401,9 @@ describe("time that passes", () => {
 
   it("the heartbeat is one row", async () => {
     await tables.beat();
+    // Set back, since two beats can come within one millisecond, which is as finely as a Date tells time.
     const [first] = await db.rows<{ beat_at: Date }>(
-      "select * from slop_maker",
+      "update slop_maker set beat_at = beat_at - interval '1 minute' returning *",
     );
     await tables.beat();
     const [second, ...more] = await db.rows<{ beat_at: Date }>(

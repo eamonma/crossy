@@ -298,7 +298,6 @@ describe("the ways in", () => {
   it("a crew: the crew is chosen, with a place at the board for each person", async () => {
     const { page, sent } = await open({ crewId: "c1" });
     expect(checked("with")).toContain("Sunday crew");
-    expect(page.text()).toContain("Everyone in the crew can join.");
     const seats = [...document.querySelectorAll(".ng-seat")];
     expect(seats.map((seat) => seat.textContent)).toEqual([
       "MYou",
@@ -823,7 +822,7 @@ describe("who has what", () => {
       { "GET /puzzles": pages([]) },
       { identity: mayaWith(["slop"]) },
     );
-    expect(page.text()).toContain("Slop makes a crossword from your words.");
+    expect(page.text()).toContain("Type a few words");
     await page.press("Make a puzzle");
     expect(navigate).toHaveBeenCalledWith("/slop");
   });
@@ -836,7 +835,7 @@ describe("on a phone", () => {
 
   it("who to play with is behind one button by Start game, which says who is chosen", async () => {
     const { page, sent } = await open();
-    expect(page.text()).not.toContain("Share the room link yourself");
+    expect(page.text()).not.toContain("Sunday crew");
     await page.press(
       "Play with Anyone with the link. Change who to play with.",
     );
