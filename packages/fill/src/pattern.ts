@@ -466,6 +466,13 @@ interface Placement extends Placed {
   ends: number[];
 }
 
+interface Lying {
+  /** Its last letter comes first. */
+  turned: boolean;
+  square: number;
+  dir: Direction;
+}
+
 export interface ArrangeOptions {
   /** How many placements to look at. */
   nodes: number;
@@ -494,8 +501,18 @@ export interface PlaceWeights {
   /** For lying exactly where symmetry puts an entry already down, so the two share black squares:
    * across from it, above or below it, or in the other direction, as the symmetry has it. */
   mirror: number;
+  /** For balancing itself, with a square and its partner at each end: in the middle of its row
+   * when left and right are alike, of its column when top and bottom are. An entry along the
+   * mirror's own line does not count. Every word that crosses it would be centered on it, which
+   * leaves an open strip three wide, and those are where fills fail. */
+  middle: number;
 }
-export const SMALL_WEIGHTS: PlaceWeights = { cross: 4, beside: 2, mirror: 0 };
+export const SMALL_WEIGHTS: PlaceWeights = {
+  cross: 4,
+  beside: 2,
+  mirror: 0,
+  middle: 0,
+};
 
 export class Arrangement {
   /** 1 to 26 where a theme entry has a letter. */
@@ -604,22 +621,44 @@ export class Arrangement {
     return k;
   }
 
-  /** A turn or a mirror of the board puts an entry already down exactly here. */
-  private mirrors(squares: number[], dir: Direction): boolean {
+  /** Where symmetry puts an entry that lies here: once for each turn or mirror of the board. */
+  private images(squares: number[], dir: Direction): Lying[] {
     const { n, turns } = this.board;
-    const L = squares.length;
-    const ends = [squares[0]!, squares[L - 1]!];
-    return turns.some(({ to, crosses }) => {
-      const at = ends.map((i) => {
+    const ends = [squares[0]!, squares[squares.length - 1]!];
+    return turns.map(({ to, crosses }) => {
+      const [a, b] = ends.map((i) => {
         const [r, c] = to((i / n) | 0, i % n);
         return r * n + c;
       });
-      const first = Math.min(...at);
-      const along = crosses ? (dir === "across" ? "down" : "across") : dir;
-      return this.placed.some(
-        (p) => p.dir === along && p.square === first && p.squares.length === L,
-      );
+      return {
+        turned: a! > b!,
+        square: Math.min(a!, b!),
+        dir: crosses ? (dir === "across" ? "down" : "across") : dir,
+      };
     });
+  }
+
+  /** What symmetry makes of an entry that lies here. */
+  private balance(squares: number[], dir: Direction, w: PlaceWeights): number {
+    const images = this.images(squares, dir);
+    let v = 0;
+    if (
+      images.some((x) =>
+        this.placed.some(
+          (p) =>
+            p.dir === x.dir &&
+            p.square === x.square &&
+            p.squares.length === squares.length,
+        ),
+      )
+    )
+      v += w.mirror;
+    if (
+      w.middle &&
+      images.some((x) => x.turned && x.dir === dir && x.square === squares[0])
+    )
+      v += w.middle;
+    return v;
   }
 
   /** Squares this arrangement settles, or null when no pattern can hold it. */
@@ -714,7 +753,7 @@ export class Arrangement {
               w.cross * shared -
               w.beside * self.beside(squares, dir) +
               options.jitter * rand();
-            if (w.mirror && self.mirrors(squares, dir)) v += w.mirror;
+            if (w.mirror || w.middle) v += self.balance(squares, dir, w);
             places.push([v, dir, r, c]);
           }
       places.sort((a, b) => b[0] - a[0]);

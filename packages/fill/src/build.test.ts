@@ -152,6 +152,64 @@ describe("buildAround", () => {
     expect(result.arrangements).toBe(0);
   });
 
+  test("a mirror tells Across from Down: a grid turned on its side is not as good", () => {
+    // Four letters can't lie across the middle of a row of five.
+    const { result } = run(lexicon, {
+      size: 5,
+      themeEntries: ["PEAR"],
+      symmetry: "leftRight",
+    });
+    expect(result.ending).toBe("filled");
+    expect(result.places![0]!.dir).toBe("down");
+  });
+
+  test("when no grid has this symmetry, one that holds the theme entries is named", () => {
+    const asked = {
+      size: 5,
+      themeEntries: ["PIANO", "PEAR"],
+      symmetry: "quarterTurn",
+      budgetMs: 30_000,
+    } as const;
+    const { result } = run(lexicon, {
+      ...asked,
+      otherSymmetries: ["leftRight", "rotational"],
+    });
+    expect(result).toMatchObject({
+      ending: "cannotBeFilled",
+      symmetry: "quarterTurn",
+    });
+    // What it names is no guess: a grid is built there.
+    const { result: there } = run(lexicon, {
+      ...asked,
+      symmetry: result.fitsWith!,
+    });
+    expect(there.ending).toBe("filled");
+    // Nobody asked, so nothing is looked for or said.
+    expect(run(lexicon, asked).result).not.toHaveProperty("fitsWith");
+    const none = run(lexicon, { ...asked, otherSymmetries: ["quarterTurn"] });
+    expect(none.result).not.toHaveProperty("fitsWith");
+  });
+
+  test("a symmetry that hardly holds the theme entries is given up early for one that does", () => {
+    const { result } = run(
+      lexicon,
+      {
+        size: 13,
+        themeEntries: ["LIGHTSLEEPER", "SWIMMINGPOOL", "KITCHENTABLE"],
+        symmetry: "quarterTurn",
+        otherSymmetries: ["rotational"],
+        budgetMs: 30_000,
+      },
+      { by: 0.2 },
+    );
+    expect(result).toMatchObject({
+      ending: "ranOutOfTime",
+      patterns: 0,
+      fitsWith: "rotational",
+    });
+    expect(result.ms).toBeLessThan(10_000);
+  });
+
   test("an excluded word is not used, though a theme entry may be one", () => {
     const first = run(lexicon, { themeEntries: ["ONION"], size: 5 }).result;
     const used = readGrid(first.pattern!)
@@ -319,28 +377,42 @@ describe("the build trace", () => {
     }
   });
 
-  test("black squares come in symmetric pairs, and every shown state is one the build held", () => {
-    const { said } = run(lexicon, { themeEntries: THEME, trace: true });
-    const player = new BuildTracePlayer(said[0]!.trace!.open!);
-    let states = 0;
-    for (const { trace } of said)
-      for (let i = 0; i < trace!.records.length;) {
-        i = player.apply(trace!.records, i);
-        if (player.last.code !== BuildCode.Squares) continue;
-        states++;
-        for (let q = 0; q < 81; q++)
-          expect(player.black[q]).toBe(player.black[80 - q]);
-        // No theme entry lies on a black square.
-        player.places.forEach((p, e) => {
-          if (!p) return;
-          for (let k = 0; k < THEME[e]!.length; k++)
-            expect(
-              player.black[p.square + k * (p.dir === "across" ? 1 : 9)],
-            ).toBe(0);
-        });
-      }
-    expect(states).toBeGreaterThan(20);
-  });
+  test.each(SYMMETRIES)(
+    "black squares come with their partners, and every shown state is one the build held: %s",
+    (symmetry) => {
+      // Nothing 9 a side holds all four at every quarter turn.
+      const theme = symmetry === "quarterTurn" ? THEME.slice(0, 2) : THEME;
+      const { said, result } = run(lexicon, {
+        themeEntries: theme,
+        symmetry,
+        trace: true,
+      });
+      expect(result.ending).toBe("filled");
+      const player = new BuildTracePlayer(said[0]!.trace!.open!);
+      let states = 0;
+      for (const { trace } of said)
+        for (let i = 0; i < trace!.records.length;) {
+          i = player.apply(trace!.records, i);
+          if (player.last.code !== BuildCode.Squares) continue;
+          states++;
+          for (let q = 0; q < 81; q++)
+            for (const p of withPartners(q, 9, 9, symmetry))
+              expect(player.black[p]).toBe(player.black[q]);
+          // No theme entry lies on a black square.
+          player.places.forEach((p, e) => {
+            if (!p) return;
+            for (let k = 0; k < theme[e]!.length; k++)
+              expect(
+                player.black[p.square + k * (p.dir === "across" ? 1 : 9)],
+              ).toBe(0);
+          });
+        }
+      expect(states).toBeGreaterThan(0);
+      expect([...player.black]).toEqual(
+        [...result.pattern!.join("")].map((v) => (v === "#" ? 1 : 0)),
+      );
+    },
+  );
 
   test("its size is bounded, and what it leaves out is counted", () => {
     const { said, result } = run(
