@@ -4689,6 +4689,124 @@ export const party = {
   },
 } as const;
 
+export const plan = {
+  name: {
+    /**
+     * Free
+     * Note: The name of the plan every account is made with. Large, under Your plan in Settings. A name.
+     */
+    free: "Free",
+    /**
+     * Deluxe
+     * Note: The name of the other plan. Quiet, beside Settings in the account menu; spoken for the drawn letters under Your plan in Settings and on the card that says the plan is new. A name; keep the name as is.
+     */
+    deluxe: "Deluxe",
+  },
+  /**
+   * Your plan
+   * Note: Heading of the section of Settings that says which plan the person is on and what is left.
+   */
+  title: "Your plan",
+  /**
+   * Plan
+   * Note: Link to the section Your plan in the list at the side of Settings.
+   */
+  index: "Plan",
+  /**
+   * Loading your plan…
+   * Note: Spoken in the section Your plan while the plan loads. The placeholder on screen is silent.
+   */
+  loading: "Loading your plan…",
+  /**
+   * Couldn't load your plan.
+   * Note: Under Your plan in Settings when the plan failed to load. A Try again button follows.
+   */
+  loadFailed: "Couldn’t load your plan.",
+  /**
+   * Try again
+   * Note: Button under Couldn't load your plan. Loads the plan again.
+   */
+  retry: "Try again",
+  slopPuzzles: {
+    /**
+     * Slop puzzles
+     * Note: The thing that is counted, over how many are left, in Settings. Slop is a name.
+     */
+    name: "Slop puzzles",
+    /**
+     * {count, plural, one {# Slop puzzle} other {# Slop puzzles}}
+     * Note: How many Slop puzzles a plan has. Stands as what in plan.per, for example 5 Slop puzzles a day.
+     */
+    count: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " Slop puzzle";
+        default:
+          return integer.format(args.count) + " Slop puzzles";
+      }
+    },
+  },
+  per: {
+    /**
+     * {what} a day
+     * Note: What a plan has in 24 hours. what is a number alone in Settings, for example 5 a day, and plan.slopPuzzles.count on the card for a new plan.
+     */
+    day: (args: { what: string }): string => args.what + " a day",
+    /**
+     * {what} a month
+     * Note: As plan.per.day, for 30 days.
+     */
+    month: (args: { what: string }): string => args.what + " a month",
+    /**
+     * {what} every {hours} hours
+     * Note: As plan.per.day, for any other length of time.
+     */
+    hours: (args: { what: string; hours: number }): string => args.what + " every " + integer.format(args.hours) + " hours",
+  },
+  /**
+   * {count} left
+   * Note: How many of the thing are left, at the end of the line with its name. Never 0.
+   */
+  left: (args: { count: number }): string => integer.format(args.count) + " left",
+  /**
+   * None left
+   * Note: As plan.left, with none.
+   */
+  noneLeft: "None left",
+  /**
+   * Open {title}
+   * Note: Spoken label of a puzzle's black squares in Settings. Opens the room where the puzzle is played.
+   */
+  openPuzzle: (args: { title: string }): string => "Open " + args.title,
+  resets: {
+    /**
+     * Resets at {time}
+     * Note: When the whole count is back, later today by the person's own clock, for example 4:10 PM. No full stop; the screen adds one where the line stands among sentences.
+     */
+    at: (args: { time: string }): string => "Resets at " + args.time,
+    /**
+     * Resets tomorrow at {time}
+     * Note: As plan.resets.at, on the next day.
+     */
+    tomorrow: (args: { time: string }): string => "Resets tomorrow at " + args.time,
+    /**
+     * Resets {date}
+     * Note: As plan.resets.at, on a day after tomorrow. date is a month and a day, for example January 12.
+     */
+    on: (args: { date: string }): string => "Resets " + args.date,
+  },
+  /**
+   * Your plan is now
+   * Note: First line of a card in the corner of the page, once, after an account is put on another plan. The name of the plan follows, large and drawn, and is part of the sentence.
+   */
+  now: "Your plan is now",
+  /**
+   * Close
+   * Note: Spoken label of the × that closes the card for good.
+   */
+  close: "Close",
+} as const;
+
 export const puzzles = {
   /**
    * Start a fresh game from a puzzle you've uploaded.
@@ -6757,10 +6875,10 @@ export const slop = {
      */
     keepOn: "Friends see the puzzle’s title and never see the words.",
     /**
-     * Friends in the waiting room can read the words.
+     * Friends who wait or play can read the words.
      * Note: Under the switch Keep the words private, while the switch is off.
      */
-    keepOff: "Friends in the waiting room can read the words.",
+    keepOff: "Friends who wait or play can read the words.",
     /**
      * Make the puzzle
      * Note: Button that sends the words and opens a waiting room while the puzzle is made. At most 24 characters.
@@ -6772,10 +6890,32 @@ export const slop = {
      */
     making: "Opening the room…",
     /**
-     * You have 1 puzzle left for now.
-     * Note: Quiet line at the foot of the form when the person can ask for one more puzzle, and never before. How many puzzles a person may have is counted over the last 24 hours, so do not say today. A person with more left, or with no limit, reads nothing.
+     * {count, plural, one {# Slop puzzle left} other {# Slop puzzles left}}
+     * Note: Quiet line at the foot of the form when one or two are left, or when the count has just reset. When the count resets follows, as plan.resets.
      */
-    last: "You have 1 puzzle left for now.",
+    left: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " Slop puzzle left";
+        default:
+          return integer.format(args.count) + " Slop puzzles left";
+      }
+    },
+    /**
+     * No Slop puzzles left
+     * Note: Over the field when the person has none left, before anything is typed. When the count resets follows, as plan.resets.
+     */
+    none: "No Slop puzzles left",
+    /**
+     * You asked for your last Slop puzzle at {time}
+     * Note: Over the field, with the words still in the field, when the person pressed Make the puzzle and the last one had been used somewhere else since the page opened. time is a time today. When the count resets follows, as plan.resets.
+     */
+    lastAt: (args: { time: string }): string => "You asked for your last Slop puzzle at " + args.time,
+    /**
+     * You asked for your last Slop puzzle on {date}
+     * Note: As slop.ask.lastAt, when the last one was asked for before today. date is a month and a day, for example January 12.
+     */
+    lastOn: (args: { date: string }): string => "You asked for your last Slop puzzle on " + args.date,
     /**
      * Use the words “{words}”
      * Note: Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law.
@@ -6798,16 +6938,23 @@ export const slop = {
      * Note: Under the field when the words hold a hidden or control character, usually from pasted text.
      */
     characters: "The words have a character Crossy can’t show. Take the character out and try again.",
-    /**
-     * You've had all your puzzles for now. You can ask again at {time}.
-     * Note: Over the field when the person has asked for as many puzzles as one person may in 24 hours. Shown before anything is typed when that is already known, so do not speak of the words. time is a time of day by the person's own clock, for example 4:10 PM.
-     */
-    dayFull: (args: { time: string }): string => "You’ve had all your puzzles for now. You can ask again at " + args.time + ".",
-    /**
-     * You've had all your puzzles for now. You can ask again tomorrow at {time}.
-     * Note: As slop.no.dayFull, when the time is on the next day.
-     */
-    dayFullTomorrow: (args: { time: string }): string => "You’ve had all your puzzles for now. You can ask again tomorrow at " + args.time + ".",
+    until: {
+      /**
+       * You can ask for another puzzle at {time}
+       * Note: Over the field when one person has asked ten times in 24 hours and some came to nothing, so there may still be puzzles left on the plan, and when how many are left is not known. Shown before anything is typed when already known. time is a time of day by the person's own clock, for example 4:10 PM. No full stop; the screen adds one.
+       */
+      at: (args: { time: string }): string => "You can ask for another puzzle at " + args.time,
+      /**
+       * You can ask for another puzzle tomorrow at {time}
+       * Note: As slop.no.until.at, when the time is on the next day.
+       */
+      tomorrow: (args: { time: string }): string => "You can ask for another puzzle tomorrow at " + args.time,
+      /**
+       * You can ask for another puzzle on {date}
+       * Note: As slop.no.until.at, when the time is after tomorrow. date is a month and a day, for example January 12.
+       */
+      on: (args: { date: string }): string => "You can ask for another puzzle on " + args.date,
+    },
     /**
      * Slop has too many puzzles to make. Try again in a few minutes.
      * Note: Over the field when too many people are waiting for a puzzle and no more are taken for now.
@@ -7864,6 +8011,6 @@ export const titles = {
 } as const;
 
 /** Every web string, in English. */
-export const Copy = { analysis, arrival, check, command, common, completion, create, crews, endgame, join, keyboard, party, puzzles, remote, room, rooms, settings, share, shell, site, slop, solve, titles } as const;
+export const Copy = { analysis, arrival, check, command, common, completion, create, crews, endgame, join, keyboard, party, plan, puzzles, remote, room, rooms, settings, share, shell, site, slop, solve, titles } as const;
 
 export type CopyTable = typeof Copy;

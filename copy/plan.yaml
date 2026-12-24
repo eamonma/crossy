@@ -1,0 +1,102 @@
+# Plans: what an account has and how much is left, on Settings, in the account menu, on the card that
+# says a plan is now Deluxe, and on the page where a puzzle is asked for (PROTOCOL.md section 12f).
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
+# sentence case.
+# The web ships these today. The iPhone and Android widen `platforms` as they take each one up.
+# Free and Deluxe are names. A plan is a number of something and when the count resets, and says nothing
+# about a person. Say how many are left and when the count resets, and no more.
+# Read from other surfaces: a puzzle with no title is common.untitledRoom.
+surface: plan
+platforms: [web]
+banned:
+  it: Name the plan, the puzzle or the count.
+  that: Point at nothing. Name the plan or the puzzle.
+  this: Point at nothing. Name the plan or the puzzle.
+  quota: Say how many are left.
+  allowance: Say how many are left.
+  usage: Say how many are left.
+  limit: Say how many are left.
+  refresh: Say resets.
+  renew: Say resets.
+  member: A plan is not a group of people.
+messages:
+  plan.name.free:
+    text: Free
+    note: The name of the plan every account is made with. Large, under Your plan in Settings. A name.
+  plan.name.deluxe:
+    text: Deluxe
+    note: The name of the other plan. Quiet, beside Settings in the account menu; spoken for the drawn letters under Your plan in Settings and on the card that says the plan is new. A name; keep the name as is.
+  plan.title:
+    text: Your plan
+    note: Heading of the section of Settings that says which plan the person is on and what is left.
+  plan.index:
+    text: Plan
+    note: Link to the section Your plan in the list at the side of Settings.
+  plan.loading:
+    text: Loading your plan…
+    inProgress: true
+    note: Spoken in the section Your plan while the plan loads. The placeholder on screen is silent.
+  plan.loadFailed:
+    text: Couldn't load your plan.
+    note: Under Your plan in Settings when the plan failed to load. A Try again button follows.
+  plan.retry:
+    text: Try again
+    note: Button under Couldn't load your plan. Loads the plan again.
+
+  # What a plan has
+
+  plan.slopPuzzles.name:
+    text: Slop puzzles
+    note: The thing that is counted, over how many are left, in Settings. Slop is a name.
+  plan.slopPuzzles.count:
+    text: "{count, plural, one {# Slop puzzle} other {# Slop puzzles}}"
+    args: { count: number }
+    note: How many Slop puzzles a plan has. Stands as what in plan.per, for example 5 Slop puzzles a day.
+  plan.per.day:
+    text: "{what} a day"
+    args: { what: string }
+    note: What a plan has in 24 hours. what is a number alone in Settings, for example 5 a day, and plan.slopPuzzles.count on the card for a new plan.
+  plan.per.month:
+    text: "{what} a month"
+    args: { what: string }
+    note: As plan.per.day, for 30 days.
+  plan.per.hours:
+    text: "{what} every {hours} hours"
+    args: { what: string, hours: number }
+    note: As plan.per.day, for any other length of time.
+  plan.left:
+    text: "{count} left"
+    args: { count: number }
+    note: How many of the thing are left, at the end of the line with its name. Never 0.
+  plan.noneLeft:
+    text: None left
+    note: As plan.left, with none.
+  plan.openPuzzle:
+    text: "Open {title}"
+    args: { title: string }
+    note: Spoken label of a puzzle's black squares in Settings. Opens the room where the puzzle is played.
+
+  # When the count resets
+
+  plan.resets.at:
+    text: "Resets at {time}"
+    args: { time: string }
+    note: When the whole count is back, later today by the person's own clock, for example 4:10 PM. No full stop; the screen adds one where the line stands among sentences.
+  plan.resets.tomorrow:
+    text: "Resets tomorrow at {time}"
+    args: { time: string }
+    note: As plan.resets.at, on the next day.
+  plan.resets.on:
+    text: "Resets {date}"
+    args: { date: string }
+    note: As plan.resets.at, on a day after tomorrow. date is a month and a day, for example January 12.
+
+  # A new plan
+
+  plan.now:
+    text: Your plan is now
+    note: First line of a card in the corner of the page, once, after an account is put on another plan. The name of the plan follows, large and drawn, and is part of the sentence.
+  plan.close:
+    text: Close
+    note: Spoken label of the × that closes the card for good.

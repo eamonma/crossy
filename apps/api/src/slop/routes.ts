@@ -28,6 +28,7 @@ import {
   readBody,
   readId,
 } from "../http/request";
+import { planOf } from "../plans/plan";
 import { allowanceOf } from "./allowance";
 import { ask, askingFor, stopAsk } from "./asking";
 import type { Allowed } from "./asking";
@@ -100,10 +101,13 @@ export function slopRoutes(deps: AppDeps): Hono<ApiEnv> {
   const mayAsk = [...isAsker, limit(10, 10 * MINUTE_MS, byUser)] as const;
 
   const allowed = async (c: Context<ApiEnv>): Promise<Allowed> => {
-    const features = await featuresOf(deps, c.get("identity"));
+    const [features, plan] = await Promise.all([
+      featuresOf(deps, c.get("identity")),
+      planOf(deps, byUser(c), now()),
+    ]);
     return {
       making: features.includes("slopmaking"),
-      allowance: allowanceOf({ features }),
+      allowance: allowanceOf({ features, plan }),
     };
   };
 

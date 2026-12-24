@@ -8,6 +8,8 @@ import type { SlopApi } from "./api";
 export function useAsking(
   api: Pick<SlopApi, "asking">,
   open = true,
+  /** Asked again when it changes. */
+  epoch = 0,
 ): SlopAsking | null {
   const [asking, setAsking] = useState<SlopAsking | null>(null);
   useEffect(() => {
@@ -20,6 +22,6 @@ export function useAsking(
       live = false;
       setAsking(null);
     };
-  }, [api, open]);
+  }, [api, open, epoch]);
   return asking;
 }

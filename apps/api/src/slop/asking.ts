@@ -77,7 +77,12 @@ async function standingOf(
   now: Date,
 ): Promise<Standing> {
   try {
-    const facts = await spendingFacts(db, userId, now);
+    const facts = await spendingFacts(
+      db,
+      userId,
+      allowance?.since ?? null,
+      now,
+    );
     return standingFrom(facts, { open, allowance, now });
   } catch (error) {
     console.error("Slop cannot tell what was spent:", faultForLog(error));

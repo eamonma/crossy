@@ -8,6 +8,7 @@ import type {
   PuzzleSaved,
   StudioErrorBody,
 } from "@crossy/protocol/studio";
+import { createNoopFeatureFlags } from "../analytics/feature-flags";
 import { BOOT_TIMEOUT_MS, MINUTE, puzzle, startHarness } from "./testing";
 import type { Harness, Maker } from "./testing";
 
@@ -60,7 +61,7 @@ describe("who may ask", () => {
     expect(res.status).toBe(201);
 
     // The same maker where no flag answers, as when the flag service is down.
-    const app = h.makeApp({ featureFlags: { on: () => Promise.resolve([]) } });
+    const app = h.makeApp({ featureFlags: createNoopFeatureFlags() });
     const as = (method: string, path: string, options = {}) =>
       h.call(maker, method, path, { app, ...options });
     const create = await as("PUT", `/puzzles/${randomUUID()}`, {

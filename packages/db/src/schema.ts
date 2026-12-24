@@ -1165,6 +1165,51 @@ export const deviceTokens = pgTable(
 );
 
 /**
+ * `account_plans` (writer: API). The plan an account is on (PROTOCOL.md section 12f). A row is written when
+ * a plan changes, so an account that has always been on Free has none. It is the last thing known: with no
+ * answer about the flag `deluxe`, what is here holds.
+ */
+export const accountPlans = pgTable(
+  "account_plans",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.userId, { onDelete: "no action" }),
+    plan: text("plan").notNull(),
+    // Why the account is on it. Nothing reads this.
+    source: text("source").notNull(),
+    // When the plan began, which is where its counts begin.
+    since: timestamp("since", { withTimezone: true }).notNull(),
+    // The card that says the plan is now Deluxe has been closed, on whichever device.
+    cardClosed: boolean("card_closed").notNull().default(false),
+  },
+  (t) => [
+    check("account_plans_plan", sql`${t.plan} IN ('free', 'deluxe')`),
+    check("account_plans_source", sql`${t.source} IN ('default', 'given')`),
+  ],
+);
+
+/**
+ * `plan_uses` (writer: API). A use of a limited thing whose own row is gone, so that the count it is in
+ * stays right: who, of what and when, and nothing of what was made. Which window a use is in depends on
+ * those before, so a row stays for as long as its account does.
+ */
+export const planUses = pgTable(
+  "plan_uses",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    // A name from `LIMIT_NAMES` (packages/protocol).
+    name: text("name").notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index("plan_uses_user_id_name_used_at_idx").on(t.userId, t.name, t.usedAt),
+  ],
+);
+
+/**
  * `slop_rooms` (writer: API). A waiting room: a page with a link where friends gather while a puzzle is
  * made for them (D38, PROTOCOL.md section 12e). Every change to anything of one locks this row first,
  * and that is the whole answer to its races (design/slop/ARCHITECTURE.md section 3).

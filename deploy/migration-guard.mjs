@@ -191,6 +191,16 @@ export const ALLOWLIST = new Map([
       "for the review of its pull request.",
   ],
   [
+    "0026_plans.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the API's column-level " +
+      "UPDATE grant on account_plans, the known false positive of 0025 and those before it. With its " +
+      "GRANT lines removed the file trips no rule. It adds two tables, two FKs, an index, two CHECKs, " +
+      "one row for each account in slop_asks, the API's grants and RLS; it drops, renames and retypes " +
+      "nothing, and changes no row. The API needs UPDATE to move an account to another plan and to " +
+      "keep that a card was closed (PROTOCOL.md section 12f). Added with the migration, for the review " +
+      "of its pull request.",
+  ],
+  [
     "0009_starter_features_backfill.sql",
     "Data-only backfill, deliberately riding the pipeline. The signup starter seed inserted " +
       "the starter puzzle without `features`, landing rows on the column default '{}'::jsonb, " +

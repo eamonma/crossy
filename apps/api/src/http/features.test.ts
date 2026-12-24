@@ -78,6 +78,7 @@ describe("featuresOf", () => {
         asked.push(userId);
         return Promise.resolve(["studio"]);
       },
+      deluxe: () => Promise.resolve(null),
     };
     expect(await featuresOf({ featureFlags }, guest)).toEqual([]);
     expect(asked).toEqual([]);

@@ -18,6 +18,7 @@ import type { Feature, SlopWait } from "@crossy/protocol";
 import { compile, createDocument, derive } from "@crossy/studio";
 import type { AnalyticsEvent } from "../analytics/analytics";
 import { createFakeFeatureFlags } from "../analytics/fake-feature-flags";
+import type { FakeFeatureFlags } from "../analytics/fake-feature-flags";
 import { buildApp } from "../app";
 import type { ApiEnv, AppDeps } from "../context";
 import { createDb } from "../db/client";
@@ -94,6 +95,7 @@ export interface Harness {
   readonly admin: Pool;
   readonly clock: { now: number };
   readonly events: AnalyticsEvent[];
+  readonly flags: FakeFeatureFlags;
   readonly deps: AppDeps;
   makeApp(overrides?: Partial<AppDeps>): Hono<ApiEnv>;
   /** A full account with these features, both of Slop's unless told otherwise, or a guest. */
@@ -239,6 +241,7 @@ export async function startHarness(): Promise<Harness> {
     admin,
     clock,
     events,
+    flags,
     deps,
     makeApp,
     async person(name, as = ["slop", "slopmaking"]) {
