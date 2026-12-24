@@ -356,8 +356,9 @@ function Said({
     );
   if (game.missing !== null) return <ErrorLine>{game.missing}</ErrorLine>;
   // On a narrow page this is in the sheet, but for what sends people an invitation.
-  return wide || game.company.whom.kind === "same" ? (
-    <p className="ng-line">{game.company.line}</p>
+  const { line, whom } = game.company;
+  return line !== null && (wide || whom.kind === "same") ? (
+    <p className="ng-line">{line}</p>
   ) : null;
 }
 

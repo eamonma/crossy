@@ -47,29 +47,25 @@ export function PuzzlesTogether({
       <h2 id="crew-together" className="text-body font-semibold">
         {C.title}
       </h2>
-      {games.games.length === 0 ? (
-        <p className="m-0 mt-1 text-ui text-text-muted">{C.empty}</p>
-      ) : (
-        <ul className="crew-rows">
-          {games.games.map((game) => (
-            <li key={game.gameId}>
-              {game.open ? (
-                <button
-                  type="button"
-                  className="crew-row"
-                  onClick={() => onRoom(game.gameId)}
-                >
-                  <SolvedRow {...{ game, people, you, now }} />
-                </button>
-              ) : (
-                <div className="crew-row">
-                  <SolvedRow {...{ game, people, you, now }} />
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="crew-rows">
+        {games.games.map((game) => (
+          <li key={game.gameId}>
+            {game.open ? (
+              <button
+                type="button"
+                className="crew-row"
+                onClick={() => onRoom(game.gameId)}
+              >
+                <SolvedRow {...{ game, people, you, now }} />
+              </button>
+            ) : (
+              <div className="crew-row">
+                <SolvedRow {...{ game, people, you, now }} />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
       {refused !== null && <ErrorLine role="alert">{refused}</ErrorLine>}
       {games.nextBefore !== null && (
         <Button

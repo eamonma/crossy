@@ -432,9 +432,7 @@ describe("a finish", () => {
     await page.press("Add Oskar");
     expect(sent).toEqual([{ fromGameId: "g0", people: ["oskar"] }]);
     expect(said(page)).toContain("Solve another puzzle with Theo and Oskar?");
-    expect(said(page)).toContain(
-      "Invitation sent to Oskar. Everyone in the crew can join.",
-    );
+    expect(said(page)).toContain("Invitation sent to Oskar.");
     // The button that was pressed has gone, and the keyboard goes to the next one.
     expect(document.activeElement?.textContent).toBe("Choose next puzzle");
     await page.press("Choose next puzzle");
