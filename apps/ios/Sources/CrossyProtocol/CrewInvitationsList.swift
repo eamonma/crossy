@@ -1,0 +1,300 @@
+// `GET /invitations` and what answers one (PROTOCOL.md section 12d, "The list"). A row of a kind this
+// build does not know, or that is over in a way it does not know, is dropped alone: there would be
+// nothing true to say about it.
+
+/// A puzzle someone is invited to, or the question whether to join a crew.
+public struct Invitation: Sendable, Equatable, Decodable {
+    public struct Asker: Sendable, Equatable, Decodable {
+        public let userId: String
+        public let name: String?
+        /// False when they have left.
+        public let inCrew: Bool
+
+        public init(userId: String, name: String?, inCrew: Bool) {
+            self.userId = userId
+            self.name = name
+            self.inCrew = inCrew
+        }
+    }
+
+    /// The puzzle, as someone outside its room may see it.
+    public struct Puzzle: Sendable, Equatable, Decodable {
+        public let face: CrewPuzzleFace
+        /// The crew's people who have the room open. Nil when the API could not find out.
+        public let here: [String]?
+
+        public init(face: CrewPuzzleFace, here: [String]?) {
+            self.face = face
+            self.here = here
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case here
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let o = try decoder.container(keyedBy: CodingKeys.self)
+            face = try CrewPuzzleFace(from: decoder)
+            here = try o.decodeIfPresent([String].self, forKey: .here)
+        }
+    }
+
+    public enum Subject: Sendable, Equatable {
+        case puzzle(Puzzle)
+        case crew
+    }
+
+    public let invitationId: String
+    public let askedAt: String
+    /// Nil when that account is gone.
+    public let askedBy: Asker?
+    public let crew: CrewBrief
+    /// The finished room this follows, for someone who is not in the crew. Nil for anyone in it.
+    public let fromGameId: String?
+    public let subject: Subject
+
+    public init(
+        invitationId: String, askedAt: String, askedBy: Asker?, crew: CrewBrief,
+        fromGameId: String?, subject: Subject
+    ) {
+        self.invitationId = invitationId
+        self.askedAt = askedAt
+        self.askedBy = askedBy
+        self.crew = crew
+        self.fromGameId = fromGameId
+        self.subject = subject
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case invitationId, kind, askedAt, askedBy, crew, fromGameId, game
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        invitationId = try o.decode(String.self, forKey: .invitationId)
+        askedAt = try o.time(forKey: .askedAt)
+        askedBy = try o.decodeIfPresent(Asker.self, forKey: .askedBy)
+        crew = try o.decode(CrewBrief.self, forKey: .crew)
+        fromGameId = try o.decodeIfPresent(String.self, forKey: .fromGameId)
+        switch try o.decode(String.self, forKey: .kind) {
+        case "puzzle": subject = .puzzle(try o.decode(Puzzle.self, forKey: .game))
+        case "crew": subject = .crew
+        default: throw o.unreadable(.kind, "a kind this build does not know")
+        }
+    }
+}
+
+public struct WaitingInvitation: Sendable, Equatable, Decodable {
+    public let invitation: Invitation
+    /// Not yet put aside or seen, on any device.
+    public let toast: Bool
+
+    public init(invitation: Invitation, toast: Bool) {
+        self.invitation = invitation
+        self.toast = toast
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case toast
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        invitation = try Invitation(from: decoder)
+        toast = try o.decode(Bool.self, forKey: .toast)
+    }
+}
+
+public struct PassedInvitation: Sendable, Equatable, Decodable {
+    public let invitation: Invitation
+    /// When Not now runs out. Nil for a puzzle, kept until it is over.
+    public let keptUntil: String?
+
+    public init(invitation: Invitation, keptUntil: String?) {
+        self.invitation = invitation
+        self.keptUntil = keptUntil
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case keptUntil
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        invitation = try Invitation(from: decoder)
+        keptUntil = try o.timeIfPresent(forKey: .keptUntil)
+    }
+}
+
+/// Over before they answered. INV-6: it says who solved the puzzle and never opens it.
+public struct EndedInvitation: Sendable, Equatable, Decodable {
+    public enum End: Sendable, Equatable {
+        case solved(CrewSolve)
+        /// By the room's host, when they are one of the crew.
+        case closed(by: String?)
+        case crewGone
+    }
+
+    public let invitation: Invitation
+    public let end: End
+
+    public init(invitation: Invitation, end: End) {
+        self.invitation = invitation
+        self.end = end
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case how, solve, closedBy
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        invitation = try Invitation(from: decoder)
+        switch (invitation.subject, try o.decode(String.self, forKey: .how)) {
+        case (.puzzle, "solved"): end = .solved(try o.decode(CrewSolve.self, forKey: .solve))
+        case (.puzzle, "closed"):
+            end = .closed(by: try o.decodeIfPresent(String.self, forKey: .closedBy))
+        case (.crew, "crewGone"): end = .crewGone
+        default: throw o.unreadable(.how, "over in a way this build does not know")
+        }
+    }
+}
+
+/// Something home says once about a crew, which is not an invitation.
+public enum CrewNotice: Sendable, Equatable, Decodable {
+    public enum Kind: String, Sendable, Equatable {
+        case quiet
+        case removed
+    }
+
+    /// Invitations have stopped, since three in a row went by.
+    case quiet(CrewBrief)
+    /// They were removed. No people: who is in it is no longer theirs to see.
+    case removed(CrewName)
+
+    public var kind: Kind {
+        switch self {
+        case .quiet: return .quiet
+        case .removed: return .removed
+        }
+    }
+
+    public var crewId: String {
+        switch self {
+        case .quiet(let crew): return crew.crewId
+        case .removed(let crew): return crew.crewId
+        }
+    }
+
+    /// The id a notice is placed by (vectors/crews/placement.json).
+    public var id: String { "\(kind.rawValue):\(crewId)" }
+
+    private enum CodingKeys: String, CodingKey {
+        case kind, crew
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        switch Kind(rawValue: try o.decode(String.self, forKey: .kind)) {
+        case .quiet: self = .quiet(try o.decode(CrewBrief.self, forKey: .crew))
+        case .removed: self = .removed(try o.decode(CrewName.self, forKey: .crew))
+        case nil: throw o.unreadable(.kind, "a kind this build does not know")
+        }
+    }
+}
+
+/// `GET /invitations`: one person's own, newest first in each list.
+public struct Invitations: Sendable, Equatable, Decodable {
+    public let waiting: [WaitingInvitation]
+    /// The newest 20.
+    public let passed: [PassedInvitation]
+    public let ended: [EndedInvitation]
+    public let notices: [CrewNotice]
+
+    public init(
+        waiting: [WaitingInvitation], passed: [PassedInvitation], ended: [EndedInvitation],
+        notices: [CrewNotice]
+    ) {
+        self.waiting = waiting
+        self.passed = passed
+        self.ended = ended
+        self.notices = notices
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case waiting, passed, ended, notices
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        waiting = try o.rows(forKey: .waiting)
+        passed = try o.rows(forKey: .passed)
+        ended = try o.rows(forKey: .ended)
+        notices = try o.rows(forKey: .notices)
+    }
+}
+
+/// `PATCH /invitations/{id}`.
+public struct MarkInvitationRequest: Sendable, Equatable, Encodable {
+    public enum Mark: String, Sendable, Equatable, Encodable {
+        /// Not now.
+        case passed
+        /// Undoes it.
+        case waiting
+        /// The toast's cross, or the card seen.
+        case aside
+        /// Home has said that it is over.
+        case told
+    }
+
+    public let mark: Mark
+
+    public init(mark: Mark) {
+        self.mark = mark
+    }
+}
+
+/// What coming into a room answers.
+public struct JoinedGame: Sendable, Equatable, Decodable {
+    public let gameId: String
+    /// Nil for a role this build does not know. They are in all the same.
+    public let role: Role?
+
+    public init(gameId: String, role: Role?) {
+        self.gameId = gameId
+        self.role = role
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case gameId, role
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        gameId = try o.decode(String.self, forKey: .gameId)
+        role = Role(rawValue: try o.decode(String.self, forKey: .role))
+    }
+}
+
+/// `POST /crews/join`.
+public struct JoinedCrew: Sendable, Equatable, Decodable {
+    public let crewId: String
+
+    public init(crewId: String) {
+        self.crewId = crewId
+    }
+}
+
+/// `POST /invitations/{id}/join`.
+public enum JoinedInvitation: Sendable, Equatable, Decodable {
+    case game(JoinedGame)
+    case crew(crewId: String)
+
+    public init(from decoder: any Decoder) throws {
+        if let crew = try? JoinedCrew(from: decoder) {
+            self = .crew(crewId: crew.crewId)
+        } else {
+            self = .game(try JoinedGame(from: decoder))
+        }
+    }
+}

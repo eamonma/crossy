@@ -20,6 +20,9 @@ public enum DeepLinkRoute: Equatable, Sendable {
     /// `crossy://room/<gameId>`: a tapped Live Activity returning to its room
     /// (SolveActivityLink). The person is already a member; no code rides it.
     case room(gameId: String)
+    /// `crossy://crew/<token>`: a crew's link, which its page on the web hands to the app
+    /// (PROTOCOL.md section 12d). The token is a secret and does not print.
+    case crew(CrewToken)
     /// Nothing the app acts on, including the `crossy://auth/callback` OAuth hop that
     /// ASWebAuthenticationSession owns.
     case ignore
@@ -45,8 +48,18 @@ public enum DeepLinkRouter {
 
         if url.host == "auth" { return .ignore }
 
-        guard let code = InviteScan.code(fromPayload: url.absoluteString) else { return .ignore }
-        return .invite(code: code)
+        if let code = InviteScan.code(fromPayload: url.absoluteString) {
+            return .invite(code: code)
+        }
+        return crewToken(from: url).map(DeepLinkRoute.crew) ?? .ignore
+    }
+
+    /// Last of all, so a link that meant something before crews means it still.
+    private static func crewToken(from url: URL) -> CrewToken? {
+        guard url.scheme == "crossy", url.host == "crew" else { return nil }
+        let path = url.pathComponents.filter { $0 != "/" }
+        guard path.count == 1 else { return nil }
+        return CrewToken(path[0])
     }
 }
 

@@ -112,7 +112,8 @@ Reply with JSON only, every entry you were given: {"1A": ["clue", "clue", "clue"
 export const VERIFY = `You check the clues of a crossword before people solve it. Each line has a key, the answer, and one clue somebody offers for it. An answer has several clues on offer; judge each by itself. Mark a clue only if it is truly at fault:
 - "wrong": it says something false, misquotes a phrase or title, does not define the answer, or its part of speech, number or tense does not match. Put the answer where the clue stands: if the sentence breaks, it is wrong.
 - "loose": it only hints. Once told the answer, a solver would say "I suppose" and not "of course".
-- "broken": bad grammar, gives the answer away, or is not a clue.
+- "giveaway": a word of the clue is in the answer, is a form of it, or has the same root: "Give the lie to" for BELIE, "Far away" for AFAR, "Being true" for TRUTH. Read every word of the clue against the answer's letters. It is a fault even in a set phrase, and even when the clue is otherwise exact. A different word that only happens to share letters is not one.
+- "broken": bad grammar, or is not a clue.
 - "unsignalled": the answer is an abbreviation or a foreign word and nothing in the clue shows that.
 - "unfair": nobody could know it without private or expert knowledge.
 - "mean": crude, brings up illness, death or a disaster, or would upset a decent person.

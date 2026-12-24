@@ -94,6 +94,33 @@ function faultOf(warning: ClueWarning): string | null | "doubt" {
   }
 }
 
+/** Words a clue is built from, found inside an answer by chance: "her" in FATHER, "one" in PHONE. */
+const BUILDING = new Set(
+  "THE AND FOR ARE HAS HAD HER HIS ITS WAS ANY ALL NOT BUT YOU ONE OUR CAN OUT OLD SAY SAYS".split(
+    " ",
+  ),
+);
+/** Two letters are found inside an answer by chance, but not these: REDO, OVERDO, FORGO. */
+const SHORT_ROOT = /^(?:FOR|FORE|MIS|OUT|OVER|RE|UN|UNDER)(DO|GO)$/;
+
+/** The word of a clue that its answer has inside it, or null: LIE in BELIE, FAR in AFAR. */
+export function givenAway(letters: string, text: string): string | null {
+  const root = SHORT_ROOT.exec(letters)?.[1];
+  for (const word of text.toUpperCase().split(/[^A-Z]+/)) {
+    if (word === root) return word;
+    if (BUILDING.has(word)) continue;
+    const one = word.length > 3 ? word.replace(/([^S])S$/, "$1") : word;
+    for (const form of [word, one])
+      if (
+        form.length > 2 &&
+        form.length < letters.length &&
+        letters.includes(form)
+      )
+        return form;
+  }
+  return null;
+}
+
 /** What code alone can say of each choice, in the order given. */
 export async function codeFaults(
   board: Board,
@@ -130,10 +157,8 @@ export async function codeFaults(
       const faults = said.filter(
         (f): f is string => f !== null && f !== "doubt",
       );
-      // A long word hides a short one: WHERE in WHEREVER.
-      for (const word of choice.text.toUpperCase().split(/[^A-Z]+/))
-        if (word.length > 3 && letters.length > 5 && letters.includes(word))
-          faults.push(`"${word}" is inside its own answer`);
+      const inside = givenAway(letters, choice.text);
+      if (inside !== null) faults.push(`"${inside}" is inside its own answer`);
       if (/\(\d[\d, -]*\)\s*$/.test(choice.text))
         faults.push("tells how many letters");
       if (/\b\d+[- ]?(across|down)\b/i.test(choice.text))

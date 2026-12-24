@@ -1,0 +1,144 @@
+// The crews and invitations routes (PROTOCOL.md section 12d). Every one is a full account's but the
+// link's view, which is asked as nobody.
+import CrossyProtocol
+import Foundation
+
+/// `GET /invitations`: the list with the tag to name next time, or that it is as that tag had it.
+public enum InvitationsRead: Sendable, Equatable {
+    case list(Invitations, tag: String?)
+    case unchanged
+}
+
+@available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
+extension CrossyAPIClient {
+    // MARK: - Reading
+
+    /// `GET /crews`: the caller's crews, most recently played first.
+    public func crews() async throws -> [Crew] {
+        let list: CrewList = try await send(Endpoint(method: "GET", path: ["crews"]))
+        return list.crews
+    }
+
+    /// `GET /crews/{id}`: the crew's page, its link and its ten latest solved puzzles.
+    public func crew(_ crewId: String) async throws -> CrewPage {
+        try await send(Endpoint(method: "GET", path: ["crews", crewId]))
+    }
+
+    /// `GET /crews/{id}/games`: ten more. `before` is the last page's `nextBefore`.
+    public func crewGames(_ crewId: String, before: String) async throws -> CrewGames {
+        try await send(
+            Endpoint(
+                method: "GET", path: ["crews", crewId, "games"], query: pageQuery(nil, before)))
+    }
+
+    /// `GET /crews/link/{token}`: who a link is from, for anyone who holds it. It asks as nobody:
+    /// the answer is the same for everyone, and someone signed out has no token to send.
+    public func crewLinkView(_ token: CrewToken) async throws -> CrewLinkView {
+        try await send(
+            Endpoint(
+                method: "GET", path: ["crews", "link", token.value], signedIn: false,
+                secretAddress: true))
+    }
+
+    // MARK: - Changing a crew
+
+    /// `POST /crews`. Answers the crew these people already are, when there is one.
+    /// `CREW_KEPT` carries the crew somebody has asked the caller into at this finish.
+    public func makeCrew(_ body: MakeCrewRequest) async throws -> Crew {
+        try await crewAnswer("POST", ["crews"], body)
+    }
+
+    /// `POST /crews/{id}/people`: ask people from a finished room into the crew.
+    public func addPeople(to crewId: String, _ body: AddPeopleRequest) async throws -> Crew {
+        try await crewAnswer("POST", ["crews", crewId, "people"], body)
+    }
+
+    /// `PATCH /crews/{id}`. Nil takes the name off.
+    public func nameCrew(_ crewId: String, _ name: String?) async throws -> Crew {
+        try await crewAnswer("PATCH", ["crews", crewId], NameCrewRequest(name: name))
+    }
+
+    private func crewAnswer(
+        _ method: String, _ path: [String], _ body: some Encodable
+    ) async throws -> Crew {
+        let answer: CrewAnswer = try await send(
+            Endpoint(method: method, path: path, body: try encode(body)))
+        return answer.crew
+    }
+
+    /// `PATCH /crews/{id}/me`: the caller's own switch, or that home has said something.
+    public func updateCrewMe(_ crewId: String, _ body: CrewMeRequest) async throws {
+        try await sendNoContent(
+            Endpoint(method: "PATCH", path: ["crews", crewId, "me"], body: try encode(body)))
+    }
+
+    /// `DELETE /crews/{id}/me`: leave. The same again when already out.
+    public func leaveCrew(_ crewId: String) async throws {
+        try await sendNoContent(Endpoint(method: "DELETE", path: ["crews", crewId, "me"]))
+    }
+
+    /// `DELETE /crews/{id}/people/{userId}`: remove a person, or take a question back.
+    public func removePerson(_ userId: String, from crewId: String) async throws {
+        try await sendNoContent(
+            Endpoint(method: "DELETE", path: ["crews", crewId, "people", userId]))
+    }
+
+    /// `POST /crews/{id}/link`: a new link. The old one stops at once.
+    public func newCrewLink(_ crewId: String) async throws -> CrewLink {
+        let answer: CrewLinkAnswer = try await send(
+            Endpoint(method: "POST", path: ["crews", crewId, "link"]))
+        return answer.link
+    }
+
+    // MARK: - Coming in
+
+    /// `POST /crews/join`: into the crew by its link. Answers the crew's id, also when already in.
+    public func joinCrew(token: CrewToken) async throws -> String {
+        let joined: JoinedCrew = try await send(
+            Endpoint(
+                method: "POST", path: ["crews", "join"],
+                body: try encode(JoinCrewRequest(token: token))))
+        return joined.crewId
+    }
+
+    /// `POST /crews/{id}/games/{gameId}/join`: into the crew's puzzle with no invitation.
+    /// `GAME_ENDED` says `how`.
+    public func joinCrewPuzzle(_ gameId: String, of crewId: String) async throws -> JoinedGame {
+        try await send(
+            Endpoint(method: "POST", path: ["crews", crewId, "games", gameId, "join"]))
+    }
+
+    // MARK: - Invitations
+
+    /// `GET /invitations`. `tag` is the last answer's, whole, and nil for the first ask. When to
+    /// ask is CrossyCrews `InvitationTiming`.
+    public func invitations(ifNoneMatch tag: String?) async throws -> InvitationsRead {
+        var endpoint = Endpoint(method: "GET", path: ["invitations"])
+        if let tag { endpoint.headers["If-None-Match"] = tag }
+        let trip = try await exchange(endpoint)
+        if trip.http.statusCode == 304 { return .unchanged }
+        let (data, status) = try outcome(of: trip)
+        do {
+            let list = try JSONDecoder().decode(Invitations.self, from: data)
+            return .list(list, tag: trip.http.value(forHTTPHeaderField: "ETag"))
+        } catch {
+            throw CrossyAPIError.decodingFailed(status: status, underlying: error)
+        }
+    }
+
+    /// `POST /invitations/{id}/join`: a seat in the puzzle's room, or a chair in the crew.
+    /// `INVITATION_ENDED` says `how`.
+    public func joinInvitation(_ invitationId: String) async throws -> JoinedInvitation {
+        try await send(Endpoint(method: "POST", path: ["invitations", invitationId, "join"]))
+    }
+
+    /// `PATCH /invitations/{id}`.
+    public func markInvitation(
+        _ invitationId: String, _ mark: MarkInvitationRequest.Mark
+    ) async throws {
+        try await sendNoContent(
+            Endpoint(
+                method: "PATCH", path: ["invitations", invitationId],
+                body: try encode(MarkInvitationRequest(mark: mark))))
+    }
+}

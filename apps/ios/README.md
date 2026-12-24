@@ -30,6 +30,8 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
 - **`CrossyUI`**: SwiftUI views, the Canvas grid, the key deck, haptics.
 - **`CrossyParty`**: the follower's pure fold over the room's playback, green on
   `vectors/party/follow.json`. Foundation only; not yet wired into the app.
+- **`CrossyCrews`**: the pure rules about crews, green on the parts of `vectors/crews` a
+  client runs, and the timing of `GET /invitations`. Not yet wired into the app.
 
 `VectorRunnerTests` runs the conformance vectors; the other seven suites
 (`CrossyProtocolTests` through `CrossyUITests`) pin their own targets.
