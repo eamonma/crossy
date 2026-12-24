@@ -129,7 +129,7 @@ import { connectionLine, roomTitle } from "./ui/roomLines";
 
 import { AbandonedNotice } from "./ui/AbandonedNotice";
 import type { AppConfig } from "./config/config";
-import type { Identity } from "./identity";
+import type { Identity, IdentitySession } from "./identity";
 import type { Navigate } from "./nav";
 import {
   createHref,
@@ -260,6 +260,10 @@ export function joinError(
   return Copy.common.errors.unknown;
 }
 
+/** The account a room is opened for. */
+const whoIs = (session: IdentitySession | null): string | null =>
+  session === null ? null : `${session.userId} ${session.isAnonymous}`;
+
 export function LiveApp({
   gameId,
   params,
@@ -289,10 +293,19 @@ export function LiveApp({
   arrival?: Arrival | undefined;
 }) {
   const [state, setState] = useState<LoadState>({ phase: "loading" });
+  // Goes up when the room has to be opened again for who is here. "refreshed" is the same person with more
+  // known of them (GET /me answers just after the room opens), and would drop the connection for nothing.
   const [authTick, setAuthTick] = useState(0);
+  const who = useRef(whoIs(identity.getSession()));
   const [attempt, setAttempt] = useState(0);
   useEffect(
-    () => identity.onChange(() => setAuthTick((t) => t + 1)),
+    () =>
+      identity.onChange((session, cause) => {
+        const now = whoIs(session);
+        if (cause !== "renamed" && now === who.current) return;
+        who.current = now;
+        setAuthTick((t) => t + 1);
+      }),
     [identity],
   );
 

@@ -230,7 +230,7 @@ describe("mock identity adapter", () => {
       expect((await identity.loadProfile()).needsName).toBe(false);
       expect(seen).toHaveBeenLastCalledWith(
         expect.objectContaining({ displayName: "Ada Lovelace" }),
-        "refreshed",
+        "renamed",
       );
     });
 
