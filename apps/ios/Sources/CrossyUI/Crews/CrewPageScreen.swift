@@ -110,7 +110,7 @@ public struct CrewPageScreen: View {
             if let line = CrewWords.pageLine(crew, you: model.you) {
                 Text(verbatim: line).font(.subheadline).foregroundStyle(ground.crewQuiet)
             }
-            if crew.people.count > 7 { everyone(crew) }
+            if crew.people.count > CrewWords.namedChairs { everyone(crew) }
             if let said = model.said {
                 Text(verbatim: said).font(.subheadline.weight(.medium))
                     .foregroundStyle(Color(rgb: ground.tokens.ink))
@@ -127,7 +127,7 @@ public struct CrewPageScreen: View {
         let size: CGFloat = type.isAccessibilitySize ? 220 : 318
         return CrewTable(
             chairs: CrewChair.of(crew.people, you: model.you, here: on?.here), you: model.you, size: size,
-            showsNames: crew.people.count <= 7, menu: { details($0, crew) }
+            showsNames: crew.people.count <= CrewWords.namedChairs, menu: { details($0, crew) }
         ) {
             if let on {
                 CrewPuzzleFaceView(face: on.face).frame(width: size * 0.29, height: size * 0.29)

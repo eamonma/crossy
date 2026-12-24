@@ -26,7 +26,7 @@ final class CrewsWalk: XCTestCase {
     }
 
     private func launch(_ arguments: String, signedIn: Bool = true) {
-        var all = ["-i3Fixture", "-appearance", pass]
+        var all = ["-i3Fixture", "-i3Slow", "-appearance", pass]
         if signedIn { all.append("-i3SignedIn") }
         if let size = environment["CROSSY_STILLS_TEXT"] { all += ["-UIPreferredContentSizeCategoryName", size] }
         app.launchArguments = all + arguments.split(separator: " ").map(String.init)
@@ -308,6 +308,40 @@ final class CrewsWalk: XCTestCase {
         ways.element(boundBy: ways.count - 1).tap()
         press("Join crew")
         sees("Solved puzzles")
+    }
+
+    // MARK: Every screen once, for the dark ground, the largest text, less motion and another size
+
+    func test_everyScreen() throws {
+        func screen(_ name: String, _ words: String) {
+            sees(words)
+            still("tour-\(name)", after: 1.5)
+            // What a screen reader is given, in order.
+            print("TREE \(name)\n\(app.debugDescription)\nEND TREE")
+        }
+        launch("-i3Crews one")
+        screen("1-rooms-one", "Maya started Loose Change")
+        launch("-i3Crews three")
+        screen("2-rooms-three", "Ravi invited you to a crew")
+        launch("-i3Crews empty -crews.cardClosed.fixture-user-01 NO")
+        screen("3-no-crews", "Make a crew for the people")
+        launch("-i3Crews passed")
+        press("Open Sunday crew")
+        screen("4-crew", "Loose Change")
+        launch("-i3Crews none")
+        app.tabBars.buttons["Puzzles"].tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Themeless Saturday'")).firstMatch.tap()
+        screen("5-new-game", "Play with")
+        press("Sunday crew")
+        misses("Play with")
+        still("tour-6-room", after: 1)
+        app.open(try XCTUnwrap(URL(string: "crossy://crew/mM3nq0aVt8Lx2cYb7RkQzA")))
+        screen("7-link", "You're invited to a crew.")
+        launch("-i3Crews empty -demoEndgame five")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tuesday evening'")).firstMatch.tap()
+        screen("8-finish", "Make a crew with")
+        press("Make a crew")
+        screen("9-make-crew", "Crew name")
     }
 
     // MARK: What a screen reader and a thumb need

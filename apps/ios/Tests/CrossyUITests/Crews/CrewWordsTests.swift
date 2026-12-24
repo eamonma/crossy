@@ -69,7 +69,11 @@ final class CrewWordsTests: XCTestCase {
         XCTAssertEqual(
             CrewWords.pageLine(Sample.crew(name: nil, [Sample.priya]), you: "priya"), Copy.crews.page.alone)
         let asked = Sample.crew(name: nil, [Sample.priya, Sample.person("theo", "Theo", asked: true)])
-        XCTAssertEqual(CrewWords.pageLine(asked, you: "priya"), "Theo has been invited.")
+        // Each chair of a small crew says so itself.
+        XCTAssertNil(CrewWords.pageLine(asked, you: "priya"))
+        let many = (0..<7).map { Sample.person("p\($0)", "P\($0)") }
+        XCTAssertEqual(
+            CrewWords.pageLine(Sample.crew(name: nil, asked.people + many), you: "priya"), "Theo has been invited.")
         let on = Sample.crew(on: [
             CrewPuzzleOn(
                 face: Sample.face(), startedBy: "maya", startedAt: "2026-12-22T19:00:00.000Z",
