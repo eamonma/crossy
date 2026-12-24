@@ -46,7 +46,7 @@ const wait = async (ms: number): Promise<void> => {
 const iso = (time: number): string => new Date(time).toISOString();
 
 describe("which plan", () => {
-  it("Free with no row, and Deluxe from the moment the flag is on", async () => {
+  it("Regular with no row, and Deluxe from the moment the flag is on", async () => {
     expect(await usage(mara)).toEqual({
       plan: "free",
       limits: [
@@ -123,7 +123,7 @@ describe("the card", () => {
     expect((await usage(mara)).card).toBe(false);
   });
 
-  it("Free has none, and closing none is nothing", async () => {
+  it("Regular has none, and closing none is nothing", async () => {
     expect(await closeCard(mara)).toBe(204);
     expect((await usage(mara)).card).toBe(false);
     h.flags.setDeluxe(mara.id, true);

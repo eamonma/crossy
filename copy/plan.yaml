@@ -4,7 +4,7 @@
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case.
 # The web ships these today. The iPhone and Android widen `platforms` as they take each one up.
-# Free and Deluxe are names. A plan is a number of something and when the count resets, and says nothing
+# Regular and Deluxe are names. A plan is a number of something and when the count resets, and says nothing
 # about a person. Say how many are left and when the count resets, and no more.
 # Read from other surfaces: a puzzle with no title is common.untitledRoom.
 surface: plan
@@ -22,7 +22,7 @@ banned:
   member: A plan is not a group of people.
 messages:
   plan.name.free:
-    text: Free
+    text: Regular
     note: The name of the plan every account is made with. Large, under Your plan in Settings. A name.
   plan.name.deluxe:
     text: Deluxe
