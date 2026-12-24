@@ -142,6 +142,7 @@ function crewRoutes(
       now(),
     );
     if (isRefusal(made)) return refuse(c, made);
+    deps.invitationNotifier?.written(made.asked);
     if (made.made)
       deps.analytics?.capture({
         distinctId: maker,
@@ -250,7 +251,7 @@ function crewRoutes(
     if (request === null)
       return fail(c, "VALIDATION", "fromGameId and people are required");
     if (crewId === null) return refuse(c, noCrew);
-    const refusal = await addPeople(
+    const added = await addPeople(
       deps.db,
       crewId,
       byUser(c),
@@ -261,7 +262,8 @@ function crewRoutes(
       },
       now(),
     );
-    if (refusal !== null) return refuse(c, refusal);
+    if (isRefusal(added)) return refuse(c, added);
+    deps.invitationNotifier?.written(added.asked);
     const crew = await crewSeenBy(deps, byUser(c), crewId);
     if (crew === null) return refuse(c, noCrew);
     return c.json({ crew } satisfies CrewAnswer);

@@ -18,7 +18,9 @@ import {
   createPosthogFeatureFlags,
 } from "./analytics/feature-flags";
 import { buildApp, corsOrigins } from "./app";
+import { createInvitationNotifier } from "./crews/notifying";
 import { createHttpRoomPresence } from "./crews/presence";
+import { createHttpInvitationPush } from "./crews/push";
 import { tidyCrews } from "./crews/upkeep";
 import { createDb } from "./db/client";
 import { createHttpMembershipNotifier } from "./identity/http-notifier";
@@ -105,6 +107,15 @@ async function main(): Promise<void> {
   // Who has a crew's room open is asked of the same endpoint (D37). Without one it is unknown.
   const roomPresence =
     session === undefined ? undefined : createHttpRoomPresence(session);
+  // And so is sending an invitation to a phone (D39). Without one no phone is told.
+  const invitationNotifier =
+    session === undefined
+      ? undefined
+      : createInvitationNotifier({
+          db,
+          push: createHttpInvitationPush(session),
+          now: () => new Date(),
+        });
   if (membershipNotifier === undefined) {
     console.warn(
       "membership notifier disabled: set SESSION_INTERNAL_BASE and INTERNAL_BEARER_TOKEN " +
@@ -169,6 +180,7 @@ async function main(): Promise<void> {
     ...(webOrigin !== undefined && webOrigin !== "" ? { webOrigin } : {}),
     ...(membershipNotifier !== undefined ? { membershipNotifier } : {}),
     ...(roomPresence !== undefined ? { roomPresence } : {}),
+    ...(invitationNotifier !== undefined ? { invitationNotifier } : {}),
     ...(vendorIdentity !== undefined ? { vendorIdentity } : {}),
   });
 
@@ -200,6 +212,7 @@ async function main(): Promise<void> {
       try {
         server.close();
         for (const stop of upkeep) stop();
+        await invitationNotifier?.stop();
         await analytics.shutdown();
         authPort.stop();
         await pool.end();
