@@ -68,6 +68,15 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
     case notTogether = "NOT_TOGETHER"
     case crewFull = "CREW_FULL"
     case crewLimit = "CREW_LIMIT"
+    // Slop (§12e). Four carry more than the message: `waitingRoomId`, `how` with `puzzleId`, `no`, `nextAt`.
+    case slopNotFound = "SLOP_NOT_FOUND"
+    case slopLinkNotFound = "SLOP_LINK_NOT_FOUND"
+    case slopRunning = "SLOP_RUNNING"
+    case slopOver = "SLOP_OVER"
+    case slopWords = "SLOP_WORDS"
+    case slopDayFull = "SLOP_DAY_FULL"
+    case slopBusy = "SLOP_BUSY"
+    case slopClosed = "SLOP_CLOSED"
 
     /// The HTTP status the §12 tables pair with each code.
     public var httpStatus: Int {
@@ -78,6 +87,11 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
         case .crewNotFound, .crewLinkNotFound, .invitationNotFound: return 404
         case .crewKept, .gameEnded, .invitationEnded: return 409
         case .crewLinkReplaced: return 410
+        case .slopNotFound, .slopLinkNotFound: return 404
+        case .slopRunning, .slopOver: return 409
+        case .slopWords: return 422
+        case .slopDayFull: return 429
+        case .slopBusy, .slopClosed: return 503
         case .notTogether, .crewFull, .crewLimit: return 422
         case .validation: return 400
         case .internalError: return 500
@@ -103,26 +117,45 @@ public struct APIErrorEnvelope: Sendable, Equatable, Codable {
     /// `CREW_KEPT` (§12d): the crew somebody has asked the caller into.
     public let crewId: String?
     /// `GAME_ENDED` and `INVITATION_ENDED` (§12d): `solved`, `closed`, `crewGone` or `withdrawn`.
+    /// `SLOP_OVER` (§12e): `solved`, `closed` or `neverMade`.
     public let how: String?
+    /// `SLOP_RUNNING` (§12e): where the ask that is running can be watched.
+    public let waitingRoomId: String?
+    /// `SLOP_OVER` with `solved`: what `POST /games` takes to play the puzzle.
+    public let puzzleId: String?
+    /// `SLOP_WORDS`: `short`, `long` or `characters`.
+    public let no: String?
+    /// `SLOP_DAY_FULL`: the first time the caller can ask again.
+    public let nextAt: String?
 
     /// The typed code, nil for a code this client does not know.
     public var code: APIErrorCode? { APIErrorCode(rawValue: error) }
 
-    public init(error: String, message: String, crewId: String? = nil, how: String? = nil) {
+    public init(
+        error: String, message: String, crewId: String? = nil, how: String? = nil, waitingRoomId: String? = nil,
+        puzzleId: String? = nil, no: String? = nil, nextAt: String? = nil
+    ) {
         self.error = error
         self.message = message
         self.crewId = crewId
         self.how = how
+        self.waitingRoomId = waitingRoomId
+        self.puzzleId = puzzleId
+        self.no = no
+        self.nextAt = nextAt
     }
 
     public init(
-        code: APIErrorCode, message: String, crewId: String? = nil, how: String? = nil
+        code: APIErrorCode, message: String, crewId: String? = nil, how: String? = nil, waitingRoomId: String? = nil,
+        puzzleId: String? = nil, no: String? = nil, nextAt: String? = nil
     ) {
-        self.init(error: code.rawValue, message: message, crewId: crewId, how: how)
+        self.init(
+            error: code.rawValue, message: message, crewId: crewId, how: how, waitingRoomId: waitingRoomId,
+            puzzleId: puzzleId, no: no, nextAt: nextAt)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case error, message, crewId, how
+        case error, message, crewId, how, waitingRoomId, puzzleId, no, nextAt
     }
 
     /// What a code carries beside the message is read if it can be. It never costs the code.
@@ -132,6 +165,10 @@ public struct APIErrorEnvelope: Sendable, Equatable, Codable {
         message = try container.decode(String.self, forKey: .message)
         crewId = try? container.decode(String.self, forKey: .crewId)
         how = try? container.decode(String.self, forKey: .how)
+        waitingRoomId = try? container.decode(String.self, forKey: .waitingRoomId)
+        puzzleId = try? container.decode(String.self, forKey: .puzzleId)
+        no = try? container.decode(String.self, forKey: .no)
+        nextAt = try? container.decode(String.self, forKey: .nextAt)
     }
 }
 

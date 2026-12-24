@@ -35,6 +35,7 @@ let package = Package(
         .library(name: "CrossyUI", targets: ["CrossyUI"]),
         .library(name: "CrossyParty", targets: ["CrossyParty"]),
         .library(name: "CrossyCrews", targets: ["CrossyCrews"]),
+        .library(name: "CrossySlop", targets: ["CrossySlop"]),
     ],
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
@@ -88,6 +89,9 @@ let package = Package(
         // vectors/crews: where an invitation shows, what a crew is called, which crew a finish is,
         // the chairs, and when to ask for the invitations.
         .target(name: "CrossyCrews", dependencies: ["CrossyProtocol"]),
+        // domain: Slop's waiting room (PROTOCOL.md §12e), pure: what a screen draws for an answer and what
+        // may be typed, pinned by vectors/slop, the patterns as they are played, and the snake's rules.
+        .target(name: "CrossySlop", dependencies: ["CrossyProtocol"]),
         .testTarget(name: "VectorRunnerTests", dependencies: ["CrossyEngine"]),
         // The vectors/studio reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyStudioTests", dependencies: ["CrossyStudio", "CrossyEngine"]),
@@ -95,6 +99,8 @@ let package = Package(
         .testTarget(name: "CrossyPartyTests", dependencies: ["CrossyParty", "CrossyProtocol"]),
         // The vectors/crews reader, by path as above.
         .testTarget(name: "CrossyCrewsTests", dependencies: ["CrossyCrews", "CrossyProtocol"]),
+        // The vectors/slop reader, by path as above.
+        .testTarget(name: "CrossySlopTests", dependencies: ["CrossySlop", "CrossyProtocol"]),
         // Fixtures/ holds the contract-snapshot JSON, read from the checkout via
         // #filePath (the VectorRunnerTests pattern), so it is excluded, not bundled.
         .testTarget(
