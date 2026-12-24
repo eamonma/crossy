@@ -24,6 +24,7 @@ import CrossyProtocol
 import CrossyUI
 import Foundation
 import Observation
+import UIKit
 
 // MARK: - The seams
 
@@ -93,6 +94,8 @@ struct SelfProfile: Sendable, Equatable {
     let avatarUrl: String?
     let needsName: Bool
     let reactionSet: [String]?
+    /// The features on for the account (PROTOCOL.md section 12), usually none.
+    var features: [String] = []
 }
 
 /// The rooms side: one page of cards, one join. Failures arrive pre-digested to the
@@ -319,7 +322,8 @@ struct RealProfile: ProfileProviding {
                 isAnonymous: me.isAnonymous,
                 avatarUrl: me.avatarUrl,
                 needsName: me.needsName,
-                reactionSet: me.reactionSet)
+                reactionSet: me.reactionSet,
+                features: me.features)
         } catch {
             return nil
         }
@@ -869,7 +873,8 @@ struct FixtureProfile: ProfileProviding {
     func loadProfile() async -> SelfProfile? {
         SelfProfile(
             userId: userId, displayName: "Ada Lovelace", isAnonymous: false,
-            avatarUrl: nil, needsName: false, reactionSet: nil)
+            avatarUrl: nil, needsName: false, reactionSet: nil,
+            features: FixtureCrews.features)
     }
 
     func setDisplayName(_ name: String) async -> DisplayNameOutcome {
@@ -907,6 +912,9 @@ final class ArrivalModel {
     /// an open room live. Born from the UserDefaults cache, so a cold start offline
     /// wears the last-known five; `loadSelfProfile` reconciles it against `/me`.
     let reactionSets = ReactionSetStore()
+    /// The account's crews and invitations (PROTOCOL.md section 12d). It asks for nothing until
+    /// `/me` names the feature.
+    let crews: CrewsModel
     /// nil in the fixture composition: cards open the loopback room, not RealRoom.
     let liveRoomFacts: (apiBaseURL: URL, sessionBaseURL: URL)?
     let authConfigured: Bool
@@ -935,6 +943,7 @@ final class ArrivalModel {
         rooms: any RoomsProviding,
         puzzles: any PuzzlesProviding,
         profile: (any ProfileProviding)?,
+        crews: any CrewsPort,
         liveRoomFacts: (apiBaseURL: URL, sessionBaseURL: URL)?,
         authConfigured: Bool,
         privacyURL: URL = ArrivalConfig.defaultWebOrigin.appending(path: "privacy"),
@@ -946,6 +955,8 @@ final class ArrivalModel {
         self.rooms = LoadingHold.wrap(rooms)
         self.puzzles = LoadingHold.wrap(puzzles)
         self.profile = profile
+        self.crews = CrewsModel(
+            port: crews, lessMotion: { UIAccessibility.isReduceMotionEnabled })
         self.liveRoomFacts = liveRoomFacts
         self.authConfigured = authConfigured
         self.privacyURL = privacyURL
@@ -962,6 +973,7 @@ final class ArrivalModel {
                 rooms: FixtureRooms(),
                 puzzles: FixturePuzzles(),
                 profile: FixtureProfile(userId: FixtureArrivalSession.fixtureUserId),
+                crews: FixtureCrews(),
                 liveRoomFacts: nil,
                 authConfigured: true)
         }
@@ -975,6 +987,7 @@ final class ArrivalModel {
                 rooms: FixtureRooms(),
                 puzzles: FixturePuzzles(),
                 profile: FixtureProfile(userId: FixtureArrivalSession.fixtureUserId),
+                crews: FixtureCrews(),
                 liveRoomFacts: nil,
                 authConfigured: false)
         }
@@ -1016,6 +1029,7 @@ final class ArrivalModel {
             rooms: RealRooms(api: api),
             puzzles: RealPuzzles(api: api),
             profile: RealProfile(api: api),
+            crews: RealCrews(api: api),
             liveRoomFacts: (config.apiBaseURL, config.sessionBaseURL),
             authConfigured: configured,
             privacyURL: config.webOrigin.appending(path: "privacy"),
@@ -1078,6 +1092,7 @@ final class ArrivalModel {
         // five), so the fan and the Settings slots wear the synced five and the
         // UserDefaults cache holds it for the next offline cold start (D25).
         reactionSets.mirror(fromServer: loaded.reactionSet)
+        crews.account(loaded.userId, features: loaded.features)
         return loaded
     }
 
@@ -1092,7 +1107,8 @@ final class ArrivalModel {
             isAnonymous: existing.isAnonymous,
             avatarUrl: existing.avatarUrl,
             needsName: false,
-            reactionSet: existing.reactionSet)
+            reactionSet: existing.reactionSet,
+            features: existing.features)
     }
 
     /// The display-name write, digested to the typed outcome the onboarding sheet and the
@@ -1121,7 +1137,8 @@ final class ArrivalModel {
                     isAnonymous: existing.isAnonymous,
                     avatarUrl: existing.avatarUrl,
                     needsName: existing.needsName,
-                    reactionSet: canonical)
+                    reactionSet: canonical,
+                    features: existing.features)
             }
         }
         return outcome

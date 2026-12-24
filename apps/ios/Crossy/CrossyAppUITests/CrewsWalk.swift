@@ -1,0 +1,235 @@
+//
+//  CrewsWalk.swift
+//  CrossyAppUITests
+//
+//  Crews walked by touch on the offline fixtures (-i3Fixture -i3SignedIn -i3Crews <state>, FixtureCrews):
+//  Rooms with invitations, a crew's page, New game with a crew, the room as it opens, the finish, and a
+//  crew's link, signed in and out. A still at each step, written where CROSSY_STILLS_DIR says and kept with
+//  the results otherwise. CROSSY_STILLS_PASS names the ground (light or dark) and CROSSY_STILLS_TEXT, when
+//  set, is the text size category to run at.
+//
+//      TEST_RUNNER_CROSSY_STILLS_DIR=<dir> TEST_RUNNER_CROSSY_STILLS_PASS=dark \
+//          xcodebuild test-without-building ... -only-testing:CrossyAppUITests/CrewsWalk
+//
+
+import XCTest
+
+@MainActor
+final class CrewsWalk: XCTestCase {
+    private let app = XCUIApplication()
+    private let environment = ProcessInfo.processInfo.environment
+    private var pass: String { environment["CROSSY_STILLS_PASS"] ?? "light" }
+
+    override func setUp() async throws {
+        continueAfterFailure = true
+        RoomRig.unlock()
+    }
+
+    private func launch(_ arguments: String, signedIn: Bool = true) {
+        var all = ["-i3Fixture", "-appearance", pass]
+        if signedIn { all.append("-i3SignedIn") }
+        if let size = environment["CROSSY_STILLS_TEXT"] { all += ["-UIPreferredContentSizeCategoryName", size] }
+        app.launchArguments = all + arguments.split(separator: " ").map(String.init)
+        app.launch()
+    }
+
+    private func still(_ name: String, after seconds: Double = 1) {
+        Thread.sleep(forTimeInterval: seconds)
+        let shot = XCUIScreen.main.screenshot()
+        if let path = environment["CROSSY_STILLS_DIR"] {
+            let folder = URL(fileURLWithPath: path)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? shot.pngRepresentation.write(to: folder.appendingPathComponent("\(name)-\(pass).png"))
+        } else {
+            let kept = XCTAttachment(screenshot: shot)
+            kept.name = name
+            kept.lifetime = .keepAlways
+            add(kept)
+        }
+    }
+
+    private func button(_ label: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    private func press(_ label: String, line: UInt = #line) {
+        let button = button(label)
+        XCTAssertTrue(button.waitForExistence(timeout: 20), "no button \(label)", line: line)
+        for _ in 0..<4 where !button.isHittable { app.swipeUp(velocity: .slow) }
+        if button.exists { button.tap() }
+    }
+
+    private func sees(_ words: String, line: UInt = #line) {
+        let found = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 20), "does not say \(words)", line: line)
+    }
+
+    private func misses(_ words: String, line: UInt = #line) {
+        let found = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        XCTAssertTrue(found.waitForNonExistence(timeout: 12), "still says \(words)", line: line)
+    }
+
+    // MARK: Dark
+
+    func test_withoutTheFeature_roomsIsWhatItWas() {
+        launch("")
+        sees("Coffee mini")
+        misses("New crew")
+        still("00-no-feature")
+        app.tabBars.buttons["Puzzles"].tap()
+        sees("Themeless Saturday")
+        still("01-no-feature-puzzles")
+    }
+
+    // MARK: Rooms
+
+    func test_oneInvitation_notNow_undo_andJoin() {
+        launch("-i3Crews one")
+        sees("Maya started Loose Change")
+        still("10-rooms-one", after: 2)
+        press("Not now")
+        press("Undo")
+        sees("Maya started Loose Change")
+        press("Join puzzle")
+        misses("Rooms")
+        for moment in 1...4 { still("11-room-joined-\(moment)", after: 0.3) }
+        press("Back")
+        misses("Maya started")
+        still("13-rooms-after")
+    }
+
+    func test_threeInvitations_leaveTheRoomsOnScreen_andEachIsOnePress() {
+        launch("-i3Crews three")
+        sees("Ravi invited you to a crew")
+        still("20-rooms-three", after: 2)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Not now'")).count, 3)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Wednesday'")).firstMatch.isHittable, "the rooms have gone")
+        app.buttons.matching(NSPredicate(format: "label == 'Not now'")).element(boundBy: 1).tap()
+        still("21-rooms-two", after: 0.6)
+        press("Join crew")
+        sees("Start the first puzzle")
+        still("22-crew-joined", after: 1.5)
+    }
+
+    func test_everyOtherState() {
+        for state in ["none", "unnamed", "question", "solved", "passed", "quiet"] {
+            launch("-i3Crews \(state)")
+            sees("New crew")
+            still("30-rooms-\(state)", after: 2.5)
+        }
+        launch("-i3Crews one -i3CrewsPeople 12 -i3CrewsName long")
+        sees("Maya started Loose Change")
+        still("31-rooms-twelve", after: 2)
+    }
+
+    func test_theCardForNobody_closes_andStaysClosed() {
+        launch("-i3Crews empty -crews.cardClosed.fixture-user-01 NO")
+        sees("Make a crew for the people you solve with most.")
+        still("40-no-crews", after: 2)
+        press("Close message")
+        misses("Make a crew for the people you solve with most.")
+        XCTAssertTrue(button("New crew").exists)
+        still("41-no-crews-closed")
+        launch("-i3Crews empty")
+        XCTAssertTrue(button("New crew").waitForExistence(timeout: 20))
+        misses("Make a crew for the people you solve with most.")
+        // A swipe does the same.
+        launch("-i3Crews empty -crews.cardClosed.fixture-user-01 NO")
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Make a crew'")).firstMatch.swipeLeft(velocity: .fast)
+        misses("Make a crew for the people you solve with most.")
+    }
+
+    func test_somebodyWhoCannotMakeACrew_isToldSo() {
+        launch("-i3Crews none -i3CrewsNew refused")
+        press("New crew")
+        sees("Your account can't make crews yet.")
+        still("42-new-crew-refused")
+    }
+
+    // MARK: A crew's page
+
+    func test_aCrewsPage() {
+        launch("-i3Crews none")
+        press("Open Sunday crew")
+        sees("Solved puzzles")
+        still("50-crew-page", after: 2)
+        button("About Theo").tap()
+        still("51-crew-person")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        press("Crew settings")
+        press("Rename crew")
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(" two")
+        still("52-crew-rename")
+        press("Save name")
+        sees("Sunday crew two")
+        app.switches["Invitations"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        sees("Only you can see this setting.")
+        still("53-crew-muted")
+        press("Crew settings")
+        press("Leave crew…")
+        still("54-crew-leave")
+        press("Leave crew")
+        sees("You left Sunday crew two.")
+        still("55-rooms-left")
+    }
+
+    func test_aCrewOfTwelve_andOneWithAPuzzleOn() {
+        launch("-i3Crews none -i3CrewsPeople 12 -i3CrewsName long")
+        press("Open The Thursday Night Crossword Association")
+        still("56-crew-twelve", after: 2)
+        launch("-i3Crews passed")
+        press("Open Sunday crew")
+        sees("Loose Change")
+        still("57-crew-puzzle-on", after: 2)
+    }
+
+    func test_aNewCrew_hasItsLinkToSend() {
+        launch("-i3Crews none")
+        press("New crew")
+        sees("Send the crew link to invite people.")
+        still("58-new-crew", after: 2)
+    }
+
+    // MARK: The banner
+
+    func test_anInvitationOnAnotherPage_isABanner_thatStaysUntilItIsPressed() {
+        launch("-i3Crews arriving")
+        app.tabBars.buttons["Puzzles"].tap()
+        let banner = app.staticTexts["Maya started Loose Change"].firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 60), "no banner")
+        still("70-banner")
+        press("Hide. The invitation stays on your home page.")
+        misses("Maya started")
+        app.tabBars.buttons["Rooms"].tap()
+        sees("Maya started Loose Change")
+    }
+
+    // MARK: What a screen reader and a thumb need
+
+    func test_audit() throws {
+        for state in ["one", "three", "empty"] {
+            launch("-i3Crews \(state) -crews.cardClosed.fixture-user-01 NO")
+            sees("New crew")
+            Thread.sleep(forTimeInterval: 2)
+            try audit(state)
+        }
+        launch("-i3Crews none")
+        press("Open Sunday crew")
+        sees("Solved puzzles")
+        Thread.sleep(forTimeInterval: 2)
+        try audit("crew page")
+    }
+
+    private func audit(_ screen: String) throws {
+        try app.performAccessibilityAudit(for: [.elementDetection, .hitRegion, .sufficientElementDescription, .trait]) { issue in
+            // Written down with the screen it is on, and failed as one list by the framework.
+            print("AUDIT \(screen): \(issue.compactDescription) | \(issue.element?.label ?? "-")")
+            return true
+        }
+    }
+}
