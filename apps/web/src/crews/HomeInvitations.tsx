@@ -172,7 +172,9 @@ export function CrewNotices() {
             )}
             <div className="min-w-0 flex-1">
               <p className="m-0 text-ui font-semibold text-text">{title}</p>
-              <p className="crew-words m-0 text-ui text-text-muted">{line}</p>
+              {line !== "" && (
+                <p className="crew-words m-0 text-ui text-text-muted">{line}</p>
+              )}
             </div>
             <div className="flex flex-wrap gap-2">
               {notice.kind === "quiet" && (

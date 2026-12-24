@@ -579,13 +579,14 @@ function About({
 }) {
   const { title, idea, turned, words } = wait.ask;
   const over = isOver(line);
+  const lead = over ? sayOver(line, wait, yours) : null;
   if (over && !dressed)
-    return <p className="slop-lead">{sayOver(line, wait, yours)}</p>;
+    return lead === null ? null : <p className="slop-lead">{lead}</p>;
   if (over || (title === null && dressed)) {
     const said = sayStage(screen, wait);
     return (
       <div className="slop-about ph-no-capture">
-        {over && <p className="slop-lead">{sayOver(line, wait, yours)}</p>}
+        {lead !== null && <p className="slop-lead">{lead}</p>}
         {screen.stage !== "note" && words !== null ? (
           <q>{said}</q>
         ) : (

@@ -4,21 +4,19 @@
 // (opening, closing, turning point). One reducer, many projections, the note FIRST-CORRECT
 // left for later.
 //
-// The trace is firstCorrect plus the timestamp firstCorrect ignores: for each cell, the
-// first (min seq) matching write, kept as {cell, userId, seq, at}. Scheme 1, first-ever
-// correct: once a cell is in the trace, no later clear, overwrite, or re-correction moves
-// its entry or its at (the same immunity firstCorrect pins). Correctness is the shared
-// matches comparator, so ASCII casing (INV-1) and the rebus first-character rule live in
-// one place and never drift.
+// The trace is firstCorrect plus the timestamp firstCorrect ignores: each cell's placement,
+// kept as {cell, userId, seq, at}. Both read `placements` in ./first-correct, so who earned a
+// square, and when, is decided in one place: no later clear, overwrite, or re-correction moves
+// an entry, and a rebus is placed by its first whole answer.
 //
-// INV-9: this file imports nothing outside packages/engine (only ./comparator and
+// INV-9: this file imports nothing outside packages/engine (only ./first-correct and
 // ./types), and takes its events, ids, and timestamps as plain data (at is epoch ms passed
 // in, never a clock read). INV-6: every output carries userIds, cells, and numbers only,
 // never a solution value, so a letter cannot leak through any projection. Times are
 // relative seconds from the solve's start (t0 = min(at)); the engine subtracts, it does not
 // round.
 
-import { matches } from "./comparator";
+import { placements } from "./first-correct";
 import type { Solution } from "./types";
 
 /**
@@ -80,40 +78,20 @@ export interface SequenceStep {
 }
 
 /**
- * Project the write log to the solve trace (scheme 1). Events are walked in ascending seq
- * order (sorted defensively, as firstCorrect does); the first matching write to a solution
- * cell claims it, fixes its `at`, and is never displaced by a later clear or re-correction.
- * The result is seq-ordered naturally, since the walk is seq-ordered.
+ * Project the write log to the solve trace (scheme 1): each square's placement
+ * (first-correct.ts, the one definition) with its timing, in ascending seq order. A rebus
+ * takes the seq and at of its first whole answer, like its owner.
  */
 export function solveTrace(
   events: readonly SolveEvent[],
   solution: Solution,
 ): TraceEntry[] {
-  const seen = new Set<number>();
-  const trace: TraceEntry[] = [];
-
-  const ordered = [...events].sort((a, b) => a.seq - b.seq);
-  for (const event of ordered) {
-    // A clear is never correct.
-    if (event.value === null) continue;
-    // First correct write wins and never changes.
-    if (seen.has(event.cell)) continue;
-    // No solution entry means a block or absent cell: it can never go correct.
-    const expected = solution.get(event.cell);
-    if (expected === undefined) continue;
-    // Correctness is the shared comparator (INV-1, rebus first-char).
-    if (matches(expected, event.value)) {
-      seen.add(event.cell);
-      trace.push({
-        cell: event.cell,
-        userId: event.userId,
-        seq: event.seq,
-        at: event.at,
-      });
-    }
-  }
-
-  return trace;
+  return placements(events, solution).map(({ cell, userId, seq, at }) => ({
+    cell,
+    userId,
+    seq,
+    at,
+  }));
 }
 
 /**

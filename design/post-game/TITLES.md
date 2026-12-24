@@ -157,7 +157,9 @@ the engine, cited here, never duplicated).
   destroying your own correct square is second-guessing, not sabotage), replacing it
   with a value that does not `match` (or clearing it). Computed by replaying the events
   in `seq` order with a running board. Boundaries this pins: a correct-to-correct
-  rewrite (the rebus first-char upgraded to the full string) is NOT an overwrite; a
+  rewrite (the rebus first-char upgraded to the full string) is NOT an overwrite; clearing a
+  rebus first-char before anybody has entered the whole answer is NOT one, since nobody has
+  placed the square yet; a
   wrong write to an empty cell is a wrongWrite, not an overwrite.
 - **slotsStarted / slotsFinished**: slots whose first / last trace entry (among the
   slot's cells, by `(at, seq)`) is owned by `u`.

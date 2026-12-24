@@ -1,7 +1,8 @@
 // Crews on home: a small table for each, saying what its crew is doing, and New crew. Six at most, then
 // the page that lists them all (CrewsScreen below), which is these same cards.
-import { useEffect, useState } from "react";
-import { PlusIcon } from "@radix-ui/react-icons";
+import { useEffect, useRef, useState } from "react";
+import { Cross2Icon, PlusIcon } from "@radix-ui/react-icons";
+import type { RefObject } from "react";
 import type { Crew } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { crewChairs, onTable } from "./chairs";
 import { CrewTable } from "./CrewTable";
 import { CREWS_SHOWN } from "./desk";
 import type { CrewsDesk } from "./desk";
+import { closeEmpty, emptyClosed } from "./emptyCard";
 import { crewName, puzzleName, sayWhyNot } from "./words";
 
 const C = Copy.crews;
@@ -77,10 +79,13 @@ export function CrewCards({
   desk,
   max,
   strip = false,
+  empty,
   onOpen,
 }: {
   desk: CrewsDesk;
   max: number;
+  /** What an account in no crew is told: with a way to put it away, or not at all once it has been. */
+  empty?: { readonly closed: boolean; readonly close: () => void };
   /** On a phone the crews stand in one row that scrolls, so the rooms under them stay in reach. */
   strip?: boolean;
   onOpen: (crewId: string) => void;
@@ -123,17 +128,23 @@ export function CrewCards({
       </div>
     );
   if (crews.data.length === 0)
-    return (
+    return empty?.closed === true ? null : (
       <div className="crew-card" data-empty>
         <CrewTable chairs={NOBODY_YET} you={null} />
-        <span className="min-w-0">
-          <span className="block text-body font-semibold text-text">
-            {C.empty.title}
-          </span>
-          <span className="crew-words block text-ui text-text-muted">
-            {C.empty.body}
-          </span>
-        </span>
+        <p className="crew-words m-0 min-w-0 text-ui text-text-muted">
+          {C.empty.body}
+        </p>
+        {empty !== undefined && (
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="ml-auto self-start"
+            aria-label={C.empty.close}
+            onClick={empty.close}
+          >
+            <Cross2Icon />
+          </Button>
+        )}
       </div>
     );
   return (
@@ -162,10 +173,12 @@ const NOBODY_YET = [0, 1, 2, 5].map((slot) => ({
 /** Make a crew of one and open its page, where its name and its link are. */
 export function NewCrewButton({
   desk,
+  at,
   onMade,
   onRefused,
 }: {
   desk: CrewsDesk;
+  at?: RefObject<HTMLButtonElement | null>;
   onMade: (crewId: string) => void;
   onRefused: (sentence: string | null) => void;
 }) {
@@ -180,7 +193,12 @@ export function NewCrewButton({
     onMade(answer.value.crewId);
   }
   return (
-    <Button variant="secondary" disabled={making} onClick={() => void make()}>
+    <Button
+      ref={at}
+      variant="secondary"
+      disabled={making}
+      onClick={() => void make()}
+    >
       <PlusIcon />
       {C.new}
     </Button>
@@ -197,6 +215,8 @@ export function HomeCrews({
   onAll: () => void;
 }) {
   const [refused, setRefused] = useState<string | null>(null);
+  const [closed, setClosed] = useState(() => emptyClosed(desk.you));
+  const newCrew = useRef<HTMLButtonElement>(null);
   const more =
     desk.crews.phase === "ready" && desk.crews.data.length > CREWS_SHOWN;
   return (
@@ -205,10 +225,29 @@ export function HomeCrews({
         <h2 id="home-crews" className="text-body font-semibold">
           {C.title}
         </h2>
-        <NewCrewButton desk={desk} onMade={onOpen} onRefused={setRefused} />
+        <NewCrewButton
+          desk={desk}
+          at={newCrew}
+          onMade={onOpen}
+          onRefused={setRefused}
+        />
       </div>
       {refused !== null && <ErrorLine role="alert">{refused}</ErrorLine>}
-      <CrewCards desk={desk} max={CREWS_SHOWN} strip onOpen={onOpen} />
+      <CrewCards
+        desk={desk}
+        max={CREWS_SHOWN}
+        strip
+        empty={{
+          closed,
+          close: () => {
+            closeEmpty(desk.you);
+            setClosed(true);
+            // The button that was pressed has gone. What is left of the card is this one.
+            newCrew.current?.focus();
+          },
+        }}
+        onOpen={onOpen}
+      />
       {more && (
         <Button variant="quietLink" onClick={onAll}>
           {C.all}

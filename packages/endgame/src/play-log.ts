@@ -76,7 +76,8 @@ export function playLog(
   const keystrokes = collapseIdle(events);
   const clock = solveClockMs(keystrokes);
 
-  // The placements: each square's first correct keystroke, by seq (unique within a game).
+  // The placements, by seq (unique within a game): each square's first whole answer, or its
+  // first correct keystroke when nobody entered one.
   const placements = new Set(
     solveTrace(keystrokes, solution).map((entry) => entry.seq),
   );

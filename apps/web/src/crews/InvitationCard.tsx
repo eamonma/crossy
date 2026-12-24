@@ -140,7 +140,7 @@ export function InvitationCard({
         <h2 id={said} className="crew-ticket-title">
           {title}
         </h2>
-        <p className="crew-ticket-line">{line}</p>
+        {line !== "" && <p className="crew-ticket-line">{line}</p>}
       </div>
       <div className="crew-ticket-buttons">
         <InvitationButtons row={row} desk={desk} said={said} lead />

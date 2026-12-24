@@ -327,6 +327,7 @@ h1.crew-words {
 .crew-card[data-empty] {
   --table-size: 6.5rem;
   gap: var(--spacing-4);
+  padding-right: 0;
 }
 .crew-card-puzzle {
   width: 30cqw;
@@ -632,6 +633,9 @@ button.crew-row,
   line-height: 1.5rem;
   text-wrap: pretty;
   overflow-wrap: anywhere;
+}
+.crew-ticket-line:empty {
+  margin: 0;
 }
 .crew-ticket-buttons {
   display: flex;

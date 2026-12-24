@@ -167,8 +167,8 @@ function assertAwardCase(c: AwardTitlesCase): void {
 }
 
 describe("titleStats vectors (vectors/analysis/titles.json, titleStats cluster)", () => {
-  it("adopts all 15 cases; a miscount means a case was silently skipped", () => {
-    expect(titlesFixture.titleStats).toHaveLength(15);
+  it("adopts all 16 cases; a miscount means a case was silently skipped", () => {
+    expect(titlesFixture.titleStats).toHaveLength(16);
   });
 
   for (const c of titlesFixture.titleStats) {

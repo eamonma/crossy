@@ -13,3 +13,12 @@ export function matches(solution: string, value: string): boolean {
   // non-empty, so this returns false without a special case.
   return v === s || v === s.charAt(0);
 }
+
+/**
+ * Is the value the whole solution, ASCII case-insensitively? On a one-character solution this
+ * is `matches`. On a rebus it leaves out the first letter alone, which `matches` accepts.
+ * Credit reads it (first-correct.ts); acceptance never does.
+ */
+export function isWholeAnswer(solution: string, value: string): boolean {
+  return asciiUpper(value) === asciiUpper(solution);
+}

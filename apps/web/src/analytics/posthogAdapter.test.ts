@@ -166,6 +166,17 @@ describe("posthog analytics adapter", () => {
     expect(config["capture_pageview"]).toBe("history_change");
   });
 
+  it("records that something was pressed, and never the words on it or in its attributes", () => {
+    const client = makeClient();
+    createPosthogAnalytics({ token: "phc_test", client: asDep(client) });
+    const [, config] = client.init.mock.calls[0] as [
+      string,
+      Record<string, unknown>,
+    ];
+    expect(config["mask_all_text"]).toBe(true);
+    expect(config["mask_all_element_attributes"]).toBe(true);
+  });
+
   it("forwards capture, identify, and reset to the vendor", () => {
     const client = makeClient();
     const analytics = createPosthogAnalytics({

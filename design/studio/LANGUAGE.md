@@ -125,23 +125,8 @@ Published, or Publish the changes.
 
 ## When to have a line at all
 
-Before a line is worded: open the screen it is on, and take the line away. **Does the person now not
-know something they need, at that moment?** If they still know, there is no line.
-
-The owner's example is a tip that stood on the toolbar's More button: "Every command for this. A right
-click on the grid opens the same menu." Pressing More shows the menu, and a second way to open the
-menu is nothing anyone needs in order to use the first.
-
-- **No line for** what the control says or shows when pressed, a second way to do the same thing (keys
-  are in Keyboard shortcuts and beside their commands), a heading said again, a tip that repeats its
-  button, reassurance, or how the Studio works inside.
-- **A line for** what went wrong and what to do next, what is about to be lost, replaced or made
-  public, where the work is saved when that is not the account, why something is refused, and a rule
-  the screen does not show and that would surprise.
-- **A line that explains a control means the control is unclear.** Fix the control: a better label
-  (Private notes), a count on the button, an example in the field.
-- **What is seen and what is spoken are two questions.** A control always has a name, even where the
-  eye needs none.
+The rule for every page of Crossy: `docs/design/copy-catalog.md`, section 5, "When to have a line at
+all". Keys are in Keyboard shortcuts and beside their commands, so no line in the Studio gives one.
 
 ## Rules for messages
 
