@@ -6,10 +6,10 @@
   },
   "apps/web/src/LiveApp.tsx": {
     "shadcn/no-arbitrary-values": {
-      "count": 13
+      "count": 2
     },
     "shadcn/no-restyle": {
-      "count": 6
+      "count": 2
     }
   },
   "apps/web/src/demo/MosaicDemo.tsx": {
@@ -23,11 +23,6 @@
     },
     "shadcn/no-restyle": {
       "count": 2
-    }
-  },
-  "apps/web/src/endgame/EndgameRoom.tsx": {
-    "shadcn/no-arbitrary-values": {
-      "count": 4
     }
   },
   "apps/web/src/reactions/ReactionHud.tsx": {

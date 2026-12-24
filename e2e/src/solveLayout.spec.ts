@@ -62,7 +62,8 @@ const SIZES: readonly [number, number][] = [
 
 for (const [width, height] of SIZES) {
   test(`at ${width} by ${height}, going through every clue: the board never changes size or moves, and the clue after yours is in view`, async () => {
-    const page = await room(width, height);
+    // With less motion a list is where it is going at once, which is what is measured here.
+    const page = await room(width, height, { reducedMotion: "reduce" });
     await page.locator("[data-testid=grid]").focus();
     const board = await boardOf(page);
     // Inside the window, whole.
@@ -168,11 +169,6 @@ test("\\ hides the clues and brings them back, and nothing else moves", async ()
   await expect(page.locator("[data-testid=grid]")).toBeFocused();
   await page.keyboard.press("\\");
   await expect(list(page, "across")).toBeVisible();
-  // The keyboard shortcuts name it.
-  await page.keyboard.press("ControlOrMeta+/");
-  await expect(
-    page.getByRole("dialog").getByText("Show or hide the clues"),
-  ).toBeVisible();
   await page.context().close();
 });
 

@@ -107,6 +107,18 @@ describe("the board holds still", () => {
   });
 });
 
+describe("the lists hold still too", () => {
+  it("keep the edge beside the board, and one over the other their split, whatever the clues", () => {
+    for (const w of windows) {
+      const at = (each: number, letters: number) => {
+        const { across, down } = solve(ask(w, of(15, 15, each, letters)));
+        return [down.x, down.y, across.y];
+      };
+      expect(at(15, 5), w).toEqual(at(44, 170));
+    }
+  });
+});
+
 describe("the page's own choice", () => {
   const place = (w: Window, shape = FIFTEEN) => usualPlace(ask(w, shape));
   it("is the clues either side of the board wherever that costs the board nothing", () => {

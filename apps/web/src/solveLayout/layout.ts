@@ -378,9 +378,9 @@ export function solve(ask: Ask): Solved {
     across = { ...area, w: each, columns: lists.columns };
     down = { ...across, x: area.x + each + GAP };
   } else {
-    // Across over Down: each has the room it asks for, within reason.
-    const share = clamp(tall.across / (tall.across + tall.down), 0.36, 0.64);
-    const split = Math.round(area.h * share);
+    // Across over Down, as much of each: Down has the people under it as well.
+    const people = aside ? 0 : Math.min(PEOPLE * em, area.h / 3);
+    const split = Math.round((area.h - people) / 2);
     across = { ...area, h: split, columns: 1 };
     down = { ...area, y: area.y + split, h: area.h - split, columns: 1 };
   }

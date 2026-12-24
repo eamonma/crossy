@@ -401,10 +401,13 @@ function expectStill(
       // takes the margins too (endgame.spec.ts).
       if (part === "clues" && (phone || name === "completed")) continue;
       expect(now[part], `${label}: the ${part} in ${name}`).not.toBeNull();
+      // A list's far edge is its clues' own matter: how many columns they take in a wide window.
+      const held = (r: number[] | null) =>
+        part === "clues" ? r!.filter((_, i) => i !== 2) : r;
       expect(
-        now[part],
+        held(now[part]),
         `${label}: the ${part}, ${names[0]} to ${name}`,
-      ).toEqual(first[part]);
+      ).toEqual(held(first[part]));
     }
   }
   for (const [transition, seen] of Object.entries(shifts)) {

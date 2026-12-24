@@ -644,11 +644,9 @@ export function ClueColumnsLoading() {
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden py-3 pl-[calc(3.2ch+0.5rem)] pr-4">
         {Array.from({ length: 8 }).map((_, i) => (
-          <SkeletonText
-            key={i}
-            className="text-ui"
-            bar={i % 3 === 1 ? "w-1/2" : "w-4/5"}
-          />
+          <div key={i} className="text-ui">
+            <SkeletonText bar={i % 3 === 1 ? "w-1/2" : "w-4/5"} />
+          </div>
         ))}
       </div>
     </div>
