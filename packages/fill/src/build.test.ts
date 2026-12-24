@@ -207,7 +207,7 @@ describe("buildAround", () => {
       patterns: 0,
       fitsWith: "rotational",
     });
-    expect(result.ms).toBeLessThan(10_000);
+    expect(result.ms).toBeLessThan(15_000);
   });
 
   test("an excluded word is not used, though a theme entry may be one", () => {

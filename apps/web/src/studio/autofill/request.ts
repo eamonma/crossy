@@ -119,14 +119,14 @@ export function cannotBuild(document: StudioDocument): CannotBuild | null {
   return fits ? null : "themeEntries";
 }
 
-/** Which symmetry to name when the theme entries don't fit the puzzle's own: the usual ones first. */
+/** Which symmetry to name when the theme entries don't fit the puzzle's own: the usual ones first.
+ * Never a quarter turn: whatever has that has a half turn too. */
 const OFFERED: readonly Symmetry[] = [
   "rotational",
   "leftRight",
   "upDown",
   "diagonal",
   "antiDiagonal",
-  "quarterTurn",
   "none",
 ];
 

@@ -637,14 +637,19 @@ describe("a build", () => {
     "diagonal",
     "antiDiagonal",
   ] as const)(
-    "is asked for in the puzzle's symmetry, with every other to fall back on: %s",
+    "is asked for in the puzzle's symmetry, with others to fall back on, the half turn first: %s",
     (symmetry) => {
       const it = setUp(["...", "...", "..."], { ...themed, symmetry });
       expect(it.session.cannotBuild()).toBeNull();
       it.session.build();
       expect(it.builds[0]!.symmetry).toBe(symmetry);
-      expect(it.builds[0]!.otherSymmetries).toHaveLength(6);
-      expect(it.builds[0]!.otherSymmetries).not.toContain(symmetry);
+      const others = it.builds[0]!.otherSymmetries!;
+      expect(others).not.toContain(symmetry);
+      // Whatever has a quarter turn has a half turn.
+      expect(others).not.toContain("quarterTurn");
+      expect(others[0]).toBe(
+        symmetry === "rotational" ? "leftRight" : "rotational",
+      );
     },
   );
 

@@ -83,6 +83,7 @@ for (const seed of (seeds ?? "1,2,3").split(",").map(Number))
             size,
             themeEntries,
             symmetry: symmetry as Symmetry,
+            otherSymmetries: ALL.filter((s) => s !== "quarterTurn"),
             wordLists: [],
             minScore: 50,
             excluded: [],
@@ -95,7 +96,15 @@ for (const seed of (seeds ?? "1,2,3").split(",").map(Number))
         let r: BuildResult | null = null;
         while (!job.done)
           for (const said of job.step(8)) if (said.type === "result") r = said;
-        const { ending, ms, arrangements, patterns, pattern, places } = r!;
+        const {
+          ending,
+          fitsWith,
+          ms,
+          arrangements,
+          patterns,
+          pattern,
+          places,
+        } = r!;
         const slots = pattern ? readGrid(pattern).slots : [];
         const scores = slots
           .map((s) => s.letters)
@@ -108,6 +117,7 @@ for (const seed of (seeds ?? "1,2,3").split(",").map(Number))
             lengths,
             seed,
             ending,
+            fitsWith,
             ms: Math.round(ms),
             arrangements,
             patterns,

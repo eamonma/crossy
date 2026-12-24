@@ -9,8 +9,8 @@
 // In the symmetries that came later the quick pass ends sooner when it is getting nowhere, and at 11
 // a side the second has less of the time.
 //
-// Theme entries that this symmetry won't hold are found out early: every arrangement fails, or five
-// seconds go by without one complete pattern. Then the other symmetries asked about are looked at.
+// Theme entries that this symmetry won't hold are found out early: every arrangement fails, or a
+// third of the time goes by without one complete pattern. Then the other symmetries asked about are looked at.
 //
 // A grid over 11 a side is never gone through in full. It gets a moment to find out that the
 // entries can't be placed at all, and the rest of the time goes to random patterns.
@@ -47,9 +47,11 @@ const FRUITLESS = 200;
 
 const EVERY_FILL_MS = 100;
 const BIG_PROOF_MS = 200;
-/** With not one pattern by now, another symmetry is looked at, for this long each. */
-const HARDLY_FITS_MS = 5000;
-const ELSEWHERE_MS = 1000;
+/** With not one pattern in this share of the time, the others are looked at, for this long each. A
+ * grid past 15 a side may take longer than the first to show one. */
+const HARDLY_FITS = 1 / 3;
+const HARDLY_FITS_PAST_15 = 2 / 3;
+const ELSEWHERE_MS = 2000;
 const ELSEWHERE_SLICE_MS = 8;
 /** Patterns whose fill ran out of time, kept to try again for longer. */
 const MOST_DEFERRED = 500;
@@ -239,11 +241,12 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
 
   /** Not one pattern in all this time, and another symmetry holds the theme entries. */
   private *hardlyFits(): Generator<void, boolean> {
+    const share = this.board.n > 15 ? HARDLY_FITS_PAST_15 : HARDLY_FITS;
     return (
       !this.usual &&
       !this.patterns &&
       !this.elsewhereLooked &&
-      this.time() > HARDLY_FITS_MS &&
+      this.time() > share * this.req.budgetMs &&
       (yield* this.lookElsewhere())
     );
   }
