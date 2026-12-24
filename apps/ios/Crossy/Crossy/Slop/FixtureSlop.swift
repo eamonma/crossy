@@ -13,6 +13,7 @@
 //    -i3SlopAs friend      somebody else asked
 //    -i3SlopSize 15        a full-size puzzle
 //    -i3SlopPace <n>       seconds a stage takes (6)
+//    -i3SlopHeld           the puzzle is not ready until a square has been picked, and then a stage later
 //    -i3SlopWords <kind>   kept (kept from friends), name (kept because they name someone), turned
 //    -i3SlopNo <why>       what asking answers: running, closed, dayFull, busy, words, offline
 //    -i3SlopLeft <n>       how many more can be asked for
@@ -53,6 +54,7 @@ import SwiftUI
         private var keepsWords = ["kept", "name"].contains(LaunchFacts.value("i3SlopWords"))
         private var isStopped = false
         private var start: Int?
+        private var pickedAt: Date?
 
         init() { if Self.stage != nil, Self.stage != "ask" { began = Date() } }
 
@@ -64,6 +66,9 @@ import SwiftUI
             let pace = LaunchFacts.value("i3SlopPace").flatMap(Double.init) ?? 6
             let gone = Date().timeIntervalSince(began)
             var state = Self.stages[min(Self.stages.count - 1, Int(gone / pace))]
+            if state == .ready, LaunchFacts.flag("i3SlopHeld"), pickedAt.map({ Date().timeIntervalSince($0) < pace }) ?? true {
+                state = .checks
+            }
             var (why, ahead): (SlopWhyFailed?, Int) = (nil, 0)
             switch Self.stage {
             case "ahead" where asks == 1: (state, ahead) = (.queued, 2)
@@ -108,7 +113,7 @@ import SwiftUI
         }
         private func begin(_ request: AskSlopRequest) -> SlopWait? {
             if began != nil { asks += 1 }
-            (began, isStopped, start) = (Date(), false, nil)
+            (began, isStopped, start, pickedAt) = (Date(), false, nil, nil)
             (words, level, keepsWords) = (request.words, request.level, request.keepsWords)
             return wait()
         }
@@ -148,7 +153,7 @@ import SwiftUI
         func wait(_ roomId: String, tag: String?) async -> SlopAnswer<SlopWaitAnswer> {
             answer { wait().map { .wait($0, tag: nil) } }
         }
-        func start(at cell: Int, in roomId: String) async -> SlopAnswer<Void> { answer { start = cell } }
+        func start(at cell: Int, in roomId: String) async -> SlopAnswer<Void> { answer { (start, pickedAt) = (cell, Date()) } }
         func stop(in roomId: String) async -> SlopAnswer<SlopWait> {
             answer {
                 isStopped = true

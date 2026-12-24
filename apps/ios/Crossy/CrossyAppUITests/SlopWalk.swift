@@ -101,8 +101,8 @@ final class SlopWalk: XCTestCase {
     // MARK: Puzzles to solving
 
     func test_fromPuzzlesThroughAskingAndTheWait_toSolving() throws {
-        // The largest text takes longer to walk.
-        launch("-i3Tab puzzles -i3Slop ask -i3SlopPace \(environment["CROSSY_STILLS_TEXT"] == nil ? 7 : 16)")
+        // The puzzle waits for the square, however slowly this Mac walks.
+        launch("-i3Tab puzzles -i3Slop ask -i3SlopPace 10 -i3SlopHeld")
         XCTAssertTrue(element("slop-row").waitForExistence(timeout: 20))
         still("01-puzzles")
         element("slop-row").tap()
