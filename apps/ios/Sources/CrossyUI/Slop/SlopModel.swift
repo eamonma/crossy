@@ -20,6 +20,9 @@ public final class SlopModel {
     /// Something is being made in `making`, or was when its row came up.
     @ObservationIgnored private var hasSeenIt = false
 
+    /// A puzzle has been asked for, whatever came of asking: how many are left may have changed.
+    @ObservationIgnored public var onAsked: () -> Void = {}
+
     @ObservationIgnored let port: any SlopPort
     @ObservationIgnored let lately: SlopLately
 
@@ -51,13 +54,14 @@ public final class SlopModel {
     }
 
     public func room(_ roomId: String) -> SlopRoomModel {
-        SlopRoomModel(roomId: roomId, you: you, port: port, lately: lately)
+        SlopRoomModel(roomId: roomId, you: you, port: port, lately: lately, onAsked: onAsked)
     }
 
     // MARK: Asking
 
     /// Ask, and say where the waiting room is. Somebody whose puzzle is being made already is taken to that.
     func ask(_ request: AskSlopRequest) async -> Result<String, SlopFailure> {
+        defer { onAsked() }
         switch await port.ask(request, in: nil) {
         case .success(let wait):
             remember(wait)

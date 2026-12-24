@@ -31,6 +31,7 @@ tree, the same everywhere, built on two owner rulings:
 ```
 Settings
 ├── Profile            avatar + name (or "Add your name"; "Guest" for a guest)
+├── Your plan          web and iOS, for an account with something that is counted; a section in place
 ├── Reactions          trailing: the five emoji
 ├── Solving            (no trailing value)
 ├── Live Activity      iOS only; a switch in place, no page
@@ -43,7 +44,7 @@ Settings
 ```
 
 Groups on iOS and Android: Profile | Reactions, Solving | Account | Privacy, Terms, then the
-version footer; iOS adds Live Activity as its own group after Reactions, Solving, and App icon
+version footer; iOS adds Your plan as its own group after Profile, Live Activity as its own group after Reactions, Solving, and App icon
 as its own group after that. The root
 carries no scope hints; each page states its own scope in a footer, because the root would
 otherwise describe four scopes at once.
@@ -268,6 +269,20 @@ leave it. Per device, never the account: an island lives on one phone's Lock Scr
 
 One pure gate (`LiveActivityGate`) resolves the stored choice with iOS's switch; the
 row draws it and the island's controller starts only through it.
+
+### Your plan (iOS)
+
+What the web's section says (below), as a group with a header: the plan's name in a row, then a row for
+each thing that is counted. A section of the first page and no page of its own, because there is one thing
+to read and a row that led to it would have to say most of it.
+
+- **The squares are buttons where a puzzle stands**, spoken as Open and the puzzle's title. The rest are
+  silent: how many are left is said over them.
+- **Reading the section closes the card** that says the plan is now Deluxe, on every device.
+- **From the page where a puzzle is asked for**, the line that one is left, and the line that says when
+  another can be asked for, open Settings with the section in view. Done goes back to what was typed.
+- **The card** stands over the tabs on Rooms and Puzzles alone, after any invitation (`PlanCardPlace`). The
+  name is written once by its pen and the rings open after; under Reduce Motion the card fades in whole.
 
 ### App icon (iOS only)
 

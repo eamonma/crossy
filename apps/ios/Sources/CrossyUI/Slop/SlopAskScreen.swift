@@ -11,6 +11,8 @@
     public struct SlopAskScreen: View {
         private let slop: SlopModel
         private let onRoom: (String) -> Void
+        private let plan: PlanModel
+        private let onPlan: () -> Void
         @State private var ask: SlopAskModel
         @State private var stage = SlopStage()
         /// Where the poster is, over the card.
@@ -23,10 +25,14 @@
         @Environment(\.scenePhase) private var phase
         @Environment(\.dynamicTypeSize) private var text
 
-        /// `onRoom`: into a waiting room, by its id.
-        public init(slop: SlopModel, onRoom: @escaping (String) -> Void) {
+        /// `onRoom`: into a waiting room, by its id. `onPlan`: to where the plan is.
+        public init(
+            slop: SlopModel, plan: PlanModel, onRoom: @escaping (String) -> Void, onPlan: @escaping () -> Void
+        ) {
             self.slop = slop
+            self.plan = plan
             self.onRoom = onRoom
+            self.onPlan = onPlan
             _ask = State(
                 initialValue: SlopAskModel(port: slop.port) { request in
                     switch await slop.ask(request) {
@@ -54,7 +60,7 @@
                         .accessibilityElement(children: .contain)
                         // The keyboard and the largest words need all of the screen.
                         .frame(maxHeight: text.isAccessibilitySize && isTyping ? 0 : .infinity)
-                    SlopAskCard(ask: ask, isTyping: $isTyping, isChanging: false)
+                    SlopAskCard(ask: ask, isTyping: $isTyping, isChanging: false, onPlan: leadsToPlan ? onPlan : nil)
                         .background {
                             UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
                                 .fill(Color(rgb: ground.tokens.cell))
@@ -75,8 +81,10 @@
             .task(id: phase == .active) {
                 guard phase == .active else { return }
                 if let running = await slop.running() { return onRoom(running) }
+                async let count: Void = plan.refresh()
                 await ask.load()
                 if !ask.isBlocked { isTyping = true }
+                await count
             }
             .onAppear { SlopHand.shared.wake() }
             .onChange(of: scheme, initial: true) { _, scheme in stage.isDark = scheme == .dark }
@@ -85,6 +93,11 @@
             .onChange(of: ask.keepsWords) { dress() }
         }
 
+        /// A line about how many are left leads to the plan, where there is one. Ten asks in a day can end
+        /// asking with puzzles still left on the plan, and then the plan says nothing of when.
+        private var leadsToPlan: Bool {
+            plan.hasSection && (ask.fullUntil == nil || (plan.slopPuzzles?.left ?? 0) == 0)
+        }
         private var hangsPosters: Bool {
             AskedWords.count(ask.words) == 0 && zone.height > 210 && !text.isAccessibilitySize && !ask.isBlocked
         }
@@ -183,6 +196,8 @@
         @Bindable var ask: SlopAskModel
         @FocusState.Binding var isTyping: Bool
         let isChanging: Bool
+        /// To where the plan is, from a line about how many are left.
+        var onPlan: (() -> Void)?
         @Environment(\.gridGround) private var ground
         @Environment(\.dynamicTypeSize) private var text
 
@@ -201,13 +216,15 @@
                 }
             }
             .fixedSize(horizontal: false, vertical: !text.isAccessibilitySize)
+            // The count can reset under an open page.
+            .task(id: ask.fullUntil) { await ask.waitUntilOpen() }
         }
 
         private var form: some View {
             VStack(alignment: .leading, spacing: 12) {
-                field
+                field.disabled(ask.isBlocked)
                 under
-                choices
+                choices.disabled(ask.isBlocked)
                 Toggle(isOn: $ask.keepsWords.animation(.snappy(duration: 0.25))) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: Copy.slop.ask.keep).font(.subheadline).foregroundStyle(ink)
@@ -218,6 +235,7 @@
                     }
                 }
                 .tint(Color.slopRed)
+                .disabled(ask.isBlocked)
                 Button {
                     SlopHand.shared.strike()
                     Task { await ask.make() }
@@ -229,13 +247,18 @@
                         .background(ink.opacity(ask.canMake ? 1 : 0.35), in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .disabled(ask.isBlocked)
                 .accessibilityIdentifier("slop-make")
                 if let left = ask.left {
-                    Text(verbatim: left).font(.caption).foregroundStyle(quiet).frame(maxWidth: .infinity)
+                    toPlan(left) {
+                        Text(verbatim: left).foregroundStyle(quiet)
+                    }
+                    .font(.caption)
+                    .frame(maxWidth: .infinity)
                 }
             }
             .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 10)
-            .disabled(ask.isBlocked || ask.isOpening)
+            .disabled(ask.isOpening)
             .animation(.snappy(duration: 0.25), value: ask.problem)
             .onChange(of: ask.problem) { _, now in
                 if let now { AccessibilityNotification.Announcement(now).post() }
@@ -278,11 +301,18 @@
 
         @ViewBuilder private var under: some View {
             if let problem = ask.problem {
-                Text(verbatim: problem).font(.footnote.weight(.medium)).foregroundStyle(ink)
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.slopGold1.opacity(0.35), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .id("problem")
+                Group {
+                    if ask.fullUntil != nil {
+                        toPlan(problem) { Text(verbatim: problem).foregroundStyle(ink) }
+                    } else {
+                        Text(verbatim: problem).foregroundStyle(ink)
+                    }
+                }
+                .font(.footnote.weight(.medium))
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.slopGold1.opacity(0.35), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .id("problem")
             } else if ask.isVague, case .words(let words) = AskedWords(ask.words) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(verbatim: Copy.slop.ask.vague).font(.footnote).foregroundStyle(quiet)
@@ -300,6 +330,31 @@
                     .foregroundStyle(quiet)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+        /// A line about how many are left, with the way to the plan after it where there is a plan to show.
+        @ViewBuilder private func toPlan(_ line: String, @ViewBuilder words: () -> some View) -> some View {
+            if let onPlan {
+                Button(action: onPlan) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { words(); planLink }
+                        VStack(alignment: .leading, spacing: 4) { words(); planLink }
+                    }
+                    .frame(minHeight: 28)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(line) \(Copy.plan.title)")
+                .accessibilityIdentifier("slop-plan")
+            } else {
+                words()
+            }
+        }
+        private var planLink: some View {
+            HStack(spacing: 3) {
+                Text(verbatim: Copy.plan.title).fontWeight(.semibold)
+                Image(systemName: "chevron.right").imageScale(.small).fontWeight(.semibold)
+            }
+            .foregroundStyle(ink)
         }
         private func more(_ word: String, _ title: String) -> some View {
             Button(title) {

@@ -40,6 +40,7 @@ public final class SlopRoomModel {
 
     @ObservationIgnored let port: any SlopPort
     @ObservationIgnored private let lately: SlopLately
+    @ObservationIgnored private let onAsked: () -> Void
     @ObservationIgnored private let sleep: @MainActor (Duration) async throws -> Void
     @ObservationIgnored private var tag: String?
     /// Counts what this person has done here.
@@ -52,13 +53,14 @@ public final class SlopRoomModel {
     static let every = Duration.seconds(2)
 
     init(
-        roomId: String, you: String, port: any SlopPort, lately: SlopLately,
+        roomId: String, you: String, port: any SlopPort, lately: SlopLately, onAsked: @escaping () -> Void = {},
         sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.roomId = roomId
         self.you = you
         self.port = port
         self.lately = lately
+        self.onAsked = onAsked
         self.sleep = sleep
     }
 
@@ -197,6 +199,7 @@ public final class SlopRoomModel {
     /// Another try in this waiting room, with the same words or others. The one that is running is left alone
     /// when the person has had their puzzles: stopping it would lose it and get them nothing.
     func askAgain(_ request: AskSlopRequest) async -> SlopFailure? {
+        defer { onAsked() }
         if !line.isOver {
             if case .success(let asking) = await port.asking(), let full = SlopWords.full(asking) { return full }
             switch await stopped() {

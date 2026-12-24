@@ -109,29 +109,21 @@ enum SlopWords {
     }
 
     /// When they can ask again, by their own clock, with nothing said of how many are left: two counts can end
-    /// here (PROTOCOL.md section 12e, "How many puzzles") and the server does not say which did. To the minute
-    /// after, so at that minute it is true.
+    /// here (PROTOCOL.md section 12e, "How many puzzles") and the server does not say which did. Nil once that
+    /// time has passed.
     private static func until(_ nextAt: String, now: Date, calendar: Calendar) -> String? {
-        guard let ms = WireTime.milliseconds(nextAt) else { return nil }
-        let at = Date(timeIntervalSince1970: (Double(ms) / 60_000).rounded(.up) * 60)
-        var clock = Date.FormatStyle(date: .omitted, time: .shortened)
-        clock.timeZone = calendar.timeZone
-        let time = at.formatted(clock)
         let no = Copy.slop.no.until.self
-        if calendar.isDate(at, inSameDayAs: now) { return sentence(no.at(time: time)) }
-        if let next = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(at, inSameDayAs: next) {
-            return sentence(no.tomorrow(time: time))
+        switch ComingMoment(nextAt, now: now, calendar: calendar) {
+        case .today(let time): return PlanWords.sentence(no.at(time: time))
+        case .tomorrow(let time): return PlanWords.sentence(no.tomorrow(time: time))
+        case .later(let date): return PlanWords.sentence(no.on(date: date))
+        case nil: return nil
         }
-        var day = Date.FormatStyle.dateTime.month(.wide).day()
-        day.timeZone = calendar.timeZone
-        return sentence(no.on(date: at.formatted(day)))
     }
-    /// A time can end in a full stop of its own: 10:10 a.m.
-    private static func sentence(_ words: String) -> String { words.hasSuffix(".") ? words : words + "." }
 
     /// How many more they can ask for, said when it is one and not before.
     static func left(_ asking: SlopAsking?) -> String? {
-        asking?.left == 1 ? sentence(Copy.slop.ask.left(count: 1)) : nil
+        asking?.left == 1 ? PlanWords.sentence(Copy.slop.ask.left(count: 1)) : nil
     }
 
     // MARK: The link

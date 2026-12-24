@@ -934,6 +934,9 @@ final class ArrivalModel {
     /// Slop for this account (PROTOCOL.md section 12e). It asks for nothing until `/me` names the feature or
     /// this phone is in a waiting room.
     let slop: SlopModel
+    /// The account's plan (PROTOCOL.md section 12f). It asks for nothing until `/me` names Slop, and nothing for a
+    /// guest.
+    let plan: PlanModel
     /// nil in the fixture composition: cards open the loopback room, not RealRoom.
     let liveRoomFacts: (apiBaseURL: URL, sessionBaseURL: URL)?
     let authConfigured: Bool
@@ -964,6 +967,7 @@ final class ArrivalModel {
         profile: (any ProfileProviding)?,
         crews: any CrewsPort,
         slop: any SlopPort,
+        plan: any PlanPort,
         liveRoomFacts: (apiBaseURL: URL, sessionBaseURL: URL)?,
         authConfigured: Bool,
         privacyURL: URL = ArrivalConfig.defaultWebOrigin.appending(path: "privacy"),
@@ -985,6 +989,8 @@ final class ArrivalModel {
                 return .seconds(isSlow ? 60 : 10)
             })
         self.slop = SlopModel(port: slop)
+        self.plan = PlanModel(port: plan)
+        self.slop.onAsked = { [plan = self.plan] in Task { await plan.refresh() } }
         self.liveRoomFacts = liveRoomFacts
         self.authConfigured = authConfigured
         self.privacyURL = privacyURL
@@ -1007,6 +1013,7 @@ final class ArrivalModel {
                 profile: FixtureProfile(userId: FixtureArrivalSession.fixtureUserId),
                 crews: FixtureCrews(),
                 slop: FixtureSlop(),
+                plan: FixturePlan(),
                 liveRoomFacts: nil,
                 authConfigured: true)
         }
@@ -1022,6 +1029,7 @@ final class ArrivalModel {
                 profile: FixtureProfile(userId: FixtureArrivalSession.fixtureUserId),
                 crews: FixtureCrews(),
                 slop: FixtureSlop(),
+                plan: FixturePlan(),
                 liveRoomFacts: nil,
                 authConfigured: false)
         }
@@ -1065,6 +1073,7 @@ final class ArrivalModel {
             profile: RealProfile(api: api),
             crews: RealCrews(api: api),
             slop: RealSlop(api: api),
+            plan: RealPlan(api: api),
             liveRoomFacts: (config.apiBaseURL, config.sessionBaseURL),
             authConfigured: configured,
             privacyURL: config.webOrigin.appending(path: "privacy"),
@@ -1129,6 +1138,7 @@ final class ArrivalModel {
         reactionSets.mirror(fromServer: loaded.reactionSet)
         crews.account(loaded.userId, features: loaded.features)
         slop.account(loaded.userId, features: loaded.features)
+        plan.account(loaded.userId, features: loaded.features, isGuest: loaded.isAnonymous)
         return loaded
     }
 
@@ -1139,6 +1149,7 @@ final class ArrivalModel {
         guard let read = await profile?.loadProfile(), read.userId == session.userId else { return }
         crews.account(read.userId, features: read.features)
         slop.account(read.userId, features: read.features)
+        plan.account(read.userId, features: read.features, isGuest: read.isAnonymous)
     }
 
     /// Adopt a name the user just set (onboarding or the Settings editor confirmed it), so

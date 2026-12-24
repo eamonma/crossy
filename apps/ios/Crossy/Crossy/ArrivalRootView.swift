@@ -89,6 +89,8 @@ struct ArrivalRootView: View {
     /// Settings, raised as a sheet by the person's avatar at the top of Rooms (Settings is no
     /// tab). `-i3Tab settings` raises it once the shell has appeared (signedInShell's task).
     @State private var showSettings = false
+    /// Settings was opened to read the plan.
+    @State private var wantsPlan = false
     /// The legal page a footer button staged (Welcome and Settings each present
     /// from their own context): one Safari sheet per context, the URL resolved
     /// from the model's web-origin facts.
@@ -307,7 +309,10 @@ struct ArrivalRootView: View {
         .onChange(of: crewsScreen, initial: true) { _, screen in model.crews.stand(at: screen) }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // Inactive is a glance at Control Centre: still in front.
-            if phase != .inactive { model.crews.inFront(phase == .active) }
+            if phase != .inactive {
+                model.crews.inFront(phase == .active)
+                model.plan.inFront(phase == .active)
+            }
             if phase == .background { hasBeenBehind = true }
             if phase == .active, hasBeenBehind {
                 hasBeenBehind = false
@@ -356,6 +361,7 @@ struct ArrivalRootView: View {
                 model.selfProfile = nil
                 model.crews.forget()
                 model.slop.forget()
+                model.plan.forget()
                 slopGame = nil
                 nextGame = nil
                 puzzlesZoomSourceID = nil
@@ -580,6 +586,7 @@ struct ArrivalRootView: View {
                         onOpenSettings: { showSettings = true },
                         crews: crewsOnRooms
                     )
+                    .safeAreaInset(edge: .bottom) { planCard }
                     // The Rooms nav bar is VISIBLE but title-less now (the
                     // toolbar-adoption ruling, DESIGN.md §4): the screen keeps
                     // its in-content 32pt "Rooms" title, and the bar carries only
@@ -659,6 +666,7 @@ struct ArrivalRootView: View {
                     // hides its own bar in the destination.
                     .toolbar(.hidden, for: .navigationBar)
                     .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews) }
+                    .safeAreaInset(edge: .bottom) { planCard }
                     .navigationDestination(for: ArrivalRoute.self) { route in
                         // The Puzzles push is a plain push (no zoom transition to keep
                         // the interactive pop alive) and the room hides the back button,
@@ -690,7 +698,7 @@ struct ArrivalRootView: View {
         .tint(Color(rgb: ground.tokens.ink))
         // Settings rises over the shell as a sheet, the native home of an account button's
         // destination (the App Store, Music); Done or a swipe down closes it.
-        .sheet(isPresented: $showSettings) {
+        .sheet(isPresented: $showSettings, onDismiss: { wantsPlan = false }) {
             settingsSheet
         }
         // `-i3Tab settings` raises the sheet once the shell stands, not in the first frame:
@@ -765,6 +773,7 @@ struct ArrivalRootView: View {
             appIcons: appIcons,
             legal: $settingsLegal,
             legalItem: legalItem(for:),
+            plan: PlanOnSettings(plan: model.plan, isWanted: wantsPlan, onOpenGame: openPlanGame),
             // Evidence only (`-settingsPage profile|reactions|solving|appIcon|account`, and
             // `colors` in debug builds; the -i3Tab pattern): open on a page so a headless
             // capture can walk the tree.
@@ -816,7 +825,12 @@ struct ArrivalRootView: View {
             // Only Rooms pushes one, from its own closure.
             crewPage(crewId)
         case .slopAsk:
-            SlopAskScreen(slop: model.slop, onRoom: openSlopRoom)
+            SlopAskScreen(
+                slop: model.slop, plan: model.plan, onRoom: openSlopRoom,
+                onPlan: {
+                    wantsPlan = true
+                    showSettings = true
+                })
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
         case .slopWait(let roomId):
@@ -918,7 +932,7 @@ struct ArrivalRootView: View {
         case .slopWait: return openGame.map(CrewsScreen.room) ?? .elsewhere("slop", covered: isCovered)
         case nil:
             if tab == .rooms, !isCovered { return .home }
-            return .elsewhere(tab == .rooms ? "rooms" : "puzzles", covered: isCovered)
+            return .elsewhere(tab == .rooms ? "rooms" : CrewsScreen.puzzles, covered: isCovered)
         }
     }
 
@@ -1030,6 +1044,27 @@ struct ArrivalRootView: View {
         case .room(let gameId, _): return gameId
         case .slopWait(let roomId): return slopGame?.waitingRoomId == roomId ? slopGame?.gameId : nil
         case .fixtureRoom, .crew, .slopAsk, nil: return nil
+        }
+    }
+
+    // MARK: - The plan (PROTOCOL.md section 12f)
+
+    private var planCard: some View {
+        PlanCard(
+            plan: model.plan, stands: PlanCardPlace.stands(on: crewsScreen, invitations: model.crews.standing))
+    }
+
+    /// Into the room of a puzzle that was pressed in Settings, in the tab Settings stood over.
+    private func openPlanGame(_ gameId: String) {
+        showSettings = false
+        if openGame == gameId { return }
+        arrival = nil
+        if tab == .puzzles {
+            puzzlesZoomSourceID = nil
+            puzzlesPath = [roomRoute(for: gameId)]
+        } else {
+            roomZoomSourceID = nil
+            path = [roomRoute(for: gameId)]
         }
     }
 
@@ -1159,6 +1194,7 @@ private struct SettingsSheet: View {
     let appIcons: AppIconStore
     @Binding var legal: LegalSheetItem?
     let legalItem: (LegalPage) -> LegalSheetItem
+    let plan: PlanOnSettings
     let initialPath: [SettingsRoute]
     let onDone: () -> Void
 
@@ -1204,6 +1240,7 @@ private struct SettingsSheet: View {
                     UIApplication.shared.open(url)
                 },
                 appIcons: appIcons,
+                plan: plan,
                 initialPath: initialPath,
                 onDone: onDone)
                 .sheet(item: $legal) { item in

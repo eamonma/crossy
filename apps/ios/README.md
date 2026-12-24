@@ -55,6 +55,7 @@ xcodebuild test -project apps/ios/Crossy/Crossy.xcodeproj -scheme Crossy \
 Crews without a server: launch with `-i3Fixture -i3SignedIn -i3Crews three` (the other states are
 listed in `Crossy/Crossy/Crews/FixtureCrews.swift`; `CrewsWalk` walks them).
 Slop without a server: `-i3Fixture -i3SignedIn -i3Slop ask` (`Crossy/Crossy/Slop/FixtureSlop.swift`, `SlopWalk`).
+A plan without a server: the same with `-i3Plan deluxe` (`Crossy/Crossy/Plan/FixturePlan.swift`, `PlanWalk`).
 
 `CrossyAppUITests` is the app's XCUITest bundle (not the package's `CrossyUITests`, which
 is unit tests for `CrossyUI`). `DeckKeyboardUITests` holds the deck's claim on the system
