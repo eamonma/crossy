@@ -628,6 +628,26 @@ describe("a build", () => {
     expect(it.grid()).toEqual(["Q#.", "...", "..."]);
   });
 
+  test.each([
+    "none",
+    "rotational",
+    "quarterTurn",
+    "leftRight",
+    "upDown",
+    "diagonal",
+    "antiDiagonal",
+  ] as const)(
+    "is asked for in the puzzle's symmetry, with every other to fall back on: %s",
+    (symmetry) => {
+      const it = setUp(["...", "...", "..."], { ...themed, symmetry });
+      expect(it.session.cannotBuild()).toBeNull();
+      it.session.build();
+      expect(it.builds[0]!.symmetry).toBe(symmetry);
+      expect(it.builds[0]!.otherSymmetries).toHaveLength(6);
+      expect(it.builds[0]!.otherSymmetries).not.toContain(symmetry);
+    },
+  );
+
   test("leaves the cursor on the first entry, never on a black square", async () => {
     const it = setUp(["...", "...", "..."], themed);
     it.studio.session.set({ cursor: 0, direction: "down" });
@@ -645,7 +665,6 @@ describe("a build", () => {
 
   test.each([
     ["notSquare", ["...", "..."], themed],
-    ["symmetry", ["...", "...", "..."], { symmetry: "leftRight" }],
     ["themeEntries", ["...", "...", "..."], { themeEntries: ["long one"] }],
   ] as const)("is not made when: %s", (why, rows, options) => {
     const it = setUp(rows, options as Partial<NewPuzzleOptions>);

@@ -213,10 +213,15 @@ export class BuildJob implements Job<BuildProgress | BuildResult> {
     // With no symmetry every grid was allowed already.
     for (const symmetry of req.symmetry === "none" ? [] : others) {
       if (symmetry === req.symmetry) continue;
-      const { otherSymmetries: _, ...rest } = req;
       const there = new BuildJob(
         this.lex,
-        { ...rest, symmetry, trace: false, budgetMs: ELSEWHERE_MS },
+        {
+          ...req,
+          symmetry,
+          otherSymmetries: [],
+          trace: false,
+          budgetMs: ELSEWHERE_MS,
+        },
         this.clock,
         // A pattern is more than was found here, or a filled grid is.
         !this.patterns,

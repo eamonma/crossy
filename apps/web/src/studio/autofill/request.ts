@@ -7,6 +7,7 @@ import type {
   OwnWords,
   StudioDocument,
   StudioState,
+  Symmetry,
   WordsRequest,
 } from "../contracts";
 import { DEFAULT_LISTS } from "../fill/lists";
@@ -106,8 +107,6 @@ export const requiredThemeEntries = (document: StudioDocument): string[] =>
 export function cannotBuild(document: StudioDocument): CannotBuild | null {
   const { rows, cols, squares } = document.grid;
   if (rows !== cols || rows < 3) return "notSquare";
-  const { symmetry } = document.rules;
-  if (symmetry !== "none" && symmetry !== "rotational") return "symmetry";
   const plain = squares.every(
     (square) =>
       square.kind === "block" ||
@@ -120,6 +119,17 @@ export function cannotBuild(document: StudioDocument): CannotBuild | null {
   return fits ? null : "themeEntries";
 }
 
+/** Which symmetry to name when the theme entries don't fit the puzzle's own: the usual ones first. */
+const OFFERED: readonly Symmetry[] = [
+  "rotational",
+  "leftRight",
+  "upDown",
+  "diagonal",
+  "antiDiagonal",
+  "quarterTurn",
+  "none",
+];
+
 export function buildRequest(
   document: StudioDocument,
   words: WordRules = EVERY_WORD,
@@ -128,7 +138,8 @@ export function buildRequest(
   return {
     size: grid.rows,
     themeEntries: requiredThemeEntries(document),
-    symmetry: rules.symmetry === "rotational" ? "rotational" : "none",
+    symmetry: rules.symmetry,
+    otherSymmetries: OFFERED.filter((s) => s !== rules.symmetry),
     ...wordsOf(autofill, words),
   };
 }

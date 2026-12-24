@@ -95,13 +95,24 @@ export function fixText(
   })}`;
 }
 
-/** How building around theme entries ended. */
+/** How building around theme entries ended. A symmetry that will not hold them is named, and one
+ * that will when the filler found one. */
 export function buildText(result: BuildResult, toAccept: boolean): string {
+  const { fitsWith } = result;
+  const symmetry = copy.symmetryName[result.symmetry];
+  const other =
+    fitsWith === undefined
+      ? null
+      : copy.build.fitWith({ symmetry: copy.symmetryName[fitsWith] });
   switch (result.ending) {
     case "cannotBeFilled":
-      return copy.build.cannotBeFilled;
+      return result.symmetry === "none"
+        ? copy.build.cannotBeFilled
+        : `${copy.build.cannotWithSymmetry({ symmetry })} ${other ?? copy.build.changeEntries}`;
     case "ranOutOfTime":
-      return copy.build.ranOutOfTime;
+      return other === null || result.symmetry === "none"
+        ? copy.build.ranOutOfTime
+        : `${copy.build.notFoundWithSymmetry({ symmetry })} ${other}`;
     case "filled":
       return filledText(copy.build.filled, toAccept);
     case "stopped":
