@@ -1,7 +1,6 @@
 // The solve page's frame with the real services round it (design/solve/FRAME.md): in the app beside its
-// side rail, for somebody who may only watch, for a guest, and in a room its host has ended. In each the
-// board is whole and in the window, it holds still from loading to the finish, and the clues stand
-// clear of it.
+// side rail, for somebody who may only watch, and for a guest. In each every panel is whole, in the
+// window, and clear of the others.
 
 import { chromium, expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
@@ -143,38 +142,4 @@ test("somebody watching, and a guest, have the same frame under their banner, an
     await expectWhole(page);
     await context.close();
   }
-});
-
-test("a room its host ended says so in the window, clear of the board, at every size", async () => {
-  const game = await harness.createGame();
-  const ended = await fetch(`${harness.apiUrl}/games/${game.gameId}/abandon`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${game.hostToken}` },
-  });
-  expect(ended.ok).toBe(true);
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await open(page, game.gameId, game.hostToken);
-  const line = page.getByText("The host ended this game");
-  for (const [width, height] of [...SIZES, [960, 540] as const]) {
-    await page.setViewportSize({ width, height });
-    await settle(page);
-    await expect(line).toBeInViewport({ ratio: 1 });
-    const said = (await line.boundingBox())!;
-    expect(apart(said, await boxOf(page, ".board-fit"))).toBe(true);
-    // Nothing covers the words.
-    expect(
-      await line.evaluate((el) => {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const r = range.getBoundingClientRect();
-        const top = document.elementFromPoint(
-          r.x + r.width / 2,
-          r.y + r.height / 2,
-        );
-        return top === el || el.contains(top);
-      }),
-    ).toBe(true);
-  }
-  await context.close();
 });

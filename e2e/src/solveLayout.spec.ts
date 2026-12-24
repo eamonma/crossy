@@ -250,3 +250,57 @@ test("a phone has no lists, no line and no arrangements", async () => {
   await expect(page.getByRole("radio")).toHaveCount(0);
   await page.context().close();
 });
+
+test("a room its host ended says so in the window, clear of the board and the reactions, at every size", async () => {
+  const page = await room(1440, 900);
+  await page.evaluate(() => {
+    const { store } = (
+      window as unknown as {
+        flareLab: { store: { receive: (message: unknown) => void } };
+      }
+    ).flareLab;
+    store.receive({
+      type: "gameAbandoned",
+      seq: 2,
+      by: "u-mara",
+      at: new Date().toISOString(),
+    });
+  });
+  const line = page.getByText("The host ended this game");
+  for (const [width, height] of [...SIZES, [390, 844] as const]) {
+    await page.setViewportSize({ width, height });
+    await settle(page);
+    await expect(line).toBeInViewport({ ratio: 1 });
+    const clear = await line.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const said = range.getBoundingClientRect();
+      const apart = (selector: string) => {
+        const other = document.querySelector(selector)!.getBoundingClientRect();
+        return (
+          said.right <= other.left ||
+          other.right <= said.left ||
+          said.bottom <= other.top ||
+          other.bottom <= said.top
+        );
+      };
+      const top = document.elementFromPoint(
+        said.x + said.width / 2,
+        said.y + said.height / 2,
+      );
+      return {
+        board: apart(".board-fit"),
+        reactions: apart(".flare-tray > *"),
+        uncovered: top === el || el.contains(top),
+      };
+    });
+    expect(clear, `${width} by ${height}`).toEqual({
+      board: true,
+      reactions: true,
+      uncovered: true,
+    });
+  }
+  // Nothing to arrange on a frozen board.
+  await expect(page.getByRole("separator")).toHaveCount(0);
+  await page.context().close();
+});
