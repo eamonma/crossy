@@ -145,6 +145,13 @@ public final class CrewsModel {
     @ObservationIgnored private var list: Invitations?
     @ObservationIgnored private var screen: CrewsScreen = .elsewhere("", covered: true)
     @ObservationIgnored private var finish: CrewsFinish?
+    /// The app is in front.
+    @ObservationIgnored private var front = false
+    /// Who is signed in, before `GET /me` has said what they have.
+    @ObservationIgnored private var expected = ""
+    /// Where each invitation joined since the app opened led, for its notification, which can still be
+    /// on the lock screen.
+    @ObservationIgnored private var went: [String: CrewDestination] = [:]
     @ObservationIgnored private var undone: String?
     /// Ended cards put away with Done, which the list may still hold for a moment.
     @ObservationIgnored private var done: Set<String> = []
@@ -174,8 +181,10 @@ public final class CrewsModel {
     // MARK: - The account
 
     /// Whose crews these will be, known before `GET /me` has said whether they have any: an account that
-    /// had crews on its last visit has their place held, so Rooms does not move when they land.
+    /// had crews on its last visit has their place held, so Rooms does not move when they land. It is also
+    /// whose a notification pressed before that answer is.
     public func expect(_ userId: String) {
+        expected = userId
         guard you.isEmpty else { return }
         blanks = shelf.count(for: userId)
     }
@@ -189,7 +198,8 @@ public final class CrewsModel {
     private func turn(_ userId: String, features: [String]) -> Bool {
         let on = features.contains(AccountFeature.crews)
         guard on != isOn || userId != you else { return false }
-        if userId != you { forget() }
+        // Of nobody yet, there is nothing to forget: what a notification led to stays.
+        if userId != you, !you.isEmpty { forget() }
         you = userId
         isOn = on
         hidesCard = shelf.hidesCard(for: userId)
@@ -200,6 +210,12 @@ public final class CrewsModel {
         return true
     }
 
+    /// The server has answered as it only does for somebody with crews, before `GET /me` said so.
+    private func hasCrews() {
+        guard !isOn, !expected.isEmpty else { return }
+        account(expected, features: [AccountFeature.crews])
+    }
+
     /// Signed out: nothing of one account is left for the next.
     public func forget() {
         tick?.cancel()
@@ -207,16 +223,20 @@ public final class CrewsModel {
         quiet?.cancel()
         held = nil
         timing = InvitationTiming()
+        // The app is where it was, whoever is signed in.
+        _ = timing.handle(.inFront(front), at: now())
+        _ = timing.handle(.screen(screen.name, solvedAt: nil), at: now())
         (isOn, you, crews, placement, home, rows, notices, message, busy) =
             (false, "", .loading, nil, nil, [:], [], nil, [])
         (list, finish, undone, done, marked, saidFirstCrew) = (nil, nil, nil, [], [], false)
-        (hidesCard, blanks) = (false, nil)
+        (hidesCard, blanks, expected, went) = (false, nil, "", [:])
         reading += 1
     }
 
     // MARK: - Where the person is
 
     public func inFront(_ front: Bool) {
+        self.front = front
         feed(.inFront(front))
         if front, isOn { Task { await reload() } }
     }
@@ -350,15 +370,36 @@ public final class CrewsModel {
     // MARK: - Answering
 
     /// Show an invitation by its id, from a notification: on Rooms, where it waits for an answer or says
-    /// what became of it.
+    /// what became of it. The list is asked for whoever is signed in, whether or not `GET /me` has
+    /// answered: a cold launch gets here first.
     public func open(invitation id: String) async {
-        if rows[id] == nil { await ask() }
+        message = nil
         onShowInvitations()
+        switch await port.invitations(tag: nil) {
+        case .success(.list(let read, _)):
+            hasCrews()
+            show(read)
+            if read.passed.contains(where: { $0.invitation.invitationId == id }) {
+                // They said Not now, and want to see the invitation after all.
+                await undo(id)
+            } else if !read.names(id) {
+                say(Copy.crews.error.withdrawn)
+            }
+        case .success(.unchanged): break
+        case .failure(let failure):
+            // No list at all is what somebody has whom nobody is asking into anything.
+            say(failure.why == .notOpen ? Copy.crews.error.withdrawn : CrewWords.whyNot(failure))
+        }
     }
 
-    /// Join an invitation by its id, from its button or a notification, and go where that leads.
+    /// Join an invitation by its id, from its button or a notification, and go where that leads. Pressed in
+    /// both places it is joined once. From a notification, one that cannot be joined says why on Rooms.
     @discardableResult
-    public func join(invitation id: String) async -> CrewDestination? {
+    public func join(invitation id: String, fromNotification: Bool = false) async -> CrewDestination? {
+        if let to = went[id] {
+            onGo(to, id)
+            return to
+        }
         guard !busy.contains(id) else { return nil }
         busy.insert(id)
         defer { busy.remove(id) }
@@ -366,31 +407,38 @@ public final class CrewsModel {
         feed(.acting)
         let answer = await port.joinInvitation(id)
         // Not shown here: Rooms keeps the card until the room has grown out of it.
-        if case .success = answer { list = list?.without(id) }
+        if case .success = answer {
+            list = list?.without(id)
+            hasCrews()
+        }
         feed(.acted)
         switch answer {
         case .success(.game(let game)):
             Task { await reload() }
             let to = CrewDestination.room(gameId: game.gameId)
+            went[id] = to
             onGo(to, id)
             return to
         case .success(.crew(let crewId)):
             settle()
             await came(into: crewId)
             let to = CrewDestination.crew(crewId: crewId)
+            went[id] = to
             onGo(to, id)
             return to
         case .failure(let failure):
             // Here it is about a room, not a crew's link.
             say(failure.has(.denied) ? Copy.common.removedByHost : CrewWords.whyNot(failure))
+            if fromNotification { onShowInvitations() }
             return nil
         }
     }
 
-    /// Not now: kept below the rooms, and nobody is told.
-    public func notNow(_ id: String) async {
-        say(Copy.crews.said.passed, undo: id)
-        await answer(id, .passed) { $0.passing(id, now: self.now()) }
+    /// Not now: kept below the rooms, and nobody is told. On the lock screen the app is not in front, so
+    /// there is nobody to say so to; if the answer is lost, the invitation still waits on Rooms.
+    public func notNow(_ id: String, fromNotification: Bool = false) async {
+        if !fromNotification { say(Copy.crews.said.passed, undo: id) }
+        await answer(id, .passed, isSeen: !fromNotification) { $0.passing(id, now: self.now()) }
     }
 
     public func undo(_ id: String) async {
@@ -428,12 +476,13 @@ public final class CrewsModel {
     }
 
     private func answer(
-        _ id: String, _ mark: MarkInvitationRequest.Mark, _ body: (Invitations) -> Invitations
+        _ id: String, _ mark: MarkInvitationRequest.Mark, isSeen: Bool = true,
+        _ body: (Invitations) -> Invitations
     ) async {
         feed(.acting)
         change(body)
         let answer = await port.mark(id, mark)
-        if case .failure(let failure) = answer { say(CrewWords.whyNot(failure)) }
+        if isSeen, case .failure(let failure) = answer { say(CrewWords.whyNot(failure)) }
         // Right or wrong, the server has the last word.
         feed(.acted)
     }
@@ -481,12 +530,6 @@ public final class CrewsModel {
         schedule()
         guard taken else { return }
         if case .success(.list(let list, _)) = read { show(list) } else { settle() }
-    }
-
-    /// Ask now, outside the timing, for somebody who came in by a notification and is waiting.
-    private func ask() async {
-        guard isOn, case .success(.list(let read, _)) = await port.invitations(tag: nil) else { return }
-        show(read)
     }
 
     private func schedule() {
@@ -604,6 +647,12 @@ extension Invitations {
 
     /// How long a question answered with Not now is kept (`QUESTION_KEPT_MS`, vectors/crews/state.json).
     static let questionKept: Int64 = 30 * 24 * 60 * 60 * 1000
+
+    /// The list has this invitation, whatever became of it.
+    func names(_ id: String) -> Bool {
+        (waiting.map(\.invitation) + passed.map(\.invitation) + ended.map(\.invitation))
+            .contains { $0.invitationId == id }
+    }
 
     func passing(_ id: String, now: Int64) -> Invitations {
         guard let row = waiting.first(where: { $0.invitation.invitationId == id }) else { return self }

@@ -14,6 +14,8 @@ final class CrewsStandIn: CrewsPort {
     private func note(_ call: String) { calls.append(call) }
 
     var list = Invitations(waiting: [], passed: [], ended: [], notices: [])
+    /// Why `GET /invitations` fails, if it does.
+    var listFails: CrewsFailure.Why?
     var crewList: CrewsAnswer<[Crew]> = .success([])
     var page: CrewsAnswer<CrewPage> = .failure(CrewsFailure(.offline))
     var older: CrewsAnswer<CrewGames> = .success(CrewGames(games: [], nextBefore: nil))
@@ -82,10 +84,13 @@ final class CrewsStandIn: CrewsPort {
     }
     func invitations(tag: String?) async -> CrewsAnswer<InvitationsAnswer> {
         note("invitations \(tag ?? "none")")
+        if let listFails { return .failure(CrewsFailure(listFails)) }
         return .success(.list(list, tag: "t"))
     }
     func joinInvitation(_ id: String) async -> CrewsAnswer<JoinedInvitation> {
         note("join \(id)")
+        // As long as an answer takes, for whatever else is pressed meanwhile.
+        for _ in 0..<5 { await Task.yield() }
         return joined
     }
     func mark(_ id: String, _ mark: MarkInvitationRequest.Mark) async -> CrewsAnswer<Void> {

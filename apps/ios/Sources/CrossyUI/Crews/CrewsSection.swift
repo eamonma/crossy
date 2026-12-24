@@ -48,12 +48,16 @@ struct CrewsSection: View {
             .animation(CrewMotion.settle(reduceMotion), value: crews.message)
             .animation(CrewMotion.settle(reduceMotion), value: crews.hidesCard)
             .padding(.bottom, 8)
-        } else if let blanks = crews.blanks, blanks > 0 {
-            VStack(alignment: .leading, spacing: 10) {
-                heading.disabled(true)
-                blank(blanks)
+        } else {
+            // What became of an invitation pressed on the lock screen, before or without any crews.
+            if let message = crews.message { CrewMessageLine(message: message, crews: crews) }
+            if let blanks = crews.blanks, blanks > 0 {
+                VStack(alignment: .leading, spacing: 10) {
+                    heading.disabled(true)
+                    blank(blanks)
+                }
+                .padding(.bottom, 8)
             }
-            .padding(.bottom, 8)
         }
     }
 
