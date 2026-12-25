@@ -144,6 +144,14 @@ public object DisplayName {
     }
 
     /**
+     * A name as every screen says it (vectors/crews/names.json, `whole`), or null for no name, which reads
+     * "Someone". Whole: nothing cuts a name at a space, and a place too narrow for one wraps it or ends it
+     * in an ellipsis by width. It is only tidied, as a name from a sign-in provider may not have been.
+     */
+    public fun whole(name: String?): String? =
+        name?.replace(TRIM_RE, "")?.replace(COLLAPSE_RE, " ")?.takeIf { it.isNotEmpty() }
+
+    /**
      * The letter on a person's face (vectors/crews/names.json, `initial`): the first character of the
      * name, an emoji and a letter with its accent being one, in ASCII capitals (INV-1). Empty for an
      * empty name. The one function every face reads.
