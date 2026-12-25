@@ -674,8 +674,9 @@ returns the current edition.
 saves first and publishes that revision. If the puzzle changes in between, by the maker's own typing
 or from another device, the press comes to nothing and says so: half a word typed after it is not to
 be published. The press is written down with its `Idempotency-Key` before it is sent, and asked again
-with that key until there is an answer, on the next page if this one ends. Starting a room has no
-key, so a lost answer is never asked again: the device looks for the room among the maker's own.
+with that key until there is an answer, on the next page if this one ends, and only while the maker who
+pressed is the one signed in. Starting a room has no key, so a lost answer is never asked again: the
+device looks for the room among the maker's own.
 
 **Changed since you published** compares what would be published now with what was, by one hash of
 `compile`'s result, so a private note is not a change. The device keeps the hash of what it published
