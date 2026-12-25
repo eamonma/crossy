@@ -40,7 +40,7 @@ import { Face, SelfSquare } from "../ui/roomFaces";
 import { useTheme } from "../ui/useTheme";
 import { onBoardWidth } from "./act";
 import type { Act } from "./act";
-import { KeepWords } from "./AskForm";
+import { ShowPrompt } from "./ShowPrompt";
 import { BoardPlace, RoomFrame } from "./BoardPlace";
 import { Art } from "./looks/Art";
 import type { Look, RoomShown, Scene } from "./looks/look";
@@ -52,6 +52,7 @@ import type { Played } from "./patterns";
 import { SnakeBoard } from "./snake/SnakeBoard";
 import type { Facts, Table } from "./snake/table";
 import {
+  crewOf,
   hostName,
   isOver,
   nameOf,
@@ -415,6 +416,7 @@ export function WaitView({
                   {actions !== null && (
                     <Presses
                       wait={wait}
+                      you={you}
                       screen={screen}
                       settled={settled}
                       actions={actions}
@@ -686,7 +688,8 @@ function People({
           middle={middle}
         />
       )}
-      <ul aria-label={W.title}>
+      {/* On a phone a crew is one row that scrolls sideways, as the crews on home are. */}
+      <ul aria-label={W.title} data-strip={crew !== null || undefined}>
         {wait.people.map((person) => {
           const member = members.get(person.userId)!;
           const self = person.userId === you;
@@ -750,12 +753,14 @@ function whereabouts(person: SlopPerson, wait: SlopWait): string {
 
 function Presses({
   wait,
+  you,
   screen,
   settled,
   actions,
   play,
 }: {
   wait: SlopWait;
+  you: string;
   screen: WaitScreen;
   settled: boolean;
   actions: WaitActions;
@@ -768,15 +773,12 @@ function Presses({
   return (
     <div className="slop-presses">
       {keep && (
-        <KeepWords
-          on={kept}
-          onChange={actions.keepWords}
+        <ShowPrompt
+          on={!kept}
+          onChange={(on) => actions.keepWords(!on)}
+          crew={crewOf(wait, you)}
           note={
-            kept && wait.ask.namesSomeone
-              ? W.namesSomeone
-              : kept
-                ? S.ask.keepOn
-                : S.ask.keepOff
+            !kept ? null : wait.ask.namesSomeone ? W.namesSomeone : S.ask.keepOn
           }
         />
       )}

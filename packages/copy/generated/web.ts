@@ -6900,20 +6900,10 @@ export const slop = {
      */
     hard: "Hard",
     /**
-     * Keep the words private
-     * Note: Switch, when asking and in the waiting room. On, only the person who typed the words can read the words.
-     */
-    keep: "Keep the words private",
-    /**
      * Friends see the puzzle's title and never see the words.
-     * Note: Under the switch while the words are private, so while Keep the words private is on, or Show the prompt to friends is off.
+     * Note: Under the switch Show the prompt to friends while the switch is off, so while the words are private.
      */
     keepOn: "Friends see the puzzle’s title and never see the words.",
-    /**
-     * Friends who wait or play can read the words.
-     * Note: Under the switch Keep the words private, while the switch is off.
-     */
-    keepOff: "Friends who wait or play can read the words.",
     /**
      * Make the puzzle
      * Note: Button that sends the words and opens a waiting room while the puzzle is made. At most 24 characters.
@@ -6924,6 +6914,36 @@ export const slop = {
      * Note: The button Make the puzzle, once pressed, until the waiting room opens.
      */
     making: "Opening the room…",
+    /**
+     * Next
+     * Note: Button in the bar at the top, once words are typed on the poster. The keyboard goes, and the size, the difficulty and the button Make the puzzle come up under the poster. At most 8 characters.
+     */
+    next: "Next",
+    /**
+     * Show the prompt to friends
+     * Note: Switch over the button Make the puzzle, and in the waiting room. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
+     */
+    show: "Show the prompt to friends",
+    /**
+     * Show the prompt to {crew}
+     * Note: As slop.ask.show, when the puzzle is for a crew. crew is the crew's name, or its people by name when nobody has named the crew.
+     */
+    showTo: (args: { crew: string }): string => "Show the prompt to " + args.crew,
+    /**
+     * Who the puzzle is for
+     * Note: Spoken label of the choice between the person's crews and Just me, over the button Make the puzzle. Choosing a crew invites everyone in the crew when the puzzle is asked for.
+     */
+    who: "Who the puzzle is for",
+    /**
+     * Just me
+     * Note: The choice for a puzzle that no crew is invited to. Chosen to begin with. At most 14 characters.
+     */
+    justMe: "Just me",
+    /**
+     * You get a link to the waiting room.
+     * Note: Under Just me, in the list of who the puzzle is for. The person can still send the link to friends.
+     */
+    justMeNote: "You get a link to the waiting room.",
     /**
      * {count, plural, one {# Slop puzzle left} other {# Slop puzzles left}}
      * Note: Quiet line at the foot of the form when one or two are left, or when the count has just reset. When the count resets follows, as plan.resets.
@@ -7000,6 +7020,11 @@ export const slop = {
      * Note: Over the field when no new puzzles are being made, for a reason that is not the person's and with no time when making starts again.
      */
     closed: "Slop is closed for now.",
+    /**
+     * Crossy can't find the crew. Choose who the puzzle is for.
+     * Note: Over the choices when the puzzle was asked for with a crew the person is no longer in, or a crew that has ended.
+     */
+    crew: "Crossy can’t find the crew. Choose who the puzzle is for.",
     /**
      * You've asked for a lot of puzzles. Try again in a few minutes.
      * Note: Over the field when one person has asked more than 10 times in 10 minutes.

@@ -4266,12 +4266,8 @@ public enum Copy {
             public static var hard: String { CopyTable.string("slop.ask.hard", "Slop") }
 
             /// Friends see the puzzle's title and never see the words.
-            /// Note: Under the switch while the words are private, so while Keep the words private is on, or Show the prompt to friends is off.
+            /// Note: Under the switch Show the prompt to friends while the switch is off, so while the words are private.
             public static var keepOn: String { CopyTable.string("slop.ask.keepOn", "Slop") }
-
-            /// Friends who wait or play can read the words.
-            /// Note: Under the switch Keep the words private, while the switch is off.
-            public static var keepOff: String { CopyTable.string("slop.ask.keepOff", "Slop") }
 
             /// Make the puzzle
             /// Note: Button that sends the words and opens a waiting room while the puzzle is made. At most 24 characters.
@@ -4286,7 +4282,7 @@ public enum Copy {
             public static var next: String { CopyTable.string("slop.ask.next", "Slop") }
 
             /// Show the prompt to friends
-            /// Note: Switch over the button Make the puzzle, and in the waiting room's menu. The web has slop.ask.keep, which is the same switch the other way round. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
+            /// Note: Switch over the button Make the puzzle, and in the waiting room. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
             public static var show: String { CopyTable.string("slop.ask.show", "Slop") }
 
             /// Show the prompt to {crew}

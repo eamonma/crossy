@@ -94,6 +94,20 @@ const crewOf = (n: number, on = false) => ({
         },
       ]
     : [],
+  making: on
+    ? [
+        {
+          waitingRoomId: "w1",
+          askedBy: "p0",
+          askedAt: time(1),
+          size: 15,
+          level: "medium",
+          words: "a pigeon's five year plan",
+          here: ["p0"],
+          inRoom: false,
+        },
+      ]
+    : [],
   lastSolvedAt: time(3_000),
 });
 const brief = ({ crewId, name, people }: ReturnType<typeof crewOf>) => ({
@@ -112,6 +126,23 @@ const INVITATIONS = {
       crew: brief(CREWS[0]!),
       fromGameId: null,
       game: { ...face("g1", "Second Breakfast"), here: ["p0", "p1", "p2"] },
+      toast: true,
+    },
+    {
+      kind: "wait",
+      invitationId: "i3",
+      askedAt: time(1),
+      askedBy: { userId: "p0", name: NAMES[0], inCrew: true },
+      crew: brief(CREWS[1]!),
+      fromGameId: null,
+      game: null,
+      wait: {
+        waitingRoomId: "w2",
+        size: 15,
+        level: "medium",
+        words: "a pigeon's five year plan",
+        here: ["p0", "p1", "p2"],
+      },
       toast: true,
     },
   ],
@@ -164,6 +195,7 @@ const WAIT = {
     usuallySeconds: 90,
   },
   gameId: null,
+  crew: brief(crewOf(12)),
 };
 /** With both fields, as the API sends them. */
 const linkPeople = [0, 1, 2, 5].map((i, slot) => ({
@@ -233,7 +265,11 @@ const ANSWERS: Record<string, unknown> = {
 async function open(
   path: string,
   size: Size,
-  { signedIn = true, storage = {} as Record<string, string> } = {},
+  {
+    signedIn = true,
+    storage = {} as Record<string, string>,
+    answers = {} as Record<string, unknown>,
+  } = {},
 ): Promise<Page> {
   const now = Math.floor(Date.now() / 1000);
   const session = {
@@ -291,7 +327,7 @@ async function open(
     };
     if (route.request().method() !== "GET")
       return route.fulfill({ status: 204, headers });
-    const json = ANSWERS[path];
+    const json = answers[path] ?? ANSWERS[path];
     return json === undefined
       ? route.fulfill({ status: 404, headers, json: { error: "NOT_FOUND" } })
       : route.fulfill({ headers, json });
@@ -331,7 +367,7 @@ const runsOut = (page: Page): Promise<string[]> =>
         const clip = at.getBoundingClientRect();
         // A row that has not scrolled in yet.
         if (top >= clip.bottom - 1 || bottom <= clip.top + 1) break;
-        // The crews on a phone are one row that scrolls sideways.
+        // On a phone the crews, and who is in a crew's waiting room, are one row that scrolls sideways.
         if (at.matches("[data-strip]")) break;
         says ||=
           style.textOverflow === "ellipsis" || style.webkitLineClamp !== "none";
@@ -395,7 +431,47 @@ for (const size of ["phone", "desk"] as const) {
   test(`home, its crews and invitations, on a ${size}`, async () => {
     const page = await open("/", size);
     await expect(page.getByTestId("crew-card").first()).toBeVisible();
+    // What a crew is doing is whole as well, under its table or beside it.
+    const lines = page.locator("[data-testid=crew-card] [data-line]");
+    await expect(lines).toHaveCount(CREWS.length);
+    const cut = await lines.evaluateAll((lines) =>
+      lines
+        .filter(
+          (line) =>
+            line.scrollWidth > line.clientWidth ||
+            line.scrollHeight > line.clientHeight,
+        )
+        .map((line) => line.textContent),
+    );
+    expect(cut).toEqual([]);
     await holds(page, `home-${size}`);
+  });
+
+  test(`a name in Settings on a ${size}`, async () => {
+    const page = await open("/settings", size, {
+      answers: {
+        "/me": { ...(ANSWERS["/me"] as object), displayName: NAMES[0] },
+      },
+    });
+    const edit = page
+      .getByRole("button", { name: "Edit", exact: true })
+      .first();
+    const [name, press] = await Promise.all([
+      page.locator("#profile").getByText(NAMES[0]!).boundingBox(),
+      edit.boundingBox(),
+    ]);
+    // Edit is on the name's row.
+    expect(press!.y).toBeLessThan(name!.y + name!.height);
+    expect(press!.y + press!.height).toBeGreaterThan(name!.y);
+    // And what is under them hardly moves for the field: on a phone by the rows the longest name takes.
+    const foot = page.locator("#profile > :last-child");
+    const before = (await foot.boundingBox())!.y;
+    await edit.click();
+    await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+    const moved = Math.abs((await foot.boundingBox())!.y - before);
+    expect(moved).toBeLessThanOrEqual(size === "phone" ? 32 : 1);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await holds(page, `settings-${size}`);
   });
 
   for (const crew of CREWS)
@@ -417,6 +493,20 @@ for (const size of ["phone", "desk"] as const) {
       page.getByRole("button", { name: "Start game", exact: true }),
     ).toBeVisible();
     await holds(page, `new-game-${size}`);
+  });
+
+  test(`asking Slop for a crew on a ${size}`, async () => {
+    const page = await open("/slop?crew=c4", size);
+    const words = page.getByLabel("What should the puzzle be about?");
+    await words.click();
+    await words.pressSequentially("a pigeon's five year plan");
+    // On a phone the poster has the page until Next.
+    if (size === "phone")
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Make the puzzle" }),
+    ).toBeVisible();
+    await holds(page, `slop-ask-${size}`);
   });
 
   test(`Slop's link, signed out, on a ${size}`, async () => {

@@ -126,6 +126,9 @@ const HANDLERS: Record<string, Entry> = {
   "slop/AskForm.tsx": {
     widget: "The words' own field: one line, where Enter asks.",
   },
+  "slop/poster/Cast.tsx": {
+    widget: "The words' own field on a phone: one line, where Enter goes on.",
+  },
   "slop/PatternBoard.tsx": {
     widget:
       "A waiting room's empty crossword: the arrows move the square to start on.",

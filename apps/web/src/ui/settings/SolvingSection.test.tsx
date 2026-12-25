@@ -24,6 +24,7 @@ vi.mock("@/components/ui/switch", () => ({
 const SPACE_KEY = "crossy:nav:space";
 
 function renderWith(stored: Record<string, string>): {
+  html: string;
   space: SwitchProps | undefined;
   finished: SwitchProps | undefined;
   writes: [string, string][];
@@ -43,7 +44,7 @@ function renderWith(stored: Record<string, string>): {
     }),
   });
   switches.length = 0;
-  renderToStaticMarkup(
+  const html = renderToStaticMarkup(
     <NavPrefsProvider>
       <SolvingSection />
     </NavPrefsProvider>,
@@ -54,7 +55,7 @@ function renderWith(stored: Record<string, string>): {
   const finished = switches.find(
     (s) => s["aria-labelledby"] === "solving-skipFinishedClues-label",
   );
-  return { space, finished, writes };
+  return { html, space, finished, writes };
 }
 
 describe("SolvingSection, the Space switch", () => {
@@ -103,5 +104,19 @@ describe("SolvingSection, the Skip finished clues switch", () => {
       ["crossy:nav:skip-finished-clues", "0"],
       ["crossy:nav:skip-finished-clues", "1"],
     ]);
+  });
+});
+
+describe("SolvingSection, Replay", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("is the same button over each of the three pictures", () => {
+    const buttons = renderWith({}).html.match(
+      /<button[^>]*>(?:(?!<\/button>).)*Replay<\/button>/g,
+    );
+    expect(buttons).toHaveLength(3);
+    expect(new Set(buttons).size).toBe(1);
   });
 });

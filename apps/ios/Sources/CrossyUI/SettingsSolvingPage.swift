@@ -21,8 +21,8 @@
 // Motion: still until touched. At rest each demo is the finished diagram. Changing a
 // setting whose registry entry names a demo plays that demo once, about 640 ms a step,
 // then rests. Replay, above each diagram, replays. Nothing loops. The Board picture keeps its
-// own clock: its switch moves it at once, and its Replay is an icon in the corner. Under Reduce Motion there
-// is no playback and no Replay; the finished diagram is the whole design.
+// own clock: its switch moves it at once. Under Reduce Motion there is no playback and no Replay;
+// the finished diagram is the whole design.
 //
 // AD-2: the page reads and writes NavigationSettingsStore (this layer's plain values)
 // through the registry, never an engine type.
@@ -67,7 +67,7 @@ struct SettingsSolvingPage: View {
                         demoRow(demo)
                             .settingsRow(g)
                             .listRowInsets(
-                                demo == .swipePad || demo == .makeRoom
+                                demo == .swipePad
                                     ? EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12)
                                     : EdgeInsets(top: 8, leading: 12, bottom: 12, trailing: 12))
                     }
@@ -213,21 +213,7 @@ struct SettingsSolvingPage: View {
     @ViewBuilder
     private func replayButton(_ demo: SolvingDemo) -> some View {
         if !reduceMotion {
-            Button {
-                play(demo)
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "arrow.counterclockwise")
-                        .accessibilityHidden(true)
-                    Text(verbatim: Copy.settings.solving.replay)
-                }
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(g.explanation)
-                .frame(minHeight: 32)
-                .padding(.horizontal, 4)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            SolvingReplayButton(g: g) { play(demo) }
         }
     }
 
@@ -322,6 +308,29 @@ struct SettingsSolvingPage: View {
                 .padding(.horizontal, 2)
                 .accessibilityAddTraits(.updatesFrequently)
         }
+    }
+}
+
+/// Replay, over each of the page's pictures: one look, one place, one word.
+@available(iOS 17.0, macOS 14.0, *)
+struct SolvingReplayButton: View {
+    let g: SettingsGround
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: "arrow.counterclockwise")
+                    .accessibilityHidden(true)
+                Text(verbatim: Copy.settings.solving.replay)
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(g.explanation)
+            .frame(minHeight: 32)
+            .padding(.horizontal, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 

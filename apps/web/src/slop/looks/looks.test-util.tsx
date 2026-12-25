@@ -8,6 +8,7 @@ import type { SlopAsk, SlopWait } from "@crossy/protocol";
 import { waitScreen } from "@crossy/protocol";
 import { show } from "../../crews/crews.test-util";
 import { AskWall } from "../AskPage";
+import { useAsk } from "../useAsk";
 import { heard } from "../patterns";
 import { waiting } from "../slop.test-util";
 import { WaitView } from "../WaitView";
@@ -253,17 +254,16 @@ export async function faultsOf(look: Look): Promise<string[]> {
     room: () => new Promise(() => {}),
     asking: () => new Promise(() => {}),
   } as unknown as SlopApi;
-  const page = await show(
+  const Asking = () => (
     <AskWall
-      api={api}
-      you="mara"
-      onRoom={() => {}}
+      ask={useAsk({ api, you: "mara", from: null, onRoom: () => {} })}
       onLeave={() => {}}
       visit="a1"
       look={look}
       broke={() => faults.add("asking: something in the look threw")}
-    />,
+    />
   );
+  const page = await show(<Asking />);
   for (const art of page.host.querySelectorAll(".slop-art"))
     if (
       art.getAttribute("aria-hidden") !== "true" ||

@@ -344,6 +344,51 @@
     text-wrap: pretty;
   }
 }
+/* Whom a puzzle is for. A crew's name is whole on the button and in the menu. */
+.slop-whom {
+  max-width: 100%;
+}
+.slop-whom > button {
+  max-width: 100%;
+  height: auto;
+  min-height: 36px;
+  white-space: normal;
+  text-align: left;
+
+  & > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & > svg {
+    flex: none;
+  }
+}
+.slop-menu {
+  min-width: 11rem;
+  max-width: min(21rem, calc(100vw - 24px));
+
+  & [role="menuitemradio"] {
+    gap: 10px;
+    min-height: 44px;
+    padding-left: 10px;
+
+    & b {
+      display: block;
+      font-weight: var(--font-weight-medium);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    & small {
+      display: block;
+      font-size: var(--text-caption);
+      color: var(--color-text-muted);
+    }
+    & > svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+}
 .slop-ask-row {
   display: flex;
   flex-wrap: wrap;

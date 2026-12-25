@@ -1,55 +1,32 @@
-// Asking for a puzzle: the words, how large, how hard, and whether the words are kept. The same form on
-// the page where someone asks and in a waiting room whose words are being changed. Whatever the API says
-// no to is said here, with the words still in the field.
+// Asking for a puzzle: the words, whom for, how large, how hard, and whether friends are shown the words.
+// The same form on the page where someone asks and in a waiting room whose words are being changed, which
+// is somebody's already. Whatever the API says no to is said here, with the words still in the field.
 import { useId, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
+import { ChevronDownIcon, PersonIcon } from "@radix-ui/react-icons";
 import {
   askedWords,
   SLOP_LEVELS,
   SLOP_SIZES,
   SLOP_WORDS_MAX,
 } from "@crossy/protocol";
-import type { AskSlopRequest, SlopLevel, SlopSize } from "@crossy/protocol";
+import type { AskSlopRequest } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { CrewGlyph } from "../crews/CrewGlyph";
 import { ErrorLine } from "../ui/ErrorLine";
 import { Segmented } from "../ui/settings/layout";
 import type { WhyNot } from "./api";
+import { COUNT_FROM, lengthOf, requestOf } from "./asking";
+import type { Asking } from "./asking";
 import { isVague, sayWhyNot, typeset } from "./say";
+import { ShowPrompt } from "./ShowPrompt";
+import type { Whom } from "./useAsk";
 import type { PuzzlesLeft } from "./usePuzzlesLeft";
+import { WhomMenu } from "./WhomMenu";
 
 const C = Copy.slop.ask;
 
-/** What is in the form. */
-export interface Asking {
-  readonly words: string;
-  readonly size: SlopSize;
-  readonly level: SlopLevel;
-  readonly keep: boolean;
-}
-export const NOTHING_ASKED: Asking = {
-  words: "",
-  size: 15,
-  level: "medium",
-  keep: false,
-};
-
-/** Only a choice to keep the words is a choice (PROTOCOL.md section 12e, "Words"). */
-export const requestOf = ({
-  words,
-  size,
-  level,
-  keep,
-}: Asking): AskSlopRequest => ({
-  words,
-  size,
-  level,
-  ...(keep && { wordsPrivate: true as const }),
-});
-
-/** From here on the field says how many characters there are. */
-const COUNT_FROM = SLOP_WORDS_MAX - 20;
 const VAGUE = [
   ["with", C.vagueWith],
   ["in", C.vagueIn],
@@ -62,6 +39,8 @@ export function AskForm({
   onAsk,
   refused,
   left: { full, line },
+  whom,
+  crew,
   note,
   cancel,
   autoFocus = false,
@@ -74,6 +53,10 @@ export function AskForm({
   refused: WhyNot | null;
   /** How many more puzzles this person can ask for (usePuzzlesLeft.ts). */
   left: Pick<PuzzlesLeft, "full" | "line">;
+  /** Whom it can be for, where that is still to choose. */
+  whom?: Whom;
+  /** What the crew is called that it is for, or null. */
+  crew: string | null;
   /** Over the field: what asking does to a puzzle that is being made. */
   note?: string | undefined;
   cancel?: { readonly label: string; readonly run: () => void } | undefined;
@@ -84,7 +67,7 @@ export function AskForm({
   const [busy, setBusy] = useState(false);
   /** Pressed with words that cannot be taken. Said until the words change. */
   const [no, setNo] = useState<"short" | "long" | "characters" | null>(null);
-  const { words, size, level, keep } = asking;
+  const { words, size, level, show } = asking;
   const change = (to: Partial<Asking>): void => {
     if (to.words !== undefined) setNo(null);
     onChange({ ...asking, ...to });
@@ -121,7 +104,7 @@ export function AskForm({
     });
   };
 
-  const about = [...words].length;
+  const about = lengthOf(words);
   // The words are at fault under the field. Everything else is over it.
   const atWords =
     no !== null
@@ -131,7 +114,7 @@ export function AskForm({
         : null;
   const over =
     no === null && refused !== null && refused.why !== "SLOP_WORDS"
-      ? sayWhyNot(refused)
+      ? sayWhyNot(refused, crew !== null)
       : full;
   return (
     <form className="slop-ask" onSubmit={submit} noValidate>
@@ -190,13 +173,34 @@ export function AskForm({
           <p>{C.about}</p>
         )}
       </div>
-      <KeepWords
-        on={keep}
-        onChange={(on) => change({ keep: on })}
-        note={keep ? C.keepOn : C.keepOff}
+      <ShowPrompt
+        on={show}
+        onChange={(on) => change({ show: on })}
+        crew={crew}
+        note={show ? null : C.keepOn}
       />
       <div className="slop-ask-row">
         <div className="slop-choices">
+          {whom !== undefined && whom.crews.length > 0 && (
+            <div className="slop-whom">
+              <WhomMenu whom={whom} onChoose={(crewId) => change({ crewId })}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="lg"
+                  aria-label={`${C.who}: ${crew ?? C.justMe}`}
+                >
+                  {whom.crew === null ? (
+                    <PersonIcon />
+                  ) : (
+                    <CrewGlyph people={whom.crew.people} you={whom.you} />
+                  )}
+                  <span>{crew ?? C.justMe}</span>
+                  <ChevronDownIcon />
+                </Button>
+              </WhomMenu>
+            </div>
+          )}
           <Segmented
             ariaLabel={C.size}
             value={String(size)}
@@ -234,32 +238,5 @@ export function AskForm({
         {line}
       </p>
     </form>
-  );
-}
-
-/** The switch that keeps the words to the person who typed them. */
-export function KeepWords({
-  on,
-  onChange,
-  note,
-}: {
-  on: boolean;
-  onChange: (on: boolean) => void;
-  note: string;
-}) {
-  const id = useId();
-  return (
-    <div className="slop-keep">
-      <div>
-        <label htmlFor={id}>{C.keep}</label>
-        <p id={`${id}note`}>{note}</p>
-      </div>
-      <Switch
-        id={id}
-        checked={on}
-        onCheckedChange={onChange}
-        aria-describedby={`${id}note`}
-      />
-    </div>
   );
 }

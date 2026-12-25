@@ -72,7 +72,9 @@ export function NewGamePage({
       navigate(gameHref(gameId, params, { code: inviteCode })),
   });
   const slop = useFeature(identity, "slop");
-  const onMake = slop ? (): void => navigate(slopHref(params)) : undefined;
+  const onMake = slop
+    ? (): void => navigate(slopHref(params, way.crewId))
+    : undefined;
   const [frame, wide] = useWide();
   const [all, setAll] = useState(false);
   const [adding, setAdding] = useState(false);

@@ -1,7 +1,7 @@
 // The picture over "Make room for cross-references", drawn (MakeRoomPicture holds the facts, the
 // clock and the colours). It sits on the plate the other Solving demos use. No ink frame, no
 // letters, no initials: everything here but the named word or the friends is a hairline or quiet
-// type. Replay is an icon in the corner, so that the label does not compete.
+// type. Replay stands over the plate, as it does over the other two.
 
 import CrossyCopy
 import CrossyDesign
@@ -39,10 +39,33 @@ struct MakeRoomPictureView: View {
         height: gridTop + cell * CGFloat(MakeRoomPicture.rows) + hairline)
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if !reduceMotion {
+                SolvingReplayButton(g: g) {
+                    play.replay(at: Date().timeIntervalSinceReferenceDate)
+                }
+            }
+            picture
+        }
+        .onChange(of: isOn) { _, isOn in
+            play.press(
+                isOn: isOn, at: Date().timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)
+        }
+        .onChange(of: reduceMotion) { _, still in if still { play = MakeRoomPlay(isOn: isOn) } }
+        .onDisappear { play = MakeRoomPlay(isOn: isOn) }
+        .task(id: play) {
+            guard let end = play.restsAt else { return }
+            let left = end - Date().timeIntervalSinceReferenceDate
+            try? await Task.sleep(for: .seconds(max(0, left) + 0.02))
+            if !Task.isCancelled { tick &+= 1 }
+        }
+    }
+
+    private var picture: some View {
         let _ = tick
         let renderedAt = Date().timeIntervalSinceReferenceDate
         let moving = play.restsAt.map { renderedAt < $0 } ?? false
-        TimelineView(.animation(minimumInterval: nil, paused: !moving)) { timeline in
+        return TimelineView(.animation(minimumInterval: nil, paused: !moving)) { timeline in
             // A paused timeline keeps the date it stopped at, so never before this render.
             let now = max(timeline.date.timeIntervalSinceReferenceDate, renderedAt)
             let frame = play.frame(at: now)
@@ -60,36 +83,6 @@ struct MakeRoomPictureView: View {
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(g.canvas))
         // The explanation under the switch says it; VoiceOver reads the explanation.
         .accessibilityHidden(true)
-        .overlay(alignment: .topTrailing) { replay }
-        .onChange(of: isOn) { _, isOn in
-            play.press(
-                isOn: isOn, at: Date().timeIntervalSinceReferenceDate, reduceMotion: reduceMotion)
-        }
-        .onChange(of: reduceMotion) { _, still in if still { play = MakeRoomPlay(isOn: isOn) } }
-        .onDisappear { play = MakeRoomPlay(isOn: isOn) }
-        .task(id: play) {
-            guard let end = play.restsAt else { return }
-            let left = end - Date().timeIntervalSinceReferenceDate
-            try? await Task.sleep(for: .seconds(max(0, left) + 0.02))
-            if !Task.isCancelled { tick &+= 1 }
-        }
-    }
-
-    @ViewBuilder
-    private var replay: some View {
-        if !reduceMotion {
-            Button {
-                play.replay(at: Date().timeIntervalSinceReferenceDate)
-            } label: {
-                Image(systemName: "arrow.counterclockwise")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(g.explanation)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: Copy.settings.solving.replay))
-        }
     }
 
     private func draw(_ frame: MakeRoomPicture.Frame, _ context: inout GraphicsContext) {
