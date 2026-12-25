@@ -36,6 +36,8 @@
 //
 //   adb shell am start -n dev.crossy.android/crossy.app.EndgameLabActivity --es room seven --es party tv
 //
+// `--es party other` is a room that plays rows this phone does not have.
+//
 // `list` is a person who joined after the game completed: the picks with no keystrokes. Reduced
 // motion follows the device setting. Reactions echo locally and the share-card action reports
 // its invocation, so neither requires a live room or a signed-in account.
@@ -144,7 +146,8 @@ class EndgameLabActivity : ComponentActivity() {
         val finish = firstFill.plusMillis((keystrokes.durationSeconds * 1000).toLong())
         val geometry = GridGeometry.from(puzzle)
         val reactionCell = keystrokes.events.last().cell
-        val remote = if (intent.getStringExtra("party") == "tv") partyStandIn(members.first().first, members) else null
+        val party = intent.getStringExtra("party")
+        val remote = if (party == "tv" || party == "other") partyStandIn(members.first().first, members, isOther = party == "other") else null
         // A baseline for the kiln's frame times: today's play, its first seconds of replay.
         if (intent.getStringExtra("perf") == "1") KilnPerf(reactionNow(), mapOf("replay" to 2.0..12.0)).start(window)
         setContent {
@@ -216,6 +219,8 @@ class EndgameLabActivity : ComponentActivity() {
                                 }
                             },
                             remote = remote,
+                            // The first right letter in each square, as the analysis sends it.
+                            owners = keystrokes.events.filter { it.first }.associate { it.cell to it.userId },
                             // The baseline plays the replay from the top, as Watch replay does.
                             opening = if (intent.getStringExtra("perf") == "1") OpeningSlot(RoomOpening.REPLAY) else null,
                         )
@@ -227,10 +232,10 @@ class EndgameLabActivity : ComponentActivity() {
 
     /** The room's party with one TV paired and nobody else pressing: each movePlayback comes back at
      *  once as the room's notice from this member, as the session echoes it (PROTOCOL.md §9a). */
-    private fun partyStandIn(me: String, members: List<Triple<String, String, String>>): EndgameRemote {
+    private fun partyStandIn(me: String, members: List<Triple<String, String, String>>, isOther: Boolean): EndgameRemote {
         val frames = kotlinx.coroutines.flow.MutableSharedFlow<PartyFrame>(extraBufferCapacity = 64)
         var rev = 0
-        var room: RoomPlayback? = null
+        var room: RoomPlayback? = if (isOther) RoomPlayback(1, 1, "0-other", 0, crossy.protocol.PlaybackState.PAUSED, me) else null
         return EndgameRemote(
             me = me,
             frames = frames,
@@ -316,9 +321,9 @@ class EndgameLabActivity : ComponentActivity() {
                                 me = viewer,
                                 solveSeconds = room.finishSeconds,
                                 holdAt = holdAt,
-                                owners = { owners[it] },
                                 holdMoment = holdMoment,
                             ),
+                            owners = owners,
                         )
                     }
                 }

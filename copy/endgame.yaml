@@ -844,7 +844,7 @@ messages:
     note: Spoken name of the list of the solve's few moments, each a time and its sentence. Also the label of the button that returns to that list from a word's detail.
   endgame.moments.replayKept:
     text: The replay is for people who were in the room when the puzzle was solved.
-    platforms: [ios]
+    platforms: [ios, android]
     note: One quiet line at the foot of the list of moments, shown only to a person who joined the room after its puzzle was solved. They see the finished board in each solver's colour and the moments as a list, but no replay, which only the people in the room at the finish can play. It explains the missing replay; it never blames or names anyone.
 
   # A word's detail: one word replayed alone, with every letter anyone typed in it.

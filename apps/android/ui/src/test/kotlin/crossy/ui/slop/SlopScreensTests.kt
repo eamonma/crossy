@@ -182,6 +182,31 @@ class SlopScreensTests {
         assertEquals("shrimp law", server.asked.single().words)
     }
 
+    /** The promise is dealt with the prompt, so the poster they come back to is the poster they left. */
+    @Test
+    fun thePosterMakesTheSamePromise_afterALookAtThePlan() {
+        showAsking()
+        val left = picture()
+        repeat(3) {
+            isAsking = false
+            compose.waitForIdle()
+            isAsking = true
+            compose.waitForIdle()
+            assertTrue("another promise", left.sameAs(picture()))
+        }
+    }
+
+    /** What the top half shows, over the prompt and its caret. */
+    private fun picture(): android.graphics.Bitmap {
+        var shown: android.graphics.Bitmap? = null
+        scenario!!.onActivity {
+            val view = it.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+            shown = android.graphics.Bitmap.createBitmap(view.width, view.height / 3, android.graphics.Bitmap.Config.ARGB_8888)
+                .also { b -> view.draw(android.graphics.Canvas(b)) }
+        }
+        return shown!!
+    }
+
     @Test
     fun theKeyboardsOwnNextLeadsOn_andBackComesBackToTheWords() {
         showAsking()

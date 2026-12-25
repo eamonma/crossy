@@ -51,6 +51,14 @@ object ShareCardExport {
             if (!response.isSuccessful) throw IOException("card ${response.code}")
             response.body?.bytes() ?: throw IOException("empty card body")
         }
+        return shared(context, fileName, bytes)
+    }
+
+    /** The picture of the invite's own page (apps/web/public/og-invite.jpg), for the sheet's preview. Blocking. */
+    fun invite(context: Context): Uri =
+        shared(context, "invite.jpg", context.resources.openRawResource(R.raw.og_invite).use { it.readBytes() })
+
+    private fun shared(context: Context, fileName: String, bytes: ByteArray): Uri {
         val dir = File(context.cacheDir, SHARE_DIR).apply { mkdirs() }
         val file = File(dir, fileName)
         file.writeBytes(bytes)

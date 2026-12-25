@@ -3,8 +3,11 @@ package crossy.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -12,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +44,8 @@ import crossy.ui.copy.Copy
 
 internal enum class EndgameSheet { CLUES, ANALYSIS }
 
+private val ACTION_PADDING = 12.dp
+
 @Composable
 internal fun EndgameActions(
     ground: GridGround,
@@ -59,16 +65,25 @@ internal fun EndgameActions(
         modifier.fillMaxWidth().height(EndgameActionsHeight).background(tokens.canvas.toColor()),
     ) {
         HorizontalDivider(color = tokens.gridLine.toColor())
-        Row(
-            Modifier.weight(1f).padding(start = 8.dp, end = if (hasReactions) 64.dp else 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            EndgameAction(Copy.solve.clueList.title, ground, onOpenClues)
-            if (onShareCard != null) EndgameAction(Copy.share.card.action, ground, onShareCard)
-            if (onOpenAnalysis != null) EndgameAction(Copy.analysis.title, ground, onOpenAnalysis)
-            if (remote != null) {
-                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                TvMenu(remote, ground, speed, onChooseSpeed)
+        BoxWithConstraints(Modifier.weight(1f).padding(start = 8.dp, end = if (hasReactions) 64.dp else 8.dp)) {
+            val actions = listOfNotNull(
+                Copy.solve.clueList.title to onOpenClues,
+                onShareCard?.let { Copy.share.card.action to it },
+                onOpenAnalysis?.let { Copy.analysis.title to it },
+            )
+            // The bar keeps its height and its three words, so they share the width there is.
+            val room = maxWidth - ACTION_PADDING * 2 * actions.size - if (remote != null) 48.dp else 0.dp
+            val style = fittedStyle(actions.map { it.first }, MaterialTheme.typography.labelLarge, room)
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                for ((label, onClick) in actions) {
+                    TextButton(onClick, contentPadding = PaddingValues(horizontal = ACTION_PADDING, vertical = 8.dp)) {
+                        Text(label, color = tokens.ink.toColor(), style = style, maxLines = 1, softWrap = false)
+                    }
+                }
+                if (remote != null) {
+                    androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                    TvMenu(remote, ground, speed, onChooseSpeed)
+                }
             }
         }
     }
@@ -141,13 +156,6 @@ private fun TvMenu(remote: RoomFollower, ground: GridGround, speed: Double?, onC
                 SpeedMenuItems(speed, ground) { onChooseSpeed(it); open = false }
             }
         }
-    }
-}
-
-@Composable
-private fun EndgameAction(label: String, ground: GridGround, onClick: () -> Unit) {
-    TextButton(onClick = onClick) {
-        Text(label, color = ground.tokens.ink.toColor())
     }
 }
 

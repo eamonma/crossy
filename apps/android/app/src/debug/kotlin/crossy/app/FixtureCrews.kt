@@ -63,9 +63,12 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
 
     fun nameOf(id: String): String = names.getOrNull(ids.indexOf(id)) ?: "Ada Lovelace"
 
+    /** Their colour in the crew, as a room of the crew's sends it (PROTOCOL.md 12d, Colours). */
+    fun colorOf(id: String): String = "#%06x".format(slots.getOrNull(ids.indexOf(id)) ?: YOUR_SLOT)
+
     private fun time(hoursAgo: Double) = Instant.ofEpochMilli(born - (hoursAgo * 3_600_000).toLong()).toString()
     private fun person(i: Int) = CrewPerson(ids[i], names[i], null, slots[i], time(400.0 - i), asked = false)
-    private val me = CrewPerson(YOU, "Ada Lovelace", null, 6, time(390.0), asked = false)
+    private val me = CrewPerson(YOU, "Ada Lovelace", null, YOUR_SLOT, time(390.0), asked = false)
 
     /** These people and the reader, who sits after the second. */
     private fun people(vararg indices: Int) = indices.map(::person).toMutableList().also { it.add(minOf(2, it.size), me) }.toList()
@@ -258,5 +261,6 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
 
     companion object {
         const val YOU = "ada"
+        private const val YOUR_SLOT = 6
     }
 }

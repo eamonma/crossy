@@ -81,7 +81,7 @@ export const join = {
   link: {
     /**
      * Saved you a seat
-     * Note: The title in the link preview of an invite link, and the heading of the plain page behind it. iOS supplies it to the share sheet with the same picture (og-invite.jpg, bundled), so the sheet's header and the bubble Messages sends draw at once with no fetch of the page. Spoken by whoever sent the link, to the person they sent it to; the preview's picture shows the seat, a gold square pulled out of a wall of crossword squares like a chair from a table. Generic on purpose; the link never reveals the room's name or puzzle. Previews cut titles past about 60 characters.
+     * Note: The title in the link preview of an invite link, and the heading of the plain page behind it. The apps supply it to the share sheet with the same picture (og-invite.jpg, bundled), so the sheet's header, and on iOS the bubble Messages sends, draw at once with no fetch of the page. Spoken by whoever sent the link, to the person they sent it to; the preview's picture shows the seat, a gold square pulled out of a wall of crossword squares like a chair from a table. Generic on purpose; the link never reveals the room's name or puzzle. Previews cut titles past about 60 characters.
      */
     title: "Saved you a seat",
     /**

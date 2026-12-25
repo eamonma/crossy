@@ -8,8 +8,9 @@
 //                       short cross-fade and lights its squares. A word opens from the board, and
 //                       its detail does not sweep.
 //   no keystrokes       a person who joined after the game completed. The list, on the finished
-//                       board. Choosing a pick lights its squares; the board does not change, and
-//                       there is no word detail.
+//                       board in its solvers' colours. Choosing a pick lights its squares; the board
+//                       does not change, and there is no word detail. A line at the foot says whom
+//                       the replay is for.
 //
 // Nothing here advances by itself and nothing travels.
 
@@ -32,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,17 +99,22 @@ internal fun MomentsBay(
     onStep: (Int) -> Unit,
     wordForMoment: (Moment) -> RowWord? = { null },
     onOpenWord: (RowWord) -> Unit = {},
+    /** One line under the last moment, in sight while the finished board is what is chosen, as at first. */
+    foot: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val tokens = ground.tokens
     val ink = tokens.ink.toColor()
     val muted = tokens.number.toColor()
+    val scroll = rememberScrollState()
+    // What comes up under the list takes its room from below.
+    if (foot != null && current == moments.lastOrNull()?.row) LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
     Column(modifier = modifier.semantics { isTraversalGroup = true }) {
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(horizontal = 12.dp, vertical = 6.dp)
                 .semantics { contentDescription = Copy.endgame.moments.name },
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -142,6 +149,8 @@ internal fun MomentsBay(
                     }
                 }
             }
+            // Under the sentences, past the column of times.
+            if (foot != null) Text(foot, style = EndgameType.small, color = muted, modifier = Modifier.padding(start = 60.dp, end = 8.dp, top = 8.dp, bottom = 8.dp))
         }
         if (steps) {
             Row(

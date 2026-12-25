@@ -18,21 +18,26 @@ import crossy.protocol.ServerMessage
 import crossy.protocol.WelcomeMessage
 import crossy.store.GameStore
 import crossy.ui.EndgameHost
+import crossy.ui.RoomAnalysis
+import crossy.ui.RoomMomentum
 import java.time.Instant
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
-/** [people]: who else is in the room, by the ids of FixtureCrews. */
-internal class CrewsLabRoom(assets: AssetManager, people: List<String>, fixtures: FixtureCrews, private val isFinished: Boolean) {
+/** [people]: who else is in the room, by the ids of FixtureCrews. [isLate]: the reader came after the finish, and
+ *  the replay is not theirs. */
+internal class CrewsLabRoom(
+    assets: AssetManager, people: List<String>, fixtures: FixtureCrews, private val isFinished: Boolean, isLate: Boolean = false,
+) {
     private val ids = listOf(FixtureCrews.YOU) + people
     private val root = ids.foldIndexed(assets.open("endgame/four.json").bufferedReader().readText()) { i, text, id ->
         text.replace("\"fixture-user-${i + 1}\"", "\"$id\"")
     }.let { ProtocolJson.parseToJsonElement(it).jsonObject }
-    private val seats = root.getValue("members").jsonArray.map { it.jsonObject }.take(ids.size).mapIndexed { i, member ->
+    private val seats = root.getValue("members").jsonArray.map { it.jsonObject }.take(ids.size).indices.map { i ->
         Participant(
-            ids[i], fixtures.nameOf(ids[i]), member.getValue("color").jsonPrimitive.content, if (i == 0) Role.HOST else Role.SOLVER,
+            ids[i], fixtures.nameOf(ids[i]), fixtures.colorOf(ids[i]), if (i == 0) Role.HOST else Role.SOLVER,
             // Whoever starts a game is there first.
             connected = isFinished || i == 0,
         )
@@ -42,9 +47,17 @@ internal class CrewsLabRoom(assets: AssetManager, people: List<String>, fixtures
     private val keystrokes = root.getValue("keystrokes").toString()
     private val picks = root.getValue("picks").toString()
     val endgame = EndgameHost(
-        keystrokes = { RouteResult.Ok(EndgameWire.readKeystrokes(keystrokes)!!) },
+        keystrokes = { if (isLate) RouteResult.Forbidden else RouteResult.Ok(EndgameWire.readKeystrokes(keystrokes)!!) },
         picks = { EndgameWire.readPicksResponse(picks)?.let { RouteResult.Ok(it) } ?: RouteResult.Absent },
     )
+
+    /** Who put each square right first, as the server's analysis says. */
+    val analysis = EndgameWire.readKeystrokes(keystrokes)!!.let { played ->
+        RoomAnalysis(
+            owners = played.events.filter { it.first }.associate { it.cell to it.userId },
+            momentum = RoomMomentum(played.durationSeconds, List(60) { 0.5 + 0.5 * sin(it / 6.0) }), turningPoint = null, titles = emptyList(),
+        )
+    }
 
     val store = GameStore().also { store ->
         val letters = HashMap<Int, String>()

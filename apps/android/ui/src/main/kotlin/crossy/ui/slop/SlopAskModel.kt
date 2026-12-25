@@ -15,9 +15,11 @@ import crossy.protocol.SlopAsking
 import crossy.protocol.SlopLevel
 import crossy.protocol.WireTime
 import crossy.slop.AskedWords
+import crossy.slop.SlopDeal
 import crossy.ui.crews.CrewWords
 import crossy.ui.crews.CrewsModel
 import crossy.ui.plan.PersonClock
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 
 @Stable
@@ -142,6 +144,9 @@ internal class SlopAskModel(
 @Stable
 internal class SlopPosterModel(val ask: SlopAskModel, private val known: CrewsModel, fromCrew: String? = null) {
     enum class Step { TYPING, CHOOSING }
+
+    /** What the poster promises, dealt once: whoever looks at the plan comes back to the same poster. */
+    val promise: List<String> = SlopDeal.card(SlopDecks.promises, Random.nextInt().toUInt(), 0).split('|')
 
     var step by mutableStateOf(Step.TYPING)
         private set

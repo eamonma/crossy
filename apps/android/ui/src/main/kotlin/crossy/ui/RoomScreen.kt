@@ -1425,9 +1425,9 @@ fun RoomScreen(
                         me = render.selfUserId,
                         solveSeconds = (endgameState as? EndgameData.Play)?.keystrokes?.durationSeconds,
                         finishAt = finishAt,
-                        owners = analysisModel.bundle?.owners?.let { owners -> { cell: Int -> owners[cell] } },
                     )
                 },
+                owners = analysisModel.bundle?.owners,
                 onCeremony = { held -> ceremony = held },
                 onTitles = { titlesRun = it },
                 foot = {

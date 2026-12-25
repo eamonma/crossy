@@ -6,7 +6,8 @@
 //     --es state   empty | none | one | three | unnamed | question | solved | passed | quiet | arriving | making
 //     --es at      rooms (default) | puzzles | crew | link | newGame | room | finish | settings
 //     --es with    room and finish: who else is in it, by id (maya,theo,priya)
-//     --es came    room: started (default) | joined
+//     --es came    room: started (default) | joined; finish: late, after the puzzle was solved
+//     --es endgame 0   finish: as a device that turned the endgame off sees it
 //     --es crew    the crew whose page opens (sun)
 //     --es token   the link's last letter: R replaced, N not found, F full, D denied on Join
 //     --ez signedOut true   the link as somebody signed out sees it
@@ -109,7 +110,7 @@ class CrewsLabActivity : ComponentActivity() {
         val isSignedOut = intent.getBooleanExtra("signedOut", false)
 
         val people = (intent.getStringExtra("with") ?: "maya,theo,priya").split(",")
-        val room = if (at == "room" || at == "finish") CrewsLabRoom(assets, people, fixture, isFinished = at == "finish") else null
+        val room = if (at == "room" || at == "finish") CrewsLabRoom(assets, people, fixture, isFinished = at == "finish", isLate = intent.getStringExtra("came") == "late") else null
         val arrival = if (intent.getStringExtra("came") == "joined") CrewsArrival.JOINED else CrewsArrival.STARTED
 
         setContent {
@@ -212,7 +213,7 @@ class CrewsLabActivity : ComponentActivity() {
                         if (room != null && inRoom) {
                             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
                                 RoomScreen(
-                                    store = room.store, puzzle = room.puzzle, roomName = "Loose Change", endgame = room.endgame,
+                                    store = room.store, puzzle = room.puzzle, roomName = "Loose Change", endgame = room.endgame.takeIf { intent.getStringExtra("endgame") != "0" }, fetchAnalysis = { room.analysis },
                                     crewArrival = remember { if (at == "room") arrival.inRoom(fixture.sunday, FixtureCrews.YOU) else null },
                                     crewFinish = remember {
                                         CrewFinishRoom(
