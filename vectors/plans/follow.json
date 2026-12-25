@@ -1,6 +1,6 @@
 [
   {
-    "name": "no row and the flag off: Free, since always",
+    "name": "no row and the flag off: Regular, since always",
     "given": { "kept": null, "flag": false, "now": "2027-01-15T12:00:00.000Z" },
     "then": {
       "plan": "free",
@@ -10,7 +10,7 @@
     }
   },
   {
-    "name": "no row and no answer: Free",
+    "name": "no row and no answer: Regular",
     "given": { "kept": null, "flag": null, "now": "2027-01-15T12:00:00.000Z" },
     "then": {
       "plan": "free",
@@ -68,7 +68,7 @@
     }
   },
   {
-    "name": "the flag is taken away: Free from now",
+    "name": "the flag is taken away: Regular from now",
     "given": {
       "kept": {
         "plan": "deluxe",
@@ -106,7 +106,7 @@
     }
   },
   {
-    "name": "Free with a row and the flag off: nothing changes",
+    "name": "Regular with a row and the flag off: nothing changes",
     "given": {
       "kept": {
         "plan": "free",

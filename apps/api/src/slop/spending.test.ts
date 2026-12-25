@@ -44,7 +44,7 @@ beforeEach(async () => {
   await h.maker.beat();
   mara = await h.person("Mara");
   ivo = await h.person("Ivo");
-  // Five in 24 hours. What Free has is tested where a test says so.
+  // Five in 24 hours. What Regular has is tested where a test says so.
   for (const { id } of [mara, ivo]) h.flags.setDeluxe(id, true);
 });
 
@@ -80,7 +80,7 @@ const asksOf = async (who: Person): Promise<number> =>
     .length;
 
 describe("a person's own", () => {
-  it("two on Free, and the window is thirty days from the first", async () => {
+  it("two on Regular, and the window is thirty days from the first", async () => {
     const zoe = await h.person("Zoe");
     const first = h.clock.now;
     expect(await asking(zoe)).toMatchObject({ can: true, left: 2 });

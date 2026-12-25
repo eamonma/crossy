@@ -2925,7 +2925,7 @@ public enum Copy {
 
     public enum plan {
         public enum name {
-            /// Free
+            /// Regular
             /// Note: The name of the plan every account is made with. Large, under Your plan in Settings. A name.
             public static var free: String { CopyTable.string("plan.name.free", "Plan") }
 

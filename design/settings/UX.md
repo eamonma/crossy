@@ -360,7 +360,7 @@ Keyboard, Account, then Privacy · Terms. Each section is a heading plus rows in
 **Your plan** is there for an account with something that is counted (PROTOCOL.md section 12f): the
 plan's name, and for each thing how many are left, when the count resets and a square for each. A
 puzzle's square holds the puzzle's own black squares and opens the room; one that was stopped is black;
-an open one is empty on Free and has a ring on Deluxe. With more than ten in a window, or a thing that
+an open one is empty on Regular and has a ring on Deluxe. With more than ten in a window, or a thing that
 makes no puzzles, a bar stands for the squares.
 
 The column is the page's one scroller, inside the panel like home and Puzzles: the app

@@ -30,7 +30,7 @@ the flag `deluxe` is on for it, or null when nobody answered; `now`.
 
 `then`: the plan as it is after, `{plan, source, since, cardClosed}`.
 
-- An account with no row is on Free, and has been since it was made.
+- An account with no row is on Regular, and has been since it was made.
 - No answer changes nothing.
 - An answer that agrees with the plan changes nothing. One that does not starts the other plan `now`,
   and the card for it has not been closed.
