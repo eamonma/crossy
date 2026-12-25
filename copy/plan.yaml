@@ -102,3 +102,7 @@ messages:
   plan.close:
     text: Close
     note: Spoken label of the × that closes the card for good.
+  plan.toPuzzles:
+    text: Goes to Puzzles
+    platforms: [ios]
+    note: Spoken after the card that says the plan is new, for what pressing the card does. Puzzles is the name of the tab.
