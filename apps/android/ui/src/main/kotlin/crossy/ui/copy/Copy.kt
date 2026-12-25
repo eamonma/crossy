@@ -3583,6 +3583,136 @@ object Copy {
         }
     }
 
+    object plan {
+        object name {
+            /**
+             * Regular
+             * Note: The name of the plan every account is made with. Large, under Your plan in Settings. A name.
+             */
+            val free: String get() = CopyRuntime.string(R.string.plan_name_free)
+
+            /**
+             * Deluxe
+             * Note: The name of the other plan. Quiet, beside Settings in the account menu; spoken for the drawn letters under Your plan in Settings and on the card that says the plan is new. A name; keep the name as is.
+             */
+            val deluxe: String get() = CopyRuntime.string(R.string.plan_name_deluxe)
+        }
+
+        /**
+         * Your plan
+         * Note: Heading of the section of Settings that says which plan the person is on and what is left. On the phones also the button beside the line about how many puzzles are left, on the page where a puzzle is asked for, which opens that section.
+         */
+        val title: String get() = CopyRuntime.string(R.string.plan_title)
+
+        /**
+         * Loading your plan…
+         * Note: Spoken in the section Your plan while the plan loads. The placeholder on screen is silent.
+         */
+        val loading: String get() = CopyRuntime.string(R.string.plan_loading)
+
+        /**
+         * Couldn't load your plan.
+         * Note: Under Your plan in Settings when the plan failed to load. A Try again button follows.
+         */
+        val loadFailed: String get() = CopyRuntime.string(R.string.plan_load_failed)
+
+        /**
+         * Try again
+         * Note: Button under Couldn't load your plan. Loads the plan again.
+         */
+        val retry: String get() = CopyRuntime.string(R.string.plan_retry)
+
+        object slopPuzzles {
+            /**
+             * Slop puzzles
+             * Note: The thing that is counted, over how many are left, in Settings. Slop is a name.
+             */
+            val name: String get() = CopyRuntime.string(R.string.plan_slop_puzzles_name)
+
+            /**
+             * {count, plural, one {# Slop puzzle} other {# Slop puzzles}}
+             * Note: How many Slop puzzles a plan has. Stands as what in plan.per, for example 5 Slop puzzles a day.
+             */
+            fun count(count: Int): String = CopyRuntime.plural(R.plurals.plan_slop_puzzles_count, count, count)
+        }
+
+        object per {
+            /**
+             * {what} a day
+             * Note: What a plan has in 24 hours. what is a number alone in Settings, for example 5 a day, and plan.slopPuzzles.count on the card for a new plan.
+             */
+            fun day(what: String): String = CopyRuntime.string(R.string.plan_per_day, what)
+
+            /**
+             * {what} a month
+             * Note: As plan.per.day, for 30 days.
+             */
+            fun month(what: String): String = CopyRuntime.string(R.string.plan_per_month, what)
+
+            /**
+             * {what} every {hours} hours
+             * Note: As plan.per.day, for any other length of time.
+             */
+            fun hours(what: String, hours: Int): String = CopyRuntime.string(R.string.plan_per_hours, what, hours)
+        }
+
+        /**
+         * {count} left
+         * Note: How many of the thing are left, at the end of the line with its name. Never 0.
+         */
+        fun left(count: Int): String = CopyRuntime.string(R.string.plan_left, count)
+
+        /**
+         * None left
+         * Note: As plan.left, with none.
+         */
+        val noneLeft: String get() = CopyRuntime.string(R.string.plan_none_left)
+
+        /**
+         * Open {title}
+         * Note: Spoken label of a puzzle's black squares in Settings. Opens the room where the puzzle is played.
+         */
+        fun openPuzzle(title: String): String = CopyRuntime.string(R.string.plan_open_puzzle, title)
+
+        object resets {
+            /**
+             * Resets at {time}
+             * Note: When the whole count is back, later today by the person's own clock, for example 4:10 PM. No full stop; the screen adds one where the line stands among sentences.
+             */
+            fun at(time: String): String = CopyRuntime.string(R.string.plan_resets_at, time)
+
+            /**
+             * Resets tomorrow at {time}
+             * Note: As plan.resets.at, on the next day.
+             */
+            fun tomorrow(time: String): String = CopyRuntime.string(R.string.plan_resets_tomorrow, time)
+
+            /**
+             * Resets {date}
+             * Note: As plan.resets.at, on a day after tomorrow. date is a month and a day, for example January 12.
+             */
+            fun on(date: String): String = CopyRuntime.string(R.string.plan_resets_on, date)
+        }
+
+        /**
+         * Your plan is now
+         * Note: First line of a card in the corner of the page, over the tabs on the phones, once, after an account is put on another plan. The name of the plan follows, large and drawn, and is part of the sentence.
+         */
+        val now: String get() = CopyRuntime.string(R.string.plan_now)
+
+        /**
+         * Close
+         * Note: Spoken label of the × that closes the card for good.
+         */
+        val close: String get() = CopyRuntime.string(R.string.plan_close)
+
+        /**
+         * Go to Puzzles
+         * Note: Spoken after the card that says the plan is new, for what pressing the card does. Puzzles is the name of the tab.
+         */
+        val toPuzzles: String get() = CopyRuntime.string(R.string.plan_to_puzzles)
+    }
+
     object puzzles {
         /**
          * Loading your puzzles…

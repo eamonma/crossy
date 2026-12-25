@@ -53,6 +53,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.ui.copy.Copy
+import crossy.ui.plan.PlanOnSettings
+import crossy.ui.plan.PlanSection
 
 /** The app version and build the root's footer names ("Crossy 0.1.0 (1)"). Two values, not a prebuilt
  *  label, so the catalog owns the shape and a translation can reorder it. */
@@ -124,6 +126,8 @@ fun SettingsScreen(
     // Save a new display name (`PATCH /me`), digested to the typed outcome. Null means the composition
     // supplies no name editor: the Profile name then stays read-only.
     onSaveDisplayName: (suspend (String) -> DisplayNameOutcome)? = null,
+    // The person's plan and the way into a puzzle of theirs, or null where the composition supplies none.
+    plan: PlanOnSettings? = null,
     // The personal reaction set (D25), or null when the composition supplies none: no Reactions row.
     reactions: ReactionSetEditorModel? = null,
     // Open a legal page in a Custom Tab (the composition root owns the browser leg, AAD-2).
@@ -146,6 +150,7 @@ fun SettingsScreen(
     LaunchedEffect(identity.displayName) { currentName = identity.displayName }
 
     BackHandler(enabled = route != null) { route = null }
+    LaunchedEffect(plan?.plan) { plan?.plan?.refresh() }
 
     AnimatedContent(
         targetState = route,
@@ -168,6 +173,7 @@ fun SettingsScreen(
             null -> SettingsRoot(
                 identity = identity,
                 currentName = currentName,
+                plan = plan,
                 reactions = reactions,
                 version = version,
                 avatar = avatar,
@@ -222,6 +228,7 @@ fun SettingsScreen(
 @Composable
 fun SettingsLoading(
     onDone: () -> Unit,
+    plan: PlanOnSettings? = null,
     onOpenLegal: (LegalPage) -> Unit = {},
     version: AppVersion? = null,
     modifier: Modifier = Modifier,
@@ -232,6 +239,7 @@ fun SettingsLoading(
             SettingsRoot(
                 identity = null,
                 currentName = null,
+                plan = plan,
                 reactions = null,
                 version = version,
                 avatar = null,
@@ -251,6 +259,7 @@ fun SettingsLoading(
 private fun SettingsRoot(
     identity: AccountIdentity?,
     currentName: String?,
+    plan: PlanOnSettings?,
     reactions: ReactionSetEditorModel?,
     version: AppVersion?,
     avatar: ImageBitmap?,
@@ -303,6 +312,8 @@ private fun SettingsRoot(
                 }
             }
         }
+
+        if (plan != null && plan.plan.hasSection) PlanSection(plan, g)
 
         SettingsGroup(g) {
             if (reactions != null || loading) {

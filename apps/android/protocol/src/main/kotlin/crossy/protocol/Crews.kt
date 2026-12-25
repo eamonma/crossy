@@ -27,6 +27,7 @@ public object CrewLimits {
 /** The names in [MeResponse.features] this app looks for. Any other is ignored. */
 public object AccountFeature {
     public const val CREWS: String = "crews"
+    public const val SLOP: String = "slop"
 }
 
 // MARK: - The link

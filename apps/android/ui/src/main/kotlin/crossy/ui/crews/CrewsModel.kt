@@ -93,6 +93,11 @@ sealed interface CrewsScreen {
     data class Room(val gameId: String) : CrewsScreen {
         override val name: String get() = "room:$gameId"
     }
+
+    companion object {
+        /** Puzzles, by the name the shell gives it. */
+        const val PUZZLES = "puzzles"
+    }
 }
 
 /** A room at its finish, as the room itself says. */
