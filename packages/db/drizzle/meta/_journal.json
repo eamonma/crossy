@@ -190,6 +190,13 @@
       "when": 1798129905920,
       "tag": "0026_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798164818902,
+      "tag": "0027_slop_crews",
+      "breakpoints": true
     }
   ]
 }

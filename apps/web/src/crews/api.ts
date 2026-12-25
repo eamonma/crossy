@@ -118,6 +118,14 @@ const startedGame = (body: unknown): StartedGame | null => {
     : null;
 };
 
+/** An invitation to a puzzle Slop is still making has no card or toast in this app yet, and would read as
+ * a question about the crew. It shows once the puzzle is ready, under the same id. */
+const withoutWaits = (list: Invitations): Invitations => ({
+  ...list,
+  waiting: list.waiting.filter((row) => row.kind !== "wait"),
+  passed: list.passed.filter((row) => row.kind !== "wait"),
+});
+
 export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
   const ask = <T>(
     method: string,
@@ -180,7 +188,13 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
         const list = readInvitations(await response.json());
         return list === null
           ? { ok: false, why: "unknown" }
-          : { ok: true, value: { list, tag: response.headers.get("etag") } };
+          : {
+              ok: true,
+              value: {
+                list: withoutWaits(list),
+                tag: response.headers.get("etag"),
+              },
+            };
       } catch {
         return { ok: false, why: "offline" };
       }

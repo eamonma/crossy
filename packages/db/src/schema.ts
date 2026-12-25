@@ -1127,6 +1127,61 @@ export const crewInvitations = pgTable(
 );
 
 /**
+ * `crew_waits` (writer: API). An invitation while its puzzle is being made (PROTOCOL.md section 12d, "A
+ * puzzle being made"). When the puzzle lands the row goes from here into `crew_invitations`, with the same
+ * `invitation_id`, every mark and the game, in one transaction, so an id is in one of the two at a time.
+ *
+ * It is a table of its own because code from before it reads an invitation with no game as a question, and
+ * runs beside this during a deploy.
+ */
+export const crewWaits = pgTable(
+  "crew_waits",
+  {
+    invitationId: uuid("invitation_id").primaryKey().defaultRandom(),
+    crewId: uuid("crew_id")
+      .notNull()
+      .references(() => crews.crewId, { onDelete: "cascade" }),
+    // Null once the waiting room is deleted, a week after its last try. The row stays: that somebody who
+    // has not answered the crew was asked once is true for longer than that.
+    roomId: uuid("room_id").references(() => slopRooms.roomId, {
+      onDelete: "set null",
+    }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    askedBy: uuid("asked_by")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    fromGameId: uuid("from_game_id").references(() => games.gameId, {
+      onDelete: "set null",
+    }),
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull(),
+    // The same marks as on `crew_invitations`, and as private. There is no `told_at`: nothing is said of a
+    // puzzle that was never made.
+    asideAt: timestamp("aside_at", { withTimezone: true }),
+    passedAt: timestamp("passed_at", { withTimezone: true }),
+    joinedAt: timestamp("joined_at", { withTimezone: true }),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (t) => [
+    // One waiting room asks one person once.
+    unique("crew_waits_room_id_user_id_key").on(t.roomId, t.userId),
+    // One crew's, for one person: who is asked at the next start, and what ends when they leave.
+    index("crew_waits_crew_id_user_id_asked_at_idx").on(
+      t.crewId,
+      t.userId,
+      t.askedAt,
+    ),
+    // What one person's list may still hold, which every open app asks for.
+    index("crew_waits_open_user_id_idx")
+      .on(t.userId)
+      .where(
+        sql`joined_at IS NULL AND ended_at IS NULL AND room_id IS NOT NULL`,
+      ),
+  ],
+);
+
+/**
  * `device_tokens` (writer: API). The phones that are sent an account's notifications (D39, PROTOCOL.md
  * section 12d, "Notifications").
  *
@@ -1234,6 +1289,11 @@ export const slopRooms = pgTable(
     gameId: uuid("game_id").references(() => games.gameId, {
       onDelete: "cascade",
     }),
+    // The crew that was asked when the puzzle was (D37). It never changes while the crew is there, so it is
+    // read without a lock to know which crew to lock before this row.
+    crewId: uuid("crew_id").references(() => crews.crewId, {
+      onDelete: "set null",
+    }),
   },
   (t) => [
     unique("slop_rooms_token_key").on(t.token),
@@ -1245,6 +1305,10 @@ export const slopRooms = pgTable(
     index("slop_rooms_no_game_created_at_idx")
       .on(t.createdAt)
       .where(sql`game_id IS NULL`),
+    // One crew's, for its page and for how many it asked for in a day.
+    index("slop_rooms_crew_id_created_at_idx")
+      .on(t.crewId, t.createdAt)
+      .where(sql`crew_id IS NOT NULL`),
     check("slop_rooms_token", sql`${t.token} ~ '^[A-Za-z0-9_-]{22}$'`),
   ],
 );

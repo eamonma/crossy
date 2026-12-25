@@ -4,6 +4,7 @@
 // INV-6: while a puzzle is being made the server knows its letters and its clues, and nobody is told
 // one before the game. No type here has a field for either, or for a room's invite code, and
 // slop.wire.test.ts keeps a closed list of every field these types may have.
+import type { CrewBrief } from "../crews/brief";
 import type { Mask } from "../puzzle";
 
 export const SLOP_SIZES = [9, 15] as const;
@@ -100,6 +101,11 @@ export interface SlopWait {
   readonly ask: SlopAsk;
   /** The game the puzzle became. Everyone in `people` when it was made has a seat in it. */
   readonly gameId: string | null;
+  /**
+   * The waiting room's crew, for a reader in it. Null for a waiting room of no crew, and for anyone
+   * else, who is not told there is one.
+   */
+  readonly crew: CrewBrief | null;
 }
 
 /** `POST /slop/rooms`, `POST /slop/rooms/{id}/asks`. */
@@ -109,6 +115,8 @@ export interface AskSlopRequest {
   readonly level: SlopLevel;
   /** True keeps the words. Leaving it out leaves the choice open. */
   readonly wordsPrivate?: true;
+  /** Asks the crew when the puzzle is asked for (section 12d, "A puzzle being made"). */
+  readonly crewId?: string;
 }
 
 /** `PATCH /slop/rooms/{id}/me`. */

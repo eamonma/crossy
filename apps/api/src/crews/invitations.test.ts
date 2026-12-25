@@ -72,6 +72,7 @@ describe("GET /invitations", () => {
           askedBy: { userId: maya!.id, name: "Maya", inCrew: true },
           crew: { crewId, name: "Sunday crew", people: crew.people },
           game: { gameId, ...FACE, here: [maya!.id] },
+          wait: null,
         },
       ],
     });

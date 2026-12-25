@@ -3,6 +3,7 @@
 // Answers are read forgivingly (section 14). A field nobody knows is dropped, so a letter a wrong server
 // sent goes no further (INV-6); a pattern that is not one is no pattern; and a state this build has
 // never heard of reads as the first there is, so an older app waits instead of breaking.
+import { crewBrief } from "../crews/brief";
 import type { Mask } from "../puzzle";
 import {
   attempt,
@@ -48,6 +49,9 @@ const oneOf =
 
 const isSize = oneOf<SlopSize>(SLOP_SIZES);
 const isLevel = oneOf<SlopLevel>(SLOP_LEVELS);
+/** For a reader of another section's answer that names a size or a level (section 12d's `making`). */
+export const isSlopSize = isSize;
+export const isSlopLevel = isLevel;
 const isState = oneOf<SlopState>([
   "queued",
   "words",
@@ -119,6 +123,8 @@ export function readSlopWait(value: unknown): SlopWait | null {
       }),
       ask: ask(o.ask),
       gameId: check(o.gameId, orNull(isText)),
+      // An older server leaves it out, and a crew that does not read is no crew: the wait still shows.
+      crew: o.crew == null ? null : attempt(() => crewBrief(o.crew)),
     };
   });
 }
@@ -262,10 +268,12 @@ export function readAskSlop(value: unknown): AskSlopRequest | null {
   return attempt(() => {
     const o = fields(value);
     const kept = check(o.wordsPrivate, optional(isFlag));
+    const crewId = check(o.crewId, optional(isText));
     return {
       words: check(o.words, isText),
       size: check(o.size, isSize),
       level: check(o.level, isLevel),
+      ...(crewId === undefined ? {} : { crewId }),
       // A switch nobody touched is sent as false by some app, some day. That is not a choice to show
       // words that turn out to name someone.
       ...(kept === true ? { wordsPrivate: kept } : {}),

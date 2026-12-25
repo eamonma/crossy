@@ -480,6 +480,10 @@ messages:
     text: "{name} started {title}"
     args: { name: string, title: string }
     note: Heading of a puzzle invitation. name is who started the puzzle, title the puzzle's name.
+  crews.invitation.making:
+    text: "{name} is making a puzzle"
+    args: { name: string }
+    note: Heading of an invitation to a puzzle Slop is still making for the crew. name is who asked for it. The heading never says what the puzzle is about. Once the puzzle is ready the invitation says crews.invitation.started.
   crews.invitation.isOn:
     text: "{title} is in progress"
     args: { title: string }
