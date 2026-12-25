@@ -25,7 +25,8 @@ struct RoomRig {
     }
 
     /// Unlock a simulator with no passcode: Home wakes it and a swipe up from the bottom
-    /// edge unlocks. On an unlocked home screen both do nothing.
+    /// edge unlocks. On an unlocked phone the swipe opens the app switcher, where a launch can stay
+    /// behind the home screen, so Home again closes it.
     static func unlock() {
         XCUIDevice.shared.press(.home)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -33,6 +34,7 @@ struct RoomRig {
             forDuration: 0.1,
             thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)),
             withVelocity: 1200, thenHoldForDuration: 0)
+        XCUIDevice.shared.press(.home)
     }
 
     // MARK: The system's keyboard frame

@@ -76,6 +76,9 @@ public final class PlanModel {
         return shown
     }
 
+    /// There is a card to show, on a page with room for one (`PlanCardPlace`).
+    public var hasCard: Bool { card != nil }
+
     // MARK: The account
 
     /// `GET /me` has answered.

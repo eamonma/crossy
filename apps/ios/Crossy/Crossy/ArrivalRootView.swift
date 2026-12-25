@@ -955,9 +955,10 @@ struct ArrivalRootView: View {
     }
 
     /// Somebody with a reason to want notifications has not been asked, and is on Rooms or a crew's
-    /// page with nothing over it. Never in a room.
+    /// page with nothing over it, the plan's card included. Never in a room.
     private var wantsNotificationAsk: Bool {
         guard notifications.canAsk, model.crews.notificationReason != nil, scenePhase == .active else { return false }
+        if planCardStands, model.plan.hasCard { return false }
         if case .crew? = path.last, tab == .rooms, case .elsewhere(_, covered: false) = crewsScreen { return true }
         return crewsScreen == .home
     }
@@ -1075,8 +1076,12 @@ struct ArrivalRootView: View {
     // MARK: - The plan (PROTOCOL.md section 12f)
 
     private var planCard: some View {
-        PlanCard(
-            plan: model.plan, stands: PlanCardPlace.stands(on: crewsScreen, invitations: model.crews.standing))
+        PlanCard(plan: model.plan, stands: planCardStands)
+    }
+
+    /// This page has room for the plan's card now.
+    private var planCardStands: Bool {
+        PlanCardPlace.stands(on: crewsScreen, invitations: model.crews.standing)
     }
 
     /// Into the room of a puzzle that was pressed in Settings, in the tab Settings stood over.
