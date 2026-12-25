@@ -302,13 +302,17 @@ internal val CrewInvitation.face: CrewPuzzleFace? get() = (invitation.subject as
 
 /** The crew's chairs as the invitation has them, with the reader's own in gold while it waits. */
 internal fun CrewInvitation.chairs(you: String): List<CrewChair> {
-    val here = if (isEnded) null else (invitation.subject as? Invitation.Puzzle)?.here
+    val here = when (val subject = invitation.subject) {
+        is Invitation.Puzzle -> subject.here
+        is Invitation.Wait -> subject.here
+        Invitation.ToCrew -> null
+    }.takeUnless { isEnded }
     return CrewChair.of(invitation.crew.people, you, here, waitsForYou = !isEnded)
 }
 
 @Composable
 internal fun InvitationMarkPicture(row: CrewInvitation, you: String, size: Dp, modifier: Modifier = Modifier) =
-    CrewMark(row.chairs(you), you, size, modifier, row.face)
+    CrewMark(row.chairs(you), you, size, modifier, row.face, isMaking = row.invitation.subject is Invitation.Wait)
 
 /** Words that come from a crew's picture, as a message does from a group's. */
 @Composable

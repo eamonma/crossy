@@ -508,13 +508,18 @@ fun CrossyApp(
     fun askSlop() {
         screen = Screen.SlopAsk(SlopPrompt(slop, crews, nextGame?.crewId))
     }
-    // Into a waiting room. Back from there is Puzzles, where Slop's row leads in again.
-    fun openWait(roomId: String) {
+    // Into a waiting room, once: two pages of one would be two of its game.
+    fun openWait(roomId: String, from: Screen) {
         joinPrefill = null
-        if ((screen as? Screen.SlopWait)?.roomId == roomId) return
-        tab = ShellTab.PUZZLES
-        screen = Screen.SlopWait(roomId)
+        if ((screen as? Screen.SlopWait)?.roomId != roomId) screen = Screen.SlopWait(roomId, from)
     }
+    // Back from there is Puzzles, where Slop's row leads in again.
+    fun openWait(roomId: String) {
+        tab = ShellTab.PUZZLES
+        openWait(roomId, from = Screen.Shell)
+    }
+    // The waiting room of a crew's puzzle stands over the page it was pressed on.
+    fun openCrewWait(roomId: String) = openWait(roomId, from = screen.takeIf { it is Screen.Crew } ?: Screen.Shell)
     // To Puzzles, with who the game is for already chosen.
     fun choosePuzzle(next: NextGame) {
         nextGame = next
@@ -530,6 +535,7 @@ fun CrossyApp(
         crews.onGo = { to ->
             when (to) {
                 is CrewDestination.Room -> openGame(to.gameId)
+                is CrewDestination.WaitingRoom -> openCrewWait(to.waitingRoomId)
                 is CrewDestination.CrewPage -> openCrew(to.crewId)
             }
         }
@@ -628,7 +634,7 @@ fun CrossyApp(
                             },
                             onSheet = { isChoosing = it },
                         ),
-                        slop = SlopOnPuzzles(slop, onAsk = ::askSlop, onRoom = ::openWait, onGame = { openGame(it) }),
+                        slop = SlopOnPuzzles(slop, onAsk = ::askSlop, onRoom = { openWait(it) }, onGame = { openGame(it) }),
                         plan = plan,
                         planStands = PlanCardPlace.stands(standsOn, crews.standing),
                     )
@@ -675,12 +681,13 @@ fun CrossyApp(
                         crewId = s.crewId,
                         crews = crews,
                         onRoom = { openGame(it) },
+                        onWait = ::openCrewWait,
                         onStart = { choosePuzzle(NextGame(crewId = it)) },
                         onHome = { screen = Screen.Shell },
                     )
 
                     is Screen.SlopAsk -> SlopAskScreen(
-                        s.prompt, plan, onRoom = ::openWait, onPlan = { screen = Screen.Settings(from = s) }, onBack = { screen = Screen.Shell },
+                        s.prompt, plan, onRoom = { openWait(it) }, onPlan = { screen = Screen.Settings(from = s) }, onBack = { screen = Screen.Shell },
                     )
 
                     is Screen.SlopWait -> SlopWaitHost(

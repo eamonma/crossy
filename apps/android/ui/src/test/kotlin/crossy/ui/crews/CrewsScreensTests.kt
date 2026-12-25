@@ -32,6 +32,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import crossy.design.Theme
 import crossy.protocol.Crew
+import crossy.protocol.JoinedSlop
 import crossy.protocol.CrewGames
 import crossy.protocol.CrewInvitations
 import crossy.protocol.CrewLink
@@ -177,7 +178,7 @@ class CrewsScreensTests {
     private fun showPage(crew: Crew, games: List<CrewPuzzleSolved> = emptyList(), fontScale: Float = 1f) {
         server.crewList = CrewsAnswer.Got(listOf(crew))
         server.page = CrewsAnswer.Got(CrewPage(crew, CrewLink("https://crossy.party/crew/a"), games, null))
-        show(fontScale) { CrewPageScreen("sun", model, { opened += it }, { opened += "start $it" }, { opened += it }, { opened += "home" }) }
+        show(fontScale) { CrewPageScreen("sun", model, { opened += it }, { opened += "wait $it" }, { opened += "start $it" }, { opened += it }, { opened += "home" }) }
     }
 
     @Test
@@ -186,6 +187,25 @@ class CrewsScreensTests {
         compose.onNodeWithText(Copy.crews.page.start).performClick()
         compose.onNodeWithContentDescription(Copy.crews.settings.shareLink).performClick()
         assertEquals(listOf("start sun", "https://crossy.party/crew/a"), opened)
+    }
+
+    @Test
+    fun aPuzzleBeingMadeIsOnThePage_withTheWayIn() {
+        showPage(Sample.crew(making = listOf(Sample.making(words = "ham"))))
+        compose.onNodeWithText(Copy.crews.page.making).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("9 × 9, Hard. About “ham”.").performScrollTo().assertIsDisplayed()
+        server.making = CrewsAnswer.Got(JoinedSlop.WaitingRoom("w"))
+        compose.onNodeWithText(Copy.crews.page.joinPuzzle).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("wait w"), opened)
+    }
+
+    @Test
+    fun atTheLargestText_aPuzzleBeingMadeHasItsButtonWithinReach() {
+        showPage(Sample.crew(making = listOf(Sample.making(words = "ham", inRoom = true))), fontScale = 2f)
+        compose.onNodeWithText(Copy.crews.page.openPuzzle).performScrollTo().assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("wait w"), opened)
     }
 
     @Test

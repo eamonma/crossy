@@ -23,6 +23,7 @@ import crossy.protocol.Invitation
 import crossy.protocol.InvitationMark
 import crossy.protocol.Invitations
 import crossy.protocol.JoinedInvitation
+import crossy.protocol.JoinedSlop
 import crossy.protocol.MakeCrewRequest
 import crossy.protocol.PassedInvitation
 import crossy.protocol.SlopLevel
@@ -47,6 +48,8 @@ internal class CrewsStandIn : CrewsPort {
     var link: CrewsAnswer<CrewLinkView> = offline
     var joinedCrew: CrewsAnswer<String> = CrewsAnswer.Got("crew")
     var started: CrewsAnswer<String> = CrewsAnswer.Got("game")
+
+    var making: CrewsAnswer<JoinedSlop> = offline
 
     var lastMade: MakeCrewRequest? = null
         private set
@@ -80,6 +83,7 @@ internal class CrewsStandIn : CrewsPort {
     override suspend fun newLink(crewId: String): CrewsAnswer<CrewLink> =
         CrewsAnswer.Got(CrewLink("https://crossy.party/crew/new")).also { note("link") }
     override suspend fun joinPuzzle(gameId: String, crewId: String): CrewsAnswer<String> = started.also { note("joinPuzzle $gameId") }
+    override suspend fun joinMaking(waitingRoomId: String, crewId: String): CrewsAnswer<JoinedSlop> = making.also { note("joinMaking $waitingRoomId") }
     override suspend fun linkView(token: CrewToken): CrewsAnswer<CrewLinkView> = link.also { note("linkView") }
     override suspend fun joinCrew(token: CrewToken): CrewsAnswer<String> = joinedCrew.also { note("joinCrew") }
     override suspend fun invitations(tag: String?): CrewsAnswer<InvitationsAnswer> {
@@ -129,8 +133,11 @@ internal object Sample {
         id: String, crew: CrewBrief = brief(), by: Invitation.Asker? = mayaAsks, here: List<String>? = null, from: String? = null,
     ) = invitation(id, crew, by, from, Invitation.Puzzle(face("g-$id"), here))
 
-    fun wait(id: String) =
-        invitation(id, brief(), mayaAsks, null, Invitation.Wait("w-$id", 9, SlopLevel.MEDIUM, words = null, here = emptyList()))
+    fun wait(id: String, words: String? = null, here: List<String> = emptyList()) =
+        invitation(id, brief(), mayaAsks, null, Invitation.Wait("w-$id", 9, SlopLevel.MEDIUM, words, here))
+
+    fun making(words: String? = null, inRoom: Boolean = false) =
+        CrewMaking("w", "maya", "2026-12-22T19:59:00.000Z", 9, SlopLevel.HARD, words, here = listOf("maya"), inRoom = inRoom)
 
     fun question(id: String, crew: CrewBrief = brief(), by: Invitation.Asker? = mayaAsks) =
         invitation(id, crew, by, null, Invitation.ToCrew)

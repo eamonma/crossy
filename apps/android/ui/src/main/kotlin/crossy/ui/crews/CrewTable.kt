@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -68,6 +69,8 @@ import crossy.ui.RosterAvatars
 import crossy.ui.Silhouette
 import crossy.ui.currentGround
 import crossy.ui.rememberReduceMotion
+import crossy.ui.slop.SlopMascot
+import crossy.ui.slop.SlopPose
 import crossy.ui.toColor
 import kotlin.math.PI
 import kotlin.math.abs
@@ -361,13 +364,20 @@ private fun ChairName(chair: CrewChair, angle: Double, shape: CrewTableShape, si
     }
 }
 
-/** A crew at the size of a card's picture, with the puzzle in progress on the table. */
+/** A crew at the size of a card's picture, with the puzzle in progress on the table, or whoever is making one. */
 @Composable
-internal fun CrewMark(chairs: List<CrewChair>, you: String?, size: Dp, modifier: Modifier = Modifier, face: CrewPuzzleFace? = null) {
+internal fun CrewMark(
+    chairs: List<CrewChair>, you: String?, size: Dp, modifier: Modifier = Modifier, face: CrewPuzzleFace? = null, isMaking: Boolean = false,
+) {
     CrewTable(chairs, you, size, modifier.clearAndSetSemantics {}, isMark = true) {
+        if (isMaking) CrewMakingMark(size * 0.46f)
         if (face != null) CrewPuzzlePicture(face, size * 0.36f)
     }
 }
+
+/** Whoever makes a crew's puzzles, standing still: a card is not where to watch the work. */
+@Composable
+internal fun CrewMakingMark(height: Dp) = SlopMascot(SlopPose.CARRY, Modifier.height(height), isAwake = false)
 
 /** A puzzle's pattern of black squares (INV-6: nothing else of the puzzle is known here). */
 @Composable

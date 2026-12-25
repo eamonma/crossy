@@ -123,6 +123,25 @@ class CrewWordsTests {
         assertEquals(Copy.crews.quiet.title(crew = "Sunday crew"), CrewWords.say(CrewNotice.Quiet(Sample.brief()), "maya").title)
     }
 
+    // MARK: A puzzle being made (PROTOCOL.md section 12e)
+
+    @Test
+    fun `an invitation to a puzzle being made says who makes the puzzle, and the words once they may be read, INV-6`() {
+        val bare = CrewWords.say(Sample.wait("w"), "priya")
+        assertEquals("Maya Lindqvist is making a puzzle", bare.title)
+        assertEquals("For Sunday crew.", bare.line)
+        val told = CrewWords.say(Sample.wait("w", words = "it's a goose", here = listOf("maya", "priya")), "priya")
+        assertEquals("For Sunday crew. About “it’s a goose”. ${Copy.slop.link.waiting(names = "Maya Lindqvist", count = 1)}", told.line)
+        assertEquals("You chose Not now for Maya Lindqvist's puzzle", CrewWords.passed(listOf(Sample.wait("w"))))
+    }
+
+    @Test
+    fun `on the crew's page a puzzle being made says whose the puzzle is, and what the puzzle will be`() {
+        val crew = Sample.crew()
+        assertEquals(CrewSaid("Maya Lindqvist is making a puzzle", "9 × 9, Hard."), CrewWords.say(Sample.making(), crew, "priya"))
+        assertEquals(CrewSaid("You're making a puzzle", "9 × 9, Hard. About “ham”."), CrewWords.say(Sample.making(words = "ham"), crew, "maya"))
+    }
+
     // MARK: Every code of section 12d has something to say
 
     @Test
@@ -131,9 +150,11 @@ class CrewWordsTests {
             APIErrorCode.CREW_NOT_FOUND, APIErrorCode.CREW_LINK_NOT_FOUND, APIErrorCode.INVITATION_NOT_FOUND, APIErrorCode.CREW_KEPT,
             APIErrorCode.GAME_ENDED, APIErrorCode.INVITATION_ENDED, APIErrorCode.CREW_LINK_REPLACED, APIErrorCode.CREW_FULL,
             APIErrorCode.CREW_LIMIT, APIErrorCode.NAME_TOO_LONG, APIErrorCode.NAME_INVALID, APIErrorCode.DENIED,
-            APIErrorCode.FULL_ACCOUNT_REQUIRED,
+            APIErrorCode.FULL_ACCOUNT_REQUIRED, APIErrorCode.SLOP_NOT_FOUND, APIErrorCode.SLOP_OVER,
         )
         for (code in codes) assertNotEquals(Copy.common.errors.unknown, CrewWords.whyNot(CrewsFailure(code)), code.name)
+        assertEquals(Copy.crews.error.neverMade, CrewWords.whyNot(CrewsFailure(APIErrorCode.INVITATION_ENDED, how = "neverMade")))
+        assertEquals(Copy.crews.error.puzzleSolved, CrewWords.whyNot(CrewsFailure(APIErrorCode.SLOP_OVER, how = "solved")))
         for (how in listOf("solved", "closed", "crewGone", "withdrawn")) {
             assertNotEquals(Copy.common.errors.unknown, CrewWords.whyNot(CrewsFailure(APIErrorCode.INVITATION_ENDED, how = how)))
         }
