@@ -19,6 +19,7 @@ import type {
   CrewList,
   JoinedCrew,
   JoinedGame,
+  JoinedWait,
 } from "@crossy/protocol";
 import { authMiddleware } from "../auth/middleware";
 import type { ApiEnv, AppDeps } from "../context";
@@ -35,8 +36,14 @@ import {
   readId,
 } from "../http/request";
 import { secretLink } from "../http/secret-link";
+import { refuse as refuseSlop } from "../slop/errors";
 import { addPeople } from "./adding";
-import { joinCrewGame, joinInvitation, markInvitation } from "./answering";
+import {
+  joinCrewGame,
+  joinCrewWait,
+  joinInvitation,
+  markInvitation,
+} from "./answering";
 import { isRefusal, refuse } from "./errors";
 import type { Refusal } from "./errors";
 import { invitationsFor } from "./invitations";
@@ -202,6 +209,21 @@ function crewRoutes(
     return c.json(joined satisfies JoinedGame);
   });
 
+  // The same for a puzzle Slop is making for the crew, or has made since.
+  app.post("/:id/slop/:waitingRoomId/join", limitJoins, async (c) => {
+    const crewId = readId(c.req.param("id"));
+    if (crewId === null) return refuse(c, noCrew);
+    const joined = await joinCrewWait(
+      deps.db,
+      crewId,
+      readId(c.req.param("waitingRoomId")) ?? NOBODY,
+      byUser(c),
+      now(),
+    );
+    if ("error" in joined) return refuseSlop(c, joined);
+    return c.json(joined satisfies JoinedGame | JoinedWait);
+  });
+
   app.patch("/:id", limit(20, 10 * MINUTE_MS, byUser), async (c) => {
     const crewId = readId(c.req.param("id"));
     const request = readNameCrew(await readBody(c));
@@ -315,7 +337,8 @@ function invitationRoutes(
     if (id === null) return refuse(c, none);
     const joined = await joinInvitation(deps.db, id, byUser(c), now());
     if (isRefusal(joined)) return refuse(c, joined);
-    if ("gameId" in joined) return c.json(joined satisfies JoinedGame);
+    if (!("crewId" in joined))
+      return c.json(joined satisfies JoinedGame | JoinedWait);
     if (joined.isNew)
       deps.analytics?.capture({
         distinctId: byUser(c),

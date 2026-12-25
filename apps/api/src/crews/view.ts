@@ -13,6 +13,7 @@ import type {
 import type { AppDeps } from "../context";
 import type { Db } from "../db/client";
 import { secretLink } from "../http/secret-link";
+import { slopsOf } from "../slop/of-game";
 import { unknownPresence } from "./presence";
 import type { Here } from "./presence";
 import {
@@ -26,11 +27,12 @@ import {
   roomsSolved,
 } from "./repository";
 import type { Chair, SolveFacts } from "./repository";
+import { makingIn, roomsMaking } from "./wait-rows";
 
 /** Solved puzzles on one page. */
 const GAMES_A_PAGE = 10;
 
-/** Which of a crew's people have a room open, or null when it cannot be known. */
+/** Which of a crew's people are among those in a room, or null when it cannot be known who is. */
 export function hereOf(
   chairs: readonly Chair[],
   connected: Here | undefined,
@@ -56,14 +58,30 @@ export async function crewsSeenBy(
 ): Promise<readonly Crew[]> {
   const crews = await crewsWithSwitch(deps.db, viewer, crewIds);
   const ids = crews.map((crew) => crew.crewId);
-  const [chairs, on, solved] = await Promise.all([
+  const now = deps.clock?.() ?? new Date();
+  const [chairs, on, waiting, solved] = await Promise.all([
     chairsOf(deps.db, ids),
     roomsOn(deps.db, ids, viewer),
+    roomsMaking(deps.db, ids),
     lastSolved(deps.db, ids),
   ]);
-  const presence = await (deps.roomPresence ?? unknownPresence).here(
-    on.map((room) => room.face.gameId),
-  );
+  const [presence, slops, making] = await Promise.all([
+    (deps.roomPresence ?? unknownPresence).here(
+      on.map((room) => room.face.gameId),
+    ),
+    slopsOf(
+      deps.db,
+      on.map((room) => room.puzzleId),
+      viewer,
+    ),
+    makingIn(
+      deps.db,
+      waiting.map((room) => room.roomId),
+      viewer,
+      now,
+      { yours: true },
+    ),
+  ]);
   return crews
     .flatMap((crew) => {
       const people = chairs.get(crew.crewId)!;
@@ -88,11 +106,13 @@ export async function crewsSeenBy(
           startedAt: room.startedAt,
           here: hereOf(people, presence.get(room.face.gameId)),
           inRoom: room.inRoom,
-          // Who asked Slop for it is read once puzzles are made for a crew.
-          slop: null,
+          slop: slops.get(room.puzzleId) ?? null,
         })),
-        // Puzzles being made for a crew come with asking Slop with one.
-        making: [],
+        making: waiting
+          .filter((room) => room.crewId === crew.crewId)
+          .flatMap((room) => making.get(room.roomId) ?? [])
+          .map((one) => ({ ...one, here: hereOf(people, one.here)! }))
+          .sort((a, b) => Date.parse(b.askedAt) - Date.parse(a.askedAt)),
         lastSolvedAt,
       };
       const played = Math.max(
@@ -133,13 +153,18 @@ export async function crewGames(
   if (!chairs.some((c) => c.userId === viewer && c.joinedAt !== null))
     return null;
   const page = solved.slice(0, GAMES_A_PAGE);
+  const slops = await slopsOf(
+    deps.db,
+    page.map((room) => room.puzzleId),
+    viewer,
+  );
   return {
     games: page.map((room): CrewPuzzleSolved => ({
       ...room.face,
       ...solveOf(chairs, room),
       completedAt: room.completedAt,
       open: room.open,
-      slop: null,
+      slop: slops.get(room.puzzleId) ?? null,
     })),
     nextBefore:
       solved.length > GAMES_A_PAGE ? page[page.length - 1]!.completedAt : null,

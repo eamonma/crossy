@@ -10,7 +10,8 @@ import type { AskedPerson } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
 import { addGameWithHost } from "../games/create";
 import type { CreatedGame, NewGame } from "../games/create";
-import type { RateLimitResult } from "../http/rate-limit";
+import { createRateLimiter } from "../http/rate-limit";
+import type { RateLimiter, RateLimitResult } from "../http/rate-limit";
 import type { Refusal } from "./errors";
 import {
   addInvitations,
@@ -34,6 +35,38 @@ import { startCounting } from "./rooms";
 /** The same start again within this is the first one pressed twice. */
 const PRESSED_TWICE_MS = 60_000;
 const STARTS_A_DAY = 20;
+const STARTS_AN_HOUR = 10;
+
+/** One person's starts for a crew, by a puzzle that is there and by asking Slop for one, together. */
+export const createCrewStarts = (now: () => Date): RateLimiter =>
+  createRateLimiter({
+    limit: STARTS_AN_HOUR,
+    windowMs: 60 * 60_000,
+    now: () => now().getTime(),
+  });
+
+/**
+ * Whether a crew and one person in it may start one more puzzle. The crew is held. A start that is let
+ * through is counted against the person's hour by `spend`, so this is the last thing asked before it.
+ */
+export async function mayStart(
+  tx: DbTx,
+  crewId: string,
+  now: Date,
+  spend: () => RateLimitResult,
+): Promise<Extract<Refusal, { error: "RATE_LIMITED" }> | null> {
+  const dayAgo = new Date(now.getTime() - DAY_MS);
+  const today = await startsOf(tx, crewId, dayAgo, STARTS_A_DAY);
+  if (today.length === STARTS_A_DAY)
+    return {
+      error: "RATE_LIMITED",
+      retryAfterSec: untilADayAfter(today[STARTS_A_DAY - 1]!, now),
+    };
+  const hour = spend();
+  return hour.ok
+    ? null
+    : { error: "RATE_LIMITED", retryAfterSec: hour.retryAfterSec };
+}
 
 export interface Started {
   readonly game: CreatedGame;
@@ -50,7 +83,6 @@ export async function startForCrew(
   now: Date,
   spend: () => RateLimitResult,
 ): Promise<Started | Refusal> {
-  const before = (ms: number): Date => new Date(now.getTime() - ms);
   return db.transaction(async (tx): Promise<Started | Refusal> => {
     await lockCrew(tx, crewId);
     const chairs = await chairsIn(tx, crewId);
@@ -63,19 +95,12 @@ export async function startForCrew(
       crewId,
       host,
       game.puzzleId,
-      before(PRESSED_TWICE_MS),
+      new Date(now.getTime() - PRESSED_TWICE_MS),
     );
     if (first !== null) return { game: first, isNew: false, asked: [] };
 
-    const today = await startsOf(tx, crewId, before(DAY_MS), STARTS_A_DAY);
-    if (today.length === STARTS_A_DAY)
-      return {
-        error: "RATE_LIMITED",
-        retryAfterSec: untilADayAfter(today[STARTS_A_DAY - 1]!, now),
-      };
-    const hour = spend();
-    if (!hour.ok)
-      return { error: "RATE_LIMITED", retryAfterSec: hour.retryAfterSec };
+    const over = await mayStart(tx, crewId, now, spend);
+    if (over !== null) return over;
 
     const created = await addGameWithHost(tx, {
       ...game,
@@ -96,8 +121,11 @@ export async function startForCrew(
   });
 }
 
-/** Each other person with a chair, by `askOnStart`, pinned by vectors/crews/quiet.json. */
-async function whoIsAsked(
+/**
+ * Each other person with a chair, by `askOnStart`, pinned by vectors/crews/quiet.json. The crew is held.
+ * It writes down for whom the crew goes quiet, so it is asked only of a start that is going ahead.
+ */
+export async function whoIsAsked(
   tx: DbTx,
   crewId: string,
   host: string,

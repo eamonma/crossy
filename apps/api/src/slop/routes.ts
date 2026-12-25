@@ -20,6 +20,7 @@ import { fail } from "../http/errors";
 import { faultForLog } from "../http/fault";
 import { featuresOf, requireFeature } from "../http/features";
 import { clientIpKey, createRateLimiter, rateLimit } from "../http/rate-limit";
+import type { RateLimiter } from "../http/rate-limit";
 import {
   answerTagged,
   byUser,
@@ -41,7 +42,11 @@ import { pickStart, waitFor } from "./waiting";
 const MINUTE_MS = 60_000;
 const notFound: Refusal = { error: "SLOP_NOT_FOUND" };
 
-export function slopRoutes(deps: AppDeps): Hono<ApiEnv> {
+/** `crewStarts` counts one person's starts for a crew, with the ones `POST /games` makes. */
+export function slopRoutes(
+  deps: AppDeps,
+  crewStarts: RateLimiter,
+): Hono<ApiEnv> {
   const app = new Hono<ApiEnv>();
   const now = (): Date => deps.clock?.() ?? new Date();
   const limit = (
@@ -121,15 +126,26 @@ export function slopRoutes(deps: AppDeps): Hono<ApiEnv> {
       return fail(c, "VALIDATION", "words, a size and a level are required");
     const typed = askedWords(request.words);
     if ("no" in typed) return refuse(c, { error: "SLOP_WORDS", no: typed.no });
+    const { crewId: named, ...puzzle } = request;
+    // A crew named with another try is ignored: the waiting room's is for good.
+    const crewId = named === undefined ? null : readId(named);
+    if (into === null && named !== undefined && crewId === null)
+      return refuse(c, { error: "CREW_NOT_FOUND" });
+    const who = byUser(c);
     const asked = await ask(
       deps,
-      byUser(c),
-      { ...request, words: typed.words },
-      { into, ...(await allowed(c)) },
+      who,
+      { ...puzzle, words: typed.words },
+      {
+        ...(into === null
+          ? { into, crewId, spend: () => crewStarts.check(who) }
+          : { into }),
+        ...(await allowed(c)),
+      },
       now(),
     );
     if (isRefusal(asked)) {
-      if (asked.nextAt !== undefined) {
+      if ("nextAt" in asked && asked.nextAt !== undefined) {
         const ms = Date.parse(asked.nextAt) - now().getTime();
         c.header("retry-after", String(Math.max(1, Math.ceil(ms / 1000))));
       }
