@@ -1,0 +1,1732 @@
+[
+  {
+    "id": "extension.manifest.name",
+    "platform": "extension",
+    "text": "Crossy",
+    "kind": "system",
+    "surface": "Browser extension listing & toolbar",
+    "source": {
+      "file": "apps/extension/public/manifest.json",
+      "line": 3
+    },
+    "usedAt": [],
+    "context": "Extension display name in manifest.json (Chrome, Firefox, and Safari builds share this manifest text; build-firefox.mjs only swaps background and drops key).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.manifest.description",
+    "platform": "extension",
+    "text": "Add the crossword on the page you are reading to your Crossy library.",
+    "kind": "meta",
+    "surface": "Browser extension listing & store",
+    "source": {
+      "file": "apps/extension/public/manifest.json",
+      "line": 5
+    },
+    "usedAt": [],
+    "context": "Extension description in manifest.json.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.manifest.action_title",
+    "platform": "extension",
+    "text": "Add to Crossy",
+    "kind": "system",
+    "surface": "Browser toolbar action tooltip",
+    "source": {
+      "file": "apps/extension/public/manifest.json",
+      "line": 54
+    },
+    "usedAt": [],
+    "context": "Tooltip shown when hovering the Crossy extension icon in the browser toolbar (action.default_title).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.document_title",
+    "platform": "extension",
+    "text": "Crossy",
+    "kind": "title",
+    "surface": "Extension popup",
+    "source": {
+      "file": "apps/extension/public/popup.html",
+      "line": 6
+    },
+    "usedAt": [],
+    "context": "HTML <title> of the extension popup document.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.lockup_aria_label",
+    "platform": "extension",
+    "text": "Crossy",
+    "kind": "accessibility",
+    "surface": "Extension popup header",
+    "source": {
+      "file": "apps/extension/public/popup.html",
+      "line": 14
+    },
+    "usedAt": [],
+    "context": "aria-label on the <header class=\"lockup\" role=\"img\"> wrapping the Crossy mark SVG and outlined Harfang Bold SVG wordmark.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["image-text"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.status.looking",
+    "platform": "extension",
+    "text": "Looking for a crossword on this page.",
+    "kind": "status",
+    "surface": "Extension popup",
+    "source": {
+      "file": "apps/extension/public/popup.html",
+      "line": 91
+    },
+    "usedAt": [],
+    "context": "Initial #status paragraph text shown in popup.html before popup.js finishes initializing and replaces it.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.document_title",
+    "platform": "extension",
+    "text": "Crossy settings",
+    "kind": "title",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 6
+    },
+    "usedAt": [],
+    "context": "HTML <title> of the extension options page.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.lockup_aria_label",
+    "platform": "extension",
+    "text": "Crossy",
+    "kind": "accessibility",
+    "surface": "Extension options page header",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 11
+    },
+    "usedAt": [],
+    "context": "aria-label on the <header class=\"lockup\" role=\"img\"> wrapping the Crossy mark SVG and outlined Harfang Bold SVG wordmark.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["image-text"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.lede",
+    "platform": "extension",
+    "text": "Nothing to configure: the extension talks to Crossy production and you sign in from the popup.",
+    "kind": "body",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 89
+    },
+    "usedAt": [],
+    "context": "Introductory lede paragraph at the top of options.html (spans lines 89-90).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.on_the_page.heading",
+    "platform": "extension",
+    "text": "On the page",
+    "kind": "title",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 93
+    },
+    "usedAt": [],
+    "context": "Section heading for inline pill visibility toggles. Styled with text-transform: uppercase in apps/extension/public/ui.css:351.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["case-transform"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.on_the_page.lede",
+    "platform": "extension",
+    "text": "Supported crossword pages show a small Play in Crossy button. Hide it per site here, or from the button itself.",
+    "kind": "body",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 95
+    },
+    "usedAt": [],
+    "context": "Explanatory paragraph for the per-site pill visibility checkboxes (spans lines 95-96).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.on_the_page.guardian_label",
+    "platform": "extension",
+    "text": "Show Play in Crossy on The Guardian",
+    "kind": "label",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 100
+    },
+    "usedAt": [],
+    "context": "Checkbox label for enabling/disabling the inline pill on The Guardian crossword pages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.on_the_page.nyt_label",
+    "platform": "extension",
+    "text": "Show Play in Crossy on The New York Times",
+    "kind": "label",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 104
+    },
+    "usedAt": [],
+    "context": "Checkbox label for enabling/disabling the inline pill on The New York Times crossword pages.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.advanced.heading",
+    "platform": "extension",
+    "text": "Advanced · local development",
+    "kind": "title",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 108
+    },
+    "usedAt": [],
+    "context": "Section heading for local development overrides (uses HTML entity &middot; in source). Styled with text-transform: uppercase in apps/extension/public/ui.css:351.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["case-transform"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.advanced.lede",
+    "platform": "extension",
+    "text": "Overrides for running against a local stack. Leave every field empty for production.",
+    "kind": "body",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 110
+    },
+    "usedAt": [],
+    "context": "Explanatory paragraph for the advanced local development override fields (spans lines 110-111).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.advanced.api_base_label",
+    "platform": "extension",
+    "text": "API base override",
+    "kind": "label",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 114
+    },
+    "usedAt": [],
+    "context": "Input label for the API base URL override field.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.advanced.auth_base_label",
+    "platform": "extension",
+    "text": "Auth base override (Supabase)",
+    "kind": "label",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 118
+    },
+    "usedAt": [],
+    "context": "Input label for the Supabase auth base URL override field.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.advanced.publishable_key_label",
+    "platform": "extension",
+    "text": "Publishable key override",
+    "kind": "label",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 122
+    },
+    "usedAt": [],
+    "context": "Input label for the Supabase publishable key override field.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.advanced.save_button",
+    "platform": "extension",
+    "text": "Save",
+    "kind": "button",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 126
+    },
+    "usedAt": [],
+    "context": "Primary button to save local development override settings.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.advanced.reset_button",
+    "platform": "extension",
+    "text": "Reset to production defaults",
+    "kind": "button",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/public/options.html",
+      "line": 127
+    },
+    "usedAt": [],
+    "context": "Secondary button to clear all local development overrides.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.error.invalid_api_base",
+    "platform": "extension",
+    "text": "The API base override must be an http(s) URL.",
+    "kind": "error",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/src/options.ts",
+      "line": 49
+    },
+    "usedAt": [],
+    "context": "Validation message shown in #status when saving an invalid API base URL override.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.error.invalid_auth_base",
+    "platform": "extension",
+    "text": "The auth base override must be an http(s) URL.",
+    "kind": "error",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/src/options.ts",
+      "line": 57
+    },
+    "usedAt": [],
+    "context": "Validation message shown in #status when saving an invalid auth base URL override.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.status.saved",
+    "platform": "extension",
+    "text": "Saved.",
+    "kind": "status",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/src/options.ts",
+      "line": 76
+    },
+    "usedAt": [],
+    "context": "Confirmation message shown in #status after saving overrides with all requested host permissions granted.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.status.saved_permission_declined",
+    "platform": "extension",
+    "text": "Saved, but a host permission was declined; you will be asked again on use.",
+    "kind": "status",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/src/options.ts",
+      "line": 77
+    },
+    "usedAt": [],
+    "context": "Status message shown in #status when overrides are saved but the browser host permission prompt was declined.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.options.status.reset",
+    "platform": "extension",
+    "text": "Reset to production defaults.",
+    "kind": "status",
+    "surface": "Extension options page",
+    "source": {
+      "file": "apps/extension/src/options.ts",
+      "line": 85
+    },
+    "usedAt": [],
+    "context": "Confirmation message shown in #status after clicking Reset to production defaults.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.auth.sign_in_discord",
+    "platform": "extension",
+    "text": "Sign in with Discord",
+    "kind": "button",
+    "surface": "Extension popup (signed out)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 70
+    },
+    "usedAt": ["apps/extension/src/popup.ts:159"],
+    "context": "Primary OAuth sign-in button in the signed-out popup.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.auth.sign_in_apple",
+    "platform": "extension",
+    "text": "Sign in with Apple",
+    "kind": "button",
+    "surface": "Extension popup (signed out)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 71
+    },
+    "usedAt": ["apps/extension/src/popup.ts:159"],
+    "context": "Secondary OAuth sign-in button in the signed-out popup.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.auth.checking",
+    "platform": "extension",
+    "text": "Checking your Crossy sign-in...",
+    "kind": "status",
+    "surface": "Extension popup (silent sign-in check)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 86
+    },
+    "usedAt": ["apps/extension/src/popup.ts:451"],
+    "context": "Transient #status message displayed while attempting silent sign-in on popup open.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.auth.error_permission_denied",
+    "platform": "extension",
+    "text": "Crossy needs permission to reach its servers to sign you in.",
+    "kind": "error",
+    "surface": "Extension popup (sign-in)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 119
+    },
+    "usedAt": [],
+    "context": "Shown in #status if the user declines optional host permissions for authBaseUrl/apiBaseUrl during sign-in.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.auth.status_finish_in_window",
+    "platform": "extension",
+    "text": "Finish signing in in the window that opened, then reopen this popup.",
+    "kind": "status",
+    "surface": "Extension popup (sign-in)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 126
+    },
+    "usedAt": [],
+    "context": "Shown in #status while the interactive OAuth window/tab is open.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.auth.error_sign_in_failed",
+    "platform": "extension",
+    "text": "Sign-in failed: ${reply.reason}",
+    "kind": "error",
+    "surface": "Extension popup (sign-in)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 134
+    },
+    "usedAt": [],
+    "context": "Shown in #status when interactive OAuth sign-in fails. reply.reason comes either from local error strings in auth/attempt.ts and auth/flow.ts, or verbatim from the OAuth provider's error_description/error query/fragment parameter (auth/flow.ts:54-56).",
+    "placeholders": [
+      {
+        "name": "reply.reason",
+        "example": "sign-in was cancelled",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["concatenation", "server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.auth.status_signed_out",
+    "platform": "extension",
+    "text": "Sign in to add puzzles to your Crossy library.",
+    "kind": "status",
+    "surface": "Extension popup (signed out)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 155
+    },
+    "usedAt": [
+      "apps/extension/src/popup.ts:182",
+      "apps/extension/src/popup.ts:274",
+      "apps/extension/src/popup.ts:315",
+      "apps/extension/src/popup.ts:459"
+    ],
+    "context": "Prompt shown in #status when signed out with no detected web session.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.auth.status_web_signed_in",
+    "platform": "extension",
+    "text": "You're signed in to Crossy on the web as ${state.name}.",
+    "kind": "status",
+    "surface": "Extension popup (signed out, web account detected)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 171
+    },
+    "usedAt": ["apps/extension/src/popup.ts:458"],
+    "context": "Shown in #status when the extension is signed out but the crossy.party web signal detected an active web account.",
+    "placeholders": [
+      {
+        "name": "state.name",
+        "example": "Ada",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.auth.continue_as_button",
+    "platform": "extension",
+    "text": "Continue as ${state.name}",
+    "kind": "button",
+    "surface": "Extension popup (signed out, web account detected)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 175
+    },
+    "usedAt": ["apps/extension/src/popup.ts:458"],
+    "context": "Primary one-click sign-in button steered to the detected web account's OAuth provider. Fixed 36px height inside 320px popup width.",
+    "placeholders": [
+      {
+        "name": "state.name",
+        "example": "Ada",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["truncation-risk"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.auth.use_different_account_button",
+    "platform": "extension",
+    "text": "Use a different account",
+    "kind": "button",
+    "surface": "Extension popup (signed out, web account detected)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 181
+    },
+    "usedAt": ["apps/extension/src/popup.ts:458"],
+    "context": "Linklike button below Continue as <name> that reveals the standard Discord/Apple sign-in buttons.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.align.mismatch_warning",
+    "platform": "extension",
+    "text": "crossy.party is signed in as ${state.name}, a different account. Puzzles you add here will not appear in that library.",
+    "kind": "status",
+    "surface": "Extension popup (account mismatch banner)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 195
+    },
+    "usedAt": ["apps/extension/src/popup.ts:438"],
+    "context": "Non-blocking caution banner shown in #align-note when the extension's Supabase user ID differs from the crossy.party web session's user ID.",
+    "placeholders": [
+      {
+        "name": "state.name",
+        "example": "Ada",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.align.switch_button",
+    "platform": "extension",
+    "text": "Switch to ${state.name}",
+    "kind": "button",
+    "surface": "Extension popup (account mismatch banner)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 197
+    },
+    "usedAt": ["apps/extension/src/popup.ts:438"],
+    "context": "Linklike action inside the account mismatch banner that signs out and starts OAuth for the web account's provider.",
+    "placeholders": [
+      {
+        "name": "state.name",
+        "example": "Ada",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.ingest.error_permission_denied",
+    "platform": "extension",
+    "text": "Crossy needs permission to reach the API to add this puzzle.",
+    "kind": "error",
+    "surface": "Extension popup (ingest)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 225
+    },
+    "usedAt": ["apps/extension/src/popup.ts:278"],
+    "context": "Error shown in #result when the user declines the optional host permission for apiBaseUrl during Play in Crossy.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.ingest.error_refresh_failed",
+    "platform": "extension",
+    "text": "Could not refresh your session. Check your connection and try again.",
+    "kind": "error",
+    "surface": "Extension popup (ingest)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 238
+    },
+    "usedAt": ["apps/extension/src/popup.ts:278"],
+    "context": "Error shown in #result when on-demand token refresh fails due to a transient/network error.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.ingest.error_network",
+    "platform": "extension",
+    "text": "NETWORK: could not reach ${bases.apiBaseUrl}",
+    "kind": "error",
+    "surface": "Extension popup (ingest)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 252
+    },
+    "usedAt": ["apps/extension/src/popup.ts:278"],
+    "context": "Error shown in #result when fetch to POST /puzzles throws a network error. Differs in wording from the inline pill network error (pill/logic.ts:78).",
+    "placeholders": [
+      {
+        "name": "bases.apiBaseUrl",
+        "example": "https://rest.crossy.party",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.ingest.error_rejection_format",
+    "platform": "extension",
+    "text": "${outcome.code}: ${outcome.message}",
+    "kind": "error",
+    "surface": "Extension popup (ingest)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 260
+    },
+    "usedAt": ["apps/extension/src/popup.ts:278"],
+    "context": "Formats a POST /puzzles server rejection {error, message} verbatim (PROTOCOL.md section 12), or the HTTP_${status} / 'unexpected response from the API' fallback from api.ts:68-69.",
+    "placeholders": [
+      {
+        "name": "outcome.code",
+        "example": "UNSUPPORTED_REBUS",
+        "type": "string"
+      },
+      {
+        "name": "outcome.message",
+        "example": "unexpected response from the API",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["concatenation", "server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.status.crossword_found",
+    "platform": "extension",
+    "text": "Crossword found on this page.",
+    "kind": "status",
+    "surface": "Extension popup (signed in, supported puzzle)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 265
+    },
+    "usedAt": ["apps/extension/src/popup.ts:337"],
+    "context": "Shown in #status when signed in and the active tab's content script successfully extracted a crossword.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.ingest.play_button",
+    "platform": "extension",
+    "text": "Play in Crossy",
+    "kind": "button",
+    "surface": "Extension popup (signed in, supported puzzle)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 268
+    },
+    "usedAt": ["apps/extension/src/popup.ts:337"],
+    "context": "Primary action button in the popup to ingest the extracted crossword and open it in Crossy.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.auth.session_ended",
+    "platform": "extension",
+    "text": "Your session ended. Sign in again.",
+    "kind": "error",
+    "surface": "Extension popup (ingest)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 275
+    },
+    "usedAt": ["apps/extension/src/popup.ts:289"],
+    "context": "Shown in #status after reverting to signed-out UI when an ingest attempt encounters an expired/revoked session.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.ingest.opening",
+    "platform": "extension",
+    "text": "Opening in Crossy.",
+    "kind": "status",
+    "surface": "Extension popup (ingest in progress)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 284
+    },
+    "usedAt": [],
+    "context": "Shown in #result immediately after clicking Play in Crossy. Differs slightly from the inline pill's 'Opening Crossy...' (pill/logic.ts:58).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.identity.sign_out_button",
+    "platform": "extension",
+    "text": "Sign out",
+    "kind": "button",
+    "surface": "Extension popup (identity footer)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 310
+    },
+    "usedAt": ["apps/extension/src/popup.ts:433"],
+    "context": "Linklike button in the popup footer to sign out the extension's local session.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.identity.name_with_email_format",
+    "platform": "extension",
+    "text": "${who.displayName} (${who.email})",
+    "kind": "format",
+    "surface": "Extension popup (identity footer)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 320
+    },
+    "usedAt": ["apps/extension/src/popup.ts:323"],
+    "context": "Combines display name and email when email is present and differs from displayName, then interpolated into 'Signed in as ${label}'. Subject to single-line ellipsis truncation in ui.css:307-311.",
+    "placeholders": [
+      {
+        "name": "who.displayName",
+        "example": "Ada",
+        "type": "string"
+      },
+      {
+        "name": "who.email",
+        "example": "ada@example.com",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["concatenation", "truncation-risk"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.identity.signed_in_as",
+    "platform": "extension",
+    "text": "Signed in as ${label}",
+    "kind": "status",
+    "surface": "Extension popup (identity footer)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 323
+    },
+    "usedAt": ["apps/extension/src/popup.ts:433"],
+    "context": "Identity footer text showing the signed-in account. Styled with white-space: nowrap and text-overflow: ellipsis in ui.css:307-311.",
+    "placeholders": [
+      {
+        "name": "label",
+        "example": "Ada (ada@example.com)",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["truncation-risk"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.status.unsupported_page",
+    "platform": "extension",
+    "text": "Not a supported puzzle page.",
+    "kind": "status",
+    "surface": "Extension popup (signed in, unsupported tab)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 328
+    },
+    "usedAt": ["apps/extension/src/popup.ts:433"],
+    "context": "Shown in #status when signed in and no crossword content script responded on the active tab.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.pill_note.hidden",
+    "platform": "extension",
+    "text": "On-page button hidden here.",
+    "kind": "status",
+    "surface": "Extension popup (pill re-summon note)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 361
+    },
+    "usedAt": ["apps/extension/src/popup.ts:427"],
+    "context": "Footer note shown when the active tab is a supported pill site (Guardian or NYT) where the user previously hid the inline pill.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.pill_note.show_button",
+    "platform": "extension",
+    "text": "Show it",
+    "kind": "button",
+    "surface": "Extension popup (pill re-summon note)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 364
+    },
+    "usedAt": ["apps/extension/src/popup.ts:427"],
+    "context": "Linklike action beside 'On-page button hidden here.' that re-enables the inline pill for the active site.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.pill_note.shown",
+    "platform": "extension",
+    "text": "Shown. Reload the page to see it.",
+    "kind": "status",
+    "surface": "Extension popup (pill re-summon note)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 375
+    },
+    "usedAt": ["apps/extension/src/popup.ts:367"],
+    "context": "Confirmation shown in #pill-note after clicking 'Show it' to re-enable the inline pill.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.site_access.prompt",
+    "platform": "extension",
+    "text": "Let Crossy read crossword sites to add puzzles.",
+    "kind": "status",
+    "surface": "Extension popup (site-access offer banner)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 397
+    },
+    "usedAt": ["apps/extension/src/popup.ts:428"],
+    "context": "Caution banner text shown in #site-access whenever crossword publisher host permissions (PUZZLE_SITE_ORIGINS) are not yet granted (notably on Safari/Firefox).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.site_access.turn_on_button",
+    "platform": "extension",
+    "text": "Turn on",
+    "kind": "button",
+    "surface": "Extension popup (site-access offer banner)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 400
+    },
+    "usedAt": ["apps/extension/src/popup.ts:428"],
+    "context": "Linklike button in the site-access banner that requests crossword-site host permissions.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.site_access.granted",
+    "platform": "extension",
+    "text": "Access on. Reload the crossword page to add it.",
+    "kind": "status",
+    "surface": "Extension popup (site-access offer banner)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 410
+    },
+    "usedAt": [],
+    "context": "Confirmation message replacing #site-access once crossword-site host permissions are granted.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.popup.site_access.declined",
+    "platform": "extension",
+    "text": "Still off. Allow Crossy for these sites, then tap again.",
+    "kind": "status",
+    "surface": "Extension popup (site-access offer banner)",
+    "source": {
+      "file": "apps/extension/src/popup.ts",
+      "line": 416
+    },
+    "usedAt": [],
+    "context": "Retry nudge shown in #site-access if the user dismisses or declines the crossword-site host permission prompt.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.pill.play_button",
+    "platform": "extension",
+    "text": "Play in Crossy",
+    "kind": "button",
+    "surface": "Inline page pill (Guardian & NYT)",
+    "source": {
+      "file": "apps/extension/src/pill/logic.ts",
+      "line": 54
+    },
+    "usedAt": [
+      "apps/extension/src/pill/mount.ts:216",
+      "apps/extension/src/pill/mount.ts:243",
+      "apps/extension/src/pill/mount.ts:284"
+    ],
+    "context": "Default idle button label on the shadow-DOM floating pill injected onto Guardian and NYT crossword pages. Container has max-width: 320px (360px on coarse pointers) with white-space: nowrap and text-overflow: ellipsis.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["truncation-risk"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.pill.opening",
+    "platform": "extension",
+    "text": "Opening Crossy...",
+    "kind": "status",
+    "surface": "Inline page pill (Guardian & NYT)",
+    "source": {
+      "file": "apps/extension/src/pill/logic.ts",
+      "line": 58
+    },
+    "usedAt": [
+      "apps/extension/src/pill/mount.ts:216",
+      "apps/extension/src/pill/mount.ts:226"
+    ],
+    "context": "In-flight/success label on the inline pill while ingesting and opening Crossy. Differs slightly from the popup's 'Opening in Crossy.' (popup.ts:284).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["duplicate-wording-differs", "truncation-risk"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.pill.error_rejected_tooltip",
+    "platform": "extension",
+    "text": "${reply.code}: ${reply.message}",
+    "kind": "error",
+    "surface": "Inline page pill tooltip (Guardian & NYT)",
+    "source": {
+      "file": "apps/extension/src/pill/logic.ts",
+      "line": 74
+    },
+    "usedAt": ["apps/extension/src/pill/mount.ts:219"],
+    "context": "Tooltip (play.title) on the inline pill when POST /puzzles returns a named rejection (or api.ts HTTP_${status} fallback); the pill button text itself displays reply.code verbatim (pill/logic.ts:73).",
+    "placeholders": [
+      {
+        "name": "reply.code",
+        "example": "UNSUPPORTED_REBUS",
+        "type": "string"
+      },
+      {
+        "name": "reply.message",
+        "example": "unexpected response from the API",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["concatenation", "server-verbatim"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.pill.error_network",
+    "platform": "extension",
+    "text": "Could not reach Crossy. Try again.",
+    "kind": "error",
+    "surface": "Inline page pill (Guardian & NYT)",
+    "source": {
+      "file": "apps/extension/src/pill/logic.ts",
+      "line": 78
+    },
+    "usedAt": ["apps/extension/src/pill/mount.ts:216"],
+    "context": "Retryable error label rendered on the inline pill on network or worker failure. Differs in wording from popup's 'NETWORK: could not reach ${bases.apiBaseUrl}' (popup.ts:252) and is constrained by single-line ellipsis truncation.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["duplicate-wording-differs", "truncation-risk"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.pill.defer_to_popup",
+    "platform": "extension",
+    "text": "Open Crossy to finish",
+    "kind": "status",
+    "surface": "Inline page pill (Guardian & NYT)",
+    "source": {
+      "file": "apps/extension/src/pill/logic.ts",
+      "line": 81
+    },
+    "usedAt": ["apps/extension/src/pill/mount.ts:216"],
+    "context": "Label rendered on the inline pill when the user is signed out or missing API origin host permission, directing them to open the toolbar popup.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["truncation-risk"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.pill.hide_button_label",
+    "platform": "extension",
+    "text": "Hide on this site",
+    "kind": "accessibility",
+    "surface": "Inline page pill (Guardian & NYT)",
+    "source": {
+      "file": "apps/extension/src/pill/mount.ts",
+      "line": 207
+    },
+    "usedAt": [],
+    "context": "Used as both the title tooltip and aria-label on the inline pill's dismiss (×) button inside the shadow DOM template.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.api.error.http_status_code",
+    "platform": "extension",
+    "text": "HTTP_${response.status}",
+    "kind": "error",
+    "surface": "Extension popup & inline pill (ingest fallback error)",
+    "source": {
+      "file": "apps/extension/src/api.ts",
+      "line": 68
+    },
+    "usedAt": [
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:73",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Machine-style fallback error code synthesized when POST /puzzles returns a non-JSON error body; displayed directly as the pill button label (pill/logic.ts:73) and prefixed in popup/tooltip error lines. Marked uncertain because it is an identifier-style error code rather than prose, though visible to end users.",
+    "placeholders": [
+      {
+        "name": "response.status",
+        "example": "502",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["concatenation"],
+    "confidence": "uncertain"
+  },
+  {
+    "id": "extension.api.error.unexpected_response",
+    "platform": "extension",
+    "text": "unexpected response from the API",
+    "kind": "error",
+    "surface": "Extension popup & inline pill (ingest fallback error)",
+    "source": {
+      "file": "apps/extension/src/api.ts",
+      "line": 69
+    },
+    "usedAt": [
+      "apps/extension/src/popup.ts:260",
+      "apps/extension/src/pill/logic.ts:74"
+    ],
+    "context": "Fallback error message when POST /puzzles returns a non-200/201 response without a structured {error, message} JSON body. Concatenated after '${code}: ' in popup and pill tooltip.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["concatenation"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.auth.error.cancelled",
+    "platform": "extension",
+    "text": "sign-in was cancelled",
+    "kind": "error",
+    "surface": "Extension popup (sign-in)",
+    "source": {
+      "file": "apps/extension/src/auth/attempt.ts",
+      "line": 69
+    },
+    "usedAt": [
+      "apps/extension/src/auth/attempt.ts:72",
+      "apps/extension/src/background.ts:169",
+      "apps/extension/src/popup.ts:134"
+    ],
+    "context": "Reason string returned by runPkceAttempt when launchWebAuthFlow throws (line 69) or resolves undefined (line 72), e.g., user closed auth window/tab. Interpolated into 'Sign-in failed: ${reply.reason}' in popup.ts:134.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["concatenation"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.auth.error.could_not_reach",
+    "platform": "extension",
+    "text": "could not reach ${deps.target.authBaseUrl}",
+    "kind": "error",
+    "surface": "Extension popup (sign-in)",
+    "source": {
+      "file": "apps/extension/src/auth/attempt.ts",
+      "line": 89
+    },
+    "usedAt": [
+      "apps/extension/src/background.ts:169",
+      "apps/extension/src/popup.ts:134"
+    ],
+    "context": "Reason string returned by runPkceAttempt when the PKCE token exchange request fails with a network error (status === null). Interpolated into 'Sign-in failed: ${reply.reason}' in popup.ts:134.",
+    "placeholders": [
+      {
+        "name": "deps.target.authBaseUrl",
+        "example": "https://api.crossy.party",
+        "type": "string"
+      }
+    ],
+    "plural": null,
+    "hazards": ["concatenation", "duplicate-wording-differs"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.auth.error.token_exchange_failed",
+    "platform": "extension",
+    "text": "token exchange failed (HTTP ${result.status})",
+    "kind": "error",
+    "surface": "Extension popup (sign-in)",
+    "source": {
+      "file": "apps/extension/src/auth/attempt.ts",
+      "line": 90
+    },
+    "usedAt": [
+      "apps/extension/src/background.ts:169",
+      "apps/extension/src/popup.ts:134"
+    ],
+    "context": "Reason string returned by runPkceAttempt when the PKCE token exchange returns a non-OK HTTP status. Interpolated into 'Sign-in failed: ${reply.reason}' in popup.ts:134.",
+    "placeholders": [
+      {
+        "name": "result.status",
+        "example": "500",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": ["concatenation"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.auth.error.unexpected_token_response",
+    "platform": "extension",
+    "text": "unexpected token response",
+    "kind": "error",
+    "surface": "Extension popup (sign-in)",
+    "source": {
+      "file": "apps/extension/src/auth/attempt.ts",
+      "line": 95
+    },
+    "usedAt": [
+      "apps/extension/src/background.ts:169",
+      "apps/extension/src/popup.ts:134"
+    ],
+    "context": "Reason string returned by runPkceAttempt when GoTrue returns HTTP 200 with a malformed token payload. Interpolated into 'Sign-in failed: ${reply.reason}' in popup.ts:134.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["concatenation"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.auth.error.unparseable_redirect",
+    "platform": "extension",
+    "text": "sign-in returned an unparseable redirect",
+    "kind": "error",
+    "surface": "Extension popup (sign-in)",
+    "source": {
+      "file": "apps/extension/src/auth/flow.ts",
+      "line": 43
+    },
+    "usedAt": [
+      "apps/extension/src/auth/attempt.ts:76",
+      "apps/extension/src/background.ts:169",
+      "apps/extension/src/popup.ts:134"
+    ],
+    "context": "Reason string returned by extractCode when the captured OAuth redirect URL cannot be parsed by new URL(). Interpolated into 'Sign-in failed: ${reply.reason}' in popup.ts:134.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["concatenation"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.auth.error.no_code",
+    "platform": "extension",
+    "text": "sign-in returned no code",
+    "kind": "error",
+    "surface": "Extension popup (sign-in)",
+    "source": {
+      "file": "apps/extension/src/auth/flow.ts",
+      "line": 57
+    },
+    "usedAt": [
+      "apps/extension/src/auth/attempt.ts:76",
+      "apps/extension/src/background.ts:169",
+      "apps/extension/src/popup.ts:134"
+    ],
+    "context": "Reason string returned by extractCode when the captured OAuth redirect contains neither ?code= nor an error/error_description parameter. Interpolated into 'Sign-in failed: ${reply.reason}' in popup.ts:134.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": ["concatenation"],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.auth.fallback_display_name",
+    "platform": "extension",
+    "text": "Player",
+    "kind": "label",
+    "surface": "Extension popup (identity footer, connect prompt, mismatch banner)",
+    "source": {
+      "file": "apps/extension/src/auth/session.ts",
+      "line": 53
+    },
+    "usedAt": [
+      "apps/extension/src/auth/session.ts:94",
+      "apps/extension/src/web-signal/detect.ts:107",
+      "apps/extension/src/popup.ts:171",
+      "apps/extension/src/popup.ts:175",
+      "apps/extension/src/popup.ts:195",
+      "apps/extension/src/popup.ts:197",
+      "apps/extension/src/popup.ts:323"
+    ],
+    "context": "Fallback display name when OAuth user_metadata has no name field and email is missing or an Apple private relay address. Rendered in popup identity, 'Continue as Player', and mismatch prompts.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.auth.store_fallback_display_name",
+    "platform": "extension",
+    "text": "Player",
+    "kind": "label",
+    "surface": "Extension popup (identity footer)",
+    "source": {
+      "file": "apps/extension/src/auth/store.ts",
+      "line": 51
+    },
+    "usedAt": ["apps/extension/src/popup.ts:323"],
+    "context": "Fallback displayName when loading a stored session from chrome.storage.local whose displayName field is missing or not a string.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.guardian.not_crossword_page",
+    "platform": "extension",
+    "text": "not a Guardian crossword page",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/content.ts",
+      "line": 21
+    },
+    "usedAt": ["apps/extension/src/popup.ts:333"],
+    "context": "Displayed verbatim in popup #status when on a theguardian.com/crosswords/* page that is not a puzzle page (e.g., crosswords hub or series index). Lowercase fragment without trailing period, unlike popup's 'Not a supported puzzle page.'",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.guardian.no_crossword",
+    "platform": "extension",
+    "text": "no crossword found on this page",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/guardian/extract.ts",
+      "line": 22
+    },
+    "usedAt": [
+      "apps/extension/src/content.ts:26",
+      "apps/extension/src/popup.ts:333"
+    ],
+    "context": "Displayed verbatim in popup #status when a Guardian crossword page lacks the gu-island CrosswordComponent props attribute.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.guardian.props_not_json",
+    "platform": "extension",
+    "text": "crossword island props are not JSON",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/guardian/extract.ts",
+      "line": 28
+    },
+    "usedAt": [
+      "apps/extension/src/content.ts:26",
+      "apps/extension/src/popup.ts:333"
+    ],
+    "context": "Displayed verbatim in popup #status when Guardian CrosswordComponent props attribute fails JSON.parse.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.guardian.props_no_data",
+    "platform": "extension",
+    "text": "crossword island props carry no data",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/guardian/extract.ts",
+      "line": 31
+    },
+    "usedAt": [
+      "apps/extension/src/content.ts:26",
+      "apps/extension/src/popup.ts:333"
+    ],
+    "context": "Displayed verbatim in popup #status when Guardian CrosswordComponent props JSON lacks a 'data' property.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.guardian.data_empty",
+    "platform": "extension",
+    "text": "crossword island data is empty",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/guardian/extract.ts",
+      "line": 35
+    },
+    "usedAt": [
+      "apps/extension/src/content.ts:26",
+      "apps/extension/src/popup.ts:333"
+    ],
+    "context": "Displayed verbatim in popup #status when Guardian CrosswordComponent props.data is null or undefined.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.guardian.data_not_object",
+    "platform": "extension",
+    "text": "crossword island data is not an object",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/guardian/extract.ts",
+      "line": 38
+    },
+    "usedAt": [
+      "apps/extension/src/content.ts:26",
+      "apps/extension/src/popup.ts:333"
+    ],
+    "context": "Displayed verbatim in popup #status when Guardian CrosswordComponent props.data is not an object.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.nyt.not_game_page",
+    "platform": "extension",
+    "text": "not a NYT crossword game page",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/nyt/content.ts",
+      "line": 30
+    },
+    "usedAt": ["apps/extension/src/popup.ts:333"],
+    "context": "Displayed verbatim in popup #status when the NYT content script runs on a URL failing isNytCrosswordGamePage.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.nyt.unsupported_url",
+    "platform": "extension",
+    "text": "unsupported NYT crossword URL",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/nyt/content.ts",
+      "line": 34
+    },
+    "usedAt": ["apps/extension/src/popup.ts:333"],
+    "context": "Displayed verbatim in popup #status when an NYT crossword game URL cannot be mapped to a v6 puzzle endpoint.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.nyt.read_failed",
+    "platform": "extension",
+    "text": "could not read the NYT puzzle (${response.status})",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/nyt/content.ts",
+      "line": 41
+    },
+    "usedAt": ["apps/extension/src/popup.ts:333"],
+    "context": "Displayed verbatim in popup #status when the same-origin NYT v6 puzzle endpoint returns a non-OK HTTP status (e.g., 403 for unsubscribed daily).",
+    "placeholders": [
+      {
+        "name": "response.status",
+        "example": "403",
+        "type": "number"
+      }
+    ],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.nyt.reach_failed",
+    "platform": "extension",
+    "text": "could not reach the NYT puzzle",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/nyt/content.ts",
+      "line": 46
+    },
+    "usedAt": ["apps/extension/src/popup.ts:333"],
+    "context": "Displayed verbatim in popup #status when fetching the NYT v6 puzzle endpoint throws a network error.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.nyt.response_not_json",
+    "platform": "extension",
+    "text": "the NYT puzzle response is not JSON",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/nyt/extract.ts",
+      "line": 21
+    },
+    "usedAt": [
+      "apps/extension/src/nyt/content.ts:44",
+      "apps/extension/src/popup.ts:333"
+    ],
+    "context": "Displayed verbatim in popup #status when the NYT v6 puzzle endpoint response fails JSON.parse.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.nyt.response_not_object",
+    "platform": "extension",
+    "text": "the NYT puzzle response is not an object",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/nyt/extract.ts",
+      "line": 24
+    },
+    "usedAt": [
+      "apps/extension/src/nyt/content.ts:44",
+      "apps/extension/src/popup.ts:333"
+    ],
+    "context": "Displayed verbatim in popup #status when the parsed NYT v6 puzzle JSON is not an object.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.nyt.response_no_body",
+    "platform": "extension",
+    "text": "the NYT puzzle response carries no body",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/nyt/extract.ts",
+      "line": 27
+    },
+    "usedAt": [
+      "apps/extension/src/nyt/content.ts:44",
+      "apps/extension/src/popup.ts:333"
+    ],
+    "context": "Displayed verbatim in popup #status when the parsed NYT v6 puzzle object does not have a 'body' array.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.amuselabs.not_crossword_frame",
+    "platform": "extension",
+    "text": "not a PuzzleMe crossword frame",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/amuselabs/content.ts",
+      "line": 25
+    },
+    "usedAt": ["apps/extension/src/popup.ts:333"],
+    "context": "Displayed verbatim in popup #status when the AmuseLabs content script runs in an amuselabs.com frame that is not a /crossword renderer.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.amuselabs.no_params",
+    "platform": "extension",
+    "text": "no PuzzleMe params on this page",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/amuselabs/extract.ts",
+      "line": 26
+    },
+    "usedAt": [
+      "apps/extension/src/amuselabs/content.ts:30",
+      "apps/extension/src/popup.ts:333"
+    ],
+    "context": "Displayed verbatim in popup #status when a PuzzleMe frame lacks script#params (and classic rawc fallback also fails).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.amuselabs.params_not_json",
+    "platform": "extension",
+    "text": "PuzzleMe params are not JSON",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/amuselabs/extract.ts",
+      "line": 32
+    },
+    "usedAt": [
+      "apps/extension/src/amuselabs/content.ts:30",
+      "apps/extension/src/popup.ts:333"
+    ],
+    "context": "Displayed verbatim in popup #status when script#params text fails JSON.parse (and classic rawc fallback also fails).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.amuselabs.params_no_rawc",
+    "platform": "extension",
+    "text": "PuzzleMe params carry no rawc",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/amuselabs/extract.ts",
+      "line": 35
+    },
+    "usedAt": [
+      "apps/extension/src/amuselabs/content.ts:30",
+      "apps/extension/src/popup.ts:333"
+    ],
+    "context": "Displayed verbatim in popup #status when script#params JSON lacks a rawc property (and classic rawc fallback also fails).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.amuselabs.rawc_not_string",
+    "platform": "extension",
+    "text": "PuzzleMe rawc is not a non-empty string",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/amuselabs/extract.ts",
+      "line": 39
+    },
+    "usedAt": [
+      "apps/extension/src/amuselabs/content.ts:30",
+      "apps/extension/src/popup.ts:333"
+    ],
+    "context": "Displayed verbatim in popup #status when script#params rawc is empty or non-string (and classic rawc fallback also fails).",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "certain"
+  },
+  {
+    "id": "extension.extractor.amuselabs.no_rawc_found",
+    "platform": "extension",
+    "text": "no PuzzleMe rawc found on this page",
+    "kind": "error",
+    "surface": "Extension popup (extraction status)",
+    "source": {
+      "file": "apps/extension/src/amuselabs/extract.ts",
+      "line": 55
+    },
+    "usedAt": ["apps/extension/src/amuselabs/content.ts:36"],
+    "context": "Returned by extractRawcAssignment on failure. Marked uncertain because amuselabs/content.ts:36-37 only adopts classic when classic.ok is true, so in the current flow parseAmuseParams's failure reason is what reaches popup.ts:333.",
+    "placeholders": [],
+    "plural": null,
+    "hazards": [],
+    "confidence": "uncertain"
+  }
+]
