@@ -348,9 +348,9 @@ export function createMakerPuzzles({
       // A copy holds someone's work as much as the puzzle did, whoever is here by now (INV-S10).
       const whose = copyOf && (await device.record(copyOf))?.owner;
       const owner = whose || (allInAccount(who) ? who.account : undefined);
-      const id = await device.create(document);
-      if (owner !== undefined) await device.give(id, owner);
-      return id;
+      return owner === undefined
+        ? device.create(document)
+        : device.createFor(document, owner);
     },
     async remove(id) {
       if ((await rowOf(id)) === undefined) return inAccount("remove", id);

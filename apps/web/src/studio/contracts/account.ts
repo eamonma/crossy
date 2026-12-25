@@ -182,6 +182,8 @@ export interface AccountStorage {
     readonly gone: boolean;
     readonly record: SyncRecord;
   } | null>;
+  /** A new puzzle that is this account's from the moment it is on the device. Its id. */
+  createFor(document: StudioDocument, owner: string): Promise<string>;
   /** The puzzle belongs to this account from now on, and goes there. One that belongs to another
    * stays with it. */
   give(id: string, owner: string): Promise<void>;
