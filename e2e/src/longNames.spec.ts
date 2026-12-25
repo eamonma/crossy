@@ -233,7 +233,11 @@ const ANSWERS: Record<string, unknown> = {
 async function open(
   path: string,
   size: Size,
-  { signedIn = true, storage = {} as Record<string, string> } = {},
+  {
+    signedIn = true,
+    storage = {} as Record<string, string>,
+    answers = {} as Record<string, unknown>,
+  } = {},
 ): Promise<Page> {
   const now = Math.floor(Date.now() / 1000);
   const session = {
@@ -291,7 +295,7 @@ async function open(
     };
     if (route.request().method() !== "GET")
       return route.fulfill({ status: 204, headers });
-    const json = ANSWERS[path];
+    const json = answers[path] ?? ANSWERS[path];
     return json === undefined
       ? route.fulfill({ status: 404, headers, json: { error: "NOT_FOUND" } })
       : route.fulfill({ headers, json });
@@ -395,7 +399,47 @@ for (const size of ["phone", "desk"] as const) {
   test(`home, its crews and invitations, on a ${size}`, async () => {
     const page = await open("/", size);
     await expect(page.getByTestId("crew-card").first()).toBeVisible();
+    // What a crew is doing is whole as well, under its table or beside it.
+    const lines = page.locator("[data-testid=crew-card] [data-line]");
+    await expect(lines).toHaveCount(CREWS.length);
+    const cut = await lines.evaluateAll((lines) =>
+      lines
+        .filter(
+          (line) =>
+            line.scrollWidth > line.clientWidth ||
+            line.scrollHeight > line.clientHeight,
+        )
+        .map((line) => line.textContent),
+    );
+    expect(cut).toEqual([]);
     await holds(page, `home-${size}`);
+  });
+
+  test(`a name in Settings on a ${size}`, async () => {
+    const page = await open("/settings", size, {
+      answers: {
+        "/me": { ...(ANSWERS["/me"] as object), displayName: NAMES[0] },
+      },
+    });
+    const edit = page
+      .getByRole("button", { name: "Edit", exact: true })
+      .first();
+    const [name, press] = await Promise.all([
+      page.locator("#profile").getByText(NAMES[0]!).boundingBox(),
+      edit.boundingBox(),
+    ]);
+    // Edit is on the name's row.
+    expect(press!.y).toBeLessThan(name!.y + name!.height);
+    expect(press!.y + press!.height).toBeGreaterThan(name!.y);
+    // And what is under them hardly moves for the field: on a phone by the rows the longest name takes.
+    const foot = page.locator("#profile > :last-child");
+    const before = (await foot.boundingBox())!.y;
+    await edit.click();
+    await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+    const moved = Math.abs((await foot.boundingBox())!.y - before);
+    expect(moved).toBeLessThanOrEqual(size === "phone" ? 32 : 1);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await holds(page, `settings-${size}`);
   });
 
   for (const crew of CREWS)
