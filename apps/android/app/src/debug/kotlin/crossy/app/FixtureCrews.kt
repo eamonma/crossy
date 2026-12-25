@@ -126,6 +126,7 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
 
     /** The first crew, whose room the lab opens. */
     val sunday: CrewBrief get() = crewList.first().brief
+    fun brief(crewId: String): CrewBrief? = crewList.firstOrNull { it.crewId == crewId }?.brief
 
     private fun change(crewId: String, body: (Crew) -> Crew): CrewsAnswer<Crew> {
         crewList = crewList.map { if (it.crewId == crewId) body(it) else it }

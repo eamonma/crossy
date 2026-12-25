@@ -152,6 +152,8 @@ internal class SlopPosterModel(val ask: SlopAskModel, private val known: CrewsMo
     /** The crews there are to choose from. With none there is nothing to choose. */
     val crews: List<Crew> get() = known.known
 
+    val you: String get() = known.you
+
     /** The crew that will be asked: one whose name is on the screen, or nobody. */
     val crew: Crew? get() = chosen?.let(known::crew)
     val crewName: String? get() = crew?.let(::name)

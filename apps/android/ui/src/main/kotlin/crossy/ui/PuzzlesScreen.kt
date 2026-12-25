@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.sp
 import crossy.protocol.PuzzleSummary
 import crossy.ui.copy.Copy
 import crossy.ui.plan.LocalPageFoot
+import crossy.ui.slop.SlopOnPuzzles
+import crossy.ui.slop.SlopRow
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,13 +93,16 @@ fun PuzzlesScreen(
     focusId: String? = null,
     // The account has crews: a card draws its puzzle's black squares, as the New game sheet does.
     showsBlocks: Boolean = false,
+    // Slop, for an account that has it or somebody in one of its waiting rooms (PROTOCOL.md section 12e).
+    slop: SlopOnPuzzles? = null,
 ) {
+    val hasSlop = slop != null && slop.slop.hasRow
     val lastId = puzzles.lastOrNull()?.puzzleId
     val listState = rememberLazyListState()
     var ringed by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(focusId) {
         val id = focusId ?: return@LaunchedEffect
-        val item = playFocusItem(puzzles, id) ?: return@LaunchedEffect
+        val item = playFocusItem(puzzles, id, hasSlop) ?: return@LaunchedEffect
         listState.animateScrollToItem(item)
         ringed = id
         delay(PLAY_RING_MS)
@@ -144,6 +149,8 @@ fun PuzzlesScreen(
                     }
                 }
 
+                if (slop != null && hasSlop) item(key = "slop") { SlopRow(slop) }
+
                 when {
                     // The first load: the library's own cards in their loading form, as many as it held
                     // last visit (docs/design/loading.md), so the list lands where the cards stand. A
@@ -180,10 +187,11 @@ fun PuzzlesScreen(
 /** How long a play link's ring stands on its card (iOS honorIntent's 1.8 s beat). */
 private const val PLAY_RING_MS = 1_800L
 
-/** The list item a play link's upload sits at (the header is item 0), or null when the library does
- *  not hold it (foreign, deleted, stale): then nothing scrolls and nothing rings. */
-internal fun playFocusItem(puzzles: List<PuzzleSummary>, puzzleId: String): Int? =
-    puzzles.indexOfFirst { it.puzzleId == puzzleId }.takeIf { it >= 0 }?.plus(1)
+/** The list item a play link's upload sits at (the header is item 0, and Slop's row comes next where there
+ *  is one), or null when the library does not hold it (foreign, deleted, stale): then nothing scrolls and
+ *  nothing rings. */
+internal fun playFocusItem(puzzles: List<PuzzleSummary>, puzzleId: String, hasSlop: Boolean = false): Int? =
+    puzzles.indexOfFirst { it.puzzleId == puzzleId }.takeIf { it >= 0 }?.plus(if (hasSlop) 2 else 1)
 
 /** The library's first load: [count] loading cards, the first carrying the region's one label. A
  *  remembered zero draws no card, only the label, since the empty state is what will land. */

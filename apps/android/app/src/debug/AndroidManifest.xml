@@ -45,6 +45,7 @@
         <!-- The crews lab (CrewsLabActivity): made-up crews and invitations on the real screens. -->
         <activity
             android:name=".CrewsLabActivity"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
         <!-- The local stack's door (StackSeedActivity): signs in with a token the stack minted. -->

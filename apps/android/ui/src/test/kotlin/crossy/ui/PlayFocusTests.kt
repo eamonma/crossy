@@ -27,6 +27,7 @@ class PlayFocusTests {
     fun `the named upload's card is the list item after the header`() {
         assertEquals(1, playFocusItem(library, "p-1"))
         assertEquals(3, playFocusItem(library, "p-3"))
+        assertEquals(4, playFocusItem(library, "p-3", hasSlop = true), "Slop's row stands before the cards")
     }
 
     @Test

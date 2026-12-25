@@ -11,6 +11,10 @@
 //     --es token   the link's last letter: R replaced, N not found, F full, D denied on Join
 //     --ez signedOut true   the link as somebody signed out sees it
 //     --es at settings, --es plan   none (default) | new | regular | used | bar | loading | failed
+//     --es slop    Slop at one of FixtureSlop's stages, for an account that has it: ask, run, ahead, queued, words,
+//                  grid, clues, checks, stopped, unfinished, noCrossword, refused
+//     --es at ask | slopLink, --es slopLinkState waiting | on | solved | closed | neverMade | none
+//     --es no closed|dayFull|busy|words|offline, --ei left 1, --es as friend, --ei size 15, --es kept kept|name
 //     --ei people 4, --es name long|none, --ez hard true   the first crew
 
 package crossy.app
@@ -40,6 +44,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import crossy.protocol.AccountFeature
 import crossy.protocol.CrewToken
 import crossy.protocol.PuzzleSummary
+import crossy.protocol.SlopToken
 import crossy.ui.AccountIdentity
 import crossy.ui.AccountProvider
 import crossy.ui.CrossyTheme
@@ -65,6 +70,14 @@ import crossy.ui.plan.PlanCardPlace
 import crossy.ui.plan.PlanModel
 import crossy.ui.plan.PlanOnSettings
 import crossy.ui.plan.standing
+import crossy.ui.slop.SlopAskScreen
+import crossy.ui.slop.SlopLately
+import crossy.ui.slop.SlopLatelyRoom
+import crossy.ui.slop.SlopLinkSheet
+import crossy.ui.slop.SlopModel
+import crossy.ui.slop.SlopOnPuzzles
+import crossy.ui.slop.SlopShelf
+import crossy.ui.slop.SlopWatch
 import kotlinx.coroutines.launch
 
 class CrewsLabActivity : ComponentActivity() {
@@ -82,6 +95,13 @@ class CrewsLabActivity : ComponentActivity() {
         val at = intent.getStringExtra("at") ?: "rooms"
         val opens = intent.getStringExtra("crew") ?: "sun"
         val token = CrewToken.of("mM3nq0aVt8Lx2cYb7RkQz" + (intent.getStringExtra("token") ?: "A"))
+        val slopStage = intent.getStringExtra("slop")
+        val slopPort = FixtureSlop(
+            slopStage ?: "ask", isYours = intent.getStringExtra("as") != "friend", isLarge = intent.getIntExtra("size", 9) == 15,
+            no = intent.getStringExtra("no"), left = intent.getIntExtra("left", -1).takeIf { it >= 0 },
+            link = intent.getStringExtra("slopLinkState") ?: "waiting", kept = intent.getStringExtra("kept"),
+            crewOf = { id -> fixture.brief(id) },
+        )
         val isSignedOut = intent.getBooleanExtra("signedOut", false)
 
         val people = (intent.getStringExtra("with") ?: "maya,theo,priya").split(",")
@@ -94,7 +114,16 @@ class CrewsLabActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
             val crews = remember { CrewsModel(fixture, scope) }
             val plan = remember { PlanModel(FixturePlan(intent.getStringExtra("plan") ?: "none"), scope) }
-            var tab by remember { mutableStateOf(if (at == "puzzles" || at == "newGame") ShellTab.PUZZLES else ShellTab.ROOMS) }
+            val slop = remember {
+                val lately = SlopLately(SlopShelf.InMemory())
+                if (slopStage != null && slopStage != "ask") {
+                    lately.remember(SlopLatelyRoom(FixtureSlop.ROOM, SlopToken.of(FixtureSlop.TOKEN)!!, mine = true), FixtureCrews.YOU)
+                }
+                SlopModel(slopPort, scope, lately)
+            }
+            var asking by remember { mutableStateOf(at == "ask") }
+            var slopLink by remember { mutableStateOf(SlopToken.of(FixtureSlop.TOKEN).takeIf { at == "slopLink" }) }
+            var tab by remember { mutableStateOf(if (at == "ask" || at == "puzzles" || at == "newGame") ShellTab.PUZZLES else ShellTab.ROOMS) }
             var page by remember { mutableStateOf(opens.takeIf { at == "crew" }) }
             var next by remember { mutableStateOf<NextGame?>(null) }
             var choosing by remember { mutableStateOf<PuzzleSummary?>(null) }
@@ -107,11 +136,12 @@ class CrewsLabActivity : ComponentActivity() {
             LaunchedEffect(Unit) {
                 crews.account(FixtureCrews.YOU, listOf(AccountFeature.CREWS))
                 if (intent.hasExtra("plan")) plan.account(FixtureCrews.YOU, listOf(AccountFeature.SLOP), isGuest = false)
+                slop.account(FixtureCrews.YOU, listOfNotNull(AccountFeature.SLOP.takeIf { slopStage != null }))
                 if (at == "newGame") choosing = puzzles.first()
             }
             var inRoom by remember { mutableStateOf(room != null) }
             LaunchedEffect(room) { room?.fill() }
-            val covered = choosing != null || link != null
+            val covered = choosing != null || link != null || slopLink != null
             val stands = when {
                 inRoom -> CrewsScreen.Room("lab")
                 page != null -> CrewsScreen.Elsewhere("crew $page", covered)
@@ -138,8 +168,16 @@ class CrewsLabActivity : ComponentActivity() {
                 CrewsAround(crews) {
                     Box(
                         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
+                            .then(if (asking) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))),
                     ) {
+                        if (asking) {
+                            SystemBarsFollow(isDark = true)
+                            BackHandler { asking = false }
+                            return@Box SlopAskScreen(
+                                slop, plan, crews, crewId = intent.getStringExtra("crew"), onRoom = { asking = false }, onPlan = {},
+                                onBack = { asking = false },
+                            )
+                        }
                         if (room != null && inRoom) {
                             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
                                 RoomScreen(
@@ -184,15 +222,22 @@ class CrewsLabActivity : ComponentActivity() {
                                     crews = CrewsOnRooms(crews, { page = it }, { _, _ -> }, start),
                                 )
                             } else {
+                                SlopWatch(slop)
                                 PuzzlesScreen(
                                     puzzles = puzzles, ground = ground, isLoading = false, isRefreshing = false, error = null, startingId = null,
                                     startFailures = emptyMap(), onStart = { if (crews.hasChoice(next)) choosing = it }, onRefresh = {}, onLoadMore = {},
-                                    onCreate = {}, showsBlocks = true,
+                                    onCreate = {}, showsBlocks = true, slop = SlopOnPuzzles(slop, onAsk = { asking = true }, onRoom = {}, onGame = {}),
                                 )
                             }
                         }
                         choosing?.let { puzzle ->
                             NewGameSheet(puzzle, crews, next, onStarted = { _, _ -> choosing = null }, onDismiss = { choosing = null })
+                        }
+                        slopLink?.let {
+                            SlopLinkSheet(
+                                it, slopPort, if (isSignedOut) CrewLinkSignIn(isBusy = false, onProvider = {}, onOther = { slopLink = null }) else null,
+                                onJoined = { slopLink = null }, onClose = { slopLink = null },
+                            )
                         }
                         link?.let {
                             CrewLinkSheet(
