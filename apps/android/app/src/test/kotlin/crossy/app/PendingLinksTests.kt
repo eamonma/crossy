@@ -5,6 +5,7 @@
 
 package crossy.app
 
+import crossy.protocol.CrewToken
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -81,5 +82,20 @@ class PendingLinksTests {
         links.deliverPlay("p-2")
         assertEquals("p-2", links.takePlay(atHome = true))
         assertNull(links.takePlay(atHome = true))
+    }
+
+    @Test
+    fun `a crew's link stands until it is answered, and the newest replaces it`() {
+        val links = PendingLinks()
+        val first = CrewToken.of("mM3nq0aVt8Lx2cYb7RkQzA")!!
+        val second = CrewToken.of("aaaaaaaaaaaaaaaaaaaaaa")!!
+        links.deliverCrew(first)
+        links.deliverInvite("AB23CD45")
+        assertEquals(first, links.crew)
+        links.deliverCrew(second)
+        assertEquals(second, links.crew)
+        links.closeCrew()
+        assertNull(links.crew)
+        assertEquals("AB23CD45", links.invite?.code)
     }
 }

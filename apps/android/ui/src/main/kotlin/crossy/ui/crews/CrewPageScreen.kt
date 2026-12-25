@@ -1,0 +1,449 @@
+// A crew's page: the crew's picture over a list, as a person's card is in Contacts. The link goes out by
+// the system share sheet from the bar, what the reader can change about the crew is the bar's menu, and a
+// press on a person says who they are and, for whoever may, offers to take their place back. The twin of
+// iOS CrewPageScreen.
+
+package crossy.ui.crews
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import crossy.protocol.Crew
+import crossy.protocol.CrewLimits
+import crossy.protocol.CrewPerson
+import crossy.protocol.CrewPuzzleOn
+import crossy.protocol.CrewPuzzleSolved
+import crossy.ui.SettingsDivider
+import crossy.ui.SettingsFooter
+import crossy.ui.SettingsGround
+import crossy.ui.SettingsGroup
+import crossy.ui.copy.Copy
+import crossy.ui.currentGround
+import crossy.ui.toColor
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** How long a line said on the page stands (CrewsModel's own message has its own). */
+private const val SAID_MS = 6_000L
+
+/** Who is solving changes while the page is open. */
+private const val READ_AGAIN_MS = 30_000L
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CrewPageScreen(
+    crewId: String,
+    crews: CrewsModel,
+    onRoom: (String) -> Unit,
+    onStart: (String) -> Unit,
+    /** The system share sheet with the crew's link. */
+    onShareLink: (String) -> Unit,
+    onHome: () -> Unit,
+) {
+    val model = remember(crewId, crews) { CrewPageModel(crewId, crews) }
+    val ground = currentGround()
+    val scope = rememberCoroutineScope()
+    var isRefreshing by remember { mutableStateOf(false) }
+    var isNaming by remember { mutableStateOf(false) }
+
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(model) {
+        // Nothing is asked from behind.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                model.reload()
+                delay(READ_AGAIN_MS)
+            }
+        }
+    }
+    val said = model.said
+    LaunchedEffect(said) {
+        if (said == null) return@LaunchedEffect
+        delay(SAID_MS)
+        model.heard()
+    }
+
+    val link = model.link?.address
+    val share: (() -> Unit)? = link?.let { { onShareLink(it) } }
+    Scaffold(
+        containerColor = ground.tokens.canvas.toColor(),
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onHome) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Copy.settings.back) }
+                },
+                actions = {
+                    if (model.crew != null && model.load != CrewPageModel.Load.MISSING) {
+                        if (share != null) {
+                            IconButton(share) { Icon(Icons.Filled.Share, contentDescription = Copy.crews.settings.shareLink) }
+                        }
+                        CrewSettingsMenu(model) { isNaming = true }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = ground.tokens.canvas.toColor(),
+                    navigationIconContentColor = ground.tokens.ink.toColor(),
+                    actionIconContentColor = ground.tokens.ink.toColor(),
+                ),
+            )
+        },
+        snackbarHost = { CrewSaidBar(said?.let { CrewMessage(it) }, onUndo = {}) },
+        bottomBar = { CrewBanner(crews, Modifier.navigationBarsPadding()) },
+    ) { inner ->
+        val crew = model.crew
+        when {
+            model.load == CrewPageModel.Load.MISSING -> CrewNothingHere(
+                Copy.crews.page.missing.title, Copy.crews.page.missing.body, Copy.crews.page.missing.back,
+                Modifier.padding(inner), onHome,
+            )
+            crew != null -> PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = {
+                    scope.launch {
+                        isRefreshing = true
+                        model.reload()
+                        isRefreshing = false
+                    }
+                },
+                modifier = Modifier.padding(inner).fillMaxSize(),
+            ) {
+                CrewPageBody(model, crew, onRoom, onStart, share)
+            }
+            model.load == CrewPageModel.Load.FAILED ->
+                CrewNothingHere(Copy.crews.page.loadFailed, null, Copy.crews.retry, Modifier.padding(inner)) { scope.launch { model.reload() } }
+            else -> Box(Modifier.padding(inner).fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    color = ground.tokens.ink.toColor(),
+                    modifier = Modifier.semantics { contentDescription = Copy.crews.page.loading },
+                )
+            }
+        }
+    }
+
+    if (isNaming) NameCrewDialog(model) { isNaming = false }
+    model.question?.let { question ->
+        CrewQuestionDialog(question, onDismiss = { model.question = null }) {
+            scope.launch { if (model.confirm(question)) onHome() }
+        }
+    }
+}
+
+// MARK: - The bar
+
+@Composable
+private fun CrewSettingsMenu(model: CrewPageModel, onName: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }) { Icon(Icons.Filled.MoreVert, contentDescription = Copy.crews.settings.title) }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            fun pick(act: () -> Unit): () -> Unit = {
+                open = false
+                act()
+            }
+            DropdownMenuItem({ Text(model.nameTitle) }, onClick = pick(onName))
+            DropdownMenuItem({ Text(Copy.crews.settings.newLink) }, onClick = pick { model.ask(CrewQuestion.Act.NewLink) })
+            HorizontalDivider()
+            DropdownMenuItem(
+                { Text(Copy.crews.settings.leave, color = MaterialTheme.colorScheme.error) },
+                onClick = pick { model.ask(CrewQuestion.Act.Leave) },
+            )
+        }
+    }
+}
+
+private val CrewPageModel.nameTitle: String
+    get() = if (crew?.name == null) Copy.crews.settings.name else Copy.crews.settings.rename
+
+@Composable
+private fun NameCrewDialog(model: CrewPageModel, onDone: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val given = model.crew?.name.orEmpty()
+    var typed by remember { mutableStateOf(TextFieldValue(given, TextRange(0, given.length))) }
+    val focus = remember { FocusRequester() }
+    val save = {
+        scope.launch {
+            model.rename(typed.text)
+            onDone()
+        }
+        Unit
+    }
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(model.nameTitle) },
+        text = {
+            OutlinedTextField(
+                value = typed,
+                onValueChange = { typed = it },
+                singleLine = true,
+                enabled = !model.isBusy,
+                label = { Text(Copy.crews.settings.nameLabel) },
+                supportingText = { Text(Copy.crews.settings.nameHint, color = CrewColors.quiet(currentGround())) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { save() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+            LaunchedEffect(Unit) { focus.requestFocus() }
+        },
+        confirmButton = { TextButton(save, enabled = !model.isBusy) { Text(Copy.crews.settings.nameSave) } },
+        dismissButton = { TextButton(onDone) { Text(Copy.crews.settings.cancel) } },
+    )
+}
+
+@Composable
+private fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, onYes: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(question.title) },
+        text = { Text(question.body, color = CrewColors.quiet(currentGround())) },
+        confirmButton = {
+            TextButton(onYes) {
+                val isPlain = question.act == CrewQuestion.Act.NewLink
+                Text(question.yes, color = if (isPlain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(Copy.crews.settings.cancel) } },
+    )
+}
+
+// MARK: - The page
+
+@Composable
+private fun CrewPageBody(model: CrewPageModel, crew: Crew, onRoom: (String) -> Unit, onStart: (String) -> Unit, onShare: (() -> Unit)?) {
+    val g = SettingsGround(currentGround())
+    val scope = rememberCoroutineScope()
+    val enter: (CrewPuzzleOn) -> Unit = { puzzle -> scope.launch { model.enter(puzzle)?.let(onRoom) } }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        CrewHead(model, crew, enter, onStart, onShare)
+        if (crew.on.size > 1) {
+            SettingsGroup(g, header = Copy.crews.page.onNow) {
+                crew.on.drop(1).forEachIndexed { index, puzzle ->
+                    key(puzzle.face.gameId) {
+                        if (index > 0) SettingsDivider(g)
+                        PuzzleRow(Modifier, { CrewPuzzlePicture(puzzle.face, 44.dp) }, CrewWords.puzzle(puzzle.face), null) {
+                            CrewMainButton(puzzle.enterTitle, isWide = false, enabled = !model.isBusy) { enter(puzzle) }
+                        }
+                    }
+                }
+            }
+        }
+        if (crew.people.size > 1) InvitationsSwitch(model, g)
+        val games = model.games
+        if (games != null && games.games.isNotEmpty()) {
+            SettingsGroup(g, header = Copy.crews.page.together.title) {
+                games.games.forEachIndexed { index, game ->
+                    key(game.face.gameId) {
+                        if (index > 0) SettingsDivider(g)
+                        SolvedRow(game, crew, onOpen = if (game.open) ({ onRoom(game.face.gameId) }) else null)
+                    }
+                }
+                if (games.nextBefore != null) {
+                    SettingsDivider(g)
+                    CrewOtherButton(Copy.crews.page.together.more, enabled = !model.isBusy) { scope.launch { model.older() } }
+                }
+            }
+        }
+    }
+}
+
+private val CrewPuzzleOn.enterTitle: String get() = if (inRoom) Copy.crews.page.openPuzzle else Copy.crews.page.joinPuzzle
+
+@Composable
+private fun CrewHead(
+    model: CrewPageModel,
+    crew: Crew,
+    onEnter: (CrewPuzzleOn) -> Unit,
+    onStart: (String) -> Unit,
+    onShare: (() -> Unit)?,
+) {
+    val ground = currentGround()
+    val on = crew.on.firstOrNull()
+    // Past seven people no name fits in the picture, and a name in the picture does not grow to the largest
+    // text. Then the names are words under it.
+    val large = isLargeText()
+    val chairsAreNamed = crew.people.size <= CrewWords.NAMED_CHAIRS && !large
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        val size = if (large) 220.dp else 318.dp
+        val table = Copy.crews.page.table
+        CrewTable(
+            chairs = CrewChair.of(crew.people, model.you, on?.here), you = model.you, size = size,
+            modifier = Modifier.semantics { contentDescription = table },
+            showsNames = chairsAreNamed,
+            menuLabel = { Copy.crews.person.show(name = it.spoken) },
+            menu = { chair, dismiss -> crew.people.firstOrNull { it.userId == chair.id }?.let { PersonMenu(it, crew, model, dismiss) } },
+        ) {
+            if (on != null) CrewPuzzlePicture(on.face, size * 0.29f)
+        }
+        val name = model.name
+        Text(
+            name,
+            // Called by its people's names, a crew has a sentence for a title.
+            fontSize = if (name.length > 48) 20.sp else if (name.length > 22) 22.sp else 28.sp,
+            lineHeight = if (name.length > 48) 26.sp else if (name.length > 22) 28.sp else 34.sp,
+            fontWeight = FontWeight.Bold, color = ground.tokens.ink.toColor(), textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        CrewWords.pageLine(crew, model.you, chairsAreNamed)?.let {
+            Text(it, fontSize = 15.sp, lineHeight = 20.sp, color = CrewColors.quiet(ground), textAlign = TextAlign.Center)
+        }
+        if (!chairsAreNamed && crew.people.size > 1) {
+            Text(
+                CrewWords.people(crew.people.map { it.userId }, CrewWords.calledInCrew(crew.people), you = model.you, max = CrewLimits.CHAIRS),
+                fontSize = 13.sp, lineHeight = 18.sp, color = CrewColors.quiet(ground), textAlign = TextAlign.Center,
+            )
+        }
+        Box(Modifier.padding(top = 12.dp)) {
+            when {
+                on != null -> CrewMainButton(on.enterTitle, enabled = !model.isBusy) { onEnter(on) }
+                // Alone, the link is the next thing to do.
+                crew.people.size < 2 -> if (onShare != null) CrewMainButton(Copy.crews.settings.shareLink, onClick = onShare)
+                else -> CrewMainButton(crew.startTitle) { onStart(crew.crewId) }
+            }
+        }
+    }
+}
+
+/** Who somebody is, and what can be done. */
+@Composable
+private fun ColumnScope.PersonMenu(person: CrewPerson, crew: Crew, model: CrewPageModel, dismiss: () -> Unit) {
+    val ground = currentGround()
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics(mergeDescendants = true) {}) {
+        Text(CrewWords.whole(person.name), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = ground.tokens.ink.toColor())
+        val fact = when {
+            person.asked -> Copy.crews.person.notIn
+            crew.madeBy == person.userId -> Copy.crews.person.madeCrew
+            else -> person.joinedAt?.let { Copy.crews.person.joined(ago = CrewWords.ago(it, System.currentTimeMillis())) }
+        }
+        if (fact != null) Text(fact, fontSize = 13.sp, lineHeight = 17.sp, color = CrewColors.quiet(ground))
+    }
+    val ask = {
+        dismiss()
+        model.ask(CrewQuestion.Act.Remove(person))
+    }
+    if (crew.canRemove(person, model.you)) {
+        DropdownMenuItem({ Text(Copy.crews.person.remove, color = MaterialTheme.colorScheme.error) }, onClick = ask)
+    }
+    if (crew.canTakeBack(person, model.you)) DropdownMenuItem({ Text(Copy.crews.person.takeBack) }, onClick = ask)
+}
+
+@Composable
+private fun InvitationsSwitch(model: CrewPageModel, g: SettingsGround) {
+    val scope = rememberCoroutineScope()
+    val note = model.invitationsNote
+    SettingsGroup(g, footer = note?.let { { SettingsFooter(it, g) } }) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .toggleable(model.invitationsAreOn, role = Role.Switch) { on -> scope.launch { model.setInvitations(on) } }
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(Copy.crews.settings.invitations, fontSize = 17.sp, lineHeight = 22.sp, color = g.ink, modifier = Modifier.weight(1f))
+            Switch(checked = model.invitationsAreOn, onCheckedChange = null)
+        }
+    }
+}
+
+@Composable
+private fun SolvedRow(game: CrewPuzzleSolved, crew: Crew, onOpen: (() -> Unit)?) {
+    val now by minuteClock()
+    val ago = CrewWords.ago(game.completedAt, now)
+    val line = game.solve.seconds?.let { Copy.crews.page.together.solvedIn(ago = ago, time = CrewWords.time(it)) }
+        ?: Copy.crews.page.together.solved(ago = ago)
+    val by = game.solve.by.mapNotNull { id -> crew.people.firstOrNull { it.userId == id } }
+    val names = CrewWords.solvers(game.solve, CrewWords.calledInCrew(crew.people))
+    PuzzleRow(
+        Modifier.then(if (onOpen != null) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier)
+            .semantics(mergeDescendants = true) {},
+        { CrewPuzzlePicture(game.face, 44.dp) }, CrewWords.puzzle(game.face), line,
+    ) {
+        if (!isLargeText() && names.isNotEmpty()) CrewFaces(by, game.solve.others, Copy.crews.page.together.by(names = names))
+    }
+}
+
+/** A puzzle in a list of the page: its pattern, its name, a line, and what stands at the end. */
+@Composable
+private fun PuzzleRow(modifier: Modifier, picture: @Composable () -> Unit, title: String, line: String?, end: @Composable () -> Unit) {
+    val ground = currentGround()
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        picture()
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = ground.tokens.ink.toColor())
+            if (line != null) Text(line, fontSize = 13.sp, lineHeight = 17.sp, color = CrewColors.quiet(ground))
+        }
+        end()
+    }
+}

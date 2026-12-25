@@ -173,6 +173,9 @@ public data class PuzzleSummary(
     val features: PuzzleFeatures,
     val title: String?,
     val author: String?,
+    /** The black squares: `#` a black square and `.` a white one, a string for each row. Empty when an
+     *  older server omits it. */
+    val mask: List<String> = emptyList(),
 )
 
 /**

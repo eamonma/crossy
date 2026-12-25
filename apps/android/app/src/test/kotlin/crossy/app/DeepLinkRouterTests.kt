@@ -5,8 +5,10 @@
 
 package crossy.app
 
+import crossy.protocol.CrewToken
 import crossy.ui.AuthConfirmLink
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
@@ -65,5 +67,27 @@ class DeepLinkRouterTests {
     fun `an unrelated URL digests to null`() {
         assertNull(DeepLinkRouter.route("https://crossy.party/about"))
         assertNull(DeepLinkRouter.route("not a url at all"))
+    }
+
+    // MARK: A crew's link (PROTOCOL.md section 12d)
+
+    @Test
+    fun `a crew's link digests to a Crew route, from the web and from its page's button`() {
+        val token = CrewToken.of("mM3nq0aVt8Lx2cYb7RkQzA")!!
+        assertEquals(DeepLinkRoute.Crew(token), DeepLinkRouter.route("https://crossy.party/crew/mM3nq0aVt8Lx2cYb7RkQzA"))
+        assertEquals(DeepLinkRoute.Crew(token), DeepLinkRouter.route("crossy://crew/mM3nq0aVt8Lx2cYb7RkQzA"))
+    }
+
+    @Test
+    fun `what is not a crew's token is no route`() {
+        for (url in listOf(
+            "crossy://crew", "crossy://crew/short", "crossy://crew/mM3nq0aVt8Lx2cYb7RkQzA/more",
+            "https://crossy.party/crew", "https://example.com/crew/mM3nq0aVt8Lx2cYb7RkQzA",
+        )) assertNull(DeepLinkRouter.route(url), url)
+    }
+
+    @Test
+    fun `a crew's link does not print its token, INV-S11`() {
+        assertFalse("mM3nq0aVt8Lx2cYb7RkQzA" in DeepLinkRouter.route("crossy://crew/mM3nq0aVt8Lx2cYb7RkQzA").toString())
     }
 }

@@ -8,6 +8,7 @@
 
 package crossy.app
 
+import crossy.protocol.CrewToken
 import crossy.ui.AuthConfirm
 import crossy.ui.AuthConfirmLink
 import crossy.ui.InviteScan
@@ -24,6 +25,10 @@ sealed interface DeepLinkRoute {
 
     /** crossy://play/<puzzleId>: the Puzzles hand-off. */
     data class Play(val puzzleId: String) : DeepLinkRoute
+
+    /** crossy://crew/<token> from its page on the web, or https://crossy.party/crew/<token>: a crew's link
+     *  (PROTOCOL.md section 12d). The token is a secret and does not print. */
+    data class Crew(val token: CrewToken) : DeepLinkRoute
 }
 
 object DeepLinkRouter {
@@ -46,6 +51,18 @@ object DeepLinkRouter {
         // never an invite: exclude it so the callback never digests as a code (iOS guards host).
         if (uri != null && uri.host == "auth") return null
 
-        return InviteScan.parse(url)?.let { DeepLinkRoute.Invite(it) }
+        InviteScan.parse(url)?.let { return DeepLinkRoute.Invite(it) }
+        // Last of all, so a link that meant something before this means it still.
+        return uri?.secret("crew")?.let(CrewToken::of)?.let(DeepLinkRoute::Crew)
+    }
+
+    /** What follows [kind] in the web's link or the app's own, where that is all there is. */
+    private fun URI.secret(kind: String): String? {
+        val path = rawPath.orEmpty().split("/").filter { it.isNotEmpty() }
+        return when {
+            scheme == "crossy" && host == kind -> path.singleOrNull()
+            scheme == "https" && host == "crossy.party" && path.size == 2 && path[0] == kind -> path[1]
+            else -> null
+        }
     }
 }
