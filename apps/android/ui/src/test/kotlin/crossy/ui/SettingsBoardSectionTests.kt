@@ -14,9 +14,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -79,12 +79,15 @@ class SettingsBoardSectionTests {
     }
 
     @Test
-    fun replayIsAnIconWithASpokenName_andUnderRemoveAnimationsThereIsNone_settingsUX() {
+    fun replayIsTheSameButtonOverEachPicture_andUnderRemoveAnimationsThereIsNone_settingsUX() {
         openPage()
-        compose.onNode(hasContentDescription(Copy.settings.solving.replay)).assertExists()
+        val buttons = compose.onAllNodes(hasText(Copy.settings.solving.replay))
+        buttons.assertCountEquals(3)
+        val sizes = buttons.fetchSemanticsNodes().map { it.boundsInRoot.left to it.size }
+        assertEquals("one place and one size", 1, sizes.toSet().size)
         animations(0f)
         openPage()
-        compose.onNode(hasContentDescription(Copy.settings.solving.replay)).assertDoesNotExist()
+        compose.onNode(hasText(Copy.settings.solving.replay)).assertDoesNotExist()
     }
 
     @Test
@@ -113,7 +116,7 @@ class SettingsBoardSectionTests {
     fun replayStartsBeforeTheClue_andEndsAtRest_settingsUX() {
         openPicture(GridGround.STUDIO)
         val rest = screen()
-        compose.onNode(hasContentDescription(Copy.settings.solving.replay)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(hasText(Copy.settings.solving.replay)).performSemanticsAction(SemanticsActions.OnClick)
         step(200)
         assertColor(GridGround.STUDIO.tokens.cell.toColor(), column())
         step(500)
@@ -181,14 +184,14 @@ class SettingsBoardSectionTests {
     }
 
     /** The named word's second square, which holds nothing but its fill: found from the picture's own
-     *  proportions, centred across the page under its 18 dp of head room. */
+     *  proportions, centred across the page under the 48 dp that Replay takes. */
     private fun column(): Color {
         val b = screen()
         val density = b.width / 411.43f
         val width = 184f * 48f / 36f
         val unit = width / 184f * density
         val left = b.width / 2f - 92f * unit
-        return Color(b.getPixel((left + (2f + 4.5f * 36f) * unit).toInt(), (18f * density + (24f + 1.5f * 36f) * unit).toInt()))
+        return Color(b.getPixel((left + (2f + 4.5f * 36f) * unit).toInt(), (48f * density + (24f + 1.5f * 36f) * unit).toInt()))
     }
 
     private fun near(a: Color, b: Color): Boolean {

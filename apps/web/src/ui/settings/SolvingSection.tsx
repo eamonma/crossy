@@ -16,7 +16,6 @@ import { UpdateIcon } from "@radix-ui/react-icons";
 import { useNavPrefs } from "../useNavPrefs";
 import { useTheme } from "../useTheme";
 import { Switch } from "@/components/ui/switch";
-import { cn } from "@/lib/utils";
 import { Divider } from "../primitives";
 import { Copy } from "@crossy/copy/web";
 import { Section, Segmented } from "./layout";
@@ -126,13 +125,13 @@ export function SolvingSection() {
     if (group.demo === "makeRoom") {
       const frame = makeRoomFrame(prefs.makeRoom, reduced ? null : room.at);
       return (
-        <QuietDemo reduced={reduced} onReplay={room.play}>
+        <Demo reduced={reduced} onReplay={room.play}>
           <MakeRoomDiagram
             frame={reduced ? { ...frame, leg: null } : frame}
             on={prefs.makeRoom}
             isDark={isDark}
           />
-        </QuietDemo>
+        </Demo>
       );
     }
     return null;
@@ -187,7 +186,8 @@ export function SolvingSection() {
   );
 }
 
-/** A demo at the head of its group's card, with Replay unless motion is reduced. */
+/** A demo at the head of its group's card, with Replay over it unless motion is reduced: the same
+ * button in the same place for every one. */
 function Demo({
   reduced,
   onReplay,
@@ -203,7 +203,7 @@ function Demo({
         <button
           type="button"
           onClick={onReplay}
-          className={cn(REPLAY, "-ml-1 gap-1.5 px-2")}
+          className="-ml-1 inline-flex items-center gap-1.5 rounded-3 px-2 text-caption font-medium text-text-muted transition-colors hover:bg-sand-3 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           style={{ height: "1.75rem" }}
         >
           <UpdateIcon aria-hidden className="size-3" />
@@ -211,40 +211,6 @@ function Demo({
         </button>
       )}
       <div className="flex justify-center">{children}</div>
-    </div>
-  );
-}
-
-const REPLAY =
-  "inline-flex items-center rounded-3 text-caption font-medium text-text-muted transition-colors hover:bg-sand-3 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring";
-
-/** The Board picture at the head of its card. Replay is an icon in the corner, so that the picture
- * keeps its one thing to look at (design/settings/UX.md, "Board"). */
-function QuietDemo({
-  reduced,
-  onReplay,
-  children,
-}: {
-  reduced: boolean;
-  onReplay: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="relative flex justify-center rounded-4 bg-background px-3 pt-6 pb-4 sm:px-4">
-      {!reduced && (
-        <div className="absolute top-1 right-1 flex">
-          <button
-            type="button"
-            onClick={onReplay}
-            aria-label={COPY.replay}
-            className={cn(REPLAY, "hit-target justify-center")}
-            style={{ height: "1.75rem", width: "1.75rem" }}
-          >
-            <UpdateIcon aria-hidden className="size-3" />
-          </button>
-        </div>
-      )}
-      {children}
     </div>
   );
 }

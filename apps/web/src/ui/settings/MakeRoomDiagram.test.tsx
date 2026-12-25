@@ -59,7 +59,9 @@ const picture = () => board().querySelector("svg[role=img]")!;
 const toggle = () =>
   act(() => (board().querySelector("[role=switch]") as HTMLElement).click());
 const replay = () =>
-  board().querySelector(`button[aria-label="${COPY.replay}"]`);
+  [...board().querySelectorAll("button")].find(
+    (button) => button.textContent === COPY.replay,
+  );
 const squares = (sel: string) =>
   [...picture().querySelectorAll(sel)].map((el) =>
     Number(el.getAttribute("data-square")),
@@ -140,9 +142,8 @@ describe("the switch moves the picture", () => {
 });
 
 describe("Replay", () => {
-  it("is an icon with a spoken name, and plays landing on the clue once", () => {
+  it("plays landing on the clue once", () => {
     show();
-    expect(replay()!.textContent).toBe("");
     act(() => (replay() as HTMLElement).click());
     const you = () =>
       picture().querySelector("[data-you]")!.getAttribute("data-you");
@@ -193,7 +194,7 @@ describe("Replay", () => {
 describe("reduced motion", () => {
   it("has no Replay, and the switch cuts", () => {
     show(true);
-    expect(replay()).toBeNull();
+    expect(replay()).toBeUndefined();
     toggle();
     expect([named(), leg()]).toEqual(["light", null]);
   });
