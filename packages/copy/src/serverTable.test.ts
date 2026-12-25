@@ -32,6 +32,9 @@ describe("@crossy/copy/server", () => {
     expect(Server.notifications.started(puzzle)).toBe(
       Web.crews.invitation.started(puzzle),
     );
+    expect(Server.notifications.making({ name: "Maya" })).toBe(
+      Web.crews.invitation.making({ name: "Maya" }),
+    );
     const crew = { name: "Maya", crew: "Sunday crew" };
     expect(Server.notifications.asked(crew)).toBe(
       Web.crews.invitation.asked(crew),

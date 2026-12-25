@@ -143,7 +143,8 @@ export function placeInvitations(input: PlacementInput): Placement {
       return { ...NOTHING, count };
     case "finish": {
       const own = list.waiting.filter((i) => followsFinish(i, place));
-      const next = own.find((i) => i.kind === "puzzle") ?? own[0];
+      // A puzzle, or one being made, comes before a question.
+      const next = own.find((i) => i.kind !== "crew") ?? own[0];
       if (next === undefined) return { ...NOTHING, count };
       // Left out of the count from the first title on, so the number never gives the card away.
       if (place.playing === true) return { ...NOTHING, count: count - 1 };
@@ -164,7 +165,7 @@ function followsFinish(
 ): boolean {
   if (invitation.fromGameId === finish.gameId) return true;
   return (
-    invitation.kind === "puzzle" &&
+    invitation.kind !== "crew" &&
     invitation.crewId === finish.crewId &&
     at(invitation.askedAt) >= at(finish.completedAt)
   );

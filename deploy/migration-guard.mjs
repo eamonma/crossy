@@ -201,6 +201,16 @@ export const ALLOWLIST = new Map([
       "of its pull request.",
   ],
   [
+    "0027_slop_crews.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the API's column-level " +
+      "UPDATE grant on crew_waits, the known false positive of 0022 and those since. With its GRANT " +
+      "lines removed the file trips no rule. It adds one table with its FKs and indexes, one nullable " +
+      "column on slop_rooms with one FK and one partial index, the API's grants and RLS; it drops, " +
+      "renames, retypes and backfills nothing. The API needs UPDATE to write down what a person did " +
+      "about an invitation (PROTOCOL.md section 12d). Added with the migration, for the review of its " +
+      "pull request.",
+  ],
+  [
     "0009_starter_features_backfill.sql",
     "Data-only backfill, deliberately riding the pipeline. The signup starter seed inserted " +
       "the starter puzzle without `features`, landing rows on the column default '{}'::jsonb, " +

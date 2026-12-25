@@ -339,6 +339,9 @@
 /* Heading of a puzzle invitation. name is who started the puzzle, title the puzzle's name. */
 "crews.invitation.started" = "%1$@ started %2$@";
 
+/* Heading of an invitation to a puzzle Slop is still making for the crew. name is who asked for it. The heading never says what the puzzle is about. Once the puzzle is ready the invitation says crews.invitation.started. */
+"crews.invitation.making" = "%1$@ is making a puzzle";
+
 /* Heading of a puzzle invitation when whoever started the puzzle has deleted their account. */
 "crews.invitation.isOn" = "%1$@ is in progress";
 

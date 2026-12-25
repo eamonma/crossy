@@ -2,9 +2,18 @@
 // running, and a waiting room one, is held by the database: an ask that loses a race is not written, and
 // this looks again to say who won. How many puzzles there may be, and what may be spent on them, is looked
 // at and the ask written under one lock for all of Slop, so no two take the last place.
+//
+// An ask can name a crew, which is asked in the same transaction (section 12d, "A puzzle being made"). Who
+// was asked is in no answer: a number would say who is muted.
 import type { AskSlopRequest, SlopAsking } from "@crossy/protocol";
 import type { AppDeps } from "../context";
+import type { Written } from "../crews/push";
+import { lockCrew, switchOf } from "../crews/repository";
+import { startCounting } from "../crews/rooms";
+import { mayStart, whoIsAsked } from "../crews/starting";
+import { addWaits, lockWithCrew } from "../crews/wait-rows";
 import type { DbTx } from "../db/client";
+import type { RateLimitResult } from "../http/rate-limit";
 import { faultForLog } from "../http/fault";
 import type { Allowance } from "./allowance";
 import type { Refusal } from "./errors";
@@ -29,7 +38,7 @@ import {
 } from "./repository";
 import type { AskRow, Reader, RoomRow } from "./repository";
 
-type Deps = Pick<AppDeps, "db" | "analytics">;
+type Deps = Pick<AppDeps, "db" | "analytics" | "invitationNotifier">;
 
 /** The same ask again within this is the first one pressed twice. */
 const PRESSED_TWICE_MS = 60_000;
@@ -117,41 +126,68 @@ export async function askingFor(
   };
 }
 
-/**
- * Ask for a puzzle, in a new waiting room or, with `into`, in one that is there. `words` are in the form
- * they are kept in.
- */
+/** Where an ask goes, and for whom. */
+type Where =
+  | {
+      readonly into: null;
+      /** The crew that is asked with it, or null for none. */
+      readonly crewId: string | null;
+      /** Counts one start against the person's hour. */
+      readonly spend: () => RateLimitResult;
+    }
+  /** Another try in a waiting room that is there, whose crew is for good and is not asked again. */
+  | { readonly into: string };
+
+const isInCrew = async (
+  db: Reader,
+  crewId: string,
+  userId: string,
+): Promise<boolean> => (await switchOf(db, crewId, userId)) !== null;
+
+/** Ask for a puzzle. `words` are in the form they are kept in. */
 export async function ask(
   deps: Deps,
   userId: string,
-  request: AskSlopRequest,
-  { into, making, allowance }: Allowed & { readonly into: string | null },
+  request: Omit<AskSlopRequest, "crewId">,
+  { making, allowance, ...where }: Allowed & Where,
   now: Date,
 ): Promise<Asked | Refusal> {
   const { db } = deps;
+  const { into } = where;
+  // Before anything is said about their allowance, or about what they have running.
+  if (
+    where.into === null &&
+    where.crewId !== null &&
+    !(await isInCrew(db, where.crewId, userId))
+  )
+    return { error: "CREW_NOT_FOUND" };
   for (let turn = 0; turn < TURNS; turn += 1) {
+    let crewId = where.into === null ? where.crewId : null;
     if (into !== null) {
       const room = await ownRoom(db, await readRoom(db, byId(into)), userId);
       if ("error" in room) return room;
       if (room.gameId !== null) return { roomId: into, isNew: false };
+      crewId = room.crewId;
     }
     const running = await runningAsk(db, userId);
     if (running !== null) {
       // Its maker may have finished with nobody having looked since.
       await settleRoom(deps, running.roomId, now);
       if ((await runningAsk(db, userId))?.askId !== running.askId) continue;
-      return isSame(running, request, now)
+      const there = await readRoom(db, byId(running.roomId));
+      return isSame(running, request, now) && there?.crewId === crewId
         ? { roomId: running.roomId, isNew: false }
         : { error: "SLOP_RUNNING", waitingRoomId: running.roomId };
     }
     if (!making || (await isSilent(db, now))) return { error: "SLOP_CLOSED" };
 
     const asked = await db.transaction((tx) =>
-      writeAsk(tx, userId, request, { into, allowance }, now),
+      writeAsk(tx, userId, request, allowance, where, now),
     );
     if (asked === null) continue;
     if ("error" in asked) return asked;
     const { askId, roomId } = asked;
+    deps.invitationNotifier?.written(asked.asked);
     const { size, level } = request;
     deps.analytics?.capture({
       distinctId: userId,
@@ -167,19 +203,32 @@ export async function ask(
 async function writeAsk(
   tx: DbTx,
   userId: string,
-  { words, size, level, wordsPrivate }: AskSlopRequest,
-  {
-    into,
-    allowance,
-  }: { readonly into: string | null; readonly allowance: Allowance | null },
+  { words, size, level, wordsPrivate }: Omit<AskSlopRequest, "crewId">,
+  allowance: Allowance | null,
+  where: Where,
   now: Date,
 ): Promise<
-  { readonly askId: string; readonly roomId: string } | Refusal | null
+  | {
+      readonly askId: string;
+      readonly roomId: string;
+      /** The invitations it wrote, for their phones. Never in an answer. */
+      readonly asked: readonly Written[];
+    }
+  | Refusal
+  | null
 > {
+  const { into } = where;
+  const crewId = where.into === null ? where.crewId : null;
   if (into !== null) {
-    const room = await lockRoom(tx, byId(into));
+    const room = await lockWithCrew(tx, byId(into));
     if (room === null || room.gameId !== null || room.closedAt !== null)
       return null;
+  }
+  if (crewId !== null) {
+    await lockCrew(tx, crewId);
+    // Again under the lock: they may have been removed since.
+    if (!(await isInCrew(tx, crewId, userId)))
+      return { error: "CREW_NOT_FOUND" };
   }
   // From here on nobody else's ask is written until this one is, or is not.
   await lockAsking(tx);
@@ -195,7 +244,12 @@ async function writeAsk(
     return { error: "SLOP_DAY_FULL", nextAt: nextAt!.toISOString() };
   if (why !== null)
     return { error: why === "busy" ? "SLOP_BUSY" : "SLOP_CLOSED" };
-  const roomId = into ?? (await addRoom(tx, userId, now));
+  // The last thing that can say no, so an ask refused for any other reason spends nothing of the hour.
+  if (where.into === null && crewId !== null) {
+    const over = await mayStart(tx, crewId, now, where.spend);
+    if (over !== null) return over;
+  }
+  const roomId = into ?? (await addRoom(tx, userId, crewId, now));
   const askId = await addAsk(tx, {
     roomId,
     askedBy: userId,
@@ -205,9 +259,33 @@ async function writeAsk(
     level,
     askedAt: now,
   });
-  if (askId !== null) return { askId, roomId };
-  if (into === null) await removeRoom(tx, roomId);
-  return null;
+  if (askId === null) {
+    if (into === null) await removeRoom(tx, roomId);
+    return null;
+  }
+  return {
+    askId,
+    roomId,
+    asked:
+      crewId === null ? [] : await askCrew(tx, { crewId, roomId }, userId, now),
+  };
+}
+
+/** Ask everyone else in the crew to come and wait. The crew is held. */
+async function askCrew(
+  tx: DbTx,
+  { crewId, roomId }: { readonly crewId: string; readonly roomId: string },
+  askedBy: string,
+  now: Date,
+): Promise<readonly Written[]> {
+  await startCounting(tx, crewId, askedBy, now);
+  const asked = await addWaits(
+    tx,
+    { crewId, roomId, askedBy },
+    await whoIsAsked(tx, crewId, askedBy, now),
+    now,
+  );
+  return asked.map((one) => ({ ...one, kind: "wait" }));
 }
 
 const isSame = (

@@ -34,6 +34,8 @@ const INVITATION: InvitationToSend = {
   body: "SECRET",
 };
 
+const ROOM = "d1000000-0000-4000-8000-000000000001";
+
 type Answer = { status: number; body: string } | Error | "never";
 interface Sent {
   host: string;
@@ -208,6 +210,15 @@ describe("the API's request, read", () => {
     });
     const question = { ...body, kind: "crew", gameId: null, body: null };
     expect(readInvitationPush(question)?.invitation.gameId).toBeNull();
+    const wait = { ...body, kind: "wait", gameId: null, waitingRoomId: ROOM };
+    expect(readInvitationPush(wait)?.invitation).toEqual({
+      ...INVITATION,
+      kind: "wait",
+      gameId: null,
+      waitingRoomId: ROOM,
+    });
+    // An API may send the field with the other kinds, as null.
+    expect(readInvitationPush({ ...body, waitingRoomId: null })).not.toBeNull();
   });
 
   it("is refused whole when any of it is not", () => {
@@ -217,6 +228,10 @@ describe("the API's request, read", () => {
       { ...body, crewId: undefined },
       { ...body, kind: "tournament" },
       { ...body, gameId: null },
+      { ...body, kind: "wait", waitingRoomId: ROOM },
+      { ...body, kind: "wait", gameId: null },
+      { ...body, kind: "wait", gameId: null, waitingRoomId: "../x" },
+      { ...body, waitingRoomId: ROOM },
       { ...body, askedAt: "yesterday" },
       { ...body, title: "" },
       { ...body, body: 7 },

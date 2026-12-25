@@ -8,6 +8,8 @@ import type { Mask } from "../puzzle";
 import type { Role } from "../board";
 import type { CrewInvitations } from "./quiet";
 import type { InvitationEnd } from "./state";
+import type { CrewBrief } from "./brief";
+import type { GameSlop, SlopLevel, SlopSize } from "../slop/wire";
 
 /** The most chairs a crew has: its people and the questions not yet answered. */
 export const CREW_MAX_CHAIRS = 12;
@@ -23,28 +25,7 @@ export const CREW_TOKEN = /^[A-Za-z0-9_-]{22}$/;
 
 // People
 
-/** Someone with a chair at the table. */
-export interface CrewPerson {
-  readonly userId: string;
-  /** Null for an account that has not chosen a name, which an app reads "Someone". */
-  readonly name: string | null;
-  readonly avatarUrl: string | null;
-  /** Their colour in this crew, a roster slot from 0 to 11 (`vectors/identity/roster.json`). */
-  readonly slot: number;
-  /** Null for someone who has not answered. */
-  readonly joinedAt: string | null;
-  /** They have been asked and have not come in. Never says whether they have pressed Not now. */
-  readonly asked: boolean;
-}
-
-/** A crew as it is named and drawn beside something else. */
-export interface CrewBrief {
-  readonly crewId: string;
-  /** Null when nobody named it. Each app then says its people (`crewTitle`). */
-  readonly name: string | null;
-  /** In the order their chairs were set (`chairOrder`). */
-  readonly people: readonly CrewPerson[];
-}
+export type { CrewBrief, CrewPerson } from "./brief";
 
 // Puzzles
 
@@ -65,6 +46,8 @@ export interface CrewPuzzleOn extends CrewPuzzleFace {
   readonly here: readonly string[] | null;
   /** The caller has a seat in the room. */
   readonly inRoom: boolean;
+  /** Who asked Slop for it and the words where this reader may read them. Null when Slop did not make it. */
+  readonly slop: GameSlop | null;
 }
 
 /** How a puzzle was solved, as someone who was not there may know it. */
@@ -82,6 +65,27 @@ export interface CrewPuzzleSolved extends CrewPuzzleFace, CrewSolve {
   readonly completedAt: string;
   /** The caller has a seat in the room and can go in. */
   readonly open: boolean;
+  /** As on `CrewPuzzleOn`. */
+  readonly slop: GameSlop | null;
+}
+
+/**
+ * A puzzle Slop is making for the crew. INV-6: no title and no pattern, which are the waiting room's
+ * for whoever comes in, and never a letter or a clue.
+ */
+export interface CrewMaking {
+  readonly waitingRoomId: string;
+  /** A user id. */
+  readonly askedBy: string;
+  readonly askedAt: string;
+  readonly size: SlopSize;
+  readonly level: SlopLevel;
+  /** Null until Slop has read the words and passed them, and always when they are kept. */
+  readonly words: string | null;
+  /** The crew's people in the waiting room now. */
+  readonly here: readonly string[];
+  /** The caller is in the waiting room. */
+  readonly inRoom: boolean;
 }
 
 // Crews
@@ -99,6 +103,8 @@ export interface Crew extends CrewBrief {
   };
   /** Puzzles being solved, newest first. */
   readonly on: readonly CrewPuzzleOn[];
+  /** Puzzles being made, newest first. A waiting room with no ask running is not one. */
+  readonly making: readonly CrewMaking[];
   readonly lastSolvedAt: string | null;
 }
 
@@ -206,20 +212,44 @@ export interface InvitedPuzzle extends CrewPuzzleFace {
 export interface PuzzleInvitation extends InvitationBase {
   readonly kind: "puzzle";
   readonly game: InvitedPuzzle;
+  readonly wait: null;
+}
+
+/** A puzzle being made, as someone invited to its wait may see it. */
+export interface InvitedWait {
+  readonly waitingRoomId: string;
+  readonly size: SlopSize;
+  readonly level: SlopLevel;
+  /** Null until Slop has read the words and passed them, and always when they are kept. */
+  readonly words: string | null;
+  /** The crew's people in the waiting room now. */
+  readonly here: readonly string[];
+}
+
+/** An invitation to a puzzle being made. When it lands the same invitation becomes a `puzzle`. */
+export interface WaitInvitation extends InvitationBase {
+  readonly kind: "wait";
+  readonly game: null;
+  readonly wait: InvitedWait;
 }
 
 /** The question whether to join a crew. */
 export interface CrewQuestion extends InvitationBase {
   readonly kind: "crew";
   readonly game: null;
+  readonly wait: null;
 }
 
-export type WaitingInvitation = (PuzzleInvitation | CrewQuestion) & {
+export type WaitingInvitation = (
+  PuzzleInvitation | WaitInvitation | CrewQuestion
+) & {
   /** Not yet put aside or seen, on any device. */
   readonly toast: boolean;
 };
 
-export type PassedInvitation = (PuzzleInvitation | CrewQuestion) & {
+export type PassedInvitation = (
+  PuzzleInvitation | WaitInvitation | CrewQuestion
+) & {
   /** When Not now runs out. Null for a puzzle, kept until it is over. */
   readonly keptUntil: string | null;
 };
@@ -273,8 +303,13 @@ export interface JoinedCrew {
   readonly crewId: string;
 }
 
+/** What coming into a puzzle still being made answers. */
+export interface JoinedWait {
+  readonly waitingRoomId: string;
+}
+
 /** `POST /invitations/{id}/join`. */
-export type JoinedInvitation = JoinedGame | JoinedCrew;
+export type JoinedInvitation = JoinedGame | JoinedWait | JoinedCrew;
 
 // Rooms
 
@@ -320,5 +355,5 @@ export interface CrewErrorBody {
   /** `CREW_KEPT`: the crew somebody has asked the caller into. */
   readonly crewId?: string;
   /** `INVITATION_ENDED`, and `GAME_ENDED` with `solved` or `closed` alone. */
-  readonly how?: InvitationEnd | "withdrawn";
+  readonly how?: InvitationEnd | "withdrawn" | "neverMade";
 }

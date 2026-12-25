@@ -15,6 +15,7 @@ import type {
   PassedInvitation,
   PuzzleInvitation,
   WaitingInvitation,
+  WaitInvitation,
 } from "@crossy/protocol";
 import type { AppDeps } from "../context";
 import type { Db } from "../db/client";
@@ -30,6 +31,7 @@ import {
 } from "./repository";
 import type { Chair } from "./repository";
 import { hereOf, solveOf } from "./view";
+import { makingIn, waitingIn } from "./wait-rows";
 
 /** What one person's list holds now, by id, and the rows it was worked out from. */
 export async function listsFor(
@@ -64,9 +66,10 @@ export async function invitationsFor(
   const ended = rowsOf(lists.ended);
 
   const listed = [...waiting, ...passed, ...ended];
+  const roomIds = listed.flatMap((row) => row.roomId ?? []);
   const isOn = (row: Asked): boolean => !ended.includes(row);
   const gameIds = listed.flatMap((row) => row.gameId ?? []);
-  const [chairs, puzzles, presence] = await Promise.all([
+  const [chairs, puzzles, making, presence] = await Promise.all([
     chairsOf(deps.db, [
       ...new Set([
         ...listed.map((row) => row.crewId),
@@ -74,6 +77,7 @@ export async function invitationsFor(
       ]),
     ]),
     puzzlesOf(deps.db, gameIds),
+    makingIn(deps.db, roomIds, userId, now, { yours: false }),
     (deps.roomPresence ?? unknownPresence).here(
       listed.filter(isOn).flatMap((row) => row.gameId ?? []),
     ),
@@ -85,7 +89,9 @@ export async function invitationsFor(
     name,
     people: people(crewId).map(personOf),
   });
-  const written = (row: Asked): PuzzleInvitation | CrewQuestion => {
+  const written = (
+    row: Asked,
+  ): PuzzleInvitation | WaitInvitation | CrewQuestion => {
     const inCrew = people(row.crewId).some(
       (chair) => chair.userId === userId && chair.joinedAt !== null,
     );
@@ -96,10 +102,27 @@ export async function invitationsFor(
       crew: brief(row.crewId, row.crewName),
       fromGameId: inCrew ? null : row.fromGameId,
     };
-    if (row.gameId === null) return { ...base, kind: "crew", game: null };
+    if (row.roomId !== null) {
+      const { size, level, words, here } = making.get(row.roomId)!;
+      return {
+        ...base,
+        kind: "wait",
+        game: null,
+        wait: {
+          waitingRoomId: row.roomId,
+          size,
+          level,
+          words,
+          here: hereOf(people(row.crewId), here)!,
+        },
+      };
+    }
+    if (row.gameId === null)
+      return { ...base, kind: "crew", game: null, wait: null };
     return {
       ...base,
       kind: "puzzle",
+      wait: null,
       game: {
         ...puzzles.get(row.gameId)!.face,
         // Who is in a room that is over is not for somebody who was never in it.
@@ -125,6 +148,8 @@ export async function invitationsFor(
     ended: ended.flatMap((row): EndedInvitation[] => {
       const one = written(row);
       if (one.kind === "crew") return [{ ...one, how: "crewGone" }];
+      // A puzzle being made is never over in this list: it is made, or it goes without a word.
+      if (one.kind === "wait") return [];
       const { solve, hostId } = puzzles.get(row.gameId!)!;
       const crew = people(row.crewId);
       if (solve !== null)
@@ -146,8 +171,8 @@ export async function invitationsFor(
 }
 
 /**
- * A question waits while its person is in one of the crew's puzzles that is still being solved, so it
- * comes at the finish and not over the board. They may have come in without an invitation, or have
+ * A question waits while its person is in one of the crew's puzzles that is still being solved, or being
+ * made, so it comes at the finish and not over the board. They may have come in without an invitation, or have
  * answered it, so the rooms are read for themselves.
  */
 async function roomsTheyAreIn(
@@ -155,16 +180,31 @@ async function roomsTheyAreIn(
   userId: string,
   asked: readonly Asked[],
 ): Promise<readonly InvitationRow[]> {
-  const crewIds = asked
-    .filter((row) => row.kind === "crew" && row.in !== true)
-    .map((row) => row.crewId);
-  const rooms = await solvingIn(db, userId, [...new Set(crewIds)]);
-  return rooms.map((room) => ({
-    id: room.gameId,
-    kind: "puzzle",
-    crewId: room.crewId,
-    askedBy: null,
-    askedAt: room.startedAt,
-    in: true,
-  }));
+  const crewIds = [
+    ...new Set(
+      asked
+        .filter((row) => row.kind === "crew" && row.in !== true)
+        .map((row) => row.crewId),
+    ),
+  ];
+  // The waits first: one that lands between the two is then in both, and never in neither.
+  const waiting = await waitingIn(db, userId, crewIds);
+  const solving = await solvingIn(db, userId, crewIds);
+  const isIn = { askedBy: null, in: true } as const;
+  return [
+    ...waiting.map(({ roomId: id, crewId, askedAt }) => ({
+      ...isIn,
+      id,
+      crewId,
+      askedAt,
+      kind: "wait" as const,
+    })),
+    ...solving.map(({ gameId: id, crewId, startedAt: askedAt }) => ({
+      ...isIn,
+      id,
+      crewId,
+      askedAt,
+      kind: "puzzle" as const,
+    })),
+  ];
 }

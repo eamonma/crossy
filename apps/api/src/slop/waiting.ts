@@ -4,6 +4,7 @@
 import { slopWait } from "@crossy/protocol";
 import type { AskFacts, SlopWait, WaitFacts } from "@crossy/protocol";
 import type { AppDeps } from "../context";
+import { crewBriefFor } from "../crews/view";
 import type { Db } from "../db/client";
 import { secretLink } from "../http/secret-link";
 import type { Refusal } from "./errors";
@@ -87,6 +88,8 @@ async function factsFor(
     },
     making,
     usuallySeconds: await usualSeconds(db, ask.size),
+    crew:
+      room.crewId === null ? null : await crewBriefFor(db, room.crewId, reader),
     finished: room.gameId === null && isToSettle(latest, now),
   };
 }

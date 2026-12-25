@@ -4,6 +4,8 @@
 import type { Identity } from "@crossy/auth";
 import { isSlopToken, joinSlop, linkShown } from "@crossy/protocol";
 import type { JoinedSlop, SlopLinkView } from "@crossy/protocol";
+import { comeIntoCrewRoom, comeIntoCrewWait } from "../crews/rooms";
+import { lockWithCrew } from "../crews/wait-rows";
 import type { Db } from "../db/client";
 import { seatJoiner } from "../games/seat";
 import type { Refusal } from "./errors";
@@ -14,7 +16,6 @@ import {
   gameFactsFor,
   isIn,
   latestAsk,
-  lockRoom,
   nameOf,
   peopleIn,
   readRoom,
@@ -60,8 +61,8 @@ export async function linkView(
  * INV-6: no seat is made in a game that is over, since a finished board is the answer. The session writes
  * that a puzzle is solved before it tells anyone (INV-3), so a press that reads "not over" was in time.
  *
- * `seatJoiner` is called as it is, and not through crews/rooms.ts: a game made here is no crew's while it
- * is on.
+ * In a crew's waiting room this is a door like any other of the crew's, and goes through crews/rooms.ts. To
+ * somebody from outside the crew it is a seat and nothing more.
  */
 export async function joinByLink(
   db: Db,
@@ -71,10 +72,10 @@ export async function joinByLink(
 ): Promise<JoinedSlop | Refusal> {
   if (!isSlopToken(token)) return { error: "SLOP_LINK_NOT_FOUND" };
   return db.transaction(async (tx): Promise<JoinedSlop | Refusal> => {
-    const room = await lockRoom(tx, byToken(token));
+    const room = await lockWithCrew(tx, byToken(token));
     if (room === null) return { error: "SLOP_LINK_NOT_FOUND" };
     const latest = await latestAsk(tx, room.roomId);
-    const { gameId } = room;
+    const { crewId, gameId, roomId } = room;
     const game =
       gameId === null ? null : await gameFactsFor(tx, gameId, userId);
     const to = joinSlop({
@@ -86,11 +87,20 @@ export async function joinByLink(
     });
     switch (to.join) {
       case "wait":
-        await addPerson(tx, room.roomId, userId, now);
-        return { waitingRoomId: room.roomId };
+        if (crewId === null) await addPerson(tx, roomId, userId, now);
+        else await comeIntoCrewWait(tx, { roomId, crewId }, userId, now);
+        return { waitingRoomId: roomId };
       case "game": {
         if (game!.seated) return { gameId: gameId! };
-        const seat = await seatJoiner(tx, gameId!, userId, isAnonymous);
+        const seat =
+          crewId === null
+            ? await seatJoiner(tx, gameId!, userId, isAnonymous)
+            : await comeIntoCrewRoom(
+                tx,
+                { gameId: gameId!, crewId },
+                { userId, isAnonymous },
+                now,
+              );
         return seat.denied ? { error: "DENIED" } : { gameId: gameId! };
       }
       case "denied":

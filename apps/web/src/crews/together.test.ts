@@ -13,6 +13,7 @@ const game = (n: number): CrewPuzzleSolved => ({
   others: 0,
   open: true,
   completedAt: new Date(n * 60_000).toISOString(),
+  slop: null,
 });
 const page = (ns: number[], nextBefore: string | null): CrewGames => ({
   games: ns.map(game),

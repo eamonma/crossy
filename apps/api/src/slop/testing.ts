@@ -147,12 +147,13 @@ export interface Harness {
   solve(gameId: string): Promise<void>;
   close(gameId: string): Promise<void>;
   /**
-   * Start each of these while the waiting room is locked, the next once the one before is waiting for the
-   * lock, and then let go. They go through in that order.
+   * Start each of these while the waiting room, or its crew, is locked, the next once the one before is
+   * waiting for the lock, and then let go. They go through in that order.
    */
   inOrder<T extends readonly unknown[]>(
-    roomId: string,
+    id: string,
     acts: { readonly [K in keyof T]: () => Promise<T[K]> },
+    of?: "room" | "crew",
   ): Promise<T>;
   rows<R = Record<string, unknown>>(
     sql: string,
@@ -163,7 +164,10 @@ export interface Harness {
   stop(): Promise<void>;
 }
 
-export async function startHarness(): Promise<Harness> {
+/** `more` is what a suite injects beside the usual, once there is a database to inject it over. */
+export async function startHarness(
+  more: (h: Pick<Harness, "db" | "clock">) => Partial<AppDeps> = () => ({}),
+): Promise<Harness> {
   let container: StartedPostgreSqlContainer;
   try {
     container = await new PostgreSqlContainer("postgres:16-alpine").start();
@@ -210,6 +214,7 @@ export async function startHarness(): Promise<Harness> {
       shutdown: () => Promise.resolve(),
     },
     clock: () => new Date(clock.now),
+    ...more({ db, clock }),
   };
   const makeApp = (overrides: Partial<AppDeps> = {}): Hono<ApiEnv> =>
     buildApp({ ...deps, ...overrides });
@@ -350,15 +355,18 @@ export async function startHarness(): Promise<Harness> {
       );
     },
     async inOrder<T extends readonly unknown[]>(
-      roomId: string,
+      id: string,
       acts: { readonly [K in keyof T]: () => Promise<T[K]> },
+      of: "room" | "crew" = "room",
     ): Promise<T> {
       const holder = await admin.connect();
       try {
         await holder.query("begin");
         await holder.query(
-          "select 1 from slop_rooms where room_id = $1 for update",
-          [roomId],
+          of === "room"
+            ? "select 1 from slop_rooms where room_id = $1 for update"
+            : "select 1 from crews where crew_id = $1 for update",
+          [id],
         );
         const going: Promise<unknown>[] = [];
         for (const act of acts) {
