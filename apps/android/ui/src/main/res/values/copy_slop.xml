@@ -123,6 +123,8 @@
     <string name="slop_wait_change">Change the words</string>
     <!-- Button for the person who asked, after a puzzle was stopped or could not be finished. Asks again with the same words, size and difficulty. At most 24 characters. -->
     <string name="slop_wait_same_words">Try the same words</string>
+    <!-- Button that closes the field opened by Change the words while a puzzle is still being made, with nothing changed. On Android it closes the dialog that asks before a puzzle is stopped. At most 24 characters. -->
+    <string name="slop_wait_keep_puzzle">Keep the current puzzle</string>
     <!-- Over the field opened by Change the words, while a puzzle is still being made. -->
     <string name="slop_wait_change_note">Making a new puzzle stops the puzzle being made now.</string>
     <!-- Button for the person who asked. The puzzle is dropped and everyone stays in the waiting room. At most 24 characters. -->

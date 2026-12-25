@@ -255,13 +255,34 @@ class RoomRebusTests {
 
     // --- Harness ---
 
-    private fun open(cells: Map<Int, String> = emptyMap(), hint: RebusHintMemory = RebusHintMemory.InMemory()): GameStore {
+    // MARK: From a waiting room
+
+    @Test
+    fun theCursorStartsOnTheSquareChosenInTheWaitingRoom() {
+        open(landing = RoomLanding(GridSelection(5, isAcross = false)))
+        assertEquals(cursor(row = 2, column = 3, across = false), gridState())
+    }
+
+    @Test
+    fun noSquareChosen_orOneThePuzzleDoesNotHave_startsAtTheFirst() {
+        open(landing = RoomLanding(null))
+        assertEquals(cursor(row = 1, column = 1, across = true), gridState())
+        scenario?.close()
+        open(landing = RoomLanding(GridSelection(99, isAcross = false)))
+        assertEquals(cursor(row = 1, column = 1, across = true), gridState())
+    }
+
+    private fun open(
+        cells: Map<Int, String> = emptyMap(),
+        hint: RebusHintMemory = RebusHintMemory.InMemory(),
+        landing: RoomLanding? = null,
+    ): GameStore {
         val board = List(9) { i -> cells[i]?.let { Cell(it, SELF) } ?: Cell(null, null) }
         val store = GameStore().also {
             it.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity(SELF, SeatRole.SOLVER), board(board))))
         }
         scenario = ActivityScenario.launch(ComponentActivity::class.java).onActivity {
-            it.setContent { RoomScreen(store = store, puzzle = PUZZLE, roomName = "Rebus", rebusHint = hint) }
+            it.setContent { RoomScreen(store = store, puzzle = PUZZLE, roomName = "Rebus", rebusHint = hint, landing = landing) }
         }
         compose.waitForIdle()
         return store

@@ -13,7 +13,7 @@
 //     --es at settings, --es plan   none (default) | new | regular | used | bar | loading | failed
 //     --es slop    Slop at one of FixtureSlop's stages, for an account that has it: ask, run, ahead, queued, words,
 //                  grid, clues, checks, stopped, unfinished, noCrossword, refused
-//     --es at ask | slopLink, --es slopLinkState waiting | on | solved | closed | neverMade | none
+//     --es at ask | wait | slopLink, --ei pace 6 (seconds to a stage), --es slopCrew sun, --es slopLinkState waiting | on | solved | closed | neverMade | none
 //     --es no closed|dayFull|busy|words|offline, --ei left 1, --es as friend, --ei size 15, --es kept kept|name
 //     --ei people 4, --es name long|none, --ez hard true   the first crew
 
@@ -54,6 +54,7 @@ import crossy.ui.RoomsListScreen
 import crossy.ui.SettingsScreen
 import crossy.ui.SolvingPrefs
 import crossy.ui.copy.CopyRuntime
+import crossy.ui.RoomLanding
 import crossy.ui.RoomScreen
 import crossy.ui.crews.CrewDestination
 import crossy.ui.crews.CrewFinishRoom
@@ -77,7 +78,9 @@ import crossy.ui.slop.SlopLinkSheet
 import crossy.ui.slop.SlopModel
 import crossy.ui.slop.SlopOnPuzzles
 import crossy.ui.slop.SlopShelf
+import crossy.ui.slop.SlopWaitScreen
 import crossy.ui.slop.SlopWatch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class CrewsLabActivity : ComponentActivity() {
@@ -100,7 +103,7 @@ class CrewsLabActivity : ComponentActivity() {
             slopStage ?: "ask", isYours = intent.getStringExtra("as") != "friend", isLarge = intent.getIntExtra("size", 9) == 15,
             no = intent.getStringExtra("no"), left = intent.getIntExtra("left", -1).takeIf { it >= 0 },
             link = intent.getStringExtra("slopLinkState") ?: "waiting", kept = intent.getStringExtra("kept"),
-            crewOf = { id -> fixture.brief(id) },
+            crewOf = { id -> fixture.brief(id) }, pace = intent.getIntExtra("pace", 6).toDouble(), crew = intent.getStringExtra("slopCrew")?.let(fixture::brief),
         )
         val isSignedOut = intent.getBooleanExtra("signedOut", false)
 
@@ -116,12 +119,14 @@ class CrewsLabActivity : ComponentActivity() {
             val plan = remember { PlanModel(FixturePlan(intent.getStringExtra("plan") ?: "none"), scope) }
             val slop = remember {
                 val lately = SlopLately(SlopShelf.InMemory())
-                if (slopStage != null && slopStage != "ask") {
+                if (slopStage != null && slopStage != "ask" && at != "wait") {
                     lately.remember(SlopLatelyRoom(FixtureSlop.ROOM, SlopToken.of(FixtureSlop.TOKEN)!!, mine = true), FixtureCrews.YOU)
                 }
                 SlopModel(slopPort, scope, lately)
             }
             var asking by remember { mutableStateOf(at == "ask") }
+            var waiting by remember { mutableStateOf(false) }
+            var landed by remember { mutableStateOf<RoomLanding?>(null) }
             var slopLink by remember { mutableStateOf(SlopToken.of(FixtureSlop.TOKEN).takeIf { at == "slopLink" }) }
             var tab by remember { mutableStateOf(if (at == "ask" || at == "puzzles" || at == "newGame") ShellTab.PUZZLES else ShellTab.ROOMS) }
             var page by remember { mutableStateOf(opens.takeIf { at == "crew" }) }
@@ -137,6 +142,7 @@ class CrewsLabActivity : ComponentActivity() {
                 crews.account(FixtureCrews.YOU, listOf(AccountFeature.CREWS))
                 if (intent.hasExtra("plan")) plan.account(FixtureCrews.YOU, listOf(AccountFeature.SLOP), isGuest = false)
                 slop.account(FixtureCrews.YOU, listOfNotNull(AccountFeature.SLOP.takeIf { slopStage != null }))
+                waiting = at == "wait"
                 if (at == "newGame") choosing = puzzles.first()
             }
             var inRoom by remember { mutableStateOf(room != null) }
@@ -168,13 +174,31 @@ class CrewsLabActivity : ComponentActivity() {
                 CrewsAround(crews) {
                     Box(
                         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-                            .then(if (asking) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))),
+                            .then(if (asking || waiting) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))),
                     ) {
+                        if (waiting) {
+                            SystemBarsFollow(isDark = true)
+                            BackHandler { waiting = false }
+                            return@Box SlopWaitScreen(
+                                remember { slop.room(FixtureSlop.ROOM) }, onLeave = { waiting = false }, onGone = { waiting = false }, onShare = {},
+                                load = { delay(300); null },
+                                onRoom = { _, start ->
+                                    landed = RoomLanding(start)
+                                    waiting = false
+                                },
+                            )
+                        }
+                        landed?.let { landing ->
+                            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+                                RoomScreen(remember { slopLabStore() }, FixtureSlop.PUZZLE, "Honk for Service", landing = landing, onShare = {})
+                            }
+                            return@Box
+                        }
                         if (asking) {
                             SystemBarsFollow(isDark = true)
                             BackHandler { asking = false }
                             return@Box SlopAskScreen(
-                                slop, plan, crews, crewId = intent.getStringExtra("crew"), onRoom = { asking = false }, onPlan = {},
+                                slop, plan, crews, crewId = intent.getStringExtra("crew"), onRoom = { asking = false; waiting = true }, onPlan = {},
                                 onBack = { asking = false },
                             )
                         }
@@ -226,7 +250,7 @@ class CrewsLabActivity : ComponentActivity() {
                                 PuzzlesScreen(
                                     puzzles = puzzles, ground = ground, isLoading = false, isRefreshing = false, error = null, startingId = null,
                                     startFailures = emptyMap(), onStart = { if (crews.hasChoice(next)) choosing = it }, onRefresh = {}, onLoadMore = {},
-                                    onCreate = {}, showsBlocks = true, slop = SlopOnPuzzles(slop, onAsk = { asking = true }, onRoom = {}, onGame = {}),
+                                    onCreate = {}, showsBlocks = true, slop = SlopOnPuzzles(slop, onAsk = { asking = true }, onRoom = { waiting = true }, onGame = {}),
                                 )
                             }
                         }
@@ -236,7 +260,7 @@ class CrewsLabActivity : ComponentActivity() {
                         slopLink?.let {
                             SlopLinkSheet(
                                 it, slopPort, if (isSignedOut) CrewLinkSignIn(isBusy = false, onProvider = {}, onOther = { slopLink = null }) else null,
-                                onJoined = { slopLink = null }, onClose = { slopLink = null },
+                                onJoined = { slopLink = null; waiting = true }, onClose = { slopLink = null },
                             )
                         }
                         link?.let {

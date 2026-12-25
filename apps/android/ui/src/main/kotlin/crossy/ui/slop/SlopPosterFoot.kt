@@ -281,7 +281,7 @@ private fun SlopPlate(model: SlopPosterModel, isOpen: Boolean) {
     }
 }
 
-private fun geometry(size: Int): String = Copy.common.geometry(cols = size, rows = size)
+internal fun geometry(size: Int): String = Copy.common.geometry(cols = size, rows = size)
 
 @Composable
 private fun Rule(modifier: Modifier) = Box(modifier.background(SlopColors.engraved.copy(alpha = 0.35f)))

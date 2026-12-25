@@ -74,3 +74,17 @@ internal class CrewsLabRoom(assets: AssetManager, people: List<String>, fixtures
         }
     }
 }
+
+/** The room a waiting room of the lab has become: empty, live, and with whoever waited in it. */
+internal fun slopLabStore(): GameStore = GameStore().apply {
+    // A colour names its place in the roster.
+    val people = listOf(FixtureCrews.YOU to "Ada Lovelace", "maya" to "Maya Lindqvist").mapIndexed { i, (id, name) ->
+        Participant(id, name, "#00000$i", if (i == 0) Role.HOST else Role.SOLVER, connected = true)
+    }
+    val puzzle = FixtureSlop.PUZZLE
+    val board = Board(
+        seq = 1, status = GameStatus.ONGOING, firstFillAt = null, completedAt = null, abandonedAt = null, cells = List(puzzle.rows * puzzle.cols) { Cell(null, null) },
+        checkedWrongCells = emptyList(), checkCount = 0, participants = people, cursors = emptyList(), recentCommandIds = emptyList(), stats = null,
+    )
+    receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity(FixtureCrews.YOU, Role.HOST), board)))
+}
