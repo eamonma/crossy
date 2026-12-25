@@ -75,7 +75,6 @@ export default function SlopPages({
       api={api}
       you={session.userId}
       from={at.crewId}
-      asked={asked}
       onRoom={onRoom}
       onLeave={onHome}
     />

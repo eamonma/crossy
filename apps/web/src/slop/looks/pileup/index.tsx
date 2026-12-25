@@ -143,32 +143,12 @@ function Window(shown: RoomShown) {
   );
 }
 
-const HUNG = [
-  ["ham", "harnessed"],
-  ["shrimp law", "court"],
-  ["renaissance raccoons", "can"],
-] as const;
-
 export const look: Look = {
   Him,
   room: { Ground, Frame, Words, Window },
-  ask: {
-    Ground: () => (
-      <div className="pu-ground pu-ask">
-        <div className="pu-calm">
-          <Burst text="Quite calm" kind="seal" />
-        </div>
-      </div>
-    ),
-    posters: HUNG.map(([words, of]) => ({
-      words,
-      Picture: () => <Crop of={of} className="pu-print" />,
-    })),
-  },
   decks: { seals: SEALS, readouts: READOUTS },
   needs: {
     fonts: [FONTS.panel],
-    room: srcsOf("muse", "sun"),
-    ask: srcsOf(...HUNG.map(([, of]) => of)),
+    pictures: srcsOf("muse", "sun"),
   },
 };

@@ -9,7 +9,6 @@ import { loadLook, LOOK_NAMES, lookFor } from "./index";
 import { BLANK, CASES, draw, faultsOf } from "./looks.test-util";
 import { nextScene, SCENE_MS, scenesFrom, useScenes } from "./scenes";
 import { useLook } from "./useLook";
-import { visitId } from "./visit";
 
 beforeEach(() => {
   stubApi({});
@@ -37,11 +36,11 @@ describe.each(LOOK_NAMES as readonly string[])("the look %s", (name) => {
     "keeps the rules at every stage of a wait",
     { timeout: 60_000 },
     async () => {
-      expect(await faultsOf(await loadLook(name, "room"))).toEqual([]);
+      expect(await faultsOf(await loadLook(name))).toEqual([]);
     },
   );
   it("draws the same thing twice for one ask", async () => {
-    const look = await loadLook(name, "room");
+    const look = await loadLook(name);
     const twice: string[][] = [];
     for (let i = 0; i < 2; i += 1)
       twice.push(
@@ -199,14 +198,6 @@ describe("how a page gets its look", () => {
     expect(lookFor("a1", "toString")).toBe(lookFor("a1", null));
   });
 
-  it("a visit keeps its id over a reload, and another tab has another", () => {
-    sessionStorage.clear();
-    const id = visitId();
-    expect(id).toMatch(/^[0-9a-f]{24}$/);
-    expect(visitId()).toBe(id);
-    expect(sessionStorage.getItem("crossy-slop-visit")).toBe(id);
-  });
-
   it.runIf(LOOK_NAMES.length > 0)(
     "art that does not come leaves the page as it is",
     async () => {
@@ -218,7 +209,7 @@ describe("how a page gets its look", () => {
       );
       const seen: string[] = [];
       function Page() {
-        const { look, soon } = useLook("a1", "room", null);
+        const { look, soon } = useLook("a1", null);
         seen.push(look !== null ? "dressed" : soon ? "soon" : "plain");
         return null;
       }

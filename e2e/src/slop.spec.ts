@@ -5,6 +5,7 @@
 
 import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { askOnPoster } from "./asking";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
@@ -205,12 +206,7 @@ test("in two browsers: she asks, he has only the link, and the clues land on the
   await harness.holdModel("words");
   await her.goto(harness.webUrl);
   await button(her, "Slop").click();
-  await her
-    .getByLabel("What should the puzzle be about?")
-    .fill("a quiet farm in the hills");
-  await her.getByRole("radio", { name: "9 × 9" }).click();
-  await her.getByRole("radio", { name: "Easy" }).click();
-  await button(her, "Make the puzzle").click();
+  await askOnPoster(her, { words: "a quiet farm in the hills" });
   await her.waitForURL(/\/slop\/[A-Za-z0-9_-]{22}$/);
   await expect(her.getByTestId("waiting-room")).toBeVisible();
   await button(her, "Copy room link").click();
@@ -347,11 +343,10 @@ test("words kept to whoever typed them, a stop, and another try with the link he
   // Neither puzzle is to be finished before she stops it.
   await harness.holdModel("words");
   await her.goto(`${harness.webUrl}/slop`);
-  await her
-    .getByLabel("What should the puzzle be about?")
-    .fill("Priya rows and hates coriander");
-  await her.getByRole("switch", { name: "Show the prompt to friends" }).click();
-  await button(her, "Make the puzzle").click();
+  await askOnPoster(her, {
+    words: "Priya rows and hates coriander",
+    keep: true,
+  });
   await expect(her.getByTestId("waiting-room")).toBeVisible();
   const address = her.url();
   await him.goto(address);

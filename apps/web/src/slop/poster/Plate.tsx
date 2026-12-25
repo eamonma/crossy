@@ -11,6 +11,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ACROSS } from "../across";
 import type { Ask } from "../useAsk";
 import { WhomMenu } from "../WhomMenu";
 
@@ -38,12 +39,14 @@ function Choice<V extends string>({
   value,
   options,
   onChoose,
+  across,
   disabled,
 }: {
   label: string;
   value: V;
   options: readonly { readonly value: V; readonly says: string }[];
   onChoose: (value: V) => void;
+  across: boolean;
   disabled: boolean;
 }) {
   return (
@@ -60,12 +63,13 @@ function Choice<V extends string>({
         align="center"
         collisionPadding={12}
         aria-label={label}
+        {...(across && ACROSS)}
       >
         <DropdownMenuRadioGroup
           value={value}
           onValueChange={(to) => onChoose(to as V)}
         >
-          <div className="slop-menu">
+          <div className="slop-menu" data-across={across || undefined}>
             {options.map((one) => (
               <DropdownMenuRadioItem key={one.value} value={one.value}>
                 <b>{one.says}</b>
@@ -80,16 +84,23 @@ function Choice<V extends string>({
 
 export function Plate({
   ask: { asking, change, whom },
+  across = false,
   disabled,
 }: {
   ask: Ask;
+  /** Its lists lie across, under the plate (across.ts). */
+  across?: boolean;
   disabled: boolean;
 }) {
   const crew = whom.name ?? C.justMe;
   return (
     <div className="sp-plate" data-long={crew.length > LONG || undefined}>
       {whom.crews.length > 0 && (
-        <WhomMenu whom={whom} onChoose={(crewId) => change({ crewId })}>
+        <WhomMenu
+          whom={whom}
+          across={across}
+          onChoose={(crewId) => change({ crewId })}
+        >
           <Part
             className="sp-plate-whom"
             label={C.who}
@@ -106,6 +117,7 @@ export function Plate({
           says: geometry(n),
         }))}
         onChoose={(n) => change({ size: n === "9" ? 9 : 15 })}
+        across={across}
         disabled={disabled}
       />
       <Choice
@@ -113,6 +125,7 @@ export function Plate({
         value={asking.level}
         options={SLOP_LEVELS.map((value) => ({ value, says: C[value] }))}
         onChoose={(level) => change({ level })}
+        across={across}
         disabled={disabled}
       />
     </div>

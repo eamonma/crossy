@@ -59,7 +59,6 @@ export function WaitingRoom({
   const gone = state.at === "gone";
   const dressed = useLook(
     state.at === "in" ? state.wait.ask.askId : null,
-    "room",
     asked,
   );
   const go = useRef(onGone);

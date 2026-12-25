@@ -1,6 +1,5 @@
 // Asking for a puzzle on a page of its own: what is typed and chosen, whom for, and what the ask came to.
-// The poster on a phone and the form on a wide screen are two drawings of this, so turning a phone on its
-// side keeps every word.
+// The poster (poster/) draws this.
 import { useEffect, useRef, useState } from "react";
 import type { AskSlopRequest, Crew, SlopWait } from "@crossy/protocol";
 import { waitScreen } from "@crossy/protocol";
@@ -12,8 +11,8 @@ import { forget, latelyIn, remember } from "./lately";
 import { isOver } from "./say";
 import { usePuzzlesLeft } from "./usePuzzlesLeft";
 import type { PuzzlesLeft } from "./usePuzzlesLeft";
-import { NOTHING_ASKED } from "./asking";
 import type { Asking } from "./asking";
+import { draftOf, dropDraft, keepDraft } from "./draft";
 
 /** Whom a puzzle is for. */
 export interface Whom {
@@ -36,7 +35,7 @@ export interface Ask {
   readonly left: PuzzlesLeft;
 }
 
-/** What both drawings of an ask are given. */
+/** What the poster is given. */
 export interface AskShows {
   readonly ask: Ask;
   readonly onLeave: () => void;
@@ -60,9 +59,10 @@ export function useAsk({
   onRoom: (token: string) => void;
 }): Ask {
   const [asking, setAsking] = useState<Asking>(() => ({
-    ...NOTHING_ASKED,
+    ...draftOf(you),
     crewId: from,
   }));
+  useEffect(() => keepDraft(you, asking), [you, asking]);
   const [refused, setRefused] = useState<WhyNot | null>(null);
   const left = usePuzzlesLeft(api);
   const desk = useCrewsDesk();
@@ -115,6 +115,7 @@ export function useAsk({
       crew === null ? request : { ...request, crewId: crew.crewId },
     );
     if (answer.ok) {
+      dropDraft();
       if (!enter(answer.value)) setRefused({ why: "unknown" });
       return;
     }

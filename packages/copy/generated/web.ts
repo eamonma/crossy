@@ -6916,12 +6916,12 @@ export const slop = {
     making: "Opening the room…",
     /**
      * Next
-     * Note: Button in the bar at the top, once words are typed on the poster. The keyboard goes, and the size, the difficulty and the button Make the puzzle come up under the poster. At most 8 characters.
+     * Note: Button for when words are typed on the poster. Whom the puzzle is for, the size, the difficulty and the button Make the puzzle come up under the poster. On a phone the button is in the bar at the top, and the keyboard goes. At most 8 characters.
      */
     next: "Next",
     /**
      * Show the prompt to friends
-     * Note: Switch over the button Make the puzzle, and in the waiting room. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
+     * Note: Switch beside or over the button Make the puzzle, and in the waiting room. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
      */
     show: "Show the prompt to friends",
     /**
@@ -6971,11 +6971,6 @@ export const slop = {
      * Note: As slop.ask.lastAt, when the last one was asked for before today. date is a month and a day, for example January 12.
      */
     lastOn: (args: { date: string }): string => "You asked for your last Slop puzzle on " + args.date,
-    /**
-     * Use the words “{words}”
-     * Note: Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law.
-     */
-    poster: (args: { words: string }): string => "Use the words “" + args.words + "”",
   },
   no: {
     /**

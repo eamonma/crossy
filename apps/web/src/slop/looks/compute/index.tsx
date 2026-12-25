@@ -2,17 +2,16 @@
 // tick is only ever for one that is done. The effort beside each, the suns and the news are nonsense.
 import { useMemo } from "react";
 import type { CSSProperties } from "react";
-import type { AskShown, Look, RoomShown, Step } from "../look";
+import type { Look, RoomShown, Step } from "../look";
 import { Crop } from "../kit/Crop";
 import { card, deal as dealt, dice } from "../kit/deal";
 import { Him } from "../kit/Him";
-import { FONTS, Metal } from "../kit/Metal";
+import { FONTS } from "../kit/Metal";
 import { Numbers, useSeconds } from "../kit/Numbers";
 import { srcsOf } from "../kit/pictures";
 import type { PictureName } from "../kit/pictures";
 import { READOUTS } from "../kit/readouts";
 import { NEWS } from "./news";
-import "@fontsource/bowlby-one/latin-400.css";
 import "@fontsource/saira-extra-condensed/latin-800.css";
 import "../kit/kit.css";
 import "./compute.css";
@@ -251,12 +250,6 @@ function Window(shown: RoomShown) {
   );
 }
 
-const HUNG = [
-  ["ham", "harnessed"],
-  ["shrimp law", "court"],
-  ["renaissance raccoons", "can"],
-] as const;
-
 export const look: Look = {
   Him,
   room: {
@@ -270,35 +263,9 @@ export const look: Look = {
       ),
     Foot: Ticker,
   },
-  ask: {
-    Ground: () => (
-      <div className="cs-wall cs-ask">
-        <div className="cs-ask-dial">
-          <Dial suns={0} />
-        </div>
-      </div>
-    ),
-    Name: () => (
-      <div className="cs-name">
-        <Metal text="Slop" most={26} />
-      </div>
-    ),
-    posters: HUNG.map(([words, of]) => ({
-      words,
-      Picture: () => (
-        <div className="cs-monitor">
-          <Crop of={of} />
-        </div>
-      ),
-    })),
-    Foot: ({ deal, still }: AskShown) => (
-      <Ticker step="ahead" deal={deal} still={still} />
-    ),
-  },
   decks: { news: NEWS, readouts: READOUTS },
   needs: {
-    fonts: [FONTS.gold, FONTS.panel],
-    room: srcsOf("sun"),
-    ask: srcsOf(...HUNG.map(([, of]) => of)),
+    fonts: [FONTS.panel],
+    pictures: srcsOf("sun"),
   },
 };

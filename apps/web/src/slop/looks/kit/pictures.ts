@@ -7,16 +7,11 @@
 // smaller file for a phone. These load when they are first drawn, or before, if a look says it needs them.
 import astronaut from "./art/astronaut.webp";
 import books from "./art/books.webp";
-import can from "./art/can.webp";
-import canSmall from "./art/can-small.webp";
 import car from "./art/car.webp";
 import cart from "./art/cart.webp";
 import cherub from "./art/cherub.webp";
-import court from "./art/court.webp";
 import fork from "./art/fork.webp";
 import fountain from "./art/fountain.webp";
-import harnessed from "./art/harnessed.webp";
-import harnessedSmall from "./art/harnessed-small.webp";
 import judge from "./art/judge.webp";
 import jury from "./art/jury.webp";
 import king from "./art/king.webp";
@@ -51,14 +46,11 @@ const pictureOf = (
 export const PICTURES = {
   astronaut: pictureOf(astronaut, 385, 447),
   books: pictureOf(books, 290, 175),
-  can: pictureOf(can, 785, 350, canSmall),
   car: pictureOf(car, 439, 177),
   cart: pictureOf(cart, 207, 375),
   cherub: pictureOf(cherub, 247, 265),
-  court: pictureOf(court, 449, 640),
   fork: pictureOf(fork, 240, 425),
   fountain: pictureOf(fountain, 192, 330),
-  harnessed: pictureOf(harnessed, 1122, 675, harnessedSmall),
   judge: pictureOf(judge, 374, 330),
   jury: pictureOf(jury, 449, 240),
   king: pictureOf(king, 275, 400),

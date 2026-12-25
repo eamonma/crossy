@@ -60,7 +60,7 @@
     );
   gap: 8px;
 }
-:is(.cs-console, .cs-ask-dial) {
+.cs-console {
   font-family: "Saira Extra Condensed", system-ui, sans-serif;
   font-weight: 800;
   text-transform: uppercase;
@@ -615,102 +615,6 @@
   to {
     opacity: 0;
     transform: scale(0, 0.012);
-  }
-}
-
-/* ---- Asking ---- */
-.cs-ask-dial {
-  position: absolute;
-  top: 26px;
-  right: 3vw;
-  width: 196px;
-  height: 172px;
-
-  & > .cs-dial {
-    height: 100%;
-  }
-}
-.cs-name {
-  container-type: size;
-  height: clamp(74px, 11vw, 128px);
-
-  & > .art-metal {
-    margin-left: 0.14em;
-  }
-}
-.cs-monitor {
-  position: relative;
-  padding: 6px;
-  background: #0b0620;
-  box-shadow:
-    inset 0 0 0 2px #ffd662,
-    0 0 0 4px #7a4304,
-    0 0 0 6px #ffd662,
-    0 6px 0 6px #5d3303;
-
-  & > .art-crop {
-    max-width: none;
-    height: clamp(76px, min(24vh, 17vw), 236px);
-    margin-inline: auto;
-  }
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 6px;
-    background: repeating-linear-gradient(
-      0deg,
-      rgb(0 0 0 / 0.2) 0 1px,
-      transparent 1px 3px
-    );
-  }
-}
-.slop-page:has(.cs-ask) {
-  padding-bottom: 56px;
-
-  & .slop-hung {
-    display: flex;
-    justify-content: center;
-    gap: 24px;
-    margin: auto auto 20px;
-  }
-  & .slop-hero {
-    margin-top: 0;
-  }
-  & .slop-ask {
-    box-shadow: 0 16px 44px rgb(20 0 8 / 0.4);
-  }
-}
-@media (max-width: 90rem) {
-  .cs-ask-dial {
-    display: none;
-  }
-}
-@media (max-width: 63.99rem) {
-  .cs-monitor > .art-crop {
-    width: 23vw;
-    height: 13vh;
-  }
-  .slop-page:has(.cs-ask) .slop-hung {
-    gap: 20px;
-    margin-top: 30px;
-  }
-}
-@media (min-width: 48rem) and (max-height: 44rem) {
-  .slop-page:has(.cs-ask) {
-    padding-block: 12px 40px;
-
-    & .slop-hung {
-      margin-bottom: 12px;
-    }
-    & .slop-hero-him {
-      width: 58px;
-    }
-  }
-  .cs-monitor > .art-crop {
-    height: 76px;
-  }
-  .cs-name {
-    height: 60px;
   }
 }
 

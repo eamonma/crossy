@@ -11,6 +11,7 @@ import type { Answers, Screen } from "../crews/crews.test-util";
 import { createMockIdentity } from "../identity";
 import type { Identity } from "../identity";
 import { CLOSE, deluxe, free, USAGE } from "../plan/plan.test-util";
+import { dropDraft } from "./draft";
 import { latelyIn, remember } from "./lately";
 import {
   MASK,
@@ -47,6 +48,7 @@ const LOADS = { timeout: 20_000 };
 let page: Screen | null = null;
 let seen: DocumentVisibilityState;
 beforeEach(() => {
+  dropDraft();
   seen = "visible";
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() => seen);
   localStorage.clear();
@@ -110,11 +112,9 @@ const timeOf = (at: Date): string =>
   })
     .format(at)
     .replace(/\s/g, "\u00a0");
-/** What stands over the field, and at the foot of the form. */
-const notice = (n = 0) =>
-  document.querySelectorAll(".slop-notice")[n]?.textContent;
-const foot = () =>
-  document.querySelector(".slop-ask > p[role=status]")!.textContent;
+/** Why nobody can ask, and how many are left. */
+const notice = () => document.querySelector("[role=alert]")?.textContent;
+const foot = () => document.querySelector("p[role=status]")!.textContent;
 async function look(): Promise<void> {
   await act(async () => {
     document.dispatchEvent(new Event("visibilitychange"));
@@ -125,14 +125,16 @@ async function look(): Promise<void> {
 describe("asking", () => {
   it("says once that AI writes the puzzle and nobody sees the answers, and starts on Medium", async () => {
     const { page } = await open("/slop", signedInAs("mara"), {});
-    expect(page.text()).toContain(WORDS);
+    expect(document.querySelector("textarea")!.getAttribute("aria-label")).toBe(
+      WORDS,
+    );
     expect(
       page.text().match(/AI writes the puzzle[^.]*\. Nobody sees the answers/g),
     ).toHaveLength(1);
-    const on = [
-      ...page.host.querySelectorAll("[role=radio][aria-checked=true]"),
-    ];
-    expect(on.map((radio) => radio.textContent)).toEqual(["15 × 15", "Medium"]);
+    await type("shrimp law");
+    await page.press("Next");
+    for (const chosen of ["Size: 15 × 15", "Difficulty: Medium"])
+      expect(page.find(chosen)).toBeDefined();
   });
 
   it("goes to the waiting room, in the place of the page it was asked on", async () => {
@@ -147,6 +149,7 @@ describe("asking", () => {
     });
     const pages = window.history.length;
     await type("  shrimp   law ");
+    await page.press("Next");
     await page.press("Make the puzzle");
     await page.settle();
     // A switch nobody touched is no choice, and is not sent.
@@ -165,11 +168,12 @@ describe("asking", () => {
   it("says what is wrong with the words before it asks anybody", async () => {
     const { page, calls } = await open("/slop", signedInAs("mara"), {});
     await type("a");
-    await page.press("Make the puzzle");
+    await page.press("Next");
     expect(page.text()).toContain("Type at least 3 characters.");
     await type("x".repeat(141));
     expect(page.text()).toContain("141 of 140 characters");
-    await page.press("Make the puzzle");
+    await page.press("Next");
+    expect(page.find("Make the puzzle")).toBeUndefined();
     expect(page.text()).toContain("Use 140 characters or fewer.");
     expect(slopCalls(calls)).toEqual([ASKING]);
   });
@@ -188,7 +192,7 @@ describe("asking", () => {
     ] as const) {
       await open("/slop", signedInAs("mara"), { [USAGE]: { json: usage } });
       expect(foot()).toBe(line ?? "");
-      expect(page!.host.querySelector(".slop-notice")).toBeNull();
+      expect(notice()).toBeUndefined();
       await page!.close();
     }
   });
@@ -212,16 +216,15 @@ describe("asking", () => {
           },
         });
         expect(notice()).toContain(`No Slop puzzles left. ${says}`);
-        await type("shrimp law");
-        await page!.press("Make the puzzle");
         const field = document.querySelector("textarea")!;
+        expect(field.readOnly).toBe(true);
+        expect((page!.find("Next") as HTMLButtonElement).disabled).toBe(true);
         await act(async () => {
           field.dispatchEvent(
             new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
           );
         });
         expect(calls).not.toContain("POST /slop/rooms");
-        expect(field.value).toBe("shrimp law");
         expect(foot()).toBe("");
         await page!.close();
       }
@@ -260,6 +263,7 @@ describe("asking", () => {
         });
         expect(foot()).toContain("1 Slop puzzle left. Resets tomorrow at ");
         await type("shrimp law");
+        await page.press("Next");
         await page.press("Make the puzzle");
         await page.settle();
         expect(notice()).toContain(says);
@@ -292,12 +296,13 @@ describe("asking", () => {
         "POST /slop/rooms": { status: 201, json: wait },
         [READ]: { json: wait },
       });
-      await type("shrimp law");
       expect(notice()).toContain("No Slop puzzles left.");
       vi.setSystemTime(Date.parse(resetsAt));
       await look();
       expect(notice()).toBeUndefined();
       expect(foot()).toBe("5 Slop puzzles left.");
+      await type("shrimp law");
+      await page.press("Next");
       await page.press("Make the puzzle");
       expect(window.location.pathname).toBe(`/slop/${TOKEN}`);
     } finally {
@@ -331,7 +336,7 @@ describe("asking", () => {
       [ASKING]: refused(500, "INTERNAL"),
     });
     expect(page.text()).not.toMatch(/ left|another puzzle/);
-    expect(page.host.querySelector(".slop-notice")).toBeNull();
+    expect(notice()).toBeUndefined();
   });
 
   it.each([
@@ -359,6 +364,7 @@ describe("asking", () => {
       "POST /slop/rooms": answer,
     });
     await type("shrimp law");
+    await page.press("Next");
     await page.press("Make the puzzle");
     expect(page.text()).toContain(says);
     expect(document.querySelector("textarea")!.value).toBe("shrimp law");
@@ -379,6 +385,7 @@ describe("asking", () => {
       [READ]: { json: wait },
     });
     await type("something else");
+    await again.press("Next");
     await again.press("Make the puzzle");
     await again.settle();
     expect(window.location.pathname).toBe(`/slop/${TOKEN}`);
@@ -398,7 +405,7 @@ describe("the waiting room", () => {
     );
     await page.press("Change the words");
     await page.settle();
-    expect(notice(1)).toContain("No Slop puzzles left. Resets ");
+    expect(notice()).toContain("No Slop puzzles left. Resets ");
     await type("ham law");
     await page.press("Make the puzzle");
     await page.settle();

@@ -4,6 +4,7 @@
 
 import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { askOnPoster } from "./asking";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
@@ -66,13 +67,9 @@ test("a puzzle takes a place, and pressing the place opens its room", async () =
   const context = await signedIn(browser, harness, ivo, errors);
   const page = await context.newPage();
   await page.goto(`${harness.webUrl}/slop`);
-  await expect(page.getByText("2 Slop puzzles left.")).toBeVisible();
-  await page
-    .getByLabel("What should the puzzle be about?")
-    .fill("a quiet farm in the hills");
-  await page.getByRole("radio", { name: "9 × 9" }).click();
-  await page.getByRole("radio", { name: "Easy" }).click();
-  await page.getByRole("button", { name: "Make the puzzle" }).click();
+  const left = page.locator("main").getByRole("status");
+  await expect(left).toHaveText("2 Slop puzzles left.");
+  await askOnPoster(page, { words: "a quiet farm in the hills" });
   await page.waitForURL(/\/game\/[0-9a-f-]{36}$/, { timeout: 120_000 });
   const room = page.url();
 
@@ -84,7 +81,7 @@ test("a puzzle takes a place, and pressing the place opens its room", async () =
   await page.waitForURL(room);
 
   await page.goto(`${harness.webUrl}/slop`);
-  await expect(
-    page.getByText(/^1 Slop puzzle left\. Resets [A-Z][a-z]+ \d+\.$/),
-  ).toBeVisible();
+  await expect(left).toHaveText(
+    /^1 Slop puzzle left\. Resets [A-Z][a-z]+ \d+\.$/,
+  );
 });

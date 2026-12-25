@@ -2,7 +2,7 @@
 // Slop's own.
 import { useCallback, useEffect, useState } from "react";
 import { loadLook, lookFor } from "./index";
-import type { Look, LookPage } from "./look";
+import type { Look } from "./look";
 
 /** A page that has just been opened waits this long for its look, so that a quick one makes no change of
  * scene. After that it opens as it is. */
@@ -16,12 +16,8 @@ export interface Dressed {
   readonly broke: () => void;
 }
 
-/** `id`: the ask's, or the visit's, and null while neither is known. `asked`: a look by name. */
-export function useLook(
-  id: string | null,
-  page: LookPage,
-  asked: string | null,
-): Dressed {
+/** `id`: the ask's, or null while it is not known. `asked`: a look by name. */
+export function useLook(id: string | null, asked: string | null): Dressed {
   const name = id === null ? null : lookFor(id, asked);
   const [got, setGot] = useState<{
     readonly name: string;
@@ -34,11 +30,11 @@ export function useLook(
     const put = (look: Look | null): void => {
       if (live) setGot({ name, look });
     };
-    loadLook(name, page).then(put, () => put(null));
+    loadLook(name).then(put, () => put(null));
     return () => {
       live = false;
     };
-  }, [name, page]);
+  }, [name]);
   const known = id !== null;
   useEffect(() => {
     if (!known) return;

@@ -1,5 +1,6 @@
-// The page where a puzzle is asked for has no ask yet, so its look is picked with an id made for the
-// visit. It is kept for the tab: a reload shows the same page, and the next tab may bring another.
+// The page where a puzzle is asked for has no ask yet, so what its poster promises is dealt with an id made
+// for the visit. The id is kept for the tab: a reload, or a look at another page and back, shows the same
+// poster, and the next tab may bring another.
 const KEY = "crossy-slop-visit";
 let visit: string | null = null;
 

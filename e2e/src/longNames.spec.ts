@@ -500,9 +500,7 @@ for (const size of ["phone", "desk"] as const) {
     const words = page.getByLabel("What should the puzzle be about?");
     await words.click();
     await words.pressSequentially("a pigeon's five year plan");
-    // On a phone the poster has the page until Next.
-    if (size === "phone")
-      await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Make the puzzle" }),
     ).toBeVisible();

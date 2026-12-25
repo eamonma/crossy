@@ -338,8 +338,8 @@ module.exports = {
       comment:
         "A look's code, pictures and fonts are for the ask that got it. Only the list " +
         "(apps/web/src/slop/looks/index.ts) names a look's folder, and only in an import(). The " +
-        "poster a phone asks on (apps/web/src/slop/poster) is drawn with the same kit, and loads " +
-        "the same way.",
+        "poster where a puzzle is asked for (apps/web/src/slop/poster) is drawn with the same kit, " +
+        "and loads the same way.",
       severity: "error",
       from: {
         pathNot:
