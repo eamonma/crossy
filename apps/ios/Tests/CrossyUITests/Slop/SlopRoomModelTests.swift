@@ -245,4 +245,50 @@ final class SlopRoomModelTests: XCTestCase {
         XCTAssertEqual(room.slots, RoomSlots.assign(inOrder: ["mara", "ivo"]))
         XCTAssertEqual(Set(room.slots.values).count, 2)
     }
+
+    // MARK: A crew's waiting room
+
+    private func crew(_ people: [(String, Int)]) -> CrewBrief {
+        CrewBrief(
+            crewId: "c1", name: "Sunday crew",
+            people: people.map {
+                CrewPerson(
+                    userId: $0.0, name: $0.0, avatarUrl: nil, slot: $0.1, joinedAt: "2026-06-01T12:00:00Z", asked: false)
+            })
+    }
+
+    /// PROTOCOL.md section 12e: an empty chair says only that its person is not here yet.
+    func test_aCrewHasAChairForEachPerson_filledWhileTheyAreHere() async {
+        let room = model()
+        var wait = SlopMade.wait()
+        wait.crew = crew([("mara", 4), ("ivo", 7), ("jun", 2)])
+        wait.people = [SlopPerson(userId: "mara", name: "mara"), SlopPerson(userId: "ivo", name: "ivo", here: false)]
+        answer(wait)
+        await room.look()
+        XCTAssertEqual(room.chairs.map(\.id), ["mara", "ivo", "jun"])
+        XCTAssertEqual(room.chairs.map(\.stands), [.up, .back, .back])
+        XCTAssertTrue(room.chairs.allSatisfy { $0.note == nil })
+        XCTAssertEqual(room.toCome.map(\.userId), ["jun"], "Ivo has been, and is among the people")
+    }
+
+    func test_aCrewsWaitingRoom_hasTheCrewsColours_alsoForWhoeverCameByTheLink_D28() async {
+        let room = model()
+        var wait = SlopMade.wait()
+        wait.crew = crew([("mara", 4), ("ivo", 7), ("jun", 2)])
+        wait.people = ["mara", "ivo", "ben"].map { SlopPerson(userId: $0, name: $0) }
+        answer(wait)
+        await room.look()
+        XCTAssertEqual(room.slots["mara"], 4)
+        XCTAssertEqual(room.slots["ivo"], 7)
+        XCTAssertEqual(room.slots["jun"], 2)
+        XCTAssertFalse([4, 7, 2].contains(room.slots["ben"] ?? 4))
+    }
+
+    func test_aRoomOfNoCrew_hasNoChairs() async {
+        let room = model()
+        answer(SlopMade.wait())
+        await room.look()
+        XCTAssertEqual(room.chairs, [])
+        XCTAssertEqual(room.toCome, [])
+    }
 }

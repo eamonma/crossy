@@ -3,6 +3,7 @@
 
 #if os(iOS)
     import CrossyCopy
+    import CrossyCrews
     import CrossyProtocol
     import SwiftUI
 
@@ -37,6 +38,46 @@
     }
 
     // MARK: The choices, as menus
+
+    /// Whom for: the crews, each with its table, and just this person. Whether they see the prompt is the switch
+    /// under the plate, and only there.
+    struct SlopCrewItems: View {
+        let model: SlopPosterModel
+        @Environment(\.colorScheme) private var scheme
+
+        var body: some View {
+            Picker(Copy.slop.ask.who, selection: Binding(get: { model.crew?.crewId }, set: { model.choose($0) })) {
+                ForEach(model.crews, id: \.crewId) { crew in
+                    Label {
+                        Text(verbatim: model.name(crew))
+                    } icon: {
+                        if let mark = mark(crew.people) { Image(uiImage: mark) }
+                    }
+                    .tag(Optional(crew.crewId))
+                }
+                Button {} label: {
+                    Text(verbatim: Copy.slop.ask.justMe)
+                    Text(verbatim: Copy.slop.ask.justMeNote)
+                    if let mark = mark(you) { Image(uiImage: mark) }
+                }
+                .tag(String?.none)
+            }
+            .pickerStyle(.inline)
+        }
+
+        private var you: [CrewPerson] {
+            (model.crews.lazy.flatMap(\.people).first { $0.userId == model.you }).map { [$0] } ?? []
+        }
+        private func mark(_ people: [CrewPerson]) -> UIImage? {
+            let view = CrewTable(
+                chairs: CrewChair.of(people, you: model.you, here: nil), you: model.you, size: 30, isMark: true
+            ) {}
+            .environment(\.colorScheme, scheme)
+            let drawing = ImageRenderer(content: view)
+            drawing.scale = 3
+            return drawing.uiImage?.withRenderingMode(.alwaysOriginal)
+        }
+    }
 
     struct SlopSizeItems: View {
         @Bindable var ask: SlopAskModel
@@ -172,7 +213,7 @@
 
     // MARK: The foot of the whole poster
 
-    /// Under the whole poster, once the prompt is typed: the plate on the frame, the switch and Make.
+    /// Under the whole poster, once the prompt is typed: whom for and what on the plate on the frame, the switch and Make.
     struct SlopPosterFoot: View {
         let model: SlopPosterModel
         var onPlan: (() -> Void)?
@@ -187,7 +228,7 @@
                 VStack(spacing: 16) {
                     plate
                     Toggle(isOn: Binding(get: { ask.showsWords }, set: { ask.showsWords = $0 })) {
-                        Text(verbatim: Copy.slop.ask.show).font(.callout.weight(.medium))
+                        Text(verbatim: model.crewName.map { Copy.slop.ask.showTo(crew: $0) } ?? Copy.slop.ask.show).font(.callout.weight(.medium))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .tint(Color.slopGold2)
@@ -232,31 +273,48 @@
         }
 
         private var plate: some View {
-            HStack(spacing: 0) {
-                Menu { SlopSizeItems(ask: ask) } label: { part(Copy.common.geometry(cols: ask.size, rows: ask.size)) }
-                    .accessibilityLabel(Copy.slop.ask.size)
-                    .accessibilityValue(Copy.common.geometry(cols: ask.size, rows: ask.size))
-                    .accessibilityIdentifier("slop-size")
-                Rectangle().fill(Color.slopEngraved.opacity(0.35)).frame(width: 1)
-                Menu { SlopLevelItems(ask: ask) } label: { part(ask.level.said) }
-                    .accessibilityLabel(Copy.slop.ask.level)
-                    .accessibilityValue(ask.level.said)
-                    .accessibilityIdentifier("slop-level")
+            let hasCrews = !model.crews.isEmpty
+            let crew = model.crewName ?? Copy.slop.ask.justMe
+            let isWide = text.isAccessibilitySize || (hasCrews && crew.count > 16)
+            let layout = isWide ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+            return layout {
+                if hasCrews {
+                    Menu { SlopCrewItems(model: model) } label: { part(crew, side: 13, isName: true) }
+                        .accessibilityLabel(Copy.slop.ask.who)
+                        .accessibilityValue(crew)
+                        .accessibilityIdentifier("slop-crew")
+                    rule.frame(width: isWide ? nil : 1, height: isWide ? 1 : nil)
+                }
+                HStack(spacing: 0) {
+                    Menu { SlopSizeItems(ask: ask) } label: { part(geometry, side: hasCrews ? 13 : 22) }
+                        .accessibilityLabel(Copy.slop.ask.size)
+                        .accessibilityValue(geometry)
+                        .accessibilityIdentifier("slop-size")
+                    rule.frame(width: 1)
+                    Menu { SlopLevelItems(ask: ask) } label: { part(ask.level.said, side: hasCrews ? 13 : 22) }
+                        .accessibilityLabel(Copy.slop.ask.level)
+                        .accessibilityValue(ask.level.said)
+                        .accessibilityIdentifier("slop-level")
+                }
             }
             // The smaller and the easier first, whichever way the menu opens.
             .menuOrder(.fixed)
             .buttonStyle(.plain)
             .font(.callout.weight(.semibold))
             .foregroundStyle(Color.slopEngraved)
-            .fixedSize(horizontal: !text.isAccessibilitySize, vertical: true)
+            .fixedSize(horizontal: !isWide, vertical: true)
             .background { SlopBrass(corner: 9) }
         }
-        private func part(_ words: String) -> some View {
+        private var geometry: String { Copy.common.geometry(cols: ask.size, rows: ask.size) }
+        private var rule: some View { Rectangle().fill(Color.slopEngraved.opacity(0.35)) }
+        /// A crew's name can take two lines, or three at the largest text. The other two are a word each.
+        private func part(_ words: String, side: CGFloat, isName: Bool = false) -> some View {
             HStack(spacing: 5) {
-                Text(verbatim: words).lineLimit(1).minimumScaleFactor(0.6)
+                Text(verbatim: words).lineLimit(isName ? (text.isAccessibilitySize ? 3 : 2) : 1)
+                    .minimumScaleFactor(isName ? 1 : 0.6).multilineTextAlignment(.center)
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold)).opacity(0.6)
             }
-            .padding(.horizontal, 22).padding(.vertical, 6)
+            .padding(.horizontal, side).padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 48)
             .contentShape(Rectangle())
         }

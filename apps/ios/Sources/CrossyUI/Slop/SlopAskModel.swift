@@ -17,6 +17,8 @@ final class SlopAskModel {
         get { !keepsWords }
         set { keepsWords = !newValue }
     }
+    /// The crew that is asked with it, for a new waiting room.
+    var crewId: String? { didSet { if crewId != oldValue { refused = nil } } }
     /// What the server said of asking when the screen opened. A hint: the ask itself decides.
     private(set) var asking: SlopAsking?
     private(set) var isOpening = false
@@ -72,7 +74,7 @@ final class SlopAskModel {
     /// The reason that stands over what was typed, if one does.
     private var failure: SlopFailure? { refused ?? SlopWords.hint(asking) }
     var problem: String? {
-        if let failure { return SlopWords.whyNot(failure) }
+        if let failure { return SlopWords.whyNot(failure, forCrew: crewId != nil) }
         if isTooLong { return SlopWords.no(.long) }
         guard hasTried, case .no(let no) = AskedWords(words) else { return nil }
         return SlopWords.no(no)
@@ -117,7 +119,7 @@ final class SlopAskModel {
         guard !isOpening, !isBlocked, case .words(let words) = AskedWords(words) else { return }
         isOpening = true
         refused = nil
-        refused = await send(AskSlopRequest(words: words, size: size, level: level, keepsWords: keepsWords))
+        refused = await send(AskSlopRequest(words: words, size: size, level: level, keepsWords: keepsWords, crewId: crewId))
         isOpening = false
     }
 }

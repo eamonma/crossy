@@ -19,6 +19,7 @@
 //    -i3SlopLeft <n>       how many more can be asked for
 //    -i3SlopOff            the account has no Slop, and is in the waiting room all the same
 //    -i3SlopLink <state>   what the link's page says: waiting, on, solved, closed, neverMade, none
+//    -i3SlopCrew           the waiting room is a crew's
 //    -i3SlopRoom           open the waiting room at launch
 //    -i3SlopAsk            open asking at launch
 //
@@ -52,6 +53,8 @@ import SwiftUI
         private var words = FixtureSlop.puzzle.about
         private var level = SlopLevel.medium
         private var keepsWords = ["kept", "name"].contains(LaunchFacts.value("i3SlopWords"))
+        /// The crew that was asked with it.
+        private var crewId = LaunchFacts.flag("i3SlopCrew") ? "sun" : nil
         private var isStopped = false
         private var start: Int?
         private var pickedAt: Date?
@@ -109,12 +112,23 @@ import SwiftUI
                 waitingRoomId: Self.roomId, link: "https://crossy.party/slop/\(Self.token)",
                 host: Self.isYours ? Self.you : "maya",
                 people: Self.isYours ? [ada, maya, theo] : [maya, ada, theo], ask: ask,
-                gameId: state == .ready ? Self.gameId : nil)
+                gameId: state == .ready ? Self.gameId : nil, crew: crewId.map(Self.crew))
+        }
+        private static func crew(_ crewId: String) -> CrewBrief {
+            let people = [("maya", "Maya Lindqvist", 0), (you, "Ada Lovelace", 6), ("theo", "Theo Adeyemi", 1), ("priya", "Priya Raman", 2)]
+            return CrewBrief(
+                crewId: crewId, name: "Sunday crew",
+                people: people.map {
+                    CrewPerson(
+                        userId: $0.0, name: $0.1, avatarUrl: nil, slot: $0.2, joinedAt: "2026-06-01T12:00:00Z", asked: false)
+                })
         }
         private func begin(_ request: AskSlopRequest) -> SlopWait? {
             if began != nil { asks += 1 }
             (began, isStopped, start, pickedAt) = (Date(), false, nil, nil)
             (words, level, keepsWords) = (request.words, request.level, request.keepsWords)
+            // The room's crew is for good.
+            if asks == 1 { crewId = request.crewId }
             return wait()
         }
         private func answer<T>(_ body: () -> T?) -> SlopAnswer<T> {

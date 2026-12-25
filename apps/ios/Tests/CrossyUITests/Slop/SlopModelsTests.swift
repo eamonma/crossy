@@ -60,14 +60,16 @@ final class SlopModelsTests: XCTestCase {
 
     // MARK: The two steps
 
-    private func poster(_ words: String, _ asking: SlopAsking = SlopAsking(can: true)) async -> SlopPosterModel {
+    private func poster(
+        _ words: String, _ asking: SlopAsking = SlopAsking(can: true), crews: CrewsModel? = nil, from crewId: String? = nil
+    ) async -> SlopPosterModel {
         server.standing = .success(asking)
         let slop = slop()
         let poster = SlopPosterModel(
             ask: SlopAskModel(port: server) { request in
                 if case .failure(let failure) = await slop.ask(request) { return failure }
                 return nil
-            })
+            }, crews: crews ?? CrewsModel(port: CrewsStandIn()), from: crewId)
         await poster.ask.load()
         poster.ask.words = words
         return poster
@@ -127,6 +129,83 @@ final class SlopModelsTests: XCTestCase {
         poster.goOn()
         await poster.make()
         XCTAssertEqual(server.asked.last?.keepsWords, true)
+    }
+
+    // MARK: Whom for
+
+    private let crewServer = CrewsStandIn()
+    private func crews(_ ids: [String]) async -> CrewsModel {
+        crewServer.crewList = .success(
+            ids.map { id in
+                Crew(
+                    brief: CrewBrief(
+                        crewId: id, name: id.capitalized,
+                        people: ["mara", "ivo"].enumerated().map {
+                            CrewPerson(
+                                userId: $0.element, name: $0.element, avatarUrl: nil, slot: $0.offset,
+                                joinedAt: "2026-06-01T12:00:00Z", asked: false)
+                        }),
+                    madeBy: "mara", canRemove: "mara", you: .init(invitations: .on, asked: []), on: [], lastSolvedAt: nil)
+            })
+        let crews = CrewsModel(port: crewServer)
+        crews.account("mara", features: [AccountFeature.crews])
+        await crews.reload()
+        return crews
+    }
+
+    /// Asking a crew sends a notification to each of its people, so the app never chooses one by itself.
+    func test_aPuzzleIsForJustThem_unlessTheyChooseACrew_orCameFromOne() async {
+        let crews = await crews(["sunday", "lunch"])
+        server.asks = .success(SlopMade.wait(.queued))
+        let alone = await poster("shrimp law", crews: crews)
+        XCTAssertNil(alone.crew)
+        alone.goOn()
+        await alone.make()
+        XCTAssertNil(server.asked.last?.crewId)
+
+        let chosen = await poster("shrimp law", crews: crews)
+        chosen.goOn()
+        chosen.choose("lunch")
+        await chosen.make()
+        XCTAssertEqual(server.asked.last?.crewId, "lunch")
+
+        let from = await poster("shrimp law", crews: crews, from: "sunday")
+        XCTAssertEqual(from.crew?.crewId, "sunday")
+        from.choose(nil)
+        from.goOn()
+        await from.make()
+        XCTAssertNil(server.asked.last?.crewId)
+    }
+
+    /// Nobody is asked whose name is not on the screen.
+    func test_aCrewThatIsNotKnown_isNotAsked() async {
+        server.asks = .success(SlopMade.wait(.queued))
+        let poster = await poster("shrimp law", crews: await crews([]), from: "gone")
+        XCTAssertNil(poster.crew)
+        poster.goOn()
+        await poster.make()
+        XCTAssertEqual(server.asked.count, 1)
+        XCTAssertNil(server.asked.last?.crewId)
+    }
+
+    func test_whyACrewWasNotAsked_isSaid_untilTheyChooseAgain() async {
+        let crews = await crews(["sunday", "lunch"])
+        for (why, says) in [
+            (SlopFailure(.code(.crewNotFound)), Copy.slop.no.crew), (SlopFailure(.often), Copy.crews.newGame.tooMany),
+        ] {
+            let poster = await poster("shrimp law", crews: crews, from: "sunday")
+            server.asks = .failure(why)
+            poster.goOn()
+            await poster.make()
+            XCTAssertEqual(poster.ask.problem, says)
+            poster.choose("lunch")
+            XCTAssertNil(poster.ask.problem)
+        }
+        // With no crew the same answer is about the person.
+        let alone = await poster("shrimp law", crews: crews)
+        alone.goOn()
+        await alone.make()
+        XCTAssertEqual(alone.ask.problem, Copy.slop.no.often)
     }
 
     func test_returnAsks_alsoAsItCorrectsAWord_andAPasteDoesNot() {

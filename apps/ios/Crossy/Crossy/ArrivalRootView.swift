@@ -843,7 +843,7 @@ struct ArrivalRootView: View {
             crewPage(crewId)
         case .slopAsk:
             SlopAskScreen(
-                slop: model.slop, plan: model.plan, onRoom: openSlopRoom,
+                slop: model.slop, plan: model.plan, crews: model.crews, crewId: nextGame?.crewId, onRoom: openSlopRoom,
                 onPlan: {
                     wantsPlan = true
                     showSettings = true

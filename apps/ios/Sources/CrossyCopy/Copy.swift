@@ -4255,6 +4255,24 @@ public enum Copy {
             /// Note: Switch over the button Make the puzzle, and in the waiting room's menu. The web has slop.ask.keep, which is the same switch the other way round. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
             public static var show: String { CopyTable.string("slop.ask.show", "Slop") }
 
+            /// Show the prompt to {crew}
+            /// Note: As slop.ask.show, when the puzzle is for a crew. crew is the crew's name, or its people by name when nobody has named the crew.
+            public static func showTo(crew: String) -> String {
+                CopyTable.format("slop.ask.showTo", "Slop", crew)
+            }
+
+            /// Who the puzzle is for
+            /// Note: Spoken label of the choice between the person's crews and Just me, over the button Make the puzzle. Choosing a crew invites everyone in the crew when the puzzle is asked for.
+            public static var who: String { CopyTable.string("slop.ask.who", "Slop") }
+
+            /// Just me
+            /// Note: The choice for a puzzle that no crew is invited to. Chosen to begin with. At most 14 characters.
+            public static var justMe: String { CopyTable.string("slop.ask.justMe", "Slop") }
+
+            /// You get a link to the waiting room.
+            /// Note: Under Just me, in the list of who the puzzle is for. The person can still send the link to friends.
+            public static var justMeNote: String { CopyTable.string("slop.ask.justMeNote", "Slop") }
+
             /// {count, plural, one {# Slop puzzle left} other {# Slop puzzles left}}
             /// Note: Quiet line at the foot of the form when one or two are left, or when the count has just reset. When the count resets follows, as plan.resets.
             public static func left(count: Int) -> String {
@@ -4302,6 +4320,10 @@ public enum Copy {
             /// Slop is closed for now.
             /// Note: Over the field when no new puzzles are being made, for a reason that is not the person's and with no time when making starts again.
             public static var closed: String { CopyTable.string("slop.no.closed", "Slop") }
+
+            /// Crossy can't find the crew. Choose who the puzzle is for.
+            /// Note: Over the choices when the puzzle was asked for with a crew the person is no longer in, or a crew that has ended.
+            public static var crew: String { CopyTable.string("slop.no.crew", "Slop") }
 
             /// You've asked for a lot of puzzles. Try again in a few minutes.
             /// Note: Over the field when one person has asked more than 10 times in 10 minutes.
@@ -4352,6 +4374,10 @@ public enum Copy {
             /// Away
             /// Note: Beside a person who came into the waiting room and has closed the page or gone to another tab. They still have a seat when the puzzle is ready.
             public static var away: String { CopyTable.string("slop.wait.away", "Slop") }
+
+            /// Not here yet
+            /// Note: Beside a person of the crew who has not come into the waiting room. It says nothing of why, and never that the person was not asked or said Not now.
+            public static var notYet: String { CopyTable.string("slop.wait.notYet", "Slop") }
 
             /// Starting at {number} {direction, select, across {across} other {down}}
             /// Note: Beside a person who picked the square to start on, with the clue the square is in, for example: Starting at 16 across.

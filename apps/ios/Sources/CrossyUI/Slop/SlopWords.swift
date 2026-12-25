@@ -91,7 +91,9 @@ enum SlopWords {
     }
 
     /// Why nothing was asked, or why something else came to nothing.
-    static func whyNot(_ failure: SlopFailure, now: Date = Date(), calendar: Calendar = .current) -> String {
+    static func whyNot(
+        _ failure: SlopFailure, forCrew: Bool = false, now: Date = Date(), calendar: Calendar = .current
+    ) -> String {
         let no = Copy.slop.no.self
         switch failure.why {
         case .code(.slopWords): return Self.no(failure.no.flatMap(AskedWords.No.init) ?? .characters)
@@ -101,7 +103,9 @@ enum SlopWords {
         case .code(.fullAccountRequired): return no.guest
         case .code(.denied): return Copy.slop.link.denied.body
         case .notOpen: return no.notOpen
-        case .often: return no.often
+        case .code(.crewNotFound): return no.crew
+        // A crew has a limit of its own.
+        case .often: return forCrew ? Copy.crews.newGame.tooMany : no.often
         case .signedOut: return Copy.common.errors.unauthorized
         case .offline: return Copy.common.errors.network
         case .code, .unknown: return Copy.common.errors.unknown

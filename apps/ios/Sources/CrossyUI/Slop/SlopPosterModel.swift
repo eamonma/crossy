@@ -1,5 +1,6 @@
 // Asking on the poster, in two steps: the words, then what is chosen under them.
 
+import CrossyProtocol
 import Observation
 
 @MainActor
@@ -9,8 +10,32 @@ final class SlopPosterModel {
 
     let ask: SlopAskModel
     private(set) var step = Step.typing
+    private let known: CrewsModel
+    /// Whom it is for, nil for just this person. Asking a crew notifies its people, so nobody is chosen here
+    /// but by the person, or by the crew's page they came from.
+    private var chosen: String?
 
-    init(ask: SlopAskModel) { self.ask = ask }
+    init(ask: SlopAskModel, crews: CrewsModel, from crewId: String? = nil) {
+        self.ask = ask
+        known = crews
+        chosen = crewId
+    }
+
+    // MARK: Whom for
+
+    /// The crews there are to choose from. With none there is nothing to choose.
+    var crews: [Crew] { known.known }
+    var you: String { known.you }
+    /// The crew that will be asked: one whose name is on the screen, or nobody.
+    var crew: Crew? { chosen.flatMap(known.crew) }
+    var crewName: String? { crew.map(name) }
+    func name(_ crew: Crew) -> String { CrewWords.name(crew.brief, you: you) }
+    func choose(_ crewId: String?) {
+        chosen = crewId
+        ask.crewId = crewId
+    }
+
+    // MARK: The steps
 
     /// Next leads somewhere, if only to what is wrong with the words.
     var canGoOn: Bool { step == .typing && !ask.words.isEmpty && !ask.isBlocked }
@@ -24,5 +49,11 @@ final class SlopPosterModel {
 
     /// A press on Make can lead to a waiting room.
     var canMake: Bool { step == .choosing && ask.canMake && !ask.isOpening }
-    func make() async { if canMake { await ask.make() } }
+    func make() async {
+        guard canMake else { return }
+        ask.crewId = crew?.crewId
+        await ask.make()
+        // They have left the crew, or been removed from it, since the crews were read.
+        if ask.refused?.has(.crewNotFound) == true { await known.reload() }
+    }
 }

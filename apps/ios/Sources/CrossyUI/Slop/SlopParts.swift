@@ -136,10 +136,10 @@
         var body: some View {
             Group {
                 if text.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 10) { people }.padding(.horizontal, 16)
+                    VStack(alignment: .leading, spacing: 10) { people; toCome }.padding(.horizontal, 16)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
-                    ScrollView(.horizontal) { HStack(spacing: 14) { people }.padding(.horizontal, 16) }
+                    ScrollView(.horizontal) { HStack(spacing: 14) { people; toCome }.padding(.horizontal, 16) }
                         .scrollIndicators(.hidden)
                         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 }
@@ -165,10 +165,45 @@
             }
         }
 
+        /// The rest of the crew, after everyone who has come.
+        private var toCome: some View {
+            ForEach(parts.model.toCome, id: \.userId) { person in
+                let one = SlopPerson(userId: person.userId, name: person.name, avatarUrl: person.avatarUrl, here: false)
+                HStack(spacing: 7) {
+                    SlopFaceMark(person: one, color: parts.color(one.userId), ground: parts.ground)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(verbatim: SlopWords.name(one)).font(.subheadline.weight(.semibold))
+                        Text(verbatim: Copy.slop.wait.notYet).font(.caption)
+                    }
+                    .foregroundStyle(parts.quiet)
+                    .lineLimit(1)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+
         private func whereabouts(_ person: SlopPerson, isYou: Bool) -> String {
             if isYou, let game = parts.game, game.hasMoved { return Copy.slop.snake.longest(count: game.best) }
             if let start = person.start, let entry = parts.model.pattern?.entry(at: start) { return SlopWords.starting(entry) }
             return person.here ? Copy.slop.wait.here : Copy.slop.wait.away
+        }
+    }
+
+    /// The crew's table with Slop at the middle: a chair is filled as its person comes in.
+    struct SlopTable: View {
+        let parts: SlopParts
+        let pose: SlopPose
+
+        var body: some View {
+            let chairs = parts.model.chairs
+            let here = chairs.filter { $0.stands == .up }.map(\.id)
+            CrewTable(chairs: chairs, you: parts.model.you, size: 112, isMark: true) {
+                SlopMascot(pose: pose, isStill: parts.light != .moving).frame(width: 38)
+            }
+            .animation(parts.isStill ? CrewMotion.fade : CrewMotion.arrive, value: here)
+            .onChange(of: here) { was, now in if now.count > was.count { SlopHand.shared.turn() } }
+            // Who is here is said beside it, name by name.
+            .accessibilityHidden(true)
         }
     }
 
@@ -236,7 +271,7 @@
             } else {
                 if let link = URL(string: parts.wait.link) {
                     ShareLink(item: link) { Label(Copy.slop.wait.share, systemImage: "square.and.arrow.up") }
-                        .buttonStyle(SlopKey(parts: parts, isMain: parts.wait.people.count == 1 && !model.hasBoard))
+                        .buttonStyle(SlopKey(parts: parts, isMain: parts.wait.people.count == 1 && parts.wait.crew == nil && !model.hasBoard))
                         .accessibilityHint(parts.wait.people.count == 1 ? Copy.slop.wait.alone : "")
                 }
                 if model.isSettled, model.line != .ready, parts.hasSnake {

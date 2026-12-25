@@ -25,9 +25,10 @@
         @Environment(\.scenePhase) private var phase
         @Environment(\.accessibilityReduceMotion) private var isStill
 
-        /// `onRoom`: into a waiting room, by its id. `onPlan`: to where the plan is.
+        /// `crewId`: the crew whose page led here. `onRoom`: into a waiting room, by its id. `onPlan`: to where the
+        /// plan is.
         public init(
-            slop: SlopModel, plan: PlanModel, onRoom: @escaping (String) -> Void, onPlan: @escaping () -> Void
+            slop: SlopModel, plan: PlanModel, crews: CrewsModel, crewId: String?, onRoom: @escaping (String) -> Void, onPlan: @escaping () -> Void
         ) {
             self.slop = slop
             self.plan = plan
@@ -42,7 +43,7 @@
                             return nil
                         case .failure(let failure): return failure
                         }
-                    }))
+                    }, crews: crews, from: crewId))
         }
 
         private var ask: SlopAskModel { model.ask }

@@ -3,8 +3,7 @@ import XCTest
 
 @testable import CrossyDesign
 
-/// The colours a room gives (vectors/identity/room-colors.json), but for the cases with colours given first,
-/// which are a crew's and the server's to apply.
+/// The colours a room gives (vectors/identity/room-colors.json), a crew's given first.
 final class RoomSlotsTests: XCTestCase {
     private struct File: Decodable {
         let assignRoomColors: [Case]
@@ -36,11 +35,11 @@ final class RoomSlotsTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("vectors/identity/room-colors.json")
         let cases = try JSONDecoder().decode(File.self, from: Data(contentsOf: file)).assignRoomColors
-            .filter { $0.given.slots?.isEmpty ?? true }
         XCTAssertGreaterThan(cases.count, 4)
+        XCTAssertTrue(cases.contains { $0.given.slots?.isEmpty == false })
         for one in cases {
             let order = one.given.members.sorted { ($0.joinedAt, $0.userId) < ($1.joinedAt, $1.userId) }
-            let slots = RoomSlots.assign(inOrder: order.map(\.userId))
+            let slots = RoomSlots.assign(inOrder: order.map(\.userId), given: one.given.slots ?? [:])
             let then = Dictionary(uniqueKeysWithValues: one.then.assigned.map { ($0.userId, $0.slot) })
             XCTAssertEqual(slots, then, one.name)
         }
