@@ -366,7 +366,7 @@ h1.crew-words.crew-words-long {
     flex-direction: column;
     justify-content: flex-start;
     gap: var(--spacing-1);
-    width: 7.5rem;
+    width: 7.75rem;
     padding: var(--spacing-1);
     text-align: center;
     scroll-snap-align: start;
