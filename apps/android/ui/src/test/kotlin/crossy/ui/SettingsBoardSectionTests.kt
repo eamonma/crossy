@@ -83,7 +83,7 @@ class SettingsBoardSectionTests {
         openPage()
         val buttons = compose.onAllNodes(hasText(Copy.settings.solving.replay))
         buttons.assertCountEquals(3)
-        val sizes = buttons.fetchSemanticsNodes().map { it.boundsInRoot.left to it.size }
+        val sizes = buttons.fetchSemanticsNodes().map { it.positionInRoot.x to it.size }
         assertEquals("one place and one size", 1, sizes.toSet().size)
         animations(0f)
         openPage()

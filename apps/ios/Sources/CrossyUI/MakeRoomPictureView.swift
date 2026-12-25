@@ -65,7 +65,7 @@ struct MakeRoomPictureView: View {
         let _ = tick
         let renderedAt = Date().timeIntervalSinceReferenceDate
         let moving = play.restsAt.map { renderedAt < $0 } ?? false
-        TimelineView(.animation(minimumInterval: nil, paused: !moving)) { timeline in
+        return TimelineView(.animation(minimumInterval: nil, paused: !moving)) { timeline in
             // A paused timeline keeps the date it stopped at, so never before this render.
             let now = max(timeline.date.timeIntervalSinceReferenceDate, renderedAt)
             let frame = play.frame(at: now)
