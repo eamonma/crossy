@@ -11,17 +11,13 @@
 // canvas, following the mouse anywhere on the page. His body never moves. It loads lazily and stays
 // transparent until its plate is decoded, then covers the still with the same picture and the same
 // eyes: one opaque layer at all times, no crossfade.
-import {
-  useEffect,
-  useMemo,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useEffect, type ReactNode } from "react";
 import { MoonIcon, SunIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { LazyCrosstopher } from "../../crosstopher/LazyCrosstopher";
+import { useMedia } from "../../hooks/useMedia";
 import { useReducedMotion } from "../settings/useReducedMotion";
 import { useTheme } from "../useTheme";
 import type { Theme } from "../themeModel";
@@ -229,24 +225,6 @@ const LIVE_LAYER = {
   inset: 0,
   background: "transparent",
 } as const;
-
-function subscribeTo(query: string) {
-  return (onChange: () => void): (() => void) => {
-    const m = window.matchMedia(query);
-    m.addEventListener("change", onChange);
-    return () => m.removeEventListener("change", onChange);
-  };
-}
-
-/** A media query, live. False where there is no window (a static render). */
-function useMedia(query: string): boolean {
-  const subscribe = useMemo(() => subscribeTo(query), [query]);
-  return useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(query).matches,
-    () => false,
-  );
-}
 
 /**
  * While the plate runs across a phone's top, the browser's own bar continues it: a theme-color

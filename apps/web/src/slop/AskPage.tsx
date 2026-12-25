@@ -1,18 +1,17 @@
-// Where a puzzle is asked for: the Galleria's red wall, the words on paper, and the mascot. It takes the
-// whole window, as walking into another room does. The gallery joins under the form when it is built.
+// Where a puzzle is asked for: on a phone the poster (poster/PosterAsk.tsx), and on a wide screen the
+// Galleria's red wall, the words on paper, and the mascot. It takes the whole window, as walking into
+// another room does. The gallery joins under the form when it is built.
 // A look (looks/look.ts) hangs its art round the same form, and its posters can be pressed: that puts a
 // poster's words in the field and asks for nothing.
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { ChevronLeftIcon } from "@radix-ui/react-icons";
-import type { AskSlopRequest, SlopWait } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
-import { tokenOf } from "./api";
-import type { SlopApi, WhyNot } from "./api";
-import { AskForm, NOTHING_ASKED } from "./AskForm";
-import { forget, latelyIn, remember } from "./lately";
+import { useMedia } from "../hooks/useMedia";
+import type { SlopApi } from "./api";
+import { AskForm } from "./AskForm";
 import { Art } from "./looks/Art";
 import type { Look } from "./looks/look";
 import { dealOf } from "./looks/pick";
@@ -20,106 +19,69 @@ import { useLook } from "./looks/useLook";
 import { visitId } from "./looks/visit";
 import { Mascot } from "./Mascot";
 import type { Pose } from "./poses";
-import { waitScreen } from "@crossy/protocol";
-import { isOver } from "./say";
-import { usePuzzlesLeft } from "./usePuzzlesLeft";
+import { useAsk } from "./useAsk";
+import type { AskShows } from "./useAsk";
 
-interface Asks {
+/** A phone has the poster, and the look's art stays on wide screens. */
+const PHONE = "(max-width: 47.99rem)";
+const wall = <div className="slop-wall min-h-dvh" aria-busy />;
+
+export function AskPage({
+  api,
+  you,
+  from,
+  asked,
+  onRoom,
+  onLeave,
+}: {
   api: SlopApi;
   you: string;
+  /** The crew whose page led here. */
+  from: string | null;
+  /** A look by name, for whoever has Slop (`?look=`). */
+  asked: string | null;
   /** Into a waiting room, by its link's token. */
   onRoom: (token: string) => void;
   onLeave: () => void;
-}
-
-export function AskPage({
-  asked,
-  ...asks
-}: Asks & {
-  /** A look by name, for whoever has Slop (`?look=`). */
-  asked: string | null;
 }) {
   const [visit] = useState(visitId);
-  const { look, soon, broke } = useLook(visit, "ask", asked);
-  if (soon) return <div className="slop-wall min-h-dvh" aria-busy />;
-  return <AskWall {...asks} visit={visit} look={look} broke={broke} />;
+  const ask = useAsk({ api, you, from, onRoom });
+  const phone = useMedia(PHONE);
+  return phone ? (
+    <Suspense fallback={wall}>
+      <AskPoster ask={ask} onLeave={onLeave} visit={visit} />
+    </Suspense>
+  ) : (
+    <Dressed ask={ask} onLeave={onLeave} visit={visit} asked={asked} />
+  );
+}
+
+/** The poster, loaded on a phone and nowhere else. A phone that cannot load the poster has the plain page. */
+const AskPoster = lazy(() =>
+  import("./poster/PosterAsk").catch(() => ({ default: Plain })),
+);
+function Plain(shows: AskShows) {
+  return <AskWall {...shows} look={null} broke={() => {}} />;
+}
+
+function Dressed({ asked, ...shows }: AskShows & { asked: string | null }) {
+  const { look, soon, broke } = useLook(shows.visit, "ask", asked);
+  return soon ? wall : <AskWall {...shows} look={look} broke={broke} />;
 }
 
 export function AskWall({
-  api,
-  you,
-  onRoom,
+  ask,
   onLeave,
   visit,
   look,
   broke,
-}: Asks & {
-  visit: string;
+}: AskShows & {
   look: Look | null;
   broke: () => void;
 }) {
   const still = useReducedMotion();
-  const [asking, setAsking] = useState(NOTHING_ASKED);
-  const left = usePuzzlesLeft(api);
-  const [refused, setRefused] = useState<WhyNot | null>(null);
+  const { asking, change, refused, left, whom } = ask;
   const page = useRef<HTMLElement>(null);
-
-  const go = useRef(onRoom);
-  go.current = onRoom;
-  const enter = useRef((wait: SlopWait): boolean => {
-    const token = tokenOf(wait.link);
-    if (token === null) return false;
-    remember(you, {
-      roomId: wait.waitingRoomId,
-      token,
-      mine: wait.host === you,
-    });
-    go.current(token);
-    return true;
-  }).current;
-
-  // Someone with a puzzle being made is taken to it. A browser that does not know finds out by asking.
-  useEffect(() => {
-    let live = true;
-    void (async () => {
-      for (const room of latelyIn(you)) {
-        if (!room.mine) continue;
-        const answer = await api.room(room.roomId);
-        if (!live) return;
-        if (!answer.ok) {
-          if (answer.why === "SLOP_NOT_FOUND") forget(you, room.roomId);
-          continue;
-        }
-        const wait = answer.value.wait!;
-        if (wait.gameId !== null) forget(you, room.roomId);
-        else if (!isOver(waitScreen(wait.ask, null, true).line)) {
-          enter(wait);
-          return;
-        }
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [api, you, enter]);
-
-  const ask = async (request: AskSlopRequest): Promise<void> => {
-    setRefused(null);
-    const answer = await api.ask(request);
-    if (answer.ok) {
-      if (!enter(answer.value)) setRefused({ why: "unknown" });
-      return;
-    }
-    const running =
-      answer.why === "SLOP_RUNNING" ? answer.body.waitingRoomId : undefined;
-    if (running !== undefined) {
-      const room = await api.room(running);
-      if (room.ok && enter(room.value.wait!)) return;
-    }
-    if (answer.why === "SLOP_DAY_FULL") await left.found(answer.body.nextAt);
-    else
-      setRefused(answer.why === "SLOP_RUNNING" ? { why: "unknown" } : answer);
-  };
 
   const pose: Pose =
     refused?.why === "SLOP_CLOSED"
@@ -145,8 +107,7 @@ export function AskWall({
     );
   };
   const type = (words: string): void => {
-    setRefused(null);
-    setAsking((now) => ({ ...now, words }));
+    change({ words });
     page.current?.querySelector("textarea")?.focus({ preventScroll: true });
   };
   return (
@@ -198,13 +159,12 @@ export function AskWall({
         <div className="slop-card">
           <AskForm
             asking={asking}
-            onChange={(next) => {
-              if (next.words !== asking.words) setRefused(null);
-              setAsking(next);
-            }}
-            onAsk={ask}
+            onChange={change}
+            onAsk={ask.send}
             refused={refused}
             left={left}
+            whom={whom}
+            crew={whom.name}
           />
         </div>
       </section>

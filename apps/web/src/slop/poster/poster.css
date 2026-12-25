@@ -1,0 +1,555 @@
+/*
+ * Asking on a phone: the poster has the window, and stands over the keyboard (useViewport.ts gives --tall and
+ * --over). What is typed is cast in gold as in looks/kit/metal.css, on as many rows as it takes.
+ */
+.sp {
+  --bar: 56px;
+  --foot: 0px;
+  --bone: #fdf4de;
+  --engraved: #331a02;
+  --gilt: linear-gradient(90deg, #a45c05, #ffe88a, #c98612, #fff2b0, #a45c05);
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  color: #fff3cf;
+  -webkit-tap-highlight-color: transparent;
+}
+.sp[data-choosing] {
+  --foot: 330px;
+}
+.sp-stage {
+  position: absolute;
+  inset: var(--over, 0px) 0 auto;
+  display: flex;
+  flex-direction: column;
+  height: var(--tall, 100dvh);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
+    env(safe-area-inset-left);
+}
+
+/* ---- Behind the words ---- */
+.sp > .slop-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #7a0fb5;
+
+  /* The rays come from behind the words, wherever the keyboard has put them. */
+  & > .art-rays {
+    --mid: calc(
+      var(--over, 0px) + var(--bar) +
+        (var(--tall, 100dvh) - var(--bar) - var(--foot)) / 2
+    );
+    inset: -100vmax auto auto calc(50% - 100vmax);
+    width: 200vmax;
+    height: 200vmax;
+    transform: translateY(var(--mid));
+    transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  & [data-tone="0"] {
+    fill: #ffb400;
+  }
+  & [data-tone="1"] {
+    fill: #d4145a;
+  }
+  & [data-tone="2"] {
+    fill: #ff7a00;
+  }
+  & [data-tone="3"] {
+    fill: #7a0fb5;
+  }
+  & > .art-crop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    opacity: 0.5;
+    mix-blend-mode: multiply;
+  }
+  /* The letters stand on a shade, so gold on gold can be read, and a deeper one with more to read. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #26003a;
+    opacity: calc(0.3 + 0.36 * var(--quiet, 0));
+    transition: opacity 320ms ease;
+  }
+}
+[data-theme="dark"] .sp > .slop-art::after {
+  opacity: calc(0.5 + 0.24 * var(--quiet, 0));
+}
+
+/* ---- Leave, the promise and Next ---- */
+.sp-bar {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--bar);
+  padding: 0 10px;
+}
+.sp :is(.sp-back, .sp-next, .sp-make, .sp-more > button) {
+  border-radius: 999px;
+  background: var(--bone);
+  color: var(--engraved);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: 0 2px 8px rgb(20 0 8 / 0.4);
+  outline: none;
+  transition:
+    transform 120ms var(--ease-out),
+    opacity 160ms ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  &:focus-visible {
+    box-shadow:
+      0 0 0 2px var(--engraved),
+      0 0 0 5px var(--bone);
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+.sp-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+
+  & > svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+.sp-next {
+  flex: none;
+  min-width: 72px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0 18px;
+  font-size: var(--text-body);
+}
+.sp-line {
+  container-type: size;
+  pointer-events: none;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  & > .art-metal[data-metal="chrome"] {
+    line-height: 1.05;
+  }
+}
+/* In the middle of the bar, where nothing stands across from the way out. */
+.sp[data-choosing] .sp-line {
+  margin-right: 52px;
+}
+
+/* ---- The words ---- */
+.sp-zone {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.sp-press {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  container-type: size;
+  padding-bottom: 6px;
+  cursor: text;
+}
+/* The count has a place of its own under the words, whose rows fill all there is by then. */
+.sp-zone:has(> .sp-count) > .sp-press {
+  bottom: 28px;
+}
+.sp-promise {
+  flex: none;
+
+  & > .art-metal + .art-metal {
+    margin-top: 0.14em;
+  }
+  & > .art-metal[data-metal="chrome"] {
+    line-height: 1.02;
+  }
+  & > .art-metal[data-metal="gold"] {
+    margin-top: 0.5em;
+  }
+}
+.sp-room {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  /* The words lean past their own width at both ends. */
+  padding: 0 16px;
+
+  &[data-scrolls] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    mask-image: linear-gradient(transparent, #000 14px);
+  }
+}
+/* Before anything is typed the promise and the caret stay together, however tall the window. */
+.sp-promise + .sp-room {
+  flex: 0 1 13rem;
+}
+.sp-cast {
+  position: relative;
+  display: grid;
+  width: 100%;
+  margin: auto 0;
+  font-family: "Bowlby One", Impact, system-ui, sans-serif;
+  font-weight: 400;
+  line-height: 1.06;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  transform: skewX(-7deg);
+
+  &[data-face="narrow"] {
+    font-family: Anton, Impact, system-ui, sans-serif;
+    line-height: 1.2;
+  }
+  /* The whole block leans, so with many rows a little goes a long way. */
+  &[data-many] {
+    transform: skewX(-4deg);
+  }
+  & > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+    font: inherit;
+  }
+  & > i {
+    color: #8e0f14;
+    -webkit-text-stroke: 0.13em #4a0509;
+    paint-order: stroke fill;
+    text-shadow:
+      0.01em 0.02em 0 #4a0509,
+      0.02em 0.045em 0 #4a0509,
+      0.03em 0.07em 0 #4a0509,
+      0.035em 0.1em 0 #4a0509,
+      0.05em 0.16em 0.08em rgb(0 0 0 / 0.55);
+  }
+  /* The shine is one row tall and is laid again on each. */
+  & > b {
+    color: transparent;
+    background: linear-gradient(
+        #fffbe0 8%,
+        #ffe45c 30%,
+        #f6a90f 48%,
+        #a65402 53%,
+        #ffc928 66%,
+        #fff3ac 88%
+      )
+      0 0 / 100% 1.06em repeat-y;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-stroke: 0.012em #fff6c4;
+  }
+  &[data-face="narrow"] > b {
+    background-size: 100% 1.2em;
+  }
+  &[data-example] > :is(i, b) {
+    opacity: 0.5;
+  }
+  &[data-soon] > :is(i, b, .sp-caret) {
+    visibility: hidden;
+  }
+  & > .sp-caret {
+    color: transparent;
+
+    & > em {
+      position: relative;
+      font-style: normal;
+
+      &::after {
+        content: "";
+        position: absolute;
+        bottom: 0.17em;
+        left: -0.03em;
+        width: max(3px, 0.055em);
+        height: 0.88em;
+        border-radius: 1px;
+        background: #fff;
+        box-shadow: 0 0 0 2px rgb(74 5 9 / 0.9);
+        animation: sp-blink 1.1s steps(1) infinite;
+      }
+    }
+  }
+}
+@keyframes sp-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.sp-field {
+  z-index: 1;
+  display: block;
+  width: 100%;
+  /* The last row's letters hang under their row, and a field that could scroll by as much would. */
+  height: calc(100% + 0.32em);
+  margin-bottom: -0.32em;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  white-space: inherit;
+  overflow-wrap: inherit;
+  overflow: hidden;
+  resize: none;
+  outline: none;
+
+  &::placeholder {
+    color: transparent;
+  }
+  &::selection {
+    background: rgb(40 110 255 / 0.55);
+  }
+}
+/* iOS sets a textarea's text 3 pixels in from each side, whatever its padding is. */
+@supports (-webkit-touch-callout: none) {
+  .sp-field {
+    width: calc(100% + 6px);
+    margin-inline: -3px;
+  }
+}
+
+/* ---- Over the poster's own free space, so the words do not move for these ---- */
+.sp-more {
+  position: absolute;
+  inset: auto 0 8px;
+  display: flex;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 4px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  animation: slop-in 200ms ease both;
+
+  & > button {
+    flex: none;
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: var(--text-ui);
+    white-space: nowrap;
+  }
+}
+.sp-count {
+  position: absolute;
+  inset: auto 0 4px;
+  width: max-content;
+  margin: 0 auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgb(74 5 9 / 0.76);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+
+  &[data-over] {
+    background: #c80f22;
+    color: #fff;
+  }
+}
+
+/* ---- Under the words ---- */
+.sp-note,
+.sp-slip {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin: 0 10px 10px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  text-wrap: pretty;
+}
+.sp-note {
+  align-self: center;
+  max-width: 24rem;
+  background: rgb(74 5 9 / 0.76);
+  font-weight: var(--font-weight-medium);
+  text-align: center;
+}
+.sp-slip {
+  background: var(--bone);
+  color: var(--engraved);
+  font-weight: var(--font-weight-medium);
+  box-shadow: 0 3px 10px rgb(20 0 8 / 0.45);
+}
+.sp:not([data-keys]) .sp-stage > :is(.sp-note, .sp-slip) {
+  margin-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+/* ---- The foot, once the words are typed ---- */
+.sp-foot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin-top: 24px;
+  padding: 0 18px max(14px, env(safe-area-inset-bottom));
+  background: var(--color-slop-wall);
+  outline: none;
+  animation: sp-rise 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+
+  /* The frame's lower edge. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 9px;
+    background: var(--gilt);
+  }
+  & > p {
+    margin: 0;
+    font-size: var(--text-caption);
+    line-height: 1.125rem;
+    text-align: center;
+    text-wrap: balance;
+    color: color-mix(in srgb, #fff3cf 86%, var(--color-slop-wall));
+  }
+  & > p + p {
+    margin-top: -8px;
+  }
+  & > .slop-keep {
+    & label {
+      font-size: var(--text-body);
+    }
+    & > [data-slot="switch"][data-state="checked"] {
+      background: #d28a12;
+    }
+    & > [data-slot="switch"][data-state="unchecked"] {
+      background: color-mix(in srgb, #fff3cf 34%, var(--color-slop-wall));
+    }
+  }
+}
+@keyframes sp-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+.sp-foot > .sp-make {
+  min-height: 52px;
+  font-size: var(--text-lead);
+}
+/* Brass, lit from above, with a dark edge. */
+.sp-plate {
+  position: relative;
+  align-self: center;
+  display: flex;
+  max-width: 100%;
+  margin-top: -20px;
+  border: 1px solid #704208;
+  border-radius: 9px;
+  background: linear-gradient(#f6de94, #d9a842 50%, #c48c2b 58%, #e6bd61);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 245 199 / 0.85),
+    0 3px 8px rgb(20 0 8 / 0.45);
+  color: var(--engraved);
+
+  & > button {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 6px 13px;
+    border-radius: 8px;
+    font-size: var(--text-body);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.2;
+    outline: none;
+
+    & > span {
+      min-width: 0;
+      text-wrap: balance;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    & > svg {
+      flex: none;
+      opacity: 0.65;
+    }
+    &:not(.sp-plate-whom) {
+      flex-shrink: 0;
+    }
+    &:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--engraved);
+    }
+    &:active,
+    &[data-state="open"] {
+      background: rgb(51 26 2 / 0.12);
+    }
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+  & > button + button {
+    border-left: 1px solid rgb(51 26 2 / 0.35);
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  &[data-long] {
+    flex-wrap: wrap;
+
+    & > .sp-plate-whom {
+      flex: 1 0 100%;
+      border-bottom: 1px solid rgb(51 26 2 / 0.35);
+      border-radius: 8px 8px 0 0;
+    }
+    & > .sp-plate-whom + button {
+      border-left: 0;
+    }
+  }
+}
+[data-theme="dark"] .sp-plate {
+  background: linear-gradient(#d2bd7e, #b98f38 50%, #a77725 58%, #c4a152);
+}
+
+@media (max-width: 22.5rem) {
+  .sp-plate > button {
+    padding-inline: 10px;
+    font-size: var(--text-ui);
+  }
+}
+/* Little height: a small phone, or a phone with large type. */
+@media (max-height: 40rem) {
+  .sp-foot {
+    gap: 10px;
+  }
+}
+
+.sp[data-still],
+.sp[data-still] * {
+  animation: none !important;
+  transition: none !important;
+}

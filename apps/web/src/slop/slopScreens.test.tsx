@@ -481,9 +481,10 @@ describe("the waiting room", () => {
     expect(page.text()).toContain("the words name someone");
     await page.press(page.host.querySelector<HTMLElement>("[role=switch]")!);
     expect(sent).toEqual({ wordsPrivate: false });
-    expect(page.text()).toContain(
-      "Friends who wait or play can read the words.",
-    );
+    expect(page.text()).not.toContain("the words name someone");
+    expect(
+      page.host.querySelector("[role=switch]")!.getAttribute("aria-checked"),
+    ).toBe("true");
   });
 
   it("a stop, and the same words again in the same room", async () => {

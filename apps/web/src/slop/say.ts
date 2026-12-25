@@ -8,6 +8,7 @@ import type {
   WaitScreen,
 } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
+import { crewName } from "../crews/words";
 import { comes, sentences } from "../plan/say";
 import type { WhyNot } from "./api";
 
@@ -21,6 +22,10 @@ export function nameOf(person: Pick<SlopPerson, "name"> | undefined): string {
 }
 export const hostName = (wait: SlopWait): string =>
   nameOf(wait.people.find((person) => person.userId === wait.host));
+
+/** What the crew is called that the puzzle is for, or null where that is only the one person. */
+export const crewOf = ({ crew }: SlopWait, you: string): string | null =>
+  crew !== null && crew.people.length > 1 ? crewName(crew, you) : null;
 
 /** The line that says what is being done, or how it ended. */
 export function sayLine(
@@ -115,7 +120,7 @@ export function sayUntil(nextAt: string): string {
 }
 
 /** Why nothing was asked, or why something else came to nothing. */
-export function sayWhyNot(problem: WhyNot): string {
+export function sayWhyNot(problem: WhyNot, forCrew = false): string {
   switch (problem.why) {
     case "SLOP_WORDS":
       return S.no[problem.body.no ?? "characters"];
@@ -131,8 +136,11 @@ export function sayWhyNot(problem: WhyNot): string {
       return S.no.guest;
     case "notOpen":
       return S.no.notOpen;
+    case "CREW_NOT_FOUND":
+      return S.no.crew;
+    // A crew has a limit of its own.
     case "busy":
-      return S.no.often;
+      return forCrew ? Copy.crews.newGame.tooMany : S.no.often;
     case "signedOut":
       return Copy.common.errors.unauthorized;
     case "offline":

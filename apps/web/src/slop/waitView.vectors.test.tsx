@@ -37,8 +37,8 @@ const PRESS: Record<WaitScreen["may"][number], string | null> = {
   start: null,
   stop: W.stop,
   again: W.change,
-  keepWords: Copy.slop.ask.keep,
-  showWords: Copy.slop.ask.keep,
+  keepWords: Copy.slop.ask.show,
+  showWords: Copy.slop.ask.show,
 };
 
 let page: Screen | null = null;
@@ -133,7 +133,7 @@ describe("a waiting room, drawn from the vectors", () => {
       const found =
         page.find(name) ??
         (host.querySelector("[role=switch]") !== null &&
-        name === Copy.slop.ask.keep
+        name === Copy.slop.ask.show
           ? host.querySelector<HTMLElement>("[role=switch]")!
           : undefined);
       expect(found !== undefined, one).toBe(there);
@@ -141,7 +141,7 @@ describe("a waiting room, drawn from the vectors", () => {
     if (may.includes("keepWords") || may.includes("showWords"))
       expect(
         host.querySelector("[role=switch]")!.getAttribute("aria-checked"),
-      ).toBe(String(may.includes("showWords")));
+      ).toBe(String(may.includes("keepWords")));
 
     // This is the vectors' own reading, so the case above is about what the web drew.
     expect(waitScreen(wait.ask, wait.gameId, given.yours ?? false)).toEqual({

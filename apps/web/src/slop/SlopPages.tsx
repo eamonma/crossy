@@ -27,7 +27,8 @@ export default function SlopPages({
   onHome,
 }: {
   at:
-    | { readonly page: "ask" }
+    /** `crewId`: the crew whose page led here. */
+    | { readonly page: "ask"; readonly crewId: string | null }
     | { readonly page: "link"; readonly token: string }
     | { readonly page: "wait"; readonly roomId: string };
   identity: Identity;
@@ -73,6 +74,7 @@ export default function SlopPages({
     <AskPage
       api={api}
       you={session.userId}
+      from={at.crewId}
       asked={asked}
       onRoom={onRoom}
       onLeave={onHome}
