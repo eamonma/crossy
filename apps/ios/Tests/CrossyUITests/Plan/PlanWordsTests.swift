@@ -104,16 +104,29 @@ final class PlanWordsTests: XCTestCase {
         XCTAssertEqual(drawn.maxY, box.maxY, accuracy: 0.5)
     }
 
-    /// Points on and off the pen's line, one or two to a letter, from the web's paths.
-    func test_theLettersAreTheWebs() {
+    /// Points on and off the pen's line, one or two to a letter, from the web's paths. Read from what is drawn:
+    /// before iOS 27, `Path.contains` is wrong at the height where two curves meet.
+    func test_theLettersAreTheWebs() throws {
         let letters = DeluxeLetters(pen: 10).path(in: CGRect(x: 0, y: 0, width: 233, height: 55))
+        var ink = [UInt8](repeating: 0, count: 233 * 55)
+        try ink.withUnsafeMutableBytes { bytes in
+            let page = try XCTUnwrap(
+                CGContext(
+                    data: bytes.baseAddress, width: 233, height: 55, bitsPerComponent: 8, bytesPerRow: 233,
+                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            page.translateBy(x: 0, y: 55)
+            page.scaleBy(x: 1, y: -1)
+            page.setFillColor(gray: 1, alpha: 1)
+            page.addPath(letters.cgPath)
+            page.fillPath()
+        }
         for (x, y) in [
             (5, 34), (21, 18), (21, 50), (37, 3), (37, 34), (52, 34), (68, 34), (68, 18), (68, 50), (99, 27), (114, 20),
             (130, 50), (146, 50), (171, 34), (160, 19), (182, 49), (196, 34), (212, 50), (212, 34),
-        ] { XCTAssertTrue(letters.contains(CGPoint(x: x, y: y)), "\(x), \(y)") }
+        ] { XCTAssertGreaterThan(ink[y * 233 + x], 200, "\(x), \(y)") }
         // The insides of the bowls, over the u, between the arms of the x, and the open mouths of the two e.
         for (x, y) in [(21, 34), (68, 26), (130, 20), (171, 5), (157, 34), (185, 34), (84, 41), (228, 41)] {
-            XCTAssertFalse(letters.contains(CGPoint(x: x, y: y)), "\(x), \(y)")
+            XCTAssertLessThan(ink[y * 233 + x], 55, "\(x), \(y)")
         }
     }
 }
