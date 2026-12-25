@@ -51,7 +51,7 @@ class BoardLayerTests {
         assertEquals(BoardLayer.entries.toSet(), grid + rims + overlays.values)
 
         val room = source("RoomScreen.kt")
-        val from = room.indexOf(".layoutFrame(solveLayout.boardFrame(")
+        val from = room.indexOf(".layoutFrame(boardFrame)")
         val board = blockAfter(room, room.indexOf(") {", from))
         val children = Regex("""(?m)^\s*([A-Z]\w+)\(""").findAll(board).map { it.groupValues[1] }.toSet()
         assertTrue("CrossyGrid" in children, "the room's board is where this test looks")

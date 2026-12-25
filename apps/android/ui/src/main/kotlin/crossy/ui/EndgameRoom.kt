@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -93,6 +94,7 @@ import crossy.store.endgame.wordsInOrder
 import crossy.store.endgame.OpeningSlot
 import crossy.store.endgame.RoomOpening
 import crossy.store.endgame.Reveal
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import crossy.ui.copy.Copy
 import kotlin.math.min
@@ -181,6 +183,10 @@ fun EndgameRoom(
     titles: TitlesStaging? = null,
     /** The finish's titles ceremony holds the room, or lets it go: the room's own bar follows. */
     onCeremony: (Boolean) -> Unit = {},
+    /** The finish is still giving its titles, or has not come to them; false once they are over. */
+    onTitles: (Boolean) -> Unit = {},
+    /** What stands over the actions at the foot, with the bay laid out in what it leaves. */
+    foot: @Composable () -> Unit = {},
     // Where the chosen speed is remembered on the device (section 2.6).
     speedMemory: EndgameSpeedMemory = EndgameSpeedMemory.NONE,
 ) {
@@ -229,6 +235,9 @@ fun EndgameRoom(
     val reveal = rememberTitlesReveal(titles, members, settled, kilnBoard)
     val ceremony = rememberUpdatedState(onCeremony)
     LaunchedEffect(reveal.holding) { ceremony.value(reveal.holding) }
+    val titlesRun = !settled || data == EndgameData.Loading || !reveal.over
+    val tellTitles = rememberUpdatedState(onTitles)
+    LaunchedEffect(titlesRun) { tellTitles.value(titlesRun) }
     val restGlaze = if (reveal.over) reveal.rest else RestScene.NONE
     // Whose each square is, for the closing wave's glaze: the log's first right letters, else the
     // analysis's owners.
@@ -250,10 +259,11 @@ fun EndgameRoom(
         // The Marquee's names, stacked in the bay's top, take more of it than the head: the log gives way.
         val marqueeUp = settled && reveal.said.isNotEmpty() && !reveal.showing && reveal.moment == null
         var marqueeClear by remember { mutableStateOf(0.dp) }
+        var footHeight by remember { mutableStateOf(0.dp) }
         val bayModifier = Modifier
             .offset(y = frame.bayY)
             .fillMaxWidth()
-            .height(frame.bayH)
+            .height((frame.bayH - footHeight).coerceAtLeast(0.dp))
             .graphicsLayer { alpha = arrive.value }
             .padding(top = if (marqueeUp) marqueeClear else 0.dp)
 
@@ -296,9 +306,15 @@ fun EndgameRoom(
             RemoteLine(
                 f, ground,
                 onOpenShown = { shown -> clueRequest = words[wordKey(ClueRef(shown.word.num, if (shown.word.dir == crossy.party.WordDirection.Across) Direction.ACROSS else Direction.DOWN))] },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = EndgameActionsHeight + 6.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = EndgameActionsHeight + footHeight + 6.dp),
             )
         }
+        // Never over the board: what does not fit in the bay scrolls in itself. An open word needs the bay.
+        val density = LocalDensity.current
+        Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = EndgameActionsHeight).heightIn(max = frame.bayH)
+                .onSizeChanged { footHeight = with(density) { it.height.toDp() } },
+        ) { if (openClue == null) foot() }
         EndgameActions(
             ground = ground,
             onOpenClues = { sheet = EndgameSheet.CLUES },

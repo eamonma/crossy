@@ -23,6 +23,7 @@ import crossy.crews.ShownAtHome
 import crossy.crews.placeInvitations
 import crossy.protocol.APIErrorCode
 import crossy.protocol.AccountFeature
+import crossy.protocol.AddPeopleRequest
 import crossy.protocol.Crew
 import crossy.protocol.CrewMeRequest
 import crossy.protocol.CrewNotice
@@ -370,6 +371,12 @@ class CrewsModel(
                 reload()
             }
         }
+    }
+
+    /** The puzzle of [gameId], solved in a room of no crew, is one of this crew's. Nobody is asked anything,
+     *  and it outlives the room it is said from. */
+    fun solvedBy(crewId: String, gameId: String) {
+        scope.launch { port.addPeople(crewId, AddPeopleRequest(gameId, emptyList())) }
     }
 
     // MARK: - Answering

@@ -339,8 +339,10 @@ private fun ChairName(chair: CrewChair, angle: Double, shape: CrewTableShape, si
     val isBelow = y >= -0.06f
     val edge = size * (y + (if (isBelow) 1 else -1) * shape.chair * 0.62f)
     val height = 60.dp
-    // A note and a long name are wider than the chair, and beside the table would run onto the top.
-    val clear = (sin(turn) * (if (chair.isLongNamed) 18 else if (chair.note == null) 0 else 13)).dp
+    // A note and most names are wider than the chair, and beside the table would run onto the top. A letter
+    // is about 7 dp of the name, so half a name is 3.4 dp a letter.
+    val wide = maxOf(chair.name.length * 3.4f, if (chair.note == null) 0f else 30f)
+    val clear = (wide.dp - size * (far - shape.top) - 2.dp).coerceIn(0.dp, 18.dp) * sin(turn).toFloat()
     Column(
         Modifier
             .offset(x = size * (sin(turn).toFloat() * far) + clear, y = edge + (if (isBelow) height / 2 else -height / 2))
