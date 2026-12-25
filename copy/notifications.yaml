@@ -1,6 +1,6 @@
 # What an iPhone shows of an invitation while Crossy is not in front (PROTOCOL.md section 12d,
-# "Notifications"). The API writes its lines and the phone shows them as they come; its two buttons, and
-# the line that says notifications are off, are the app's.
+# "Notifications"). The API writes its lines and the phone shows them as they come; its two buttons, the
+# question that comes before the system's own, and the line that says notifications are off, are the app's.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
 # A notification and the card on home are one invitation, so its lines are crews.invitation.started,
@@ -40,6 +40,22 @@ messages:
     text: Not now
     platforms: [ios]
     note: Second button under the notification, for a puzzle, a puzzle being made and a crew. The invitation moves below the rooms, nobody is told and Crossy stays closed.
+  notifications.ask.crew:
+    text: Know when your crew starts a puzzle
+    platforms: [ios]
+    note: Title of a small sheet that asks once, over the picture of the person's crew, before the iPhone's own question about notifications. The buttons Turn on notifications and Not now follow.
+  notifications.ask.invitation:
+    text: Know when friends invite you
+    platforms: [ios]
+    note: The same title for someone who is in no crew yet and has an invitation waiting.
+  notifications.turnOn:
+    text: Turn on notifications
+    platforms: [ios]
+    note: The main button of that sheet, and later a button on a crew's page, where the crew's invitations are set, for someone who has not been asked by the iPhone. It brings the iPhone's own question.
+  notifications.ask.notNow:
+    text: Not now
+    platforms: [ios]
+    note: The other button of that sheet. It closes the sheet, which does not come back.
   notifications.off:
     text: Notifications are off for Crossy on this iPhone.
     platforms: [ios]

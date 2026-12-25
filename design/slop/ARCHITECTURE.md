@@ -374,3 +374,17 @@ with the black squares for walls (`apps/web/src/slop/snake/`). Nothing moves bef
 When the puzzle is ready the snake stops, and the square its head is on is where that person's cursor
 starts. The square goes to nobody, and nor does the snake's length: only a square that is picked is sent.
 A white square can still be pressed, the snake can be put away, and with less motion there is none.
+
+**The iPhone app** has one look, the Scratch card (`apps/ios/Sources/CrossyUI/Slop`), and the web's jokes and
+Snake.
+
+- **One page.** The waiting room is laid out by the solving screen's own `SolveLayout`, with the line where the
+  clue will be, and hosts the room of the game it becomes, so nothing is pushed and the board does not move. The
+  room holds its board and keys back until the art has gone (`SlopLanding`).
+- **The art** is metal type and foil, drawn by shaders the phone compiles from text (`SlopShaders`), since a
+  `.metal` file would ask every machine that builds the app for a separate toolchain. It is drawn only while it
+  is on the screen and something moves. Low Power Mode holds the light still; Reduce Motion holds everything.
+- **VoiceOver** gets the board and the line, with no foil and no snake, and picks a square clue by clue.
+- **The link.** `crossy://slop/{token}` opens in the app, and the page on the web offers it on an iPhone. The
+  site association file leaves `/slop/*` out for the reason a crew's link is left out. The app reads the
+  `https` form too, so adding `/slop/*` there is the whole change once builds that do not know it are gone.

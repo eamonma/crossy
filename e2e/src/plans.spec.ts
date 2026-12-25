@@ -77,7 +77,7 @@ test("a puzzle takes a place, and pressing the place opens its room", async () =
   const room = page.url();
 
   await page.goto(`${harness.webUrl}/settings`);
-  await expect(plan(page)).toContainText("Free");
+  await expect(plan(page)).toContainText("Regular");
   await expect(plan(page)).toContainText("1 left");
   await expect(plan(page)).toContainText(/2 a month\. Resets [A-Z][a-z]+ \d+/);
   await plan(page).getByRole("button", { name: "Open Field Work" }).click();

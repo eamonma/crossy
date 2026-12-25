@@ -71,6 +71,14 @@ final class RESTSnapshotTests: XCTestCase {
             "NOT_TOGETHER": 422,
             "CREW_FULL": 422,
             "CREW_LIMIT": 422,
+            "SLOP_NOT_FOUND": 404,
+            "SLOP_LINK_NOT_FOUND": 404,
+            "SLOP_RUNNING": 409,
+            "SLOP_OVER": 409,
+            "SLOP_WORDS": 422,
+            "SLOP_DAY_FULL": 429,
+            "SLOP_BUSY": 503,
+            "SLOP_CLOSED": 503,
         ]
         XCTAssertEqual(Set(APIErrorCode.allCases.map(\.rawValue)), Set(table.keys))
         for code in APIErrorCode.allCases {

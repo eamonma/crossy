@@ -7,11 +7,12 @@
 // any layout-shift entry above noise fails.
 
 import { expect, test } from "@playwright/test";
-import type { Browser, Page } from "@playwright/test";
+import type { Browser } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { PINNED, settle } from "./settle";
 import type { CreatedGame } from "./harness";
+import { openRoom } from "./room";
 
 interface ShiftEntry {
   t: number;
@@ -20,10 +21,7 @@ interface ShiftEntry {
   sources: { node: string | null; prev: string; curr: string }[];
 }
 
-// smoke.spec.ts already augments Window.__crossy globally with its own local interface;
-// a second augmentation here would collide (TS2717), so these hooks are read via casts.
 type HookedWindow = Window & {
-  __crossy?: { store: { sync: string } };
   __shifts?: ShiftEntry[];
 };
 
@@ -40,22 +38,6 @@ test.afterAll(async () => {
   await browser?.close();
   await harness?.stop();
 });
-
-function gameUrl(game: CreatedGame, token: string): string {
-  return (
-    `${harness.webUrl}/game/${game.gameId}` +
-    `?api=${encodeURIComponent(harness.apiUrl)}` +
-    `&token=${encodeURIComponent(token)}`
-  );
-}
-
-function waitLive(page: Page): Promise<unknown> {
-  return page.waitForFunction(
-    () => (window as HookedWindow).__crossy?.store.sync === "live",
-    null,
-    { timeout: 30_000 },
-  );
-}
 
 /** Buffered layout-shift observer, installed before any document script runs. */
 const OBSERVER = `
@@ -97,8 +79,7 @@ async function arrivalShifts(
   // ticking (and growing a digit) while the arrival is observed.
   await page.clock.setFixedTime(Date.now());
   await page.addInitScript(OBSERVER);
-  await page.goto(gameUrl(game, game.hostToken));
-  await waitLive(page);
+  await openRoom(page, harness, game.gameId, game.hostToken);
   // Fonts in, finite animations done, two frames painted (settle.ts) before reading.
   await settle(page);
   const shifts = await page.evaluate(
@@ -125,8 +106,7 @@ test("a member's arrival hydrates the room without layout shift (a desk and a ve
   });
   expect(upgrade.ok).toBe(true);
   const b = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await b.goto(gameUrl(game, game.bToken));
-  await waitLive(b);
+  await openRoom(b, harness, game.gameId, game.bToken);
   await b.locator("[data-testid=grid]").focus();
   await b.keyboard.type("HEL", { delay: 40 });
 

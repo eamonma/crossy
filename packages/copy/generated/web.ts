@@ -4197,7 +4197,7 @@ export const join = {
     getApp: "Get the Crossy app",
     /**
      * Already have the app? Open Crossy
-     * Note: Quiet link under Get the Crossy app. It opens this room in the app on this iPhone or iPad.
+     * Note: Quiet link under Get the Crossy app. It opens this room in the app on this iPhone or iPad. Also on the page behind a Slop waiting room's link, where it opens that link in the app.
      */
     openApp: "Already have the app? Open Crossy",
     /**
@@ -4697,10 +4697,10 @@ export const party = {
 export const plan = {
   name: {
     /**
-     * Free
+     * Regular
      * Note: The name of the plan every account is made with. Large, under Your plan in Settings. A name.
      */
-    free: "Free",
+    free: "Regular",
     /**
      * Deluxe
      * Note: The name of the other plan. Quiet, beside Settings in the account menu; spoken for the drawn letters under Your plan in Settings and on the card that says the plan is new. A name; keep the name as is.
@@ -4709,7 +4709,7 @@ export const plan = {
   },
   /**
    * Your plan
-   * Note: Heading of the section of Settings that says which plan the person is on and what is left.
+   * Note: Heading of the section of Settings that says which plan the person is on and what is left. On the iPhone also the button beside the line about how many puzzles are left, on the page where a puzzle is asked for, which opens that section.
    */
   title: "Your plan",
   /**
@@ -4802,7 +4802,7 @@ export const plan = {
   },
   /**
    * Your plan is now
-   * Note: First line of a card in the corner of the page, once, after an account is put on another plan. The name of the plan follows, large and drawn, and is part of the sentence.
+   * Note: First line of a card in the corner of the page, over the tabs on the iPhone, once, after an account is put on another plan. The name of the plan follows, large and drawn, and is part of the sentence.
    */
   now: "Your plan is now",
   /**

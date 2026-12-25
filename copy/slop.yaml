@@ -4,7 +4,8 @@
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
-# The web ships these today. The iPhone and Android widen `platforms` as they take each one up.
+# The web and the iPhone ship these today; a key only one of them says is marked. Android widens
+# `platforms` as it takes each one up.
 # Slop is a name, for the part of Crossy that makes the puzzles and for whoever makes them. Keep the name.
 # "The words" are always what somebody typed. No line promises to tell anyone when a puzzle is ready,
 # since nothing can, and none says how long a puzzle takes but with a time the server measured.
@@ -12,7 +13,7 @@
 # common.geometry; network and unknown failures are common.errors; You and Someone are crews.you and
 # common.someone; a guest's line over the board is room.spectator.signIn. The link's preview is site.slop.
 surface: slop
-platforms: [web]
+platforms: [web, ios]
 banned:
   it: Name the puzzle, the words, the room or the link.
   its: Name the puzzle, the words, the room or the link.
@@ -38,6 +39,7 @@ messages:
 
   slop.ask.leave:
     text: Leave Slop
+    platforms: [web]
     note: Button at the top of the page where someone asks for a puzzle. Goes to the home page.
   slop.ask.words:
     text: What should the puzzle be about?
@@ -107,13 +109,16 @@ messages:
     note: Quiet line at the foot of the form when one or two are left, or when the count has just reset. When the count resets follows, as plan.resets.
   slop.ask.none:
     text: No Slop puzzles left
+    platforms: [web]
     note: Over the field when the person has none left, before anything is typed. When the count resets follows, as plan.resets.
   slop.ask.lastAt:
     text: "You asked for your last Slop puzzle at {time}"
+    platforms: [web]
     args: { time: string }
     note: Over the field, with the words still in the field, when the person pressed Make the puzzle and the last one had been used somewhere else since the page opened. time is a time today. When the count resets follows, as plan.resets.
   slop.ask.lastOn:
     text: "You asked for your last Slop puzzle on {date}"
+    platforms: [web]
     args: { date: string }
     note: As slop.ask.lastAt, when the last one was asked for before today. date is a month and a day, for example January 12.
   slop.ask.poster:
@@ -177,17 +182,29 @@ messages:
     note: Button that loads the waiting room, or the page behind a waiting room's link, once more.
   slop.wait.back:
     text: Go to home page
+    platforms: [web]
     note: Spoken label of the arrow at the start of the bar. Leaves the waiting room for the home page while the puzzle goes on being made.
   slop.wait.byline:
     text: "By Slop, for {name}"
+    platforms: [web]
     args: { name: string }
     note: After the puzzle's title in the bar of the waiting room, as the puzzle's author is credited in the room the puzzle opens in. Slop is the name of the maker; name is the person who asked.
   slop.wait.copyLink:
     text: Copy room link
+    platforms: [web]
     note: Button in the bar of the waiting room, always there. Copies the link friends open to wait together. At most 24 characters.
   slop.wait.linkCopied:
     text: Link copied
+    platforms: [web]
     note: The button Copy room link, for a moment after the link was copied.
+  slop.wait.share:
+    text: Share room link
+    platforms: [ios]
+    note: Button in the waiting room, always there. Opens the system's share sheet with the link friends open to wait together. At most 24 characters.
+  slop.wait.more:
+    text: Change or stop the puzzle
+    platforms: [ios]
+    note: Spoken label of the button with three dots at the top of the waiting room, for the person who asked. It opens a menu to change the words, keep the words private or stop the puzzle being made.
   slop.wait.alone:
     text: Send the room link to friends and wait together.
     note: Under the list of people while nobody else is in the waiting room.
@@ -206,6 +223,7 @@ messages:
     note: Over the empty crossword once its pattern of black squares is final. Each person may press a white square, which is where their cursor starts. The clues are still being written.
   slop.snake.keys:
     text: Steer the snake with the arrow keys. You'll start solving where the snake stops.
+    platforms: [web]
     note: Beside the line that says what is being done, once the crossword's pattern is final, for a person with a keyboard. A small game of Snake is played on the empty crossword while the clues are written. When the puzzle is ready the snake stops, and the person's cursor starts on the square under its head. Gone after the first move.
   slop.snake.touch:
     text: Swipe to steer the snake. You'll start solving where the snake stops.
@@ -246,9 +264,11 @@ messages:
     note: Button for the person who asked, after a puzzle was stopped or could not be finished. Asks again with the same words, size and difficulty. At most 24 characters.
   slop.wait.keepPuzzle:
     text: Keep the current puzzle
+    platforms: [web]
     note: Button that closes the field opened by Change the words while a puzzle is still being made, with nothing changed. At most 24 characters.
   slop.wait.cancel:
     text: Cancel
+    platforms: [web]
     note: Button that closes the field opened by Change the words when no puzzle is being made.
   slop.wait.changeNote:
     text: Making a new puzzle stops the puzzle being made now.
@@ -261,6 +281,7 @@ messages:
     note: Button that goes to the home page while the puzzle goes on being made. At most 24 characters.
   slop.wait.leaveNote:
     text: The finished puzzle will be in your rooms.
+    platforms: [web]
     note: Beside the button Leave the waiting room. Everyone who came in gets a seat, so the puzzle shows among their rooms on the home page. Never promise to tell the person.
 
   # What is being done
@@ -335,11 +356,17 @@ messages:
   slop.say.pattern:
     text: The pattern is done. Pick a square to start on with the arrow keys.
     note: Spoken by a screen reader when the pattern of black squares is final. Nothing is shown.
+    overrides:
+      ios:
+        text: The pattern is done. Pick a square to start on.
+        why: An iPhone has no arrow keys. VoiceOver says how to change the board's value by itself.
   slop.say.snake:
     text: "The pattern is done. To pick a square to start on, press the button Pick a square instead."
+    platforms: [web]
     note: Spoken by a screen reader when the pattern is final and the snake is on the board. Pick a square instead is slop.snake.instead; use the same words. Nothing is shown.
   slop.say.snakeBoard:
     text: "The empty crossword, {cols} by {rows}, with a game of snake on the squares."
+    platforms: [web]
     args: { cols: number, rows: number }
     note: Spoken description of the finished pattern while the snake is on the board.
   slop.say.trying:
@@ -349,6 +376,10 @@ messages:
     text: "The empty crossword, {cols} by {rows}. Pick a square to start on with the arrow keys."
     args: { cols: number, rows: number }
     note: Spoken description of the finished pattern, which takes the arrow keys to pick a square.
+    overrides:
+      ios:
+        text: "The empty crossword, {cols} by {rows}. Pick a square to start on."
+        why: An iPhone has no arrow keys. VoiceOver says how to change the board's value by itself.
 
   # A time the server measured
 
@@ -365,9 +396,11 @@ messages:
 
   slop.tab.making:
     text: Making a puzzle · Crossy
+    platforms: [web]
     note: The browser tab's title while the waiting room is open. Never holds the words or the puzzle's title.
   slop.tab.ready:
     text: Puzzle ready · Crossy
+    platforms: [web]
     note: The browser tab's title once the puzzle is ready, until the person looks.
 
   # The ways in
@@ -469,4 +502,5 @@ messages:
     note: Over the sign-in buttons once the puzzle has been solved by others.
   slop.link.home:
     text: Go to Crossy
+    platforms: [web]
     note: Button on a page behind a waiting room's link with nothing left to join.

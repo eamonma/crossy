@@ -1166,7 +1166,7 @@ export const deviceTokens = pgTable(
 
 /**
  * `account_plans` (writer: API). The plan an account is on (PROTOCOL.md section 12f). A row is written when
- * a plan changes, so an account that has always been on Free has none. It is the last thing known: with no
+ * a plan changes, so an account that has always been on Regular has none. It is the last thing known: with no
  * answer about the flag `deluxe`, what is here holds.
  */
 export const accountPlans = pgTable(

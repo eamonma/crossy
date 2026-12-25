@@ -8,6 +8,7 @@ import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { settle } from "./settle";
 import { signedIn } from "./signedIn";
+import { live, openRoom } from "./room";
 
 let harness: SmokeHarness;
 let browser: Browser;
@@ -34,15 +35,6 @@ const apart = (a: Box, b: Box): boolean =>
   b.x + b.width <= a.x + 0.5 ||
   a.y + a.height <= b.y + 0.5 ||
   b.y + b.height <= a.y + 0.5;
-
-const live = (page: Page) =>
-  page.waitForFunction(
-    () =>
-      (window as unknown as { __crossy?: { store: { sync: string } } }).__crossy
-        ?.store.sync === "live",
-    null,
-    { timeout: 30_000 },
-  );
 
 /** Every panel whole, inside the window and clear of the others. */
 async function expectWhole(page: Page): Promise<void> {
@@ -104,17 +96,6 @@ test("in the app, beside the side rail, the room is whole at every size, and ope
   await context.close();
 });
 
-const open = async (
-  page: Page,
-  gameId: string,
-  token: string,
-): Promise<void> => {
-  await page.goto(
-    `${harness.webUrl}/game/${gameId}?api=${encodeURIComponent(harness.apiUrl)}&token=${encodeURIComponent(token)}`,
-  );
-  await live(page);
-};
-
 test("somebody watching, and a guest, have the same frame under their banner, and may move the clues", async () => {
   const game = await harness.createGame();
   const guest = await harness.guest();
@@ -130,7 +111,7 @@ test("somebody watching, and a guest, have the same frame under their banner, an
   for (const token of [game.bToken, guest.token]) {
     const context = await browser.newContext();
     const page = await context.newPage();
-    await open(page, game.gameId, token);
+    await openRoom(page, harness, game.gameId, token);
     await atEverySize(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.locator("[data-part=self]").click();

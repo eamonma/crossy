@@ -4,6 +4,8 @@
 // own pushed page:
 //
 //   Profile                    avatar + name ("Add your name"; "Guest" for a guest)
+//   Your plan                  a section in place, for an account with something that is
+//                              counted (Plan/PlanSection.swift)
 //   Reactions, Solving         the five emoji trailing; Solving bare
 //   Live Activity              a switch in place, no page (SettingsLiveActivitySection)
 //   Colours                    the name of the theme painting now (SettingsColorsPage)
@@ -69,6 +71,8 @@ public struct SettingsScreen: View {
     /// This device's app icon, read and changed through the system (the composition root
     /// adapts UIApplication). nil, or a device that cannot change its icon, renders no row.
     private let appIcons: AppIconStore?
+    /// The account's plan. nil, or an account with nothing that is counted, renders no section.
+    private let plan: PlanOnSettings?
     /// This device's Live Activity switch (LiveActivityPreference), the same stored value
     /// every room's island host reads, so a flip here reaches an open room at once.
     @AppStorage(LiveActivityPreference.key) private var liveActivityOn =
@@ -100,6 +104,7 @@ public struct SettingsScreen: View {
         liveActivitySystemEnabled: Bool? = nil,
         onOpenSystemSettings: @escaping () -> Void = {},
         appIcons: AppIconStore? = nil,
+        plan: PlanOnSettings? = nil,
         initialPath: [SettingsRoute] = [],
         onDone: (() -> Void)? = nil
     ) {
@@ -116,6 +121,7 @@ public struct SettingsScreen: View {
         self.liveActivitySystemEnabled = liveActivitySystemEnabled
         self.onOpenSystemSettings = onOpenSystemSettings
         self.appIcons = appIcons
+        self.plan = plan
         self.onDone = onDone
         _path = State(initialValue: initialPath)
         _currentName = State(initialValue: identity.displayName)
@@ -125,7 +131,16 @@ public struct SettingsScreen: View {
 
     public var body: some View {
         NavigationStack(path: $path) {
-            root
+            ScrollViewReader { scroll in
+                root
+                    .task { await plan?.plan.refresh() }
+                    .task {
+                        guard plan?.isWanted == true else { return }
+                        // Under the largest text the section starts off the screen.
+                        try? await Task.sleep(for: .milliseconds(50))
+                        scroll.scrollTo(PlanSection.id, anchor: .center)
+                    }
+            }
                 .navigationDestination(for: SettingsRoute.self) { route in
                     page(route)
                 }
@@ -148,6 +163,8 @@ public struct SettingsScreen: View {
                 }
                 .settingsRow(g)
             }
+
+            if let plan, plan.plan.hasSection { PlanSection(on: plan, g: g) }
 
             Section {
                 if let reactionSets, onSaveReactionSet != nil {

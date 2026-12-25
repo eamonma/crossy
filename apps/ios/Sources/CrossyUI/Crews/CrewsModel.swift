@@ -8,13 +8,23 @@
 // a crew or has been asked into one, so somebody who cannot make a crew still sees theirs.
 //
 // Notifications meet this model in three places: `open(invitation:)`, `join(invitation:)`, and
-// `onFirstCrew`.
+// `notificationReason`.
 
 import CrossyCopy
 import CrossyCrews
 import CrossyProtocol
 import Foundation
 import Observation
+
+/// Why somebody would want notifications (`CrewsModel.notificationReason`).
+public enum NotificationReason: Equatable, Sendable, Identifiable {
+    /// They have crews. This is the one they played with last.
+    case crew(Crew)
+    /// They are in no crew yet, and an invitation waits.
+    case invitation
+
+    public var id: Bool { self == .invitation }
+}
 
 /// An invitation as some list had it.
 public enum CrewInvitation: Equatable, Sendable, Identifiable {
@@ -118,6 +128,8 @@ public final class CrewsModel {
     public private(set) var hidesCard = false
     /// How many crews to hold a place for until the crews are read. Nil holds none.
     public private(set) var blanks: Int?
+    /// This account has answered about notifications on this phone, and is not asked again.
+    private var answeredNotifications = false
 
     // MARK: Where things lead (the shell sets these once)
 
@@ -126,8 +138,6 @@ public final class CrewsModel {
     @ObservationIgnored public var onGo: (CrewDestination, _ from: String?) -> Void = { _, _ in }
     /// Show Rooms, where every invitation stands.
     @ObservationIgnored public var onShowInvitations: () -> Void = {}
-    /// The person has just made or joined their first crew. Said at most once for an account in a run.
-    @ObservationIgnored public var onFirstCrew: () -> Void = {}
 
     // MARK: Rooms, as the page itself says
 
@@ -160,7 +170,6 @@ public final class CrewsModel {
     @ObservationIgnored private var tick: Task<Void, Never>?
     @ObservationIgnored private var held: Task<Void, Never>?
     @ObservationIgnored private var quiet: Task<Void, Never>?
-    @ObservationIgnored private var saidFirstCrew = false
     /// Counts the reads of the crews, so an old answer never lands over a newer one.
     @ObservationIgnored private var reading = 0
     @ObservationIgnored private var newest: Task<Void, Never>?
@@ -203,6 +212,7 @@ public final class CrewsModel {
         you = userId
         isOn = on
         hidesCard = shelf.hidesCard(for: userId)
+        answeredNotifications = shelf.answeredNotifications(for: userId)
         blanks = on ? shelf.count(for: userId) : nil
         if !on { shelf.remember(nil, for: userId) }
         feed(.features(features))
@@ -228,8 +238,8 @@ public final class CrewsModel {
         _ = timing.handle(.screen(screen.name, solvedAt: nil), at: now())
         (isOn, you, crews, placement, home, rows, notices, message, busy) =
             (false, "", .loading, nil, nil, [:], [], nil, [])
-        (list, finish, undone, done, marked, saidFirstCrew) = (nil, nil, nil, [], [], false)
-        (hidesCard, blanks, expected, went) = (false, nil, "", [:])
+        (list, finish, undone, done, marked) = (nil, nil, nil, [], [])
+        (hidesCard, answeredNotifications, blanks, expected, went) = (false, false, nil, "", [:])
         reading += 1
     }
 
@@ -317,21 +327,25 @@ public final class CrewsModel {
         }
     }
 
-    /// A crew has just been made or joined. Reads the crews again, and says so if it is the first.
-    func came(into crewId: String) async {
-        let had = if case .ready(let before) = crews { before.contains { $0.crewId != crewId } } else { false }
-        await reload()
-        // A read that failed leaves it unsaid: a person told twice is worse than one told late.
-        guard !had, !saidFirstCrew, known.map(\.crewId) == [crewId] else { return }
-        saidFirstCrew = true
-        onFirstCrew()
-    }
-
     /// The person has joined a crew by its link. They have crews from now on, whatever `GET /me` said
     /// before they were in one.
     public func joined(byLink crewId: String, as userId: String) async {
         _ = turn(userId, features: [AccountFeature.crews])
-        await came(into: crewId)
+        await reload()
+    }
+
+    /// Why this person would want notifications, until they have answered here once: they have a crew,
+    /// however and wherever they came into it, or somebody has invited them. Nil asks nothing.
+    public var notificationReason: NotificationReason? {
+        if !isOn || answeredNotifications { return nil }
+        if let crew = known.first { return .crew(crew) }
+        return waiting > 0 ? .invitation : nil
+    }
+
+    /// The question about notifications was answered or put away, whichever way.
+    public func answerNotifications() {
+        answeredNotifications = true
+        shelf.answerNotifications(for: you)
     }
 
     /// Close the card for someone in no crew. Crews and New crew stand in its place from then on.
@@ -345,7 +359,7 @@ public final class CrewsModel {
         message = nil
         switch await port.makeCrew(MakeCrewRequest()) {
         case .success(let crew):
-            await came(into: crew.crewId)
+            await reload()
             onGo(.crew(crewId: crew.crewId), nil)
         case .failure(let failure): say(CrewWords.whyNot(failure))
         }
@@ -421,7 +435,7 @@ public final class CrewsModel {
             return to
         case .success(.crew(let crewId)):
             settle()
-            await came(into: crewId)
+            await reload()
             let to = CrewDestination.crew(crewId: crewId)
             went[id] = to
             onGo(to, id)

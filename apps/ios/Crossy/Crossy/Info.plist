@@ -14,6 +14,12 @@
 	  ASWebAuthenticationSession, which owns the crossy://auth/callback hop for the session's
 	  duration whether or not the scheme is registered, and onOpenURL ignores the auth host.
 	-->
+	<!--
+	  Slop's posters and foil are drawn frame by frame (SlopStage, SlopFoil). Without this a ProMotion
+	  phone holds such drawing to 60 a second.
+	-->
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

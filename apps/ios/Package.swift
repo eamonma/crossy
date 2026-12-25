@@ -35,6 +35,7 @@ let package = Package(
         .library(name: "CrossyUI", targets: ["CrossyUI"]),
         .library(name: "CrossyParty", targets: ["CrossyParty"]),
         .library(name: "CrossyCrews", targets: ["CrossyCrews"]),
+        .library(name: "CrossySlop", targets: ["CrossySlop"]),
     ],
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
@@ -68,16 +69,19 @@ let package = Package(
         // app's appiconsets by docs/design/logo/app-icon/alternates/previews.py.
         // Resources/Kiln is the titles reveal's porcelain tile, four stills rendered once in Blender
         // (scripts/kiln rebuilds them). Resources/Animals.xcassets is the titles' porcelain animals,
-        // a data set per still (scripts/animals/catalog.sh packs it).
+        // a data set per still (scripts/animals/catalog.sh packs it). Resources/Slop is Slop's posters and their
+        // faces, the web's own files (apps/web/src/slop/looks/kit/art), with each face's licence.
         .target(
             // CrossyParty for the endgame's remote (Sources/CrossyUI/Room), which folds the room's
             // playback; no solve view names a Room type (RoomFenceTests). CrossyCrews for the crews
-            // screens (Sources/CrossyUI/Crews), which decide nothing of their own about crews.
+            // screens (Sources/CrossyUI/Crews), which decide nothing of their own about crews, and
+            // CrossySlop for Slop's (Sources/CrossyUI/Slop) likewise.
             name: "CrossyUI",
-            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews"],
+            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
+                .copy("Resources/Slop"),
                 .process("Resources/Animals.xcassets"),
             ]),
         // domain: the follower's fold over the room's playback (PROTOCOL.md §9a), pure, pinned by
@@ -88,6 +92,9 @@ let package = Package(
         // vectors/crews: where an invitation shows, what a crew is called, which crew a finish is,
         // the chairs, and when to ask for the invitations.
         .target(name: "CrossyCrews", dependencies: ["CrossyProtocol"]),
+        // domain: Slop's waiting room (PROTOCOL.md §12e), pure: what a screen draws for an answer and what
+        // may be typed, pinned by vectors/slop, the patterns as they are played, and the snake's rules.
+        .target(name: "CrossySlop", dependencies: ["CrossyProtocol"]),
         .testTarget(name: "VectorRunnerTests", dependencies: ["CrossyEngine"]),
         // The vectors/studio reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyStudioTests", dependencies: ["CrossyStudio", "CrossyEngine"]),
@@ -95,6 +102,8 @@ let package = Package(
         .testTarget(name: "CrossyPartyTests", dependencies: ["CrossyParty", "CrossyProtocol"]),
         // The vectors/crews reader, by path as above.
         .testTarget(name: "CrossyCrewsTests", dependencies: ["CrossyCrews", "CrossyProtocol"]),
+        // The vectors/slop reader, by path as above.
+        .testTarget(name: "CrossySlopTests", dependencies: ["CrossySlop", "CrossyProtocol"]),
         // Fixtures/ holds the contract-snapshot JSON, read from the checkout via
         // #filePath (the VectorRunnerTests pattern), so it is excluded, not bundled.
         .testTarget(
@@ -119,6 +128,6 @@ let package = Package(
         // pattern); the shipping CrossyUI target still may not import it (AD-2).
         .testTarget(
             name: "CrossyUITests",
-            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews"]),
+            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop"]),
     ]
 )

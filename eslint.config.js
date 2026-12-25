@@ -173,6 +173,34 @@ export default tseslint.config(
       "no-restricted-syntax": ["error", ...extensionCopyRatchet],
     },
   },
+  // A browser test waits for the thing itself, never for time, and by the one helper there is for it: a
+  // test that sleeps passes until the day the machine is slow (e2e/src/settle.ts, room.ts, browser.ts).
+  {
+    files: ["e2e/src/**/*.spec.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.property.name='waitForTimeout'], CallExpression[callee.name=/^(setTimeout|delay|sleep)$/]",
+          message:
+            "Wait for the thing itself: a web assertion, or settle, frames, atRest or staysAt (e2e/src/settle.ts). pauseFor takes a reason, for the rare time that none of them can.",
+        },
+        {
+          selector:
+            "BinaryExpression[right.value=/^(live|completed)$/] > :matches(ChainExpression, MemberExpression)",
+          message:
+            "Wait for a room with live or solved, or open one with openRoom (e2e/src/room.ts).",
+        },
+        {
+          selector:
+            "ImportSpecifier[imported.name=/^(chromium|firefox|webkit)$/]",
+          message:
+            "Open the browser with launchBrowser (e2e/src/browser.ts), which reaches no other machine.",
+        },
+      ],
+    },
+  },
   // The design-system rules (apps/web/TOKENS.md). Web source only; tests are exempt, as in the
   // blocks above. Findings that predate the rules sit in eslint-suppressions.json, so only a new
   // one fails. After fixing one, run `eslint . --prune-suppressions` and commit the smaller file.

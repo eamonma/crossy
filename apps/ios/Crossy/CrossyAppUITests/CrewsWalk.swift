@@ -288,6 +288,22 @@ final class CrewsWalk: XCTestCase {
         misses("Notifications are off")
     }
 
+    func test_somebodyWithACrew_isAskedOnce_andTheCrewsPageKeepsTheButton() {
+        // The phone remembers an answer between runs, so say here that it has none.
+        launch("-i3Crews none -i3NotificationsAsk -crews.notificationsAnswered.fixture-user-01 NO")
+        sees("Know when your crew starts a puzzle")
+        still("104-notifications-ask", after: 1)
+        press("Not now")
+        misses("Know when your crew starts a puzzle")
+        press("Open Sunday crew")
+        let turnOn = button("Turn on notifications")
+        XCTAssertTrue(turnOn.waitForExistence(timeout: 20))
+        still("105-notifications-turn-on", after: 2)
+        XCTAssertFalse(button("Not now").exists, "asked twice")
+        press("Turn on notifications")
+        XCTAssertTrue(turnOn.waitForNonExistence(timeout: 5))
+    }
+
     // MARK: The finish
 
     func test_theFinish_offersACrew_andMakesIt() {

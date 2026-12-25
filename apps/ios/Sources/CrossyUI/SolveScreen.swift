@@ -212,6 +212,9 @@ public struct SolveScreen: View {
     // hold timer, the stickers' step back, and a tick that wakes the room at the flare's
     // edges (the fade, the end, the way back closing, the key's rest ending).
     @State private var flares = FlareBook()
+    /// Calls that have come in and not been read yet. The store's sink is wired once, by the screen
+    /// as it was then, so it only leaves them here: the screen as it is now reads them.
+    @State private var arrivedFlares: [FlareNotice] = []
     @State private var duck = BoardDuck()
     @State private var call = FlareCall()
     @State private var callHold: Task<Void, Never>?
@@ -607,6 +610,11 @@ public struct SolveScreen: View {
         }
         .onChange(of: reduceMotion) { _, quiet in flareQuiet = quiet }
         .onChange(of: callFace == nil) { _, gone in if gone { cancelCall() } }
+        .onChange(of: arrivedFlares) { _, arrived in
+            guard !arrived.isEmpty else { return }
+            arrivedFlares = []
+            arrived.forEach(receiveFlare)
+        }
         // The flare's clock: the room wakes at each edge the book, the duck and the key name.
         .task(id: flareClockKey) { await runFlareClock() }
     }
@@ -665,7 +673,6 @@ public struct SolveScreen: View {
         // every reaction as out of range forever). The milestone glance reads the grid too.
         .onChange(of: puzzle) { _, _ in
             wireReactionSink()
-            wireFlareSink()
             wireMilestones()
         }
         // The personal set changed while the room stands (a Settings edit, or /me
@@ -1966,10 +1973,11 @@ public struct SolveScreen: View {
         .transition(.opacity)
     }
 
-    /// The store's inbound flares land here (GameStore.onFlare). Re-wired on a puzzle change,
-    /// as the reaction sink is, because it captures the grid it validates against.
+    /// The store's inbound flares land in `arrivedFlares` (GameStore.onFlare). Whether the board
+    /// is on screen, the grid and the clues are the screen's own values and change while it stands:
+    /// a live room is still opening when it appears.
     private func wireFlareSink() {
-        store.onFlare = { notice in receiveFlare(notice) }
+        store.onFlare = { notice in arrivedFlares.append(notice) }
     }
 
     private func receiveFlare(_ notice: FlareNotice) {

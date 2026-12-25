@@ -17,19 +17,22 @@ final class NotificationFenceTests: XCTestCase {
         return try swift.map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8)) }
     }
 
-    /// Asked once somebody has made or joined a crew, and by nothing else: never at launch.
-    func test_permissionIsAskedInOnePlace_andNotByLaunching() throws {
+    /// The system's question comes only from a press on Turn on notifications: never at launch.
+    func test_permissionIsAskedInOnePlace_andOnlyByAPress() throws {
         let sources = try appSources()
         let asks = sources.filter { $0.text.contains("requestAuthorization(") }
         XCTAssertEqual(asks.map(\.name), ["CrewNotifications.swift"])
         let text = try XCTUnwrap(asks.first).text
         XCTAssertEqual(text.components(separatedBy: "requestAuthorization(").count, 2)
         let ask = try XCTUnwrap(text.range(of: "requestAuthorization("))
-        let owner = try XCTUnwrap(text.range(of: "func askAfterFirstCrew()"))
+        let owner = try XCTUnwrap(text.range(of: "func ask()"))
         XCTAssertLessThan(owner.lowerBound, ask.lowerBound)
         XCTAssertFalse(text[owner.upperBound..<ask.lowerBound].contains("func "))
         // Nothing in the file calls it, so neither launching nor signing in does.
-        XCTAssertEqual(text.components(separatedBy: "askAfterFirstCrew()").count, 3, "one is prose")
+        XCTAssertEqual(text.components(separatedBy: "ask()").count, 3, "one is prose")
+        // The sheet's button and the crew page's. A third way in belongs behind a button too.
+        let shell = try XCTUnwrap(sources.first { $0.name == "ArrivalRootView.swift" }).text
+        XCTAssertEqual(shell.components(separatedBy: "notifications.ask()").count, 3)
     }
 
     func test_noNumberIsEverPutOnTheIcon() throws {
