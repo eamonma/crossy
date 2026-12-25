@@ -97,10 +97,10 @@ messages:
     inProgress: true
   slop.ask.next:
     text: Next
-    note: Button in the bar at the top, once words are typed on the poster. The keyboard goes, and the size, the difficulty and the button Make the puzzle come up under the poster. At most 8 characters.
+    note: Button for when words are typed on the poster. Whom the puzzle is for, the size, the difficulty and the button Make the puzzle come up under the poster. On a phone the button is in the bar at the top, and the keyboard goes. At most 8 characters.
   slop.ask.show:
     text: Show the prompt to friends
-    note: Switch over the button Make the puzzle, and in the waiting room. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
+    note: Switch beside or over the button Make the puzzle, and in the waiting room. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
   slop.ask.showTo:
     text: "Show the prompt to {crew}"
     args: { crew: string }
@@ -132,11 +132,6 @@ messages:
     platforms: [web]
     args: { date: string }
     note: As slop.ask.lastAt, when the last one was asked for before today. date is a month and a day, for example January 12.
-  slop.ask.poster:
-    text: "Use the words “{words}”"
-    platforms: [web]
-    args: { words: string }
-    note: Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law.
 
   # Why nothing was asked
 

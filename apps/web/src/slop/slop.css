@@ -1,5 +1,5 @@
 /*
- * Slop: where a puzzle is asked for, the waiting room, the page behind its link, the card on home, and
+ * Slop: the waiting room, the page behind its link, the card on home, and
  * the moment the clues land. Loaded with Slop's code and never before.
  *
  * The wall is the gallery's red. On it the ordinary controls keep their recipes and read other colours:
@@ -200,55 +200,7 @@
     transform: rotate(6deg);
   }
 }
-
-/* Asking */
-.slop-page {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-  overflow: hidden;
-  padding: max(16px, env(safe-area-inset-top)) clamp(16px, 5vw, 80px) 40px;
-}
-.slop-out {
-  align-self: flex-start;
-}
-.slop-hero {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  width: 100%;
-  max-width: 1180px;
-  margin: auto;
-  column-gap: clamp(16px, 5vw, 72px);
-  animation: slop-in var(--duration-slow) var(--ease-out) both;
-
-  & > h1 {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--text-display);
-    font-weight: var(--font-weight-medium);
-    line-height: 1;
-
-    /* A name on a wall, many times the largest line on any page. */
-    & > span {
-      display: block;
-      margin: 0 0 0.16em -0.04em;
-      font-size: 3.4em;
-      line-height: 0.82;
-      letter-spacing: -0.05em;
-    }
-  }
-  & > .slop-mascot {
-    --mascot: clamp(104px, 21vw, 250px);
-    margin-bottom: -4px;
-  }
-}
-.slop-card {
-  grid-column: 1 / -1;
-}
+/* Changing the words */
 .slop-ask {
   display: flex;
   flex-direction: column;
@@ -344,25 +296,7 @@
     text-wrap: pretty;
   }
 }
-/* Whom a puzzle is for. A crew's name is whole on the button and in the menu. */
-.slop-whom {
-  max-width: 100%;
-}
-.slop-whom > button {
-  max-width: 100%;
-  height: auto;
-  min-height: 36px;
-  white-space: normal;
-  text-align: left;
-
-  & > span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  & > svg {
-    flex: none;
-  }
-}
+/* The list a poster's plate opens (WhomMenu.tsx). A crew's name is whole in it. */
 .slop-menu {
   min-width: 11rem;
   max-width: min(21rem, calc(100vw - 24px));
@@ -386,6 +320,41 @@
     & > svg {
       width: 1.25rem;
       height: 1.25rem;
+    }
+  }
+}
+/* Across, in the strip of wall under a plate (across.ts). */
+.slop-menu[data-across] {
+  display: flex;
+  min-width: 0;
+  max-width: calc(100vw - 34px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* An edge is in shade while there is more past it: the covers move with the list, the shades do not. */
+  background:
+    linear-gradient(to right, var(--popover) 40%, transparent) 0 0 / 40px 100%
+      local,
+    linear-gradient(to left, var(--popover) 40%, transparent) 100% 0 / 40px 100%
+      local,
+    linear-gradient(to right, rgb(20 0 8 / 0.3), transparent) 0 0 / 16px 100%
+      scroll,
+    linear-gradient(to left, rgb(20 0 8 / 0.3), transparent) 100% 0 / 16px 100%
+      scroll;
+  background-repeat: no-repeat;
+
+  /* A long name gives way first, to two rows, and then the list is moved along. */
+  & > [role="menuitemradio"] {
+    flex: 0 1 auto;
+    width: max-content;
+    max-width: 26rem;
+    line-height: 1.125rem;
+
+    & > :is(b, span:last-child) {
+      min-width: var(--least, max-content);
+    }
+
+    & small {
+      white-space: nowrap;
     }
   }
 }
@@ -426,22 +395,6 @@
   font-size: var(--text-ui);
   line-height: 1.25rem;
   color: var(--color-text-muted);
-}
-.slop-runner {
-  position: absolute;
-  left: 0;
-  bottom: 24px;
-  width: 170px;
-  pointer-events: none;
-  animation: slop-dash 1.5s linear 0.1s both;
-}
-@keyframes slop-dash {
-  from {
-    transform: translateX(-120%);
-  }
-  to {
-    transform: translateX(105vw);
-  }
 }
 @keyframes slop-in {
   from {
@@ -1024,29 +977,6 @@
   .slop-adds > button {
     min-height: 40px;
   }
-  .slop-hero > h1 > span {
-    font-size: 2.6em;
-  }
-}
-
-/* A phone with its keyboard up: the wall gives its height to the form. */
-@media (max-width: 47.99rem) and (max-height: 32rem) {
-  .slop-page {
-    padding-top: 12px;
-    padding-bottom: 12px;
-  }
-  .slop-out {
-    position: absolute;
-    right: 16px;
-    top: 12px;
-  }
-  .slop-hero > h1 > span {
-    font-size: 1.7em;
-  }
-  .slop-hero > .slop-mascot {
-    --mascot: 40px;
-    margin-right: 150px;
-  }
 }
 @media (min-width: 48rem) {
   .solve-frame:not([data-short]) .slop-aside-below {
@@ -1306,7 +1236,6 @@
   .slop-bill > p > span {
     transition: none;
   }
-  .slop-hero,
   .slop-about,
   .slop-number,
   .slop-bill {

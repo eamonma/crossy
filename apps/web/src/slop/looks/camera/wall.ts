@@ -87,13 +87,6 @@ export function viewOf(wide: number, tall: number): View {
       };
 }
 
-/** And round the middle of the page, where the wall is behind the asking. */
-export function roundOf(wide: number, tall: number): View {
-  const near = wide < 768 ? 0.72 : 1;
-  const [across, over] = [(wide * 0.52) / near, (tall * 0.52) / near];
-  return { left: across, right: across, up: over, down: over };
-}
-
 /** The pictures in view from there. The rest need not load yet. */
 export function seenFrom(
   { x, y, zoom }: Shot,

@@ -2,18 +2,14 @@
 // in the list, so a new look is tested by being listed.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act } from "react";
 import { parse } from "yaml";
 import type { SlopAsk, SlopWait } from "@crossy/protocol";
 import { waitScreen } from "@crossy/protocol";
 import { show } from "../../crews/crews.test-util";
-import { AskWall } from "../AskPage";
-import { useAsk } from "../useAsk";
 import { heard } from "../patterns";
 import { waiting } from "../slop.test-util";
 import { WaitView } from "../WaitView";
 import type { Dress, WaitActions } from "../WaitView";
-import type { SlopApi } from "../api";
 import { SUITS } from "./look";
 import type { Look } from "./look";
 import { nextScene, scenesFrom, stepOf } from "./scenes";
@@ -57,6 +53,17 @@ const BANNED = Object.keys(
   ).banned,
 );
 
+/** What is wrong with a joke, whoever tells it. */
+export function faultsIn(card: string): string[] {
+  const text = card.replaceAll("|", " ");
+  return [
+    ...BANNED.filter((word) => new RegExp(`\\b${word}\\b`, "i").test(text)).map(
+      (word) => `“${text}” says “${word}”`,
+    ),
+    ...(/[—–]| - |\.\.\./.test(text) ? [`“${text}” has a dash or dots`] : []),
+  ];
+}
+
 const ACTIONS: WaitActions = {
   pick: () => {},
   leave: () => {},
@@ -78,9 +85,8 @@ export const BLANK: Look = {
     Beside: NOTHING,
     Foot: NOTHING,
   },
-  ask: { Ground: NOTHING, Name: NOTHING, Foot: NOTHING, posters: [] },
   decks: {},
-  needs: { fonts: [], room: [], ask: [] },
+  needs: { fonts: [], pictures: [] },
 };
 
 const PRESSABLE =
@@ -222,65 +228,17 @@ export async function faultsOf(look: Look): Promise<string[]> {
   if (new Set(ends).size > 1)
     faults.add("over: the art tells one kind of end from another");
 
-  const all = [
-    ...Object.entries(look.decks).flatMap(([name, deck]) =>
-      SUITS.map((suit) => [name, suit, deck[suit]] as const),
-    ),
-    ...Object.entries(look.lines ?? {}).map(
-      ([name, cards]) => [name, "asking", cards] as const,
-    ),
-  ];
+  const all = Object.entries(look.decks).flatMap(([name, deck]) =>
+    SUITS.map((suit) => [name, suit, deck[suit]] as const),
+  );
   for (const [name, suit, cards] of all) {
     if (cards.length < 8) faults.add(`${name}, ${suit}: fewer than 8 cards`);
     if (new Set(cards).size !== cards.length)
       faults.add(`${name}, ${suit}: a card is there twice`);
-    for (const card of cards) {
-      const text = card.replaceAll("|", " ");
-      for (const word of BANNED)
-        if (new RegExp(`\\b${word}\\b`, "i").test(text))
-          faults.add(`${name}, ${suit}: “${text}” says “${word}”`);
-      if (/[—–]| - |\.\.\./.test(text))
-        faults.add(`${name}, ${suit}: “${text}” has a dash or dots`);
-    }
+    for (const card of cards)
+      for (const fault of faultsIn(card))
+        faults.add(`${name}, ${suit}: ${fault}`);
   }
 
-  // The page where a puzzle is asked for: the posters put words in the field and nothing else is pressed.
-  let asked = 0;
-  const api = {
-    ask: () => {
-      asked += 1;
-      return new Promise(() => {});
-    },
-    room: () => new Promise(() => {}),
-    asking: () => new Promise(() => {}),
-  } as unknown as SlopApi;
-  const Asking = () => (
-    <AskWall
-      ask={useAsk({ api, you: "mara", from: null, onRoom: () => {} })}
-      onLeave={() => {}}
-      visit="a1"
-      look={look}
-      broke={() => faults.add("asking: something in the look threw")}
-    />
-  );
-  const page = await show(<Asking />);
-  for (const art of page.host.querySelectorAll(".slop-art"))
-    if (
-      art.getAttribute("aria-hidden") !== "true" ||
-      art.querySelector(PRESSABLE) !== null
-    )
-      faults.add("asking: art that is read aloud or can be pressed");
-  for (const { words } of look.ask.posters) {
-    const poster = page.find(`Use the words “${words}”`);
-    if (poster === undefined) {
-      faults.add(`asking: no poster for “${words}”`);
-      continue;
-    }
-    await act(async () => poster.click());
-    if (page.host.querySelector("textarea")!.value !== words)
-      faults.add(`asking: “${words}” is not put in the field`);
-  }
-  if (asked > 0) faults.add("asking: a poster asks for a puzzle");
-  await page.close();
   return [...faults];
 }

@@ -15,6 +15,8 @@ export interface Setting {
   readonly rows: number;
   /** Not all of it fits, and the field scrolls to the caret. */
   readonly scrolls: boolean;
+  /** How wide the rows are, in pixels, where that is less than there is room for. */
+  readonly measure?: number;
 }
 
 export interface Room {
@@ -44,6 +46,8 @@ interface Laid {
   readonly broken: boolean;
   /** One or two letters have the first row to themselves. */
   readonly alone: boolean;
+  /** Or the last. */
+  readonly left: boolean;
 }
 
 function lay(
@@ -57,6 +61,7 @@ function lay(
   let rows = 1;
   let used = 0;
   let first = 0;
+  let last = 0;
   let broken = false;
   text.split(" ").forEach((word, i) => {
     let wide = 0;
@@ -64,8 +69,10 @@ function lay(
     if (used > 0 && used + space + wide > row) {
       rows += 1;
       used = 0;
+      last = 0;
     } else if (i > 0) used += space;
     if (rows === 1) first += word.length;
+    last += word.length;
     used += wide;
     if (wide > row) {
       broken = true;
@@ -74,7 +81,9 @@ function lay(
       used = wide - (over - 1) * row;
     }
   });
-  return { rows, broken, alone: rows > 1 && first > 0 && first < 3 };
+  const few = (letters: number): boolean =>
+    rows > 1 && letters > 0 && letters < 3;
+  return { rows, broken, alone: few(first), left: few(last) };
 }
 
 const tallOf = (face: Face, em: number, rows: number): number =>
@@ -114,15 +123,41 @@ function fitted(
   };
 }
 
+/** Rows a little shorter, so that the last one takes a word along. The letters are as large as they were. */
+function gathered(text: string, room: Room, advance: Advance, set: Setting) {
+  const { face, em, scrolls } = set;
+  const laidIn = (wide: number) => lay(text, face, wide / em, advance);
+  if (scrolls || !laidIn(room.wide).left) return set;
+  for (let share = 0.98; share > 0.6; share -= 0.02) {
+    const measure = Math.floor(room.wide * share);
+    const { rows, broken, alone, left } = laidIn(measure);
+    if (broken || tallOf(face, em, rows) > room.tall) break;
+    if (!alone && !left) return { ...set, rows, measure };
+  }
+  return set;
+}
+
 const larger = (a: Setting, b: Setting): boolean =>
   a.face === b.face ? a.em > b.em : a.face === "wide";
 
-/** `was`: how the prompt was set one key ago, in this room. */
+/** `was`: how the prompt was set one key ago, in this room. `done`: nobody is in the middle of a word, so the
+ * last row is looked at as well. */
 export function setting(
   text: string,
   room: Room,
   advance: Advance,
   was: Setting | null = null,
+  done = false,
+): Setting {
+  const set = steady(text, room, advance, was);
+  return done ? gathered(text, room, advance, set) : set;
+}
+
+function steady(
+  text: string,
+  room: Room,
+  advance: Advance,
+  was: Setting | null,
 ): Setting {
   const now = fitted(text, room, advance, 0);
   if (was === null || was.scrolls || !larger(now, was)) return now;
@@ -131,6 +166,6 @@ export function setting(
   if (larger(sure, was)) return now;
   const laid = lay(text, was.face, room.wide / was.em, advance);
   return !laid.broken && tallOf(was.face, was.em, laid.rows) <= room.tall
-    ? { ...was, rows: laid.rows }
+    ? { face: was.face, em: was.em, rows: laid.rows, scrolls: false }
     : now;
 }

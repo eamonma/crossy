@@ -349,9 +349,9 @@ how fast tries are played are each app's own. Three things are not:
   tried are not.
 - With less motion nothing loops, and a pattern changes by a short fade.
 
-**Looks, on the web.** The art round the two rooms, asking and waiting, comes in looks that take turns.
+**Looks, on the web.** The art round a waiting room comes in looks that take turns.
 `apps/web/src/slop/looks/look.ts` is what a look is, and `index.ts` beside it is the list: a new look is a
-folder and a line there. The rooms are the same in all of them. The bar, the line that says what is really
+folder and a line there. The room is the same in all of them. The bar, the line that says what is really
 happening, the board, who is here and what can be pressed are drawn once, and a look fills the places round
 them. The art has the window to its edges, but on a phone. Back and the title, and the people and the link,
 stand on it in two pieces, a little off where the room's toolbar has them, and go there as the art leaves.
@@ -366,22 +366,30 @@ shows between.
   `e2e/src/slopPlace.spec.ts` watches the clues land in four windows, with every look and with none.
 - **Which look.** The ask's id is hashed with each look's name, and the highest wins (`pick.ts`). Friends
   have the same id, so they see the same look. Adding a look moves only the asks that go to the new one.
-  Asking has no id yet, so an id is made for the visit and kept for the tab.
 - **What a look is told.** The step, the scenes so far, and the words unless they are kept, and nothing it
   could act with. A joke is never the only word on anything: all of a look is hidden from a screen reader
   and takes no press.
 - **When a look loads.** When it is picked, and nowhere outside Slop. Until it has come, and if it never
-  does, the rooms are Slop's own.
+  does, the room is Slop's own.
 - **When it goes.** All of it, before the solving starts, and the board does not move as it does.
 
-**Asking on a phone, on the web.** The poster is the text box (`apps/web/src/slop/poster/`), and no look is
-loaded for it. The field is a textarea the browser owns, and its letters are drawn in gold under it: one face,
-one size and one width, so the rows break at the same places. `setting.ts` picks the size and is pure. The
-keyboard lies over the page and only `visualViewport` tells, so the poster stands where that says
-(`useViewport.ts`). A wide screen has the form, and both are drawings of one ask (`useAsk.ts`), so turning a
-phone on its side loses nothing. Only a crew whose name is on the screen is asked.
-
 `looks.test.tsx` draws every look in the list at every stage of `wait.json` and holds it to these.
+
+**Asking, on the web.** The poster is the text box (`apps/web/src/slop/poster/`), and no look is loaded for it:
+only the promise at its head and the mascot's costume change, by an id made for the visit and kept for the tab.
+The field is a textarea the browser owns, and its letters are drawn in gold under it: one face, one size and
+one width, so the rows break at the same places. `setting.ts` picks the size and is pure. Next comes first, and
+then whom for, the size, the difficulty, the one switch and Make. Only a crew whose name is on the screen is
+asked.
+
+- **Two drawings, one poster.** What may be typed, why not, and when asking opens again are `usePoster.ts` and
+  `useAsk.ts`. Under 768 pixels across, the poster has the window (`PhonePoster.tsx`). From there up it hangs in
+  its frame (`WidePoster.tsx`), with a plate that Next opens and that stays open, and nothing moves but the size
+  of the words. A short window has the same page, smaller.
+- **The keyboard** of a phone or a tablet lies over the page, and only `visualViewport` tells, so the poster
+  stands where that says (`useViewport.ts`).
+- **The words are kept in the page's memory** until the puzzle is asked for (`draft.ts`), so a look at another
+  page and back finds them. They are written nowhere: they can be private. The crew is chosen again.
 
 **Snake, on the web.** Once the pattern is settled a person can play Snake on it, whichever look is on,
 with the black squares for walls (`apps/web/src/slop/snake/`). Nothing moves before the first key or swipe.

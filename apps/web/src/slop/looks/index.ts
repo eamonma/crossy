@@ -2,7 +2,7 @@
 //
 // Which look an ask gets follows from its id and these names (pick.ts), so a name is never changed: that
 // would be taking one look out and putting another in.
-import type { Look, LookPage } from "./look";
+import type { Look } from "./look";
 import { lookOf } from "./pick";
 
 const LOOKS = {
@@ -30,12 +30,12 @@ async function picture(src: string): Promise<void> {
   await image.decode();
 }
 
-/** A look with everything it needs for a page. It rejects if any of that does not come. */
-export async function loadLook(name: string, page: LookPage): Promise<Look> {
+/** A look with everything it needs. It rejects if any of that does not come. */
+export async function loadLook(name: string): Promise<Look> {
   const { look } = await FOLDERS[name]!();
   await Promise.all([
     ...look.needs.fonts.map((font) => document.fonts.load(font)),
-    ...look.needs[page].map(picture),
+    ...look.needs.pictures.map(picture),
   ]);
   return look;
 }

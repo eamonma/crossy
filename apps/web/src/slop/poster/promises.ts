@@ -1,7 +1,7 @@
 // What the poster promises, a row to a string. The sentence it starts is finished by whoever types.
 import { card } from "../looks/kit/deal";
 
-const PROMISES = [
+export const PROMISES = [
   "We will|harness the sun",
   "We will|borrow a sea",
   "We will empty|the libraries",

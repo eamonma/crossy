@@ -1,10 +1,9 @@
 // Headline: the type is the picture. Each scene is a boast in metal letters for one crossword, over the
 // posters' own rays.
-import type { CSSProperties } from "react";
-import type { AskShown, Look, RoomShown, Step } from "../look";
+import type { Look, RoomShown, Step } from "../look";
 import { Burst } from "../kit/Burst";
 import { Crop } from "../kit/Crop";
-import { card, deal } from "../kit/deal";
+import { card } from "../kit/deal";
 import { Him } from "../kit/Him";
 import { canCast, FONTS, Metal } from "../kit/Metal";
 import type { MetalKind } from "../kit/Metal";
@@ -12,7 +11,7 @@ import { srcsOf } from "../kit/pictures";
 import type { PictureName } from "../kit/pictures";
 import { Rays } from "../kit/Rays";
 import { SEALS } from "../kit/seals";
-import { BOASTS, PROMISES } from "./decks";
+import { BOASTS } from "./decks";
 import "@fontsource/anton/latin-400.css";
 import "@fontsource/bowlby-one/latin-400.css";
 import "@fontsource/saira-extra-condensed/latin-800.css";
@@ -182,41 +181,6 @@ function Beside({ act, still, deal: seed }: RoomShown) {
   ) : null;
 }
 
-const HUNG = [
-  ["ham", "harnessed"],
-  ["shrimp law", "court"],
-  ["renaissance raccoons", "can"],
-] as const;
-
-function Promised({ deal: seed }: AskShown) {
-  const [first = "", ...rest] = card(PROMISES, seed, 0).split("|");
-  return (
-    <div className="hl-promise">
-      <Boast
-        text={`${first} ${rest[0]}|${rest.slice(1).join(" ")}`}
-        metal="chrome"
-        most={16}
-        tall={100}
-      />
-      <Metal text="for one crossword about" most={9} share={92} />
-    </div>
-  );
-}
-function AskGround({ deal: seed }: AskShown) {
-  const [one, two] = deal(SEALS.ahead, seed);
-  return (
-    <div className="hl-ground">
-      <Rays {...RAYS} />
-      <div className="hl-ask-seal">
-        <Burst text={one!} kind="star" />
-      </div>
-      <div className="hl-ask-seal" data-second>
-        <Burst text={two!} kind="red" />
-      </div>
-    </div>
-  );
-}
-
 export const look: Look = {
   Him,
   room: {
@@ -226,25 +190,9 @@ export const look: Look = {
     Window,
     Beside,
   },
-  ask: {
-    Ground: AskGround,
-    Name: Promised,
-    posters: HUNG.map(([words, of], i) => ({
-      words,
-      Picture: () => (
-        <Crop
-          of={of}
-          className="art-gilt"
-          style={{ "--i": i } as CSSProperties}
-        />
-      ),
-    })),
-  },
   decks: { boasts: BOASTS, seals: SEALS },
-  lines: { promises: PROMISES },
   needs: {
     fonts: Object.values(FONTS),
-    room: srcsOf("sun"),
-    ask: srcsOf(...HUNG.map(([, of]) => of)),
+    pictures: srcsOf("sun"),
   },
 };

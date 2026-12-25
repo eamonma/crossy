@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-// Whom a puzzle is asked for (PROTOCOL.md section 12d, "A puzzle being made"), and asking on a phone, where
-// the poster is the text box: the words, Next, and then the choices with Make under the whole poster.
+// Asking for a puzzle on the poster, which is the text box: the words, Next, and then the choices and Make.
+// Whom a puzzle is asked for (PROTOCOL.md section 12d, "A puzzle being made") is the same on a phone and on a
+// wide screen.
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
@@ -8,6 +9,7 @@ import { crew, person, show, stubApi } from "../crews/crews.test-util";
 import type { Answers, Screen } from "../crews/crews.test-util";
 import { createMockIdentity } from "../identity";
 import { free, USAGE } from "../plan/plan.test-util";
+import { dropDraft } from "./draft";
 import { ROOM, signedInAs, TOKEN, waiting } from "./slop.test-util";
 
 const CONFIG = {
@@ -31,6 +33,7 @@ const CREWS: Answers = { "GET /crews": { json: { crews: [crew(), others] } } };
 let page: Screen | null = null;
 let phone = false;
 beforeEach(() => {
+  dropDraft();
   localStorage.clear();
   const real = window.matchMedia.bind(window);
   vi.spyOn(window, "matchMedia").mockImplementation((query) =>
@@ -82,21 +85,23 @@ async function type(words: string): Promise<void> {
     field()!.dispatchEvent(new Event("input", { bubbles: true }));
   });
 }
-const enter = () =>
+const press = (key: string, on: Element = field()!) =>
   act(async () => {
-    field()!.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    );
+    on.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
   });
-/** Opens a menu and presses what it is called there. */
-async function choose(menu: RegExp, choice: string): Promise<void> {
-  const button = page!.find(menu)!;
+const enter = () => press("Enter");
+async function openMenu(button: HTMLElement): Promise<void> {
   await act(async () => {
     button.dispatchEvent(
       new PointerEvent("pointerdown", { bubbles: true, button: 0 }),
     );
   });
   await page!.settle();
+}
+/** Opens a menu and presses what it is called there. */
+async function choose(menu: RegExp, choice: string): Promise<void> {
+  const button = page!.find(menu)!;
+  await openMenu(button);
   const items = [
     ...document.querySelectorAll<HTMLElement>("[role=menuitemradio]"),
   ];
@@ -123,15 +128,15 @@ const refused = (status: number, error: string) => ({
 });
 
 describe.each([
-  ["the form", false],
-  ["the poster", true],
+  ["a wide screen", false],
+  ["a phone", true],
 ])("whom a puzzle is for, on %s", (_, onPhone) => {
   beforeEach(() => {
     phone = onPhone;
   });
   const typed = async (words: string): Promise<void> => {
     await type(words);
-    if (onPhone) await page!.press("Next");
+    await page!.press("Next");
   };
 
   it("just the person asking, until they choose a crew: asking a crew notifies its people", async () => {
@@ -166,14 +171,7 @@ describe.each([
   it("lists every crew by name, a crew nobody named by its people, and Just me after them", async () => {
     await open("/slop");
     await typed("shrimp law");
-    await act(async () => {
-      page!
-        .find(WHO)!
-        .dispatchEvent(
-          new PointerEvent("pointerdown", { bubbles: true, button: 0 }),
-        );
-    });
-    await page!.settle();
+    await openMenu(page!.find(WHO)!);
     expect(offered()).toEqual(["Sunday crew", "Ines", "Just me"]);
   });
 
@@ -248,7 +246,7 @@ describe.each([
   });
 });
 
-describe("the poster", () => {
+describe("the poster on a phone", () => {
   beforeEach(() => {
     phone = true;
   });
@@ -373,5 +371,175 @@ describe("the poster", () => {
       />,
     );
     expect(field()).toBeNull();
+  });
+});
+
+describe("the poster on a wide screen", () => {
+  const next = () => page!.find("Next") as HTMLButtonElement | undefined;
+  const named = (one: Element): string =>
+    one.getAttribute("aria-label") ??
+    page!.host.querySelector(`label[for="${one.id}"]`)?.textContent ??
+    one.textContent!;
+
+  it("has the words, Next and the way out, and no picture to press", async () => {
+    const { page } = await open("/slop?look=camera");
+    expect(document.activeElement).toBe(field());
+    expect(next()!.disabled).toBe(true);
+    expect(page.find(MAKE)).toBeUndefined();
+    expect(page.host.querySelector("[role=switch]")).toBeNull();
+    expect(
+      [...page.host.querySelectorAll("button, a")].map((one) => named(one)),
+    ).toEqual(["Leave Slop", "Next"]);
+    expect(page.host.querySelector("h1")!.textContent).toBe("Slop");
+    await type("shrimp law");
+    expect(next()!.disabled).toBe(false);
+  });
+
+  it("Next opens the plate and goes to it: whom for, size, difficulty, the switch, then Make", async () => {
+    const { page } = await open("/slop");
+    await type("shrimp law");
+    await enter();
+    expect(next()).toBeUndefined();
+    expect(document.activeElement).toBe(page.find(WHO));
+    const after = [
+      ...page.host.querySelectorAll<HTMLElement>("textarea, button"),
+    ].map(named);
+    expect(after).toEqual([
+      "Leave Slop",
+      "What should the puzzle be about?",
+      "Who the puzzle is for: Just me",
+      "Size: 15 × 15",
+      "Difficulty: Medium",
+      "Show the prompt to friends",
+      MAKE,
+    ]);
+  });
+
+  it("Escape leads back to the words, and the plate stays open while they change", async () => {
+    const { page, sent } = await open("/slop");
+    await type("shrimp law");
+    await enter();
+    await press("Escape", document.activeElement!);
+    expect(document.activeElement).toBe(field());
+    expect(page.find(MAKE)).toBeDefined();
+    await type("crab law");
+    expect(page.find(MAKE)).toBeDefined();
+    await enter();
+    expect(document.activeElement).toBe(page.find(WHO));
+    expect(sent).toEqual([]);
+    await page.press(MAKE);
+    expect(sent).toEqual([{ words: "crab law", size: 15, level: "medium" }]);
+  });
+
+  it("Escape on an open list closes the list, and the choice stays where it was", async () => {
+    const { page } = await open("/slop");
+    await type("shrimp law");
+    await enter();
+    await openMenu(page.find(WHO)!);
+    expect(offered()).not.toEqual([]);
+    await press("Escape", document.activeElement!);
+    await page.settle();
+    expect(offered()).toEqual([]);
+    expect(document.activeElement).not.toBe(field());
+    expect(chosen()).toBe("Who the puzzle is for: Just me");
+  });
+
+  it("a list lies across, under the plate and off the words, and the arrows go along it", async () => {
+    const { page } = await open("/slop");
+    await type("shrimp law");
+    await enter();
+    await openMenu(page.find(WHO)!);
+    const list = document.querySelector("[role=menu]")!;
+    expect(list.getAttribute("aria-orientation")).toBe("horizontal");
+    const on = () =>
+      document.activeElement!.querySelector("b")?.textContent ?? null;
+    await press("ArrowRight", document.activeElement!);
+    expect(on()).toBe("Sunday crew");
+    await press("ArrowRight", document.activeElement!);
+    expect(on()).toBe("Ines");
+    await press("ArrowLeft", document.activeElement!);
+    expect(on()).toBe("Sunday crew");
+  });
+
+  it("words that cannot be taken: why, tied to the field, and the plate stays shut", async () => {
+    const { page, calls } = await open("/slop");
+    await type("a");
+    await page.press("Next");
+    const why = page.host.querySelector("[role=alert]")!;
+    expect(why.textContent).toBe("Type at least 3 characters.");
+    expect(field()!.getAttribute("aria-describedby")).toBe(why.id);
+    expect(page.find(MAKE)).toBeUndefined();
+    // Emptied behind an open plate, the words take Make with them.
+    await type("shrimp law");
+    await enter();
+    await type("");
+    expect((page.find(MAKE) as HTMLButtonElement).disabled).toBe(true);
+    expect(calls).not.toContain(ASK);
+  });
+
+  it("with none left: when the count resets, and nothing to type or press", async () => {
+    const resetsAt = new Date(Date.now() + 3 * 60 * 60_000).toISOString();
+    const { page } = await open("/slop", {
+      [USAGE]: { json: free({ left: 0, resetsAt }) },
+    });
+    expect(page.host.querySelector("[role=alert]")!.textContent).toContain(
+      "No Slop puzzles left.",
+    );
+    expect(field()!.readOnly).toBe(true);
+    expect(next()!.disabled).toBe(true);
+    expect(page.text()).not.toMatch(/deluxe|upgrade|plan/i);
+  });
+});
+
+describe.each([
+  ["a wide screen", false],
+  ["a phone", true],
+])("a look at another page and back, on %s", (_, onPhone) => {
+  beforeEach(() => {
+    phone = onPhone;
+  });
+  const promise = () =>
+    [...page!.host.querySelectorAll(".art-metal[data-metal=chrome] > i")]
+      .map((one) => one.textContent)
+      .join(" ");
+
+  it("keeps the words, the choices and the promise, and asks no crew that was not chosen again", async () => {
+    await open("/slop?crew=c1");
+    await type("shrimp law");
+    const promised = promise();
+    expect(promised).toMatch(/^We will /);
+    await page!.press("Next");
+    await choose(/^Difficulty/, "Hard");
+    await page!.close();
+
+    const { page: again, sent } = await open("/slop");
+    expect(field()!.value).toBe("shrimp law");
+    expect(promise()).toBe(promised);
+    await again.press("Next");
+    expect(chosen()).toBe("Who the puzzle is for: Just me");
+    await again.press(MAKE);
+    expect(sent).toEqual([{ words: "shrimp law", size: 15, level: "hard" }]);
+    await again.close();
+
+    // Asked for, they are the waiting room's, and the next puzzle starts empty.
+    await open("/slop");
+    expect(field()!.value).toBe("");
+  });
+
+  it("INV-S11: the words are in this page's memory alone, and nobody else's page has them", async () => {
+    await open("/slop");
+    await type("Priya hates coriander");
+    await page!.press("Next");
+    await page!.press(page!.host.querySelector<HTMLElement>("[role=switch]")!);
+    const stored = JSON.stringify([
+      { ...localStorage },
+      { ...sessionStorage },
+      window.location.href,
+      document.title,
+    ]);
+    expect(stored).not.toMatch(/coriander/i);
+    await page!.close();
+    await open("/slop", {}, signedInAs("theo", { features: ["slop"] }));
+    expect(field()!.value).toBe("");
   });
 });

@@ -124,10 +124,15 @@ const HANDLERS: Record<string, Entry> = {
     widget: "A tab list: arrows move between tabs.",
   },
   "slop/AskForm.tsx": {
-    widget: "The words' own field: one line, where Enter asks.",
+    widget:
+      "The words' own field in a waiting room: one line, where Enter asks.",
   },
   "slop/poster/Cast.tsx": {
-    widget: "The words' own field on a phone: one line, where Enter goes on.",
+    widget:
+      "The words' own field on the poster: one line, where Enter goes on.",
+  },
+  "slop/poster/WidePoster.tsx": {
+    widget: "The poster's plate, where Escape goes back to the words.",
   },
   "slop/PatternBoard.tsx": {
     widget:

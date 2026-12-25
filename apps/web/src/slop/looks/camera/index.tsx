@@ -2,7 +2,7 @@
 // another picture, with something written under it.
 import { memo, useMemo } from "react";
 import type { CSSProperties } from "react";
-import type { AskShown, Look, RoomShown, Scene } from "../look";
+import type { Look, RoomShown, Scene } from "../look";
 import { Crop } from "../kit/Crop";
 import { card } from "../kit/deal";
 import { Him } from "../kit/Him";
@@ -12,7 +12,7 @@ import { srcsOf } from "../kit/pictures";
 import type { PictureName } from "../kit/pictures";
 import { READOUTS } from "../kit/readouts";
 import { CAPTIONS, partsOf, SHOTS } from "./captions";
-import { roundOf, seenFrom, shotOf, SIZE, viewOf, WALL } from "./wall";
+import { seenFrom, shotOf, SIZE, viewOf, WALL } from "./wall";
 import type { Shot } from "./wall";
 import "@fontsource/saira-extra-condensed/latin-800.css";
 import "../kit/kit.css";
@@ -132,33 +132,6 @@ function Window(shown: RoomShown) {
   );
 }
 
-const HUNG = [
-  ["ham", "harnessed"],
-  ["shrimp law", "court"],
-  ["renaissance raccoons", "can"],
-] as const;
-/** Close to the middle of the wall: it is in the dark, and every picture in view has to load. */
-const DARK: Shot = { x: SIZE.w / 2, y: SIZE.h / 2, zoom: 1.7 };
-
-function AskGround({ deal }: AskShown) {
-  return (
-    <div className="cam-ground cam-ask">
-      <div className="cam-spot">
-        <div className="cam-drift">
-          <Wall
-            shot={DARK}
-            seen={seenFrom(
-              DARK,
-              roundOf(window.innerWidth, window.innerHeight),
-            ).join(" ")}
-            turn={deal % 2 === 0 ? -3 : 3}
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export const look: Look = {
   Him,
   room: {
@@ -167,17 +140,9 @@ export const look: Look = {
     Words,
     Window,
   },
-  ask: {
-    Ground: AskGround,
-    posters: HUNG.map(([words, of]) => ({
-      words,
-      Picture: () => <Crop of={of} className="cam-print" />,
-    })),
-  },
   decks: { captions: CAPTIONS, readouts: READOUTS },
   needs: {
     fonts: [FONTS.panel],
-    room: srcsOf("sun"),
-    ask: srcsOf(...HUNG.map(([, of]) => of)),
+    pictures: srcsOf("sun"),
   },
 };

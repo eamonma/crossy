@@ -87,15 +87,3 @@ export const BOASTS: Deck = {
     "Shred|the plans",
   ],
 };
-
-/** On the page where a puzzle is asked for: what would be done for one. */
-export const PROMISES = [
-  "We will|harness|the sun",
-  "We will|borrow|a sea",
-  "We will|empty|the libraries",
-  "We will|drill|for nouns",
-  "We will|bribe|the alphabet",
-  "We will|employ|an octopus",
-  "We will|sharpen|a forest",
-  "We will|swear in|a shrimp",
-] as const;

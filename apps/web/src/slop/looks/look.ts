@@ -1,4 +1,4 @@
-// What a look is: the art round a waiting room and round the page where a puzzle is asked for.
+// What a look is: the art round a waiting room.
 //
 // A look is a folder with one entry, `index.tsx`, whose `look` is one of these, and a line in the list
 // (index.ts). The rooms themselves are not a look's to draw. The bar, the line that says what is really
@@ -62,13 +62,6 @@ export interface RoomShown {
   readonly leaving: boolean;
 }
 
-/** What is true of the page where a puzzle is asked for. */
-export interface AskShown {
-  readonly deal: number;
-  readonly pose: Pose;
-  readonly still: boolean;
-}
-
 /** The mascot, dressed. */
 export interface HimShown {
   readonly deal: number;
@@ -93,29 +86,12 @@ export interface Look {
     /** Along the foot of the page, over nothing that can be pressed. */
     readonly Foot?: ComponentType<RoomShown>;
   };
-  readonly ask: {
-    readonly Ground: ComponentType<AskShown>;
-    /** Pressing one puts its words in the field and asks for nothing. */
-    readonly posters: readonly {
-      readonly words: string;
-      readonly Picture: ComponentType<AskShown>;
-    }[];
-    /** In place of Slop's name, which a screen reader still reads. */
-    readonly Name?: ComponentType<AskShown>;
-    readonly Foot?: ComponentType<AskShown>;
-  };
   /** Every joke, so that all of them are held to the naming rules. */
   readonly decks: Readonly<Record<string, Deck>>;
-  /** Jokes that belong to no step. */
-  readonly lines?: Readonly<Record<string, readonly string[]>>;
   /** What has to have come before the look is shown. If any of it does not, the page stays as it is. */
   readonly needs: {
     /** As `document.fonts.load` takes them. */
     readonly fonts: readonly string[];
-    readonly room: readonly string[];
-    readonly ask: readonly string[];
+    readonly pictures: readonly string[];
   };
 }
-
-/** What a look is shown for. */
-export type LookPage = "room" | "ask";

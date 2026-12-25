@@ -1,9 +1,8 @@
-// Asking for a puzzle: the words, whom for, how large, how hard, and whether friends are shown the words.
-// The same form on the page where someone asks and in a waiting room whose words are being changed, which
-// is somebody's already. Whatever the API says no to is said here, with the words still in the field.
+// Changing the words in a waiting room: the words, how large, how hard, and whether friends are shown the
+// words. Whom the puzzle is for was settled when it was first asked for (poster/). Whatever the API says no
+// to is said here, with the words still in the field.
 import { useId, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
-import { ChevronDownIcon, PersonIcon } from "@radix-ui/react-icons";
 import {
   askedWords,
   SLOP_LEVELS,
@@ -13,7 +12,6 @@ import {
 import type { AskSlopRequest } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
-import { CrewGlyph } from "../crews/CrewGlyph";
 import { ErrorLine } from "../ui/ErrorLine";
 import { Segmented } from "../ui/settings/layout";
 import type { WhyNot } from "./api";
@@ -21,9 +19,7 @@ import { COUNT_FROM, lengthOf, requestOf } from "./asking";
 import type { Asking } from "./asking";
 import { isVague, sayWhyNot, typeset } from "./say";
 import { ShowPrompt } from "./ShowPrompt";
-import type { Whom } from "./useAsk";
 import type { PuzzlesLeft } from "./usePuzzlesLeft";
-import { WhomMenu } from "./WhomMenu";
 
 const C = Copy.slop.ask;
 
@@ -39,7 +35,6 @@ export function AskForm({
   onAsk,
   refused,
   left: { full, line },
-  whom,
   crew,
   note,
   cancel,
@@ -53,8 +48,6 @@ export function AskForm({
   refused: WhyNot | null;
   /** How many more puzzles this person can ask for (usePuzzlesLeft.ts). */
   left: Pick<PuzzlesLeft, "full" | "line">;
-  /** Whom it can be for, where that is still to choose. */
-  whom?: Whom;
   /** What the crew is called that it is for, or null. */
   crew: string | null;
   /** Over the field: what asking does to a puzzle that is being made. */
@@ -181,26 +174,6 @@ export function AskForm({
       />
       <div className="slop-ask-row">
         <div className="slop-choices">
-          {whom !== undefined && whom.crews.length > 0 && (
-            <div className="slop-whom">
-              <WhomMenu whom={whom} onChoose={(crewId) => change({ crewId })}>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="lg"
-                  aria-label={`${C.who}: ${crew ?? C.justMe}`}
-                >
-                  {whom.crew === null ? (
-                    <PersonIcon />
-                  ) : (
-                    <CrewGlyph people={whom.crew.people} you={whom.you} />
-                  )}
-                  <span>{crew ?? C.justMe}</span>
-                  <ChevronDownIcon />
-                </Button>
-              </WhomMenu>
-            </div>
-          )}
           <Segmented
             ariaLabel={C.size}
             value={String(size)}

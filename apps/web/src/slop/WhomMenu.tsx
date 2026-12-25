@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CrewGlyph } from "../crews/CrewGlyph";
 import { crewName } from "../crews/words";
+import { ACROSS } from "./across";
 import type { Whom } from "./useAsk";
 
 const C = Copy.slop.ask;
@@ -21,10 +22,13 @@ const JUST_ME = "";
 export function WhomMenu({
   whom: { you, crews, crew },
   onChoose,
+  across = false,
   children,
 }: {
   whom: Whom;
   onChoose: (crewId: string | null) => void;
+  /** The list lies across, under the button (across.ts). */
+  across?: boolean;
   /** The button. */
   children: ReactElement;
 }) {
@@ -35,18 +39,31 @@ export function WhomMenu({
         className="w-auto"
         collisionPadding={12}
         aria-label={C.who}
+        {...(across && ACROSS)}
       >
         <DropdownMenuRadioGroup
           value={crew?.crewId ?? JUST_ME}
           onValueChange={(to) => onChoose(to === JUST_ME ? null : to)}
         >
-          <div className="slop-menu">
-            {crews.map((one) => (
-              <DropdownMenuRadioItem key={one.crewId} value={one.crewId}>
-                <CrewGlyph people={one.people} you={you} />
-                <b>{crewName(one, you)}</b>
-              </DropdownMenuRadioItem>
-            ))}
+          <div className="slop-menu" data-across={across || undefined}>
+            {crews.map((one) => {
+              const name = crewName(one, you);
+              return (
+                <DropdownMenuRadioItem key={one.crewId} value={one.crewId}>
+                  <CrewGlyph people={one.people} you={you} />
+                  <b
+                    // Room for a long name in two rows, where the list lies across (slop.css).
+                    {...(name.length > 16 && {
+                      style: {
+                        ["--least" as string]: `${Math.ceil(name.length / 2) + 2}ch`,
+                      },
+                    })}
+                  >
+                    {name}
+                  </b>
+                </DropdownMenuRadioItem>
+              );
+            })}
             <DropdownMenuRadioItem value={JUST_ME}>
               <PersonIcon />
               <span>

@@ -5284,13 +5284,13 @@ object Copy {
 
             /**
              * Next
-             * Note: Button in the bar at the top, once words are typed on the poster. The keyboard goes, and the size, the difficulty and the button Make the puzzle come up under the poster. At most 8 characters.
+             * Note: Button for when words are typed on the poster. Whom the puzzle is for, the size, the difficulty and the button Make the puzzle come up under the poster. On a phone the button is in the bar at the top, and the keyboard goes. At most 8 characters.
              */
             val next: String get() = CopyRuntime.string(R.string.slop_ask_next)
 
             /**
              * Show the prompt to friends
-             * Note: Switch over the button Make the puzzle, and in the waiting room. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
+             * Note: Switch beside or over the button Make the puzzle, and in the waiting room. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
              */
             val show: String get() = CopyRuntime.string(R.string.slop_ask_show)
 

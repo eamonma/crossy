@@ -1,0 +1,451 @@
+/*
+ * The poster in its frame, on the wall. The frame, the promise, the plate and the line under them are in one
+ * place from the first letter to Make. The stage is the part of the window that no keyboard is over
+ * (useViewport.ts), and everything is sized by it, so a short window and a tablet with its keyboard up have
+ * the same page, smaller.
+ */
+.sw {
+  overflow: auto;
+}
+.sw-stage {
+  position: absolute;
+  inset: var(--over, 0px) 0 auto;
+  /* A phone on its side with its keyboard up: the last row goes under the keyboard, and Next does not. */
+  --all: var(--tall, 100dvh);
+  height: max(var(--all), min(17rem, var(--all) + 30px), 12.5rem);
+  container: poster / size;
+}
+.sw-stage > form {
+  /* Clear of the way out, which is over the frame. */
+  --top: 68px;
+  --under: 62px;
+  --plate: 62px;
+  --frame: 16px;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto var(--under);
+  justify-items: center;
+  width: min(100cqw - 48px, (100cqh - 120px) * 1.45);
+  height: 100%;
+  margin: 0 auto;
+  padding-top: var(--top);
+}
+.sw-out {
+  position: absolute;
+  z-index: 3;
+  top: max(16px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+}
+/* The wall has room for the way out beside the frame. */
+@container poster (min-aspect-ratio: 8/5) {
+  .sw-stage > form {
+    --top: 20px;
+  }
+}
+
+/* ---- The frame ---- */
+.sw-poster {
+  --lit: linear-gradient(
+    100deg,
+    #a45c05,
+    #f3cb62 22%,
+    #c98612 40%,
+    #fff2b0 52%,
+    #c98612 64%,
+    #edc255 82%,
+    #a45c05
+  );
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  border: var(--frame) solid;
+  border-image: var(--lit) 1;
+  outline: 2px solid #5b2f04;
+  box-shadow:
+    0 22px 60px rgb(20 0 8 / 0.55),
+    0 4px 10px rgb(20 0 8 / 0.5);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 0 2px #5b2f04,
+      inset 0 6px 16px rgb(20 0 8 / 0.5);
+  }
+  & .art-rays {
+    inset: calc(56% - 100vmax) auto auto calc(50% - 100vmax);
+    width: 200vmax;
+    height: 200vmax;
+  }
+}
+/* By night the lights in the room are lower. The words are as bright. */
+[data-theme="dark"] .sw-poster {
+  --lit: linear-gradient(
+    100deg,
+    #7c4504,
+    #c39a3f 22%,
+    #97640d 40%,
+    #dfc886 52%,
+    #97640d 64%,
+    #b98f35 82%,
+    #7c4504
+  );
+}
+
+/* ---- The promise and the words ---- */
+.sw-press {
+  position: absolute;
+  inset: 0 0 44px;
+  display: flex;
+  flex-direction: column;
+  cursor: text;
+
+  & > .sp-room {
+    padding: 0 6%;
+  }
+}
+.sw-promise {
+  container-type: size;
+  flex: none;
+  height: clamp(104px, 21%, 160px);
+  margin-top: 2.2%;
+
+  & > .art-metal + .art-metal {
+    margin-top: 0.3em;
+  }
+}
+.sw :is(.sp-more, .sp-count) {
+  bottom: 26px;
+  z-index: 1;
+}
+.sw-poster > .slop-art[data-at="him"] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.sw-him {
+  position: absolute;
+  right: 22px;
+  bottom: 0;
+  width: clamp(76px, 9.4%, 108px);
+  margin-bottom: -9px;
+  transition: transform 420ms cubic-bezier(0.5, 0, 0.75, 0);
+
+  &[data-away] {
+    transform: translateY(100%);
+    visibility: hidden;
+    transition:
+      transform 420ms cubic-bezier(0.5, 0, 0.75, 0),
+      visibility 0s 420ms;
+  }
+}
+
+/* Nothing can be asked for, so why stands where the words would. */
+.sw-no {
+  position: absolute;
+  z-index: 1;
+  inset: max(26%, 60px) 6% 44px;
+  display: grid;
+  place-items: center;
+
+  & > .sp-slip {
+    max-width: 30rem;
+    padding: 14px 22px;
+    font-size: var(--text-lead);
+    line-height: 1.625rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+
+/* ---- The plate ---- */
+.sw-plate {
+  z-index: 2;
+  display: grid;
+  /* A name of two or three rows makes the plate taller, and moves nothing. */
+  align-items: center;
+  height: var(--plate);
+  max-width: calc(100% - 48px);
+  margin-top: -30px;
+
+  & > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  /* Its shadow, which a brass that is still opening would cut off. */
+  & > i {
+    height: 100%;
+    border-radius: 9px;
+    box-shadow: 0 4px 12px rgb(20 0 8 / 0.6);
+  }
+}
+.sw-brass {
+  display: flex;
+  align-items: center;
+  min-height: var(--plate);
+  padding: 7px;
+  border: 1px solid #704208;
+  border-radius: 9px;
+  background: var(--brass);
+  box-shadow: inset 0 0 0 1px rgb(255 245 199 / 0.85);
+
+  & > .sp-plate {
+    align-self: stretch;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+
+    & > button {
+      min-height: 46px;
+      padding-inline: 18px;
+      font-size: var(--text-lead);
+    }
+    /* There is a row to spare here, so a long name wraps in its own part. */
+    &[data-long] {
+      flex-wrap: nowrap;
+
+      & > .sp-plate-whom {
+        flex: 0 1 auto;
+        max-width: 24rem;
+        padding-block: 2px;
+        border-bottom: 0;
+        border-radius: 8px;
+        font-size: var(--text-body);
+        line-height: 1.15;
+      }
+      & > .sp-plate-whom + button {
+        border-left: 1px solid rgb(51 26 2 / 0.35);
+      }
+    }
+  }
+}
+.sw-go {
+  flex: none;
+  min-width: 132px;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 5px;
+  background: linear-gradient(#a50d2c, #7a0820);
+  box-shadow:
+    inset 0 1px 0 rgb(255 180 190 / 0.5),
+    0 1px 0 rgb(255 240 190 / 0.7);
+  color: #fff4e2;
+  font-size: var(--text-lead);
+  font-weight: var(--font-weight-semibold);
+  outline: none;
+  transition: transform 120ms var(--ease-out);
+
+  &:active:not(:disabled) {
+    transform: scale(0.975);
+  }
+  &:focus-visible {
+    box-shadow:
+      0 0 0 2px var(--engraved),
+      0 0 0 4px #fff4e2;
+  }
+  /* Engraved on the brass until it can be pressed. */
+  &:disabled {
+    background: none;
+    box-shadow: none;
+    color: var(--engraved);
+  }
+}
+/* It opens from the middle, where Next was. What stands under the frame waits until it has. */
+.sw-plate[data-open] {
+  & > i {
+    animation: sw-shade 340ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  }
+  & > .sw-brass {
+    animation: sw-open 340ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  }
+  & .sw-go {
+    margin-left: 8px;
+  }
+}
+@keyframes sw-shade {
+  from {
+    clip-path: inset(-24px calc(50% - 90px));
+  }
+  to {
+    clip-path: inset(-24px);
+  }
+}
+@keyframes sw-open {
+  from {
+    clip-path: inset(0 calc(50% - 74px) round 9px);
+  }
+  to {
+    clip-path: inset(0 round 9px);
+  }
+}
+@media (hover: hover) {
+  .sw-go:hover:not(:disabled) {
+    background: linear-gradient(#bb1536, #8c0c28);
+  }
+  .sw-brass > .sp-plate > button:hover:not(:disabled) {
+    background: rgb(51 26 2 / 0.08);
+  }
+}
+
+/* ---- Under the frame ---- */
+.sw-under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 2px;
+
+  & p {
+    margin: 0;
+    font-size: var(--text-ui);
+    line-height: 1.25rem;
+  }
+  & > div > p {
+    color: color-mix(in srgb, #fff3cf 84%, var(--color-slop-wall));
+  }
+}
+/* The switch is the plate's, for the order it is come to in, and stands at the end of this row. */
+.sw-switch {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: var(--under);
+  max-width: 60%;
+  color: #fff3cf;
+  animation: slop-in 200ms ease 300ms backwards;
+
+  & label {
+    display: block;
+    font-size: var(--text-body);
+    line-height: 1.25rem;
+    text-align: right;
+    text-wrap: balance;
+  }
+  & [data-slot="switch"][data-state="checked"] {
+    background: #d28a12;
+  }
+  & [data-slot="switch"][data-state="unchecked"] {
+    background: color-mix(in srgb, #fff3cf 34%, var(--color-slop-wall));
+  }
+}
+/* The switch has its room first, and what is said beside it wraps. */
+.sw-under > .sp-slip {
+  flex: 0 1 auto;
+}
+.sw-under > .sw-held {
+  visibility: hidden;
+  flex: none;
+  max-width: 60%;
+  padding-right: 52px;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  text-wrap: balance;
+}
+
+/* A tablet held upright: the plate has the frame's whole width before a name is broken small. */
+@container poster (max-width: 52rem) {
+  .sw-plate {
+    max-width: 100%;
+  }
+  .sw-brass > .sp-plate {
+    & > button {
+      padding-inline: 12px;
+      font-size: var(--text-body);
+    }
+    &[data-long] > .sp-plate-whom {
+      font-size: var(--text-ui);
+    }
+  }
+  .sw-go {
+    padding-inline: 18px;
+    font-size: var(--text-body);
+  }
+}
+
+/* ---- Little height: a phone on its side, a tablet with its keyboard up ---- */
+@container poster (max-height: 34rem) {
+  .sw-stage > form {
+    --top: 10px;
+    --under: 60px;
+    --plate: 54px;
+    --frame: 9px;
+    width: min(100cqw - 136px, (100cqh - 60px) * 2.6);
+  }
+  /* As on a phone, the arrow is enough. */
+  .sw-out > button > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .sw-press {
+    inset-bottom: 30px;
+  }
+  .sw-promise {
+    height: clamp(40px, 22%, 72px);
+    margin-top: 6px;
+  }
+  .sw :is(.sp-more, .sp-count) {
+    bottom: 22px;
+  }
+  .sw-him {
+    right: 12px;
+    width: clamp(48px, 9%, 76px);
+  }
+  .sw-plate {
+    margin-top: -24px;
+  }
+  .sw-brass {
+    padding: 4px;
+
+    & > .sp-plate > button {
+      min-height: 44px;
+      padding-inline: 12px;
+      font-size: var(--text-body);
+    }
+  }
+  .sw-go {
+    min-width: 96px;
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: var(--text-body);
+  }
+  .sw-switch label,
+  .sw-under > .sw-held {
+    font-size: var(--text-ui);
+  }
+  .sw-switch,
+  .sw-under > .sw-held {
+    max-width: 52%;
+  }
+}
+
+/* ---- A phone on its side with its keyboard up ---- */
+@container poster (max-height: 16.9rem) {
+  .sw-stage > form {
+    width: min(100cqw - 136px, 40rem);
+  }
+  /* The words have what room there is. The promise is back when the keyboard goes. */
+  .sw-promise {
+    display: none;
+  }
+  .sw-press {
+    top: 4px;
+  }
+  /* Its row is under the keyboard. It covers the plate, not the words: asking again waits for new ones. */
+  .sw-under > .sp-slip {
+    position: absolute;
+    z-index: 3;
+    bottom: calc(var(--under) + 9px);
+    left: 50%;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    transform: translateX(-50%);
+  }
+}

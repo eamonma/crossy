@@ -61,6 +61,7 @@ export function Cast({
   words,
   here,
   example,
+  done = false,
   field,
   readOnly,
   onType,
@@ -75,6 +76,8 @@ export function Cast({
   here: boolean;
   /** Nothing is typed and nobody is about to: something to type stands there, quietly. */
   example: boolean;
+  /** Nobody is in the middle of a word (setting.ts). */
+  done?: boolean;
   field: RefObject<HTMLTextAreaElement | null>;
   readOnly: boolean;
   onType: (words: string) => void;
@@ -90,7 +93,11 @@ export function Cast({
     const at = box.current!;
     const look = (): void => {
       // The words have the width between the paddings, and all of the height.
-      const wide = at.firstElementChild!.clientWidth;
+      const { paddingLeft, paddingRight } = getComputedStyle(at);
+      const wide =
+        at.clientWidth -
+        (parseFloat(paddingLeft) || 0) -
+        (parseFloat(paddingRight) || 0);
       const tall = at.clientHeight;
       setRoom((was) =>
         was.wide === wide && was.tall === tall ? was : { wide, tall },
@@ -113,6 +120,7 @@ export function Cast({
         room,
         advance,
         last.current?.room === room ? last.current.set : null,
+        done,
       )
     : SOON;
   useLayoutEffect(() => {
@@ -130,6 +138,10 @@ export function Cast({
         style={
           {
             fontSize: `${set.em.toFixed(1)}px`,
+            ...(set.measure !== undefined && {
+              width: `${set.measure}px`,
+              marginInline: "auto",
+            }),
           } as CSSProperties
         }
       >
@@ -148,7 +160,8 @@ export function Cast({
             {words.slice(0, caret)}
             {/* Its key starts the blink again, so it is never out while somebody types. */}
             <em key={`${caret}:${words.length}`} />
-            {words.slice(caret)}
+            {/* Before the example, while there is nothing else. */}
+            {words === "" ? shown : words.slice(caret)}
             {"\u200b"}
           </span>
         )}
@@ -159,7 +172,7 @@ export function Cast({
           value={words}
           readOnly={readOnly}
           aria-label={Copy.slop.ask.words}
-          placeholder={typeset(Copy.slop.ask.example)}
+          placeholder={example ? typeset(Copy.slop.ask.example) : undefined}
           enterKeyHint="next"
           autoComplete="off"
           autoCapitalize="none"

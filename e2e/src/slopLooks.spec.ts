@@ -7,6 +7,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { askOnPoster } from "./asking";
 import { launchBrowser } from "./browser";
 import { repoRoot, SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
@@ -16,7 +17,6 @@ const LOOKS = readdirSync(join(repoRoot, "apps/web/src/slop/looks"), {
 })
   .filter((entry) => entry.isDirectory() && entry.name !== "kit")
   .map(({ name }) => name);
-const FIELD = "What should the puzzle be about?";
 
 const harness = new SmokeHarness();
 let browser: Browser;
@@ -69,14 +69,7 @@ async function ask(
   }: { look: string; words: string; keep?: boolean },
 ): Promise<string> {
   await page.goto(`${harness.webUrl}/slop?look=${look}`);
-  await page.getByLabel(FIELD).fill(words);
-  await page.getByRole("radio", { name: "9 × 9" }).click();
-  await page.getByRole("radio", { name: "Easy" }).click();
-  if (keep)
-    await page
-      .getByRole("switch", { name: "Show the prompt to friends" })
-      .click();
-  await button(page, "Make the puzzle").click();
+  await askOnPoster(page, { words, keep });
   await expect(room(page)).toBeVisible();
   return page.url().split("?")[0]!;
 }
@@ -90,13 +83,13 @@ for (const look of LOOKS)
     const him = await person("Ivo Brandt");
     await him.emulateMedia({ reducedMotion: "reduce" });
 
-    // A picture puts its words in the field, and asks for nothing.
+    // Where she asks there is a poster, whatever the look, and no look loads for it.
+    const asked: string[] = [];
+    her.on("request", (request) => asked.push(request.url()));
     await her.goto(`${harness.webUrl}/slop?look=${look}`);
-    await expect(her.locator(".slop-page[data-dressed]")).toBeVisible();
-    await button(her, "Use the words “shrimp law”").click();
-    await expect(her.getByLabel(FIELD)).toHaveValue("shrimp law");
-    await expect(her.getByLabel(FIELD)).toBeFocused();
-    expect(new URL(her.url()).pathname).toBe("/slop");
+    await expect(her.locator(".sw-poster")).toBeVisible();
+    await her.waitForLoadState("networkidle");
+    expect(asked.filter((url) => /saira/i.test(url))).toEqual([]);
 
     const address = await ask(her, {
       look,

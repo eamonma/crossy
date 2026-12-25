@@ -1,6 +1,7 @@
 /*
- * Asking on a phone: the poster has the window, and stands over the keyboard (useViewport.ts gives --tall and
- * --over). What is typed is cast in gold as in looks/kit/metal.css, on as many rows as it takes.
+ * The poster where a puzzle is asked for. What is here is its picture, its letters and its brass at every
+ * size, and how a phone lays it out: there the poster has the window, and stands over the keyboard
+ * (useViewport.ts gives --tall and --over). wide.css hangs it in its frame. What is typed is cast in gold as in looks/kit/metal.css, on as many rows as it takes.
  */
 .sp {
   --bar: 56px;
@@ -8,12 +9,16 @@
   --bone: #fdf4de;
   --engraved: #331a02;
   --gilt: linear-gradient(90deg, #a45c05, #ffe88a, #c98612, #fff2b0, #a45c05);
+  --brass: linear-gradient(#f6de94, #d9a842 50%, #c48c2b 58%, #e6bd61);
   position: fixed;
   inset: 0;
   z-index: 1;
   overflow: hidden;
   color: #fff3cf;
   -webkit-tap-highlight-color: transparent;
+}
+[data-theme="dark"] .sp {
+  --brass: linear-gradient(#d2bd7e, #b98f38 50%, #b3842f 58%, #c4a152);
 }
 .sp[data-choosing] {
   --foot: 330px;
@@ -29,24 +34,12 @@
 }
 
 /* ---- Behind the words ---- */
-.sp > .slop-art {
+.sp .slop-art[data-at="poster"] {
   position: absolute;
   inset: 0;
   overflow: hidden;
   background: #7a0fb5;
 
-  /* The rays come from behind the words, wherever the keyboard has put them. */
-  & > .art-rays {
-    --mid: calc(
-      var(--over, 0px) + var(--bar) +
-        (var(--tall, 100dvh) - var(--bar) - var(--foot)) / 2
-    );
-    inset: -100vmax auto auto calc(50% - 100vmax);
-    width: 200vmax;
-    height: 200vmax;
-    transform: translateY(var(--mid));
-    transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
-  }
   & [data-tone="0"] {
     fill: #ffb400;
   }
@@ -78,8 +71,20 @@
     transition: opacity 320ms ease;
   }
 }
-[data-theme="dark"] .sp > .slop-art::after {
+[data-theme="dark"] .sp .slop-art[data-at="poster"]::after {
   opacity: calc(0.5 + 0.24 * var(--quiet, 0));
+}
+/* The rays come from behind the words, wherever the keyboard has put them. */
+.sp > .slop-art > .art-rays {
+  --mid: calc(
+    var(--over, 0px) + var(--bar) +
+      (var(--tall, 100dvh) - var(--bar) - var(--foot)) / 2
+  );
+  inset: -100vmax auto auto calc(50% - 100vmax);
+  width: 200vmax;
+  height: 200vmax;
+  transform: translateY(var(--mid));
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* ---- Leave, the promise and Next ---- */
@@ -210,6 +215,8 @@
   display: grid;
   width: 100%;
   margin: auto 0;
+  /* Room for the metal's dark edge, which setting.ts counts with, so that both break the rows in one place. */
+  padding: 0 0.08em;
   font-family: "Bowlby One", Impact, system-ui, sans-serif;
   font-weight: 400;
   line-height: 1.06;
@@ -234,13 +241,60 @@
   }
   & > i {
     color: #8e0f14;
-    -webkit-text-stroke: 0.13em #4a0509;
+    /* A thick stroke has spikes at some of the letters' corners (the S, the R). This is a thin one, and a
+       ring of shadows round it, and the same ring lower down. */
+    -webkit-text-stroke: 0.024em #4a0509;
     paint-order: stroke fill;
     text-shadow:
-      0.01em 0.02em 0 #4a0509,
-      0.02em 0.045em 0 #4a0509,
-      0.03em 0.07em 0 #4a0509,
-      0.035em 0.1em 0 #4a0509,
+      0.053em 0 0 #4a0509,
+      0.049em 0.02em 0 #4a0509,
+      0.037em 0.037em 0 #4a0509,
+      0.02em 0.049em 0 #4a0509,
+      0 0.053em 0 #4a0509,
+      -0.02em 0.049em 0 #4a0509,
+      -0.037em 0.037em 0 #4a0509,
+      -0.049em 0.02em 0 #4a0509,
+      -0.053em 0 0 #4a0509,
+      -0.049em -0.02em 0 #4a0509,
+      -0.037em -0.037em 0 #4a0509,
+      -0.02em -0.049em 0 #4a0509,
+      0 -0.053em 0 #4a0509,
+      0.02em -0.049em 0 #4a0509,
+      0.037em -0.037em 0 #4a0509,
+      0.049em -0.02em 0 #4a0509,
+      0.049em -0.004em 0 #4a0509,
+      0.061em 0.013em 0 #4a0509,
+      0.065em 0.033em 0 #4a0509,
+      0.061em 0.053em 0 #4a0509,
+      0.049em 0.07em 0 #4a0509,
+      0.032em 0.082em 0 #4a0509,
+      0.012em 0.086em 0 #4a0509,
+      -0.008em 0.082em 0 #4a0509,
+      -0.025em 0.07em 0 #4a0509,
+      -0.037em 0.053em 0 #4a0509,
+      -0.041em 0.033em 0 #4a0509,
+      0.061em 0.029em 0 #4a0509,
+      0.073em 0.046em 0 #4a0509,
+      0.077em 0.066em 0 #4a0509,
+      0.073em 0.086em 0 #4a0509,
+      0.061em 0.103em 0 #4a0509,
+      0.044em 0.115em 0 #4a0509,
+      0.024em 0.119em 0 #4a0509,
+      0.004em 0.115em 0 #4a0509,
+      -0.013em 0.103em 0 #4a0509,
+      -0.025em 0.086em 0 #4a0509,
+      -0.029em 0.066em 0 #4a0509,
+      0.072em 0.063em 0 #4a0509,
+      0.084em 0.08em 0 #4a0509,
+      0.088em 0.1em 0 #4a0509,
+      0.084em 0.12em 0 #4a0509,
+      0.072em 0.137em 0 #4a0509,
+      0.055em 0.149em 0 #4a0509,
+      0.035em 0.153em 0 #4a0509,
+      0.015em 0.149em 0 #4a0509,
+      -0.002em 0.137em 0 #4a0509,
+      -0.014em 0.12em 0 #4a0509,
+      -0.018em 0.1em 0 #4a0509,
       0.05em 0.16em 0.08em rgb(0 0 0 / 0.55);
   }
   /* The shine is one row tall and is laid again on each. */
@@ -472,7 +526,7 @@
   margin-top: -20px;
   border: 1px solid #704208;
   border-radius: 9px;
-  background: linear-gradient(#f6de94, #d9a842 50%, #c48c2b 58%, #e6bd61);
+  background: var(--brass);
   box-shadow:
     inset 0 0 0 1px rgb(255 245 199 / 0.85),
     0 3px 8px rgb(20 0 8 / 0.45);
@@ -535,10 +589,6 @@
     }
   }
 }
-[data-theme="dark"] .sp-plate {
-  background: linear-gradient(#d2bd7e, #b98f38 50%, #a77725 58%, #c4a152);
-}
-
 @media (max-width: 22.5rem) {
   .sp-plate > button {
     padding-inline: 10px;
