@@ -64,12 +64,16 @@ sealed interface CrewInvitation {
     fun said(you: String): CrewSaid = if (this is Ended) CrewWords.say(row) else CrewWords.say(invitation, you)
 
     val joinTitle: String
+        // A puzzle being made says what it will say once it has landed, so nothing changes under a finger.
         get() = if (invitation.subject is Invitation.ToCrew) Copy.crews.waiting.joinCrew else Copy.crews.page.joinPuzzle
 }
 
 /** Where answering an invitation leads. */
 sealed interface CrewDestination {
     data class Room(val gameId: String) : CrewDestination
+
+    /** Where a puzzle is being made (PROTOCOL.md section 12e). It turns into the puzzle's room. */
+    data class WaitingRoom(val waitingRoomId: String) : CrewDestination
     data class CrewPage(val crewId: String) : CrewDestination
 }
 
@@ -412,8 +416,10 @@ class CrewsModel(
                     reload()
                     CrewDestination.CrewPage(joined.crewId)
                 }
-                // Not offered yet, so never joined.
-                is JoinedInvitation.WaitingRoom -> return null
+                is JoinedInvitation.WaitingRoom -> {
+                    scope.launch { reload() }
+                    CrewDestination.WaitingRoom(joined.waitingRoomId)
+                }
             }
         }
         onGo(to)
@@ -504,7 +510,7 @@ class CrewsModel(
         val taken = InvitationTiming.Effect.Take(turn) in timing.handle(InvitationTiming.Input.Answered(turn, answer), now())
         schedule()
         if (!taken) return
-        if (listed != null) show(listed.list.joinableHere()) else settle()
+        if (listed != null) show(listed.list) else settle()
     }
 
     private fun schedule() {
@@ -601,13 +607,6 @@ class CrewsModel(
 
 /** How long a question answered with Not now is kept (`QUESTION_KEPT_MS`, vectors/crews/state.json). */
 private const val QUESTION_KEPT_MS = 30L * 24 * 60 * 60 * 1000
-
-/** The invitations this app has somewhere to go for. A puzzle being made has a waiting room, which Android
- *  does not have: the same invitation comes back as one to the puzzle once the puzzle has landed. */
-internal fun Invitations.joinableHere(): Invitations = copy(
-    waiting = waiting.filter { it.invitation.subject !is Invitation.Wait },
-    passed = passed.filter { it.invitation.subject !is Invitation.Wait },
-)
 
 internal fun Invitations.without(id: String): Invitations = copy(
     waiting = waiting.filter { it.invitation.invitationId != id },

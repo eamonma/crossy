@@ -2,6 +2,7 @@ package crossy.ui.crews
 
 import crossy.protocol.APIErrorCode
 import crossy.protocol.Crew
+import crossy.protocol.JoinedSlop
 import crossy.protocol.CrewGames
 import crossy.protocol.CrewInvitations
 import crossy.protocol.CrewLink
@@ -122,6 +123,21 @@ class CrewPageModelTests {
         server.started = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.GAME_ENDED, how = "closed"))
         assertNull(model.enter(Sample.on(startedBy = "theo")))
         assertEquals(Copy.crews.error.puzzleClosed, model.said)
+    }
+
+    @Test
+    fun `a puzzle being made leads to its waiting room, or to its room once it has landed, PROTOCOL 12e`() = runTest {
+        val model = open(Sample.crew(making = listOf(Sample.making())))
+        // In the waiting room already, nobody has to be let in.
+        assertEquals(CrewDestination.WaitingRoom("w"), model.enter(Sample.making(inRoom = true)))
+        assertEquals(emptyList<String>(), server.calls("joinMaking"))
+        server.making = CrewsAnswer.Got(JoinedSlop.WaitingRoom("w"))
+        assertEquals(CrewDestination.WaitingRoom("w"), model.enter(Sample.making()))
+        server.making = CrewsAnswer.Got(JoinedSlop.Game("g"))
+        assertEquals(CrewDestination.Room("g"), model.enter(Sample.making()))
+        server.making = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.SLOP_OVER, how = "neverMade"))
+        assertNull(model.enter(Sample.making()))
+        assertEquals(Copy.crews.error.neverMade, model.said)
     }
 
     @Test

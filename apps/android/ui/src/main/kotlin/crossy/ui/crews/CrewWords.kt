@@ -11,6 +11,7 @@ import crossy.protocol.APIErrorCode
 import crossy.protocol.Crew
 import crossy.protocol.CrewBrief
 import crossy.protocol.CrewInvitations
+import crossy.protocol.CrewMaking
 import crossy.protocol.CrewNotice
 import crossy.protocol.CrewPerson
 import crossy.protocol.CrewPuzzleFace
@@ -21,6 +22,8 @@ import crossy.protocol.Invitation
 import crossy.protocol.WireTime
 import crossy.ui.CopyLists
 import crossy.ui.copy.Copy
+import crossy.ui.slop.SlopWords
+import crossy.ui.slop.geometry
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -175,6 +178,13 @@ object CrewWords {
                 if (here.isEmpty()) null else said.here(names = people(here, called), count = here.size),
             )
         }
+        if (subject is Invitation.Wait) {
+            val here = subject.here.filter { it != you }
+            return CrewSaid.of(
+                said.making(name = by ?: Copy.common.someone), whose(invitation, you), subject.words?.let(::about),
+                if (here.isEmpty()) null else Copy.slop.link.waiting(names = people(here, called), count = here.size),
+            )
+        }
         val rest = others(crew, you, invitation.askedBy?.userId)
         val with = if (rest.isEmpty()) null else said.with(names = people(rest, called))
         if (by == null || invitation.askedBy?.inCrew != true) {
@@ -188,6 +198,16 @@ object CrewWords {
             crew.name?.let { said.asked(name = by, crew = it) } ?: said.askedUnnamed(name = by), with, said.reach,
         )
     }
+
+    /** What was typed for a puzzle being made, once this reader may read the words. */
+    private fun about(words: String): String = Copy.crews.invitation.about(words = SlopWords.typeset(words))
+
+    /** A puzzle being made, on the crew's page: who is making the puzzle, and what it will be. */
+    fun say(making: CrewMaking, crew: Crew, you: String): CrewSaid = CrewSaid.of(
+        if (making.askedBy == you) Copy.crews.page.youMake
+        else Copy.crews.invitation.making(name = calledInCrew(crew.people)[making.askedBy] ?: Copy.common.someone),
+        Copy.crews.page.kind(size = geometry(making.size), level = SlopWords.level(making.level)), making.words?.let(::about),
+    )
 
     private fun asker(invitation: Invitation, called: Map<String, String>): String? =
         invitation.askedBy?.let { called[it.userId] ?: whole(it.name) }
@@ -232,6 +252,9 @@ object CrewWords {
     fun passed(rows: List<Invitation>): String {
         val only = rows.singleOrNull() ?: return Copy.crews.passed.many(count = rows.size)
         (only.subject as? Invitation.Puzzle)?.let { return Copy.crews.passed.puzzle(title = puzzle(it.face)) }
+        if (only.subject is Invitation.Wait) {
+            return Copy.crews.passed.making(name = asker(only, calledInCrew(only.crew.people)) ?: Copy.common.someone)
+        }
         return only.crew.name?.let { Copy.crews.passed.crew(crew = it) } ?: Copy.crews.passed.crewUnnamed
     }
 
@@ -269,9 +292,16 @@ object CrewWords {
                 APIErrorCode.INVITATION_NOT_FOUND -> error.withdrawn
                 APIErrorCode.FULL_ACCOUNT_REQUIRED -> Copy.crews.link.needsAccountGuest
                 APIErrorCode.GAME_ENDED -> if (failure.how == "closed") error.puzzleClosed else error.puzzleSolved
+                APIErrorCode.SLOP_NOT_FOUND -> error.neverMade
+                APIErrorCode.SLOP_OVER -> when (failure.how) {
+                    "solved" -> error.puzzleSolved
+                    "closed" -> error.puzzleClosed
+                    else -> error.neverMade
+                }
                 APIErrorCode.INVITATION_ENDED -> when (failure.how) {
                     "solved" -> error.puzzleSolved
                     "closed" -> error.puzzleClosed
+                    "neverMade" -> error.neverMade
                     "crewGone" -> error.gone
                     else -> error.withdrawn
                 }

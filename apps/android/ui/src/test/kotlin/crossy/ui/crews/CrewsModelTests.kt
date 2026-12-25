@@ -306,14 +306,23 @@ class CrewsModelTests {
     }
 
     @Test
-    fun `an invitation to a puzzle still being made is held back until there is a puzzle`() = runTest {
-        server.list = Sample.list(
-            waiting = listOf(Sample.waiting(Sample.wait("i"))), passed = listOf(PassedInvitation(Sample.wait("j"), null)),
-        )
+    fun `an invitation to a puzzle still being made leads to its waiting room, PROTOCOL 12e`() = runTest {
+        server.list = Sample.list(waiting = listOf(Sample.waiting(Sample.wait("i"))))
         val model = open()
-        assertEquals(0, model.waiting)
-        assertTrue(model.rows.isEmpty())
-        // The same invitation, with the same id, is to the puzzle once it has landed.
+        val went = ArrayList<CrewDestination>()
+        model.onGo = { went += it }
+        assertEquals(1, model.waiting)
+        assertEquals(Copy.crews.page.joinPuzzle, model.rows.getValue("i").joinTitle)
+        server.joined = CrewsAnswer.Got(JoinedInvitation.WaitingRoom("w-i"))
+        assertEquals(CrewDestination.WaitingRoom("w-i"), model.join("i"))
+        assertEquals(listOf<CrewDestination>(CrewDestination.WaitingRoom("w-i")), went)
+    }
+
+    @Test
+    fun `an invitation to a puzzle being made is the same invitation once the puzzle has landed`() = runTest {
+        server.list = Sample.list(waiting = listOf(Sample.waiting(Sample.wait("i"))))
+        val model = open()
+        assertEquals(listOf("i"), model.drawn)
         server.list = waits("i")
         model.online()
         runCurrent()

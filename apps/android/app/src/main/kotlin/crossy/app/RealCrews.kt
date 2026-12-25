@@ -14,6 +14,7 @@ import crossy.api.crews
 import crossy.api.invitations
 import crossy.api.joinCrew
 import crossy.api.joinCrewPuzzle
+import crossy.api.joinCrewSlop
 import crossy.api.joinInvitation
 import crossy.api.leaveCrew
 import crossy.api.makeCrew
@@ -57,6 +58,7 @@ internal class RealCrews(private val api: CrossyApiClient) : CrewsPort {
     override suspend fun remove(userId: String, crewId: String) = ask { removePerson(crewId, userId) }
     override suspend fun newLink(crewId: String) = ask { newCrewLink(crewId) }
     override suspend fun joinPuzzle(gameId: String, crewId: String) = ask { joinCrewPuzzle(crewId, gameId).gameId }
+    override suspend fun joinMaking(waitingRoomId: String, crewId: String) = ask { joinCrewSlop(crewId, waitingRoomId) }
     override suspend fun linkView(token: CrewToken) = ask { crewLinkView(token) }
     override suspend fun joinCrew(token: CrewToken) = ask { joinCrew(token) }
     override suspend fun invitations(tag: String?): CrewsAnswer<InvitationsAnswer> = ask {

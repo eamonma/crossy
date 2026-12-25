@@ -133,12 +133,15 @@ internal class CrewsInShell(
 )
 
 @Composable
-internal fun CrewHost(crewId: String, crews: CrewsModel, onRoom: (String) -> Unit, onStart: (String) -> Unit, onHome: () -> Unit) {
+internal fun CrewHost(
+    crewId: String, crews: CrewsModel, onRoom: (String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onHome: () -> Unit,
+) {
     val context = LocalContext.current
     CrewPageScreen(
         crewId = crewId,
         crews = crews,
         onRoom = onRoom,
+        onWait = onWait,
         onStart = onStart,
         onShareLink = { link ->
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)

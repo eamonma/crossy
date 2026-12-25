@@ -3,7 +3,7 @@
 // answer presses. Not a product surface: the release build never carries it.
 //
 //   adb shell am start -n dev.crossy.android/crossy.app.CrewsLabActivity --es state one
-//     --es state   empty | none | one | three | unnamed | question | solved | passed | quiet | arriving
+//     --es state   empty | none | one | three | unnamed | question | solved | passed | quiet | arriving | making
 //     --es at      rooms (default) | puzzles | crew | link | newGame | room | finish | settings
 //     --es with    room and finish: who else is in it, by id (maya,theo,priya)
 //     --es came    room: started (default) | joined
@@ -137,7 +137,13 @@ class CrewsLabActivity : ComponentActivity() {
             val games = remember { LabLists.rooms(RoomShelfCounts(3, 2, 0)) }
             val puzzles = remember { LabLists.puzzles(6) }
 
-            crews.onGo = { to -> if (to is CrewDestination.CrewPage) page = to.crewId }
+            crews.onGo = { to ->
+                when (to) {
+                    is CrewDestination.CrewPage -> page = to.crewId
+                    is CrewDestination.WaitingRoom -> waiting = true
+                    is CrewDestination.Room -> Unit
+                }
+            }
             crews.onShowInvitations = { tab = ShellTab.ROOMS }
             LaunchedEffect(Unit) {
                 crews.account(FixtureCrews.YOU, listOf(AccountFeature.CREWS))
@@ -238,7 +244,7 @@ class CrewsLabActivity : ComponentActivity() {
                         BackHandler(enabled = page != null) { page = null }
                         val shown = page
                         if (shown != null) {
-                            CrewHost(shown, crews, onRoom = {}, onStart = start, onHome = { page = null })
+                            CrewHost(shown, crews, onRoom = {}, onWait = { waiting = true }, onStart = start, onHome = { page = null })
                         } else ShellFrame(tab, { tab = it }, crews, plan, PlanCardPlace.stands(stands, crews.standing)) { selected ->
                             if (selected == ShellTab.ROOMS) {
                                 RoomsListScreen(

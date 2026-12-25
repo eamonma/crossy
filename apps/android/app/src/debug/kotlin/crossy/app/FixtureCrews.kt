@@ -13,6 +13,7 @@ import crossy.protocol.CrewInvitations
 import crossy.protocol.CrewLink
 import crossy.protocol.CrewLinkPerson
 import crossy.protocol.CrewLinkView
+import crossy.protocol.CrewMaking
 import crossy.protocol.CrewMeRequest
 import crossy.protocol.CrewName
 import crossy.protocol.CrewNotice
@@ -29,9 +30,11 @@ import crossy.protocol.InvitationMark
 import crossy.protocol.Invitations
 import crossy.protocol.JoinedGame
 import crossy.protocol.JoinedInvitation
+import crossy.protocol.JoinedSlop
 import crossy.protocol.MakeCrewRequest
 import crossy.protocol.PassedInvitation
 import crossy.protocol.Role
+import crossy.protocol.SlopLevel
 import crossy.protocol.WaitingInvitation
 import crossy.ui.crews.CrewsAnswer
 import crossy.ui.crews.CrewsFailure
@@ -40,7 +43,7 @@ import crossy.ui.crews.InvitationsAnswer
 import java.time.Instant
 import kotlinx.coroutines.delay
 
-/** [state]: empty, none, one, three, unnamed, question, solved, passed, quiet, arriving. [count]: how many
+/** [state]: empty, none, one, three, unnamed, question, solved, passed, quiet, arriving, making. [count]: how many
  *  are in the first crew. [name]: null for the usual, "none" for no name, "long" for 40 characters. */
 internal class FixtureCrews(private val state: String, count: Int = 4, name: String? = null, hardNames: Boolean = false) : CrewsPort {
     private val ids = listOf("maya", "theo", "priya", "lena", "jun", "bea", "sam", "ines", "ravi", "wes", "dot")
@@ -103,6 +106,12 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
             list = when (state) {
                 "one", "arriving" -> waits(first)
                 "three" -> waits(first, puzzle("p2", lunch, "Tuesday mini", 7, "ines", "jun"), question)
+                "making" -> waits(
+                    Invitation(
+                        "w1", time(0.02), asker(0), sun.brief, null,
+                        Invitation.Wait(FixtureSlop.ROOM, 9, SlopLevel.MEDIUM, "birds of the north", here = listOf("maya", "theo")),
+                    ),
+                )
                 "unnamed" -> waits(puzzle("p3", plain, "Slow Burn", 1, "theo"))
                 "question" -> waits(question).also { crewList = emptyList() }
                 "solved" -> list.copy(
@@ -120,6 +129,10 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
 
     /** The crew's own page says what its invitation says. */
     private fun putOn(row: Invitation) {
+        (row.subject as? Invitation.Wait)?.let { wait ->
+            val making = CrewMaking(wait.waitingRoomId, row.askedBy!!.userId, row.askedAt, wait.size, wait.level, wait.words, wait.here, inRoom = false)
+            change(row.crew.crewId) { it.copy(making = listOf(making)) }
+        }
         val game = row.subject as? Invitation.Puzzle ?: return
         change(row.crew.crewId) { it.copy(on = listOf(CrewPuzzleOn(game.face, row.askedBy!!.userId, row.askedAt, game.here, inRoom = false))) }
     }
@@ -190,6 +203,7 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
     }
     override suspend fun newLink(crewId: String) = soon { CrewLink("https://crossy.party/crew/aB4nq0aVt8Lx2cYb7RkQzB") }
     override suspend fun joinPuzzle(gameId: String, crewId: String) = soon { gameId }
+    override suspend fun joinMaking(waitingRoomId: String, crewId: String) = soon<JoinedSlop> { JoinedSlop.WaitingRoom(waitingRoomId) }
 
     /** The token's last letter chooses: R replaced, N not found, F full, D denied on Join. */
     override suspend fun linkView(token: CrewToken): CrewsAnswer<CrewLinkView> = when (token.value.last()) {
@@ -214,6 +228,7 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
         list = list.copy(
             waiting = list.waiting.filter { it.invitation.invitationId != id }, passed = list.passed.filter { it.invitation.invitationId != id },
         )
+        (row.subject as? Invitation.Wait)?.let { return CrewsAnswer.Got(JoinedInvitation.WaitingRoom(it.waitingRoomId)) }
         val game = row.subject as? Invitation.Puzzle
             ?: run {
                 val people = row.crew.people.map { if (it.userId == YOU) me else it }

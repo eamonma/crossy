@@ -16,6 +16,7 @@ import crossy.protocol.CrewToken
 import crossy.protocol.InvitationMark
 import crossy.protocol.Invitations
 import crossy.protocol.JoinedInvitation
+import crossy.protocol.JoinedSlop
 import crossy.protocol.MakeCrewRequest
 
 /** Why a call came to nothing: the server's own code, or one of a few kinds any call can meet. */
@@ -76,6 +77,10 @@ interface CrewsPort {
 
     /** Into the crew's puzzle with no invitation. Answers the room's id. */
     suspend fun joinPuzzle(gameId: String, crewId: String): CrewsAnswer<String>
+
+    /** Into the waiting room of a puzzle being made for the crew, with no invitation, or into the room the
+     *  puzzle has landed in. */
+    suspend fun joinMaking(waitingRoomId: String, crewId: String): CrewsAnswer<JoinedSlop>
     suspend fun linkView(token: CrewToken): CrewsAnswer<CrewLinkView>
 
     /** Answers the crew's id, also for somebody already in. */

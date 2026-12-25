@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
@@ -71,6 +72,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import crossy.protocol.Crew
 import crossy.protocol.CrewLimits
+import crossy.protocol.CrewMaking
 import crossy.protocol.CrewPerson
 import crossy.protocol.CrewPuzzleOn
 import crossy.protocol.CrewPuzzleSolved
@@ -96,6 +98,8 @@ fun CrewPageScreen(
     crewId: String,
     crews: CrewsModel,
     onRoom: (String) -> Unit,
+    /** Into the waiting room of a puzzle being made for the crew. */
+    onWait: (String) -> Unit,
     onStart: (String) -> Unit,
     /** The system share sheet with the crew's link. */
     onShareLink: (String) -> Unit,
@@ -169,7 +173,7 @@ fun CrewPageScreen(
                 },
                 modifier = Modifier.padding(inner).fillMaxSize(),
             ) {
-                CrewPageBody(model, crew, onRoom, onStart, share)
+                CrewPageBody(model, crew, onRoom, onWait, onStart, share)
             }
             model.load == CrewPageModel.Load.FAILED ->
                 CrewNothingHere(Copy.crews.page.loadFailed, null, Copy.crews.retry, Modifier.padding(inner)) { scope.launch { model.reload() } }
@@ -270,7 +274,9 @@ private fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, on
 // MARK: - The page
 
 @Composable
-private fun CrewPageBody(model: CrewPageModel, crew: Crew, onRoom: (String) -> Unit, onStart: (String) -> Unit, onShare: (() -> Unit)?) {
+private fun CrewPageBody(
+    model: CrewPageModel, crew: Crew, onRoom: (String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onShare: (() -> Unit)?,
+) {
     val g = SettingsGround(currentGround())
     val scope = rememberCoroutineScope()
     val enter: (CrewPuzzleOn) -> Unit = { puzzle -> scope.launch { model.enter(puzzle)?.let(onRoom) } }
@@ -279,6 +285,24 @@ private fun CrewPageBody(model: CrewPageModel, crew: Crew, onRoom: (String) -> U
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         CrewHead(model, crew, enter, onStart, onShare)
+        if (crew.making.isNotEmpty()) {
+            SettingsGroup(g, header = Copy.crews.page.making) {
+                crew.making.forEachIndexed { index, making ->
+                    key(making.waitingRoomId) {
+                        if (index > 0) SettingsDivider(g)
+                        MakingRow(model, crew, making) {
+                            scope.launch {
+                                when (val to = model.enter(making)) {
+                                    is CrewDestination.WaitingRoom -> onWait(to.waitingRoomId)
+                                    is CrewDestination.Room -> onRoom(to.gameId)
+                                    is CrewDestination.CrewPage, null -> Unit
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if (crew.on.size > 1) {
             SettingsGroup(g, header = Copy.crews.page.onNow) {
                 crew.on.drop(1).forEachIndexed { index, puzzle ->
@@ -310,7 +334,26 @@ private fun CrewPageBody(model: CrewPageModel, crew: Crew, onRoom: (String) -> U
     }
 }
 
-private val CrewPuzzleOn.enterTitle: String get() = if (inRoom) Copy.crews.page.openPuzzle else Copy.crews.page.joinPuzzle
+/** A puzzle Slop is making for the crew, and the way into its waiting room. */
+@Composable
+private fun MakingRow(model: CrewPageModel, crew: Crew, making: CrewMaking, onEnter: () -> Unit) {
+    val said = CrewWords.say(making, crew, model.you)
+    val picture = @Composable { Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { CrewMakingMark(44.dp) } }
+    val button = @Composable {
+        CrewMainButton(enterTitle(making.inRoom), isWide = false, enabled = !model.isBusy, spoken = "${enterTitle(making.inRoom)}. ${said.title}", onClick = onEnter)
+    }
+    if (isLargeText()) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+            PuzzleRow(Modifier.semantics(mergeDescendants = true) {}, picture, said.title, said.line) {}
+            Box(Modifier.padding(horizontal = 16.dp)) { button() }
+        }
+    } else {
+        PuzzleRow(Modifier, picture, said.title, said.line, button)
+    }
+}
+
+private fun enterTitle(inRoom: Boolean): String = if (inRoom) Copy.crews.page.openPuzzle else Copy.crews.page.joinPuzzle
+private val CrewPuzzleOn.enterTitle: String get() = enterTitle(inRoom)
 
 @Composable
 private fun CrewHead(
