@@ -558,7 +558,7 @@ lost is kept as a puzzle of its own.
 
 **Whose puzzle it is.** A puzzle made signed in, with the `studio` feature, belongs to that account
 and is saved there by itself. Only its maker sees it in that browser, and a copy of it is theirs
-too, even after the feature or the account's own copy is gone. The web
+too, whoever has signed in since, even after the feature or the account's own copy is gone. The web
 Studio opens for full accounts only. Any other puzzle is nobody's: one made without the feature, or
 signed out while the Studio still opened that way. It is on the device, listed to every account that
 opens the Studio in that browser, until a maker with the feature presses "Save to your account", and
