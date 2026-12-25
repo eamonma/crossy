@@ -68,7 +68,7 @@ enum SlopShaders {
         float4 uv;
         float skew; float turn; float scale; float alpha;
         float capTop; float capHeight; float tall; float kind;
-        float pass; float depth; float seed; float em;
+        float pass; float depth; float small; float em;
     };
     struct Cut {
         float4 at [[position]];
@@ -93,9 +93,9 @@ enum SlopShaders {
     }
 
     static float4 peek(texture2d<float> t, constant Letter& l, float2 q) {
-        constexpr sampler s(filter::linear, address::clamp_to_zero);
+        constexpr sampler s(filter::linear, mip_filter::linear, address::clamp_to_zero);
         if (abs(q.x) > .995 || abs(q.y) > .995) return float4(.5, .5, 0, 0);
-        return t.sample(s, mix(l.uv.xy, l.uv.zw, q * .5 + .5));
+        return t.sample(s, mix(l.uv.xy, l.uv.zw, q * .5 + .5), level(l.small));
     }
 
     static float3 ramp(const thread float* at, const thread float3* tone, int n, float v) {
@@ -108,7 +108,8 @@ enum SlopShaders {
                              constant Letter* letters [[buffer(1)]],
                              texture2d<float> gold [[texture(0)]], texture2d<float> chrome [[texture(1)]]) {
         constant Letter& l = letters[in.i];
-        bool isGold = l.kind < .5;
+        bool isGold = l.kind < .5 || l.kind > 1.5;
+        bool isWide = l.kind < .5;
         // One em, in the letter's own units.
         float2 em = 2 / (l.half_ * 2) * l.em;
         if (l.pass < .5) {
@@ -116,20 +117,20 @@ enum SlopShaders {
             float2 away = float2(.05, .15) * l.depth + page.tilt * float2(.10, .07) * l.depth;
             float solid = 0;
             for (int k = 0; k <= 9; k++)
-                solid = max(solid, isGold ? peek(gold, l, in.q - away * em * (k / 9.0)).a
+                solid = max(solid, isWide ? peek(gold, l, in.q - away * em * (k / 9.0)).a
                                           : peek(chrome, l, in.q - away * em * (k / 9.0)).a);
-            float cast_ = isGold ? peek(gold, l, in.q - (away * 1.5 + float2(.02, .03)) * em).a
+            float cast_ = isWide ? peek(gold, l, in.q - (away * 1.5 + float2(.02, .03)) * em).a
                                  : peek(chrome, l, in.q - (away * 1.5 + float2(.02, .03)) * em).a;
             float3 dark = isGold ? float3(.29, .02, .035) : float3(.039, .059, .36);
             // The far edge of the thickness is a little lit.
-            float edge = isGold ? peek(gold, l, in.q).a : peek(chrome, l, in.q).a;
+            float edge = isWide ? peek(gold, l, in.q).a : peek(chrome, l, in.q).a;
             dark = mix(dark * (isGold ? 1.75 : 1.5), dark, edge);
             float a = max(solid, cast_ * .42);
             float3 c = dark * (solid / max(a, .001));
             a *= l.alpha;
             return float4(c * a, a);
         }
-        float4 t = isGold ? peek(gold, l, in.q) : peek(chrome, l, in.q);
+        float4 t = isWide ? peek(gold, l, in.q) : peek(chrome, l, in.q);
         if (t.b < .01) discard_fragment();
         float2 n = (t.rg - .502) * 2;
         float y = (in.q.y * .5 + .5) * l.tall;
@@ -141,6 +142,8 @@ enum SlopShaders {
             const float3 tone[6] = { float3(1, .984, .878), float3(1, .894, .361), float3(.965, .663, .059),
                                      float3(.65, .33, .008), float3(1, .788, .157), float3(1, .953, .675) };
             c = ramp(at, tone, 6, v);
+            // Small letters are of one tone, or the dark band runs through them like a second line.
+            c = mix(c, float3(1, .87, .40), (1 - l.depth) * .85);
         } else {
             const float at[6] = { .18, .38, .50, .54, .68, .84 };
             const float3 tone[6] = { float3(1), float3(.80, .85, .90), float3(1), float3(.216, .278, .373),

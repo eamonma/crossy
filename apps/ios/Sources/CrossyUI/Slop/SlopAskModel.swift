@@ -100,6 +100,13 @@ final class SlopAskModel {
         self.words = "\(words) \(word) "
     }
 
+    /// Whether the words can be taken. Says why from here on, when they cannot.
+    func takesWords() -> Bool {
+        hasTried = true
+        if case .words = AskedWords(words) { return true }
+        return false
+    }
+
     func make() async {
         hasTried = true
         guard !isOpening, !isBlocked, case .words(let words) = AskedWords(words) else { return }

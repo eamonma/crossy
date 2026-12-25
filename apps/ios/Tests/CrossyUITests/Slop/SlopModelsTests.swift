@@ -58,6 +58,77 @@ final class SlopModelsTests: XCTestCase {
         XCTAssertTrue(ask.canMake)
     }
 
+    // MARK: The two steps
+
+    private func poster(_ words: String, _ asking: SlopAsking = SlopAsking(can: true)) async -> SlopPosterModel {
+        server.standing = .success(asking)
+        let slop = slop()
+        let poster = SlopPosterModel(
+            ask: SlopAskModel(port: server) { request in
+                if case .failure(let failure) = await slop.ask(request) { return failure }
+                return nil
+            })
+        await poster.ask.load()
+        poster.ask.words = words
+        return poster
+    }
+
+    func test_nextLeadsFromTheWordsToTheChoices_andPressingThePromptLeadsBack() async {
+        let poster = await poster("shrimp law")
+        XCTAssertEqual(poster.step, .typing)
+        XCTAssertFalse(poster.canMake, "nothing is made from the keyboard")
+        poster.goOn()
+        XCTAssertEqual(poster.step, .choosing)
+        XCTAssertTrue(poster.canMake)
+        poster.goBack()
+        XCTAssertEqual(poster.step, .typing)
+        XCTAssertEqual(poster.ask.words, "shrimp law")
+    }
+
+    func test_nextNeedsWords_andSaysWhatIsWrongWithThem() async {
+        let empty = await poster("")
+        XCTAssertFalse(empty.canGoOn)
+        for (words, says) in [("ok", Copy.slop.no.short), (String(repeating: "x", count: 141), Copy.slop.no.long)] {
+            let poster = await poster(words)
+            XCTAssertTrue(poster.canGoOn)
+            poster.goOn()
+            XCTAssertEqual(poster.step, .typing)
+            XCTAssertEqual(poster.ask.problem, says)
+        }
+    }
+
+    func test_whoCannotAsk_cannotGoOnOrMake_andBusyStopsNobody() async {
+        let full = SlopAsking(can: false, why: "dayFull", nextAt: Date(timeIntervalSinceNow: 3600).ISO8601Format(), left: 0)
+        for (asking, may) in [(full, false), (SlopAsking(can: false, why: "closed"), false), (SlopAsking(can: false, why: "busy"), true)] {
+            let poster = await poster("shrimp law", asking)
+            XCTAssertEqual(poster.canGoOn, may, "\(asking)")
+            poster.goOn()
+            XCTAssertEqual(poster.canMake, may, "\(asking)")
+        }
+    }
+
+    func test_whatStopsMake_isSaidUnderThePoster_andAGuestOrAFullDayStopsItForGood() async {
+        for (why, again) in [(SlopFailure(.offline), true), (SlopFailure(.code(.slopBusy)), true), (SlopFailure(.code(.fullAccountRequired)), false)] {
+            let poster = await poster("shrimp law")
+            server.asks = .failure(why)
+            poster.goOn()
+            await poster.make()
+            XCTAssertEqual(poster.step, .choosing)
+            XCTAssertEqual(poster.ask.problem, SlopWords.whyNot(why))
+            XCTAssertEqual(poster.canMake, again, "\(why)")
+        }
+    }
+
+    func test_theSwitchShowsThePromptToFriends_untilItIsTurnedOff() async {
+        let poster = await poster("shrimp law")
+        server.asks = .success(SlopMade.wait(.queued))
+        XCTAssertTrue(poster.showsPrompt)
+        poster.showsPrompt = false
+        poster.goOn()
+        await poster.make()
+        XCTAssertEqual(server.asked.last?.keepsWords, true)
+    }
+
     func test_returnAsks_alsoAsItCorrectsAWord_andAPasteDoesNot() {
         for (was, now) in [("a goose", "a goose\n"), ("a gose", "a goose\n"), ("a goos", "a goose\n"), ("ham", "ham\n")] {
             XCTAssertTrue(SlopAskModel.isReturn(from: was, to: now), now)

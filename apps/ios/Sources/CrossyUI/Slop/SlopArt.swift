@@ -2,35 +2,8 @@
 // comes up, and never before.
 
 #if os(iOS)
-    import CoreText
     import SwiftUI
     import UIKit
-
-    enum SlopFace: String {
-        case anton = "SlopAnton", bowlby = "SlopBowlby", saira = "SlopSaira"
-
-        var postScript: String {
-            switch self {
-            case .anton: "Anton-Regular"
-            case .bowlby: "BowlbyOne-Regular"
-            case .saira: "SairaExtraCondensed-ExtraBold"
-            }
-        }
-        /// The three faces, for this process and no longer.
-        static let ready: Void = {
-            for face in [SlopFace.anton, .bowlby, .saira] {
-                guard let url = SlopArt.file(face.rawValue, "ttf") else { continue }
-                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-            }
-        }()
-        /// Latin alone is cast in metal. Other alphabets and emoji would come out as blanks.
-        static func canCast(_ text: String) -> Bool {
-            text.unicodeScalars.allSatisfy { scalar in
-                (0x20...0x7e).contains(scalar.value) || (0xc0...0xff).contains(scalar.value)
-                    || "‘’“”…".unicodeScalars.contains(scalar)
-            }
-        }
-    }
 
     extension Font {
         static func slop(_ size: CGFloat) -> Font {
@@ -51,27 +24,6 @@
             let image = read.preparingForDisplay() ?? read
             cache.setObject(image, forKey: name as NSString)
             return image
-        }
-    }
-
-    /// A picture in a gilt frame.
-    struct SlopPicture: View {
-        let name: String
-        var gilt: CGFloat = 5
-        var body: some View {
-            Image(uiImage: SlopArt.image(name))
-                .resizable()
-                .scaledToFill()
-                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-                .clipped()
-                .padding(gilt)
-                .background {
-                    LinearGradient(
-                        colors: [.slopGold0, .slopGold2, .slopGold3, .slopGold1, .slopGold2],
-                        startPoint: .topLeading, endPoint: .bottomTrailing)
-                }
-                .overlay { Rectangle().strokeBorder(Color.slopOx, lineWidth: 1) }
-                .accessibilityHidden(true)
         }
     }
 

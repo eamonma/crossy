@@ -4245,16 +4245,18 @@ public enum Copy {
             /// Note: The button Make the puzzle, once pressed, until the waiting room opens.
             public static var making: String { CopyTable.string("slop.ask.making", "Slop") }
 
+            /// Next
+            /// Note: Button in the bar at the top, once words are typed on the poster. The keyboard goes, and the size, the difficulty and the button Make the puzzle come up under the poster. At most 8 characters.
+            public static var next: String { CopyTable.string("slop.ask.next", "Slop") }
+
+            /// Show the prompt to friends
+            /// Note: Switch over the button Make the puzzle. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
+            public static var show: String { CopyTable.string("slop.ask.show", "Slop") }
+
             /// {count, plural, one {# Slop puzzle left} other {# Slop puzzles left}}
             /// Note: Quiet line at the foot of the form when one or two are left, or when the count has just reset. When the count resets follows, as plan.resets.
             public static func left(count: Int) -> String {
                 CopyTable.format("slop.ask.left", "Slop", count)
-            }
-
-            /// Use the words “{words}”
-            /// Note: Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law.
-            public static func poster(words: String) -> String {
-                CopyTable.format("slop.ask.poster", "Slop", words)
             }
         }
 

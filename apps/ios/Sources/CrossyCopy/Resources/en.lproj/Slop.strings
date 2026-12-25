@@ -57,8 +57,11 @@
 /* The button Make the puzzle, once pressed, until the waiting room opens. */
 "slop.ask.making" = "Opening the room…";
 
-/* Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law. */
-"slop.ask.poster" = "Use the words “%1$@”";
+/* Button in the bar at the top, once words are typed on the poster. The keyboard goes, and the size, the difficulty and the button Make the puzzle come up under the poster. At most 8 characters. */
+"slop.ask.next" = "Next";
+
+/* Switch over the button Make the puzzle. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words. */
+"slop.ask.show" = "Show the prompt to friends";
 
 /* Under the field when the words are too short to make a puzzle from. */
 "slop.no.short" = "Type at least 3 characters.";
