@@ -42,6 +42,8 @@ dependencies {
     implementation(project(":design"))
     // The follower's fold over the room's playback (RoomFollower), when a TV is in the room.
     implementation(project(":party"))
+    // What a crew is called, who sits where, and where an invitation shows.
+    implementation(project(":crews"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

@@ -1,0 +1,211 @@
+// One crew's page: what the server says of the crew, its link and its solved puzzles, and what the person
+// changes there (PROTOCOL.md section 12d). The crew as Rooms already has it stands while the page loads.
+
+package crossy.ui.crews
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import crossy.protocol.APIErrorCode
+import crossy.protocol.Crew
+import crossy.protocol.CrewGames
+import crossy.protocol.CrewInvitations
+import crossy.protocol.CrewLink
+import crossy.protocol.CrewMeRequest
+import crossy.protocol.CrewPerson
+import crossy.protocol.CrewPuzzleOn
+import crossy.ui.copy.Copy
+
+/** Something asked before it is done, because it cannot be undone. */
+data class CrewQuestion(val title: String, val body: String, val yes: String, val act: Act) {
+    sealed interface Act {
+        data object Leave : Act
+        data class Remove(val person: CrewPerson) : Act
+        data object NewLink : Act
+    }
+}
+
+@Stable
+class CrewPageModel(val crewId: String, private val crews: CrewsModel) {
+    enum class Load {
+        LOADING,
+        READY,
+
+        /** There is no such crew, or the reader is not in it. The two are not told apart. */
+        MISSING,
+        FAILED,
+    }
+
+    var load by mutableStateOf(Load.LOADING)
+        private set
+    var games by mutableStateOf<CrewGames?>(null)
+        private set
+    var link by mutableStateOf<CrewLink?>(null)
+        private set
+
+    /** What the last press came to, where its control does not show it. */
+    var said by mutableStateOf<String?>(null)
+        private set
+    var isBusy by mutableStateOf(false)
+        private set
+    var question by mutableStateOf<CrewQuestion?>(null)
+
+    private var read by mutableStateOf<Crew?>(null)
+
+    /** The switch as the person put it, until the server has answered. */
+    private var switched by mutableStateOf<Boolean?>(null)
+
+    val you: String get() = crews.you
+    val crew: Crew? get() = read ?: crews.crew(crewId)
+    val name: String get() = crew?.let { CrewWords.name(it.brief, you) }.orEmpty()
+    val invitationsAreOn: Boolean get() = switched ?: (crew?.you?.invitations == CrewInvitations.On)
+
+    /** Under the switch, only while it is not doing what it says: off, or stopped by the server. */
+    val invitationsNote: String?
+        get() {
+            switched?.let { return if (it) null else Copy.crews.settings.invitationsMuted }
+            return when (crew?.you?.invitations) {
+                CrewInvitations.Muted -> Copy.crews.settings.invitationsMuted
+                CrewInvitations.Quiet -> Copy.crews.settings.invitationsQuiet
+                else -> null
+            }
+        }
+
+    /** What was said has been read, or has stood long enough. */
+    fun heard() {
+        said = null
+    }
+
+    suspend fun reload() {
+        when (val answer = crews.port.crew(crewId)) {
+            is CrewsAnswer.Got -> {
+                val page = answer.value
+                read = page.crew
+                link = page.link
+                val newest = CrewGames(page.games, page.nextBefore)
+                games = games?.let(newest::readAgainOver) ?: newest
+                load = Load.READY
+            }
+            is CrewsAnswer.Failed -> when {
+                answer.failure.has(APIErrorCode.CREW_NOT_FOUND) -> load = Load.MISSING
+                // What is on the page stays through one read that failed.
+                load != Load.READY -> load = Load.FAILED
+            }
+        }
+    }
+
+    suspend fun older() {
+        val listed = games ?: return
+        val before = listed.nextBefore ?: return
+        if (isBusy) return
+        working {
+            crews.port.crewGames(crewId, before).orSay { games = listed.withOlder(it) }
+        }
+    }
+
+    // MARK: Changing the crew
+
+    suspend fun setInvitations(on: Boolean) {
+        switched = on
+        said = null
+        crews.port.updateMe(crewId, CrewMeRequest.invitations(on)).orSay {}
+        changed()
+        switched = null
+    }
+
+    /** Give the crew a name, or take the name off with a blank one. */
+    suspend fun rename(text: String) {
+        val name = text.trim()
+        if (name == crew?.name.orEmpty()) return
+        working { crews.port.nameCrew(crewId, name.ifEmpty { null }).orSay { read = it } }
+        crews.reload()
+    }
+
+    fun ask(act: CrewQuestion.Act) {
+        val crew = crew ?: return
+        val called = CrewWords.calledInCrew(crew.people)
+        question = when (act) {
+            CrewQuestion.Act.Leave -> {
+                val next = crew.successor(you)
+                val after = if (crew.canRemove == you) next?.let { called[it] } else null
+                val body = if (next == null) Copy.crews.confirm.leave.last
+                else listOfNotNull(Copy.crews.confirm.leave.body, after?.let { Copy.crews.confirm.leave.successor(name = it) }).joinToString(" ")
+                CrewQuestion(Copy.crews.confirm.leave.title(crew = name), body, Copy.crews.confirm.leave.yes, act)
+            }
+            is CrewQuestion.Act.Remove -> {
+                val who = called[act.person.userId] ?: Copy.common.someone
+                if (act.person.asked) {
+                    CrewQuestion(Copy.crews.confirm.takeBack.title(name = who), Copy.crews.confirm.takeBack.body(name = who), Copy.crews.confirm.takeBack.yes, act)
+                } else {
+                    CrewQuestion(
+                        Copy.crews.confirm.remove.title(name = who, crew = name), Copy.crews.confirm.remove.body(name = who),
+                        Copy.crews.confirm.remove.yes(name = who), act,
+                    )
+                }
+            }
+            CrewQuestion.Act.NewLink ->
+                CrewQuestion(Copy.crews.confirm.newLink.title(crew = name), Copy.crews.confirm.newLink.body, Copy.crews.confirm.newLink.yes, act)
+        }
+    }
+
+    /** Do what was asked. True when the reader has left, and the page has nobody to show itself to. */
+    suspend fun confirm(question: CrewQuestion): Boolean {
+        this.question = null
+        var hasLeft = false
+        val crewName = name
+        working {
+            when (val act = question.act) {
+                CrewQuestion.Act.Leave -> crews.port.leave(crewId).orSay { hasLeft = true }
+                is CrewQuestion.Act.Remove -> {
+                    val who = CrewWords.calledInCrew(crew?.people.orEmpty())[act.person.userId] ?: Copy.common.someone
+                    crews.port.remove(act.person.userId, crewId).orSay {
+                        said = if (act.person.asked) Copy.crews.said.takenBack(name = who) else Copy.crews.said.removed(name = who)
+                    }
+                }
+                CrewQuestion.Act.NewLink -> crews.port.newLink(crewId).orSay {
+                    link = it
+                    said = Copy.crews.said.newLink
+                }
+            }
+        }
+        if (hasLeft) {
+            crews.reload()
+            crews.say(Copy.crews.said.left(crew = crewName))
+        } else {
+            changed()
+        }
+        return hasLeft
+    }
+
+    /** Into a puzzle of the crew's, with or without an invitation. Answers the room, or null. */
+    suspend fun enter(puzzle: CrewPuzzleOn): String? {
+        if (puzzle.inRoom) return puzzle.face.gameId
+        var room: String? = null
+        working {
+            when (val answer = crews.port.joinPuzzle(puzzle.face.gameId, crewId)) {
+                is CrewsAnswer.Got -> room = answer.value
+                is CrewsAnswer.Failed -> said = CrewsModel.whyNotIn(answer.failure)
+            }
+        }
+        if (room == null) changed()
+        return room
+    }
+
+    private inline fun <T> CrewsAnswer<T>.orSay(got: (T) -> Unit) = when (this) {
+        is CrewsAnswer.Got -> got(value)
+        is CrewsAnswer.Failed -> said = CrewWords.whyNot(failure)
+    }
+
+    private inline fun working(body: () -> Unit) {
+        isBusy = true
+        said = null
+        body()
+        isBusy = false
+    }
+
+    private suspend fun changed() {
+        reload()
+        crews.reload()
+    }
+}

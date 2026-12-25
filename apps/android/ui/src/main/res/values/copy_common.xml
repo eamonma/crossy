@@ -31,6 +31,38 @@
     <string name="common_list_series">%1$s, %2$s</string>
     <!-- Adds the last name to a list of three or more, like "Ana, Ben, and Cleo". rest is the earlier names, already joined. -->
     <string name="common_list_last">%1$s, and %2$s</string>
+    <!-- Under a minute ago. Set into lines like "active just now" on a room's card, or alone in the Uploaded column of the puzzle library. -->
+    <string name="common_time_ago_just_now">just now</string>
+    <!-- How long ago, in minutes, rounded. Set into lines like "active 5 minutes ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#). -->
+    <plurals name="common_time_ago_minutes">
+        <item quantity="one">a minute ago</item>
+        <item quantity="other">%1$,d minutes ago</item>
+    </plurals>
+    <!-- How long ago, in hours, rounded. Set into lines like "active 3 hours ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#). -->
+    <plurals name="common_time_ago_hours">
+        <item quantity="one">an hour ago</item>
+        <item quantity="other">%1$,d hours ago</item>
+    </plurals>
+    <!-- How long ago, in days, rounded. One day reads yesterday. Set into lines like "active 2 days ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#). -->
+    <plurals name="common_time_ago_days">
+        <item quantity="one">yesterday</item>
+        <item quantity="other">%1$,d days ago</item>
+    </plurals>
+    <!-- How long ago, in weeks, rounded. Set into lines like "active 2 weeks ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#). -->
+    <plurals name="common_time_ago_weeks">
+        <item quantity="one">a week ago</item>
+        <item quantity="other">%1$,d weeks ago</item>
+    </plurals>
+    <!-- How long ago, in months of 30 days, rounded. Set into lines like "active 2 months ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#). -->
+    <plurals name="common_time_ago_months">
+        <item quantity="one">a month ago</item>
+        <item quantity="other">%1$,d months ago</item>
+    </plurals>
+    <!-- How long ago, in years of 365 days, rounded. Set into lines like "active 2 years ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#). -->
+    <plurals name="common_time_ago_years">
+        <item quantity="one">a year ago</item>
+        <item quantity="other">%1$,d years ago</item>
+    </plurals>
     <!-- Stands where a person's name would, for somebody whose name is not known or who has not chosen one, on every screen, in a notification and on the share card, alone or inside a sentence ("Someone started Tuesday Mini"). On a small face only its first letter shows. The browser extension's popup uses it for an account whose sign-in gave no name ("Signed in as Someone"). -->
     <string name="common_someone">Someone</string>
     <!-- Stands where a person's name would for a guest account, which has no name of its own and cannot set one. On iOS and Android, also what the Account row of Settings says at its end. -->

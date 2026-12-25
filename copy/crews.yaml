@@ -4,15 +4,14 @@
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
-# The web and the iPhone ship these today; a key only one of them says is marked. Android widens
-# `platforms` as it takes each one up.
+# The web, the iPhone and Android ship these; a key only some of them say is marked.
 # A crew nobody named is called by its other people, as each reader sees them, so `crew` below may
 # be "Sunday crew" or "Maya, Theo, and Priya". A sentence has to read well with both.
 # Read from other surfaces: names in a list are joined with common.list; how long ago is
 # common.time.ago; a puzzle with no title is common.untitledRoom; network and unknown failures are
 # common.errors; New game is shell.nav.newGame. The link's preview is site.crew.
 surface: crews
-platforms: [web, ios]
+platforms: [web, ios, android]
 banned:
   slot: Never visible or spoken. A person has a chair and a colour.
   members: Say people.
@@ -256,7 +255,7 @@ messages:
     note: Button that copies the crew's link to the clipboard. Anyone with the link can join.
   crews.settings.shareLink:
     text: Share crew link
-    platforms: [ios]
+    platforms: [ios, android]
     note: Button that opens the system share sheet with the crew's link. Anyone with the link can join.
   crews.settings.newLink:
     text: Replace crew link…
@@ -740,7 +739,7 @@ messages:
     note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
   crews.finish.close:
     text: Hide offer
-    platforms: [ios]
+    platforms: [ios, android]
     note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
   crews.finish.name.title:
     text: Make a crew

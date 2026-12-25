@@ -113,37 +113,37 @@ messages:
 
   common.time.ago.justNow:
     text: just now
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: Under a minute ago. Set into lines like "active just now" on a room's card, or alone in the Uploaded column of the puzzle library.
   common.time.ago.minutes:
     text: "{minutes, plural, one {a minute ago} other {# minutes ago}}"
     args: { minutes: number }
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: How long ago, in minutes, rounded. Set into lines like "active 5 minutes ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
   common.time.ago.hours:
     text: "{hours, plural, one {an hour ago} other {# hours ago}}"
     args: { hours: number }
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: How long ago, in hours, rounded. Set into lines like "active 3 hours ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
   common.time.ago.days:
     text: "{days, plural, one {yesterday} other {# days ago}}"
     args: { days: number }
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: How long ago, in days, rounded. One day reads yesterday. Set into lines like "active 2 days ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
   common.time.ago.weeks:
     text: "{weeks, plural, one {a week ago} other {# weeks ago}}"
     args: { weeks: number }
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: How long ago, in weeks, rounded. Set into lines like "active 2 weeks ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
   common.time.ago.months:
     text: "{months, plural, one {a month ago} other {# months ago}}"
     args: { months: number }
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: How long ago, in months of 30 days, rounded. Set into lines like "active 2 months ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
   common.time.ago.years:
     text: "{years, plural, one {a year ago} other {# years ago}}"
     args: { years: number }
-    platforms: [web, ios]
+    platforms: [web, ios, android]
     note: How long ago, in years of 365 days, rounded. Set into lines like "active 2 years ago" on a room's card, or alone in the Uploaded column of the puzzle library. The one form drops the number only where your language uses it for 1 alone; otherwise keep the number placeholder (#).
 
   # What a person is called when they have not chosen a name. A person with a name is called by it, whole.
