@@ -42,6 +42,7 @@ export function InvitationsProvider({
   board,
   onRoom,
   onCrew,
+  onWait,
   children,
 }: {
   /** Changes with the screen, when the invitations are asked for again. */
@@ -50,13 +51,15 @@ export function InvitationsProvider({
   board: boolean;
   onRoom: (gameId: string) => void;
   onCrew: (crewId: string) => void;
+  /** Into the waiting room of a puzzle being made. Resolves to why it did not open, or null. */
+  onWait: (waitingRoomId: string) => Promise<string | null>;
   children: ReactNode;
 }) {
   const crews = useCrewsDesk();
   const api = crews?.api ?? null;
   const you = crews?.you ?? null;
-  const go = useRef({ onRoom, onCrew, reload: crews?.reload });
-  go.current = { onRoom, onCrew, reload: crews?.reload };
+  const go = useRef({ onRoom, onCrew, onWait, reload: crews?.reload });
+  go.current = { onRoom, onCrew, onWait, reload: crews?.reload };
 
   const desk = useMemo<InvitationsDesk | null>(() => {
     if (api === null || you === null) return null;
@@ -85,8 +88,10 @@ export function InvitationsProvider({
         go.current.reload?.();
         if ("gameId" in answer.value)
           return go.current.onRoom(answer.value.gameId);
-        // A puzzle still being made: this app has no screen for one yet.
-        if (!("crewId" in answer.value)) return;
+        if ("waitingRoomId" in answer.value) {
+          const why = await go.current.onWait(answer.value.waitingRoomId);
+          return why === null ? undefined : refuse(why);
+        }
         if (crew !== undefined)
           toast({
             id: "crew",

@@ -67,7 +67,10 @@ export function CrewCard({
         <span className="line-clamp-3 text-ui font-semibold text-text">
           {name}
         </span>
-        <span className="block truncate text-caption text-text-muted">
+        <span
+          data-line
+          className="block text-caption text-balance break-words text-text-muted"
+        >
           {crewLine(crew, now)}
         </span>
       </span>

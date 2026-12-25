@@ -246,7 +246,6 @@ messages:
     note: Beside a person who came into the waiting room and has closed the page or gone to another tab. They still have a seat when the puzzle is ready.
   slop.wait.notYet:
     text: Not here yet
-    platforms: [ios]
     note: Beside a person of the crew who has not come into the waiting room. It says nothing of why, and never that the person was not asked or said Not now.
   slop.wait.starting:
     text: "Starting at {number} {direction, select, across {across} other {down}}"

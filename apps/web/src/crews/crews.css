@@ -366,7 +366,7 @@ h1.crew-words.crew-words-long {
     flex-direction: column;
     justify-content: flex-start;
     gap: var(--spacing-1);
-    width: 7.5rem;
+    width: 7.75rem;
     padding: var(--spacing-1);
     text-align: center;
     scroll-snap-align: start;
@@ -561,6 +561,34 @@ button.crew-row,
 .crew-row-puzzle {
   width: 2.75rem;
   height: 2.75rem;
+}
+/* A puzzle that is still being made: whoever makes it stands where its pattern will be. */
+.crew-making-mark {
+  --mascot: 33cqw;
+  display: grid;
+  place-items: center;
+}
+.crew-making > .crew-making-mark {
+  --mascot: 2rem;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.crew-making-who {
+  display: block;
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.crew-making-what {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1rem;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 .crew-item {
   display: flex;

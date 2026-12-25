@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Copy } from "@crossy/copy/web";
 import { accountLineOf } from "./copy";
+import { cx } from "../primitives";
 import { Footnote, InlineError, Spinner } from "./layout";
 
 const COPY = Copy.settings.profile;
@@ -72,8 +73,14 @@ export function ProfileSection({
 
   return (
     <section id="profile" aria-label={COPY.title}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <Avatar size="lg" className="size-[3.5rem]" aria-hidden>
+      {/* On a phone Edit stands on the name's row. The field takes that row whole, and Save and Cancel stand
+          where the account's line was, so what is under them hardly moves. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:flex sm:gap-x-4">
+        <Avatar
+          size="lg"
+          className={cx("size-[3.5rem]", editing && "max-sm:row-span-2")}
+          aria-hidden
+        >
           {session.avatarUrl !== null && (
             <AvatarImage src={session.avatarUrl} alt="" />
           )}
@@ -82,7 +89,9 @@ export function ProfileSection({
           </AvatarFallback>
         </Avatar>
 
-        <div className="min-w-[8rem] flex-1">
+        <div
+          className={cx("min-w-0 sm:flex-1", editing && "max-sm:col-span-2")}
+        >
           {editing ? (
             <Input
               autoFocus
@@ -109,26 +118,35 @@ export function ProfileSection({
               }}
             />
           ) : (
-            <div className="flex h-7 items-center">
+            <div className="flex min-h-7 items-center">
               <span
-                className={
-                  name === ""
-                    ? "truncate font-sans text-lead font-medium text-text-subtle"
-                    : "truncate font-sans text-lead font-medium text-text"
-                }
+                className={cx(
+                  "min-w-0 font-sans text-lead font-medium break-words sm:truncate",
+                  name === "" ? "text-text-subtle" : "text-text",
+                )}
               >
                 {name === "" ? COPY.addName : name}
               </span>
             </div>
           )}
-          <div className="mt-0.5 text-ui text-text-muted">
+          <div
+            className={cx(
+              "mt-0.5 text-ui text-text-muted",
+              editing && "max-sm:hidden",
+            )}
+          >
             {accountLineOf(session)}
           </div>
         </div>
 
         {!guest && (
-          // Size the slot for Save and Cancel before editing so the row wraps at the same width.
-          <div className="ml-auto flex w-40 shrink-0 items-center justify-end gap-1.5">
+          // With room, the slot is as wide for Edit as for Save and Cancel, so the name never moves.
+          <div
+            className={cx(
+              "flex items-center gap-1.5 sm:ml-auto sm:w-40 sm:shrink-0 sm:justify-end",
+              editing && "max-sm:col-span-2",
+            )}
+          >
             {editing ? (
               <>
                 <Button
@@ -166,13 +184,13 @@ export function ProfileSection({
         )}
       </div>
       {!guest && (
-        <div className="mt-2 min-h-6">
+        <div className={cx("mt-2 sm:min-h-6", error === null && "max-sm:mt-0")}>
           <InlineError
             message={error === null ? null : displayNameErrorOf(error)}
           />
         </div>
       )}
-      <Footnote className={guest ? "mt-3" : "mt-0"}>
+      <Footnote className={guest ? "mt-3" : "mt-3 sm:mt-0"}>
         {guest ? COPY.guestFooter : COPY.footer}
       </Footnote>
     </section>
