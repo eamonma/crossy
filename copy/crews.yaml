@@ -162,16 +162,13 @@ messages:
     note: Heading over a crew's puzzles that are being solved, when there is more than the one shown on the table.
   crews.page.making:
     text: Being made
-    platforms: [ios]
     note: Heading on a crew's page over the puzzles Slop is making for the crew.
   crews.page.youMake:
     text: You're making a puzzle
-    platforms: [ios]
     note: Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making.
   crews.page.kind:
     text: "{size}, {level}."
     args: { size: string, level: string }
-    platforms: [ios]
     note: Under that name, before the puzzle has a title. size is common.geometry, level is slop.ask.easy, medium or hard. crews.invitation.about may follow.
   crews.page.joinPuzzle:
     text: Join puzzle
@@ -499,7 +496,6 @@ messages:
   crews.invitation.about:
     text: "About “{words}”."
     args: { words: string }
-    platforms: [ios]
     note: Under the heading crews.invitation.making, after whose puzzle it is, once the words may be read. words is what the person typed for Slop. Who is there follows, as slop.link.waiting.
   crews.invitation.isOn:
     text: "{title} is in progress"
@@ -588,7 +584,6 @@ messages:
   crews.passed.making:
     text: "You chose Not now for {name}'s puzzle"
     args: { name: string }
-    platforms: [ios]
     note: The same line for one puzzle that is still being made, which has no title yet. name is who is making the puzzle.
   crews.passed.crew:
     text: "You chose Not now for {crew}"
@@ -634,7 +629,6 @@ messages:
     note: Shown when answering an invitation that is no longer there for the reader.
   crews.error.neverMade:
     text: The puzzle was never made.
-    platforms: [ios]
     note: Shown when joining a puzzle Slop was making and no puzzle came of the words, or whoever asked stopped the puzzle.
   crews.error.gone:
     text: The crew has ended.

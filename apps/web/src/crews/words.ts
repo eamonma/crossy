@@ -117,9 +117,20 @@ export function sayWhyNot(problem: WhyNot): string {
           return C.error.puzzleClosed;
         case "crewGone":
           return C.error.gone;
+        case "neverMade":
+          return C.error.neverMade;
         default:
           return C.error.withdrawn;
       }
+    // What it was may be over by the time it is asked for.
+    case "SLOP_OVER":
+      return problem.body.how === "solved"
+        ? C.error.puzzleSolved
+        : problem.body.how === "closed"
+          ? C.error.puzzleClosed
+          : C.error.neverMade;
+    case "SLOP_NOT_FOUND":
+      return C.error.neverMade;
     case "INVITATION_NOT_FOUND":
       return C.error.withdrawn;
     default:

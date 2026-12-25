@@ -76,6 +76,12 @@
     <string name="crews_page_together_more">Show older puzzles</string>
     <!-- Heading over a crew's puzzles that are being solved, when there is more than the one shown on the table. -->
     <string name="crews_page_on_now">In progress</string>
+    <!-- Heading on a crew's page over the puzzles Slop is making for the crew. -->
+    <string name="crews_page_making">Being made</string>
+    <!-- Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making. -->
+    <string name="crews_page_you_make">You\'re making a puzzle</string>
+    <!-- Under that name, before the puzzle has a title. size is common.geometry, level is slop.ask.easy, medium or hard. crews.invitation.about may follow. -->
+    <string name="crews_page_kind">%1$s, %2$s.</string>
     <!-- Button that puts the reader in the room of a crew's puzzle, under the puzzle's name. -->
     <string name="crews_page_join_puzzle">Join puzzle</string>
     <!-- The same button when the reader is already in that room. -->
@@ -264,6 +270,8 @@
     <string name="crews_invitation_started">%1$s started %2$s</string>
     <!-- Heading of an invitation to a puzzle Slop is still making for the crew. name is who asked for it. The heading never says what the puzzle is about. Once the puzzle is ready the invitation says crews.invitation.started. -->
     <string name="crews_invitation_making">%1$s is making a puzzle</string>
+    <!-- Under the heading crews.invitation.making, after whose puzzle it is, once the words may be read. words is what the person typed for Slop. Who is there follows, as slop.link.waiting. -->
+    <string name="crews_invitation_about">About “%1$s”.</string>
     <!-- Heading of a puzzle invitation when whoever started the puzzle has deleted their account. -->
     <string name="crews_invitation_is_on">%1$s is in progress</string>
     <!-- Under the heading of a puzzle invitation, for a crew with a name. -->
@@ -311,6 +319,8 @@
     <string name="crews_over_gone_body">Everyone left the crew before you answered.</string>
     <!-- Line below the rooms on home that opens what the reader said Not now to, when that is one puzzle. -->
     <string name="crews_passed_puzzle">You chose Not now for %1$s</string>
+    <!-- The same line for one puzzle that is still being made, which has no title yet. name is who is making the puzzle. -->
+    <string name="crews_passed_making">You chose Not now for %1$s\'s puzzle</string>
     <!-- The same line for one invitation to a crew. crew is its name. -->
     <string name="crews_passed_crew">You chose Not now for %1$s</string>
     <!-- The same line for one invitation to a crew nobody has named. -->
@@ -335,6 +345,8 @@
     <string name="crews_said_undo">Undo</string>
     <!-- Shown when answering an invitation that is no longer there for the reader. -->
     <string name="crews_error_withdrawn">The invitation was withdrawn.</string>
+    <!-- Shown when joining a puzzle Slop was making and no puzzle came of the words, or whoever asked stopped the puzzle. -->
+    <string name="crews_error_never_made">The puzzle was never made.</string>
     <!-- Shown when joining a crew whose last person has left. -->
     <string name="crews_error_gone">The crew has ended.</string>
     <!-- Heading over the choice of who a new game is with. -->

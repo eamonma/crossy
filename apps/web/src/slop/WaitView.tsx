@@ -20,10 +20,17 @@ import {
   initialOf,
   wholeName,
 } from "@crossy/protocol";
-import type { SlopPerson, SlopWait, WaitScreen } from "@crossy/protocol";
+import type {
+  CrewBrief,
+  SlopPerson,
+  SlopWait,
+  WaitScreen,
+} from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { crewChairs } from "../crews/chairs";
+import { CrewTable } from "../crews/CrewTable";
 import { computeLayout } from "../domain/layout";
 import { CopyButton } from "../ui/CopyButton";
 import { TOOLBAR_ROW } from "../ui/GameToolbar";
@@ -171,6 +178,8 @@ export function WaitView({
             ? W.long
             : doing
           : time;
+  // One person's crew is no company to draw.
+  const crew = (wait.crew?.people.length ?? 0) > 1 ? wait.crew : null;
   const members = useMembers(wait);
   const isDark = useTheme().theme === "dark";
 
@@ -268,7 +277,11 @@ export function WaitView({
             </div>
           </div>
           <div className="slop-tag">
-            <Faces members={members} you={you} isDark={isDark} />
+            <Faces
+              members={wait.people.map(({ userId }) => members.get(userId)!)}
+              you={you}
+              isDark={isDark}
+            />
             <span className="slop-reach">
               <CopyButton
                 size="sm"
@@ -376,7 +389,7 @@ export function WaitView({
                   )}
                   {dress === null && (
                     <div className="slop-side">
-                      {act.on === "panel" && (
+                      {act.on === "panel" && crew === null && (
                         <Mascot pose={act.pose} still={still} />
                       )}
                     </div>
@@ -387,6 +400,12 @@ export function WaitView({
                     members={members}
                     dark={isDark}
                     snake={playing && game?.moved === true ? game.best : null}
+                    crew={crew}
+                    middle={
+                      act.on === "panel" && (
+                        <Mascot pose={act.pose} still={still} />
+                      )
+                    }
                   />
                   {notice !== null && (
                     <p className="slop-notice" role="alert">
@@ -413,17 +432,38 @@ export function WaitView({
   );
 }
 
-/** Everyone here as the room will draw them, each in the colour the room will give them. */
+/** The crew's people who have not been in the waiting room. It says nothing of why: whether they were
+ * asked, or muted the crew, or said Not now is theirs to know (PROTOCOL.md section 12e). */
+function toCome(wait: SlopWait): readonly SlopPerson[] {
+  const came = new Set(wait.people.map(({ userId }) => userId));
+  return (wait.crew?.people ?? [])
+    .filter(({ userId }) => !came.has(userId))
+    .map(({ userId, name, avatarUrl }) => ({
+      userId,
+      name,
+      avatarUrl,
+      here: false,
+      start: null,
+    }));
+}
+
+/** Everyone here, and the rest of the crew, as the room will draw them, each in the colour the room will
+ * give them. */
 function useMembers(wait: SlopWait): ReadonlyMap<string, StackMember> {
-  // Their order is the order they are seated in, which is all the rule for colours looks at.
+  const people = [...wait.people, ...toCome(wait)];
+  // Their order is the order they are seated in, which with the crew's own colours is all the rule for
+  // colours looks at.
   const colors = assignRoomColors(
-    wait.people.map(({ userId }, i) => ({
+    people.map(({ userId }, i) => ({
       userId,
       joinedAt: String(i).padStart(4, "0"),
     })),
+    Object.fromEntries(
+      (wait.crew?.people ?? []).map(({ userId, slot }) => [userId, slot]),
+    ),
   );
   return new Map(
-    wait.people.map((person) => {
+    people.map((person) => {
       const name = wholeName(person.name) ?? Copy.common.someone;
       return [
         person.userId,
@@ -449,11 +489,11 @@ function Faces({
   you,
   isDark,
 }: {
-  members: ReadonlyMap<string, StackMember>;
+  members: readonly StackMember[];
   you: string;
   isDark: boolean;
 }) {
-  const others = [...members.values()].filter((m) => m.userId !== you);
+  const others = members.filter((m) => m.userId !== you);
   if (others.length === 0) return null;
   return (
     // The list beside the board says who they are.
@@ -618,6 +658,8 @@ function People({
   members,
   dark,
   snake,
+  crew,
+  middle,
 }: {
   wait: SlopWait;
   you: string;
@@ -625,9 +667,25 @@ function People({
   dark: boolean;
   /** How long your snake has been, once you have steered it. Nobody is sent anyone else's. */
   snake: number | null;
+  /** Who the puzzle is for, where that is more than one person. */
+  crew: CrewBrief | null;
+  /** What lies on the crew's table. */
+  middle: ReactNode;
 }) {
+  const here = wait.people.filter((one) => one.here).map((one) => one.userId);
   return (
-    <div className="slop-people">
+    <div className="slop-people" data-crew={crew !== null || undefined}>
+      {/* The list beside it says who they are. */}
+      {crew !== null && (
+        <CrewTable
+          you={you}
+          chairs={crewChairs(crew.people, you, here).map((chair) => ({
+            ...chair,
+            state: here.includes(chair.id) ? "up" : "back",
+          }))}
+          middle={middle}
+        />
+      )}
       <ul aria-label={W.title}>
         {wait.people.map((person) => {
           const member = members.get(person.userId)!;
@@ -659,8 +717,16 @@ function People({
             </li>
           );
         })}
+        {crew !== null &&
+          toCome(wait).map((person) => (
+            <li key={person.userId} data-away>
+              <Face member={members.get(person.userId)!} isDark={dark} />
+              <b className="ph-no-capture">{nameOf(person)}</b>
+              <span>{W.notYet}</span>
+            </li>
+          ))}
       </ul>
-      {wait.people.length === 1 && <p>{W.alone}</p>}
+      {wait.people.length === 1 && crew === null && <p>{W.alone}</p>}
     </div>
   );
 }

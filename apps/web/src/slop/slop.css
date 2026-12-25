@@ -729,6 +729,53 @@
     text-wrap: pretty;
   }
 }
+/* A crew's table and the list of who is here: a chair fills as its person comes in. Beside the board there
+   is little width, so where somebody is goes under their name, and a large crew scrolls beside its table. */
+.slop-people[data-crew] {
+  --table-size: 6rem;
+  --crew-ground: var(--color-slop-wall);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  & > ul {
+    flex: 1 1 0;
+    min-width: 0;
+    scrollbar-width: thin;
+  }
+  & .crew-top > .slop-mascot {
+    --mascot: 33cqw;
+  }
+}
+.slop-room[data-dressed] .slop-people[data-crew] {
+  --crew-ground: var(--color-slop-paper);
+}
+.slop-room .slop-slab > .slop-people[data-crew] > ul {
+  flex-flow: column nowrap;
+  gap: 8px;
+  max-height: 13.5rem;
+  overflow-y: auto;
+
+  & > li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 10px;
+    min-height: 0;
+    border: 0;
+
+    & > [data-shape] {
+      grid-row: 1 / 3;
+      align-self: center;
+    }
+    & > b {
+      line-height: 1.125rem;
+    }
+    & > span:last-child {
+      font-size: var(--text-caption);
+      line-height: 1rem;
+    }
+  }
+}
 .slop-presses {
   flex: none;
   display: flex;
@@ -816,6 +863,46 @@
     & > q {
       display: none;
     }
+  }
+  /* A phone has the crew's table in the corner of what the puzzle is, and its people in one row. */
+  .slop-room .slop-slab > .slop-people[data-crew] {
+    --table-size: 6.5rem;
+
+    & > ul {
+      flex-flow: row nowrap;
+      gap: 14px;
+      margin-inline: -14px;
+      padding-inline: 14px;
+      overflow: auto hidden;
+      scrollbar-width: none;
+
+      & > li {
+        flex: none;
+        max-width: 60vw;
+        gap: 0 8px;
+
+        & > span:last-child {
+          position: static;
+          clip-path: none;
+        }
+      }
+    }
+  }
+  .slop-room .slop-slab > .slop-about {
+    &:has(~ [data-crew]) {
+      min-height: 6.5rem;
+      padding-right: 7.25rem;
+    }
+    & ~ [data-crew] > .crew-table {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+    }
+  }
+  /* He is on the crew's table here, so a look does not draw him a second time. */
+  .slop-room .slop-slab:has(> [data-crew]) > .slop-art[data-at="beside"],
+  .slop-panel:has([data-crew]) .slop-art[data-at="window"] .art-him {
+    display: none;
   }
   .slop-people {
     order: 1;
@@ -927,6 +1014,15 @@
      presses under them, side by side. */
   .solve-frame[data-framed="under"] .slop-people > ul {
     max-height: 7.75rem;
+  }
+  .slop-room .solve-frame[data-framed="under"] .slop-people[data-crew] > ul {
+    flex-flow: row wrap;
+    gap: 6px 16px;
+    max-height: 7.75rem;
+  }
+  /* A look has him on the slab already. */
+  .slop-room[data-dressed] .crew-top > .slop-mascot {
+    display: none;
   }
   .solve-frame[data-framed="under"] .slop-panel {
     display: grid;

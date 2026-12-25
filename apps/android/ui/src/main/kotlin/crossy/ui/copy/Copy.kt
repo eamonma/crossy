@@ -1045,6 +1045,24 @@ object Copy {
             val onNow: String get() = CopyRuntime.string(R.string.crews_page_on_now)
 
             /**
+             * Being made
+             * Note: Heading on a crew's page over the puzzles Slop is making for the crew.
+             */
+            val making: String get() = CopyRuntime.string(R.string.crews_page_making)
+
+            /**
+             * You're making a puzzle
+             * Note: Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making.
+             */
+            val youMake: String get() = CopyRuntime.string(R.string.crews_page_you_make)
+
+            /**
+             * {size}, {level}.
+             * Note: Under that name, before the puzzle has a title. size is common.geometry, level is slop.ask.easy, medium or hard. crews.invitation.about may follow.
+             */
+            fun kind(size: String, level: String): String = CopyRuntime.string(R.string.crews_page_kind, size, level)
+
+            /**
              * Join puzzle
              * Note: Button that puts the reader in the room of a crew's puzzle, under the puzzle's name.
              */
@@ -1419,6 +1437,12 @@ object Copy {
             val withdrawn: String get() = CopyRuntime.string(R.string.crews_error_withdrawn)
 
             /**
+             * The puzzle was never made.
+             * Note: Shown when joining a puzzle Slop was making and no puzzle came of the words, or whoever asked stopped the puzzle.
+             */
+            val neverMade: String get() = CopyRuntime.string(R.string.crews_error_never_made)
+
+            /**
              * The crew has ended.
              * Note: Shown when joining a crew whose last person has left.
              */
@@ -1633,6 +1657,12 @@ object Copy {
             fun making(name: String): String = CopyRuntime.string(R.string.crews_invitation_making, name)
 
             /**
+             * About “{words}”.
+             * Note: Under the heading crews.invitation.making, after whose puzzle it is, once the words may be read. words is what the person typed for Slop. Who is there follows, as slop.link.waiting.
+             */
+            fun about(words: String): String = CopyRuntime.string(R.string.crews_invitation_about, words)
+
+            /**
              * {title} is in progress
              * Note: Heading of a puzzle invitation when whoever started the puzzle has deleted their account.
              */
@@ -1767,6 +1797,12 @@ object Copy {
              * Note: Line below the rooms on home that opens what the reader said Not now to, when that is one puzzle.
              */
             fun puzzle(title: String): String = CopyRuntime.string(R.string.crews_passed_puzzle, title)
+
+            /**
+             * You chose Not now for {name}'s puzzle
+             * Note: The same line for one puzzle that is still being made, which has no title yet. name is who is making the puzzle.
+             */
+            fun making(name: String): String = CopyRuntime.string(R.string.crews_passed_making, name)
 
             /**
              * You chose Not now for {crew}

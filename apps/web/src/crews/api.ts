@@ -26,6 +26,7 @@ import type {
   JoinedCrew,
   JoinedGame,
   JoinedInvitation,
+  JoinedWait,
   MakeCrewRequest,
 } from "@crossy/protocol";
 import { answersWith, nothing, WAIT_MS } from "../net/answers";
@@ -38,7 +39,10 @@ type Code =
   | "DENIED"
   | "NAME_TOO_LONG"
   | "NAME_INVALID"
-  | "PUZZLE_NOT_FOUND";
+  | "PUZZLE_NOT_FOUND"
+  // Of a puzzle being made for a crew (section 12d, "A puzzle being made").
+  | "SLOP_NOT_FOUND"
+  | "SLOP_OVER";
 
 /** Why a call came to nothing. A code is the server's own word for it (section 12d, "Limits and
  * errors", and the display name's codes for a crew's name). `notOpen`: only `POST /crews` asks for the
@@ -61,6 +65,8 @@ const { of: answerOf, refusalOf } = answersWith<Code, CrewErrorBody>([
   "NAME_TOO_LONG",
   "NAME_INVALID",
   "PUZZLE_NOT_FOUND",
+  "SLOP_NOT_FOUND",
+  "SLOP_OVER",
 ]);
 
 const joinedCrew = (body: unknown): JoinedCrew | null =>
@@ -71,6 +77,10 @@ const joinedGame = (body: unknown): JoinedGame | null =>
   typeof (body as JoinedGame | null)?.gameId === "string"
     ? (body as JoinedGame)
     : null;
+const joinedMaking = (body: unknown): JoinedWait | JoinedGame | null =>
+  typeof (body as JoinedWait | null)?.waitingRoomId === "string"
+    ? (body as JoinedWait)
+    : joinedGame(body);
 
 export interface CrewsApi {
   list(): Promise<Answer<readonly Crew[]>>;
@@ -89,6 +99,11 @@ export interface CrewsApi {
   joinByLink(token: string): Promise<Answer<JoinedCrew>>;
   /** Into the crew's puzzle, with no invitation. */
   joinPuzzle(crewId: string, gameId: string): Promise<Answer<JoinedGame>>;
+  /** Into the crew's puzzle being made, with no invitation: its waiting room, or the game it has become. */
+  joinMaking(
+    crewId: string,
+    waitingRoomId: string,
+  ): Promise<Answer<JoinedWait | JoinedGame>>;
   /** The reader's invitations, or null when they are as `tag` had them. */
   invitations(tag: string | null): Promise<Answer<InvitationsRead | null>>;
   joinInvitation(id: string): Promise<Answer<JoinedInvitation>>;
@@ -117,14 +132,6 @@ const startedGame = (body: unknown): StartedGame | null => {
     ? { gameId: game.gameId, inviteCode: game.inviteCode }
     : null;
 };
-
-/** An invitation to a puzzle Slop is still making has no card or toast in this app yet, and would read as
- * a question about the crew. It shows once the puzzle is ready, under the same id. */
-const withoutWaits = (list: Invitations): Invitations => ({
-  ...list,
-  waiting: list.waiting.filter((row) => row.kind !== "wait"),
-  passed: list.passed.filter((row) => row.kind !== "wait"),
-});
 
 export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
   const ask = <T>(
@@ -177,6 +184,12 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
         `${crew(id)}/games/${encodeURIComponent(gameId)}/join`,
         joinedGame,
       ),
+    joinMaking: (id, waitingRoomId) =>
+      ask(
+        "POST",
+        `${crew(id)}/slop/${encodeURIComponent(waitingRoomId)}/join`,
+        joinedMaking,
+      ),
     invitations: async (tag) => {
       try {
         const response = await authedFetch(bearer, `${apiBase}/invitations`, {
@@ -190,10 +203,7 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
           ? { ok: false, why: "unknown" }
           : {
               ok: true,
-              value: {
-                list: withoutWaits(list),
-                tag: response.headers.get("etag"),
-              },
+              value: { list, tag: response.headers.get("etag") },
             };
       } catch {
         return { ok: false, why: "offline" };
