@@ -126,6 +126,25 @@ describe("an open puzzle", () => {
     ]);
   });
 
+  it("INV-S6: what could not be saved is not lost with the page it was typed on", async () => {
+    const here = tab();
+    const id = await here.repository.create(drawn(["..."]));
+    const full = await here.open(id, {
+      ...here.repository,
+      save: () => Promise.resolve({ status: "failed", reason: "full" }),
+    });
+    await editable(full);
+    full.store.run(letter(0, "C"));
+    await vi.waitFor(() =>
+      expect(full.store.read().save.status).toBe("failed"),
+    );
+    // Back to the list, which the browser does not ask about.
+    full.close();
+    const again = await tab().open(id);
+    await vi.waitFor(() => expect(row(again)).toBe("C.."));
+    await vi.waitFor(() => expect(kept.size).toBe(0));
+  });
+
   it("drops what a page left behind once something newer is saved", async () => {
     const here = tab();
     const id = await here.repository.create(drawn(["..."]));

@@ -149,6 +149,12 @@ export async function openPuzzle(
       }
     unsaved.forget(id);
   }
+  /** Write down what is not saved, in storage that does not wait. */
+  function putBy(): void {
+    if (!loop.dirty()) return;
+    const { document } = store.read();
+    unsaved.keep(id, { after: loop.revisions(), document });
+  }
   function adopt(theirs: StoredPuzzle): void {
     shown = theirs.revision;
     loop.adopt(current(theirs));
@@ -160,7 +166,6 @@ export async function openPuzzle(
     // Changes that could not be saved are worth more on screen than the newer copy.
     if (!store.read().editable && !loop.dirty()) adopt(latest);
   }
-
   // ---- the account's copy, while this tab is the one that edits
   const copy: WorkingCopy = {
     read: () => store.read().document,
@@ -261,10 +266,7 @@ export async function openPuzzle(
         if (lock.state() === "here") store.setEditable(!on);
       },
       leaving() {
-        if (loop.dirty()) {
-          const { document } = store.read();
-          unsaved.keep(id, { after: loop.revisions(), document });
-        }
+        putBy();
         void loop.flush();
         // A phone may stop a hidden page before the quiet that sending waits for.
         sync?.now();
@@ -281,7 +283,9 @@ export async function openPuzzle(
         stopSession?.();
         // What is not sent yet goes from the list of puzzles, once the lock is free.
         unfollow();
-        // The last change may be a moment old. Keep the lock until it is saved.
+        // The last change may be a moment old. Keep the lock until it is saved, and what cannot be
+        // saved for the next time the puzzle opens.
+        putBy();
         void loop.flush().finally(() => {
           loop.stop();
           lock.close();
