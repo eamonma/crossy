@@ -59,7 +59,7 @@ public enum Shelf: Sendable, Equatable {
 /// One maker's puzzles in their account. Every call answers, in a bounded time, and never throws, and any
 /// of them can be repeated.
 @MainActor
-public protocol AccountPort {
+public protocol AccountPort: Sendable {
     /// Every puzzle, or every one in the trash.
     func list(_ shelf: Shelf) async -> Result<[ListedPuzzle], NoAnswer>
     /// `known`: the revision the caller has, if any.
