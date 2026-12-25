@@ -91,7 +91,7 @@ each("crews/state.json: chair", state.chair, 10, ({ given, then }) => {
 each("crews/state.json: join", state.join, 23, ({ given, then }) => {
   expect(joinOutcome(given)).toEqual(then);
 });
-each("crews/state.json: list", state.list, 33, ({ given, then }) => {
+each("crews/state.json: list", state.list, 34, ({ given, then }) => {
   expect(invitationLists(given.invitations, given.now)).toEqual(then);
   expect(invitationLists([...given.invitations].reverse(), given.now)).toEqual(
     then,

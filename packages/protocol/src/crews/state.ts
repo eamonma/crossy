@@ -177,8 +177,9 @@ export function heldByEarlierQuestion(
 
 /**
  * Sort one person's invitations into what home, the toast and the count read. A question is held back
- * while a puzzle of the same crew, or one being made, speaks for it, so one start is one card, and while they are in such a
- * puzzle, so the crew asks at the finish and not over the board.
+ * while a puzzle of the same crew, or one being made, speaks for it, so one start is one card. It is
+ * held too while they are in such a puzzle, so the crew asks at the finish and not over the board. A
+ * puzzle that was never made has no finish and holds nothing.
  */
 export function invitationLists(
   invitations: readonly InvitationRow[],
@@ -199,6 +200,7 @@ export function invitationLists(
         (other.state === "waiting" ||
           (other.state === "passed" && state === "passed") ||
           (other.row.in === true &&
+            other.row.neverMade !== true &&
             !isSet(other.row.completedAt) &&
             !isSet(other.row.abandonedAt))),
     );

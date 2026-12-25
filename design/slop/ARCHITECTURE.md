@@ -177,9 +177,8 @@ walked away from still lands in the asker's rooms. A screen that learns the game
 the pattern is already there and the clues arrive over it.
 
 **A crew's waiting room asks the crew at once.** Asked with a crew, the invitations are written in the
-ask's transaction, as `kind: "wait"` rows pointing at the waiting room, and the turn into a game gives the
-same rows the game and turns them into `puzzle` invitations in its own transaction. One row from the wait
-to the game keeps one id, one notification and one answer: someone who said Not now while it was made is
+ask's transaction, as `kind: "wait"`, and the turn into a game makes them `puzzle` invitations with the same
+ids, in its own transaction. One invitation from the wait to the game keeps one id, one notification and one answer: someone who said Not now while it was made is
 not asked again when it lands. Why a new kind and not a puzzle with no game is in
 `design/crews/ARCHITECTURE.md` section 3.
 

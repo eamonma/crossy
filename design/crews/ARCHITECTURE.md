@@ -153,7 +153,7 @@ puzzle is asked for, so the invitation exists before there is a game. An install
 `GET /invitations` with a kind it does not know as nothing and drops it alone
 (`CrewInvitationsList.swift`), and reads a notification of such a kind as no invitation, so pressing it
 opens the app. A `puzzle` with a null `game` would instead fail that build's reader where it expects a
-room. The kind turns to `puzzle`, on the same row, when the game is made: from then on those builds see
+room. The kind turns to `puzzle`, with the same id, when the game is made: from then on those builds see
 it, and their Join works. The notification has a category of its own, `WAIT_INVITATION`, for the same
 reason: a build that does not know it shows the words with no buttons. A try that ends with no puzzle
 stores nothing on the invitation. Whether its waiting room has a game or an ask running is read, like a

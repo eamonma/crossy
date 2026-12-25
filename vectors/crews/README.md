@@ -84,7 +84,7 @@ row is listed by its state, unless it is a question that is held back:
 
 - while the same crew has a puzzle, or a `wait`, `waiting` for this person;
 - while this person is in a puzzle of the same crew that is neither solved nor closed, or in the
-  waiting room of a `wait`;
+  waiting room of a `wait` that is not `neverMade`;
 - when it is `passed`, while the same crew has a puzzle or a `wait` `passed` too;
 - for 30 days from an earlier question by the same person that was not answered with Join, from any
   crew, whatever became of that question.
