@@ -2,6 +2,7 @@
 
 import CrossyProtocol
 import CrossySlop
+import Foundation
 import Observation
 
 @MainActor
@@ -21,10 +22,15 @@ final class SlopAskModel {
 
     @ObservationIgnored private let send: (AskSlopRequest) async -> SlopFailure?
     @ObservationIgnored private let port: any SlopPort
+    @ObservationIgnored private let sleep: @MainActor (Duration) async throws -> Void
 
     /// `send` answers nil when the ask led somewhere.
-    init(port: any SlopPort, send: @escaping (AskSlopRequest) async -> SlopFailure?) {
+    init(
+        port: any SlopPort, sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        send: @escaping (AskSlopRequest) async -> SlopFailure?
+    ) {
         self.port = port
+        self.sleep = sleep
         self.send = send
     }
 
@@ -42,6 +48,18 @@ final class SlopAskModel {
 
     var count: Int { AskedWords.count(words) }
     var isTooLong: Bool { count > AskedWords.most }
+    /// Until when they cannot ask for another, while there are none left.
+    var fullUntil: String? { failure?.has(.slopDayFull) == true ? failure?.nextAt : nil }
+
+    /// Waits until they can ask again and reads whether they can. Run while the card is on the screen.
+    func waitUntilOpen(now: () -> Date = { Date() }) async {
+        guard let ms = fullUntil.flatMap(WireTime.milliseconds) else { return }
+        let left = max(0, Double(ms) / 1000 - now().timeIntervalSince1970)
+        guard (try? await sleep(.seconds(Int(left.rounded(.up)) + 1))) != nil else { return }
+        refused = nil
+        await load()
+    }
+
     /// At the foot, when one puzzle is left.
     var left: String? { failure == nil ? SlopWords.left(asking) : nil }
     var isVague: Bool { AskedWords.isVague(words) }

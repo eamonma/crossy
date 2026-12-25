@@ -20,7 +20,7 @@ final class FixtureCoverageTests: XCTestCase {
         "movePlayback-press", "movePlayback-cue", "playback", "screens", "sync-playback",
     ]
 
-    /// Every REST fixture RESTSnapshotTests and CrewsWireTests pin.
+    /// Every REST fixture RESTSnapshotTests, CrewsWireTests and PlanWireTests pin.
     private static let pinnedRest: Set<String> = [
         "error-envelope",
         "puzzle-view", "puzzles-list",
@@ -30,7 +30,7 @@ final class FixtureCoverageTests: XCTestCase {
         "share-link-response",
         "analysis-view", "analysis-view-null-moments",
         "delete-account-response",
-        "crews-list", "crew-page", "crew-link-view", "invitations",
+        "crews-list", "crew-page", "crew-link-view", "invitations", "usage",
     ]
 
     func test_everyCheckedInWireFixtureIsPinnedByASnapshotTest() throws {

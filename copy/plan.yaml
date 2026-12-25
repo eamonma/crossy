@@ -3,12 +3,13 @@
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case.
-# The web ships these today. The iPhone and Android widen `platforms` as they take each one up.
+# The web and the iPhone ship these today; a key only one of them says is marked. Android widens
+# `platforms` as it takes each one up.
 # Regular and Deluxe are names. A plan is a number of something and when the count resets, and says nothing
 # about a person. Say how many are left and when the count resets, and no more.
 # Read from other surfaces: a puzzle with no title is common.untitledRoom.
 surface: plan
-platforms: [web]
+platforms: [web, ios]
 banned:
   it: Name the plan, the puzzle or the count.
   that: Point at nothing. Name the plan or the puzzle.
@@ -29,9 +30,10 @@ messages:
     note: The name of the other plan. Quiet, beside Settings in the account menu; spoken for the drawn letters under Your plan in Settings and on the card that says the plan is new. A name; keep the name as is.
   plan.title:
     text: Your plan
-    note: Heading of the section of Settings that says which plan the person is on and what is left.
+    note: Heading of the section of Settings that says which plan the person is on and what is left. On the iPhone also the button beside the line about how many puzzles are left, on the page where a puzzle is asked for, which opens that section.
   plan.index:
     text: Plan
+    platforms: [web]
     note: Link to the section Your plan in the list at the side of Settings.
   plan.loading:
     text: Loading your plan…
@@ -96,7 +98,7 @@ messages:
 
   plan.now:
     text: Your plan is now
-    note: First line of a card in the corner of the page, once, after an account is put on another plan. The name of the plan follows, large and drawn, and is part of the sentence.
+    note: First line of a card in the corner of the page, over the tabs on the iPhone, once, after an account is put on another plan. The name of the plan follows, large and drawn, and is part of the sentence.
   plan.close:
     text: Close
     note: Spoken label of the × that closes the card for good.

@@ -4704,7 +4704,7 @@ export const plan = {
   },
   /**
    * Your plan
-   * Note: Heading of the section of Settings that says which plan the person is on and what is left.
+   * Note: Heading of the section of Settings that says which plan the person is on and what is left. On the iPhone also the button beside the line about how many puzzles are left, on the page where a puzzle is asked for, which opens that section.
    */
   title: "Your plan",
   /**
@@ -4797,7 +4797,7 @@ export const plan = {
   },
   /**
    * Your plan is now
-   * Note: First line of a card in the corner of the page, once, after an account is put on another plan. The name of the plan follows, large and drawn, and is part of the sentence.
+   * Note: First line of a card in the corner of the page, over the tabs on the iPhone, once, after an account is put on another plan. The name of the plan follows, large and drawn, and is part of the sentence.
    */
   now: "Your plan is now",
   /**

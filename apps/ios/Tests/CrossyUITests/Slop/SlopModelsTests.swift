@@ -109,6 +109,41 @@ final class SlopModelsTests: XCTestCase {
         XCTAssertTrue(says("2027-01-20T15:00:00.000Z").contains("January 20"))
     }
 
+    /// The count resets under an open page: the page waits for that and asks again (PROTOCOL.md section 12f).
+    func test_whenTheCountResetsUnderThePage_theyCanAskAgain() async {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let nextAt = Date(timeIntervalSinceNow: 3600).ISO8601Format()
+        server.standing = .success(SlopAsking(can: false, why: "dayFull", nextAt: nextAt, left: 0))
+        var waited: [Duration] = []
+        let ask = SlopAskModel(port: server, sleep: { waited.append($0) }) { _ in nil }
+        await ask.load()
+        XCTAssertEqual(ask.fullUntil, nextAt)
+        XCTAssertTrue(ask.isBlocked)
+        server.standing = .success(SlopAsking(can: true, left: 2))
+        await ask.waitUntilOpen(now: { now })
+        XCTAssertEqual(waited.count, 1)
+        XCTAssertNil(ask.fullUntil)
+        XCTAssertFalse(ask.isBlocked)
+        await ask.waitUntilOpen()
+        XCTAssertEqual(waited.count, 1, "nothing to wait for")
+    }
+
+    /// How many are left is read again after a puzzle is asked for, whatever came of asking.
+    func test_askingIsTold_alsoWhenItCameToNothing() async {
+        let slop = slop()
+        var told = 0
+        slop.onAsked = { told += 1 }
+        let request = AskSlopRequest(words: "ham", size: 9, level: .easy, keepsWords: false)
+        _ = await slop.ask(request)
+        XCTAssertEqual(told, 1)
+        waits(SlopMade.wait(.stopped))
+        let room = slop.room("w1")
+        await room.look()
+        server.asks = .success(SlopMade.wait(.queued, id: "a2"))
+        _ = await room.askAgain(request)
+        XCTAssertEqual(told, 2)
+    }
+
     /// Asked on another device: the server says where that puzzle is, and pressing Make leads there.
     func test_aPuzzleBeingMadeAlready_isWhereAskingLeads() async {
         server.asks = .failure(SlopFailure(.code(.slopRunning), waitingRoomId: "w7"))
