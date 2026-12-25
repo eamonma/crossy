@@ -68,7 +68,7 @@ class RestSnapshotTests {
             "REACTION_SET_INVALID" to 422,
             "REACTION_SET_DUPLICATE" to 422,
             "RATE_LIMITED" to 429,
-            // Crews (§12d), and coming into a crew's puzzle being made (§12e).
+            // Crews (§12d) and Slop (§12e).
             "CREW_NOT_FOUND" to 404,
             "CREW_LINK_NOT_FOUND" to 404,
             "INVITATION_NOT_FOUND" to 404,
@@ -81,6 +81,12 @@ class RestSnapshotTests {
             "CREW_LIMIT" to 422,
             "SLOP_NOT_FOUND" to 404,
             "SLOP_OVER" to 409,
+            "SLOP_LINK_NOT_FOUND" to 404,
+            "SLOP_RUNNING" to 409,
+            "SLOP_WORDS" to 422,
+            "SLOP_DAY_FULL" to 429,
+            "SLOP_BUSY" to 503,
+            "SLOP_CLOSED" to 503,
         )
         assertEquals(table.keys, APIErrorCode.entries.map { it.name }.toSet())
         for (code in APIErrorCode.entries) {
