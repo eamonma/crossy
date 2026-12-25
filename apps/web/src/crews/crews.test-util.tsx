@@ -4,7 +4,12 @@ import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { vi } from "vitest";
-import type { Crew, CrewPerson, CrewPuzzleOn } from "@crossy/protocol";
+import type {
+  Crew,
+  CrewMaking,
+  CrewPerson,
+  CrewPuzzleOn,
+} from "@crossy/protocol";
 import { createMockIdentity } from "../identity";
 import type { Identity } from "../identity";
 import { ThemeProvider } from "../ui/useTheme";
@@ -45,6 +50,17 @@ export const puzzleOn = (over: Partial<CrewPuzzleOn> = {}): CrewPuzzleOn => ({
   here: ["theo"],
   inRoom: false,
   slop: null,
+  ...over,
+});
+export const beingMade = (over: Partial<CrewMaking> = {}): CrewMaking => ({
+  waitingRoomId: "room",
+  askedBy: "theo",
+  askedAt: "2026-12-24T20:00:00.000Z",
+  size: 15,
+  level: "medium",
+  words: null,
+  here: ["theo"],
+  inRoom: false,
   ...over,
 });
 

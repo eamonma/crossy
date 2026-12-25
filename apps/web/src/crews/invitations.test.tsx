@@ -2,7 +2,7 @@
 // Invitations on the pages they show on, against canned answers: what each says, what each button asks,
 // and what stays unsaid. Where they show is vectors/crews/placement.json; when they are asked for is
 // invitationStore.test.ts.
-import { useRef } from "react";
+import { act, useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   Crew,
@@ -10,6 +10,7 @@ import type {
   Invitations,
   WaitingInvitation,
 } from "@crossy/protocol";
+import { toast } from "@/components/ui/sonner";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CrewsDeskProvider } from "./desk";
@@ -26,6 +27,8 @@ import { StayingToast } from "./StayingToast";
 import { SidebarWaiting } from "./WaitingCount";
 import { crew, maya, person, show, stubApi } from "./crews.test-util";
 import type { Answers, Screen } from "./crews.test-util";
+
+vi.mock("@/components/ui/sonner", { spy: true });
 
 let screen: Screen | null = null;
 afterEach(async () => {
@@ -76,6 +79,22 @@ const asked = (over: object = {}): WaitingInvitation =>
     },
     ...over,
   });
+/** Theo is having a puzzle made, and nobody may read about what yet. */
+const making = (wait: object = {}, over: object = {}): WaitingInvitation =>
+  invited({
+    invitationId: "w1",
+    kind: "wait",
+    game: null,
+    wait: {
+      waitingRoomId: "room",
+      size: 15,
+      level: "medium",
+      words: null,
+      here: ["theo"],
+      ...wait,
+    },
+    ...over,
+  });
 const over = (how: object): EndedInvitation =>
   ({
     ...invited({ invitationId: "e1" }),
@@ -96,7 +115,11 @@ function Home() {
     </div>
   );
 }
-const went = { room: vi.fn(), crew: vi.fn() };
+const went = {
+  room: vi.fn(),
+  crew: vi.fn(),
+  wait: vi.fn((): Promise<string | null> => Promise.resolve(null)),
+};
 async function open(
   node: React.ReactNode,
   answers: Answers,
@@ -107,6 +130,7 @@ async function open(
     "PATCH /invitations/i1": { status: 204 },
     "PATCH /invitations/q1": { status: 204 },
     "PATCH /invitations/e1": { status: 204 },
+    "PATCH /invitations/w1": { status: 204 },
     ...answers,
   });
   screen = await show(
@@ -126,6 +150,7 @@ async function open(
             board={board}
             onRoom={went.room}
             onCrew={went.crew}
+            onWait={went.wait}
           >
             {node}
             <SidebarWaiting onHome={vi.fn()} />
@@ -274,6 +299,128 @@ describe("home", () => {
     expect(said(page)).toContain("Invitations from Sunday crew are paused");
     await page.press("Turn invitations on");
     expect(sent).toEqual({ invitations: "on" });
+  });
+});
+
+describe("a puzzle being made", () => {
+  it("says who is making one and who waits, and what about only once the words may be read", async () => {
+    const { page } = await open(<Home />, {
+      "GET /invitations": list({ waiting: [making()] }),
+    });
+    expect(said(page)).toContain("Theo is making a puzzle");
+    expect(said(page)).toContain(
+      "For Sunday crew. Theo is in the waiting room.",
+    );
+    expect(said(page)).not.toContain("About");
+    // Whoever makes the puzzles lies on the table, where a pattern would.
+    await vi.waitFor(() =>
+      expect(
+        page.host.querySelector(".crew-top .slop-mascot[data-still]"),
+      ).not.toBeNull(),
+    );
+    expect(page.host.querySelectorAll('[data-chair="yours"]')).toHaveLength(1);
+    expect(page.host.querySelectorAll('[data-chair="up"]')).toHaveLength(1);
+    await page.close();
+    screen = null;
+
+    const read = await open(<Home />, {
+      "GET /invitations": list({
+        waiting: [making({ words: "a pigeon's five year plan", here: [] })],
+      }),
+    });
+    expect(said(read.page)).toContain(
+      "For Sunday crew. About “a pigeon’s five year plan”.",
+    );
+    expect(said(read.page)).not.toContain("waiting room");
+  });
+
+  it("joins, and goes to the waiting room, or to the game when that has landed", async () => {
+    const { page } = await open(<Home />, {
+      "GET /invitations": list({ waiting: [making()] }),
+      "POST /invitations/w1/join": { json: { waitingRoomId: "room" } },
+    });
+    await page.press("Join puzzle");
+    expect(went.wait).toHaveBeenCalledWith("room");
+    await page.close();
+    screen = null;
+    const landed = await open(<Home />, {
+      "GET /invitations": list({ waiting: [making()] }),
+      "POST /invitations/w1/join": { json: { gameId: "g7", role: "solver" } },
+    });
+    await landed.page.press("Join puzzle");
+    expect(went.room).toHaveBeenCalledWith("g7");
+  });
+
+  it("says that a puzzle was never made, and why the waiting room did not open", async () => {
+    const { page } = await open(<Home />, {
+      "GET /invitations": list({ waiting: [making()] }),
+      "POST /invitations/w1/join": {
+        status: 409,
+        json: { error: "INVITATION_ENDED", message: "", how: "neverMade" },
+      },
+    });
+    await page.press("Join puzzle");
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "The puzzle was never made." }),
+    );
+    await page.close();
+    screen = null;
+    went.wait.mockResolvedValueOnce("Couldn’t reach Crossy.");
+    const lost = await open(<Home />, {
+      "GET /invitations": list({ waiting: [making()] }),
+      "POST /invitations/w1/join": { json: { waitingRoomId: "room" } },
+    });
+    await lost.page.press("Join puzzle");
+    expect(toast).toHaveBeenLastCalledWith(
+      expect.objectContaining({ message: "Couldn’t reach Crossy." }),
+    );
+  });
+
+  it("goes below the rooms with Not now, and back with Undo", async () => {
+    const sent: unknown[] = [];
+    let mine = list({ waiting: [making()] });
+    const { page } = await open(<Home />, {
+      "GET /invitations": () => mine,
+      "PATCH /invitations/w1": (body) => {
+        sent.push(body);
+        const { mark } = body as { mark: string };
+        const passed = { ...making(), keptUntil: null };
+        if (mark === "passed") mine = list({ passed: [passed as never] });
+        if (mark === "waiting") mine = list({ waiting: [making()] });
+        return { status: 204 };
+      },
+    });
+    await page.press("Not now");
+    await page.press("You chose Not now for Theo’s puzzle");
+    expect(said(page)).toContain("You can join until the puzzle is solved.");
+    const { action } = vi.mocked(toast).mock.lastCall![0];
+    await act(async () => action!.onPress());
+    await page.settle();
+    expect(page.find("Not now")).toBeDefined();
+    expect(sent).toContainEqual({ mark: "passed" });
+    expect(sent.at(-1)).toEqual({ mark: "waiting" });
+  });
+
+  it("becomes the puzzle's invitation where it stands", async () => {
+    let mine = list({ waiting: [making()] });
+    const { page } = await open(<Home />, { "GET /invitations": () => mine });
+    mine = list({ waiting: [invited({ invitationId: "w1" })] });
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await page.settle();
+    expect(said(page)).toContain("Theo started Second Breakfast");
+    expect(said(page)).not.toContain("is making a puzzle");
+  });
+
+  it("is one toast on other pages, and what follows a finish", async () => {
+    const { page } = await open(null, {
+      "GET /invitations": list({ waiting: [making()] }),
+      "POST /invitations/w1/join": { json: { waitingRoomId: "room" } },
+    });
+    expect(page.host.querySelector(".crew-stay")?.textContent).toContain(
+      "Theo is making a puzzle",
+    );
+    await page.press("Join puzzle");
+    expect(went.wait).toHaveBeenLastCalledWith("room");
   });
 });
 
@@ -585,6 +732,14 @@ describe("a finish", () => {
     expect(said(page)).toContain("Theo started Second Breakfast");
     expect(said(page)).not.toContain("Make a crew with Theo");
     expect(page.host.querySelector(".crew-count")).toBeNull();
+  });
+
+  it("shows a puzzle being made for the crew in place of the offer", async () => {
+    const { page } = await open(<Finish it={room()} playing={false} />, {
+      "GET /invitations": list({ waiting: [making({}, { fromGameId: "g0" })] }),
+    });
+    expect(said(page)).toContain("Theo is making a puzzle");
+    expect(said(page)).not.toContain("Make a crew with Theo");
   });
 
   it("offers no second crew to somebody one of these people has asked into one", async () => {

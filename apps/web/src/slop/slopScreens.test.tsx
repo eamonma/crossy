@@ -6,7 +6,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SlopLinkView, SlopWait } from "@crossy/protocol";
 import { App } from "../App";
-import { show, stubApi } from "../crews/crews.test-util";
+import { beingMade, crew, show, stubApi } from "../crews/crews.test-util";
 import type { Answers, Screen } from "../crews/crews.test-util";
 import { createMockIdentity } from "../identity";
 import type { Identity } from "../identity";
@@ -744,6 +744,42 @@ describe("the ways in", () => {
     });
     await home.press("Open the waiting room for the new puzzle");
     expect(window.location.pathname).toBe(`/slop/${TOKEN}`);
+  });
+
+  it("an account without Slop goes into the crew's puzzle being made, from the crew's page", async () => {
+    const it = crew({ making: [beingMade({ waitingRoomId: ROOM })] });
+    const { page, calls } = await open(
+      "/crews/c1",
+      signedInAs("maya", { features: ["crews"] }),
+      {
+        "GET /crews": { json: { crews: [it] } },
+        "GET /crews/c1": {
+          json: {
+            crew: it,
+            link: "https://crossy.party/crew/abcdefghijklmnopqrstuv",
+            games: [],
+            nextBefore: null,
+          },
+        },
+        [`POST /crews/c1/slop/${ROOM}/join`]: { json: { waitingRoomId: ROOM } },
+        [READ]: { json: waiting({ state: "words" }, { host: "theo" }) },
+      },
+    );
+    await vi.waitFor(async () => {
+      await page.settle();
+      expect(page.text()).toContain("Theo is making a puzzle");
+    });
+    await page.press("Join puzzle");
+    await vi.waitFor(async () => {
+      await page.settle();
+      expect(window.location.pathname).toBe(`/slop/${TOKEN}`);
+    });
+    expect(calls).toContain(`POST /crews/c1/slop/${ROOM}/join`);
+    expect(latelyIn("maya")).toContainEqual({
+      roomId: ROOM,
+      token: TOKEN,
+      mine: false,
+    });
   });
 
   it("the card is gone once the room itself is there", async () => {
