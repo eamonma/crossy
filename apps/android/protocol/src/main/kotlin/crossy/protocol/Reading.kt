@@ -51,6 +51,9 @@ internal class JsonRead(private val body: JsonObject, private val at: String) {
 
     fun strings(key: String): List<String> =
         (needed(key) as? JsonArray ?: wrong(key, "not a list")).map { it.text() ?: wrong(key, "not text") }
+    /** A list of texts, some of which may be null. */
+    fun stringsWithNulls(key: String): List<String?> =
+        (needed(key) as? JsonArray ?: wrong(key, "not a list")).map { row -> if (row is JsonNull) null else row.text() ?: wrong(key, "not text") }
     fun stringsOrNull(key: String): List<String>? = value(key)?.let { strings(key) }
 
     fun <T> body(key: String, read: (JsonRead) -> T): T = read(of(needed(key), "$at.$key"))

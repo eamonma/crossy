@@ -102,9 +102,16 @@ public enum class APIErrorCode(public val httpStatus: Int) {
     CREW_FULL(422),
     CREW_LIMIT(422),
 
-    // Coming into a crew's puzzle being made (§12d, §12e). The second carries `how`.
+    // Slop (§12e). Four carry more than the message: `waitingRoomId`, `how` with `puzzleId`, `no`, and
+    // `nextAt`.
     SLOP_NOT_FOUND(404),
+    SLOP_LINK_NOT_FOUND(404),
+    SLOP_RUNNING(409),
     SLOP_OVER(409),
+    SLOP_WORDS(422),
+    SLOP_DAY_FULL(429),
+    SLOP_BUSY(503),
+    SLOP_CLOSED(503),
     ;
 
     public companion object {
@@ -128,6 +135,14 @@ public data class APIErrorEnvelope(
     /** `GAME_ENDED`, `INVITATION_ENDED` and `SLOP_OVER` (§12d): `solved`, `closed`, `crewGone`,
      * `withdrawn` or `neverMade`. */
     @Serializable(with = TextOrAbsent::class) val how: String? = null,
+    /** `SLOP_RUNNING` (§12e): where the ask that is running can be watched. */
+    @Serializable(with = TextOrAbsent::class) val waitingRoomId: String? = null,
+    /** `SLOP_OVER` with `solved`: what `POST /games` starts a room of one's own from. */
+    @Serializable(with = TextOrAbsent::class) val puzzleId: String? = null,
+    /** `SLOP_WORDS`: `short`, `long` or `characters`. */
+    @Serializable(with = TextOrAbsent::class) val no: String? = null,
+    /** `SLOP_DAY_FULL`: the first time this person can ask again. */
+    @Serializable(with = TextOrAbsent::class) val nextAt: String? = null,
 ) {
     /** The typed code, null for a code this client does not know. Never serialized (no field). */
     public val code: APIErrorCode? get() = APIErrorCode.fromWire(error)

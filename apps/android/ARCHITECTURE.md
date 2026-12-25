@@ -34,18 +34,19 @@ Gradle modules; arrows point inward only. An undeclared module dependency is an
 unresolved import at compile time, so `settings.gradle.kts` plus each module's
 dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS.
 
-| module      | ring             | imports                     | iOS twin         | JVM-pure |
-| ----------- | ---------------- | --------------------------- | ---------------- | -------- |
-| `:engine`   | domain           | nothing                     | `CrossyEngine`   | yes      |
-| `:protocol` | domain edge      | kotlinx.ser                 | `CrossyProtocol` | yes      |
-| `:store`    | application      | engine, protocol            | `CrossyStore`    | yes      |
-| `:api`      | adapter          | protocol                    | `CrossyAPI`      | yes      |
-| `:session`  | adapter          | store, protocol             | `CrossySession`  | yes      |
-| `:design`   | adapter          | nothing                     | `CrossyDesign`   | yes      |
-| `:party`    | domain           | nothing                     | none yet         | yes      |
-| `:crews`    | domain           | protocol                    | `CrossyCrews`    | yes      |
-| `:ui`       | adapter          | store, design, party, crews | `CrossyUI`       | no       |
-| `:app`      | composition root | everything                  | app target       | no       |
+| module      | ring             | imports                           | iOS twin         | JVM-pure |
+| ----------- | ---------------- | --------------------------------- | ---------------- | -------- |
+| `:engine`   | domain           | nothing                           | `CrossyEngine`   | yes      |
+| `:protocol` | domain edge      | kotlinx.ser                       | `CrossyProtocol` | yes      |
+| `:store`    | application      | engine, protocol                  | `CrossyStore`    | yes      |
+| `:api`      | adapter          | protocol                          | `CrossyAPI`      | yes      |
+| `:session`  | adapter          | store, protocol                   | `CrossySession`  | yes      |
+| `:design`   | adapter          | nothing                           | `CrossyDesign`   | yes      |
+| `:party`    | domain           | nothing                           | none yet         | yes      |
+| `:crews`    | domain           | protocol                          | `CrossyCrews`    | yes      |
+| `:slop`     | domain           | protocol                          | `CrossySlop`     | yes      |
+| `:ui`       | adapter          | store, design, party, crews, slop | `CrossyUI`       | no       |
+| `:app`      | composition root | everything                        | app target       | no       |
 
 `:engine` carries the D32 vote machine (Vote.kt ports `applyWithVote`, #320); the
 `families` list in `apps/android/vectors.skip.json` is drained to `[]`, so every
@@ -63,6 +64,11 @@ to some people, who sits where at the table, which invitation shows and where, a
 asked for again. It runs the `vectors/crews` files their README gives a client. No IO, no clock (the
 time is an argument), no Android. `:ui`'s `CrewsModel` wires it in: it tells the timing and the
 placement where the person is, and does what they answer over the `CrewsPort` that `:app` fills.
+
+`:slop` carries the rules of a puzzle being made: what may be typed, what a screen draws for an
+answer, how the patterns tried are played, which joke is on, and snake. It runs `vectors/slop`'s
+`screen` and `asked` cases. No IO, no clock, no chance of its own (a roll is an argument), no Android.
+`:ui`'s `crossy.ui.slop` wires it in over the `SlopPort` that `:app` fills.
 
 `:protocol` decodes `movePlayback`, `playback`, `screens`, `board.playback` and
 `board.screens`, and the member's screen-seat REST shapes with the pairing-code reader
