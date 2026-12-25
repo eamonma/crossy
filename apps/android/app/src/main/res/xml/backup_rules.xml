@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and before: as data_extraction_rules says for those after. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="crossy.slop.xml" />
+</full-backup-content>

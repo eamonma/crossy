@@ -126,8 +126,11 @@ internal class SlopAskModel(
         if (isOpening || isBlocked) return
         isOpening = true
         refused = null
-        refused = send(AskSlopRequest(taken.words, size, level, keepsWords = !showsWords, crewId = crewId))
-        isOpening = false
+        try {
+            refused = send(AskSlopRequest(taken.words, size, level, keepsWords = !showsWords, crewId = crewId))
+        } finally {
+            isOpening = false
+        }
     }
 
     private companion object {

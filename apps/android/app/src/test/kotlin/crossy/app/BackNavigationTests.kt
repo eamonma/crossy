@@ -19,7 +19,7 @@ class BackNavigationTests {
     @Test
     fun `back from Settings and New game returns to the shell`() {
         // Join is a sheet over the shell now; the sheet takes back itself.
-        assertEquals(Screen.Shell, Screen.Settings.backDestination())
+        assertEquals(Screen.Shell, Screen.Settings().backDestination())
         assertEquals(Screen.Shell, Screen.Create.backDestination())
     }
 
@@ -37,5 +37,14 @@ class BackNavigationTests {
         assertEquals(Screen.Shell, crew.backDestination())
         val room = Screen.Room(RoomScripts.demoPuzzle, "Loose Change", demo = false, from = crew)
         assertEquals(crew, room.backDestination())
+    }
+
+    @Test
+    fun `back from a waiting room returns to where it was opened from, and so does back from its game`() {
+        assertEquals(Screen.Shell, Screen.SlopWait("w").backDestination())
+        val crew = Screen.Crew("sun")
+        val wait = Screen.SlopWait("w", from = crew)
+        assertEquals(crew, wait.backDestination())
+        assertEquals(crew, Screen.Room(RoomScripts.demoPuzzle, "Loose Change", demo = false, from = wait.from).backDestination())
     }
 }

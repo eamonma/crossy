@@ -6,6 +6,7 @@
 package crossy.app
 
 import crossy.protocol.CrewToken
+import crossy.protocol.SlopToken
 import crossy.ui.AuthConfirmLink
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -89,5 +90,17 @@ class DeepLinkRouterTests {
     @Test
     fun `a crew's link does not print its token, INV-S11`() {
         assertFalse("mM3nq0aVt8Lx2cYb7RkQzA" in DeepLinkRouter.route("crossy://crew/mM3nq0aVt8Lx2cYb7RkQzA").toString())
+    }
+
+    // MARK: A waiting room's link (PROTOCOL.md section 12e)
+
+    @Test
+    fun `a waiting room's link digests to a Slop route, from the web and from its page's button, INV-S11`() {
+        val token = SlopToken.of("mM3nq0aVt8Lx2cYb7RkQzA")!!
+        assertEquals(DeepLinkRoute.Slop(token), DeepLinkRouter.route("https://crossy.party/slop/mM3nq0aVt8Lx2cYb7RkQzA"))
+        assertEquals(DeepLinkRoute.Slop(token), DeepLinkRouter.route("crossy://slop/mM3nq0aVt8Lx2cYb7RkQzA"))
+        assertNull(DeepLinkRouter.route("crossy://slop/short"))
+        assertNull(DeepLinkRouter.route("https://example.com/slop/mM3nq0aVt8Lx2cYb7RkQzA"))
+        assertFalse("mM3nq0aVt8Lx2cYb7RkQzA" in DeepLinkRouter.route("crossy://slop/mM3nq0aVt8Lx2cYb7RkQzA").toString())
     }
 }

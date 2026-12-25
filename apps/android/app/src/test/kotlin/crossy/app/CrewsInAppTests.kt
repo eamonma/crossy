@@ -51,7 +51,7 @@ class CrewsInAppTests {
         assertEquals(
             CrewsScreen.Room("g"), at(Screen.Room(RoomScripts.demoPuzzle, "Loose Change", demo = false, gameId = "g")),
         )
-        for (gate in listOf(Screen.SignIn, Screen.Arrival, Screen.Settings, Screen.Onboarding(""))) {
+        for (gate in listOf(Screen.SignIn, Screen.Arrival, Screen.Settings(), Screen.SlopWait("w"), Screen.Onboarding(""))) {
             assertEquals(CrewsScreen.Elsewhere("other", covered = true), at(gate))
         }
     }
