@@ -21,7 +21,8 @@ import type { Answer as AnswerOf, WhyNotOf } from "../net/answers";
 import { authedFetch } from "../net/authedFetch";
 import type { Bearer } from "../net/authedFetch";
 
-type Code = SlopErrorCode | "DENIED" | "FULL_ACCOUNT_REQUIRED";
+type Code =
+  SlopErrorCode | "CREW_NOT_FOUND" | "DENIED" | "FULL_ACCOUNT_REQUIRED";
 
 /** Why a call came to nothing. `notOpen`: only asking is behind the feature. */
 export type WhyNot = WhyNotOf<Code, SlopErrorBody>;
@@ -36,6 +37,7 @@ const { of: answerOf } = answersWith<Code, SlopErrorBody>([
   "SLOP_DAY_FULL",
   "SLOP_BUSY",
   "SLOP_CLOSED",
+  "CREW_NOT_FOUND",
   "DENIED",
   "FULL_ACCOUNT_REQUIRED",
 ]);

@@ -52,7 +52,7 @@ export type Route =
   | { readonly kind: "studio"; readonly puzzleId?: string }
   | { readonly kind: "crews"; readonly crewId?: string }
   | { readonly kind: "crew-link"; readonly token: string }
-  | { readonly kind: "slop" }
+  | { readonly kind: "slop"; readonly crewId?: string }
   | { readonly kind: "slop-link"; readonly token: string }
   | { readonly kind: "game"; readonly gameId: string; readonly party?: boolean }
   | { readonly kind: "auth-confirm" }
@@ -131,9 +131,11 @@ export function crewHref(crewId: string, params: URLSearchParams): string {
   return `/crews/${encodeURIComponent(crewId)}${qs(preservedParams(params))}`;
 }
 
-/** Where Slop is asked for a puzzle. */
-export function slopHref(params: URLSearchParams): string {
-  return `/slop${qs(preservedParams(params))}`;
+/** Where Slop is asked for a puzzle, or for one with a crew. */
+export function slopHref(params: URLSearchParams, crewId?: string): string {
+  const p = preservedParams(params);
+  if (crewId !== undefined) p.set("crew", crewId);
+  return `/slop${qs(p)}`;
 }
 
 /** A waiting room, by the token of the link the server gave. */
@@ -259,8 +261,9 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
     return { kind: "crew-link", token: decoded(segments[1]) ?? "" };
   if (segments[0] === "slop") {
     // Unlike a crew's, the address with no token is a page of its own.
+    const crewId = params.get("crew");
     return segments[1] === undefined
-      ? { kind: "slop" }
+      ? { kind: "slop", ...(crewId !== null && { crewId }) }
       : { kind: "slop-link", token: decoded(segments[1]) ?? "" };
   }
   // The magic-link landing (`/auth/confirm`): the token_hash and type ride the query string, read

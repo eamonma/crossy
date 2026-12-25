@@ -350,7 +350,7 @@ test("words kept to whoever typed them, a stop, and another try with the link he
   await her
     .getByLabel("What should the puzzle be about?")
     .fill("Priya rows and hates coriander");
-  await her.getByRole("switch", { name: "Keep the words private" }).click();
+  await her.getByRole("switch", { name: "Show the prompt to friends" }).click();
   await button(her, "Make the puzzle").click();
   await expect(her.getByTestId("waiting-room")).toBeVisible();
   const address = her.url();
@@ -377,7 +377,7 @@ test("words kept to whoever typed them, a stop, and another try with the link he
     .getByLabel("What should the puzzle be about?")
     .fill("a quiet farm at dawn");
   await harness.holdModel("clues");
-  await her.getByRole("switch", { name: "Keep the words private" }).click();
+  await her.getByRole("switch", { name: "Show the prompt to friends" }).click();
   await button(her, "Make the puzzle").click();
   await expect(him.getByText(/a quiet farm at dawn/).first()).toBeVisible();
   // Nothing of hers is left running for whoever is next.

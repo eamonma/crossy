@@ -15,13 +15,14 @@ import { tokenOf } from "./api";
 import type { SlopApi, WhyNot } from "./api";
 import type { Arrival } from "./arrival";
 import { AskForm } from "./AskForm";
-import type { Asking } from "./AskForm";
+import { requestOf } from "./asking";
+import type { Asking } from "./asking";
 import { forget, remember } from "./lately";
 import { stepOf, useScenes } from "./looks/scenes";
 import { useLook } from "./looks/useLook";
 import type { Dressed } from "./looks/useLook";
 import { hasNext, heard, step as nextPattern } from "./patterns";
-import { isOver, sayLine, sayWhyNot } from "./say";
+import { crewOf, isOver, sayLine, sayWhyNot } from "./say";
 import { Table } from "./snake/table";
 import { sayMaking, sayNothing, sayReady } from "./tabTitle";
 import { usePuzzlesLeft } from "./usePuzzlesLeft";
@@ -188,7 +189,8 @@ function Waiting({
     words: ask.words ?? "",
     size: ask.size,
     level: ask.level,
-    keep: ask.wordsPrivate,
+    show: !ask.wordsPrivate,
+    crewId: null,
   };
 
   const [signingIn, setSigningIn] = useState(false);
@@ -326,6 +328,7 @@ function Waiting({
               onChange={setAsking}
               refused={refused}
               left={left}
+              crew={crewOf(wait, you)}
               autoFocus
               note={over ? undefined : Copy.slop.wait.changeNote}
               cancel={{
@@ -369,14 +372,7 @@ function Waiting({
                 },
                 stop: () => void press(() => store.stop()),
                 sameWords: () =>
-                  void press(() =>
-                    store.askAgain({
-                      words: last.words,
-                      size: last.size,
-                      level: last.level,
-                      ...(last.keep && { wordsPrivate: true as const }),
-                    }),
-                  ),
+                  void press(() => store.askAgain(requestOf(last))),
                 keepWords: (on) => void press(() => store.keepWords(on)),
               }
         }

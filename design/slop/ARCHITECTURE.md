@@ -374,6 +374,13 @@ shows between.
   does, the rooms are Slop's own.
 - **When it goes.** All of it, before the solving starts, and the board does not move as it does.
 
+**Asking on a phone, on the web.** The poster is the text box (`apps/web/src/slop/poster/`), and no look is
+loaded for it. The field is a textarea the browser owns, and its letters are drawn in gold under it: one face,
+one size and one width, so the rows break at the same places. `setting.ts` picks the size and is pure. The
+keyboard lies over the page and only `visualViewport` tells, so the poster stands where that says
+(`useViewport.ts`). A wide screen has the form, and both are drawings of one ask (`useAsk.ts`), so turning a
+phone on its side loses nothing. Only a crew whose name is on the screen is asked.
+
 `looks.test.tsx` draws every look in the list at every stage of `wait.json` and holds it to these.
 
 **Snake, on the web.** Once the pattern is settled a person can play Snake on it, whichever look is on,

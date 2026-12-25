@@ -73,7 +73,9 @@ async function ask(
   await page.getByRole("radio", { name: "9 × 9" }).click();
   await page.getByRole("radio", { name: "Easy" }).click();
   if (keep)
-    await page.getByRole("switch", { name: "Keep the words private" }).click();
+    await page
+      .getByRole("switch", { name: "Show the prompt to friends" })
+      .click();
   await button(page, "Make the puzzle").click();
   await expect(room(page)).toBeVisible();
   return page.url().split("?")[0]!;

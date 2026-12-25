@@ -454,10 +454,17 @@ function Router({
   // For an account without Slop the address is like any that is not there, which is home.
   if (route.kind === "slop" && slopOn)
     return planned(
-      slop(
-        { page: "ask" },
-        <div className="min-h-dvh bg-slop-wall" aria-busy />,
-      ),
+      <CrewsDeskProvider
+        identity={identity}
+        apiBase={apiBase}
+        bearer={bearer}
+        epoch={routeEpoch}
+      >
+        {slop(
+          { page: "ask", crewId: route.crewId ?? null },
+          <div className="min-h-dvh bg-slop-wall" aria-busy />,
+        )}
+      </CrewsDeskProvider>,
     );
 
   if (route.kind === "game") {

@@ -104,6 +104,11 @@ describe("parseRoute (paths select the surface)", () => {
   it("tells where a puzzle is asked for from a waiting room's link", () => {
     expect(parseRoute("/slop", p(""))).toEqual({ kind: "slop" });
     expect(parseRoute("/slop/", p(""))).toEqual({ kind: "slop" });
+    expect(parseRoute("/slop", p("?crew=c1"))).toEqual({
+      kind: "slop",
+      crewId: "c1",
+    });
+    expect(slopHref(p("?api=x"), "c1")).toBe("/slop?api=x&crew=c1");
     expect(parseRoute("/slop/abc", p(""))).toEqual({
       kind: "slop-link",
       token: "abc",
