@@ -13,18 +13,14 @@
 //   - INV-6 on the device: a person who joined after the game completed is refused the
 //     keystrokes and gets the picks as a list on the finished board, with no play.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
 import { expectToolbarClear } from "./toolbar";
-import { PINNED } from "./settle";
-
-interface CrossyStore {
-  readonly sync: string;
-  readonly status: string;
-  renderValue(cell: number): string | null;
-}
+import { atRest, frames, PINNED, settle } from "./settle";
+import { openRoom, solved, squares, typeRows } from "./room";
 
 let harness: SmokeHarness;
 let browser: Browser;
@@ -35,7 +31,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   harness = new SmokeHarness();
   await harness.start();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
   game = await harness.createGame();
 });
 
@@ -44,56 +40,15 @@ test.afterAll(async () => {
   await harness?.stop();
 });
 
-async function open(
+const open = (
   page: Page,
   token: string,
-  extra = "",
+  more = "",
   room: CreatedGame = game,
-): Promise<void> {
-  await page.goto(
-    `${harness.webUrl}/game/${room.gameId}` +
-      `?api=${encodeURIComponent(harness.apiUrl)}` +
-      `&token=${encodeURIComponent(token)}${extra}`,
-  );
-  await page.waitForFunction(
-    () =>
-      (window as unknown as { __crossy?: { store: CrossyStore } }).__crossy
-        ?.store.sync === "live",
-    null,
-    { timeout: 30_000 },
-  );
-}
+): Promise<void> => openRoom(page, harness, room.gameId, token, more);
 
-const board = (page: Page): Promise<(string | null)[]> =>
-  page.evaluate(() => {
-    const s = (window as unknown as { __crossy?: { store: CrossyStore } })
-      .__crossy?.store;
-    return s ? Array.from({ length: 25 }, (_, i) => s.renderValue(i)) : [];
-  });
-
-/** Type the whole 5 by 5 from this page's keyboard but its last square (row 5's E). */
-async function typeAllButTheLast(page: Page): Promise<void> {
-  await page.locator("[data-testid=grid]").focus();
-  for (let row = 0; row < 5; row++) {
-    const word = row < 4 ? "ABCDE" : "ABCD";
-    await page.keyboard.type(word, { delay: 40 });
-    await expect
-      .poll(() =>
-        board(page).then((v) =>
-          v.slice(row * 5, row * 5 + word.length).join(""),
-        ),
-      )
-      .toBe(word);
-    if (row < 4) await page.keyboard.press("Tab");
-  }
-}
-
-const status = (page: Page): Promise<string | undefined> =>
-  page.evaluate(
-    () =>
-      (window as unknown as { __crossy?: { store: CrossyStore } }).__crossy
-        ?.store.status,
-  );
+/** The 5 by 5 but its last square (row 5's E). */
+const ALL_BUT_THE_LAST = [...Array<string>(4).fill("ABCDE"), "ABCD"];
 
 const endgame = (page: Page) => page.locator("[data-testid=endgame]");
 const rows = (page: Page, kind: string) =>
@@ -155,7 +110,7 @@ async function wordOnLine(page: Page) {
     });
     if (kind === "word") break;
     await page.keyboard.press("ArrowUp");
-    await page.waitForTimeout(50);
+    await frames(page);
   }
   return rowOnPage(page, "word");
 }
@@ -199,13 +154,13 @@ test("on by default: a browser that never asked gets the endgame through a live 
   // square: the log then holds a keystroke that was not correct, and one written over.
   await b.locator("[data-testid=grid]").focus();
   await b.keyboard.type("Q", { delay: 40 });
-  await expect.poll(() => board(a).then((v) => v[0])).toBe("Q");
-  await typeAllButTheLast(a);
+  await expect.poll(() => squares(a).then((v) => v[0])).toBe("Q");
+  await typeRows(a, ALL_BUT_THE_LAST);
   // One keystroke before the end: the solve's board frame, then the last letter.
   const solving = await frameOf(a, ".board-fit");
   await a.keyboard.type("E");
-  await expect.poll(() => status(a), { timeout: 20_000 }).toBe("completed");
-  await expect.poll(() => status(b), { timeout: 20_000 }).toBe("completed");
+  await solved(a);
+  await solved(b);
 
   // B, who opted out, sees no trace of the new surface, and the finish blooms (INV-3:
   // the live edge, which a revisit never replays).
@@ -301,10 +256,10 @@ test("a live finish at 2560 wide: the board never moves, the story stands where 
     await frameOf(a, "[data-place=across]"),
     await frameOf(a, "[data-place=down]"),
   ];
-  await typeAllButTheLast(a);
+  await typeRows(a, ALL_BUT_THE_LAST);
   const solving = await frameOf(a, ".board-fit");
   await a.keyboard.type("E");
-  await expect.poll(() => status(a), { timeout: 20_000 }).toBe("completed");
+  await solved(a);
 
   await expect(endgame(a)).toBeVisible();
   expect(await frameOf(a, ".board-fit")).toEqual(solving);
@@ -484,11 +439,11 @@ test("on a phone the log takes one gesture: a drag from a word moves the log and
   await touch("touchStart", x, y);
   for (let i = 1; i <= 10; i++) {
     await touch("touchMove", x, y + i * 12);
-    await a.waitForTimeout(16);
+    await frames(a, 1);
   }
   await touch("touchEnd", x, y + 120);
-  await a.waitForTimeout(500);
-  expect(await track()).not.toBe(before);
+  await expect.poll(track).not.toBe(before);
+  await atRest(a, track);
   await expect(storyClose(a)).toHaveCount(0);
 
   // A clear tap in a word row's trailing space opens the word nearest it.
@@ -587,11 +542,13 @@ test("the room fits the window and a wheel over the log moves the log, never the
       });
       for (let i = 0; i < n; i++) {
         await a.mouse.wheel(0, dy);
-        await a.waitForTimeout(20);
+        await frames(a, 1);
       }
-      await a.waitForTimeout(300);
-      return a.evaluate(
-        () => (window as unknown as { __wheels: boolean[] }).__wheels,
+      // Each wheel comes to the page by itself, and the log glides after it.
+      return atRest(a, () =>
+        a.evaluate(
+          () => (window as unknown as { __wheels: boolean[] }).__wheels,
+        ),
       );
     };
     const passedOn = (flags: boolean[]) => flags.filter((f) => !f).length;
@@ -656,13 +613,13 @@ test("on a phone the room fits the window and a drag on the log never moves the 
         type: "touchMove",
         touchPoints: [{ x, y: from + (i * dy) / 10 }],
       });
-      await a.waitForTimeout(16);
+      await frames(a, 1);
     }
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
     });
-    await a.waitForTimeout(400);
+    await atRest(a, () => scrolled(a));
   };
   // At the end, a push up has nowhere to go; then down to the top, and past it.
   await drag(page.y + page.height * 0.7, -page.height * 0.5);
@@ -820,7 +777,7 @@ test("the bar fits a 320 px phone with the clue list in it: every part whole and
   await clueControl(a).click();
   await clueRow(a, "1 Across").click();
   await expect(storyClose(a)).toHaveCount(1);
-  await a.waitForTimeout(400);
+  await settle(a);
   const story = await parts();
   check(story, "story");
   expect(story.react).toEqual(paper.react);

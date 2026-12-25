@@ -2,10 +2,12 @@
 // hand in the built client, published, played in a room by someone else, then a clue put right and
 // published again. Against the real API, session service and Postgres. Nothing waits for a time.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
+import { live } from "./room";
 
 const harness = new SmokeHarness();
 let browser: Browser;
@@ -16,7 +18,7 @@ const errors: string[] = [];
 test.beforeAll(async () => {
   test.setTimeout(120_000);
   await harness.start({ features: ["studio"] });
-  browser = await chromium.launch();
+  browser = await launchBrowser();
   const [ada, bo] = [await harness.account("Ada"), await harness.account("Bo")];
   maker = await signedIn(browser, harness, ada, errors);
   friend = await signedIn(browser, harness, bo, errors);
@@ -43,7 +45,7 @@ async function room(page: Page): Promise<Page> {
   // Where the short link leads: its host is not here.
   const theirs = await friend.newPage();
   await theirs.goto(`${harness.webUrl}${own}?code=${link.split("/").at(-1)}`);
-  await theirs.waitForFunction(() => window.__crossy?.store.sync === "live");
+  await live(theirs);
   return theirs;
 }
 

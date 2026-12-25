@@ -10,17 +10,19 @@
 // session socket played from this file, as roomLayout.spec.ts does. Stills of every phone and
 // both themes land in PHONE_SHOTS (or test-results).
 
-import { chromium, devices, expect, test } from "@playwright/test";
+import { devices, expect, test } from "@playwright/test";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
+import { live } from "./room";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {
@@ -241,15 +243,7 @@ async function openRoom(
       `&token=${encodeURIComponent(TOKEN)}`,
   );
   await expect(page.locator(".board-fit svg").first()).toBeVisible();
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as Window & { __crossy?: { store: { sync: string } } })
-            .__crossy?.store.sync,
-      ),
-    )
-    .toBe("live");
+  await live(page);
   await settle(page);
   return page;
 }

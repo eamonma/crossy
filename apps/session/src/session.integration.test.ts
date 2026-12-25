@@ -40,9 +40,12 @@ import type { StateSnapshot } from "./writer";
 import { hydrateGame } from "./hydrate";
 import { loadGameRow, loadGameState, loadReactionCounts } from "./repo";
 import { loadLiveTokens } from "./push/tokens";
+import { standingClock } from "./testing/clock";
 
 const POSTGRES_IMAGE = "postgres:16-alpine";
 const BOOT_TIMEOUT_MS = 180_000;
+/** How long a socket may be silent (PROTOCOL.md §9). */
+const LIVENESS_MS = 45_000;
 
 // The static internal bearer the shared server verifies (DESIGN.md §6). Injected via config
 // here exactly as the composition root injects INTERNAL_BEARER_TOKEN; never hardcoded in src.
@@ -288,6 +291,14 @@ class TestClient {
             (f.msg as { commandId?: string }).commandId === commandId,
         )?.msg,
     );
+  }
+
+  /** Resolve once the server has taken in everything sent before: it answers a ping in order. */
+  handled(): Promise<void> {
+    return new Promise((resolve) => {
+      this.ws.once("pong", () => resolve());
+      this.ws.ping();
+    });
   }
 
   waitForClose(): Promise<{ code: number; reason: string }> {
@@ -3019,8 +3030,8 @@ describe("abandon via membership-changed (INV-4; DESIGN.md §6, §7)", () => {
 
 // Presence, cursors, and liveness (PROTOCOL.md §6, §9; DESIGN.md §8). The section 9 slice
 // implemented server-side: playerConnected/playerDisconnected keyed on the user's first/last
-// socket, cursor relay with a 10/s cap, and the 45 s idle reap (exercised with a small injected
-// livenessTimeoutMs, never a real sleep).
+// socket, cursor relay with a 10/s cap, and the 45 s idle reap (by a clock the test
+// drives, never a real sleep).
 describe("presence and liveness (PROTOCOL.md §6, §9)", () => {
   it("carries each participant's resolved avatarUrl on the welcome, null a first-class value (§4)", async () => {
     const withAvatarId = randomUUID();
@@ -3293,92 +3304,72 @@ describe("presence and liveness (PROTOCOL.md §6, §9)", () => {
     b.client.close();
   });
 
-  it("terminates an idle connection after the liveness window, broadcasting playerDisconnected (§9)", async () => {
-    // A small injected liveness window exercises the 45 s reap without a real sleep in CI.
+  /** An observer and one other player in a room of a server that runs by a standing clock. */
+  async function twoOnAStandingClock() {
+    const clock = standingClock();
     const liveServer = await createSessionServer({
       authPort: auth,
       pool: sessionPool,
-      actorOptions: { flushIntervalMs: 600_000 },
-      livenessTimeoutMs: 200,
     });
-    try {
-      const observerId = randomUUID();
-      const idleId = randomUUID();
-      const gameId = await seedGame({
-        snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
-        members: [
-          { userId: observerId, role: "host" },
-          { userId: idleId, role: "solver" },
-        ],
-      });
-      const observer = await connectAndHelloOn(liveServer, gameId, observerId);
-      const idle = await connectAndHelloOn(liveServer, gameId, idleId);
-      await observer.client.waitForType("playerConnected");
+    const observerId = randomUUID();
+    const otherId = randomUUID();
+    const gameId = await seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: [
+        { userId: observerId, role: "host" },
+        { userId: otherId, role: "solver" },
+      ],
+    });
+    const observer = (await connectAndHelloOn(liveServer, gameId, observerId))
+      .client;
+    const other = (await connectAndHelloOn(liveServer, gameId, otherId)).client;
+    await observer.waitForType("playerConnected");
+    const beat = async (...clients: TestClient[]): Promise<void> => {
+      for (const client of clients) client.sendJson({ type: "heartbeat" });
+      await Promise.all(clients.map((client) => client.handled()));
+    };
+    return { clock, liveServer, observer, other, otherId, beat };
+  }
 
-      // Keep the observer alive with heartbeats; the idle client sends nothing and is reaped,
-      // and the reaped socket's close broadcasts the disconnect (§9).
-      const beat = setInterval(
-        () => observer.client.sendJson({ type: "heartbeat" }),
-        60,
-      );
-      try {
-        const gone = (await observer.client.waitForType(
-          "playerDisconnected",
-        )) as { userId: string };
-        expect(gone.userId).toBe(idleId);
-        await idle.client.waitForClose(); // the server terminated the idle socket
-      } finally {
-        clearInterval(beat);
-      }
-      observer.client.close();
+  it("terminates an idle connection after the liveness window, broadcasting playerDisconnected (§9)", async () => {
+    const { clock, liveServer, observer, other, otherId, beat } =
+      await twoOnAStandingClock();
+    try {
+      // The other client sends nothing after its hello, and is reaped as the window closes.
+      await clock.advance(LIVENESS_MS - 1);
+      await beat(observer);
+      expect(observer.ofType("playerDisconnected")).toHaveLength(0);
+      await clock.advance(1);
+      const gone = (await observer.waitForType("playerDisconnected")) as {
+        userId: string;
+      };
+      expect(gone.userId).toBe(otherId);
+      await other.waitForClose(); // the server terminated the idle socket
     } finally {
       await liveServer.close();
     }
   });
 
   it("a heartbeat resets liveness, so an actively pinging client is not reaped (§9)", async () => {
-    const liveServer = await createSessionServer({
-      authPort: auth,
-      pool: sessionPool,
-      actorOptions: { flushIntervalMs: 600_000 },
-      livenessTimeoutMs: 200,
-    });
+    const { clock, liveServer, observer, other, otherId, beat } =
+      await twoOnAStandingClock();
     try {
-      const observerId = randomUUID();
-      const beaterId = randomUUID();
-      const gameId = await seedGame({
-        snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
-        members: [
-          { userId: observerId, role: "host" },
-          { userId: beaterId, role: "solver" },
-        ],
-      });
-      const observer = await connectAndHelloOn(liveServer, gameId, observerId);
-      const beater = await connectAndHelloOn(liveServer, gameId, beaterId);
-      await observer.client.waitForType("playerConnected");
+      // Three windows of beats, each at the last moment. Neither is reaped.
+      for (let i = 0; i < 3; i++) {
+        await clock.advance(LIVENESS_MS - 1);
+        await beat(observer, other);
+      }
+      expect(observer.ofType("playerDisconnected")).toHaveLength(0);
 
-      // Both clients beat well inside the 200 ms window for ~600 ms (three windows). Every beat
-      // resets the timer, so neither is reaped and no disconnect is seen.
-      const obeat = setInterval(
-        () => observer.client.sendJson({ type: "heartbeat" }),
-        60,
-      );
-      const bbeat = setInterval(
-        () => beater.client.sendJson({ type: "heartbeat" }),
-        60,
-      );
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      expect(observer.client.ofType("playerDisconnected")).toHaveLength(0);
-      clearInterval(bbeat);
-
-      // The beater goes silent; the next idle window reaps it and the close path broadcasts.
-      const gone = (await observer.client.waitForType(
-        "playerDisconnected",
-      )) as { userId: string };
-      expect(gone.userId).toBe(beaterId);
-      clearInterval(obeat);
-      observer.client.close();
-      beater.client.close();
+      // One goes silent; the next window reaps it and the close path broadcasts.
+      await clock.advance(LIVENESS_MS - 1);
+      await beat(observer);
+      expect(observer.ofType("playerDisconnected")).toHaveLength(0);
+      await clock.advance(1);
+      const gone = (await observer.waitForType("playerDisconnected")) as {
+        userId: string;
+      };
+      expect(gone.userId).toBe(otherId);
     } finally {
       await liveServer.close();
     }
@@ -4403,12 +4394,12 @@ describe("Track D observability: socket closes are logged and a flush fault neve
   });
 
   it("marks a liveness reap distinctly and reports livenessFired on the close line", async () => {
+    const clock = standingClock();
     const { analytics, events } = recordingAnalytics();
     const reapServer = await createSessionServer({
       authPort: auth,
       pool: sessionPool,
       analytics,
-      livenessTimeoutMs: 60,
     });
     const infoSpy = vi
       .spyOn(console, "info")
@@ -4423,6 +4414,8 @@ describe("Track D observability: socket closes are logged and a flush fault neve
 
       // Send nothing: the liveness timer terminates the socket (the 1006 edge-reap shape). The
       // reap is greppable apart from a client close, and the close line reports the flag.
+      await clock.advance(LIVENESS_MS);
+      vi.useRealTimers();
       const reap = await waitForLog(infoSpy, "session: liveness reap");
       expect(reap).toContain(gameId);
       const closeLine = await waitForLog(infoSpy, "session: socket closed");

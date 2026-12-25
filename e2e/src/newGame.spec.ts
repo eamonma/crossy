@@ -3,11 +3,13 @@
 // whatever is chosen; that twelve crews in a short window can all be reached; and that each person sits in
 // the exact middle of their chair, with their name centred on the chair.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
 import { settle } from "./settle";
+import { fill, live } from "./room";
 
 const harness = new SmokeHarness();
 let browser: Browser;
@@ -33,7 +35,7 @@ test.beforeAll(async () => {
     title: "Second Breakfast",
     grid: rows("FGHIJ"),
   });
-  browser = await chromium.launch();
+  browser = await launchBrowser();
   context = await signedIn(browser, harness, maya, errors);
   page = await context.newPage();
 });
@@ -48,12 +50,6 @@ test.afterEach(() => {
 const button = (on: Page | Locator, name: string) =>
   on.getByRole("button", { name, exact: true });
 const title = (on: Page) => on.getByRole("heading", { level: 1 });
-const live = (on: Page) =>
-  on.waitForFunction(
-    () =>
-      (window as unknown as { __crossy?: { store: { sync: string } } }).__crossy
-        ?.store.sync === "live",
-  );
 async function startsARoom(on: Page): Promise<void> {
   await button(on, "Start game").click();
   await on.waitForURL(/\/game\//);
@@ -173,15 +169,7 @@ test("from a crew's finish to the crew's next puzzle, in two presses", async () 
 
   await page.goto(`${harness.webUrl}/game/${room.gameId}`);
   await live(page);
-  await page.evaluate(() => {
-    const { store } = (
-      window as unknown as {
-        __crossy: { store: { placeLetter(cell: number, value: string): void } };
-      }
-    ).__crossy;
-    for (let cell = 0; cell < 25; cell += 1)
-      store.placeLetter(cell, "ABCDE"[cell % 5]!);
-  });
+  await fill(page);
   await button(page, "Choose next puzzle").click({ timeout: 90_000 });
   await expect(page.getByRole("radio", { name: "Theo" })).toBeChecked();
   await startsARoom(page);

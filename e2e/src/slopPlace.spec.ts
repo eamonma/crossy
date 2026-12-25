@@ -6,10 +6,12 @@
 
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { repoRoot, SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
+import { staysAt } from "./settle";
 
 const LOOKS = readdirSync(join(repoRoot, "apps/web/src/slop/looks"), {
   withFileTypes: true,
@@ -31,10 +33,9 @@ test.beforeAll(async () => {
   test.setTimeout(120_000);
   await harness.start({
     features: ["slop", "slopmaking"],
-    // Long enough for eight browsers to come in.
-    maker: { pauseMs: 8_000 },
+    maker: true,
   });
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 test.afterAll(async () => {
   await browser?.close();
@@ -89,6 +90,7 @@ async function wait(
     expect(answer.ok, path).toBe(true);
     return answer;
   };
+  await harness.holdModel("clues");
   const host = await harness.account("Mara Lindqvist");
   const asked = await post(host, "/rooms", {
     words: "a quiet farm",
@@ -180,6 +182,7 @@ async function land(watchers: Watcher[], stills?: string): Promise<void> {
         });
     }),
   );
+  await harness.letModelGo();
   await Promise.all(
     watchers.map(async ({ name, page, board }) => {
       await page.waitForURL(/\/game\//, { timeout: 90_000 });
@@ -197,10 +200,7 @@ async function land(watchers: Watcher[], stills?: string): Promise<void> {
       await expect(grid).toHaveAttribute("aria-busy", "false", {
         timeout: 60_000,
       });
-      await page.waitForTimeout(900);
-      expect(await rectOf(page, "[data-testid=grid] svg"), name).toEqual(
-        landed,
-      );
+      await staysAt(() => rectOf(page, "[data-testid=grid] svg"), landed, 900);
       if (process.env["SLOP_RECTS"]) console.log(name, board.join(" "));
       await page.context().close();
     }),

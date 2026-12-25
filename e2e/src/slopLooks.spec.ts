@@ -5,8 +5,9 @@
 
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { repoRoot, SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
 
@@ -24,9 +25,9 @@ test.beforeAll(async () => {
   test.setTimeout(120_000);
   await harness.start({
     features: ["slop", "slopmaking"],
-    maker: { pauseMs: 2_000 },
+    maker: true,
   });
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 test.afterAll(async () => {
   await browser?.close();
@@ -81,6 +82,7 @@ async function ask(
 for (const look of LOOKS)
   test(`${look}: a whole wait, to the game, with the words kept`, async () => {
     test.setTimeout(180_000);
+    await harness.holdModel("clues");
     const her = await person("Mara Lindqvist");
     // He has asked for less motion, and has no say in the look.
     const him = await person("Ivo Brandt");
@@ -187,18 +189,19 @@ for (const look of LOOKS)
       him.getByText("Pick a square to start on").first(),
     ).toBeVisible();
     await expect(her.getByText("Longest snake:")).toHaveCount(0);
+    const head = () =>
+      snake.locator("[data-part=head]").first().getAttribute("transform");
     for (const turn of ["ArrowDown", "ArrowRight", "ArrowDown", "ArrowLeft"]) {
+      const was = await head();
       await her.keyboard.press(turn);
-      await her.waitForTimeout(300);
+      await expect.poll(head).not.toBe(was);
     }
     await expect(her.getByText(/^Longest snake: \d+$/)).toBeVisible();
+    await harness.letModelGo();
     await expect(room(her)).toHaveAttribute("data-line", "ready", {
       timeout: 60_000,
     });
-    const at = await snake
-      .locator("[data-part=head]")
-      .first()
-      .getAttribute("transform");
+    const at = await head();
     const [col, row] = at!
       .match(/-?[\d.]+/g)!
       .map((n) => (Math.round(Number(n) / 36 - 0.5) + 9) % 9);
@@ -227,9 +230,12 @@ test("words refused: the friend reads what a failure says, and no look says othe
   for (const look of LOOKS) {
     const her = await person("Mara Lindqvist");
     const him = await person("Ivo Brandt");
+    await harness.holdModel("words");
     const address = await ask(her, { look, words: "too unkind to print" });
     await him.goto(address);
     await button(him, "Join the waiting room").click();
+    await expect(room(him)).toBeVisible();
+    await harness.letModelGo();
     await expect(
       her.getByText("Slop won’t make a puzzle from the words").first(),
     ).toBeVisible();
@@ -260,12 +266,14 @@ test("art that does not come leaves rooms that work, and none is asked for outsi
     ),
   ).toEqual([]);
 
+  await harness.holdModel("clues");
   await ask(her, { look: LOOKS[0]!, words: "a quiet farm" });
   await expect(pattern(her)).toHaveAttribute("data-picks", "true", {
     timeout: 60_000,
   });
   await expect(art(her)).toHaveCount(0);
   await expect(her.getByRole("heading", { name: "Field Work" })).toBeVisible();
+  await harness.letModelGo();
   await her.waitForURL(/\/game\//, { timeout: 60_000 });
   await expect(her.getByTestId("grid")).toBeVisible();
 });

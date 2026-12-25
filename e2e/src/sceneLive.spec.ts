@@ -7,9 +7,11 @@
 // CROSSY_STILLS=<dir> also writes review stills there.
 
 import { mkdirSync } from "node:fs";
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
+import { atRest, staysAt } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -17,7 +19,7 @@ const stills = process.env["CROSSY_STILLS"];
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
   if (stills) mkdirSync(stills, { recursive: true });
 });
 
@@ -148,7 +150,6 @@ async function settled(page: Page): Promise<Eyes> {
   await expect
     .poll(
       async () => {
-        await page.waitForTimeout(150);
         const now = await read(page);
         if (!alike(first, now)) {
           first = now;
@@ -158,7 +159,7 @@ async function settled(page: Page): Promise<Eyes> {
         out = now;
         return Date.now() - since >= STILL_MS;
       },
-      { timeout: 20_000 },
+      { timeout: 20_000, intervals: [150] },
     )
     .toBe(true);
   return out!;
@@ -170,6 +171,12 @@ async function live(page: Page): Promise<void> {
     .poll(async () => (await read(page))?.pupil ?? null, { timeout: 30_000 })
     .not.toBeNull();
 }
+
+/** Where he looks, and all that is on the screen of him. */
+const picture = async (page: Page) => ({
+  pupil: (await read(page))?.pupil ?? null,
+  shot: (await page.locator("[data-plate]").screenshot()).toString("base64"),
+});
 
 const corners = (page: Page) => {
   const { width, height } = page.viewportSize()!;
@@ -219,17 +226,11 @@ test("under Reduce Motion his eyes hold still wherever the mouse goes", async ()
   const page = await open({ ...DESK, reducedMotion: "reduce" }, "/");
   // Give the live layer, if any, every chance to arrive.
   await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(1_000);
-  const plate = page.locator("[data-plate]");
   const { a, b } = corners(page);
   await page.mouse.move(a.x, a.y);
-  await page.waitForTimeout(800);
-  const atA = { eyes: await read(page), shot: await plate.screenshot() };
+  const him = await atRest(page, () => picture(page));
   await page.mouse.move(b.x, b.y);
-  await page.waitForTimeout(800);
-  const atB = { eyes: await read(page), shot: await plate.screenshot() };
-  expect(atB.eyes?.pupil ?? null).toEqual(atA.eyes?.pupil ?? null);
-  expect(atB.shot.equals(atA.shot)).toBe(true);
+  await staysAt(() => picture(page), him, 1_000);
   await page.context().close();
 });
 
@@ -237,20 +238,14 @@ test("at 390 on touch nothing follows: not a tap, not a mouse", async () => {
   for (const theme of ["light", "dark"] as const) {
     const page = await open(PHONE, "/", theme);
     await page.waitForLoadState("networkidle");
-    await page.waitForTimeout(1_000);
-    const plate = page.locator("[data-plate]");
-    const box = (await plate.boundingBox())!;
+    const box = (await page.locator("[data-plate]").boundingBox())!;
     if (stills) await page.screenshot({ path: `${stills}/390-${theme}.png` });
     // Taps on the plate itself (it is decorative: nothing there to press), at opposite corners.
     await page.touchscreen.tap(box.x + 6, box.y + 6);
-    await page.waitForTimeout(800);
-    const atA = { eyes: await read(page), shot: await plate.screenshot() };
+    const him = await atRest(page, () => picture(page));
     await page.touchscreen.tap(box.x + box.width - 6, box.y + box.height - 6);
     await page.mouse.move(box.x + box.width - 6, box.y + box.height - 6);
-    await page.waitForTimeout(800);
-    const atB = { eyes: await read(page), shot: await plate.screenshot() };
-    expect(atB.eyes?.pupil ?? null, theme).toEqual(atA.eyes?.pupil ?? null);
-    expect(atB.shot.equals(atA.shot), theme).toBe(true);
+    await staysAt(() => picture(page), him, 1_000);
     await page.context().close();
   }
 });

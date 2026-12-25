@@ -451,6 +451,19 @@ describe("naming an entry from the grid", () => {
     expect(studio.session.read()).toMatchObject({ cursor: 0 });
   });
 
+  it("goes in where the caret is, though the browser has yet to say that the caret moved", async () => {
+    await open();
+    await write("Like a film");
+    // The arrow keys have moved the caret. `selectionchange` comes a moment later.
+    const later = (event: Event): void => event.stopImmediatePropagation();
+    window.addEventListener("selectionchange", later, true);
+    getSelection()!.collapse(field().firstChild, "Like".length);
+    await press(/^Add entry name/);
+    window.removeEventListener("selectionchange", later, true);
+    await pressGrid(5);
+    expect(field().textContent).toBe("Like 5-Across a film");
+  });
+
   it("stops when the maker types, or goes to another clue", async () => {
     await open();
     await write("Like");

@@ -5,18 +5,12 @@
 // how long and lets them into nothing (INV-6). Nothing waits for a time: each step waits for what a
 // page says.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
-
-interface CrossyStore {
-  readonly sync: string;
-  readonly status: string;
-  placeLetter(cell: number, value: string): void;
-  renderValue(cell: number): string | null;
-}
-type Crossy = { __crossy?: { store: CrossyStore } };
+import { fill, live, solved } from "./room";
 
 /** Her puzzles, by the word in each of their five rows. Two alike would be one puzzle. */
 const PUZZLES = { "Second Breakfast": "FGHIJ", "Slow Burn": "KLMNO" } as const;
@@ -43,7 +37,7 @@ test.beforeAll(async () => {
       title,
       grid: Array.from({ length: 25 }, (_, cell) => row[cell % 5]!),
     });
-  browser = await chromium.launch();
+  browser = await launchBrowser();
   [hers, his] = [
     await signedIn(browser, harness, maya, errors),
     await signedIn(browser, harness, theo, errors),
@@ -71,30 +65,17 @@ const count = (page: Page) =>
 const gameOf = (page: Page): string =>
   new URL(page.url()).pathname.split("/")[2]!;
 
-async function inRoom(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () => (window as unknown as Crossy).__crossy?.store.sync === "live",
-  );
-}
 /** Fill the board from this page. */
-async function solve(page: Page, row = "ABCDE"): Promise<void> {
-  await inRoom(page);
-  await page.evaluate((letters) => {
-    const { store } = (window as unknown as Crossy).__crossy!;
-    for (let cell = 0; cell < 25; cell += 1)
-      store.placeLetter(cell, letters[cell % 5]!);
-  }, row);
+async function solve(page: Page, row?: string): Promise<void> {
+  await live(page);
+  await fill(page, row);
 }
-const solved = (page: Page): Promise<unknown> =>
-  page.waitForFunction(
-    () => (window as unknown as Crossy).__crossy?.store.status === "completed",
-  );
 /** New game: pick one of the puzzles, and start. */
 async function start(page: Page, title: keyof typeof PUZZLES): Promise<string> {
   await page.getByRole("radio", { name: title }).check({ force: true });
   await button(page, "Start game").click();
   await page.waitForURL(/\/game\//);
-  await inRoom(page);
+  await live(page);
   return gameOf(page);
 }
 
@@ -106,18 +87,12 @@ test("from one finish to the next: one asks, the other is asked where they are, 
   });
   for (const page of [her, him]) {
     await page.goto(`${harness.webUrl}/game/${room.gameId}`);
-    await inRoom(page);
+    await live(page);
   }
   // Two hands on it, so there are titles to give.
-  await him.evaluate(() =>
-    (window as unknown as Crossy).__crossy!.store.placeLetter(0, "A"),
-  );
+  await him.evaluate(() => window.__crossy!.store.placeLetter(0, "A"));
   await expect
-    .poll(() =>
-      her.evaluate(() =>
-        (window as unknown as Crossy).__crossy!.store.renderValue(0),
-      ),
-    )
+    .poll(() => her.evaluate(() => window.__crossy!.store.renderValue(0)))
     .toBe("A");
   await solve(her);
   await solved(her);
@@ -146,7 +121,7 @@ test("from one finish to the next: one asks, the other is asked where they are, 
 
   // Joining a puzzle is not joining a crew. The question is held back while they solve, and comes back at
   // this finish, once the titles have played.
-  await inRoom(him);
+  await live(him);
   await expect(count(him)).toHaveCount(0);
   await solve(her, PUZZLES["Second Breakfast"]);
   await expect(
@@ -184,7 +159,7 @@ test("away from a finish: a toast that stays, a count on a board, and home", asy
     other: maya.token,
   });
   await him.goto(`${harness.webUrl}/game/${other.gameId}`);
-  await inRoom(him);
+  await live(him);
   await expect(count(him)).toBeVisible();
   await expect(toast).toHaveCount(0);
   await him.goto(`${harness.webUrl}/puzzles`);
@@ -308,7 +283,7 @@ test("a crew of two and somebody who came by the room's link: added at the finis
   await start(host, "Slow Burn");
   // The crew's own room, and he has its link and is not in the crew.
   await guest.goto(host.url());
-  await inRoom(guest);
+  await live(guest);
   await solve(host, PUZZLES["Slow Burn"]);
   await solved(guest);
 

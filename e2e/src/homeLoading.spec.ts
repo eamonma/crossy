@@ -7,10 +7,12 @@
 // layout shift, so the box check is the sharper proof). The harness has no abandon notifier, so
 // the Ended section is covered by the pure tests (skeletonCount.test.ts), not here.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { PINNED, settle } from "./settle";
+import { fill, openRoom, solved } from "./room";
 
 interface ShiftEntry {
   t: number;
@@ -27,7 +29,7 @@ let browser: Browser;
 test.beforeAll(async () => {
   harness = new SmokeHarness();
   await harness.start();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {
@@ -87,54 +89,12 @@ async function boxes(page: Page, selector: string): Promise<Box[]> {
   return out;
 }
 
-type StoreWindow = Window & {
-  __crossy?: {
-    store: {
-      sync: string;
-      status: string;
-      renderValue(i: number): string | null;
-    };
-  };
-};
-
-/** Solve the 5x5 room from the host's keyboard, so the shelf gains a Solved section. */
+/** Solve the 5x5 room, so the shelf gains a Solved section. */
 async function solve(gameId: string, token: string): Promise<void> {
   const page = await browser.newPage();
-  await page.goto(
-    `${harness.webUrl}/game/${gameId}` +
-      `?api=${encodeURIComponent(harness.apiUrl)}` +
-      `&token=${encodeURIComponent(token)}`,
-  );
-  await page.waitForFunction(
-    () => (window as StoreWindow).__crossy?.store.sync === "live",
-    null,
-    { timeout: 30_000 },
-  );
-  await page.locator("[data-testid=grid]").focus();
-  for (let row = 0; row < 5; row++) {
-    await page.keyboard.type("ABCDE", { delay: 40 });
-    await expect
-      .poll(() =>
-        page.evaluate((r) => {
-          const s = (window as StoreWindow).__crossy?.store;
-          return s
-            ? Array.from({ length: 5 }, (_, i) =>
-                s.renderValue(r * 5 + i),
-              ).join("")
-            : "";
-        }, row),
-      )
-      .toBe("ABCDE");
-    if (row < 4) await page.keyboard.press("Tab");
-  }
-  await expect
-    .poll(
-      () => page.evaluate(() => (window as StoreWindow).__crossy?.store.status),
-      {
-        timeout: 20_000,
-      },
-    )
-    .toBe("completed");
+  await openRoom(page, harness, gameId, token);
+  await fill(page);
+  await solved(page);
   await page.close();
 }
 
