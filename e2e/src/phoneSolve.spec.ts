@@ -15,6 +15,7 @@ import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
+import { live } from "./room";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -242,15 +243,7 @@ async function openRoom(
       `&token=${encodeURIComponent(TOKEN)}`,
   );
   await expect(page.locator(".board-fit svg").first()).toBeVisible();
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as Window & { __crossy?: { store: { sync: string } } })
-            .__crossy?.store.sync,
-      ),
-    )
-    .toBe("live");
+  await live(page);
   await settle(page);
   return page;
 }

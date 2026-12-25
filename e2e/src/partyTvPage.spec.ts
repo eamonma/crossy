@@ -19,6 +19,7 @@ import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
+import { settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -45,6 +46,7 @@ async function tv(query: string): Promise<Page> {
 
 async function still(page: Page, name: string): Promise<void> {
   if (STILLS === undefined) return;
+  await settle(page);
   await page.screenshot({ path: `${STILLS}/${name}.png` });
 }
 
@@ -90,8 +92,11 @@ async function wholeRows(page: Page): Promise<number> {
   return cut.shown;
 }
 
-/** Let the rows' glide land before measuring them. */
-const glide = (page: Page) => page.waitForTimeout(900);
+/** The rows once their glide has landed. */
+async function atRestInRows(page: Page): Promise<void> {
+  await settle(page);
+  await wholeRows(page);
+}
 
 test("a word three people fought over: Story's page beside the board, whole rows, the cast key lit for the word", async () => {
   test.setTimeout(90_000);
@@ -106,13 +111,11 @@ test("a word three people fought over: Story's page beside the board, whole rows
   await expect(page.locator(".tv-page-row[data-state=now]")).toHaveCount(1, {
     timeout: 15_000,
   });
-  await page.waitForTimeout(1500);
   await expect(page.locator(".tv-cast-who[data-playing]")).toHaveCount(1);
-  const lit = await page.locator(".tv-cast-who[data-lit]").count();
-  expect(lit).toBeGreaterThanOrEqual(2);
-  expect(lit).toBeLessThan(6);
-  await glide(page);
-  await wholeRows(page);
+  const lit = page.locator(".tv-cast-who[data-lit]");
+  await expect.poll(() => lit.count()).toBeGreaterThanOrEqual(2);
+  expect(await lit.count()).toBeLessThan(6);
+  await atRestInRows(page);
   await still(page, "01-tv-word-mid-replay");
 
   // At rest: the word whole, no go playing, every row played.
@@ -122,8 +125,7 @@ test("a word three people fought over: Story's page beside the board, whole rows
     { timeout: 30_000 },
   );
   await expect(page.locator(".tv-cast-who[data-playing]")).toHaveCount(0);
-  await glide(page);
-  await wholeRows(page);
+  await atRestInRows(page);
   await still(page, "02-tv-word-at-rest");
   await page.close();
 });
@@ -143,8 +145,7 @@ test("a word of 32 rows glides the whole way through without a blink, and rests 
     "held",
     { timeout: 30_000 },
   );
-  await glide(page);
-  await wholeRows(page);
+  await atRestInRows(page);
   await page.close();
 });
 
@@ -159,8 +160,7 @@ test("a two-letter word", async () => {
     "held",
     { timeout: 30_000 },
   );
-  await glide(page);
-  await wholeRows(page);
+  await atRestInRows(page);
   await still(page, "03-tv-two-letter-word");
   await page.close();
 });
@@ -178,7 +178,6 @@ test("the plain replay: the screening's side, the cast key lit for whoever typed
   await expect(page.locator(".tv-cast-who[data-lit]").first()).toBeVisible({
     timeout: 20_000,
   });
-  await page.waitForTimeout(1200);
   await still(page, "04-tv-plain-replay");
   await page.close();
 });

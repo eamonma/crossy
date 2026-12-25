@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { settle } from "./settle";
+import { pauseFor } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -208,7 +209,10 @@ async function strip(page: Page, label: string) {
   const start = Date.now();
   for (let i = 0; i <= 6; i++) {
     const at = i * 50 * 20;
-    await page.waitForTimeout(Math.max(0, start + at - Date.now()));
+    await pauseFor(
+      Math.max(0, start + at - Date.now()),
+      "the moment this picture is of",
+    );
     const name = `${label}-${String(i).padStart(2, "0")}`;
     await page.screenshot({
       path: join(dir, `${name}-top.png`),

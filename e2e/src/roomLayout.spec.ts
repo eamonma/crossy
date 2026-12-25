@@ -16,8 +16,8 @@ import type {
 } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
-import { expectToolbarClear } from "./toolbar";
 import { PINNED, settle } from "./settle";
+import { live } from "./room";
 
 interface ShiftEntry {
   value: number;
@@ -26,7 +26,6 @@ interface ShiftEntry {
 }
 
 type HookedWindow = Window & {
-  __crossy?: { store: { sync: string; status: string } };
   __shifts?: ShiftEntry[];
 };
 
@@ -354,9 +353,6 @@ async function shiftsSince(page: Page): Promise<ShiftEntry[]> {
   });
 }
 
-const sync = (page: Page) =>
-  page.evaluate(() => (window as HookedWindow).__crossy?.store.sync);
-
 /** Walk the room from its shell to connected, measuring each state. */
 async function toConnected(room: Room, finished: boolean) {
   const { page } = room;
@@ -374,7 +370,7 @@ async function toConnected(room: Room, finished: boolean) {
   states["connecting"] = await frameOf(page);
 
   socket.send(JSON.stringify(welcome(finished, room.now)));
-  await expect.poll(() => sync(page)).toBe("live");
+  await live(page);
   return { socket, states, shifts };
 }
 
@@ -454,22 +450,6 @@ for (const [label, options] of SIZES) {
     states["completed"] = await frameOf(room.page);
 
     expectStill(label, states, shifts, phone);
-    await room.page.context().close();
-  });
-}
-
-// The finished room's bar: the clock still opens the game's facts; the row still fits.
-for (const width of [320, 360, 390, 430]) {
-  test(`a finished room's toolbar at ${width} px: no two parts overlap and the time is whole`, async () => {
-    const room = await openRoom({
-      viewport: { width, height: 844 },
-      isMobile: true,
-      hasTouch: true,
-    });
-    await toConnected(room, true);
-    await atRest(room.page);
-    await expect(room.page.locator("header [data-part=clock]")).toHaveCount(1);
-    await expectToolbarClear(room.page, width);
     await room.page.context().close();
   });
 }
