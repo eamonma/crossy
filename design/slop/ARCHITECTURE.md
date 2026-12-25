@@ -164,7 +164,8 @@ waiting room that becomes a game changes none of it.
 words change or a try fails the next ask goes in the same waiting room, so a link already sent still works
 and nobody is dropped.
 
-**The turn into a game,** in one transaction under the waiting room's lock:
+**The turn into a game,** in one transaction under the waiting room's lock, and its crew's before it if it
+has one:
 
 1. The ask is finished and not stopped.
 2. The puzzle goes into the asker's library (section 5).
@@ -178,9 +179,14 @@ the pattern is already there and the clues arrive over it.
 
 **A crew's waiting room asks the crew at once.** Asked with a crew, the invitations are written in the
 ask's transaction, as `kind: "wait"`, and the turn into a game makes them `puzzle` invitations with the same
-ids, in its own transaction. One invitation from the wait to the game keeps one id, one notification and one answer: someone who said Not now while it was made is
-not asked again when it lands. Why a new kind and not a puzzle with no game is in
+ids, in its own transaction. One invitation from the wait to the game keeps one id, one notification and one
+answer: someone who said Not now while it was made is not asked again when it lands. Until then they are rows
+of `crew_waits`. Why a table of its own, and why a new kind and not a puzzle with no game, is in
 `design/crews/ARCHITECTURE.md` section 3.
+
+**Locks are taken in one order:** a game, a crew, a waiting room, the lock on asking, a person. A waiting
+room's crew never changes while there is one, so whoever needs both reads which crew it is, locks that, and
+then the waiting room (`lockWithCrew`, `apps/api/src/crews/wait-rows.ts`).
 
 **The link is on `crossy.party`** and not `crossy.ing`, for the reason a crew's is
 (`design/crews/ARCHITECTURE.md` section 2): every installed iPhone claims all of `crossy.ing` but
@@ -202,6 +208,7 @@ screen plays them at its own pace.
 | Two screens ask as it is ready                 | One makes the game. The other finds it made.                                                                                                       |
 | Asked twice, or on two devices                 | The database holds one running ask for each person. The second is told where the first is.                                                         |
 | The maker fails as the person stops it         | Stopped. What a person did comes before what a machine says.                                                                                       |
+| Stop as a crew's puzzle lands                  | As any stop. Stopped first, the crew's invitations go without a word. The game first, they are the game's.                                         |
 | The person deletes their account in the middle | The ask stops, the words are erased and the waiting room closes.                                                                                   |
 
 ## 4. What each stage may show
@@ -255,7 +262,7 @@ Seven tables and one nullable column. One writer each (INV-7).
 
 | Table            | Writer | Holds                                                                                                                                                                                                                                 |
 | ---------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `slop_rooms`     | API    | `room_id`, `token` (unique), `host_id`, `created_at`, `closed_at`, `game_id` null                                                                                                                                                     |
+| `slop_rooms`     | API    | `room_id`, `token` (unique), `host_id`, `created_at`, `closed_at`, `game_id` null, `crew_id` null                                                                                                                                     |
 | `slop_people`    | API    | `(room_id, user_id)`, `joined_at`, `seen_at` (written at most every 5 s), `start_ask`, `start_cell`                                                                                                                                   |
 | `slop_asks`      | API    | `ask_id`, `room_id`, `asked_by`, `words` (null once erased), `words_private` (null while nobody has chosen), `size`, `level`, `asked_at`, `ended_at`, `ended_how` (`landed`, `stopped`, `failed`), `puzzle_id`, `on_wall`, `house_at` |
 | `slop_paintings` | API    | `game_id`, who was first right in each square, no letters. Written once, on the first look after the solve                                                                                                                            |
