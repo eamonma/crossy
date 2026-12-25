@@ -76,7 +76,7 @@ export function createInvitationNotifier(
   return {
     written(invitations) {
       send(
-        invitations.filter(({ kind }) => kind === "puzzle"),
+        invitations.filter(({ kind }) => kind !== "crew"),
         0,
       );
       send(
@@ -141,17 +141,23 @@ async function invitationToSend(
     kind: row.kind,
     crewId: row.crewId,
     gameId: row.gameId,
+    ...(row.roomId !== null && { waitingRoomId: row.roomId }),
     askedAt: row.askedAt,
     ...words,
   };
 }
 
-/** The app's words for the same invitation: a puzzle's crew stands under it, a question names its own. */
+/**
+ * The app's words for the same invitation: a puzzle's crew stands under it, a question names its own. Of a
+ * puzzle being made they say who and not what about, since Slop has not read the words yet.
+ */
 async function wordsOf(
   db: Db,
-  { gameId, crewName }: Asked,
+  { kind, gameId, crewName }: Asked,
   name: string,
 ): Promise<{ readonly title: string; readonly body: string | null }> {
+  if (kind === "wait")
+    return { title: Copy.notifications.making({ name }), body: crewName };
   if (gameId === null)
     return {
       title:

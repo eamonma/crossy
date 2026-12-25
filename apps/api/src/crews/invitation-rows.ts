@@ -2,6 +2,10 @@
 // Only what a person did is stored. That a puzzle is solved, that somebody came in by another door and
 // that the crew has gone are read here, every time, and `invitationState` and its neighbours in
 // packages/protocol say what they come to (vectors/crews/state.json).
+//
+// An invitation to a puzzle being made is a row of `crew_waits` until the puzzle lands, and then a row of
+// `crew_invitations` with the same id. It only ever goes that way, so whoever reads both without the crew's
+// lock reads `crew_waits` first: one that lands between the two is then seen twice and never missed.
 import { and, eq, gt, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { schema } from "@crossy/db";
@@ -10,15 +14,18 @@ import type { InvitationRow, PastInvitation } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
 import { isOpenQuestion } from "./repository";
 import type { Reader } from "./repository";
+import { hasAskRunning } from "../slop/repository";
 
 const {
   crewInvitations: invitations,
   crewMembers,
   crews,
+  crewWaits: waits,
   gameDenylist,
   games,
   gameState,
   memberships,
+  slopPeople,
   users,
 } = schema;
 
@@ -26,6 +33,8 @@ const {
 export interface Asked extends InvitationRow {
   readonly userId: string;
   readonly gameId: string | null;
+  /** The waiting room of a puzzle being made. Null for the other two kinds, and once it is deleted. */
+  readonly roomId: string | null;
   /** The finished room this follows: where they were asked, or the crew's puzzle they played since. */
   readonly fromGameId: string | null;
   readonly slot: number | null;
@@ -43,9 +52,15 @@ const hasSeat = sql<boolean>`exists (select 1 from ${memberships}
   where ${memberships.gameId} = ${invitations.gameId} and ${memberships.userId} = ${invitations.userId})`;
 const isBarred = sql<boolean>`exists (select 1 from ${gameDenylist}
   where ${gameDenylist.gameId} = ${invitations.gameId} and ${gameDenylist.userId} = ${invitations.userId})`;
-const isIn = (userId: typeof invitations.userId | typeof invitations.askedBy) =>
-  sql<boolean>`exists (select 1 from ${crewMembers}
-    where ${crewMembers.crewId} = ${invitations.crewId} and ${crewMembers.userId} = ${userId})`;
+const isIn = (
+  table: typeof invitations | typeof waits,
+  who: "userId" | "askedBy",
+) => sql<boolean>`exists (select 1 from ${crewMembers}
+    where ${crewMembers.crewId} = ${table.crewId} and ${crewMembers.userId} = ${table[who]})`;
+const isWaiting = sql<boolean>`exists (select 1 from ${slopPeople}
+  where ${slopPeople.roomId} = ${waits.roomId} and ${slopPeople.userId} = ${waits.userId})`;
+/** A game is written with its ask's end, and takes the invitations with it, so one still here has none. */
+const isNeverMade = sql<boolean>`not ${hasAskRunning(waits.roomId)}`;
 
 /** The last of the crew's puzzles, started since they were asked, that a question's person came into. */
 const lastPlayed = sql<
@@ -55,6 +70,36 @@ const lastPlayed = sql<
     join ${memberships} on ${memberships.gameId} = ${games.gameId} and ${memberships.userId} = ${invitations.userId}
    where ${games.crewId} = ${invitations.crewId} and ${games.createdAt} >= ${invitations.askedAt}
    order by ${games.createdAt} desc limit 1) end`;
+
+interface Asker {
+  readonly askerName: string | null;
+  readonly askerAvatar: string | null;
+  readonly askerInCrew: boolean;
+}
+
+/** What the two tables' rows have in common, and who asked. */
+function askedFrom(
+  row: Omit<typeof waits.$inferSelect, "roomId">,
+  { askerName, askerAvatar, askerInCrew }: Asker,
+) {
+  // A deleted account keeps its row with the name and the picture taken off (DESIGN.md section 8), and has
+  // left every crew. Nothing else marks it.
+  const gone = !askerInCrew && askerName === null && askerAvatar === null;
+  return {
+    id: row.invitationId,
+    crewId: row.crewId,
+    userId: row.userId,
+    askedBy: gone ? null : row.askedBy,
+    asker: gone
+      ? null
+      : { userId: row.askedBy, name: askerName, inCrew: askerInCrew },
+    askedAt: row.askedAt.toISOString(),
+    asideAt: iso(row.asideAt),
+    passedAt: iso(row.passedAt),
+    joinedAt: iso(row.joinedAt),
+    endedAt: iso(row.endedAt),
+  };
+}
 
 async function read(
   db: Reader,
@@ -69,10 +114,10 @@ async function read(
       abandonedAt: gameState.abandonedAt,
       seat: hasSeat,
       barred: isBarred,
-      inCrew: isIn(invitations.userId),
+      inCrew: isIn(invitations, "userId"),
       askerName: users.displayName,
       askerAvatar: users.avatar,
-      askerInCrew: isIn(invitations.askedBy),
+      askerInCrew: isIn(invitations, "askedBy"),
       lastPlayed,
     })
     .from(invitations)
@@ -80,41 +125,54 @@ async function read(
     .innerJoin(users, eq(users.userId, invitations.askedBy))
     .leftJoin(gameState, eq(gameState.gameId, invitations.gameId))
     .where(where);
-  return rows.map(({ row, ...now }): Asked => {
-    // A deleted account keeps its row with the name and the picture taken off (DESIGN.md section 8),
-    // and has left every crew. Nothing else marks it.
-    const gone =
-      !now.askerInCrew && now.askerName === null && now.askerAvatar === null;
-    return {
-      id: row.invitationId,
-      kind: row.gameId === null ? "crew" : "puzzle",
-      crewId: row.crewId,
-      userId: row.userId,
-      gameId: row.gameId,
-      fromGameId: now.lastPlayed ?? row.fromGameId,
-      slot: row.slot,
-      crewName: now.crewName,
-      askedBy: gone ? null : row.askedBy,
-      asker: gone
-        ? null
-        : {
-            userId: row.askedBy,
-            name: now.askerName,
-            inCrew: now.askerInCrew,
-          },
-      askedAt: row.askedAt.toISOString(),
-      asideAt: iso(row.asideAt),
-      passedAt: iso(row.passedAt),
-      joinedAt: iso(row.joinedAt),
-      toldAt: iso(row.toldAt),
-      endedAt: iso(row.endedAt),
-      in: row.gameId === null ? now.inCrew : now.seat,
-      barred: now.barred,
-      completedAt: iso(now.completedAt),
-      abandonedAt: iso(now.abandonedAt),
-      crewEndedAt: iso(now.crewEndedAt),
-    };
-  });
+  return rows.map(({ row, ...now }): Asked => ({
+    ...askedFrom(row, now),
+    kind: row.gameId === null ? "crew" : "puzzle",
+    gameId: row.gameId,
+    roomId: null,
+    fromGameId: now.lastPlayed ?? row.fromGameId,
+    slot: row.slot,
+    crewName: now.crewName,
+    toldAt: iso(row.toldAt),
+    in: row.gameId === null ? now.inCrew : now.seat,
+    barred: now.barred,
+    completedAt: iso(now.completedAt),
+    abandonedAt: iso(now.abandonedAt),
+    crewEndedAt: iso(now.crewEndedAt),
+  }));
+}
+
+async function readWaits(
+  db: Reader,
+  where: SQL | undefined,
+): Promise<readonly Asked[]> {
+  const rows = await db
+    .select({
+      row: waits,
+      crewName: crews.name,
+      crewEndedAt: crews.endedAt,
+      in: isWaiting,
+      neverMade: isNeverMade,
+      askerName: users.displayName,
+      askerAvatar: users.avatar,
+      askerInCrew: isIn(waits, "askedBy"),
+    })
+    .from(waits)
+    .innerJoin(crews, eq(crews.crewId, waits.crewId))
+    .innerJoin(users, eq(users.userId, waits.askedBy))
+    .where(where);
+  return rows.map(({ row, ...now }): Asked => ({
+    ...askedFrom(row, now),
+    kind: "wait",
+    gameId: null,
+    roomId: row.roomId,
+    fromGameId: row.fromGameId,
+    slot: null,
+    crewName: now.crewName,
+    in: now.in,
+    neverMade: now.neverMade,
+    crewEndedAt: iso(now.crewEndedAt),
+  }));
 }
 
 const isStillOpen = and(
@@ -134,18 +192,30 @@ const askedLately = (now: Date) =>
  * What one person's list is worked out from: everything not finished with, and every question they were
  * asked lately, whatever became of it. The two halves each have an index.
  */
-export const invitationsOf = (
+export async function invitationsOf(
   db: Reader,
   userId: string,
   now: Date,
-): Promise<readonly Asked[]> =>
-  read(
+): Promise<readonly Asked[]> {
+  const waiting = await readWaits(
+    db,
+    and(
+      eq(waits.userId, userId),
+      isNull(waits.joinedAt),
+      isNull(waits.endedAt),
+      isNotNull(waits.roomId),
+    ),
+  );
+  const rest = await read(
     db,
     or(
       and(eq(invitations.userId, userId), isStillOpen),
       and(eq(invitations.userId, userId), askedLately(now)),
     ),
   );
+  const landed = new Set(rest.map((row) => row.id));
+  return [...rest, ...waiting.filter((row) => !landed.has(row.id))];
+}
 
 /** One invitation of a person's own, or null for one that is not theirs or not there. */
 export async function invitationOf(
@@ -153,14 +223,19 @@ export async function invitationOf(
   invitationId: string,
   userId: string,
 ): Promise<Asked | null> {
-  const rows = await read(
+  const [waiting] = await readWaits(
+    db,
+    and(eq(waits.invitationId, invitationId), eq(waits.userId, userId)),
+  );
+  if (waiting !== undefined) return waiting;
+  const [one] = await read(
     db,
     and(
       eq(invitations.invitationId, invitationId),
       eq(invitations.userId, userId),
     ),
   );
-  return rows[0] ?? null;
+  return one ?? null;
 }
 
 /** The questions a crew still has open. */
@@ -184,7 +259,10 @@ export async function questionsLately(
       );
 }
 
-/** This crew's puzzles each of these people was asked to since a time of their own. */
+/**
+ * This crew's puzzles each of these people was asked to since a time of their own, those being made and
+ * those that never were among them. The crew is held.
+ */
 export async function askedSince(
   db: Reader,
   crewId: string,
@@ -217,11 +295,33 @@ export async function askedSince(
         ),
       ),
     );
-  for (const row of rows)
-    past.get(row.userId)!.push({
-      askedAt: row.askedAt.toISOString(),
-      passedAt: iso(row.passedAt),
-      joined: row.joined,
+  const waiting = await db
+    .select({
+      userId: waits.userId,
+      askedAt: waits.askedAt,
+      passedAt: waits.passedAt,
+      joined: sql<boolean>`(${waits.joinedAt} is not null or ${isWaiting})`,
+      neverMade: isNeverMade,
+    })
+    .from(waits)
+    .where(
+      and(
+        eq(waits.crewId, crewId),
+        or(
+          ...people.map((person) =>
+            and(
+              eq(waits.userId, person.userId),
+              sql`${waits.askedAt} >= ${person.since}`,
+            ),
+          ),
+        ),
+      ),
+    );
+  for (const { userId, askedAt, passedAt, ...row } of [...rows, ...waiting])
+    past.get(userId)!.push({
+      ...row,
+      askedAt: askedAt.toISOString(),
+      passedAt: iso(passedAt),
     });
   return past;
 }
@@ -247,20 +347,32 @@ export async function addInvitations(
     .returning({ id: invitations.invitationId, userId: invitations.userId });
 }
 
-/** Write down what a person did about one invitation. */
+/** Write down what a person did about one invitation, wherever it is. The crew is held. */
 export async function mark(
   tx: DbTx,
-  invitationId: string,
+  { id, kind }: Pick<Asked, "id" | "kind">,
   set: Partial<
-    Pick<
-      typeof invitations.$inferInsert,
-      "asideAt" | "passedAt" | "joinedAt" | "toldAt"
-    >
+    Pick<typeof waits.$inferInsert, "asideAt" | "passedAt" | "joinedAt">
   >,
+): Promise<void> {
+  if (kind === "wait")
+    await tx.update(waits).set(set).where(eq(waits.invitationId, id));
+  else
+    await tx
+      .update(invitations)
+      .set(set)
+      .where(eq(invitations.invitationId, id));
+}
+
+/** Home has said that it is over. Nothing is ever said of a puzzle that was never made. */
+export async function markTold(
+  tx: DbTx,
+  invitationId: string,
+  now: Date,
 ): Promise<void> {
   await tx
     .update(invitations)
-    .set(set)
+    .set({ toldAt: now })
     .where(eq(invitations.invitationId, invitationId));
 }
 
@@ -284,12 +396,17 @@ export async function markQuestionPassed(
     );
 }
 
+/** An invitation that is still its person's to answer. */
+export interface Open extends Pick<Asked, "id" | "kind"> {
+  readonly passed: boolean;
+}
+
 /** The invitation a person has to one puzzle, if it is still theirs to answer. */
 export async function openPuzzle(
   tx: DbTx,
   gameId: string,
   userId: string,
-): Promise<{ readonly id: string; readonly passed: boolean } | null> {
+): Promise<Open | null> {
   const rows = await tx
     .select({
       id: invitations.invitationId,
@@ -307,7 +424,29 @@ export async function openPuzzle(
   const row = rows[0];
   return row === undefined
     ? null
-    : { id: row.id, passed: row.passedAt !== null };
+    : { id: row.id, kind: "puzzle", passed: row.passedAt !== null };
+}
+
+/** The same for a puzzle being made. */
+export async function openWait(
+  tx: DbTx,
+  roomId: string,
+  userId: string,
+): Promise<Open | null> {
+  const [row] = await tx
+    .select({ id: waits.invitationId, passedAt: waits.passedAt })
+    .from(waits)
+    .where(
+      and(
+        eq(waits.roomId, roomId),
+        eq(waits.userId, userId),
+        isNull(waits.joinedAt),
+        isNull(waits.endedAt),
+      ),
+    );
+  return row === undefined
+    ? null
+    : { id: row.id, kind: "wait", passed: row.passedAt !== null };
 }
 
 /**

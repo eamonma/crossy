@@ -24,7 +24,7 @@ Three choices cost most to get wrong:
    invite code (section 4).
 2. The crew's link is `crossy.party/crew/{token}` and not on `crossy.ing`, because every iPhone build
    already installed claims all of `crossy.ing` but `/tv/*` (section 2).
-3. Invitations are one table, and whether one is waiting, solved or joined is worked out when read,
+3. Invitations are one list, and whether one is waiting, solved or joined is worked out when read,
    not stored (section 3).
 
 Words used here. A **question** is an invitation to the crew itself. A **chair** is a person in the
@@ -33,15 +33,16 @@ a room's screen once its puzzle is solved.
 
 ## 1. Data
 
-**Five tables and two nullable columns on `games`, all written by the API alone** (INV-7).
+**Six tables and two nullable columns on `games`, all written by the API alone** (INV-7).
 
-| Table              | Key                  | Holds                                                                                                                                                                                                           |
-| ------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `crews`            | `crew_id`            | `name` (null when nobody named the crew), `created_by`, `created_at`, `ended_at`                                                                                                                                |
-| `crew_members`     | `(crew_id, user_id)` | `joined_at`, `slot` (0 to 11, the person's colour in this crew), `muted_at`, `quiet_at`, `quiet_told_at`, `counting_from`                                                                                       |
-| `crew_links`       | `token`              | `crew_id`, `created_by`, `created_at`, `replaced_at`                                                                                                                                                            |
-| `crew_removals`    | `(crew_id, user_id)` | `removed_by`, `removed_at`, `told_at`                                                                                                                                                                           |
-| `crew_invitations` | `invitation_id`      | `crew_id`, `game_id` (null for a question), `user_id`, `asked_by`, `from_game_id`, `slot` (a question's), `asked_at`, `aside_at`, `passed_at`, `joined_at`, `ended_at` (taken back, left or removed), `told_at` |
+| Table              | Key                  | Holds                                                                                                                                                                                                               |
+| ------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crews`            | `crew_id`            | `name` (null when nobody named the crew), `created_by`, `created_at`, `ended_at`                                                                                                                                    |
+| `crew_members`     | `(crew_id, user_id)` | `joined_at`, `slot` (0 to 11, the person's colour in this crew), `muted_at`, `quiet_at`, `quiet_told_at`, `counting_from`                                                                                           |
+| `crew_links`       | `token`              | `crew_id`, `created_by`, `created_at`, `replaced_at`                                                                                                                                                                |
+| `crew_removals`    | `(crew_id, user_id)` | `removed_by`, `removed_at`, `told_at`                                                                                                                                                                               |
+| `crew_invitations` | `invitation_id`      | `crew_id`, `game_id` (null for a question), `user_id`, `asked_by`, `from_game_id`, `slot` (a question's), `asked_at`, `aside_at`, `passed_at`, `joined_at`, `ended_at` (taken back, left or removed), `told_at`     |
+| `crew_waits`       | `invitation_id`      | An invitation while its puzzle is being made: `crew_id`, `room_id` (the waiting room, null once it is deleted), `user_id`, `asked_by`, `from_game_id`, `asked_at`, `aside_at`, `passed_at`, `joined_at`, `ended_at` |
 
 On `games`: `crew_id`, null for a room of no crew, and `crew_slots`, a small JSON map of user id to
 slot, copied from the crew's chairs when the game starts (section 6).
@@ -58,21 +59,25 @@ Rules the database holds:
   has one open question to a person. An index on `user_id` where `joined_at`, `ended_at` and `told_at`
   are null, for the list every open app reads, and one on `(user_id, asked_at)` where `game_id` is null,
   for the rule about asking again.
+- `crew_waits`: unique `(room_id, user_id)`, so one waiting room asks one person once.
 - `games`: an index on `(crew_id, created_at)` where `crew_id` is set, for "Puzzles together".
 - `slot` is between 0 and 11.
 
 Every `user_id` is `ON DELETE NO ACTION`, like all the others, because accounts are tombstoned and never
 deleted (DESIGN.md section 8). Everything under a crew cascades from the crew.
 `crew_invitations.game_id` cascades from the game. `games.crew_id` is set null: a room outlives its
-crew.
+crew, and so does a waiting room (`slop_rooms.crew_id`). `crew_waits.room_id` is set null too: a puzzle
+that was never made stays known as that after its waiting room is deleted.
 
-`crossy_api` gets what each table needs. `crossy_session` and `authenticated` get nothing on the five,
+`crossy_api` gets what each table needs. `crossy_session` and `authenticated` get nothing on the six,
 as with the Studio's tables, because `crew_links` holds a secret in plain text. Row level security is on
 with no policies. The session already reads `games` whole, so the two new columns need no grant.
 
 **Every change to a crew locks its `crews` row first** (`select ... for update`), inside one
 transaction. That is the whole answer to races on the twelfth chair, on removal and on starting a game.
-Whatever touches several crews at once, as deleting an account does, locks them in order of id.
+Whatever touches several crews at once, as deleting an account does, locks them in order of id. What
+holds more than a crew takes a game first, then the crew, then a waiting room, then Slop's lock on asking,
+then a person.
 
 **A slot is chosen when a chair is set,** by D28's rule over the crew's other chairs, questions
 included: `assignRoomSlots` with their slots given and the one new person as its member. With twelve
@@ -144,9 +149,16 @@ room's denylist again. Somebody can come back on another account; a new link is 
 
 ## 3. Invitations
 
-**One table for both kinds.** "Join this crew" and "this crew started a puzzle" have the same person,
-the same answers and the same place on screen. Two tables would be two lists to merge on three
-platforms. The kind is whether `game_id` is set.
+**One list for every kind.** "Join this crew" and "this crew started a puzzle" have the same person, the
+same answers and the same place on screen. Two lists would be merged on three platforms. Both are rows of
+`crew_invitations`, and the kind is whether `game_id` is set.
+
+**An invitation to a puzzle being made waits in a table of its own.** It has no game, and API code from
+before it reads a row with no game as the question whether to join the crew. During a deploy that code runs
+beside the new, and its Join would put someone in the crew who was asked to a puzzle. When the puzzle lands
+the row leaves `crew_waits` for `crew_invitations` with the same id and every mark, in the transaction that
+makes the game. `invitation-rows.ts` makes one list of the two, and no reader outside it knows there are
+two. A row only ever goes that way, so whoever reads both without a lock reads `crew_waits` first.
 
 **A puzzle being made is a third kind, not a puzzle with no game.** Slop's crew is asked when the
 puzzle is asked for, so the invitation exists before there is a game. An installed iPhone reads a row of
@@ -177,6 +189,7 @@ What writes what:
 | The toast's cross, or the card seen                  | `aside_at`, for every device, so one put aside on the laptop does not come up on the phone |
 | Home shows that something is over                    | `told_at`. The card stays on that screen until Done, or until they leave home              |
 | Taken back, left, removed                            | `ended_at`                                                                                 |
+| The puzzle lands                                     | the row, in `crew_invitations`, with its id and its marks; it leaves `crew_waits`          |
 
 **One start, one card.** "Next puzzle, same people" both makes a crew and starts a puzzle, so each
 person would get two invitations for one press. The question is held back while the crew's puzzle waits
@@ -234,15 +247,18 @@ they asked themselves, which is what taking a question back needs.
 
 ### Races
 
-| Race                                       | What happens                                                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Join as the puzzle finishes                | The session writes completion before telling anyone (INV-3). If the join reads "not finished" the person is in, and that is right: they answered while the invitation was good. If it reads "finished" they get `409 INVITATION_ENDED` and the card says how the puzzle ended. A join in the same instant may count as present at the finish, as with a code today. |
-| Join as the person is removed              | Both take the crew's lock. Join first: they are in the room, then out of the crew, and the room stays theirs. Removal first: `409`, `withdrawn`.                                                                                                                                                                                                                    |
-| Join pressed twice, or on two devices      | The second finds them already in and answers the same.                                                                                                                                                                                                                                                                                                              |
-| Join as the last person leaves             | The lock again. Either they are in and the crew lives, or the crew has gone and the card says so.                                                                                                                                                                                                                                                                   |
-| The room's host removed them from the room | `DENIED`, as with a code, and the invitation is no longer listed.                                                                                                                                                                                                                                                                                                   |
-| Not now just after the solve               | The press stands, and nothing more is said.                                                                                                                                                                                                                                                                                                                         |
-| Start pressed twice                        | The same person, crew and puzzle within a minute returns the first game.                                                                                                                                                                                                                                                                                            |
+| Race                                          | What happens                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Join as the puzzle finishes                   | The session writes completion before telling anyone (INV-3). If the join reads "not finished" the person is in, and that is right: they answered while the invitation was good. If it reads "finished" they get `409 INVITATION_ENDED` and the card says how the puzzle ended. A join in the same instant may count as present at the finish, as with a code today. |
+| Join as the person is removed                 | Both take the crew's lock. Join first: they are in the room, then out of the crew, and the room stays theirs. Removal first: `409`, `withdrawn`.                                                                                                                                                                                                                    |
+| Join pressed twice, or on two devices         | The second finds them already in and answers the same.                                                                                                                                                                                                                                                                                                              |
+| Join as the last person leaves                | The lock again. Either they are in and the crew lives, or the crew has gone and the card says so.                                                                                                                                                                                                                                                                   |
+| The room's host removed them from the room    | `DENIED`, as with a code, and the invitation is no longer listed.                                                                                                                                                                                                                                                                                                   |
+| Not now just after the solve                  | The press stands, and nothing more is said.                                                                                                                                                                                                                                                                                                                         |
+| Join as Slop's puzzle lands                   | Both take the crew's lock and then the waiting room's. Join first: they are among the people seated. The landing first: the same invitation is a puzzle's, and gives them a seat.                                                                                                                                                                                   |
+| Removal as Slop's puzzle lands                | The crew's lock again. Either way the invitation has `ended_at`, and Join answers `withdrawn`.                                                                                                                                                                                                                                                                      |
+| An API from before this lands a crew's puzzle | It makes a game of no crew. The next sweep, within 5 seconds, gives the game to the crew and moves the invitations. Until then they are not listed.                                                                                                                                                                                                                 |
+| Start pressed twice                           | The same person, crew and puzzle within a minute returns the first game.                                                                                                                                                                                                                                                                                            |
 
 A new game tries another invite code when one is already in use (`addGameWithHost`,
 `apps/api/src/games/create.ts`). A start for a crew writes rows with unique rules of their own in that

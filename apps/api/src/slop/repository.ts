@@ -1,7 +1,8 @@
 // What the Slop tables hold, read and written (design/slop/ARCHITECTURE.md section 5). The API writes the
 // waiting rooms, who is in them and the asks, and only reads what the maker writes (INV-7). `lockRoom`
 // comes before a change that a race could spoil: a stop, a join, another try, the turn into a game and
-// the deletion of an account all take the waiting room's lock.
+// the deletion of an account all take the waiting room's lock. What changes something of its crew's too
+// takes the crew's lock before it (`lockWithCrew`, crews/wait-rows.ts).
 //
 // INV-6: a job is read by the columns named here. The finished puzzle is in one query of its own,
 // `documentOf`, for the turn into a game, and the maker's unfinished work is in none: the role has no
@@ -22,6 +23,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import type { Column } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { schema } from "@crossy/db";
 import type {
@@ -102,11 +104,12 @@ export async function isIn(
 export async function addRoom(
   tx: DbTx,
   hostId: string,
+  crewId: string | null,
   now: Date,
 ): Promise<string> {
   const [room] = await tx
     .insert(rooms)
-    .values({ token: mintToken(), hostId, createdAt: now })
+    .values({ token: mintToken(), hostId, crewId, createdAt: now })
     .returning({ roomId: rooms.roomId });
   await addPerson(tx, room!.roomId, hostId, now);
   return room!.roomId;
@@ -116,17 +119,40 @@ export async function removeRoom(tx: DbTx, roomId: string): Promise<void> {
   await tx.delete(rooms).where(byId(roomId));
 }
 
-/** Somebody who is in it already keeps their place. */
+/** Somebody who is in it already keeps their place, and the answer is false. */
 export async function addPerson(
   tx: DbTx,
   roomId: string,
   userId: string,
   now: Date,
-): Promise<void> {
-  await tx
+): Promise<boolean> {
+  const added = await tx
     .insert(people)
     .values({ roomId, userId, joinedAt: now, seenAt: now })
     .onConflictDoNothing();
+  return added.rowCount === 1;
+}
+
+/** Who is in each of these waiting rooms, and when they last looked. A room with nobody is left out. */
+export async function peopleOf(
+  db: Reader,
+  roomIds: readonly string[],
+): Promise<ReadonlyMap<string, ReadonlyMap<string, Date>>> {
+  const byRoom = new Map<string, Map<string, Date>>();
+  if (roomIds.length === 0) return byRoom;
+  const found = await db
+    .select({
+      roomId: people.roomId,
+      userId: people.userId,
+      seenAt: people.seenAt,
+    })
+    .from(people)
+    .where(inArray(people.roomId, [...roomIds]));
+  for (const { roomId, userId, seenAt } of found) {
+    if (!byRoom.has(roomId)) byRoom.set(roomId, new Map());
+    byRoom.get(roomId)!.set(userId, seenAt);
+  }
+  return byRoom;
 }
 
 export interface WaitingPerson extends WaitingPersonFacts {
@@ -303,6 +329,54 @@ export async function latestAsk(
   return askFrom(row!);
 }
 
+/** The ask each of these waiting rooms is about, by room. Read together. */
+export async function latestAsks(
+  db: Reader,
+  roomIds: readonly string[],
+): Promise<ReadonlyMap<string, AskWithJob>> {
+  if (roomIds.length === 0) return new Map();
+  const found = await db
+    .selectDistinctOn([asks.roomId], columns)
+    .from(asks)
+    .leftJoin(jobs, eq(jobs.askId, asks.askId))
+    .where(inArray(asks.roomId, [...roomIds]))
+    .orderBy(
+      asc(asks.roomId),
+      desc(asks.askedAt),
+      sql`${asks.endedAt} desc nulls first`,
+    );
+  return new Map(
+    found.map((row) => {
+      const one = askFrom(row);
+      return [one.ask.roomId, one];
+    }),
+  );
+}
+
+/**
+ * Whether a waiting room has an ask that is running, as somebody asked to it is told. One the maker has
+ * failed is over, though the API has not copied that yet; one that is done and is no game yet is not.
+ */
+export const hasAskRunning = (
+  roomId: Column,
+) => sql<boolean>`exists (select 1 from ${asks}
+  left join ${jobs} on ${jobs.askId} = ${asks.askId}
+  where ${asks.roomId} = ${roomId} and ${asks.endedAt} is null
+    and ${jobs.state} is distinct from 'failed')`;
+
+/** The same for one waiting room, on its own. */
+export async function isBeingMade(
+  db: Reader,
+  roomId: string,
+): Promise<boolean> {
+  const latest = (await latestAsks(db, [roomId])).get(roomId);
+  return (
+    latest !== undefined &&
+    latest.ask.endedAt === null &&
+    latest.making?.state !== "failed"
+  );
+}
+
 export async function runningAsk(
   db: Reader,
   userId: string,
@@ -314,15 +388,19 @@ export async function runningAsk(
   return (row as AskRow | undefined) ?? null;
 }
 
-/** The ask that made a puzzle, and whether the account that asked is still there. */
-export async function askOfPuzzle(
+/** The ask that made each of these puzzles, and whether the account that asked is still there. */
+export async function asksOfPuzzles(
   db: Reader,
-  puzzleId: string,
+  puzzleIds: readonly string[],
 ): Promise<
-  (AskWithJob & { readonly name: string | null; readonly gone: boolean }) | null
+  readonly (AskWithJob & {
+    readonly name: string | null;
+    readonly gone: boolean;
+  })[]
 > {
-  const [row] = await db
-    .select({
+  if (puzzleIds.length === 0) return [];
+  const found = await db
+    .selectDistinctOn([asks.puzzleId], {
       ...columns,
       name: users.displayName,
       gone: sql<boolean>`${rooms.closedAt} is not null`,
@@ -331,12 +409,13 @@ export async function askOfPuzzle(
     .innerJoin(rooms, eq(rooms.roomId, asks.roomId))
     .innerJoin(users, eq(users.userId, asks.askedBy))
     .leftJoin(jobs, eq(jobs.askId, asks.askId))
-    .where(eq(asks.puzzleId, puzzleId))
-    .orderBy(desc(asks.endedAt))
-    .limit(1);
-  return row === undefined
-    ? null
-    : { ...askFrom(row), name: row.name, gone: row.gone };
+    .where(inArray(asks.puzzleId, [...puzzleIds]))
+    .orderBy(asc(asks.puzzleId), desc(asks.endedAt));
+  return found.map((row) => ({
+    ...askFrom(row),
+    name: row.name,
+    gone: row.gone,
+  }));
 }
 
 /** Write an ask down. Null when the person, or the waiting room, has one running already. */
@@ -412,8 +491,8 @@ export async function aheadOf(
 // What was asked and what was spent
 
 /**
- * Hold everybody else's asks off until the transaction ends. Taken after a waiting room's lock and never
- * before one, and by nothing else, so no two can wait for each other.
+ * Hold everybody else's asks off until the transaction ends. Taken after a crew's lock and a waiting
+ * room's and never before one, and by nothing else, so no two can wait for each other.
  */
 export async function lockAsking(tx: DbTx): Promise<void> {
   await tx.execute(
@@ -633,6 +712,24 @@ export async function documentOf(tx: DbTx, askId: string): Promise<unknown> {
     .from(jobs)
     .where(eq(jobs.askId, askId));
   return row?.document;
+}
+
+/** Crews' waiting rooms that code from before crews turned into a game of nobody's, asked in since a time. */
+export async function roomsLandedAlone(
+  db: Reader,
+  since: Date,
+): Promise<readonly { readonly roomId: string; readonly gameId: string }[]> {
+  return db
+    .select({ roomId: rooms.roomId, gameId: games.gameId })
+    .from(rooms)
+    .innerJoin(games, eq(games.gameId, rooms.gameId))
+    .where(
+      and(
+        isNotNull(rooms.crewId),
+        gt(rooms.createdAt, since),
+        isNull(games.crewId),
+      ),
+    );
 }
 
 export async function setGame(

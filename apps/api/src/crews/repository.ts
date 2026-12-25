@@ -1,7 +1,8 @@
 // What the crews tables hold, read and written (design/crews/ARCHITECTURE.md section 1). The API is
 // their only writer (INV-7). `lockCrew` comes before every change to a crew, inside one transaction:
 // that is the whole answer to races on a chair, on removal and on starting a puzzle. A path that locks
-// more than one kind of row takes them in this order: a game, a crew, a person.
+// more than one kind of row takes them in this order: a game, a crew, a waiting room, a person. Slop's own
+// lock on asking comes between the last two.
 import {
   and,
   desc,
@@ -39,11 +40,13 @@ const {
   crewMembers,
   crewRemovals,
   crews,
+  crewWaits: waits,
   gameDenylist,
   gameState,
   games,
   memberships,
   puzzles,
+  slopRooms,
   users,
 } = schema;
 
@@ -321,6 +324,17 @@ export async function endInvitations(
         isNull(invitations.endedAt),
       ),
     );
+  await tx
+    .update(waits)
+    .set({ endedAt: now })
+    .where(
+      and(
+        eq(waits.crewId, crewId),
+        eq(waits.userId, userId),
+        isNull(waits.joinedAt),
+        isNull(waits.endedAt),
+      ),
+    );
 }
 
 /** Take a person out of a crew. When that was the last one, the crew has gone. */
@@ -462,10 +476,20 @@ export async function crewsToLeave(
         isNull(invitations.endedAt),
       ),
     );
+  const waiting = await db
+    .selectDistinct({ crewId: waits.crewId })
+    .from(waits)
+    .where(
+      and(
+        eq(waits.userId, userId),
+        isNull(waits.joinedAt),
+        isNull(waits.endedAt),
+      ),
+    );
   return [
     ...new Set([
       ...(await crewIdsOf(db, userId)),
-      ...asking.map((row) => row.crewId),
+      ...[...asking, ...waiting].map((row) => row.crewId),
     ]),
   ].sort();
 }
@@ -684,15 +708,16 @@ export async function lockRoom(
   };
 }
 
-/** Make a room one of a crew's puzzles, if no crew has it. */
+/** Make a room one of a crew's puzzles, if no crew has it. With `slots` it is one the crew started. */
 export async function giveRoom(
   tx: DbTx,
   gameId: string,
   crewId: string,
+  slots?: Record<string, number>,
 ): Promise<void> {
   await tx
     .update(games)
-    .set({ crewId })
+    .set({ crewId, ...(slots !== undefined && { crewSlots: slots }) })
     .where(and(eq(games.gameId, gameId), isNull(games.crewId)));
 }
 
@@ -728,6 +753,7 @@ export const faceOf = (row: {
 
 export interface RoomOn {
   readonly crewId: string;
+  readonly puzzleId: string;
   readonly face: CrewPuzzleFace;
   readonly startedBy: string;
   readonly startedAt: string;
@@ -749,6 +775,7 @@ export async function roomsOn(
     .select({
       ...faceColumns,
       crewId: games.crewId,
+      puzzleId: games.puzzleId,
       startedBy: games.createdBy,
       startedAt: games.createdAt,
       inRoom: hasSeat(viewer),
@@ -766,6 +793,7 @@ export async function roomsOn(
     .orderBy(desc(games.createdAt), desc(games.gameId));
   return rows.map((row) => ({
     crewId: row.crewId!,
+    puzzleId: row.puzzleId,
     face: faceOf(row),
     startedBy: row.startedBy,
     startedAt: row.startedAt.toISOString(),
@@ -792,6 +820,7 @@ export const solveColumns = {
 };
 
 export interface RoomSolved extends SolveFacts {
+  readonly puzzleId: string;
   readonly face: CrewPuzzleFace;
   readonly completedAt: string;
   readonly open: boolean;
@@ -842,6 +871,7 @@ export async function roomsSolved(
     .select({
       ...faceColumns,
       ...solveColumns,
+      puzzleId: games.puzzleId,
       completedAt: gameState.completedAt,
       open: hasSeat(viewer),
     })
@@ -859,6 +889,7 @@ export async function roomsSolved(
     .orderBy(desc(gameState.completedAt), desc(games.gameId))
     .limit(limit);
   return rows.map((row) => ({
+    puzzleId: row.puzzleId,
     face: faceOf(row),
     seconds: row.seconds,
     seated: row.seated,
@@ -892,14 +923,17 @@ export async function lastSolved(
   );
 }
 
-/** Games a crew started since `after`, newest first, `limit` at most. A room it was made from is none. */
+/**
+ * When a crew started each of its puzzles since `after`, newest first, `limit` at most. A room it was made
+ * from is none. One asked of Slop counts from when it was asked for, and as its game once it is one.
+ */
 export async function startsOf(
   db: Reader,
   crewId: string,
   after: Date,
   limit: number,
 ): Promise<readonly Date[]> {
-  const rows = await db
+  const started = await db
     .select({ at: games.createdAt })
     .from(games)
     .where(
@@ -911,7 +945,22 @@ export async function startsOf(
     )
     .orderBy(desc(games.createdAt))
     .limit(limit);
-  return rows.map((row) => row.at);
+  const asked = await db
+    .select({ at: slopRooms.createdAt })
+    .from(slopRooms)
+    .where(
+      and(
+        eq(slopRooms.crewId, crewId),
+        gt(slopRooms.createdAt, after),
+        isNull(slopRooms.gameId),
+      ),
+    )
+    .orderBy(desc(slopRooms.createdAt))
+    .limit(limit);
+  return [...started, ...asked]
+    .map((row) => row.at)
+    .sort((a, b) => b.getTime() - a.getTime())
+    .slice(0, limit);
 }
 
 /** The game this person started of this puzzle for this crew since `after`, or null. */

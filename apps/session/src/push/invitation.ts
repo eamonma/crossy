@@ -59,11 +59,22 @@ export function readInvitationPush(raw: unknown): {
   readonly devices: readonly Device[];
 } | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const { invitationId, kind, crewId, gameId, askedAt, title, body, devices } =
-    raw as Record<string, unknown>;
+  const {
+    invitationId,
+    kind,
+    crewId,
+    gameId,
+    waitingRoomId = null,
+    askedAt,
+    title,
+    body,
+    devices,
+  } = raw as Record<string, unknown>;
   if (!isId(invitationId) || !isId(crewId)) return null;
-  if (kind !== "puzzle" && kind !== "crew") return null;
+  if (kind !== "puzzle" && kind !== "wait" && kind !== "crew") return null;
   if (kind === "puzzle" ? !isId(gameId) : gameId !== null) return null;
+  if (kind === "wait" ? !isId(waitingRoomId) : waitingRoomId !== null)
+    return null;
   if (typeof askedAt !== "string" || Number.isNaN(Date.parse(askedAt)))
     return null;
   if (typeof title !== "string" || title === "") return null;
@@ -78,6 +89,7 @@ export function readInvitationPush(raw: unknown): {
       kind,
       crewId,
       gameId: gameId as string | null,
+      ...(kind === "wait" && { waitingRoomId: waitingRoomId as string }),
       askedAt,
       title,
       body,

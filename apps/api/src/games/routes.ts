@@ -25,6 +25,7 @@ import type { Db } from "../db/client";
 import { fail } from "../http/errors";
 import { parseBefore, parseLimit } from "../http/pagination";
 import { createRateLimiter, rateLimit } from "../http/rate-limit";
+import type { RateLimiter } from "../http/rate-limit";
 import { authMiddleware } from "../auth/middleware";
 import { isRefusal, refuse } from "../crews/errors";
 import { comeIntoRoom } from "../crews/rooms";
@@ -388,10 +389,12 @@ export async function loadGameView(
  */
 const JOIN_LIMIT_PER_WINDOW = 30;
 const JOIN_WINDOW_MS = 60_000;
-/** Starts for a crew by one person (PROTOCOL.md section 12d). A crew's own day is counted from rows. */
-const CREW_STARTS_AN_HOUR = 10;
 
-export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
+/** `crewStarts` counts one person's starts for a crew, with the ones asked of Slop (PROTOCOL.md section 12d). */
+export function gameRoutes(
+  deps: AppDeps,
+  crewStarts: RateLimiter,
+): Hono<ApiEnv> {
   const app = new Hono<ApiEnv>();
   app.use("*", authMiddleware(deps));
 
@@ -407,11 +410,6 @@ export function gameRoutes(deps: AppDeps): Hono<ApiEnv> {
   );
 
   const now = (): Date => deps.clock?.() ?? new Date();
-  const crewStarts = createRateLimiter({
-    limit: CREW_STARTS_AN_HOUR,
-    windowMs: 60 * 60_000,
-    now: () => now().getTime(),
-  });
 
   // POST /games: create a game from a puzzle. Full accounts only (DESIGN.md §8).
   app.post("/", async (c) => {

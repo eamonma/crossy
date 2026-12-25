@@ -20,6 +20,7 @@ import { pairingRoutes, roomScreenRoutes } from "./screens/routes";
 import { crewsRoutes } from "./crews/routes";
 import { leaveEveryCrew } from "./crews/people";
 import { hasCrews } from "./crews/repository";
+import { createCrewStarts } from "./crews/starting";
 import { forgetDevicesOf } from "./devices/repository";
 import { deviceRoutes } from "./devices/routes";
 import { forgetPlan } from "./plans/repository";
@@ -125,7 +126,9 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   // member-only. The room routes mount ahead of the games module so their paths are theirs.
   app.route("/screens", pairingRoutes(deps));
   app.route("/games", roomScreenRoutes(deps));
-  app.route("/games", gameRoutes(deps));
+  // One budget for starting a crew's puzzle, whichever of the two routes starts it (section 12d).
+  const crewStarts = createCrewStarts(() => deps.clock?.() ?? new Date());
+  app.route("/games", gameRoutes(deps, crewStarts));
   // The Studio (PROTOCOL.md section 12c): a maker's own puzzles, answers included, to that maker
   // alone. No other module reads it (INV-S10); the deletion of an account clears it.
   app.route("/studio", studioRoutes(deps));
@@ -136,7 +139,7 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   // The phones that are sent an account's notifications (section 12d, "Notifications").
   app.route("/devices", deviceRoutes(deps));
   // Slop (PROTOCOL.md section 12e): asking for a puzzle, waiting for it together, and its one secret link.
-  app.route("/slop", slopRoutes(deps));
+  app.route("/slop", slopRoutes(deps, crewStarts));
   app.route(
     "/account",
     identityRoutes(deps, [
