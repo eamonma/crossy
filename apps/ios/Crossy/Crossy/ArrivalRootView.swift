@@ -36,6 +36,10 @@ enum ArrivalRoute: Hashable {
     case fixtureRoom
     /// A crew's page, over Rooms. A room of the crew's is pushed over the page.
     case crew(String)
+    /// Asking Slop for a puzzle (PROTOCOL.md section 12e).
+    case slopAsk
+    /// Waiting for one. The same page is the room of the game the puzzle becomes, so that its board stays.
+    case slopWait(String)
 
     var isRoom: Bool {
         if case .crew = self { return false }
@@ -129,6 +133,10 @@ struct ArrivalRootView: View {
     @Namespace private var puzzleZoom
     /// A crew's link put by while somebody signs in another way.
     @State private var linkWaits: CrewToken?
+    /// The Slop waiting room that has become a game, and which game.
+    @State private var slopGame: (waitingRoomId: String, gameId: String)?
+    /// A waiting room's link put by while somebody signs in another way.
+    @State private var slopLinkWaits: SlopToken?
     /// How the person came into the room they are in, where it was from their crews.
     @State private var arrival: CrewsArrival?
     @Namespace private var joinZoom
@@ -170,6 +178,8 @@ struct ArrivalRootView: View {
     /// A crew's link (CrossyApp set it via DeepLinkRouter): a sheet over whatever is on screen,
     /// signed in or out.
     @Environment(PendingCrew.self) private var pendingCrew
+    /// A waiting room's link, on the same terms as a crew's.
+    @Environment(PendingSlop.self) private var pendingSlop
     /// The magic link a Universal Link or crossy://auth/confirm delivered (CrossyApp set
     /// it via DeepLinkRouter, roadmap I3b): completed against the session here, the PendingInvite precedent.
     @Environment(PendingMagicLink.self) private var pendingMagicLink
@@ -255,6 +265,7 @@ struct ArrivalRootView: View {
             joinSheet
         }
         .sheet(isPresented: showsCrewLink) { crewLinkSheet }
+        .sheet(isPresented: showsSlopLink) { slopLinkSheet }
         // A cold launch straight from an invite link, already signed in: the code
         // is set before this view's observers register, so honor it once on appear.
         // A restored session is likewise already signed in before this view exists,
@@ -266,7 +277,12 @@ struct ArrivalRootView: View {
             honorPendingPlay()
             honorPendingRoom()
             leadCrews()
+            if let userId = model.session.userId { model.slop.expect(userId) }
             honorPendingInvitation()
+            #if DEBUG || SLOP_FRAMES
+                if FixtureSlop.opensRoom { openSlopRoom(FixtureSlop.roomId) }
+                if FixtureSlop.opensAsking { askSlop() }
+            #endif
             // A cold launch straight from a magic link: the link is set before this
             // view's observers register (the invite's cold-launch reasoning), so
             // complete it once on appear. AuthSession no-ops it when already signing in.
@@ -277,6 +293,11 @@ struct ArrivalRootView: View {
         .onChange(of: pendingPlay.puzzleId) { honorPendingPlay() }
         .onChange(of: pendingRoom.gameId) { honorPendingRoom() }
         .onChange(of: pendingCrew.token) { _, token in
+            guard token != nil else { return }
+            showJoin = false
+            showSettings = false
+        }
+        .onChange(of: pendingSlop.token) { _, token in
             guard token != nil else { return }
             showJoin = false
             showSettings = false
@@ -308,6 +329,9 @@ struct ArrivalRootView: View {
                 honorPendingRoom()
                 if let linkWaits { pendingCrew.token = linkWaits }
                 linkWaits = nil
+                if let userId = model.session.userId { model.slop.expect(userId) }
+                if let slopLinkWaits { pendingSlop.token = slopLinkWaits }
+                slopLinkWaits = nil
             } else {
                 // Sign-out, deletion, or a terminal refresh refusal: the identity is
                 // no longer standing, so analytics forgets it too.
@@ -331,6 +355,8 @@ struct ArrivalRootView: View {
                 onboardingChecked = false
                 model.selfProfile = nil
                 model.crews.forget()
+                model.slop.forget()
+                slopGame = nil
                 nextGame = nil
                 puzzlesZoomSourceID = nil
                 // The selected tab is shell state too, and it survives the sign-out
@@ -449,6 +475,7 @@ struct ArrivalRootView: View {
         let route = roomRoute(for: gameId)
         let onScreen =
             (tab == .rooms && path.last == route) || (tab == .puzzles && puzzlesPath.last == route)
+            || openGame == gameId
         guard !onScreen else { return }
         showJoin = false
         showSettings = false
@@ -620,7 +647,13 @@ struct ArrivalRootView: View {
                                 puzzlesZoomSourceID = RoomZoomSource.sourceID(forPuzzle: puzzleId)
                                 puzzlesPath = [roomRoute(for: gameId)]
                             },
-                            onSheet: { isChoosing = $0 }))
+                            onSheet: { isChoosing = $0 }),
+                        slop: SlopOnPuzzles(
+                            slop: model.slop, onAsk: askSlop, onRoom: openSlopRoom,
+                            onGame: { gameId in
+                                puzzlesZoomSourceID = nil
+                                puzzlesPath = [roomRoute(for: gameId)]
+                            }))
                     // The list draws its own big "Puzzles" title, so the system
                     // navigation bar stays hidden (the RoomsScreen pattern); the room
                     // hides its own bar in the destination.
@@ -771,33 +804,8 @@ struct ArrivalRootView: View {
     private func destination(_ route: ArrivalRoute, pop: @escaping () -> Void) -> some View {
         switch route {
         case .room(let gameId, let opening):
-            if let facts = model.liveRoomFacts {
-                RealRoomView(
-                    room: RealRoom(
-                        apiBaseURL: facts.apiBaseURL,
-                        sessionBaseURL: facts.sessionBaseURL,
-                        gameId: gameId,
-                        tokenProvider: model.session.tokenProvider,
-                        // The tapped card's seed (the seeded-birth rule, DESIGN.md §4,
-                        // §12), recorded at tap time and keyed by gameId. nil for a
-                        // deep link or a code-join (no card), which keeps the one-beat
-                        // arrival. RealRoom seeds the store's roster and the share
-                        // payload from it before the REST fetch.
-                        seed: roomSeeds[gameId],
-                        opening: opening,
-                        navigationPrefs: { typingPrefs.navigationPrefs },
-                        swipeTuning: { typingPrefs.swipeTuning },
-                        outlinedMarks: { typingPrefs.outlinedBoardMarks },
-                        makesRoom: { typingPrefs.makesRoom }),
-                    arrival: arrival?.gameId == gameId ? arrival : nil,
-                    finish: { crewFinish(gameId, $0) },
-                    // The model's shared personal-set store (D25): the fan is born
-                    // wearing the synced five and follows a Settings edit live.
-                    reactionSets: model.reactionSets,
-                    onBack: pop,
-                    onExit: pop
-                )
-                .modifier(RoomNavBarChrome())
+            if model.liveRoomFacts != nil {
+                realRoom(gameId, opening: opening, landing: nil, pop: pop)
             } else {
                 // Unreachable: roomRoute(for:) only builds .room with live facts.
                 DemoRoomView(
@@ -807,12 +815,56 @@ struct ArrivalRootView: View {
         case .crew(let crewId):
             // Only Rooms pushes one, from its own closure.
             crewPage(crewId)
+        case .slopAsk:
+            SlopAskScreen(slop: model.slop, onRoom: openSlopRoom)
+                .navigationTitle("")
+                .navigationBarTitleDisplayMode(.inline)
+        case .slopWait(let roomId):
+            SlopWaitView(
+                slop: model.slop, roomId: roomId, onLeave: pop,
+                onRoom: { gameId in slopGame = (roomId, gameId) },
+                room: { gameId, landing in slopRoom(gameId, landing: landing, pop: pop) })
         case .fixtureRoom:
             DemoRoomView(
                 reactionSets: model.reactionSets, typingPrefs: typingPrefs,
                 crewArrival: FixtureCrews.roomArrival(arrival), onBack: pop)
                 .environment(\.crewFinish, crewFinish("fixture", nil))
                 .modifier(RoomNavBarChrome())
+        }
+    }
+
+    @ViewBuilder
+    private func realRoom(
+        _ gameId: String, opening: RoomOpening, landing: SlopLanding?, pop: @escaping () -> Void
+    ) -> some View {
+        if let facts = model.liveRoomFacts {
+            RealRoomView(
+                room: RealRoom(
+                    apiBaseURL: facts.apiBaseURL,
+                    sessionBaseURL: facts.sessionBaseURL,
+                    gameId: gameId,
+                    tokenProvider: model.session.tokenProvider,
+                    // The tapped card's seed (the seeded-birth rule, DESIGN.md §4,
+                    // §12), recorded at tap time and keyed by gameId. nil for a
+                    // deep link or a code-join (no card), which keeps the one-beat
+                    // arrival. RealRoom seeds the store's roster and the share
+                    // payload from it before the REST fetch.
+                    seed: roomSeeds[gameId],
+                    opening: opening,
+                    navigationPrefs: { typingPrefs.navigationPrefs },
+                    swipeTuning: { typingPrefs.swipeTuning },
+                    outlinedMarks: { typingPrefs.outlinedBoardMarks },
+                    makesRoom: { typingPrefs.makesRoom }),
+                arrival: arrival?.gameId == gameId ? arrival : nil,
+                landing: landing,
+                finish: { crewFinish(gameId, $0) },
+                // The model's shared personal-set store (D25): the fan is born
+                // wearing the synced five and follows a Settings edit live.
+                reactionSets: model.reactionSets,
+                onBack: pop,
+                onExit: pop
+            )
+            .modifier(RoomNavBarChrome())
         }
     }
 
@@ -828,7 +880,8 @@ struct ArrivalRootView: View {
     @ViewBuilder private var crewLinkSheet: some View {
         if let token = pendingCrew.token {
             CrewLinkSheet(
-                token: token, crews: model.crews, signIn: model.isSignedIn ? nil : linkSignIn,
+                token: token, crews: model.crews,
+                signIn: model.isSignedIn ? nil : linkSignIn { linkWaits = token; pendingCrew.token = nil },
                 onJoined: { crewId in
                     pendingCrew.token = nil
                     guard let userId = model.session.userId else { return }
@@ -841,13 +894,14 @@ struct ArrivalRootView: View {
         }
     }
 
-    private var linkSignIn: CrewLinkSignIn {
+    /// `putBy`: they go to Welcome, and the link shows again once somebody is signed in.
+    private func linkSignIn(putBy: @escaping () -> Void) -> CrewLinkSignIn {
         CrewLinkSignIn(
             isBusy: model.welcomeState == .authenticating,
             onApple: { Task { await model.session.signInWithApple() } },
             onDiscord: { Task { await model.session.signIn() } },
-            // Welcome has the rest. The link waits, and shows again once somebody is signed in.
-            onOther: { linkWaits = pendingCrew.token; pendingCrew.token = nil })
+            // Welcome has the rest.
+            onOther: putBy)
     }
 
     /// Where the person is, for where an invitation shows. Under a sheet no page is home: a card nobody
@@ -855,10 +909,13 @@ struct ArrivalRootView: View {
     private var crewsScreen: CrewsScreen {
         let isCovered =
             showJoin || showSettings || showNameOnboarding || isChoosing || pendingCrew.token != nil
+            || pendingSlop.token != nil
         switch tab == .rooms ? path.last : puzzlesPath.last {
         case .room(let gameId, _): return .room(gameId)
         case .fixtureRoom: return .room("fixture")
         case .crew(let crewId): return .elsewhere("crew \(crewId)", covered: isCovered)
+        case .slopAsk: return .elsewhere("slop", covered: isCovered)
+        case .slopWait: return openGame.map(CrewsScreen.room) ?? .elsewhere("slop", covered: isCovered)
         case nil:
             if tab == .rooms, !isCovered { return .home }
             return .elsewhere(tab == .rooms ? "rooms" : "puzzles", covered: isCovered)
@@ -926,7 +983,7 @@ struct ArrivalRootView: View {
         showJoin = false
         showSettings = false
         // Already in: its notification was still on the lock screen.
-        if case .room(let open, _)? = tab == .rooms ? path.last : puzzlesPath.last, open == gameId { return }
+        if openGame == gameId { return }
         arrival = CrewsArrival(
             gameId: gameId, you: model.session.userId ?? model.crews.you, kind: .joined)
         if tab == .puzzles {
@@ -965,6 +1022,73 @@ struct ArrivalRootView: View {
         path.removeAll()
         puzzlesPath.removeAll()
         tab = .puzzles
+    }
+
+    /// The game whose board is on the screen, if one is.
+    private var openGame: String? {
+        switch tab == .rooms ? path.last : puzzlesPath.last {
+        case .room(let gameId, _): return gameId
+        case .slopWait(let roomId): return slopGame?.waitingRoomId == roomId ? slopGame?.gameId : nil
+        case .fixtureRoom, .crew, .slopAsk, nil: return nil
+        }
+    }
+
+    // MARK: - Slop (PROTOCOL.md section 12e)
+
+    private func askSlop() {
+        puzzlesZoomSourceID = nil
+        tab = .puzzles
+        puzzlesPath = [.slopAsk]
+    }
+
+    /// Into a waiting room. Back from it is Puzzles, where its row leads in again.
+    private func openSlopRoom(_ roomId: String) {
+        puzzlesZoomSourceID = nil
+        showJoin = false
+        showSettings = false
+        tab = .puzzles
+        if puzzlesPath != [.slopWait(roomId)] { puzzlesPath = [.slopWait(roomId)] }
+    }
+
+    @ViewBuilder
+    private func slopRoom(_ gameId: String, landing: SlopLanding, pop: @escaping () -> Void) -> some View {
+        #if DEBUG || SLOP_FRAMES
+            if model.liveRoomFacts == nil {
+                FixtureSlopRoom(landing: landing, onBack: pop)
+            } else {
+                realRoom(gameId, opening: .room, landing: landing, pop: pop)
+            }
+        #else
+            realRoom(gameId, opening: .room, landing: landing, pop: pop)
+        #endif
+    }
+
+    private var showsSlopLink: Binding<Bool> {
+        Binding(
+            get: {
+                pendingSlop.token != nil && pendingCrew.token == nil && !showNameOnboarding && !showJoin && !showSettings
+            },
+            set: { if !$0 { pendingSlop.token = nil } })
+    }
+
+    @ViewBuilder private var slopLinkSheet: some View {
+        if let token = pendingSlop.token {
+            SlopLinkSheet(
+                token: token, slop: model.slop,
+                signIn: model.isSignedIn ? nil : linkSignIn { slopLinkWaits = token; pendingSlop.token = nil },
+                onJoined: { to in
+                    pendingSlop.token = nil
+                    switch to {
+                    case .waitingRoom(let roomId): openSlopRoom(roomId)
+                    case .game(let gameId):
+                        guard openGame != gameId else { return }
+                        puzzlesZoomSourceID = nil
+                        tab = .puzzles
+                        puzzlesPath = [roomRoute(for: gameId)]
+                    }
+                }, onClose: { pendingSlop.token = nil })
+                .id(token)
+        }
     }
 
     private func roomRoute(for gameId: String, opening: RoomOpening = .room) -> ArrivalRoute {

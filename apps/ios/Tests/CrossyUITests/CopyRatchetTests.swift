@@ -54,6 +54,16 @@ final class CopyRatchetTests: XCTestCase {
                 + "there and run `pnpm copy:gen` (docs/design/copy-catalog.md).")
     }
 
+    /// The poster's jokes are drawn as pictures and never read out, so SlopDecks holds them.
+    func test_noSlopSourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
+        let files = try Self.slopFiles()
+        XCTAssertGreaterThan(files.count, 15)
+        XCTAssertEqual(
+            try Self.findings(in: files), [],
+            "Slop's copy comes from copy/slop.yaml and copy/common.yaml through Copy; add the key there "
+                + "and run `pnpm copy:gen` (docs/design/copy-catalog.md).")
+    }
+
     func test_noRoomSourceFileCarriesAUserFacingLiteral_copyCatalog() throws {
         XCTAssertEqual(
             try Self.findings(in: Self.roomFiles()), [],
@@ -371,8 +381,11 @@ final class CopyRatchetTests: XCTestCase {
     }
 
     /// Crews (copy/crews.yaml): the whole folder.
-    private static func crewsFiles() throws -> [URL] {
-        let folder = iosRoot.appendingPathComponent("Sources/CrossyUI/Crews")
+    private static func crewsFiles() throws -> [URL] { try swiftFiles(in: "Sources/CrossyUI/Crews") }
+    private static func slopFiles() throws -> [URL] { try swiftFiles(in: "Sources/CrossyUI/Slop") }
+
+    private static func swiftFiles(in folder: String) throws -> [URL] {
+        let folder = iosRoot.appendingPathComponent(folder)
         return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "swift" }
     }

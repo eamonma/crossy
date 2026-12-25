@@ -67,10 +67,17 @@ jobs:
           fetch-depth: 0
       - run: ./scripts/doc-staleness.sh
 
-  smoke:
-    name: M1 Playwright smoke
+  # The browser tests, a part of them on each of four machines: Playwright deals the spec files out
+  # (--shard). For another part, add its number to the matrix.
+  browser:
+    name: browser tests ${{ matrix.part }} of ${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    # Ryuk off for the same reason as the unit job above; the harness removes its container.
+    strategy:
+      # One failure does not stop the others: a run names every test that fails.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    # Ryuk off for the same reason as the unit job above; globalSetup removes its container.
     env:
       TESTCONTAINERS_RYUK_DISABLED: "true"
     steps:
@@ -99,6 +106,17 @@ jobs:
       # of the cached path, so install those alone (fast: no download, no browser fetch).
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm --filter @crossy/e2e exec playwright install-deps chromium
-      # Builds the web client, then runs the two M1 scenarios. Kept a separate job (not in
-      # `pnpm test`) because it needs a browser and a build step; failing here is an M1 gate.
-      - run: pnpm smoke
+      # Builds the web client, then runs this machine's part. Kept a separate job (not in
+      # `pnpm test`) because it needs a browser and a build step.
+      - run: pnpm smoke --shard=${{ matrix.part }}/${{ strategy.job-total }}
+
+  # The one check the ruleset asks for. It passes only when every part passed: a part that failed,
+  # was cancelled or never ran fails it, and `always()` keeps it from being skipped, which GitHub
+  # counts as a pass.
+  smoke:
+    name: M1 Playwright smoke
+    runs-on: ubuntu-latest
+    needs: browser
+    if: always()
+    steps:
+      - run: test "${{ needs.browser.result }}" = success

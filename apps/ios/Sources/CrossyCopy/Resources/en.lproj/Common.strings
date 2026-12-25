@@ -27,6 +27,9 @@
 /* Shown when an action failed for a reason the app has no better sentence for, such as joining a room, loading a list, opening a room, or adding a crossword from the browser extension. */
 "common.errors.unknown" = "Something went wrong. Try again.";
 
+/* A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game. */
+"common.geometry" = "%1$lld × %2$lld";
+
 /* A room's name when neither the room nor its puzzle has a name. On the room's card in the lobby, and at the top of the room. cols is the grid's width in squares, rows its height. × reads "by". */
 "common.untitledRoom" = "%1$lld × %2$lld crossword";
 

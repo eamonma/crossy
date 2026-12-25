@@ -890,7 +890,7 @@ struct FixtureProfile: ProfileProviding {
         return SelfProfile(
             userId: userId, displayName: "Ada Lovelace", isAnonymous: false,
             avatarUrl: nil, needsName: false, reactionSet: nil,
-            features: FixtureCrews.features)
+            features: FixtureCrews.features + FixtureSlop.features)
     }
 
     func setDisplayName(_ name: String) async -> DisplayNameOutcome {
@@ -931,6 +931,9 @@ final class ArrivalModel {
     /// The account's crews and invitations (PROTOCOL.md section 12d). It asks for nothing until
     /// `/me` names the feature.
     let crews: CrewsModel
+    /// Slop for this account (PROTOCOL.md section 12e). It asks for nothing until `/me` names the feature or
+    /// this phone is in a waiting room.
+    let slop: SlopModel
     /// nil in the fixture composition: cards open the loopback room, not RealRoom.
     let liveRoomFacts: (apiBaseURL: URL, sessionBaseURL: URL)?
     let authConfigured: Bool
@@ -960,6 +963,7 @@ final class ArrivalModel {
         puzzles: any PuzzlesProviding,
         profile: (any ProfileProviding)?,
         crews: any CrewsPort,
+        slop: any SlopPort,
         liveRoomFacts: (apiBaseURL: URL, sessionBaseURL: URL)?,
         authConfigured: Bool,
         privacyURL: URL = ArrivalConfig.defaultWebOrigin.appending(path: "privacy"),
@@ -980,6 +984,7 @@ final class ArrivalModel {
                     || LaunchFacts.flag("i3Slow")
                 return .seconds(isSlow ? 60 : 10)
             })
+        self.slop = SlopModel(port: slop)
         self.liveRoomFacts = liveRoomFacts
         self.authConfigured = authConfigured
         self.privacyURL = privacyURL
@@ -1001,6 +1006,7 @@ final class ArrivalModel {
                 puzzles: FixturePuzzles(),
                 profile: FixtureProfile(userId: FixtureArrivalSession.fixtureUserId),
                 crews: FixtureCrews(),
+                slop: FixtureSlop(),
                 liveRoomFacts: nil,
                 authConfigured: true)
         }
@@ -1015,6 +1021,7 @@ final class ArrivalModel {
                 puzzles: FixturePuzzles(),
                 profile: FixtureProfile(userId: FixtureArrivalSession.fixtureUserId),
                 crews: FixtureCrews(),
+                slop: FixtureSlop(),
                 liveRoomFacts: nil,
                 authConfigured: false)
         }
@@ -1057,6 +1064,7 @@ final class ArrivalModel {
             puzzles: RealPuzzles(api: api),
             profile: RealProfile(api: api),
             crews: RealCrews(api: api),
+            slop: RealSlop(api: api),
             liveRoomFacts: (config.apiBaseURL, config.sessionBaseURL),
             authConfigured: configured,
             privacyURL: config.webOrigin.appending(path: "privacy"),
@@ -1120,15 +1128,17 @@ final class ArrivalModel {
         // UserDefaults cache holds it for the next offline cold start (D25).
         reactionSets.mirror(fromServer: loaded.reactionSet)
         crews.account(loaded.userId, features: loaded.features)
+        slop.account(loaded.userId, features: loaded.features)
         return loaded
     }
 
-    /// Back in front, for somebody without crews: they may have been invited to one since. One `GET /me`,
-    /// of which only the features are taken, so a name or a set being changed is left alone.
+    /// Back in front, for somebody without crews or without Slop: they may have been given either since. One
+    /// `GET /me`, of which only the features are taken, so a name or a set being changed is left alone.
     func readFeaturesAgain() async {
-        guard isSignedIn, selfProfile != nil, !crews.isOn else { return }
+        guard isSignedIn, selfProfile != nil, !crews.isOn || !slop.isOn else { return }
         guard let read = await profile?.loadProfile(), read.userId == session.userId else { return }
         crews.account(read.userId, features: read.features)
+        slop.account(read.userId, features: read.features)
     }
 
     /// Adopt a name the user just set (onboarding or the Settings editor confirmed it), so

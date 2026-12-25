@@ -34,13 +34,16 @@ import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
-import { PINNED, settle } from "./settle";
-
-interface CrossyStore {
-  readonly sync: string;
-  readonly status: string;
-  renderValue(cell: number): string | null;
-}
+import { openRoom, typeRows } from "./room";
+import { pauseFor, PINNED, settle } from "./settle";
+import {
+  codeEntry,
+  openCodeEntry,
+  openTv,
+  roomMenu,
+  showOnTv,
+  tvRoot,
+} from "./tv";
 
 let harness: SmokeHarness;
 let browser: Browser;
@@ -58,21 +61,9 @@ test.beforeAll(async () => {
   browser = await launchBrowser(["--disable-audio-output"]);
   game = await harness.createGame();
   // Names, so the TV names who moved the replay as a room would see it.
-  await name(game.hostToken, "Ada");
-  await name(game.bToken, "Bo");
+  await harness.name(game.hostToken, "Ada");
+  await harness.name(game.bToken, "Bo");
 });
-
-async function name(token: string, displayName: string): Promise<void> {
-  const res = await fetch(`${harness.apiUrl}/me`, {
-    method: "PATCH",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ displayName }),
-  });
-  if (!res.ok) throw new Error(`PATCH /me -> ${res.status}`);
-}
 
 test.afterAll(async () => {
   for (const c of contexts) await c.close().catch(() => undefined);
@@ -100,156 +91,79 @@ async function still(page: Page, name: string): Promise<void> {
  * settle (which waits for every finite animation) would wait them out. */
 async function stickerStill(page: Page, name: string): Promise<void> {
   if (STILLS === undefined) return;
-  await page.waitForTimeout(1_300);
+  await pauseFor(1_300, "the sticker's entrance");
   await page.screenshot({ path: `${STILLS}/${name}.png` });
 }
 
 /** A member's reaction on the wire, as the tray or the ring sends it (PROTOCOL.md §9). */
 const reactAt = (page: Page, emoji: string, cell: number): Promise<void> =>
-  page.evaluate(
-    ([e, c]) =>
-      (
-        window as unknown as {
-          __crossy: { store: { react(emoji: string, cell: number): void } };
-        }
-      ).__crossy.store.react(e, c),
-    [emoji, cell] as const,
-  );
+  page.evaluate(([e, c]) => window.__crossy!.store.react(e, c), [
+    emoji,
+    cell,
+  ] as const);
 
 const stickers = (tv: Page) => tv.locator(".tv-board .tv-stickers .sticker");
 /** The TV's cap on standing stickers for the harness's 5 by 5 (party/tv/tvReactions.ts). */
 const TV_CAP_5X5 = 4;
 
-async function openTv(page: Page): Promise<string> {
-  await page.goto(
-    `${harness.webUrl}/tv?api=${encodeURIComponent(harness.apiUrl)}`,
-  );
-  const squares = page.locator(".tv-code-group");
-  await expect(squares).toHaveCount(2);
-  await expect(page.locator(".tv")).toHaveAttribute("data-tv-state", "showing");
-  const code = (await squares.allTextContents()).join("");
-  expect(code).toMatch(/^[3479A-HJ-NP-Z]{6}$/);
-  return code;
-}
+const open = (page: Page, token: string): Promise<void> =>
+  openRoom(page, harness, game.gameId, token);
 
-async function openRoom(page: Page, token: string): Promise<void> {
-  await page.goto(
-    `${harness.webUrl}/game/${game.gameId}` +
-      `?api=${encodeURIComponent(harness.apiUrl)}` +
-      `&token=${encodeURIComponent(token)}`,
-  );
-  await page.waitForFunction(
-    () =>
-      (window as unknown as { __crossy?: { store: CrossyStore } }).__crossy
-        ?.store.sync === "live",
-    null,
-    { timeout: 30_000 },
-  );
-}
-
-const roomMenu = (page: Page) => page.locator("[data-part=room-name]").first();
-
-const entry = (page: Page) =>
-  page.getByRole("dialog", { name: "Show on a TV" });
 const toastCard = (page: Page) =>
   page.locator(".toast-card", {
     hasText: "The TV will show the room in a moment.",
   });
 
-/** Open Show on a TV's dialog from the room's door. */
-async function openEntry(page: Page): Promise<void> {
-  await roomMenu(page).click();
-  await page
-    .locator("[data-part=show-on-tv]")
-    .getByRole("button", { name: "Show on a TV" })
-    .click();
-  await expect(entry(page)).toBeVisible();
-  await expect(entry(page).getByLabel("Code on the TV")).toBeFocused();
-}
-
-/** Show on a TV, from inside the room: the only way a room reaches a screen (§12b). The sixth
- * square sends; the dialog closes itself and the room's toast says the rest. */
-async function showOnTv(page: Page, code: string): Promise<void> {
-  await openEntry(page);
-  await entry(page).getByLabel("Code on the TV").fill(code);
-  await expect(entry(page)).toBeHidden({ timeout: 15_000 });
-  await expect(toastCard(page)).toBeVisible();
-}
-
-const board = (page: Page): Promise<(string | null)[]> =>
-  page.evaluate(() => {
-    const s = (window as unknown as { __crossy?: { store: CrossyStore } })
-      .__crossy?.store;
-    return s ? Array.from({ length: 25 }, (_, i) => s.renderValue(i)) : [];
-  });
-
-async function solve(page: Page): Promise<void> {
-  await page.locator("[data-testid=grid]").focus();
-  for (let row = 0; row < 5; row++) {
-    await page.keyboard.type("ABCDE", { delay: 30 });
-    await expect
-      .poll(() =>
-        board(page).then((v) => v.slice(row * 5, row * 5 + 5).join("")),
-      )
-      .toBe("ABCDE");
-    if (row < 4) await page.keyboard.press("Tab");
-  }
+/** Show the room on this TV, and the room's toast says the rest. */
+async function pair(member: Page, tv: Page): Promise<string> {
+  const code = await openTv(tv, harness);
+  await showOnTv(member, code);
+  await expect(toastCard(member)).toBeVisible();
+  return code;
 }
 
 /** The room's replay row as a member's store last heard it (its room feed replays the last
  * snapshot and notice to a new listener). */
 const roomRow = (page: Page): Promise<number | null> =>
   page.evaluate(() => {
-    type Frame = {
-      type: string;
-      row?: number;
-      playback?: { row: number } | null;
-    };
-    const s = (
-      window as unknown as {
-        __crossy?: {
-          store: { subscribeRoomFeed(fn: (f: Frame) => void): () => void };
-        };
-      }
-    ).__crossy?.store;
     let row: number | null = null;
-    s?.subscribeRoomFeed((f) => {
+    window.__crossy?.store.subscribeRoomFeed((f) => {
       if (f.type === "playback") row = f.row ?? null;
       else if (f.type === "snapshot") row = f.playback?.row ?? null;
     })();
     return row;
   });
 
-const tvRoot = (page: Page) => page.locator(".tv").first();
 const tvRow = async (page: Page): Promise<number> =>
   Number(await page.locator(".tv-screening-side").getAttribute("data-row"));
 
 test("a TV pairs from the room, follows the replay, follows a scrub, and returns to pairing when disconnected", async () => {
   test.setTimeout(300_000);
   const tv = await context({ viewport: TV_VIEW });
-  const code = await openTv(tv);
+  const code = await openTv(tv, harness);
+  expect(code).toMatch(/^[3479A-HJ-NP-Z]{6}$/);
   await still(tv, "01-pairing");
 
   const a = await context({ viewport: { width: 1440, height: 900 } });
   const b = await context({ viewport: { width: 1440, height: 900 } });
-  await openRoom(a, game.hostToken);
-  await openRoom(b, game.bToken);
+  await open(a, game.hostToken);
+  await open(b, game.bToken);
 
-  // Hold the TV's first read of the game a moment, so the screen between the code being taken
-  // and the room opening can be seen.
-  let held = false;
+  // Hold the TV's first read of the game until the screen between the code being taken and the room
+  // opening has been seen.
+  let seen = (): void => undefined;
+  const opening = new Promise<void>((resolve) => (seen = resolve));
   await tv.route(`${harness.apiUrl}/games/${game.gameId}`, async (route) => {
-    if (!held) {
-      held = true;
-      await new Promise((r) => setTimeout(r, 2_500));
-    }
+    await opening;
     await route.continue();
   });
   await showOnTv(a, code);
+  await expect(toastCard(a)).toBeVisible();
   await expect(tvRoot(tv)).toHaveAttribute("data-tv-state", "opening", {
     timeout: 15_000,
   });
   await still(tv, "02-opening");
+  seen();
 
   // The TV is the room's, as a seat: its lobby, with the room's join QR (the invite code is
   // served to a seat in the lobby only).
@@ -268,8 +182,7 @@ test("a TV pairs from the room, follows the replay, follows a scrub, and returns
   // A second TV, under Reduce Motion, for its still.
   const calm = await context({ viewport: TV_VIEW, reducedMotion: "reduce" });
   if (STILLS !== undefined) {
-    const calmCode = await openTv(calm);
-    await showOnTv(a, calmCode);
+    await pair(a, calm);
     await expect(tvRoot(calm)).toHaveAttribute("data-phase", "lobby", {
       timeout: 30_000,
     });
@@ -303,7 +216,7 @@ test("a TV pairs from the room, follows the replay, follows a scrub, and returns
   for (let i = 0; i < 5; i++) {
     await reactAt(a, five[i]!, [2, 4, 10, 16, 22][i]!);
     await reactAt(b, five[i]!, [8, 14, 20, 24, 3][i]!);
-    await a.waitForTimeout(250);
+    await pauseFor(250, "the server takes five reactions a second from one");
   }
   await expect(tv.locator(".tv-stickers .sticker-pop--in")).toHaveCount(
     TV_CAP_5X5,
@@ -313,7 +226,7 @@ test("a TV pairs from the room, follows the replay, follows a scrub, and returns
   await stickerStill(tv, "09-reactions-burst-at-cap");
 
   // The room is solved; the TV sees the finish live, then rests on the finished board.
-  await solve(a);
+  await typeRows(a);
   await expect(tvRoot(tv)).toHaveAttribute("data-phase", /finish|rest/, {
     timeout: 30_000,
   });
@@ -337,7 +250,6 @@ test("a TV pairs from the room, follows the replay, follows a scrub, and returns
     );
     await still(calm, "07-reduced-motion-screening");
   }
-  await tv.waitForTimeout(1_500);
   await still(tv, "04-playing");
 
   // The other member scrubs the log forward: the TV follows to where the scrub let go, paused
@@ -357,7 +269,6 @@ test("a TV pairs from the room, follows the replay, follows a scrub, and returns
   expect(released as number).toBeGreaterThan(before);
   await expect.poll(() => tvRow(tv), { timeout: 20_000 }).toBe(released);
   await expect(tvRoot(tv)).toHaveAttribute("data-screening", "paused");
-  await tv.waitForTimeout(1_500);
   await still(tv, "05-paused");
 
   // A reaction lands on the screening's board as well, and under Reduce Motion it is still.
@@ -379,7 +290,6 @@ test("a TV pairs from the room, follows the replay, follows a scrub, and returns
     timeout: 120_000,
   });
   await expect(tv.locator(".tv-front-row")).toBeVisible();
-  await tv.waitForTimeout(1_500);
   await still(tv, "06-end");
 
   // A member disconnects the TV: within the session's re-read it is sent away, forgets its seat
@@ -416,8 +326,8 @@ for (const scheme of STILLS === undefined
       viewport: { width: 1440, height: 900 },
       colorScheme: scheme,
     });
-    await openRoom(a, game.hostToken);
-    const code = await openTv(tv);
+    await open(a, game.hostToken);
+    const code = await openTv(tv, harness);
 
     // The door carries one row for TVs; Party mode is inside the dialog.
     await roomMenu(a).click();
@@ -429,10 +339,10 @@ for (const scheme of STILLS === undefined
     await still(a, `30-entry-door-${scheme}`);
     await a.keyboard.press("Escape");
 
-    await openEntry(a);
-    const field = entry(a).getByLabel("Code on the TV");
+    await openCodeEntry(a);
+    const field = codeEntry(a).getByLabel("Code on the TV");
     await expect(
-      entry(a).getByRole("button", { name: "Use this screen instead" }),
+      codeEntry(a).getByRole("button", { name: "Use this screen instead" }),
     ).toBeVisible();
     // Five squares send nothing.
     await a.keyboard.type(code.slice(0, 4), { delay: 40 });
@@ -442,7 +352,7 @@ for (const scheme of STILLS === undefined
     // A code no TV shows: refused, it stands, quiet, with its one sentence.
     const wrong = code.startsWith("XYZ") ? "QRS479" : "XYZ479";
     await field.fill(wrong);
-    const line = entry(a).locator("[data-part=tv-line]");
+    const line = codeEntry(a).locator("[data-part=tv-line]");
     await expect(line).toHaveText(
       "That code didn’t work. Check the TV and try again.",
     );
@@ -458,7 +368,7 @@ for (const scheme of STILLS === undefined
         path: `${STILLS}/33-entry-accepted-${scheme}.png`,
       });
     // It holds a beat, then closes itself, and the room's toast says the rest.
-    await expect(entry(a)).toBeHidden({ timeout: 5_000 });
+    await expect(codeEntry(a)).toBeHidden({ timeout: 5_000 });
     await expect(toastCard(a)).toBeVisible();
     if (STILLS !== undefined)
       await a.screenshot({ path: `${STILLS}/34-entry-closed-${scheme}.png` });
@@ -474,8 +384,8 @@ for (const scheme of STILLS === undefined
     await a.keyboard.press("Escape");
 
     // Use this screen instead: Party mode here, and its row of controls leaves it.
-    await openEntry(a);
-    await entry(a)
+    await openCodeEntry(a);
+    await codeEntry(a)
       .getByRole("button", { name: "Use this screen instead" })
       .click();
     await expect(a).toHaveURL(/party=1/);
@@ -505,8 +415,8 @@ test("a TV's row of controls comes up for any key or the mouse, and takes the ro
   test.setTimeout(120_000);
   const tv = await context({ viewport: TV_VIEW });
   const a = await context({ viewport: { width: 1440, height: 900 } });
-  await openRoom(a, game.hostToken);
-  await showOnTv(a, await openTv(tv));
+  await open(a, game.hostToken);
+  await pair(a, tv);
   await expect(tvRoot(tv)).toHaveAttribute("data-phase", "rest", {
     timeout: 30_000,
   });
@@ -636,10 +546,10 @@ test("a member shows a word on the TV from a phone, shows it again, and closes i
     hasTouch: true,
   });
   const other = await context({ viewport: { width: 1440, height: 900 } });
-  await openRoom(phone, game.hostToken);
-  await openRoom(other, game.bToken);
-  await showOnTv(other, await openTv(tv));
-  await showOnTv(other, await openTv(bare));
+  await open(phone, game.hostToken);
+  await open(other, game.bToken);
+  await pair(other, tv);
+  await pair(other, bare);
   for (const t of [tv, bare])
     await expect(tvRoot(t)).toHaveAttribute("data-phase", "rest", {
       timeout: 30_000,

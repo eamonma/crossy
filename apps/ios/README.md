@@ -33,6 +33,8 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
   `vectors/party/follow.json`. Foundation only; not yet wired into the app.
 - **`CrossyCrews`**: the pure rules about crews, green on the parts of `vectors/crews` a
   client runs, and the timing of `GET /invitations`. Drawn by `CrossyUI/Crews`.
+- **`CrossySlop`**: what a waiting room shows, green on `vectors/slop`, with its patterns and Snake. Drawn by
+  `CrossyUI/Slop`.
 
 `VectorRunnerTests` runs the conformance vectors; the other seven suites
 (`CrossyProtocolTests` through `CrossyUITests`) pin their own targets.
@@ -52,6 +54,7 @@ xcodebuild test -project apps/ios/Crossy/Crossy.xcodeproj -scheme Crossy \
 
 Crews without a server: launch with `-i3Fixture -i3SignedIn -i3Crews three` (the other states are
 listed in `Crossy/Crossy/Crews/FixtureCrews.swift`; `CrewsWalk` walks them).
+Slop without a server: `-i3Fixture -i3SignedIn -i3Slop ask` (`Crossy/Crossy/Slop/FixtureSlop.swift`, `SlopWalk`).
 
 `CrossyAppUITests` is the app's XCUITest bundle (not the package's `CrossyUITests`, which
 is unit tests for `CrossyUI`). `DeckKeyboardUITests` holds the deck's claim on the system

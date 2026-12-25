@@ -373,6 +373,7 @@ export class SmokeHarness {
   private issuer = "";
   private apiPort = 0;
   private sessionPort = 0;
+  private holdUrl = "";
   private jwksPort = 0;
   private webPort = 0;
   private jwks: Server | null = null;
@@ -404,13 +405,13 @@ export class SmokeHarness {
   }
 
   /** `features`: on for every full account. `maker`: Slop's maker too, against a stand-in model, which
-   * may take `pauseMs` over each answer so that a wait can be watched. */
+   * answers at once but for what `holdModel` holds. */
   async start({
     features = [],
     maker = false,
   }: {
     features?: readonly string[];
-    maker?: boolean | { readonly pauseMs: number };
+    maker?: boolean;
   } = {}): Promise<void> {
     if (!existsSync(webDist)) {
       throw new Error(
@@ -465,16 +466,29 @@ export class SmokeHarness {
       `http://127.0.0.1:${this.sessionPort}/`,
     );
     await serviceUp(this.api, "api", `${this.apiUrl}/health`);
-    if (maker !== false)
-      await this.startMaker(maker === true ? 0 : maker.pauseMs);
+    if (maker) await this.startMaker();
+  }
+
+  /** Until `letModelGo`, the model does not say whether the words will do, or what the clues are. So a wait
+   * lasts as long as it takes to look at it. */
+  async holdModel(what: "words" | "clues"): Promise<void> {
+    await fetch(`${this.holdUrl}/${what === "clues" ? "write" : what}`);
+  }
+  async letModelGo(): Promise<void> {
+    await fetch(this.holdUrl);
   }
 
   /** As its own role, which can write its three tables and read what was asked, and no more. */
-  private async startMaker(pauseMs: number): Promise<void> {
-    const [port, modelPort] = (await reservePorts(2)) as [number, number];
+  private async startMaker(): Promise<void> {
+    const [port, modelPort, holdPort] = (await reservePorts(3)) as [
+      number,
+      number,
+      number,
+    ];
+    this.holdUrl = `http://127.0.0.1:${holdPort}`;
     this.model = spawnService("model", fakeModelEntry, {
       PORT: String(modelPort),
-      PAUSE_MS: String(pauseMs),
+      HOLD_PORT: String(holdPort),
     });
     const price = "in=1 out=1 read=1 write=1";
     this.maker = spawnService("maker", makerEntry, {
@@ -574,8 +588,13 @@ export class SmokeHarness {
     const userId = randomUUID();
     if (deluxe) this.deluxe.add(userId);
     const token = await this.mint(userId, false);
-    await this.postJson("/me", token, { displayName }, "PATCH");
+    await this.name(token, displayName);
     return { userId, token };
+  }
+
+  /** Give somebody a name. */
+  async name(token: string, displayName: string): Promise<void> {
+    await this.postJson("/me", token, { displayName }, "PATCH");
   }
 
   /** Somebody with no account. */

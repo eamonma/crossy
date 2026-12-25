@@ -342,12 +342,15 @@ struct RealRoomView: View {
     /// How the person came in, where it was from their crews: the room opens with a place for each of
     /// the crew, or, started for anyone with the link, with the link to send.
     private let arrival: CrewsArrival?
+    /// The Slop waiting room this room has grown out of, which leaves its board standing until this one is there.
+    private let landing: SlopLanding?
     @State private var fallbackReactionSets = ReactionSetStore()
     @Environment(\.colorScheme) private var colorScheme
 
     init(
         room: RealRoom,
         arrival: CrewsArrival? = nil,
+        landing: SlopLanding? = nil,
         finish: ((_ crew: CrewBrief?) -> CrewFinishRoom?)? = nil,
         reactionSets: ReactionSetStore? = nil,
         onBack: @escaping () -> Void = {},
@@ -355,6 +358,7 @@ struct RealRoomView: View {
     ) {
         _room = State(initialValue: room)
         self.arrival = arrival
+        self.landing = landing
         self.finish = finish
         self.reactionSets = reactionSets
         self.onBack = onBack
@@ -464,7 +468,7 @@ struct RealRoomView: View {
                     // does — on a fast wire that is inside the zoom itself, the
                     // old immediacy — while the bar's item set alone waits out
                     // the settle beat.
-                    opening: !ready,
+                    opening: !ready || landing?.holdsBack == true,
                     barSettled: pushSettled,
                     // The live socket carries checkPuzzle (PROTOCOL.md §5), so the
                     // facts sheet grows its check row here — and only here (design
@@ -569,7 +573,11 @@ struct RealRoomView: View {
         // cannot open still offers Copy link and the host's remove.
         .roomNotice(room.notice, ground: ground)
         .task {
-            await room.run(onReady: { ready = true })
+            await room.run(onReady: {
+                if let start = landing?.start { room.selection.jump(to: start) }
+                ready = true
+                landing?.arrived(failed: room.fatal != nil)
+            })
         }
         // The settle clock starts with the push (this view mounts when the zoom
         // begins). 0.8s clears the zoom's ~0.6s run with margin; a slow network
@@ -641,5 +649,6 @@ private struct RoomOpenFailure: View {
         .environment(PendingPlay())
         .environment(PendingRoom())
         .environment(PendingCrew())
+        .environment(PendingSlop())
         .environment(PendingMagicLink())
 }

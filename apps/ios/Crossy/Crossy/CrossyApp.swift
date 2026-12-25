@@ -35,6 +35,9 @@ struct CrossyApp: App {
     /// flow to show it. Its own channel, the PendingInvite precedent; signed out it shows as well.
     @State private var pendingCrew = PendingCrew()
 
+    /// The one waiting room's link the app was opened with, on the same terms as a crew's.
+    @State private var pendingSlop = PendingSlop()
+
     /// The one magic link a Universal Link delivered (roadmap I3b), waiting for the
     /// arrival flow to complete it against the session. Its own channel, distinct from
     /// the invite, because it drives sign-in rather than a room join (the environment
@@ -73,6 +76,7 @@ struct CrossyApp: App {
                 .environment(pendingPlay)
                 .environment(pendingRoom)
                 .environment(pendingCrew)
+                .environment(pendingSlop)
                 .environment(pendingMagicLink)
                 .environment(\.analytics, analytics)
                 // Every URL the app is handed goes through one router, from either handler.
@@ -130,6 +134,11 @@ struct CrossyApp: App {
             pendingRoom.gameId = gameId
         case .crew(let token):
             pendingCrew.token = token
+        case .slop(let token):
+            pendingSlop.token = token
+        case .web(let url):
+            // Opened from the app that claims it, a link goes to the browser and does not come back here.
+            UIApplication.shared.open(url)
         case .ignore:
             break
         }
@@ -193,6 +202,14 @@ final class PendingRoom {
 @Observable
 final class PendingCrew {
     var token: CrewToken?
+}
+
+/// The pending link to a Slop waiting room, cleared once its sheet has closed. Its token is a secret as a
+/// crew's is (PROTOCOL.md section 12e, "The link").
+@MainActor
+@Observable
+final class PendingSlop {
+    var token: SlopToken?
 }
 
 /// The pending magic link a Universal Link or crossy://auth/confirm delivered (roadmap

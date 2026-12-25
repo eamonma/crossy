@@ -1326,18 +1326,18 @@ The puzzles and the asks are counted from what is stored, and answer `429 SLOP_D
 
 ## 12f. Plans
 
-Every account is on a **plan**: **Free** or **Deluxe**. A plan is a name and a set of limits. It says nothing about who a person is, and nobody is sent anyone's plan but their own. A guest has none.
+Every account is on a **plan**: **Regular** or **Deluxe**. On the wire they are `free` and `deluxe`. A plan is a name and a set of limits. It says nothing about who a person is, and nobody is sent anyone's plan but their own. A guest has none.
 
 A **limit** is a thing, a number and a window: so many of the thing in so many hours. The window opens with the first use. Everything used in it counts until it closes, and then the whole count is back at once. The next window opens with the next use. One thing is limited, `slopPuzzles` (section 12e says what counts as one):
 
 | Plan | `slopPuzzles` | The count resets |
 | ---- | ------------- | ---------------- |
-| Free | 2 | 30 days after the first |
+| Regular | 2 | 30 days after the first |
 | Deluxe | 5 | 24 hours after the first |
 
 `packages/protocol/src/plans/limits.ts` holds the numbers. A day is 24 hours, so no time zone comes into it.
 
-**Which plan.** An account is on Free until the flag `deluxe` is on for it, and on Deluxe for as long as it is (ANALYTICS.md, "Feature flags"). The flag is not a feature and is not in `features`. The API keeps the plan, and the one kept holds whenever the flag cannot be read: nobody's plan changes because somebody did not answer. **A change of plan starts a new count**, from that moment and with nothing used.
+**Which plan.** An account is on Regular until the flag `deluxe` is on for it, and on Deluxe for as long as it is (ANALYTICS.md, "Feature flags"). The flag is not a feature and is not in `features`. The API keeps the plan, and the one kept holds whenever the flag cannot be read: nobody's plan changes because somebody did not answer. **A change of plan starts a new count**, from that moment and with nothing used.
 
 | Route | Who | Behavior |
 | ----- | --- | -------- |

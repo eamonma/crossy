@@ -74,7 +74,7 @@ messages:
   common.geometry:
     text: "{cols} × {rows}"
     args: { cols: number, rows: number }
-    platforms: [web, android]
+    platforms: [web, ios, android]
     note: A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game.
 
   # Rooms, in the lobby and inside one

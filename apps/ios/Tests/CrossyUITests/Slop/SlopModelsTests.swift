@@ -1,0 +1,258 @@
+import CrossyCopy
+import CrossyProtocol
+import CrossySlop
+import XCTest
+
+@testable import CrossyUI
+
+// Asking, a waiting room's link, and Slop for the account that is signed in.
+
+@MainActor
+final class SlopModelsTests: XCTestCase {
+    private var server = SlopStandIn()
+    private var lately: SlopLately!
+
+    override func setUp() async throws {
+        server = SlopStandIn()
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "slop.\(name)"))
+        defaults.removePersistentDomain(forName: "slop.\(name)")
+        lately = SlopLately(defaults: defaults)
+    }
+    private func slop(_ features: [String] = ["slop"]) -> SlopModel {
+        let slop = SlopModel(port: server, lately: lately)
+        slop.account("mara", features: features)
+        return slop
+    }
+    private func waits(_ wait: SlopWait) { server.room = .success(.wait(wait, tag: nil)) }
+
+    // MARK: Asking
+
+    func test_theWordsGoAsTheyAreKept_andLeadIntoTheWaitingRoom() async {
+        let slop = slop()
+        server.asks = .success(SlopMade.wait(.queued))
+        var led: String?
+        let ask = SlopAskModel(port: server) { request in
+            if case .success(let roomId) = await slop.ask(request) { led = roomId }
+            return nil
+        }
+        ask.words = "  shrimp\n law "
+        ask.size = 15
+        ask.keepsWords = true
+        await ask.make()
+        XCTAssertEqual(server.asked, [AskSlopRequest(words: "shrimp law", size: 15, level: .medium, keepsWords: true)])
+        XCTAssertEqual(led, "w1")
+        XCTAssertEqual(lately.rooms(of: "mara").map(\.mine), [true])
+    }
+
+    func test_wordsThatCannotBeTaken_areSentNowhere_andSaidOnceMakeIsPressed() async {
+        let ask = SlopAskModel(port: server) { _ in nil }
+        ask.words = "ok"
+        XCTAssertNil(ask.problem)
+        await ask.make()
+        XCTAssertEqual(ask.problem, Copy.slop.no.short)
+        ask.words = String(repeating: "x", count: 141)
+        XCTAssertEqual(ask.problem, Copy.slop.no.long, "too many are said at once")
+        XCTAssertFalse(ask.canMake)
+        ask.words = "ham"
+        XCTAssertNil(ask.problem)
+        XCTAssertTrue(ask.canMake)
+    }
+
+    func test_returnAsks_alsoAsItCorrectsAWord_andAPasteDoesNot() {
+        for (was, now) in [("a goose", "a goose\n"), ("a gose", "a goose\n"), ("a goos", "a goose\n"), ("ham", "ham\n")] {
+            XCTAssertTrue(SlopAskModel.isReturn(from: was, to: now), now)
+        }
+        for (was, now) in [
+            ("", "a goose who keeps a hotel\n"), ("a ", "a goose\n"), ("a goose", "a goose\nwho keeps a hotel"),
+            ("a goose", "one\ntwo\n"), ("a goose", "a\n goose"), ("a goose", "a goose who"),
+        ] {
+            XCTAssertFalse(SlopAskModel.isReturn(from: was, to: now), now)
+        }
+    }
+
+    func test_whoCannotAsk_isToldBeforeTheyType_andHowManyAreLeftOnlyWhenOneIs() async {
+        for (asking, says, blocks, last) in [
+            (SlopAsking(can: true, left: 4), nil, false, false),
+            (SlopAsking(can: true, left: 1), nil, false, true),
+            (SlopAsking(can: true), nil, false, false),
+            (SlopAsking(can: false, why: "closed", left: 1), Copy.slop.no.closed, true, false),
+            (SlopAsking(can: false, why: "busy"), Copy.slop.no.busy, false, false),
+            (SlopAsking(can: false, why: "running", left: 2), nil, false, false),
+        ] as [(SlopAsking, String?, Bool, Bool)] {
+            server.standing = .success(asking)
+            let ask = SlopAskModel(port: server) { _ in nil }
+            await ask.load()
+            XCTAssertEqual(ask.problem, says, "\(asking)")
+            XCTAssertEqual(ask.isBlocked, blocks, "\(asking)")
+            XCTAssertEqual(ask.left, last ? "1 Slop puzzle left." : nil, "\(asking)")
+        }
+    }
+
+    func test_noPuzzlesLeft_saysWhen_byThePersonsOwnClock() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let now = Date(timeIntervalSince1970: Double(try XCTUnwrap(WireTime.milliseconds("2026-12-24T15:00:00Z"))) / 1000)
+        func says(_ nextAt: String) -> String {
+            SlopWords.whyNot(SlopFailure(.code(.slopDayFull), nextAt: nextAt), now: now, calendar: calendar)
+        }
+        func time(_ iso: String) throws -> String {
+            var style = Date.FormatStyle(date: .omitted, time: .shortened)
+            style.timeZone = calendar.timeZone
+            return Date(timeIntervalSince1970: Double(try XCTUnwrap(WireTime.milliseconds(iso))) / 1000).formatted(style)
+        }
+        // To the minute after, so at that minute it is true.
+        XCTAssertEqual(says("2026-12-24T21:10:20.000Z"), "\(Copy.slop.no.until.at(time: try time("2026-12-24T21:11:00Z"))).")
+        XCTAssertEqual(says("2026-12-25T14:00:00.000Z"), "\(Copy.slop.no.until.tomorrow(time: try time("2026-12-25T14:00:00Z"))).")
+        let later = says("2027-01-01T05:00:00.000Z")
+        XCTAssertTrue(later.contains("January 1") && !later.contains("tomorrow"), later)
+        // A month's count resets weeks from now.
+        XCTAssertTrue(says("2027-01-20T15:00:00.000Z").contains("January 20"))
+    }
+
+    /// Asked on another device: the server says where that puzzle is, and pressing Make leads there.
+    func test_aPuzzleBeingMadeAlready_isWhereAskingLeads() async {
+        server.asks = .failure(SlopFailure(.code(.slopRunning), waitingRoomId: "w7"))
+        let led = await slop().ask(AskSlopRequest(words: "ham", size: 9, level: .easy, keepsWords: false))
+        XCTAssertEqual(led, .success("w7"))
+    }
+
+    // MARK: Coming back
+
+    func test_aRunningPuzzleIsFoundAgain_andAFinishedOneIsForgotten() async {
+        let slop = slop()
+        lately.remember(SlopLatelyRoom(roomId: "w1", token: SlopMade.token, mine: true), for: "mara")
+        waits(SlopMade.wait())
+        let running = await slop.running()
+        XCTAssertEqual(running, "w1")
+        waits(SlopMade.settled(.ready, gameId: "g1"))
+        let finished = await slop.running()
+        XCTAssertNil(finished)
+        XCTAssertEqual(lately.rooms(of: "mara"), [])
+    }
+
+    func test_theRowOnPuzzles_leadsBackIn_thenSaysThePuzzleIsReady() async {
+        let slop = slop([])
+        let room = slop.room("w1")
+        waits(SlopMade.settled())
+        await room.look()
+        XCTAssertFalse(slop.tell(room))
+        XCTAssertTrue(slop.making === room, "a friend with no Slop of their own finds the waiting room again too")
+        waits(SlopMade.settled(.ready, gameId: "g1"))
+        await room.look()
+        XCTAssertTrue(slop.tell(room))
+        XCTAssertNil(slop.making)
+        XCTAssertEqual(slop.ready?.gameId, "g1")
+        XCTAssertEqual(lately.rooms(of: "mara"), [])
+    }
+
+    /// Finished while the app was closed, it is among their rooms like any other.
+    func test_aPuzzleFinishedWhileNobodyLooked_isNotAnnounced() async {
+        let slop = slop()
+        let room = slop.room("w1")
+        waits(SlopMade.settled(.ready, gameId: "g1"))
+        await room.look()
+        XCTAssertTrue(slop.tell(room))
+        XCTAssertNil(slop.ready)
+    }
+
+    func test_withoutTheFeature_andInNoWaitingRoom_nothingIsAsked() async {
+        let slop = slop([])
+        XCTAssertFalse(slop.isOn)
+        await slop.watch()
+        let running = await slop.running()
+        XCTAssertNil(running)
+        XCTAssertEqual(server.calls, [])
+    }
+
+    func test_whatThisPhoneKeeps_isIdsForOneAccount_andGoesWithSigningOut_INVS11() throws {
+        let slop = slop()
+        lately.remember(SlopLatelyRoom(roomId: "w1", token: SlopMade.token, mine: true), for: "mara")
+        XCTAssertEqual(lately.rooms(of: "ivo"), [])
+        for n in 0..<6 { lately.remember(SlopLatelyRoom(roomId: "r\(n)", token: SlopMade.token, mine: false), for: "mara") }
+        XCTAssertEqual(lately.rooms(of: "mara").map(\.roomId), ["r5", "r4", "r3", "r2"])
+        slop.forget()
+        XCTAssertEqual(lately.rooms(of: "mara"), [])
+    }
+
+    // MARK: The link
+
+    private func link(_ state: SlopLinkView.State) async throws -> SlopLinkModel {
+        server.link = .success(SlopLinkView(state: state, host: "Mara", people: ["Mara"]))
+        let model = SlopLinkModel(token: try XCTUnwrap(SlopToken(SlopMade.token)), port: server)
+        await model.load()
+        return model
+    }
+
+    func test_theLinkLeadsIntoTheWaitingRoom_orTheGameItBecame() async throws {
+        let model = try await link(.waiting)
+        server.joined = .success(.waitingRoom("w1"))
+        let room = await model.join()
+        XCTAssertEqual(room, .waitingRoom("w1"))
+        server.joined = .success(.game("g1"))
+        let game = await model.join()
+        XCTAssertEqual(game, .game("g1"))
+    }
+
+    /// A finished board is the answer, so a stranger never gets a seat in it. A room of their own is another
+    /// matter, and takes a press that said so (INV-6).
+    func test_aPuzzleSolvedByOthers_startsARoomOfOnesOwn_onlyWhenTheButtonSaidSo_INV6() async throws {
+        server.joined = .failure(SlopFailure(.code(.slopOver), puzzleId: "p1"))
+        let waiting = try await link(.waiting)
+        server.link = .success(SlopLinkView(state: .solved, host: "Mara", people: ["Mara"]))
+        let first = await waiting.join()
+        XCTAssertNil(first)
+        guard case .open(let now) = waiting.link else { return XCTFail("the page says what became of it") }
+        XCTAssertEqual(now.state, .solved)
+        XCTAssertFalse(server.calls.contains("game p1"))
+        let second = await waiting.join()
+        XCTAssertEqual(second, .game("game"))
+        XCTAssertTrue(server.calls.contains("game p1"))
+    }
+
+    func test_eachEndOfALink_isToldFromTheOthers() async throws {
+        let model = try await link(.waiting)
+        server.joined = .failure(SlopFailure(.offline))
+        _ = await model.join()
+        XCTAssertEqual(model.problem, Copy.common.errors.network)
+        server.joined = .failure(SlopFailure(.code(.denied)))
+        _ = await model.join()
+        XCTAssertEqual(model.link, .denied)
+        server.link = .failure(SlopFailure(.code(.slopLinkNotFound)))
+        await model.load()
+        XCTAssertEqual(model.link, .notFound)
+    }
+
+    // MARK: Words
+
+    func test_everyLineHasItsWords_andAFriendIsNeverToldOfARefusal() {
+        let wait = SlopMade.wait(ask: {
+            $0.ahead = 2
+            $0.entries = 30
+        })
+        var said = Set<String>()
+        for line in WaitScreen.Line.allCases {
+            let words = SlopWords.line(line, wait, yours: true, tryNumber: 6)
+            XCTAssertFalse(words.isEmpty || words.hasPrefix("slop."), "\(line): \(words)")
+            said.insert(words)
+        }
+        XCTAssertEqual(said.count, WaitScreen.Line.allCases.count)
+        XCTAssertEqual(SlopWords.over(.unfinished, wait, yours: false), Copy.slop.over.friendBody(name: "Mara Voss"))
+        XCTAssertEqual(SlopWords.over(.refused, wait, yours: true), Copy.slop.over.refusedBody)
+    }
+
+    func test_aTimeIsTheServersOrNone() {
+        XCTAssertNil(SlopWords.usual(nil))
+        XCTAssertEqual(SlopWords.usual(68), Copy.slop.wait.usual(time: Copy.slop.time.seconds(count: 70)))
+        XCTAssertEqual(SlopWords.usual(118), Copy.slop.wait.usual(time: Copy.slop.time.minutes(count: 2)))
+    }
+
+    func test_whoIsInTheLinksRoom_isNamedAndCounted() {
+        func link(_ people: [String?], _ state: SlopLinkView.State = .waiting) -> SlopLinkView {
+            SlopLinkView(state: state, host: nil, people: people, words: "it's ham")
+        }
+        XCTAssertEqual(SlopWords.names(["Mara", nil]), "Mara and Someone")
+        XCTAssertTrue(SlopWords.names(["A", "B", "C", "D", "E", "F"]).contains(Copy.crews.more(count: 2)))
+        XCTAssertNil(SlopWords.company(link([], .neverMade)))
+        XCTAssertTrue(SlopWords.asked(link(["Mara"])).contains("it’s ham"))
+    }
+}
