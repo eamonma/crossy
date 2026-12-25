@@ -334,6 +334,53 @@
         ]
       },
       "then": { "ask": false, "goesQuiet": false }
+    },
+    {
+      "name": "a puzzle never made is not one of the last three: two gone by and one never made do not go quiet",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-20T19:00:00.000Z" },
+          { "askedAt": "2026-12-21T19:00:00.000Z" },
+          { "askedAt": "2026-12-22T19:00:00.000Z", "neverMade": true }
+        ]
+      },
+      "then": { "ask": true, "goesQuiet": false }
+    },
+    {
+      "name": "a puzzle never made is passed over, not counted as gone by: the three before it went by, so the crew goes quiet",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "person": { "in": true, "countingFrom": "2026-12-01T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-19T19:00:00.000Z" },
+          { "askedAt": "2026-12-20T19:00:00.000Z" },
+          { "askedAt": "2026-12-21T19:00:00.000Z" },
+          { "askedAt": "2026-12-22T19:00:00.000Z", "neverMade": true }
+        ]
+      },
+      "then": { "ask": false, "goesQuiet": true }
+    },
+    {
+      "name": "asked into the crew: a puzzle being made was their one puzzle",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "person": { "in": false, "askedAt": "2026-12-22T19:00:00.000Z" },
+        "invitations": [{ "askedAt": "2026-12-23T19:00:00.000Z" }]
+      },
+      "then": { "ask": false, "goesQuiet": false }
+    },
+    {
+      "name": "asked into the crew: decided when it was asked for, so one never made was still their one puzzle",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "person": { "in": false, "askedAt": "2026-12-22T19:00:00.000Z" },
+        "invitations": [
+          { "askedAt": "2026-12-23T19:00:00.000Z", "neverMade": true }
+        ]
+      },
+      "then": { "ask": false, "goesQuiet": false }
     }
   ],
   "after": [

@@ -57,6 +57,7 @@ const invited = (over: object = {}): WaitingInvitation =>
     askedBy: { userId: "theo", name: "Theo", inCrew: true },
     crew: { crewId: "c1", name: "Sunday crew", people },
     game: puzzle,
+    wait: null,
     ...over,
   }) as WaitingInvitation;
 const asked = (over: object = {}): WaitingInvitation =>

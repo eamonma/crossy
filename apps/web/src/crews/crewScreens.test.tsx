@@ -246,6 +246,7 @@ describe("a crew's page", () => {
       others: 1,
       open: over,
       completedAt: "2026-12-20T10:00:00.000Z",
+      slop: null,
     });
     const { screen } = await openCrew(crew(), {
       "GET /crews/c1": pageOf(crew(), [

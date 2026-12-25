@@ -4,6 +4,7 @@
 // What goes in is what the database says, less the two things nobody may be told: no fact below has a
 // field for a letter or a clue, so no answer built from them can hold one (INV-6). The one place a
 // letter could still ride is a pattern, and `isPattern` turns away anything that is not black squares.
+import type { CrewBrief } from "../crews/brief";
 import { wholeName } from "../display-name";
 import type { Mask } from "../puzzle";
 import { entriesOf, isPattern } from "./grid";
@@ -201,6 +202,8 @@ export interface WaitFacts {
   };
   readonly making: MakingFacts | null;
   readonly usuallySeconds: number | null;
+  /** The waiting room's crew, already null for a reader not in it. Absent is null. */
+  readonly crew?: CrewBrief | null;
 }
 
 /** All that `reader` is sent. */
@@ -229,6 +232,7 @@ export function slopWait(facts: WaitFacts): SlopWait {
     }),
     ask: shown,
     gameId,
+    crew: facts.crew ?? null,
   };
 }
 

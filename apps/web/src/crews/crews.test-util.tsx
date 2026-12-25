@@ -30,6 +30,7 @@ export const crew = (over: Partial<Crew> = {}): Crew => ({
   people: [person(MAYA), person("theo"), person("priya")],
   you: { invitations: "on", asked: [] },
   on: [],
+  making: [],
   lastSolvedAt: null,
   ...over,
 });
@@ -43,6 +44,7 @@ export const puzzleOn = (over: Partial<CrewPuzzleOn> = {}): CrewPuzzleOn => ({
   startedAt: "2026-12-22T20:00:00.000Z",
   here: ["theo"],
   inRoom: false,
+  slop: null,
   ...over,
 });
 

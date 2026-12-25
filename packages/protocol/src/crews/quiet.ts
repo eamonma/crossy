@@ -33,6 +33,8 @@ export interface PastInvitation {
   /** They came in, by any door. */
   readonly joined?: boolean;
   readonly passedAt?: string | null;
+  /** A puzzle being made that never was. It is passed over when counting what went by. */
+  readonly neverMade?: boolean;
 }
 
 export interface AskOnStart {
@@ -48,7 +50,8 @@ export function askOnStart(
   now: string,
 ): AskOnStart {
   if (!person.in) {
-    // One start is one card, and one question is one puzzle: it goes with the first and no other.
+    // One start is one card, and one question is one puzzle: it goes with the first and no other. A
+    // puzzle being made is decided when it is asked for, so it is that one even if it is never made.
     const had = invitations.some((i) => at(i.askedAt) >= at(person.askedAt));
     return {
       ask: !had && !isSet(person.passedAt) && person.held !== true,
@@ -59,7 +62,10 @@ export function askOnStart(
     return { ask: false, goesQuiet: false };
   }
   const last = invitations
-    .filter((i) => at(i.askedAt) >= at(person.countingFrom))
+    // An invitation to a puzzle that was never made has not gone by, and is not one of the three.
+    .filter(
+      (i) => i.neverMade !== true && at(i.askedAt) >= at(person.countingFrom),
+    )
     .sort((a, b) => at(b.askedAt) - at(a.askedAt))
     .slice(0, GONE_BY_IN_A_ROW);
   const goesQuiet =

@@ -24,6 +24,7 @@ const row = (id: string, over: object = {}): WaitingInvitation =>
     askedBy: { userId: "maya", name: "Maya", inCrew: true },
     crew: { crewId: `crew-${id}`, name: "Sunday crew", people: [] },
     fromGameId: null,
+    wait: null,
     game: {
       gameId: `g-${id}`,
       title: "Second Breakfast",

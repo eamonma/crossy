@@ -339,6 +339,108 @@
         "asideAt": "2026-12-22T19:30:00.000Z"
       },
       "then": { "state": "waiting", "toast": false }
+    },
+    {
+      "name": "wait: a puzzle being made waits like a puzzle",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z"
+      },
+      "then": { "state": "waiting", "toast": true }
+    },
+    {
+      "name": "wait: Not now keeps it below the rooms, with no date, until it is over",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z",
+        "passedAt": "2026-12-24T20:05:00.000Z"
+      },
+      "then": { "state": "passed", "keptUntil": null }
+    },
+    {
+      "name": "wait: coming into the waiting room is joined",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z",
+        "in": true
+      },
+      "then": { "state": "joined" }
+    },
+    {
+      "name": "never made: no game and no ask running, and nothing is said",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z",
+        "neverMade": true
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "never made: after Not now, nothing either",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z",
+        "passedAt": "2026-12-24T20:05:00.000Z",
+        "neverMade": true
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "never made: put aside, nothing either",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z",
+        "asideAt": "2026-12-24T20:05:00.000Z",
+        "neverMade": true
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "never made comes before the crew having gone: nothing is said of a puzzle that never was",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z",
+        "neverMade": true,
+        "crewEndedAt": "2026-12-24T20:10:00.000Z"
+      },
+      "then": { "state": "done" }
+    },
+    {
+      "name": "never made, then a new try in the same waiting room: the same invitation waits again, toast and all",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z"
+      },
+      "then": { "state": "waiting", "toast": true }
+    },
+    {
+      "name": "never made, but they were in the waiting room: joined comes first",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z",
+        "neverMade": true,
+        "in": true
+      },
+      "then": { "state": "joined" }
+    },
+    {
+      "name": "wait: the crew has gone while it is made. The question says that, so this says nothing",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z",
+        "crewEndedAt": "2026-12-24T20:10:00.000Z"
+      },
+      "then": { "state": "done" }
     }
   ],
   "chair": [
@@ -428,6 +530,15 @@
         "kind": "crew",
         "askedAt": "2026-12-22T19:00:00.000Z",
         "crewEndedAt": "2026-12-22T19:30:00.000Z"
+      },
+      "then": false
+    },
+    {
+      "name": "a puzzle being made never holds a chair",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z"
       },
       "then": false
     }
@@ -616,6 +727,57 @@
         "passedAt": "2026-12-22T19:30:00.000Z"
       },
       "then": { "join": "in" }
+    },
+    {
+      "name": "a puzzle being made: they come into the waiting room",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z"
+      },
+      "then": { "join": "in" }
+    },
+    {
+      "name": "Not now, then Join from the kept row while it is still being made",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z",
+        "passedAt": "2026-12-24T20:05:00.000Z"
+      },
+      "then": { "join": "in" }
+    },
+    {
+      "name": "never made: nothing to join, and no seat anywhere",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z",
+        "neverMade": true
+      },
+      "then": { "join": "ended", "how": "neverMade" }
+    },
+    {
+      "name": "already in the waiting room, and the try has since ended: the same answer as the first time",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z",
+        "neverMade": true,
+        "in": true
+      },
+      "then": { "join": "already" }
+    },
+    {
+      "name": "they left the crew first, then pressed a puzzle being made",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "kind": "wait",
+        "askedAt": "2026-12-24T20:00:00.000Z",
+        "endedAt": "2026-12-24T20:10:00.000Z",
+        "neverMade": true
+      },
+      "then": { "join": "ended", "how": "withdrawn" }
     }
   ],
   "list": [
@@ -1300,6 +1462,151 @@
         ]
       },
       "then": { "waiting": ["a"], "passed": ["b"], "ended": ["c"] }
+    },
+    {
+      "name": "one start, one card: a puzzle being made holds the crew's question back as a puzzle does",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-24T19:00:00.000Z"
+          },
+          {
+            "id": "w1",
+            "kind": "wait",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-24T20:00:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["w1"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "Not now to a puzzle being made was Not now to both",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-24T19:00:00.000Z",
+            "passedAt": "2026-12-24T20:05:00.000Z"
+          },
+          {
+            "id": "w1",
+            "kind": "wait",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-24T20:00:00.000Z",
+            "passedAt": "2026-12-24T20:05:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": [], "passed": ["w1"], "ended": [] }
+    },
+    {
+      "name": "in the waiting room: the question waits for the finish",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-24T19:00:00.000Z"
+          },
+          {
+            "id": "w1",
+            "kind": "wait",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-24T20:00:00.000Z",
+            "in": true
+          }
+        ]
+      },
+      "then": { "waiting": [], "passed": [], "ended": [] }
+    },
+    {
+      "name": "never made: in no list, and the question stands on its own",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-24T19:00:00.000Z"
+          },
+          {
+            "id": "w1",
+            "kind": "wait",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-24T20:00:00.000Z",
+            "neverMade": true
+          }
+        ]
+      },
+      "then": { "waiting": ["q1"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "in the waiting room of one never made: the question stands on its own",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "invitations": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-24T19:00:00.000Z"
+          },
+          {
+            "id": "w1",
+            "kind": "wait",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-24T20:00:00.000Z",
+            "joinedAt": "2026-12-24T20:01:00.000Z",
+            "in": true,
+            "neverMade": true
+          }
+        ]
+      },
+      "then": { "waiting": ["q1"], "passed": [], "ended": [] }
+    },
+    {
+      "name": "never made, then a new try: listed again with the same id",
+      "given": {
+        "now": "2026-12-24T20:30:00.000Z",
+        "invitations": [
+          {
+            "id": "w1",
+            "kind": "wait",
+            "crewId": "sun",
+            "askedBy": "maya",
+            "askedAt": "2026-12-24T20:00:00.000Z"
+          },
+          {
+            "id": "p1",
+            "kind": "puzzle",
+            "crewId": "min",
+            "askedBy": "maya",
+            "askedAt": "2026-12-24T19:30:00.000Z"
+          }
+        ]
+      },
+      "then": { "waiting": ["w1", "p1"], "passed": [], "ended": [] }
     }
   ]
 }

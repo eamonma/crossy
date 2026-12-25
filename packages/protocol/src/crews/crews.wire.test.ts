@@ -77,6 +77,9 @@ type Allowed =
   | ("waiting" | "passed" | "ended" | "notices" | "invitations")
   | ("invitationId" | "kind" | "askedAt" | "askedBy" | "fromGameId")
   | ("toast" | "keptUntil" | "how" | "closedBy")
+  // a puzzle being made, and who asked Slop for one: never its title or its pattern before the game
+  | ("making" | "wait" | "waitingRoomId" | "size" | "level" | "words")
+  | ("slop" | "askId" | "wordsPrivate")
   // errors
   | ("error" | "message");
 
@@ -191,8 +194,10 @@ const CREW = {
       startedAt: "2026-12-22T20:00:00.000Z",
       here: ["maya"],
       inRoom: false,
+      slop: null,
     },
   ],
+  making: [],
   lastSolvedAt: null,
 };
 const PAGE = {
@@ -206,6 +211,7 @@ const PAGE = {
       by: ["maya"],
       others: 1,
       open: false,
+      slop: null,
     },
   ],
   nextBefore: null,
@@ -226,21 +232,51 @@ const BASE = {
   crew: BRIEF,
   fromGameId: null,
 };
-const PUZZLE = { ...BASE, kind: "puzzle", game: GAME, toast: true };
-const QUESTION = { ...BASE, kind: "crew", game: null, fromGameId: "g1" };
+const PUZZLE = { ...BASE, kind: "puzzle", game: GAME, wait: null, toast: true };
+const QUESTION = {
+  ...BASE,
+  kind: "crew",
+  game: null,
+  wait: null,
+  fromGameId: "g1",
+};
+const WAIT = {
+  ...BASE,
+  invitationId: "i9",
+  kind: "wait",
+  game: null,
+  wait: {
+    waitingRoomId: "r1",
+    size: 15,
+    level: "medium",
+    words: null,
+    here: ["maya"],
+  },
+};
 const SOLVED = {
   ...BASE,
   kind: "puzzle",
   game: GAME,
+  wait: null,
   how: "solved",
   solve: { seconds: null, by: ["maya"], others: 0 },
 };
 const INVITATIONS = {
-  waiting: [PUZZLE, { ...QUESTION, toast: false }],
-  passed: [{ ...QUESTION, keptUntil: "2027-01-21T20:00:00.000Z" }],
+  waiting: [{ ...WAIT, toast: true }, PUZZLE, { ...QUESTION, toast: false }],
+  passed: [
+    { ...WAIT, keptUntil: null },
+    { ...QUESTION, keptUntil: "2027-01-21T20:00:00.000Z" },
+  ],
   ended: [
     SOLVED,
-    { ...BASE, kind: "puzzle", game: GAME, how: "closed", closedBy: null },
+    {
+      ...BASE,
+      kind: "puzzle",
+      game: GAME,
+      wait: null,
+      how: "closed",
+      closedBy: null,
+    },
     { ...QUESTION, how: "crewGone", askedBy: null },
   ],
   notices: [
@@ -321,6 +357,74 @@ describe("reading answers (PROTOCOL.md section 12d)", () => {
       const people = [{ name: "Maya", slot }];
       expect(readCrewLinkView({ ...LINK_VIEW, people })?.people).toEqual([]);
     }
+  });
+
+  it("a puzzle being made: its waiting room, its size and level, and words only where they may be read", () => {
+    const making = {
+      waitingRoomId: "r1",
+      askedBy: "maya",
+      askedAt: "2026-12-24T20:00:00.000Z",
+      size: 9,
+      level: "easy",
+      words: "a bird that coos",
+      here: [],
+      inRoom: true,
+    };
+    const crew = { ...CREW, making: [making] };
+    expect(readCrewAnswer({ crew })?.making).toEqual([making]);
+    // One that does not read is dropped alone.
+    const bad = [{ ...making, size: 11 }, making];
+    expect(readCrewAnswer({ crew: { ...CREW, making: bad } })?.making).toEqual([
+      making,
+    ]);
+  });
+
+  it("reads a server from before puzzles were made for a crew as making none, and Slop having made nothing", () => {
+    const older = Object.fromEntries(
+      Object.entries(CREW).filter(([key]) => key !== "making"),
+    );
+    const on = [{ ...CREW.on[0], slop: undefined }];
+    expect(readCrewAnswer({ crew: { ...older, on } })).toEqual(CREW);
+  });
+
+  it("a crew's puzzle Slop made says who asked and the words for this reader", () => {
+    const slop = {
+      askId: "a1",
+      level: "hard",
+      askedBy: { userId: "maya", name: "Maya" },
+      words: null,
+      wordsPrivate: true,
+    };
+    const on = [{ ...CREW.on[0], slop }];
+    expect(readCrewAnswer({ crew: { ...CREW, on } })?.on[0]?.slop).toEqual(
+      slop,
+    );
+    const games = [{ ...PAGE.games[0], slop }];
+    expect(readCrewGames({ ...PAGE, games })?.games[0]?.slop).toEqual(slop);
+  });
+
+  it("a puzzle being made is never over in the list: a row like that is dropped alone", () => {
+    const ended = [{ ...WAIT, how: "solved", solve: SOLVED.solve }, SOLVED];
+    expect(readInvitations({ ...INVITATIONS, ended })?.ended).toEqual([SOLVED]);
+  });
+
+  it("a puzzle being made with no waiting room, or one that never says who is there, does not read", () => {
+    for (const wait of [
+      null,
+      { ...WAIT.wait, here: null },
+      { ...WAIT.wait, level: "spicy" },
+    ]) {
+      const waiting = [{ ...WAIT, wait, toast: true }, PUZZLE];
+      expect(readInvitations({ ...INVITATIONS, waiting })?.waiting).toEqual([
+        PUZZLE,
+      ]);
+    }
+  });
+
+  it("joining a puzzle still being made answers with its waiting room", () => {
+    expect(readJoinedInvitation({ waitingRoomId: "r1" })).toEqual({
+      waitingRoomId: "r1",
+    });
   });
 
   it("an answer of the wrong shape is null, never a throw", () => {

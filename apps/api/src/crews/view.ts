@@ -88,7 +88,11 @@ export async function crewsSeenBy(
           startedAt: room.startedAt,
           here: hereOf(people, presence.get(room.face.gameId)),
           inRoom: room.inRoom,
+          // Who asked Slop for it is read once puzzles are made for a crew.
+          slop: null,
         })),
+        // Puzzles being made for a crew come with asking Slop with one.
+        making: [],
         lastSolvedAt,
       };
       const played = Math.max(
@@ -135,6 +139,7 @@ export async function crewGames(
       ...solveOf(chairs, room),
       completedAt: room.completedAt,
       open: room.open,
+      slop: null,
     })),
     nextBefore:
       solved.length > GAMES_A_PAGE ? page[page.length - 1]!.completedAt : null,

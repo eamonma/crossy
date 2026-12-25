@@ -1817,5 +1817,116 @@
       }
     },
     "then": { "count": 0 }
+  },
+  {
+    "name": "home: a puzzle being made waits as a card, as a puzzle does",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "w1",
+            "kind": "wait",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "home", "top": true, "sincePress": null }
+    },
+    "then": {
+      "count": 1,
+      "band": {
+        "heading": "waiting",
+        "as": "card",
+        "groups": [{ "crewId": "sun", "cards": [{ "id": "w1" }] }]
+      },
+      "aside": ["w1"]
+    }
+  },
+  {
+    "name": "elsewhere: a puzzle being made is its own toast with its own Join",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "w1",
+            "kind": "wait",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": { "at": "elsewhere" }
+    },
+    "then": { "count": 1, "toast": { "id": "w1" } }
+  },
+  {
+    "name": "finish: a puzzle being made for the crew is what follows the finish",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "w1",
+            "kind": "wait",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": "sun",
+        "completedAt": "2026-12-22T19:41:00.000Z"
+      }
+    },
+    "then": { "count": 0, "card": "w1", "aside": ["w1"] }
+  },
+  {
+    "name": "finish: a puzzle being made comes before a question",
+    "given": {
+      "list": {
+        "waiting": [
+          {
+            "id": "q1",
+            "kind": "crew",
+            "crewId": "book",
+            "askedAt": "2026-12-22T20:05:00.000Z",
+            "toast": true,
+            "fromGameId": "g1"
+          },
+          {
+            "id": "w1",
+            "kind": "wait",
+            "crewId": "sun",
+            "askedAt": "2026-12-22T20:00:00.000Z",
+            "toast": true,
+            "fromGameId": "g1"
+          }
+        ],
+        "passed": [],
+        "ended": [],
+        "notices": []
+      },
+      "place": {
+        "at": "finish",
+        "gameId": "g1",
+        "crewId": null,
+        "completedAt": "2026-12-22T19:41:00.000Z"
+      }
+    },
+    "then": { "count": 1, "card": "w1", "aside": ["w1"] }
   }
 ]
