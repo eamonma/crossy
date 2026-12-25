@@ -7156,7 +7156,7 @@ export const slop = {
     sameWords: "Try the same words",
     /**
      * Keep the current puzzle
-     * Note: Button that closes the field opened by Change the words while a puzzle is still being made, with nothing changed. At most 24 characters.
+     * Note: Button that closes the field opened by Change the words while a puzzle is still being made, with nothing changed. On Android it closes the dialog that asks before a puzzle is stopped. At most 24 characters.
      */
     keepPuzzle: "Keep the current puzzle",
     /**

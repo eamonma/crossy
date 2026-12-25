@@ -5506,6 +5506,12 @@ object Copy {
             val sameWords: String get() = CopyRuntime.string(R.string.slop_wait_same_words)
 
             /**
+             * Keep the current puzzle
+             * Note: Button that closes the field opened by Change the words while a puzzle is still being made, with nothing changed. On Android it closes the dialog that asks before a puzzle is stopped. At most 24 characters.
+             */
+            val keepPuzzle: String get() = CopyRuntime.string(R.string.slop_wait_keep_puzzle)
+
+            /**
              * Making a new puzzle stops the puzzle being made now.
              * Note: Over the field opened by Change the words, while a puzzle is still being made.
              */

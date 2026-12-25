@@ -105,6 +105,8 @@ dependencies {
     implementation(project(":session"))
     implementation(project(":design"))
     implementation(project(":ui"))
+    // The crews lab makes a puzzle up out of a pattern.
+    debugImplementation(project(":slop"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

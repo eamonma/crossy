@@ -115,6 +115,10 @@ import kotlin.math.ceil
 /** Glances are spent for this game across room visits in the app session. */
 private val spentRoomMilestones = mutableMapOf<String, Set<Double>>()
 
+/** The room opens where its board stood already (a waiting room's), so the board is there from the first frame,
+ *  with the cursor on [start] if somebody chose a square. */
+data class RoomLanding(val start: GridSelection?)
+
 @Composable
 fun RoomScreen(
     store: GameStore,
@@ -212,6 +216,7 @@ fun RoomScreen(
     crewArrival: CrewRoomArrival? = null,
     // The crews' part of the finish, for an account that has them.
     crewFinish: CrewFinishRoom? = null,
+    landing: RoomLanding? = null,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
     val ground = currentGround()
@@ -228,7 +233,9 @@ fun RoomScreen(
 
     val geometry = remember(puzzle) { GridGeometry.from(puzzle) }
     val navGeom = remember(geometry) { BoardNavigation.Geometry(geometry.cols, geometry.rows, geometry.blocks) }
-    var selection by remember(puzzle) { mutableStateOf(InputActions.initialSelection(navGeom)) }
+    var selection by remember(puzzle) {
+        mutableStateOf(landing?.start?.takeIf { it.cell in 0 until geometry.cellCount && it.cell !in geometry.blocks } ?: InputActions.initialSelection(navGeom))
+    }
     // The rebus entry in flight (design/solve/REBUS.md), null when none is open. Pure state through
     // SolveKeys: every way out but emptying it writes it, then moves (R13), and nothing of it reaches the
     // wire until it is written. The lens stands beside its square; the square previews the result (R7).
@@ -1498,7 +1505,7 @@ fun RoomScreen(
                     Modifier
                         .layoutFrame(boardFrame)
                         .graphicsLayer {
-                            alpha = arrival.value
+                            alpha = if (landing == null) arrival.value else 1f
                             standsInRoom(crewOpening, boardSmall, boardFull)
                         },
                     contentAlignment = Alignment.Center,
