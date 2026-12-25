@@ -30,4 +30,12 @@ class BackNavigationTests {
         assertNull(Screen.Arrival.backDestination())
         assertNull(Screen.Onboarding(prefill = "").backDestination())
     }
+
+    @Test
+    fun `back from a crew's page returns to Rooms, and from its puzzle to the crew's page`() {
+        val crew = Screen.Crew("sun")
+        assertEquals(Screen.Shell, crew.backDestination())
+        val room = Screen.Room(RoomScripts.demoPuzzle, "Loose Change", demo = false, from = crew)
+        assertEquals(crew, room.backDestination())
+    }
 }

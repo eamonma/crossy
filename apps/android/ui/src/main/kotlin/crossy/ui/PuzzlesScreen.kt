@@ -87,6 +87,8 @@ fun PuzzlesScreen(
     // list scrolls to its card and rings it briefly so the solver sees which one to start. The start
     // stays a manual tap; a play link never creates a game (D22).
     focusId: String? = null,
+    // The account has crews: a card draws its puzzle's black squares, as the New game sheet does.
+    showsBlocks: Boolean = false,
 ) {
     val lastId = puzzles.lastOrNull()?.puzzleId
     val listState = rememberLazyListState()
@@ -160,6 +162,7 @@ fun PuzzlesScreen(
                             failure = startFailures[puzzle.puzzleId],
                             onStart = { onStart(puzzle) },
                             ringed = ringed == puzzle.puzzleId,
+                            showsBlocks = showsBlocks,
                         )
                         if (puzzle.puzzleId == lastId) {
                             LaunchedEffect(lastId) { onLoadMore() }
@@ -207,12 +210,16 @@ internal fun LibraryPuzzleCard(
     onStart: () -> Unit,
     // A play link's ring (iOS: a 2 pt ink stroke on the card's edge), faded in and out.
     ringed: Boolean = false,
+    showsBlocks: Boolean = false,
 ) {
     val ring by animateFloatAsState(if (ringed) 1f else 0f, tween(200))
     LibraryCardFrame(
         border = if (ring > 0f) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = ring)) else null,
         // Decorative geometry, hidden from the reader (iOS PuzzleSilhouette accessibilityHidden).
-        face = { GeometryFingerprint(puzzle.rows, puzzle.cols, ground, LibraryFace.clearAndSetSemantics {}) },
+        face = {
+            if (showsBlocks) PuzzleFace(puzzle, ground, LibraryFace)
+            else GeometryFingerprint(puzzle.rows, puzzle.cols, ground, LibraryFace.clearAndSetSemantics {})
+        },
         lines = {
             Text(
                 puzzle.headline,
@@ -339,8 +346,16 @@ internal fun puzzleStartSpokenLabel(puzzle: PuzzleSummary): String =
 private val PuzzleSummary.subline: String?
     get() = author?.takeIf { it.isNotBlank() }
 
-/** A bare geometry lattice (iOS GeometryFingerprintView): a puzzle summary carries no mask (INV-6,
- *  and there is nothing to solve yet), so the card draws only the grid's shape, `rows` by `cols`,
+/** A puzzle by its black squares, or by its size alone where the server sent no pattern. Hidden from the
+ *  reader: the words beside it name the puzzle. */
+@Composable
+internal fun PuzzleFace(puzzle: PuzzleSummary, ground: GridGround, modifier: Modifier = Modifier) {
+    val silent = modifier.clearAndSetSemantics {}
+    if (puzzle.mask.isEmpty()) GeometryFingerprint(puzzle.rows, puzzle.cols, ground, silent)
+    else Silhouette(puzzle.mask, puzzle.rows, puzzle.cols, ground, silent)
+}
+
+/** A bare geometry lattice (iOS GeometryFingerprintView): only the grid's shape, `rows` by `cols`,
  *  cell-toned with quiet interior lines. Geometry only, so INV-6 holds structurally. */
 @Composable
 private fun GeometryFingerprint(rows: Int, cols: Int, ground: GridGround, modifier: Modifier = Modifier) {

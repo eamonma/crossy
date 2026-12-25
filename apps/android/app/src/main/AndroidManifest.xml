@@ -7,6 +7,9 @@
          patterns play through the Vibrator, which needs this. The single-pulse ticks and thuds run
          through View.performHapticFeedback and need no permission; a device without a motor no-ops. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Invitations are asked for at once on coming back online (PROTOCOL.md section 12d). A normal
+         permission: granted at install, nothing is asked. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- The camera-first invite scan (JoinCameraScan): a back camera reads the host's QR. Both the
          camera and autofocus are required=false, so a device without either still installs and joins
@@ -65,6 +68,16 @@
                 <data
                     android:scheme="crossy"
                     android:host="game" />
+            </intent-filter>
+            <!-- A crew's link, crossy://crew/<token>, from the button on its page on the web. The https
+                 link waits on App Links with the invite's (PARITY.md). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="crossy"
+                    android:host="crew" />
             </intent-filter>
             <!-- The magic-link confirm route (roadmap I3b; iOS AuthConfirmLink /auth/confirm): a
                  Supabase email link carrying token_hash + type. AuthConfirm parses the crossy-scheme

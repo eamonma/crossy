@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -293,12 +294,19 @@ internal fun RoomSilhouette(game: GameSummary, ground: GridGround, modifier: Mod
  *  absent (an older server), which yields an empty grid. Painted in the silhouette's own tones
  *  (SilhouetteTokens, iOS PuzzleSilhouetteView), not the board's, so the face reads on a dark card. */
 @Composable
-private fun Silhouette(mask: List<String>, rows: Int, cols: Int, ground: GridGround, modifier: Modifier = Modifier) {
+internal fun Silhouette(
+    mask: List<String>,
+    rows: Int,
+    cols: Int,
+    ground: GridGround,
+    modifier: Modifier = Modifier,
+    shape: Shape = SilhouetteShape,
+) {
     val tones = ground.silhouette
     val block = tones.block.toColor()
     val cell = tones.open.toColor()
     val line = tones.line.toColor()
-    Canvas(modifier = modifier.clip(SilhouetteShape)) {
+    Canvas(modifier = modifier.clip(shape)) {
         val r = if (mask.isNotEmpty()) mask.size else rows
         val c = if (mask.isNotEmpty()) mask.maxOf { it.length } else cols
         if (r <= 0 || c <= 0) return@Canvas

@@ -12,6 +12,8 @@
 
 package crossy.ui
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items as rowItems
@@ -44,12 +47,19 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.GameSummary
 import crossy.ui.copy.Copy
+import crossy.ui.crews.CrewsOnRooms
+import crossy.ui.crews.CrewsPassed
+import crossy.ui.crews.CrewsSection
+import crossy.ui.crews.hasPassed
 import java.util.Locale
 
 /** The featured wall: the few most-recently-active live rooms as large silhouette cards. Four fills
@@ -86,6 +96,9 @@ fun RoomsListScreen(
     // You, at the top of Rooms; a tap opens Settings. Null draws no puck (previews, tests).
     self: SelfPuck? = null,
     onOpenSettings: () -> Unit = {},
+    // The account's crews and invitations, over the rooms (PROTOCOL.md section 12d). Null, or an account
+    // without the feature, draws the page as it was before crews.
+    crews: CrewsOnRooms? = null,
 ) {
     // The shelf grammar (Home.tsx GamesList): live rooms lead, then solved, then host-ended, each
     // gathered off the ONE activity-ordered list by the pure helper. The featured slice leads the
@@ -99,15 +112,25 @@ fun RoomsListScreen(
     val lastId = games.lastOrNull()?.gameId
     val showsSkeleton = isLoading && games.isEmpty()
 
+    val page = rememberLazyGridState()
+    if (crews != null) {
+        // No card moves the page under somebody who has scrolled away from its top.
+        LaunchedEffect(page, crews.model) {
+            snapshotFlow { page.firstVisibleItemIndex == 0 && page.firstVisibleItemScrollOffset == 0 }
+                .collect { crews.model.homeAtTop = it }
+        }
+    }
+
     Scaffold { inner ->
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = onRefresh,
-            modifier = Modifier.fillMaxSize().padding(inner),
+            modifier = Modifier.fillMaxSize().padding(inner).then(crews?.model?.let { Modifier.hearsTouch(it::pressed) } ?: Modifier),
         ) {
             CompositionLocalProvider(LocalSkeletonClock provides if (showsSkeleton) rememberSkeletonClock() else null) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
+                    state = page,
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -146,13 +169,16 @@ fun RoomsListScreen(
                         }
                     }
 
+                    if (crews != null && crews.model.isOn) fullSpan("crews") { CrewsSection(crews) }
+
                     when {
                         // The first load: the shelves' own cards in their loading form, in the shape the
                         // list had last visit (docs/design/loading.md), so the rooms land where the cards
                         // stand. A refresh over a standing list rides the pull-to-refresh indicator.
                         showsSkeleton -> loadingShelf(LoadingPlan.rooms(rememberedShape), ground)
                         games.isEmpty() -> fullSpan("empty") {
-                            Text(
+                            if (crews != null && crews.model.hasPassed) CrewsPassed(crews.model)
+                            else Text(
                                 Copy.rooms.empty,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 14.sp,
@@ -177,6 +203,7 @@ fun RoomsListScreen(
                                 )
                                 LoadMoreOnLast(game.gameId, lastId, onLoadMore)
                             }
+                            if (crews != null && crews.model.hasPassed) fullSpan("crews-passed") { CrewsPassed(crews.model) }
                             if (shelves.recent.isNotEmpty()) {
                                 fullSpan("section-recent") {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -271,6 +298,14 @@ private fun DemoRoomButton(onOpenDemo: () -> Unit) {
         onClick = onOpenDemo,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
     ) { Text("Open demo room (scripted)") }
+}
+
+/** Hears that a finger came down, and takes nothing from whatever is under the finger. */
+private fun Modifier.hearsTouch(onTouch: () -> Unit): Modifier = pointerInput(onTouch) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        onTouch()
+    }
 }
 
 /** Fire the next page's fetch when the LAST raw appended card enters composition (the lazy grid

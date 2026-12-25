@@ -45,6 +45,8 @@ fun crossyColorScheme(ground: GridGround): ColorScheme {
     val t = ground.tokens
     val accent = ground.rosterColor(IdentityRoster.cobalt).toColor()
     val danger = ground.rosterColor(IdentityRoster.poppy).toColor()
+    // The tab bar and menus: halfway from the page to a card. A dialog is paper by day.
+    val bar = t.canvas.mixed(ground.cardFace, 0.5).toColor()
     return if (ground.isDark) {
         darkColorScheme(
             primary = t.ink.toColor(),
@@ -58,7 +60,12 @@ fun crossyColorScheme(ground: GridGround): ColorScheme {
             surfaceVariant = t.cell.toColor(),
             onSurfaceVariant = t.number.toColor(),
             outline = t.gridLine.toColor(),
+            surfaceContainerLowest = t.canvas.toColor(),
+            surfaceContainerLow = t.canvas.toColor(),
+            surfaceContainer = bar,
+            surfaceContainerHigh = bar,
             surfaceContainerHighest = ground.cardFace.toColor(),
+            outlineVariant = t.gridLine.toColor(),
             error = danger,
             onError = Color.White,
         )
@@ -75,7 +82,12 @@ fun crossyColorScheme(ground: GridGround): ColorScheme {
             surfaceVariant = t.cell.toColor(),
             onSurfaceVariant = t.number.toColor(),
             outline = t.gridLine.toColor(),
+            surfaceContainerLowest = t.canvas.toColor(),
+            surfaceContainerLow = t.canvas.toColor(),
+            surfaceContainer = bar,
+            surfaceContainerHigh = t.cell.toColor(),
             surfaceContainerHighest = ground.cardFace.toColor(),
+            outlineVariant = t.gridLine.toColor(),
             error = danger,
             onError = Color.White,
         )

@@ -152,7 +152,7 @@ class LoadingLabActivity : ComponentActivity() {
 }
 
 /** Synthetic lists in a given shape: plain 15x15 rooms and uploads with a symmetric block pattern. */
-private object LabLists {
+internal object LabLists {
     private val titles = listOf("Tuesday Themeless", "Sunday Mini", "Late Shift", "Corner Store", "Night Owl", "Bone Paper", "Gold Cell")
 
     fun rooms(shape: RoomShelfCounts): List<GameSummary> {
@@ -185,6 +185,7 @@ private object LabLists {
             features = PuzzleFeatures(rebus = false, circles = false, shadedCircles = false),
             title = titles[i % titles.size],
             author = "Lab Constructor",
+            mask = mask(i),
         )
     }
 

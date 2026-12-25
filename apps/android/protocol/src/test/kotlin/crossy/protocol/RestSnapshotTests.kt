@@ -149,6 +149,17 @@ class RestSnapshotTests {
         assertNull(list.puzzles[1].author)
     }
 
+    @Test
+    fun aPuzzleSaysItsPattern_andAnOlderServersSaysNone_INV6() {
+        fun read(mask: String) = ProtocolJson.decodeFromString(
+            PuzzleSummary.serializer(),
+            """{"puzzleId":"p","createdAt":"2026-12-24T10:00:00.000Z","rows":2,"cols":2,"title":null,"author":null,
+                "features":{"rebus":false,"circles":false,"shadedCircles":false}$mask}""",
+        )
+        assertEquals(listOf(".#", ".."), read(""","mask":[".#",".."]""").mask)
+        assertEquals(emptyList<String>(), read("").mask)
+    }
+
     // --- Games (§12) ---
 
     @Test

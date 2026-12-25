@@ -138,7 +138,25 @@ import crossy.ui.AccountProvider
 import crossy.ui.AppVersion
 import crossy.ui.displayNameErrorCopy
 import crossy.ui.copy.Copy
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import crossy.ui.crews.CrewBanner
+import crossy.ui.crews.CrewColors
+import crossy.ui.crews.CrewDestination
+import crossy.ui.crews.CrewLinkSheet
+import crossy.ui.crews.CrewLinkSignIn
+import crossy.ui.crews.CrewSaidBar
+import crossy.ui.crews.CrewsModel
+import crossy.ui.crews.CrewsOnRooms
+import crossy.ui.crews.NewGameSheet
+import crossy.ui.crews.NextGame
+import crossy.ui.crews.hasChoice
 import crossy.ui.ReactionPolicy
+import crossy.ui.toColor
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlinx.coroutines.CancellationException
@@ -191,7 +209,12 @@ internal sealed interface Screen {
         // How the room was opened: as it stands, or (Watch replay) with its replay playing from the
         // top. The endgame takes it once.
         val opening: RoomOpening = RoomOpening.ROOM,
+        // Where back goes: the page the room was opened from.
+        val from: Screen = Shell,
     ) : Screen
+
+    /** A crew's page, over Rooms. */
+    data class Crew(val crewId: String) : Screen
 }
 
 /** Where system back goes from this screen, or null when back is the system's (the gates and the
@@ -199,13 +222,14 @@ internal sealed interface Screen {
  *  shell, so back returns to it, the way iOS pops a room off its tab's stack. A handler composed
  *  inside a screen (a sheet, the vote card, a Settings page) registers later and wins first. */
 internal fun Screen.backDestination(): Screen? = when (this) {
-    is Screen.Room, Screen.Create, Screen.Settings -> Screen.Shell
+    is Screen.Room -> from
+    Screen.Create, Screen.Settings, is Screen.Crew -> Screen.Shell
     Screen.SignIn, Screen.Arrival, is Screen.Onboarding, Screen.Shell -> null
 }
 
 /** The signed-in shell's two places, named by their tabs. Held in CrossyApp so a room round trip
  *  returns to the tab it was opened from. Settings is no tab: your puck at the top of Rooms opens it. */
-private enum class ShellTab { ROOMS, PUZZLES }
+internal enum class ShellTab { ROOMS, PUZZLES }
 
 /** The REST game view's membership as a seed roster (mirrors iOS RoomMapping.roster): each member is
  *  the roster, not presence, so it seeds not-yet-heard-from (`connected = false`) with no display name
@@ -297,6 +321,24 @@ fun CrossyApp(
     // The upload a play link named, waiting for the Puzzles tab to bring its card into view; cleared
     // once the tab has looked for it, so a later visit to the tab never rings it again.
     var puzzlesPlayIntent by remember { mutableStateOf<String?>(null) }
+    // Who the next game is for, chosen on a crew's page before a puzzle was.
+    var nextGame by remember { mutableStateOf<NextGame?>(null) }
+    // The New game sheet stands over Puzzles.
+    var isChoosing by remember { mutableStateOf(false) }
+    // A crew's link put by while somebody signs in another way.
+    var linkWaits by remember { mutableStateOf(false) }
+    // A sign-in begun from a crew's link, for Sign in to carry out.
+    var linkProvider by remember { mutableStateOf<SignInProvider?>(null) }
+    val showsCrewLink = pendingLinks.crew != null && !linkWaits &&
+        screen != Screen.Arrival && screen !is Screen.Onboarding
+    val crews = rememberCrewsModel(
+        session, crewsScreen(screen, tab == ShellTab.ROOMS, isCovered = joinPrefill != null || isChoosing || showsCrewLink),
+    )
+    // Who is signed in, and so whose crews these are, or nobody.
+    fun signedInAs(next: MeResponse?) {
+        me = next
+        if (next == null) crews.forget() else crews.account(next.userId, next.features)
+    }
 
     // --- Deep-link honoring (parity-deeplinks): three self-contained blocks that consume the
     // PendingLinks slots MainActivity's router fills. Kept narrow and top-level so the tab-shell
@@ -347,7 +389,13 @@ fun CrossyApp(
     // Build a Room screen from a REST game view plus the tapped card's terminal facts (null for a
     // code-join, a freshly started game, or the demo room): the one place the room-open payload is
     // assembled, so every path (a room card, a join, a puzzle start) births the store the same way.
-    fun openRoom(view: GameView, completedAt: String?, abandonedAt: String?, opening: RoomOpening = RoomOpening.ROOM) {
+    fun openRoom(
+        view: GameView,
+        completedAt: String?,
+        abandonedAt: String?,
+        opening: RoomOpening = RoomOpening.ROOM,
+        from: Screen = Screen.Shell,
+    ) {
         screen = Screen.Room(
             puzzle = view.puzzle,
             name = view.name,
@@ -359,7 +407,46 @@ fun CrossyApp(
             completedAt = completedAt,
             abandonedAt = abandonedAt,
             opening = opening,
+            from = from,
         )
+    }
+
+    // A room by its id alone, from a crew: its view first, then the room.
+    fun openGame(gameId: String) {
+        val from = screen.takeIf { it is Screen.Crew } ?: Screen.Shell
+        scope.launch {
+            runCatching { session.api.game(gameId) }
+                .onSuccess { openRoom(it, completedAt = null, abandonedAt = null, from = from) }
+                .onFailure { if (it !is CancellationException) crews.say(it.arrivalFailure().sentence) }
+        }
+    }
+    fun openCrew(crewId: String) {
+        joinPrefill = null
+        tab = ShellTab.ROOMS
+        screen = Screen.Crew(crewId)
+    }
+    // To Puzzles, with who the game is for already chosen.
+    fun choosePuzzle(next: NextGame) {
+        nextGame = next
+        tab = ShellTab.PUZZLES
+        screen = Screen.Shell
+    }
+    LaunchedEffect(screen == Screen.SignIn) {
+        if (screen == Screen.SignIn) return@LaunchedEffect
+        linkWaits = false
+        linkProvider = null
+    }
+    SideEffect {
+        crews.onGo = { to ->
+            when (to) {
+                is CrewDestination.Room -> openGame(to.gameId)
+                is CrewDestination.CrewPage -> openCrew(to.crewId)
+            }
+        }
+        crews.onShowInvitations = {
+            tab = ShellTab.ROOMS
+            screen = Screen.Shell
+        }
     }
 
     // System back from a room, Join or New game returns to the shell rather than leaving the app.
@@ -368,6 +455,7 @@ fun CrossyApp(
     BackHandler(enabled = back != null) { back?.let { screen = it } }
 
     CrossyShell(ground) {
+        CrewsAround(crews) {
         // Restrained screen transitions (iOS's zoom spirit without faking it): a short fade paired
         // with a slight scale, so a room grows in over the shell and pours back on exit. Gates and
         // tab switches ride the same easing.
@@ -388,7 +476,12 @@ fun CrossyApp(
             }
             Box(Modifier.fillMaxSize().then(inset)) {
                 when (s) {
-                    Screen.SignIn -> SignInHost(session, redirects, onSignedIn = { screen = Screen.Arrival })
+                    Screen.SignIn -> SignInHost(
+                        session, redirects,
+                        asked = linkProvider,
+                        onAsked = { linkProvider = null },
+                        onSignedIn = { screen = Screen.Arrival },
+                    )
 
                     // The needsName gate between sign-in and the shell: the server decides, the client
                     // routes. The /me read also seeds the personal reaction set (null = the defaults).
@@ -396,12 +489,12 @@ fun CrossyApp(
                         session = session,
                         onNeedsName = { loaded ->
                             reactionSet = loaded.reactionSet
-                            me = loaded
+                            signedInAs(loaded)
                             screen = Screen.Onboarding(prefill = loaded.displayName.orEmpty())
                         },
                         onReady = { loaded ->
                             reactionSet = loaded.reactionSet
-                            me = loaded
+                            signedInAs(loaded)
                             screen = Screen.Shell
                         },
                     )
@@ -419,7 +512,7 @@ fun CrossyApp(
                         ground = ground,
                         tab = tab,
                         onTabChange = { tab = it },
-                        onOpenGame = ::openRoom,
+                        onOpenGame = { view, completedAt, abandonedAt, opening -> openRoom(view, completedAt, abandonedAt, opening) },
                         onJoin = { joinPrefill = "" },
                         onCreate = { screen = Screen.Create },
                         onOpenDemo = { screen = Screen.Room(RoomScripts.demoPuzzle, "Demo room", demo = true) },
@@ -427,6 +520,17 @@ fun CrossyApp(
                         onOpenSettings = { screen = Screen.Settings },
                         playIntent = puzzlesPlayIntent,
                         onPlayIntentSettled = { puzzlesPlayIntent = null },
+                        crews = CrewsInShell(
+                            model = crews,
+                            next = nextGame,
+                            onOpenCrew = ::openCrew,
+                            onStart = { choosePuzzle(NextGame(crewId = it)) },
+                            onStarted = { gameId ->
+                                nextGame = null
+                                openGame(gameId)
+                            },
+                            onSheet = { isChoosing = it },
+                        ),
                     )
                     joinPrefill?.let { prefill ->
                         JoinHost(
@@ -449,19 +553,19 @@ fun CrossyApp(
                             scope.launch { runCatching { session.auth.signOut() } }
                             session.clearSession()
                             tab = ShellTab.ROOMS
-                            me = null
+                            signedInAs(null)
                             screen = Screen.SignIn
                         },
                         onDeleted = {
                             tab = ShellTab.ROOMS
-                            me = null
+                            signedInAs(null)
                             screen = Screen.SignIn
                         },
                         // A saved reaction set (null = the defaults) updates the shell root, so the next
                         // room entry's fan wears it (live mid-room propagation is not required).
                         onReactionSetChanged = { reactionSet = it },
                         // A saved name or photo shows on your puck when Rooms comes back.
-                        onMeChanged = { me = it },
+                        onMeChanged = ::signedInAs,
                     )
 
 
@@ -470,6 +574,14 @@ fun CrossyApp(
                         onBack = { screen = Screen.Shell },
                         // A freshly created game is ongoing, so no terminal seed.
                         onCreated = { view -> openRoom(view, completedAt = null, abandonedAt = null) },
+                    )
+
+                    is Screen.Crew -> CrewHost(
+                        crewId = s.crewId,
+                        crews = crews,
+                        onRoom = ::openGame,
+                        onStart = { choosePuzzle(NextGame(crewId = it)) },
+                        onHome = { screen = Screen.Shell },
                     )
 
                     is Screen.Room -> RoomHost(
@@ -491,10 +603,31 @@ fun CrossyApp(
                         opening = s.opening,
                         // The personal five (null -> the protocol defaults): read at room entry.
                         reactionEmojis = reactionSet ?: ReactionPolicy.defaultSet,
-                        onExit = { screen = Screen.Shell },
+                        onExit = { screen = s.from },
                     )
                 }
             }
+        }
+        pendingLinks.crew?.takeIf { showsCrewLink }?.let { token ->
+            CrewLinkSheet(
+                token = token,
+                port = crews.port,
+                signIn = if (screen != Screen.SignIn) null else CrewLinkSignIn(
+                    isBusy = linkProvider != null, onProvider = { linkProvider = it }, onOther = { linkWaits = true },
+                ),
+                onJoined = { crewId ->
+                    pendingLinks.closeCrew()
+                    val userId = session.selfUserId
+                    if (userId != null) {
+                        scope.launch {
+                            crews.joinedByLink(userId)
+                            openCrew(crewId)
+                        }
+                    }
+                },
+                onClose = pendingLinks::closeCrew,
+            )
+        }
         }
     }
 }
@@ -519,17 +652,76 @@ private fun SignedInShell(
     onOpenSettings: () -> Unit,
     playIntent: String?,
     onPlayIntentSettled: () -> Unit,
+    crews: CrewsInShell,
 ) {
+    val scope = rememberCoroutineScope()
+    ShellFrame(tab, onTabChange, crews.model) { selected ->
+        when (selected) {
+            ShellTab.ROOMS -> RoomsHost(
+                session = session,
+                ground = ground,
+                onOpenGame = onOpenGame,
+                onJoin = onJoin,
+                onCreate = onCreate,
+                onOpenDemo = onOpenDemo,
+                me = me,
+                onOpenSettings = onOpenSettings,
+                crews = CrewsOnRooms(
+                    model = crews.model,
+                    onOpenCrew = crews.onOpenCrew,
+                    onOpenPuzzle = { crew, puzzle -> scope.launch { crews.model.enter(puzzle, crew.crewId) } },
+                    onStart = crews.onStart,
+                ),
+            )
+            ShellTab.PUZZLES -> PuzzlesHost(
+                session = session,
+                ground = ground,
+                // A puzzle start creates an ongoing game, so no terminal seed.
+                onStarted = { view -> onOpenGame(view, null, null, RoomOpening.ROOM) },
+                onCreate = onCreate,
+                playIntent = playIntent,
+                onPlayIntentSettled = onPlayIntentSettled,
+                crews = crews,
+            )
+        }
+    }
+}
+
+/** The shell's own parts round a tab's page: the tab bar with how many invitations wait, the banner over
+ *  it, and what a press on an invitation came to. Internal so the crews lab stands in the real one. */
+@Composable
+internal fun ShellFrame(tab: ShellTab, onTabChange: (ShellTab) -> Unit, crews: CrewsModel, page: @Composable (ShellTab) -> Unit) {
+    val scope = rememberCoroutineScope()
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                ShellTabItem(tab, ShellTab.ROOMS, Copy.shell.nav.rooms, onTabChange) {
-                    Icon(Icons.Filled.Home, contentDescription = null)
-                }
-                ShellTabItem(tab, ShellTab.PUZZLES, Copy.shell.nav.puzzles, onTabChange) {
-                    PuzzlesTabGlyph()
+            Column {
+                // On any page but Rooms, which has every invitation in full.
+                CrewBanner(crews)
+                NavigationBar {
+                    val waiting = crews.waiting
+                    ShellTabItem(tab, ShellTab.ROOMS, Copy.shell.nav.rooms, onTabChange) {
+                        BadgedBox(
+                            badge = {
+                                if (waiting > 0) {
+                                    val spoken = Copy.crews.waiting.count(count = waiting)
+                                    Badge(
+                                        Modifier.clearAndSetSemantics { contentDescription = spoken },
+                                        // The gold of the chair that waits for the reader.
+                                        containerColor = CrewColors.yours.toColor(),
+                                        contentColor = Color.Black,
+                                    ) { Text("$waiting") }
+                                }
+                            },
+                        ) { Icon(Icons.Filled.Home, contentDescription = null) }
+                    }
+                    ShellTabItem(tab, ShellTab.PUZZLES, Copy.shell.nav.puzzles, onTabChange) {
+                        PuzzlesTabGlyph()
+                    }
                 }
             }
+        },
+        snackbarHost = {
+            CrewSaidBar(crews.message, onUndo = { id -> scope.launch { crews.undo(id) } })
         },
     ) { inner ->
         // A quiet crossfade between tabs (chrome, not choreography): the tab bar holds still while the
@@ -540,27 +732,7 @@ private fun SignedInShell(
             modifier = Modifier.padding(inner),
             label = "tab",
         ) { selected ->
-            when (selected) {
-                ShellTab.ROOMS -> RoomsHost(
-                    session = session,
-                    ground = ground,
-                    onOpenGame = onOpenGame,
-                    onJoin = onJoin,
-                    onCreate = onCreate,
-                    onOpenDemo = onOpenDemo,
-                    me = me,
-                    onOpenSettings = onOpenSettings,
-                )
-                ShellTab.PUZZLES -> PuzzlesHost(
-                    session = session,
-                    ground = ground,
-                    // A puzzle start creates an ongoing game, so no terminal seed.
-                    onStarted = { view -> onOpenGame(view, null, null, RoomOpening.ROOM) },
-                    onCreate = onCreate,
-                    playIntent = playIntent,
-                    onPlayIntentSettled = onPlayIntentSettled,
-                )
-            }
+            page(selected)
         }
     }
 }
@@ -615,7 +787,7 @@ private fun PuzzlesTabGlyph() {
  *  light device, the status bar's icons turn light. Only this activity's bars; the rest of the system
  *  keeps the device's mode. */
 @Composable
-private fun SystemBarsFollow(isDark: Boolean) {
+internal fun SystemBarsFollow(isDark: Boolean) {
     val activity = LocalContext.current as? ComponentActivity ?: return
     LaunchedEffect(isDark) {
         // enableEdgeToEdge's own defaults (MainActivity), with the mode read from the app.
@@ -660,7 +832,14 @@ private fun SignInProvider.asAuthProvider(): AuthProvider = when (this) {
 }
 
 @Composable
-private fun SignInHost(session: AppSession, redirects: OAuthRedirects, onSignedIn: () -> Unit) {
+private fun SignInHost(
+    session: AppSession,
+    redirects: OAuthRedirects,
+    // A provider pressed on the sheet of a crew's link, over this screen.
+    asked: SignInProvider?,
+    onAsked: () -> Unit,
+    onSignedIn: () -> Unit,
+) {
     // Which provider's browser trip is out (the tapped button's busy state), and the shared inline
     // error. The OTP sub-flow's step and its own busy live here too (the host owns the network);
     // the screen is a pure function of them.
@@ -708,20 +887,27 @@ private fun SignInHost(session: AppSession, redirects: OAuthRedirects, onSignedI
         onPauseOrDispose { }
     }
 
+    val begin: (SignInProvider) -> Unit = { provider ->
+        // Begin is effect-free (fresh verifier, no phase change), so a re-tap after an
+        // abandoned trip is safe and just supersedes the stale attempt.
+        error = null
+        busyProvider = provider
+        val url = session.beginOAuth(provider.asAuthProvider())
+        if (!AuthBrowser.open(context, url)) {
+            busyProvider = null
+            error = Copy.arrival.welcome.browserFailed
+        }
+    }
+    LaunchedEffect(asked) {
+        if (asked == null) return@LaunchedEffect
+        begin(asked)
+        onAsked()
+    }
+
     SignInScreen(
         busyProvider = busyProvider,
         error = error,
-        onProvider = { provider ->
-            // Begin is effect-free (fresh verifier, no phase change), so a re-tap after an
-            // abandoned trip is safe and just supersedes the stale attempt.
-            error = null
-            busyProvider = provider
-            val url = session.beginOAuth(provider.asAuthProvider())
-            if (!AuthBrowser.open(context, url)) {
-                busyProvider = null
-                error = Copy.arrival.welcome.browserFailed
-            }
-        },
+        onProvider = begin,
         otpStep = otpStep,
         otpBusy = otpBusy,
         onEmailStep = { error = null; otpStep = EmailOtpStep.Email(null) },
@@ -821,6 +1007,7 @@ private fun RoomsHost(
     onOpenDemo: () -> Unit,
     me: MeResponse?,
     onOpenSettings: () -> Unit,
+    crews: CrewsOnRooms,
 ) {
     val context = LocalContext.current
     val avatars = rememberAvatarImageCache()
@@ -891,7 +1078,14 @@ private fun RoomsHost(
         },
         self = me?.let { SelfPuck(it.userId, it.displayName.orEmpty(), selfAvatar) },
         onOpenSettings = onOpenSettings,
-        onRefresh = { scope.launch { refreshing = true; reload(); refreshing = false } },
+        onRefresh = {
+            scope.launch {
+                refreshing = true
+                reload()
+                crews.model.reload()
+                refreshing = false
+            }
+        },
         onLoadMore = {
             val cursor = nextBefore
             if (!exhausted && !loadingMore && cursor != null) {
@@ -915,6 +1109,7 @@ private fun RoomsHost(
         onCreate = onCreate,
         onOpenDemo = onOpenDemo,
         rememberedShape = rememberedShape,
+        crews = crews,
         dev = devAffordances,
     )
 }
@@ -932,7 +1127,27 @@ private fun PuzzlesHost(
     onCreate: () -> Unit,
     playIntent: String?,
     onPlayIntentSettled: () -> Unit,
+    crews: CrewsInShell,
 ) {
+    // The puzzle whose New game sheet is up: for somebody with a crew to choose, or the people of a
+    // finished room. Anybody else's New game starts at once, with its link.
+    var choosing by remember { mutableStateOf<PuzzleSummary?>(null) }
+    DisposableEffect(choosing != null) {
+        crews.onSheet(choosing != null)
+        onDispose { crews.onSheet(false) }
+    }
+    choosing?.let { puzzle ->
+        NewGameSheet(
+            puzzle = puzzle,
+            crews = crews.model,
+            next = crews.next,
+            onStarted = { gameId, _ ->
+                choosing = null
+                crews.onStarted(gameId)
+            },
+            onDismiss = { choosing = null },
+        )
+    }
     var puzzles by remember { mutableStateOf<List<PuzzleSummary>>(emptyList()) }
     var nextBefore by remember { mutableStateOf<String?>(null) }
     var exhausted by remember { mutableStateOf(false) }
@@ -990,7 +1205,9 @@ private fun PuzzlesHost(
         onStart = { puzzle ->
             // A second tap while one start is out is a no-op (the button is disabled; this guards the
             // closure too, iOS PuzzlesScreen.start).
-            if (startingId == null) {
+            if (crews.model.hasChoice(crews.next)) {
+                choosing = puzzle
+            } else if (startingId == null) {
                 scope.launch {
                     startingId = puzzle.puzzleId
                     startFailures = startFailures - puzzle.puzzleId
@@ -1026,6 +1243,7 @@ private fun PuzzlesHost(
         onCreate = onCreate,
         rememberedCount = rememberedCount,
         focusId = focusId,
+        showsBlocks = crews.model.isOn,
     )
 }
 

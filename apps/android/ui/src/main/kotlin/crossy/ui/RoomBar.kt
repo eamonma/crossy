@@ -44,10 +44,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +61,7 @@ import crossy.protocol.Participant
 import crossy.store.SyncState
 import kotlinx.coroutines.delay
 import crossy.ui.copy.Copy
+import crossy.ui.crews.LocalCrewsWaiting
 
 @Composable
 fun RoomBar(
@@ -109,16 +112,33 @@ fun RoomBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                "‹",
-                color = tokens.ink.toColor(),
-                fontSize = 24.sp,
-                modifier = Modifier
-                    .size(28.dp)
-                    .semantics { contentDescription = Copy.room.back; role = Role.Button }
+            // Invitations waiting outside the room: all that a board says of them (vectors/crews/
+            // placement.json), beside the way out. Zero leaves the button as it was.
+            val waiting = LocalCrewsWaiting.current
+            Row(
+                Modifier
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = Copy.room.back
+                        role = Role.Button
+                        if (waiting > 0) stateDescription = Copy.crews.waiting.count(count = waiting)
+                    }
                     .pointerInput(Unit) { detectTapGestures { onExit() } },
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "‹",
+                    color = tokens.ink.toColor(),
+                    fontSize = 24.sp,
+                    modifier = Modifier.size(28.dp).clearAndSetSemantics {},
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                if (waiting > 0) {
+                    Text(
+                        "$waiting", color = tokens.ink.toColor(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                }
+            }
             Text(
                 title,
                 color = tokens.ink.toColor(),

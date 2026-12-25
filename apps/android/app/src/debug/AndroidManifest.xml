@@ -42,6 +42,11 @@
             android:name=".ShareLabActivity"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The crews lab (CrewsLabActivity): made-up crews and invitations on the real screens. -->
+        <activity
+            android:name=".CrewsLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
         <!-- The local stack's door (StackSeedActivity): signs in with a token the stack minted. -->
         <activity
             android:name=".StackSeedActivity"
