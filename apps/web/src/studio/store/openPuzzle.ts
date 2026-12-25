@@ -39,7 +39,7 @@ export interface OpenedPuzzle {
   look(): void;
   /** Something else is in the grid's place, an older version: nothing may be typed until it is not. */
   hold(on: boolean): void;
-  /** The page may be about to go: write down what is not saved, at once, and try to save it. */
+  /** The page may be about to go: write down what is not saved, at once, and try to save and send it. */
   leaving(): void;
   /** The puzzle was deleted in another tab or on another device: bring it back, with what is here. */
   restore(): Promise<void>;
@@ -266,6 +266,8 @@ export async function openPuzzle(
           unsaved.keep(id, { after: loop.revisions(), document });
         }
         void loop.flush();
+        // A phone may stop a hidden page before the quiet that sending waits for.
+        sync?.now();
       },
       async restore() {
         await repository.restore(id);

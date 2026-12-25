@@ -91,6 +91,15 @@ describe("an open puzzle that is in the account", () => {
     expect(account.puzzles.get(id)!.revision).toBe(2);
   });
 
+  it("INV-S6: sends at once when the page is left, which a phone may stop before the quiet is up", async () => {
+    const { id, puzzle } = await begin();
+    puzzle.store.run(letter(0, "C"));
+    const left = Date.now();
+    puzzle.leaving();
+    await until(() => expect(there(id)).toBe("C.."));
+    expect(Date.now() - left).toBeLessThan(1_000);
+  });
+
   it("INV-S6: merges another device's changes into the page, and ends its undo steps", async () => {
     const { here, id, puzzle } = await begin(merge, ["...", "###", "..."]);
     const phone = await page(browser(ME, merge), id);
