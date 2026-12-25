@@ -358,6 +358,21 @@ describe("following", () => {
     expect(last.row).toBe(r.log.toShared[Math.round(start - 7)]);
   });
 
+  it("§9a: a wheel while a press from the end row is still gliding keeps the replay, and letting go is said", () => {
+    const r = rig();
+    r.feed.push(snapshot(null, 1));
+    run(1);
+    r.feed.push(r.notice({ row: 0, state: "playing" }));
+    run(WEB_TIMING.glideMs / 1000 - 0.05);
+    r.engine.dragBy(3);
+    // The wheel settles 140 ms after its last turn; play was due to start in between.
+    run(0.14);
+    r.engine.release();
+    run(0.5);
+    expect(r.feed.sent.at(-1)?.via).toBe("release");
+    expect(r.engine.handle.state).toBe("paused");
+  });
+
   it("§9a: an echo 2 s late gives the screen back to the room and names its mover", () => {
     const r = rig();
     r.feed.push(snapshot(r.room({ row: 32, state: "paused", by: IVO }), 1));
