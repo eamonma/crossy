@@ -169,7 +169,7 @@ final class NewGameModel {
             }
         }
         let answer = await crews.start(puzzleId, for: crewId)
-        if let made, whom == .same { await crews.came(into: made.crewId) }
+        if made != nil, whom == .same { await crews.reload() }
         switch answer {
         case .success(let gameId): return gameId
         case .failure(let failure):

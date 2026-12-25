@@ -281,7 +281,7 @@ final class MakeCrewModel {
             name: given.isEmpty ? nil : given, fromGameId: room.gameId, people: others)
         switch await crews.port.makeCrew(body) {
         case .success(let crew):
-            await crews.came(into: crew.crewId)
+            await crews.reload()
             return .crew(crew.crewId)
         case .failure(let failure) where failure.has(.crewKept): return .kept
         case .failure(let failure):

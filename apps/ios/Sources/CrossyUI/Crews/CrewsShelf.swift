@@ -1,6 +1,6 @@
 // What this phone remembers of an account's crews between runs: how many there were, for the blank row
-// that holds their place on a cold start (docs/design/loading.md, rule 4), and that the person closed the
-// card for someone in no crew.
+// that holds their place on a cold start (docs/design/loading.md, rule 4), that the person closed the
+// card for someone in no crew, and that they have answered about notifications.
 
 import Foundation
 
@@ -21,4 +21,12 @@ public struct CrewsShelfStore: @unchecked Sendable {
     func hidesCard(for userId: String) -> Bool { defaults.bool(forKey: "crews.cardClosed.\(userId)") }
 
     func hideCard(for userId: String) { defaults.set(true, forKey: "crews.cardClosed.\(userId)") }
+
+    func answeredNotifications(for userId: String) -> Bool {
+        defaults.bool(forKey: "crews.notificationsAnswered.\(userId)")
+    }
+
+    func answerNotifications(for userId: String) {
+        defaults.set(true, forKey: "crews.notificationsAnswered.\(userId)")
+    }
 }

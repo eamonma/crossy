@@ -2,8 +2,9 @@
 // still being typed in, and by the keys alone. What only a browser can say is held here: the caret
 // stays in the clue, and the grid stays where it is and as large. The built client, no backend.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
 
@@ -11,7 +12,7 @@ let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 test.afterAll(async () => {
   await browser?.close();

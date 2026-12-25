@@ -1,7 +1,8 @@
 // The M1 smoke harness: it stands up the real two-service shape for the Playwright test.
 //
-// - Testcontainers Postgres, migrated by a tsx child (so nothing here imports the
-//   workspace's TypeScript sources, which Playwright's transform would not transpile).
+// - A database of its own in the run's Testcontainers Postgres (postgres.ts), migrated by a tsx
+//   child (so nothing here imports the workspace's TypeScript sources, which Playwright's
+//   transform would not transpile).
 // - A JWKS HTTP server plus jose token minting, so the real services verify real ES256
 //   tokens exactly as they would against Supabase (SP2), with zero vendor network.
 // - The API and the session service each spawned as a REAL child process via tsx (apps
@@ -23,12 +24,13 @@ import type { Server as NetServer } from "node:net";
 import { dirname, extname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { PostgreSqlContainer } from "@testcontainers/postgresql";
-import { stopContainer } from "@crossy/db/testing";
-import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { promisify } from "node:util";
+import { gzip as gzipCallback } from "node:zlib";
 import { SignJWT, exportJWK, generateKeyPair } from "jose";
 import pg from "pg";
+import { newDatabase } from "./postgres";
 
+const gzip = promisify(gzipCallback);
 const here = dirname(fileURLToPath(import.meta.url));
 export const repoRoot = resolve(here, "../..");
 const tsxBin = join(repoRoot, "node_modules/.bin/tsx");
@@ -142,6 +144,28 @@ export async function makeAuth(issuer: string): Promise<{
   return { jwks, mint };
 }
 
+/** The page's one stylesheet from another company. It holds back the first frame, so with it every test
+ * waited on that company's server, and failed when it was slow. The serif headings do without. */
+const VENDOR_STYLES = /<link[^>]*use\.typekit\.net[^>]*>/;
+const gzipped = new Map<string, Promise<Buffer>>();
+/** A file as nginx sends it (apps/web/nginx), compressed, which a spec on a slow network counts on: the
+ * bundle is a third of the size. Null for what nginx sends as it is. */
+function asSent(filePath: string, type: string): Promise<Buffer> | null {
+  if (!/^(text|application)\/|svg/.test(type)) return null;
+  let body = gzipped.get(filePath);
+  if (body === undefined) {
+    body = readFile(filePath).then((bytes) =>
+      gzip(
+        extname(filePath) === ".html"
+          ? String(bytes).replace(VENDOR_STYLES, "")
+          : bytes,
+      ),
+    );
+    gzipped.set(filePath, body);
+  }
+  return body;
+}
+
 /** A minimal static file server for the built SPA, with an index.html fallback, on a port the
  * OS assigns. */
 function staticServer(distDir: string): Promise<Server> {
@@ -157,12 +181,14 @@ function staticServer(distDir: string): Promise<Server> {
           const link = /^\/(crew|slop)\//.exec(pathname)?.[1];
           filePath = join(distDir, `${link ?? "index"}.html`);
         }
-        const body = await readFile(filePath);
+        const type =
+          CONTENT_TYPES[extname(filePath)] ?? "application/octet-stream";
+        const small = await asSent(filePath, type);
         res.writeHead(200, {
-          "content-type":
-            CONTENT_TYPES[extname(filePath)] ?? "application/octet-stream",
+          "content-type": type,
+          ...(small !== null && { "content-encoding": "gzip" }),
         });
-        res.end(body);
+        res.end(small ?? (await readFile(filePath)));
       } catch {
         res.writeHead(404);
         res.end("not found");
@@ -343,7 +369,6 @@ export interface CreatedGame {
 }
 
 export class SmokeHarness {
-  private container: StartedPostgreSqlContainer | null = null;
   private dbUrl = "";
   private issuer = "";
   private apiPort = 0;
@@ -392,11 +417,7 @@ export class SmokeHarness {
         `web build not found at ${webDist}; run \`pnpm --filter @crossy/web build\` first (pnpm smoke does this).`,
       );
     }
-    this.container = await new PostgreSqlContainer(
-      "postgres:16-alpine",
-    ).start();
-    this.dbUrl = this.container.getConnectionUri();
-    await runMigrations(this.dbUrl);
+    this.dbUrl = await newDatabase();
 
     // The in-process servers bind first and read their ports back. The JWKS keys are filled in
     // once its port, and so the issuer the tokens carry, is known.
@@ -598,7 +619,6 @@ export class SmokeHarness {
     await new Promise<void>((r) =>
       this.web ? this.web.close(() => r()) : r(),
     );
-    await stopContainer(this.container);
   }
 
   private async postJson(

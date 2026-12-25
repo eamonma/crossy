@@ -11,8 +11,9 @@
 // address in ten minutes, and partyTv.spec.ts takes most of them. With TV_STILLS set to a folder,
 // the TV mid-stand at 1920 by 1080 beside the quiet phone, and the lifted moment on each.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { PINNED, settle } from "./settle";
 
@@ -25,7 +26,7 @@ test.beforeAll(async () => {
   test.setTimeout(300_000);
   harness = new SmokeHarness();
   await harness.start();
-  browser = await chromium.launch({ args: ["--disable-audio-output"] });
+  browser = await launchBrowser(["--disable-audio-output"]);
 });
 
 test.afterAll(async () => {

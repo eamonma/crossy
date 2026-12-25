@@ -3,8 +3,9 @@
 // whatever is chosen; that twelve crews in a short window can all be reached; and that each person sits in
 // the exact middle of their chair, with their name centred on the chair.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
 import { settle } from "./settle";
@@ -33,7 +34,7 @@ test.beforeAll(async () => {
     title: "Second Breakfast",
     grid: rows("FGHIJ"),
   });
-  browser = await chromium.launch();
+  browser = await launchBrowser();
   context = await signedIn(browser, harness, maya, errors);
   page = await context.newPage();
 });

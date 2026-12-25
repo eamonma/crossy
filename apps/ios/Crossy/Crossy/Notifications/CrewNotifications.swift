@@ -9,8 +9,8 @@
 //  UserNotifications and UIKit.
 //
 //  The crews screens meet this in three places:
-//    - `askAfterFirstCrew()`, once somebody has made or joined a crew. Nothing else asks for
-//      permission.
+//    - `canAsk` and `ask()`: the system's question, which it asks once in the life of the app. It
+//      comes only after somebody has pressed Turn on notifications.
 //    - `pending`, a press waiting for a screen: join an invitation, or open one, by its id.
 //    - `permission` and `openSettings()`, for the one line that says notifications are off.
 //
@@ -29,13 +29,17 @@ final class CrewNotifications: NSObject {
     static let shared = CrewNotifications(model: .shared)
 
     enum Permission {
+        /// The system has not said yet.
+        case unknown
         case notAsked
         case allowed
         /// Only iPhone Settings can change it now.
         case refused
     }
 
-    private(set) var permission = Permission.notAsked
+    private(set) var permission = Permission.unknown
+    /// The system has never asked this phone's person.
+    var canAsk: Bool { permission == .notAsked }
     /// A press the shell has still to act on. A launch from the lock screen has it before there is a
     /// screen. Whoever acts on it clears it.
     var pending: CrewNotification.Answer?
@@ -92,6 +96,8 @@ final class CrewNotifications: NSObject {
         pending =
             LaunchFacts.value("i3PressJoin").map { .join($0) }
             ?? LaunchFacts.value("i3PressOpen").map { .open($0) }
+        // -i3NotificationsAsk (evidence only): a phone whose person has never been asked, with no account.
+        if LaunchFacts.flag("i3NotificationsAsk") { permission = .notAsked }
         guard api != nil else { return }
         center.delegate = self
         // Join opens the app, where the room or the crew is. Not now is answered with the app closed.
@@ -171,10 +177,14 @@ final class CrewNotifications: NSObject {
 
     // MARK: - Permission
 
-    /// Somebody has just made or joined a crew, and it worked. The system asks once in the life of
-    /// the app, so any later call does nothing.
-    func askAfterFirstCrew() {
-        guard api != nil, model.isSignedIn else { return }
+    /// Somebody pressed Turn on notifications. The system asks once in the life of the app, so any
+    /// later call does nothing.
+    func ask() {
+        guard api != nil else {
+            if canAsk { permission = .allowed }
+            return
+        }
+        guard model.isSignedIn else { return }
         Task {
             guard await center.notificationSettings().authorizationStatus == .notDetermined else {
                 return

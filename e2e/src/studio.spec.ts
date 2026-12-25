@@ -4,8 +4,9 @@
 // puzzle in the browser and asks no server for anything, which this holds it to. Autofill is the
 // real one, in its worker, over the real word list.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED } from "./settle";
 
@@ -14,7 +15,7 @@ let web: Awaited<ReturnType<typeof serveWeb>>;
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {
@@ -43,7 +44,12 @@ test("a puzzle made on a phone is all there after a reload, with no server", asy
 
   await page.goto(`${web.url}/studio`);
   await page.getByRole("button", { name: "New puzzle" }).tap();
-  await page.getByLabel("Theme entries").fill("Café\nroot beer");
+  // So small that every search ends at once. A search starts from a new seed each time and has half a
+  // minute: at 15 a side, on a busy machine, a poor seed finds no grid in it.
+  await page.getByText("Another size", { exact: true }).tap();
+  await page.getByLabel("Columns").fill("7");
+  await page.getByLabel("Rows").fill("7");
+  await page.getByLabel("Theme entries").fill("Café\nice tea");
   await page.getByRole("button", { name: "Create puzzle" }).tap();
 
   await tab("Theme").tap();
@@ -63,20 +69,20 @@ test("a puzzle made on a phone is all there after a reload, with no server", asy
   await page.keyboard.type("Written on a phone");
   const letters = page.locator('[data-layer="letters"]');
   const filled = await letters.textContent();
-  expect(filled!.length).toBeGreaterThan(150);
+  expect(filled!.length).toBeGreaterThan(25);
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(letters).toHaveText(filled!);
   await tab("Theme").tap();
-  for (const answer of ["Cafe", "root beer"])
+  for (const answer of ["Cafe", "ice tea"])
     await expect(page.locator(`input[value="${answer}"]`)).toBeVisible();
   await tab("Clues").tap();
   await page.getByRole("button", { name: "All clues" }).tap();
   await expect(page.getByText("Written on a phone")).toBeVisible();
 
   expect(errors).toEqual([]);
-  expect(elsewhere.filter((url) => !url.includes("typekit"))).toEqual([]);
+  expect(elsewhere).toEqual([]);
   await context.close();
 });

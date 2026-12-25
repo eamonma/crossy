@@ -6,8 +6,9 @@
 // the host who sat still through it. The TV once memoized the roster by identity while the store changed
 // it in place, so anyone who arrived after the TV's snapshot was a name alone until a reload.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
 import { PINNED } from "./settle";
@@ -23,7 +24,7 @@ test.beforeAll(async () => {
   test.setTimeout(300_000);
   harness = new SmokeHarness();
   await harness.start();
-  browser = await chromium.launch({ args: ["--disable-audio-output"] });
+  browser = await launchBrowser(["--disable-audio-output"]);
   game = await harness.createGame();
 });
 

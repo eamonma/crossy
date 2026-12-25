@@ -9,10 +9,11 @@
 //
 // SIDEBAR_STILL_FRAMES=<dir> also writes a screenshot strip of the rail mid-flight, for review.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, ElementHandle, Locator, Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { settle } from "./settle";
 
@@ -21,7 +22,7 @@ let web: Awaited<ReturnType<typeof serveWeb>>;
 
 test.beforeAll(async () => {
   web = await serveWeb();
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 
 test.afterAll(async () => {

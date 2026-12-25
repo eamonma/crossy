@@ -82,6 +82,19 @@ final class PlanWalk: XCTestCase {
         XCTAssertTrue(element("plan-card").waitForExistence(timeout: 30), "once Undo has gone")
     }
 
+    /// The question about notifications does not come over the card, and comes once the card is closed.
+    func test_theCardGoesBeforeTheQuestionAboutNotifications() {
+        launch(
+            "-i3Plan deluxe -i3PlanCard -i3Crews none -i3NotificationsAsk"
+                + " -crews.notificationsAnswered.fixture-user-01 NO")
+        XCTAssertTrue(element("plan-card").waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 5)
+        XCTAssertFalse(button("Turn on notifications").exists, "two things at once")
+        XCTAssertTrue(element("plan-card").exists)
+        element("plan-card-close").tap()
+        XCTAssertTrue(button("Turn on notifications").waitForExistence(timeout: 10))
+    }
+
     /// Reading the plan in Settings closes the card, and a puzzle's squares open its room.
     func test_settings_saysThePlan_closesTheCard_andOpensAPuzzle() {
         launch("-i3Plan deluxe -i3PlanCard -i3PlanLeft 2 -i3PlanMade 2")

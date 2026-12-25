@@ -2,8 +2,9 @@
 // and nothing else, both of its browsers are told once, and a puzzle takes a place in Settings that opens its
 // room. The model that makes the puzzle is a stand-in, as in slop.spec.ts.
 
-import { chromium, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
+import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import { signedIn } from "./signedIn";
 
@@ -13,7 +14,7 @@ const errors: string[] = [];
 test.beforeAll(async () => {
   test.setTimeout(120_000);
   await harness.start({ features: ["slop", "slopmaking"], maker: true });
-  browser = await chromium.launch();
+  browser = await launchBrowser();
 });
 test.afterAll(async () => {
   await browser?.close();
