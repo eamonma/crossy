@@ -160,6 +160,16 @@ final class MakerPuzzlesTests: XCTestCase {
         XCTAssertEqual(titles, [])
     }
 
+    func test_aCopyIsNotGivenToSomeoneWhoSignedInSince_INVS10() async throws {
+        let phone = world.phone()
+        let id = try await phone.create("CAT")
+        phone.signIn(MakerSession(account: "you", mayStart: true))
+        let copy = try await phone.create("CAT", copyOf: id)
+        XCTAssertEqual(try phone.database.ownership(copy)?.owner, "me")
+        let titles = try await phone.titles()
+        XCTAssertEqual(titles, [])
+    }
+
     func test_whenTheFeatureGoes_newPuzzlesStayHere_andTheOnesThereStillSave() async throws {
         let phone = world.phone()
         let old = try await phone.create("CAT")

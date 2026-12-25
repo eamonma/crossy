@@ -414,11 +414,11 @@ public final class MakerPuzzles {
     /// The new puzzle's id. `copyOf`: the puzzle it was made from, whose owner it keeps: a copy holds
     /// someone's work as much as the puzzle did.
     public func create(_ document: StudioDocument, copyOf: String? = nil) async throws -> String {
-        var owner = session.now.keepsIn
-        if owner == nil, let copyOf {
-            owner = try await device.ask { try $0.ownership(copyOf)?.owner }
-        }
-        return try await device.ask { [owner] in try $0.create(document, owner: owner) }
+        var owner: String?
+        if let copyOf { owner = try await device.ask { try $0.ownership(copyOf)?.owner } }
+        // Asked after the wait: someone else may have signed in during it (INV-S10).
+        let to = owner ?? session.now.keepsIn
+        return try await device.ask { try $0.create(document, owner: to) }
     }
 
     /// To recently deleted, for 30 days.
