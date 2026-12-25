@@ -270,6 +270,8 @@
             guard window != nil else { return }
             arrange()
             useCaret()
+            losses = 0
+            settle()
         }
 
         /// The system's caret is a hair's breadth at any size. On the poster it leans and is as gold as the letters.
@@ -320,7 +322,35 @@
             onText(text)
         }
         func textViewDidBeginEditing(_ textView: UITextView) { onFocus(true) }
-        func textViewDidEndEditing(_ textView: UITextView) { onFocus(false) }
+        func textViewDidEndEditing(_ textView: UITextView) {
+            // The end of the push that brought the page takes the keyboard away, however long the push took.
+            // A sheet over the page takes it too, and gives it back.
+            let isCovered = window?.rootViewController?.presentedViewController != nil
+            if wantsKeys, losses < 2, !isCovered, window != nil {
+                losses += 1
+                settle()
+            } else {
+                onFocus(false)
+            }
+        }
+
+        /// The keyboard should be up.
+        var wantsKeys = false { didSet { if wantsKeys != oldValue { settle() } } }
+        /// How often the keyboard has gone since the page came on with nobody asking for that.
+        private var losses = 0
+        /// A page that is still coming on can refuse the keyboard, and is asked again.
+        private func settle(tries: Int = 10) {
+            guard window != nil, wantsKeys != isFirstResponder else { return }
+            guard wantsKeys else {
+                resignFirstResponder()
+                return
+            }
+            guard !becomeFirstResponder(), tries > 0 else { return }
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(150))
+                self?.settle(tries: tries - 1)
+            }
+        }
 
         /// Words from somewhere else: a suggestion.
         func take(_ words: String) {
@@ -403,12 +433,8 @@
             view.isAtRest = isAtRest
             view.isEditable = !isReadOnly
             view.take(words)
-            if isTyping != view.isFirstResponder {
-                // After this update, or SwiftUI is told of a change while it makes one.
-                Task { @MainActor in
-                    if isTyping { view.becomeFirstResponder() } else { view.resignFirstResponder() }
-                }
-            }
+            // After this update, or SwiftUI is told of a change while it makes one.
+            Task { @MainActor in view.wantsKeys = isTyping }
         }
         func sizeThatFits(_ proposal: ProposedViewSize, uiView: SlopPosterTextView, context: Context) -> CGSize? {
             proposal.replacingUnspecifiedDimensions()

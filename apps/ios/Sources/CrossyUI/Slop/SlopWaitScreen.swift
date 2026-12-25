@@ -184,13 +184,13 @@
                         }
                         if let ask = model.wait?.ask, may.contains(.keepWords) || may.contains(.showWords) {
                             Toggle(
-                                isOn: Binding(get: { ask.wordsPrivate }, set: { on in Task { await model.keepWords(on) } })
+                                isOn: Binding(get: { !ask.wordsPrivate }, set: { on in Task { await model.keepWords(!on) } })
                             ) {
                                 Label {
-                                    Text(verbatim: Copy.slop.ask.keep)
+                                    Text(verbatim: Copy.slop.ask.show)
                                     if ask.wordsPrivate, ask.namesSomeone { Text(verbatim: Copy.slop.wait.namesSomeone) }
                                 } icon: {
-                                    Image(systemName: "eye.slash")
+                                    Image(systemName: "eye")
                                 }
                             }
                         }

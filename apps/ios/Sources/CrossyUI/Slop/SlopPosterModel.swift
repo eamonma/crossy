@@ -12,12 +12,6 @@ final class SlopPosterModel {
 
     init(ask: SlopAskModel) { self.ask = ask }
 
-    /// Friends in the waiting room can read the prompt.
-    var showsPrompt: Bool {
-        get { !ask.keepsWords }
-        set { ask.keepsWords = !newValue }
-    }
-
     /// Next leads somewhere, if only to what is wrong with the words.
     var canGoOn: Bool { step == .typing && !ask.words.isEmpty && !ask.isBlocked }
     /// From the words to the choices, unless the words cannot be taken: then why not is said over the keyboard.

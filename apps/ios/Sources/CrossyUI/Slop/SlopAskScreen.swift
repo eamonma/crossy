@@ -106,7 +106,10 @@
             }
             // The count can reset under an open page.
             .task(id: ask.fullUntil) { await ask.waitUntilOpen() }
-            .onAppear { SlopHand.shared.wake() }
+            .onAppear {
+                SlopHand.shared.wake()
+                keyboard.start()
+            }
             .task {
                 isCast = await SlopPress.shared.isWarm()
                 dress()
@@ -126,7 +129,10 @@
                 // Pressing the prompt under the whole poster is going back to typing.
                 if now, model.step == .choosing { model.goBack() }
             }
-            .onChange(of: ask.isBlocked) { _, now in if now { isTyping = false } }
+            .onChange(of: ask.isBlocked) { _, now in
+                if now { isTyping = false }
+                dress()
+            }
             .onChange(of: ask.problem) { _, now in
                 if let now { AccessibilityNotification.Announcement(now).post() }
             }
@@ -226,18 +232,24 @@
             switch SlopPoster.promise(words) {
             case .whole:
                 rows = [promise.prefix(2).joined(separator: " "), promise.dropFirst(2).joined(separator: " ")]
-                let low = SlopPoster.Room(CGSize(width: zone.width - 32, height: zone.height)).most * SlopPoster.line(.wide)
-                let box = CGRect(x: 12, y: zone.minY, width: screen.width - 24, height: zone.height - low - 6)
-                (first, second) = box.divided(atDistance: box.height * 0.8, from: .minYEdge)
+                // Nothing can be typed while they cannot ask, so no room is kept for the first letter.
+                let low = ask.isBlocked ? 0 : SlopPoster.Room(CGSize(width: zone.width - 32, height: zone.height)).most * SlopPoster.line(.wide)
+                let (wide, free) = (screen.width - 24, zone.height - low - 6)
+                // With no keyboard there is more room than the rows can use, and they stay together.
+                let tall = min(free, wide * (ask.isBlocked ? 0.56 : 0.76))
+                let box = CGRect(x: 12, y: zone.minY + (free - tall) / 2, width: wide, height: tall)
+                (first, second) = box.divided(atDistance: box.height * (ask.isBlocked ? 1 : 0.8), from: .minYEdge)
             case .line:
                 // In the row beside Back, which the prompt has no use for.
                 rows = [promise.joined(separator: " ")]
-                let right: CGFloat = model.step == .typing ? 92 : 78
+                let right: CGFloat = model.step == .typing ? 104 : 78
                 let box = CGRect(x: 72, y: zone.minY - 50, width: screen.width - 72 - right, height: 46)
                 (first, second) = box.divided(atDistance: box.height * 0.6, from: .minYEdge)
             }
             stage.strike("promise", .chrome, stage.lay(rows, .chrome, in: first), flies: true)
-            stage.strike("for", .gold, stage.lay([SlopDecks.about], .gold, in: second), flies: true)
+            // And a sentence that nobody can finish stops at the promise.
+            let isWhole = ask.isBlocked && words.isEmpty
+            stage.strike("for", .gold, isWhole ? [] : stage.lay([SlopDecks.about], .gold, in: second), flies: true)
         }
     }
 
@@ -248,13 +260,17 @@
         private(set) var tall: CGFloat
         private(set) var home: CGFloat = 0
         @ObservationIgnored private var hasCome = false
-        @ObservationIgnored private var watches: [any NSObjectProtocol] = []
+        @ObservationIgnored private nonisolated(unsafe) var watches: [any NSObjectProtocol] = []
 
         init() {
             let known = UserDefaults.standard.double(forKey: Self.kept)
             tall = known > 200 && known < UIScreen.main.bounds.height * 0.6 ? known : 0
             let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
             home = windows.first?.safeAreaInsets.bottom ?? 0
+        }
+        /// Once the page is on: SwiftUI makes more of these than it keeps.
+        func start() {
+            guard watches.isEmpty else { return }
             func watch(_ name: Notification.Name, _ act: @escaping @MainActor (CGRect?) -> Void) {
                 watches.append(
                     NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { note in
@@ -272,6 +288,7 @@
                 if let self, !hasCome { stand(0) }
             }
         }
+        deinit { for one in watches { NotificationCenter.default.removeObserver(one) } }
         private func stand(_ now: CGFloat) {
             if now > 0 { hasCome = true }
             if now != tall { tall = now }

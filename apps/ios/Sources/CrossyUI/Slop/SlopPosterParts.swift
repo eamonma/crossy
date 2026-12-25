@@ -174,7 +174,7 @@
 
     /// Under the whole poster, once the prompt is typed: the plate on the frame, the switch and Make.
     struct SlopPosterFoot: View {
-        @Bindable var model: SlopPosterModel
+        let model: SlopPosterModel
         var onPlan: (() -> Void)?
         let onMake: () -> Void
         @Environment(\.colorScheme) private var scheme
@@ -186,7 +186,7 @@
             VStack(spacing: 14) {
                 VStack(spacing: 16) {
                     plate
-                    Toggle(isOn: $model.showsPrompt) {
+                    Toggle(isOn: Binding(get: { ask.showsWords }, set: { ask.showsWords = $0 })) {
                         Text(verbatim: Copy.slop.ask.show).font(.callout.weight(.medium))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -201,6 +201,7 @@
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.footnote)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
             .padding(.horizontal, 18).padding(.bottom, 10)
             .foregroundStyle(Color.slopGold0)
@@ -221,6 +222,7 @@
         private var make: some View {
             Button(action: onMake) {
                 Text(verbatim: ask.isOpening ? Copy.slop.ask.making : Copy.slop.ask.make).font(.title3.weight(.semibold))
+                    .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 18)
                     .foregroundStyle(Color.slopWallDark)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Color(red: 0.99, green: 0.955, blue: 0.87).opacity(ask.canMake ? 1 : 0.5), in: Capsule())
@@ -241,6 +243,8 @@
                     .accessibilityValue(ask.level.said)
                     .accessibilityIdentifier("slop-level")
             }
+            // The smaller and the easier first, whichever way the menu opens.
+            .menuOrder(.fixed)
             .buttonStyle(.plain)
             .font(.callout.weight(.semibold))
             .foregroundStyle(Color.slopEngraved)

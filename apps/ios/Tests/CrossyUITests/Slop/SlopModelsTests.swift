@@ -122,8 +122,8 @@ final class SlopModelsTests: XCTestCase {
     func test_theSwitchShowsThePromptToFriends_untilItIsTurnedOff() async {
         let poster = await poster("shrimp law")
         server.asks = .success(SlopMade.wait(.queued))
-        XCTAssertTrue(poster.showsPrompt)
-        poster.showsPrompt = false
+        XCTAssertTrue(poster.ask.showsWords)
+        poster.ask.showsWords = false
         poster.goOn()
         await poster.make()
         XCTAssertEqual(server.asked.last?.keepsWords, true)

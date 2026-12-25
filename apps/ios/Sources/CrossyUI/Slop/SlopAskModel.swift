@@ -12,6 +12,11 @@ final class SlopAskModel {
     var size = 9
     var level = SlopLevel.medium
     var keepsWords = false
+    /// The switch as it is read: on, friends in the waiting room can read the words.
+    var showsWords: Bool {
+        get { !keepsWords }
+        set { keepsWords = !newValue }
+    }
     /// What the server said of asking when the screen opened. A hint: the ask itself decides.
     private(set) var asking: SlopAsking?
     private(set) var isOpening = false

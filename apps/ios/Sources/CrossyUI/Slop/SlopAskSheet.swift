@@ -39,9 +39,9 @@
                 field.disabled(ask.isBlocked)
                 under
                 choices.disabled(ask.isBlocked)
-                Toggle(isOn: $ask.keepsWords.animation(.snappy(duration: 0.25))) {
+                Toggle(isOn: $ask.showsWords.animation(.snappy(duration: 0.25))) {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: Copy.slop.ask.keep).font(.subheadline).foregroundStyle(ink)
+                        Text(verbatim: Copy.slop.ask.show).font(.subheadline).foregroundStyle(ink)
                         if ask.keepsWords {
                             Text(verbatim: Copy.slop.ask.keepOn).font(.caption).foregroundStyle(quiet)
                                 .fixedSize(horizontal: false, vertical: true)

@@ -157,6 +157,23 @@ final class SlopWalk: XCTestCase {
         XCTAssertTrue(element("slop-row").waitForExistence(timeout: 10), "back is not Puzzles")
     }
 
+    /// The page is pushed and the keyboard called at the same time, and whichever comes first the keyboard stays.
+    func test_theKeyboardComesUp_everyTimeAskingOpens() {
+        for launchNumber in 1...3 {
+            launch("-i3Tab puzzles -i3Slop ask")
+            XCTAssertTrue(element("slop-row").waitForExistence(timeout: 20))
+            for opening in 1...6 {
+                element("slop-row").tap()
+                let keys = app.keyboards.firstMatch
+                XCTAssertTrue(keys.waitForExistence(timeout: 5), "launch \(launchNumber), opening \(opening)")
+                Thread.sleep(forTimeInterval: 1)
+                XCTAssertTrue(keys.exists, "launch \(launchNumber), opening \(opening): it went again")
+                app.navigationBars.buttons.firstMatch.tap()
+                XCTAssertTrue(element("slop-row").waitForExistence(timeout: 10))
+            }
+        }
+    }
+
     /// Where the board's first row and first column turn from white to black, in pixels. The puzzle's mask is
     /// `...##....` across and `....#....` down.
     private func edges(_ shot: XCUIScreenshot, _ board: CGRect) throws -> [Int] {

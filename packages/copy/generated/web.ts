@@ -6871,7 +6871,7 @@ export const slop = {
     keep: "Keep the words private",
     /**
      * Friends see the puzzle's title and never see the words.
-     * Note: Under the switch Keep the words private, while the switch is on.
+     * Note: Under the switch while the words are private, so while Keep the words private is on, or Show the prompt to friends is off.
      */
     keepOn: "Friends see the puzzle’s title and never see the words.",
     /**
@@ -7076,7 +7076,7 @@ export const slop = {
     turned: (args: { line: string }): string => "Slop changed the subject. " + args.line,
     /**
      * Private because the words name someone.
-     * Note: Under the switch Keep the words private when Slop turned the switch on by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
+     * Note: Under the same switch when Slop made the words private by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
      */
     namesSomeone: "Private because the words name someone.",
     /**

@@ -4225,12 +4225,8 @@ public enum Copy {
             /// Note: The hardest of three levels of difficulty for a puzzle.
             public static var hard: String { CopyTable.string("slop.ask.hard", "Slop") }
 
-            /// Keep the words private
-            /// Note: Switch, when asking and in the waiting room. On, only the person who typed the words can read the words.
-            public static var keep: String { CopyTable.string("slop.ask.keep", "Slop") }
-
             /// Friends see the puzzle's title and never see the words.
-            /// Note: Under the switch Keep the words private, while the switch is on.
+            /// Note: Under the switch while the words are private, so while Keep the words private is on, or Show the prompt to friends is off.
             public static var keepOn: String { CopyTable.string("slop.ask.keepOn", "Slop") }
 
             /// Friends who wait or play can read the words.
@@ -4250,7 +4246,7 @@ public enum Copy {
             public static var next: String { CopyTable.string("slop.ask.next", "Slop") }
 
             /// Show the prompt to friends
-            /// Note: Switch over the button Make the puzzle. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
+            /// Note: Switch over the button Make the puzzle, and in the waiting room's menu. The web has slop.ask.keep, which is the same switch the other way round. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
             public static var show: String { CopyTable.string("slop.ask.show", "Slop") }
 
             /// {count, plural, one {# Slop puzzle left} other {# Slop puzzles left}}
@@ -4336,7 +4332,7 @@ public enum Copy {
             public static var share: String { CopyTable.string("slop.wait.share", "Slop") }
 
             /// Change or stop the puzzle
-            /// Note: Spoken label of the button with three dots at the top of the waiting room, for the person who asked. It opens a menu to change the words, keep the words private or stop the puzzle being made.
+            /// Note: Spoken label of the button with three dots at the top of the waiting room, for the person who asked. It opens a menu to change the words, show the words to friends or not, or stop the puzzle being made.
             public static var more: String { CopyTable.string("slop.wait.more", "Slop") }
 
             /// Send the room link to friends and wait together.
@@ -4385,7 +4381,7 @@ public enum Copy {
             }
 
             /// Private because the words name someone.
-            /// Note: Under the switch Keep the words private when Slop turned the switch on by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
+            /// Note: Under the same switch when Slop made the words private by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
             public static var namesSomeone: String { CopyTable.string("slop.wait.namesSomeone", "Slop") }
 
             /// Change the words

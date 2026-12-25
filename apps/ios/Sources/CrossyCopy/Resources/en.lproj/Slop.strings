@@ -42,10 +42,7 @@
 /* The hardest of three levels of difficulty for a puzzle. */
 "slop.ask.hard" = "Hard";
 
-/* Switch, when asking and in the waiting room. On, only the person who typed the words can read the words. */
-"slop.ask.keep" = "Keep the words private";
-
-/* Under the switch Keep the words private, while the switch is on. */
+/* Under the switch while the words are private, so while Keep the words private is on, or Show the prompt to friends is off. */
 "slop.ask.keepOn" = "Friends see the puzzle's title and never see the words.";
 
 /* Under the switch Keep the words private, while the switch is off. */
@@ -60,7 +57,7 @@
 /* Button in the bar at the top, once words are typed on the poster. The keyboard goes, and the size, the difficulty and the button Make the puzzle come up under the poster. At most 8 characters. */
 "slop.ask.next" = "Next";
 
-/* Switch over the button Make the puzzle. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words. */
+/* Switch over the button Make the puzzle, and in the waiting room's menu. The web has slop.ask.keep, which is the same switch the other way round. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words. */
 "slop.ask.show" = "Show the prompt to friends";
 
 /* Under the field when the words are too short to make a puzzle from. */
@@ -111,7 +108,7 @@
 /* Button in the waiting room, always there. Opens the system's share sheet with the link friends open to wait together. At most 24 characters. */
 "slop.wait.share" = "Share room link";
 
-/* Spoken label of the button with three dots at the top of the waiting room, for the person who asked. It opens a menu to change the words, keep the words private or stop the puzzle being made. */
+/* Spoken label of the button with three dots at the top of the waiting room, for the person who asked. It opens a menu to change the words, show the words to friends or not, or stop the puzzle being made. */
 "slop.wait.more" = "Change or stop the puzzle";
 
 /* Under the list of people while nobody else is in the waiting room. */
@@ -154,7 +151,7 @@
 /* Under the title when Slop would not make a puzzle about the words as typed and made a puzzle about something near instead. line is one sentence saying what the puzzle is about now, written for each puzzle, for example "The puzzle is about bosses in general." */
 "slop.wait.turned" = "Slop changed the subject. %1$@";
 
-/* Under the switch Keep the words private when Slop turned the switch on by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this. */
+/* Under the same switch when Slop made the words private by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this. */
 "slop.wait.namesSomeone" = "Private because the words name someone.";
 
 /* Button for the person who asked. Opens the field with the words in place, to ask for a different puzzle in the same waiting room. At most 24 characters. */
