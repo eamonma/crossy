@@ -6,7 +6,8 @@ import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
-import { PINNED, settle } from "./settle";
+import { makerPage } from "./makerPage";
+import { settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -27,14 +28,11 @@ const asks = (page: Page) => page.getByText(/^Choose an entry to add its name/);
 /** A mini, every square filled, with the clue for 1 Across in hand. */
 async function open(width: number, height: number): Promise<Page> {
   const phone = width < 768;
-  const context = await browser.newContext({
-    ...PINNED,
-    viewport: { width, height },
-    ...(phone && { isMobile: true, hasTouch: true }),
-    reducedMotion: "reduce",
+  const page = await makerPage(browser, web.url, "/studio", {
+    width,
+    height,
+    phone,
   });
-  const page = await context.newPage();
-  await page.goto(`${web.url}/studio`);
   await page.getByRole("button", { name: "New puzzle" }).click();
   await page.getByText("Mini", { exact: true }).click();
   await page.getByRole("button", { name: "Create puzzle" }).click();
