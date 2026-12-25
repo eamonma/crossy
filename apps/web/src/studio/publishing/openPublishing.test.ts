@@ -382,6 +382,27 @@ describe("a room on what was published", () => {
     });
   });
 
+  it("keeps the room there is when another does not start", async () => {
+    let down = false;
+    const carry: Carry = (deliver) => {
+      if (!down) return Promise.resolve(deliver());
+      down = false;
+      return Promise.resolve({ status: "offline" });
+    };
+    const { puzzle, publishing } = await begin({ carry });
+    press(puzzle, publishing);
+    await until(() => expect(publishing.read().room).toEqual({ step: "none" }));
+    await publishing.startRoom();
+    const first = publishing.read().room;
+    expect(first).toMatchObject({ step: "open" });
+    down = true;
+    await publishing.startRoom();
+    expect(publishing.read()).toMatchObject({
+      room: first,
+      stop: { why: "noRoom" },
+    });
+  });
+
   it("belongs to its edition: a correction starts without one", async () => {
     const { puzzle, publishing } = await begin();
     press(puzzle, publishing);

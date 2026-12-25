@@ -179,18 +179,20 @@ export function openPublishing({
   // ---- rooms
   async function findRoom(
     puzzleId: string,
-    /** One that is known already is not the one just asked for. */
+    /** One that is known already is not the one just asked for. It is still there to go to. */
     not?: string,
   ): Promise<boolean> {
     const answer = await asking.ask(() => port.room(puzzleId));
     if (answer === null || live()?.puzzleId !== puzzleId) return true;
     // One was started while this was asked.
     if (state.room.step !== "looking") return true;
-    const found = answer.status === "open" && answer.room.gameId !== not;
     put({
-      room: found ? { step: "open", room: answer.room } : { step: "none" },
+      room:
+        answer.status === "open"
+          ? { step: "open", room: answer.room }
+          : { step: "none" },
     });
-    return found;
+    return answer.status === "open" && answer.room.gameId !== not;
   }
 
   /** Hear what was published once the puzzle is in the account, whatever was in the way. */
@@ -248,15 +250,15 @@ export function openPublishing({
       const edition = live();
       if (edition === null || state.room.step === "starting") return;
       const { puzzleId } = edition;
-      const before =
-        state.room.step === "open" ? state.room.room.gameId : undefined;
+      const { room } = state;
+      const before = room.step === "open" ? room.room.gameId : undefined;
       put({ room: { step: "starting" }, stop: null });
       const answer = await port.startRoom(puzzleId);
       if (closed || live()?.puzzleId !== puzzleId) return;
       if (answer.status === "open")
         return put({ room: { step: "open", room: answer.room } });
       if (answer.status === "notSignedIn")
-        return put({ room: { step: "none" }, stop: { why: "signIn" } });
+        return put({ room, stop: { why: "signIn" } });
       if (answer.status === "none") {
         // Withdrawn or replaced from another device.
         put({ room: { step: "none" }, stop: { why: "noRoom" } });
