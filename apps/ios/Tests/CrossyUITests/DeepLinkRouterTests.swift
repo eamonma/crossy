@@ -71,27 +71,76 @@ final class DeepLinkRouterTests: XCTestCase {
 
     func test_aCrewLinkCarriesItsToken_PROTOCOL12d() throws {
         let token = try XCTUnwrap(CrewToken(Self.secret))
-        XCTAssertEqual(route("crossy://crew/\(Self.secret)"), .crew(token))
-        XCTAssertEqual(route("crossy://crew/\(Self.secret)/"), .crew(token))
+        for link in [
+            "crossy://crew/\(Self.secret)", "crossy://crew/\(Self.secret)/",
+            "https://crossy.party/crew/\(Self.secret)", "https://crossy.party/crew/\(Self.secret)/",
+            "https://crossy.party/crew/\(Self.secret)?from=chat",
+        ] {
+            XCTAssertEqual(route(link), .crew(token), link)
+        }
+    }
+
+    /// The app has no screen for these, and the web has a page that says what is wrong.
+    func test_aCrewLinkTheAppCannotUseGoesToTheWeb_PROTOCOL12d() throws {
+        for link in [
+            "https://crossy.party/crew", "https://crossy.party/crew/short", "https://crossy.party/crew/\(Self.secret)x",
+            "https://crossy.party/crew/\(Self.secret)/more",
+        ] {
+            XCTAssertEqual(route(link), .web(try XCTUnwrap(URL(string: link))), link)
+        }
     }
 
     func test_whatIsNotACrewLinkMeansWhatItDid() {
         for link in [
             "crossy://crew", "crossy://crew/", "crossy://crew/short",
             "crossy://crew/\(Self.secret)x", "crossy://crew/\(Self.secret)/more",
-            // The web's address is not claimed by this app, and a room's host is not a crew's.
-            "https://crossy.party/crew/\(Self.secret)", "crossy://room2/\(Self.secret)",
+            // Another address is nothing of ours, and a room's host is not a crew's.
+            "https://example.com/crew/\(Self.secret)", "crossy://room2/\(Self.secret)",
         ] {
             XCTAssertEqual(route(link), .ignore, link)
         }
         // A link that names a room by its code is still that room's.
-        XCTAssertEqual(
-            route("crossy://crew/\(Self.secret)?code=AB23CD45"), .invite(code: "AB23CD45"))
+        for link in ["crossy://crew/\(Self.secret)?code=AB23CD45", "https://crossy.party/crew/\(Self.secret)?code=AB23CD45"] {
+            XCTAssertEqual(route(link), .invite(code: "AB23CD45"), link)
+        }
     }
 
     /// The token is a secret (ANALYTICS.md, "Crews"): nothing that prints the route prints it.
     func test_theCrewTokenIsNeverPrintedWithItsRoute() {
         let route = route("crossy://crew/\(Self.secret)")
+        var printed = "\(route) \(String(reflecting: route)) \([route])"
+        dump(route, to: &printed)
+        XCTAssertFalse(printed.contains(Self.secret), printed)
+    }
+
+    // MARK: - A waiting room's link (PROTOCOL.md section 12e)
+
+    func test_aWaitingRoomsLinkCarriesItsToken_PROTOCOL12e() throws {
+        let token = try XCTUnwrap(SlopToken(Self.secret))
+        for link in [
+            "https://crossy.party/slop/\(Self.secret)", "https://crossy.party/slop/\(Self.secret)/",
+            "https://crossy.party/slop/\(Self.secret)?from=chat", "crossy://slop/\(Self.secret)",
+        ] {
+            XCTAssertEqual(route(link), .slop(token), link)
+        }
+    }
+
+    /// The app has no screen for these, and the web has a page that says what is wrong.
+    func test_aWaitingRoomsLinkTheAppCannotUseGoesToTheWeb() throws {
+        for link in [
+            "https://crossy.party/slop", "https://crossy.party/slop/short", "https://crossy.party/slop/\(Self.secret)x",
+            "https://crossy.party/slop/\(Self.secret)/more",
+        ] {
+            XCTAssertEqual(route(link), .web(try XCTUnwrap(URL(string: link))), link)
+        }
+        // Opening one of the app's own again would lead back here.
+        for link in ["crossy://slop", "crossy://slop/short"] { XCTAssertEqual(route(link), .ignore, link) }
+        // Another address is nothing of ours.
+        XCTAssertEqual(route("https://example.com/slop/\(Self.secret)"), .ignore)
+    }
+
+    func test_theWaitingRoomsTokenIsNeverPrintedWithItsRoute_INVS11() {
+        let route = route("https://crossy.party/slop/\(Self.secret)")
         var printed = "\(route) \(String(reflecting: route)) \([route])"
         dump(route, to: &printed)
         XCTAssertFalse(printed.contains(Self.secret), printed)

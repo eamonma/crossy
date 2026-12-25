@@ -47,6 +47,8 @@ public struct PuzzlesScreen: View {
     /// The account's crews, for who a new game is with (PROTOCOL.md section 12d). Nil, or somebody
     /// with nobody to choose between, starts a game as before crews: at once, with its link.
     private let crews: CrewsOnPuzzles?
+    /// Asking Slop for a puzzle, or the way back to one being made (PROTOCOL.md section 12e).
+    private let slop: SlopOnPuzzles?
 
     @Environment(\.gridGround) private var ground
     /// The puzzle whose New game sheet is up.
@@ -82,9 +84,11 @@ public struct PuzzlesScreen: View {
         onOpenRoom: @escaping (String) -> Void = { _ in },
         playIntent: String? = nil,
         listShapes: ListShapeStore = ListShapeStore(),
-        crews: CrewsOnPuzzles? = nil
+        crews: CrewsOnPuzzles? = nil,
+        slop: SlopOnPuzzles? = nil
     ) {
         self.crews = crews
+        self.slop = slop
         self.loadPage = loadPage
         self.startGame = startGame
         self.onOpenRoom = onOpenRoom
@@ -102,6 +106,10 @@ public struct PuzzlesScreen: View {
                         .foregroundStyle(Color(rgb: ground.tokens.ink))
                         .padding(.top, 8)
                         .padding(.bottom, 8)
+
+                    #if os(iOS)
+                        if let slop, slop.slop.hasRow { SlopRow(on: slop) }
+                    #endif
 
                     if !loaded {
                         // The first load (docs/design/loading.md): as many blank cards as the
@@ -155,6 +163,7 @@ public struct PuzzlesScreen: View {
                 .padding(.bottom, 16)
             }
             .refreshable { await reload() }
+            .modifier(SlopWatch(slop: slop?.slop))
             .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
             .task {
                 await reload()
