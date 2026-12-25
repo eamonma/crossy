@@ -1,6 +1,6 @@
 ---
 status: descriptive
-verified: 8eced56
+verified: ed77d8e6
 ---
 
 # Crossy Android Architecture
@@ -43,6 +43,7 @@ dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS
 | `:session`  | adapter          | store, protocol      | `CrossySession`  | yes      |
 | `:design`   | adapter          | nothing              | `CrossyDesign`   | yes      |
 | `:party`    | domain           | nothing              | none yet         | yes      |
+| `:crews`    | domain           | protocol             | `CrossyCrews`    | yes      |
 | `:ui`       | adapter          | store, design, party | `CrossyUI`       | no       |
 | `:app`      | composition root | everything           | app target       | no       |
 
@@ -56,6 +57,11 @@ no main dependency (a guard test reads its build file), so it keeps plain twins 
 playback shapes it reads instead of importing `:protocol`'s serializable ones. `:ui`'s
 `RoomFollower` wires it into the endgame: it maps the store's playback frames and the player's
 touches onto the fold, and the fold's effects onto the player and the wire.
+
+`:crews` carries the rules of crews and their invitations: what a crew is called, the nearest crew
+to some people, who sits where at the table, which invitation shows and where, and when the list is
+asked for again. It runs the `vectors/crews` files their README gives a client. No IO, no clock (the
+time is an argument), no Android.
 
 `:protocol` decodes `movePlayback`, `playback`, `screens`, `board.playback` and
 `board.screens`, and the member's screen-seat REST shapes with the pairing-code reader

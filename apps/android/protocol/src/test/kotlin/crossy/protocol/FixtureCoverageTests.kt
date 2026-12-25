@@ -33,6 +33,8 @@ class FixtureCoverageTests {
         "delete-account-response",
         "me-response",
         "screen-redeem-request", "screen-redeem-response", "screen-list", "screen-code-invalid", "screen-limit",
+        // CrewsWireTests: only ever received, so read and not written back.
+        "crews-list", "crew-page", "crew-link-view", "invitations",
     )
 
     @Test

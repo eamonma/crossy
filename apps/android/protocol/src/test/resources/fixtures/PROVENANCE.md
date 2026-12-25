@@ -28,5 +28,8 @@ the iOS side: add the matching fixture to `CrossyProtocolTests/Fixtures/rest/`, 
 this file re-joins the copied-verbatim set. Until then, edit it against PROTOCOL.md
 §12 directly.
 
+The crews fixtures (`crews-list`, `crew-page`, `crew-link-view`, `invitations`) are only
+ever received, so `CrewsWireTests` reads them and writes nothing back.
+
 The divergence also runs the other way: iOS carries `rest/share-link-response.json`
 with no Kotlin twin (issue #345).

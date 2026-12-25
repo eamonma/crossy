@@ -264,8 +264,8 @@ describe("Appearance: Crosstopher unlocks the hidden looks", () => {
   });
 });
 
-describe("Appearance: one Crosstopher per screen", () => {
-  it("takes the stage while it is mounted, so the shell's mark steps aside, and gives it back when it goes", () => {
+describe("Appearance: the logo stays", () => {
+  it("leaves the shell's mark alone: he is far down a long page, and the logo is the way home", () => {
     let taken: boolean | null = null;
     function Mark() {
       taken = useStageTaken();
@@ -274,17 +274,16 @@ describe("Appearance: one Crosstopher per screen", () => {
     host = document.createElement("div");
     document.body.append(host);
     root = createRoot(host);
-    const page = (settings: boolean) => (
-      <OnStageProvider>
-        <Mark />
-        <ThemeProvider>
-          {settings && <AppearanceSection now={() => clock} />}
-        </ThemeProvider>
-      </OnStageProvider>
+    act(() =>
+      root.render(
+        <OnStageProvider>
+          <Mark />
+          <ThemeProvider>
+            <AppearanceSection now={() => clock} />
+          </ThemeProvider>
+        </OnStageProvider>,
+      ),
     );
-    act(() => root.render(page(true)));
-    expect(taken).toBe(true);
-    act(() => root.render(page(false)));
     expect(taken).toBe(false);
   });
 });

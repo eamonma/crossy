@@ -34,6 +34,7 @@ include(":api")
 include(":session")
 include(":design")
 include(":party")
+include(":crews")
 
 // Android (Compose)
 include(":ui")

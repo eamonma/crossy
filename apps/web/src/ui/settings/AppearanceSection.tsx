@@ -22,7 +22,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { LazyCrosstopher } from "../../crosstopher/LazyCrosstopher";
-import { useTakeStage } from "../arrivals/onStage";
 import { HIDDEN_PALETTES, PALETTES, palettesFor } from "../themeModel";
 import {
   useTheme,
@@ -55,8 +54,6 @@ export function AppearanceSection({
 }) {
   const { preference, setPreference, palettes, setPalette, setUnlocked } =
     useTheme();
-  // One Crosstopher per screen: while he stands here the shell's mark steps aside.
-  useTakeStage();
   const [taps, setTaps] = useState<Taps>(NO_TAPS);
   const [offerHide, setOfferHide] = useState(false);
   // True once the hidden looks arrive on this visit, so only that arrival animates.
