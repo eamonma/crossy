@@ -278,7 +278,8 @@
       &::after {
         content: "";
         position: absolute;
-        bottom: 0.17em;
+        /* From the foot of the letters to their tops, which each face has at its own height. */
+        bottom: 0.39em;
         left: -0.03em;
         width: max(3px, 0.055em);
         height: 0.88em;
@@ -288,6 +289,9 @@
         animation: sp-blink 1.1s steps(1) infinite;
       }
     }
+  }
+  &[data-face="narrow"] > .sp-caret > em::after {
+    bottom: 0.31em;
   }
 }
 @keyframes sp-blink {
