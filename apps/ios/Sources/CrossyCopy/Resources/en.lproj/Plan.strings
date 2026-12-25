@@ -6,7 +6,7 @@
 /* The name of the other plan. Quiet, beside Settings in the account menu; spoken for the drawn letters under Your plan in Settings and on the card that says the plan is new. A name; keep the name as is. */
 "plan.name.deluxe" = "Deluxe";
 
-/* Heading of the section of Settings that says which plan the person is on and what is left. On the iPhone also the button beside the line about how many puzzles are left, on the page where a puzzle is asked for, which opens that section. */
+/* Heading of the section of Settings that says which plan the person is on and what is left. On the phones also the button beside the line about how many puzzles are left, on the page where a puzzle is asked for, which opens that section. */
 "plan.title" = "Your plan";
 
 /* Spoken in the section Your plan while the plan loads. The placeholder on screen is silent. */
@@ -48,7 +48,7 @@
 /* As plan.resets.at, on a day after tomorrow. date is a month and a day, for example January 12. */
 "plan.resets.on" = "Resets %1$@";
 
-/* First line of a card in the corner of the page, over the tabs on the iPhone, once, after an account is put on another plan. The name of the plan follows, large and drawn, and is part of the sentence. */
+/* First line of a card in the corner of the page, over the tabs on the phones, once, after an account is put on another plan. The name of the plan follows, large and drawn, and is part of the sentence. */
 "plan.now" = "Your plan is now";
 
 /* Spoken label of the × that closes the card for good. */

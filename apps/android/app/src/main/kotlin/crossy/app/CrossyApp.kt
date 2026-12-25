@@ -47,6 +47,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,7 +62,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -158,6 +161,12 @@ import crossy.ui.crews.NewGameSheet
 import crossy.ui.crews.NewGameModel
 import crossy.ui.crews.NextGame
 import crossy.ui.crews.hasChoice
+import crossy.ui.plan.LocalPageFoot
+import crossy.ui.plan.PlanCard
+import crossy.ui.plan.PlanCardPlace
+import crossy.ui.plan.PlanModel
+import crossy.ui.plan.PlanOnSettings
+import crossy.ui.plan.standing
 import crossy.ui.ReactionPolicy
 import crossy.ui.toColor
 import okhttp3.HttpUrl
@@ -339,13 +348,19 @@ fun CrossyApp(
     var linkProvider by remember { mutableStateOf<SignInProvider?>(null) }
     val showsCrewLink = pendingLinks.crew != null && !linkWaits &&
         screen != Screen.Arrival && screen !is Screen.Onboarding
-    val crews = rememberCrewsModel(
-        session, crewsScreen(screen, tab == ShellTab.ROOMS, isCovered = joinPrefill != null || isChoosing || showsCrewLink),
-    )
+    val standsOn = crewsScreen(screen, tab == ShellTab.ROOMS, isCovered = joinPrefill != null || isChoosing || showsCrewLink)
+    val crews = rememberCrewsModel(session, standsOn)
+    val plan = rememberPlanModel(session)
     // Who is signed in, and so whose crews these are, or nobody.
     fun signedInAs(next: MeResponse?) {
         me = next
-        if (next == null) crews.forget() else crews.account(next.userId, next.features)
+        if (next == null) {
+            crews.forget()
+            plan.forget()
+        } else {
+            crews.account(next.userId, next.features)
+            plan.account(next.userId, next.features, next.isAnonymous)
+        }
     }
 
     // --- Deep-link honoring (parity-deeplinks): three self-contained blocks that consume the
@@ -422,6 +437,15 @@ fun CrossyApp(
         )
     }
 
+    // One of the person's own puzzles, from their plan in Settings. Back returns there.
+    suspend fun openOwnGame(gameId: String): String? =
+        runCatching { session.api.game(gameId) }.fold(
+            onSuccess = {
+                openRoom(it, completedAt = null, abandonedAt = null, from = Screen.Settings)
+                null
+            },
+            onFailure = { if (it is CancellationException) throw it else it.arrivalFailure().sentence },
+        )
     // A room by its id alone, from a crew: its view first, then the room.
     fun openGame(gameId: String, arrival: CrewsArrival = CrewsArrival.JOINED) {
         val from = screen.takeIf { it is Screen.Crew } ?: Screen.Shell
@@ -542,6 +566,8 @@ fun CrossyApp(
                             },
                             onSheet = { isChoosing = it },
                         ),
+                        plan = plan,
+                        planStands = PlanCardPlace.stands(standsOn, crews.standing),
                     )
                     joinPrefill?.let { prefill ->
                         JoinHost(
@@ -559,6 +585,7 @@ fun CrossyApp(
                     Screen.Settings -> SettingsHost(
                         session = session,
                         colours = themeStore,
+                        plan = remember(plan) { PlanOnSettings(plan, ::openOwnGame) },
                         onBack = { screen = Screen.Shell },
                         onSignOut = {
                             scope.launch { runCatching { session.auth.signOut() } }
@@ -669,9 +696,11 @@ private fun SignedInShell(
     playIntent: String?,
     onPlayIntentSettled: () -> Unit,
     crews: CrewsInShell,
+    plan: PlanModel,
+    planStands: Boolean,
 ) {
     val scope = rememberCoroutineScope()
-    ShellFrame(tab, onTabChange, crews.model) { selected ->
+    ShellFrame(tab, onTabChange, crews.model, plan, planStands) { selected ->
         when (selected) {
             ShellTab.ROOMS -> RoomsHost(
                 session = session,
@@ -704,9 +733,17 @@ private fun SignedInShell(
 }
 
 /** The shell's own parts round a tab's page: the tab bar with how many invitations wait, the banner over
- *  it, and what a press on an invitation came to. Internal so the crews lab stands in the real one. */
+ *  it, what a press on an invitation came to, and the plan's card over the page where [planStands]. Internal
+ *  so the crews lab stands in the real one. */
 @Composable
-internal fun ShellFrame(tab: ShellTab, onTabChange: (ShellTab) -> Unit, crews: CrewsModel, page: @Composable (ShellTab) -> Unit) {
+internal fun ShellFrame(
+    tab: ShellTab,
+    onTabChange: (ShellTab) -> Unit,
+    crews: CrewsModel,
+    plan: PlanModel,
+    planStands: Boolean,
+    page: @Composable (ShellTab) -> Unit,
+) {
     val scope = rememberCoroutineScope()
     Scaffold(
         bottomBar = {
@@ -742,13 +779,23 @@ internal fun ShellFrame(tab: ShellTab, onTabChange: (ShellTab) -> Unit, crews: C
     ) { inner ->
         // A quiet crossfade between tabs (chrome, not choreography): the tab bar holds still while the
         // page under it swaps, so switching tabs never reads as a full-screen shove.
-        AnimatedContent(
-            targetState = tab,
-            transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
-            modifier = Modifier.padding(inner),
-            label = "tab",
-        ) { selected ->
-            page(selected)
+        Box(Modifier.padding(inner)) {
+            var card by remember { mutableStateOf(0.dp) }
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalPageFoot provides if (planStands && plan.card != null) card else 0.dp) {
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
+                    label = "tab",
+                ) { selected ->
+                    page(selected)
+                }
+            }
+            PlanCard(
+                plan, planStands,
+                onPuzzles = { onTabChange(ShellTab.PUZZLES) },
+                modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { card = with(density) { it.height.toDp() } },
+            )
         }
     }
 }
@@ -1338,6 +1385,7 @@ private fun OnboardingHost(session: AppSession, prefill: String, onDone: () -> U
 private fun SettingsHost(
     session: AppSession,
     colours: ColoursControl,
+    plan: PlanOnSettings,
     onBack: () -> Unit,
     onSignOut: () -> Unit,
     onDeleted: () -> Unit,
@@ -1360,6 +1408,7 @@ private fun SettingsHost(
         // shape is known before the person is, so no spinner stands in for it.
         SettingsLoading(
             onDone = onBack,
+            plan = plan,
             onOpenLegal = { page -> AuthBrowser.open(context, legalUrl(page)) },
             version = appVersion(),
         )
@@ -1392,7 +1441,7 @@ private fun SettingsHost(
         }
         return
     }
-    SettingsContent(session, loaded, colours, onBack, onSignOut, onDeleted, onReactionSetChanged, onMeChanged)
+    SettingsContent(session, loaded, colours, plan, onBack, onSignOut, onDeleted, onReactionSetChanged, onMeChanged)
 }
 
 @Composable
@@ -1400,6 +1449,7 @@ private fun SettingsContent(
     session: AppSession,
     me: MeResponse,
     colours: ColoursControl,
+    plan: PlanOnSettings,
     onBack: () -> Unit,
     onSignOut: () -> Unit,
     onDeleted: () -> Unit,
@@ -1454,6 +1504,7 @@ private fun SettingsContent(
         },
         // The Profile name editor: the same resilient PATCH /me submit onboarding uses.
         onSaveDisplayName = { name -> submitDisplayName(session, name, onMeChanged) },
+        plan = plan,
         reactions = reactions,
         onOpenLegal = { page -> AuthBrowser.open(context, legalUrl(page)) },
         version = appVersion(),

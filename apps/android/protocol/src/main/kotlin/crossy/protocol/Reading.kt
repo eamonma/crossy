@@ -68,6 +68,9 @@ internal class JsonRead(private val body: JsonObject, private val at: String) {
         }
     }
 
+    /** As [rows], or null for a null. */
+    fun <T> rowsOrNull(key: String, read: (JsonRead) -> T): List<T>? = value(key)?.let { rows(key, read) }
+
     companion object {
         fun of(value: JsonElement, at: String): JsonRead =
             JsonRead(value as? JsonObject ?: unreadable(at, "not an object"), at)

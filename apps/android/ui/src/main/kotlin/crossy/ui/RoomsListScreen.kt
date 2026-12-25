@@ -60,6 +60,7 @@ import crossy.ui.crews.CrewsOnRooms
 import crossy.ui.crews.CrewsPassed
 import crossy.ui.crews.CrewsSection
 import crossy.ui.crews.hasPassed
+import crossy.ui.plan.LocalPageFoot
 import java.util.Locale
 
 /** The featured wall: the few most-recently-active live rooms as large silhouette cards. Four fills
@@ -132,6 +133,7 @@ fun RoomsListScreen(
                     columns = GridCells.Fixed(2),
                     state = page,
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    contentPadding = PaddingValues(bottom = LocalPageFoot.current),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {

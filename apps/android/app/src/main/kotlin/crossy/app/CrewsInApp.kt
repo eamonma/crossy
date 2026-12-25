@@ -92,7 +92,7 @@ internal fun crewsScreen(screen: Screen, isRoomsTab: Boolean, isCovered: Boolean
     is Screen.Room -> CrewsScreen.Room(screen.gameId ?: "demo")
     is Screen.Crew -> CrewsScreen.Elsewhere("crew ${screen.crewId}", isCovered)
     Screen.Shell -> when {
-        !isRoomsTab -> CrewsScreen.Elsewhere("puzzles", isCovered)
+        !isRoomsTab -> CrewsScreen.Elsewhere(CrewsScreen.PUZZLES, isCovered)
         isCovered -> CrewsScreen.Elsewhere("rooms", covered = true)
         else -> CrewsScreen.Home
     }
