@@ -47,7 +47,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,14 +65,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import crossy.slop.AskedWords
-import crossy.slop.SlopDeal
 import crossy.ui.copy.Copy
 import crossy.ui.crews.CappedText
 import crossy.ui.crews.CrewsModel
 import crossy.ui.currentGround
 import crossy.ui.plan.PlanModel
 import crossy.ui.plan.personClock
-import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -139,8 +136,7 @@ internal fun SlopPosterPage(model: SlopPosterModel, plan: PlanModel, focus: Focu
     val focuses = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     val clock = personClock()
-    val seed = rememberSaveable { Random.nextInt() }
-    val promise = remember(seed) { SlopDeal.card(SlopDecks.promises, seed.toUInt(), 0).split('|') }
+    val promise = model.promise
     var hasPaused by remember { mutableStateOf(false) }
     LaunchedEffect(ask.words) {
         hasPaused = false

@@ -30,7 +30,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
@@ -38,6 +42,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -181,6 +187,9 @@ fun EndgameRoom(
     opening: OpeningSlot? = null,
     remote: EndgameRemote? = null,
     titles: TitlesStaging? = null,
+    /** Who put each square right first, by the analysis; null until it has come. The finished board of
+     *  somebody without the keystrokes wears these people's colours. */
+    owners: Map<Int, String>? = null,
     /** The finish's titles ceremony holds the room, or lets it go: the room's own bar follows. */
     onCeremony: (Boolean) -> Unit = {},
     /** The finish is still giving its titles, or has not come to them; false once they are over. */
@@ -241,8 +250,7 @@ fun EndgameRoom(
     val restGlaze = if (reveal.over) reveal.rest else RestScene.NONE
     // Whose each square is, for the closing wave's glaze: the log's first right letters, else the
     // analysis's owners.
-    val fallback = titles?.owners
-    val owners = remember(log, fallback) { { cell: Int -> log?.ownerOf(cell) ?: fallback?.invoke(cell) } }
+    val ownerOf = remember(log, owners) { { cell: Int -> log?.ownerOf(cell) ?: owners?.get(cell) } }
     // The quiet phone's page shows no one's colour until its reveal is over (ENDGAME.md rulings 50
     // and 52): the log under the board draws everyone in the neutral. The board under the reveal's
     // own plain board keeps them, so they fade back in at rest as before; the reveal keeps them too.
@@ -298,6 +306,7 @@ fun EndgameRoom(
                 restGlaze = restGlaze,
                 reduceMotion = reduceMotion,
                 bayPeople = bayPeople,
+                owners = if (form == EndgameForm.LIST) owners.orEmpty() else emptyMap(),
             )
         }
         Box(boardModifier, content = boardOverlay)
@@ -306,7 +315,7 @@ fun EndgameRoom(
             RemoteLine(
                 f, ground,
                 onOpenShown = { shown -> clueRequest = words[wordKey(ClueRef(shown.word.num, if (shown.word.dir == crossy.party.WordDirection.Across) Direction.ACROSS else Direction.DOWN))] },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = EndgameActionsHeight + footHeight + 6.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = EndgameActionsHeight + footHeight + 2.dp),
             )
         }
         // Never over the board: what does not fit in the bay scrolls in itself. An open word needs the bay.
@@ -344,7 +353,7 @@ fun EndgameRoom(
         if (settled) {
             TitlesRevealLayer(
                 reveal, frame, maxWidth, geometry, ground, people, letters, reduceMotion,
-                owners = owners,
+                owners = ownerOf,
             )
         }
     }
@@ -519,7 +528,7 @@ private fun PlayForm(
  *  on this phone; who just moved the replay, for a beat; or, stepped out of the room's replay, Back
  *  to the room and Play from here for everyone. Nothing while the phone simply follows. */
 @Composable
-private fun RemoteLine(f: RoomFollower, ground: GridGround, onOpenShown: (RoomShownWord) -> Unit, modifier: Modifier) {
+internal fun RemoteLine(f: RoomFollower, ground: GridGround, onOpenShown: (RoomShownWord) -> Unit, modifier: Modifier) {
     val ink = ground.tokens.ink.toColor()
     val paper = ground.tokens.cell.toColor()
     val capsule = Modifier
@@ -529,16 +538,17 @@ private fun RemoteLine(f: RoomFollower, ground: GridGround, onOpenShown: (RoomSh
     val shown = f.shown
     val mover = f.mover
     when {
-        f.out -> Row(modifier.then(capsule), verticalAlignment = Alignment.CenterVertically) {
-            RemoteButton(Copy.endgame.remote.back, null, ink, onClick = f::back)
-            Box(Modifier.width(1.dp).height(24.dp).background(ground.tokens.gridLine.toColor()))
-            RemoteButton(Copy.endgame.remote.playHere, Copy.endgame.remote.playHereSpoken, ink, onClick = f::playFromHere)
-        }
-        f.outOfDate && f.state.screens > 0 -> Text(
-            Copy.endgame.remote.outOfDate,
-            color = ink,
-            fontSize = 14.sp,
-            modifier = modifier.then(capsule).padding(horizontal = 16.dp, vertical = 10.dp),
+        f.out -> WaysBack(
+            listOf(
+                WayBack(Copy.endgame.remote.back, f.roomTime?.let { Copy.endgame.remote.tvAt(time = it) }.orEmpty(), Copy.endgame.remote.back, f::back),
+                WayBack(Copy.endgame.remote.playHere, Copy.endgame.remote.forEveryone, Copy.endgame.remote.playHereSpoken, f::playFromHere),
+            ),
+            ground, capsule, modifier,
+        )
+        // The room plays rows this phone does not have, so there is nothing to go back to.
+        f.face == RemoteFace.OUT_OF_DATE -> WaysBack(
+            listOf(WayBack(Copy.endgame.remote.playHereSpoken, Copy.endgame.remote.outOfDate, Copy.endgame.remote.playHereSpoken, f::playFromHere)),
+            ground, capsule, modifier,
         )
         shown != null -> Text(
             shown.line,
@@ -560,18 +570,39 @@ private fun RemoteLine(f: RoomFollower, ground: GridGround, onOpenShown: (RoomSh
     }
 }
 
+/** One way back to the room's replay: what it does, and a quiet line under it. */
+private class WayBack(val title: String, val line: String, val spoken: String, val go: () -> Unit)
+
+/** The ways back side by side in one capsule, their words as large as fit. */
 @Composable
-private fun RemoteButton(label: String, spoken: String?, ink: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
-    Text(
-        label,
-        color = ink,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .then(if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-    )
+private fun WaysBack(ways: List<WayBack>, ground: GridGround, capsule: Modifier, modifier: Modifier) {
+    val ink = ground.tokens.ink.toColor()
+    BoxWithConstraints(modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+        val room = maxWidth / ways.size - 28.dp
+        val title = fittedStyle(ways.map { it.title }, TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold), room, List<Int>::max)
+        val line = fittedStyle(ways.map { it.line }, EndgameType.small.copy(lineHeight = 16.sp), room, List<Int>::max)
+        Row(capsule.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+            ways.forEachIndexed { i, way ->
+                if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 10.dp).background(ground.tokens.gridLine.toColor()))
+                Column(
+                    Modifier
+                        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = way.go)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = way.spoken
+                            // What the spoken name says already is not said again.
+                            if (way.line.isNotEmpty() && !way.spoken.endsWith(way.line)) stateDescription = way.line
+                        }
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 13.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(way.title, color = ink, style = title, maxLines = 1, softWrap = false)
+                    if (way.line.isNotEmpty()) Text(way.line, color = ground.tokens.number.toColor(), style = line, maxLines = 1, softWrap = false)
+                }
+            }
+        }
+    }
 }
 
 /** Wait for the press to end: the release (null if cancelled) and the farthest the finger went. */
@@ -611,6 +642,8 @@ private fun ListForm(
     reduceMotion: Boolean,
     /** The people the bay draws: plain on a quiet phone mid-reveal (ENDGAME.md ruling 52). */
     bayPeople: EndgamePeople = people,
+    /** Who put each square right first, for somebody without the keystrokes. */
+    owners: Map<Int, String> = emptyMap(),
 ) {
     val stage = remember(log) { StageState(log) }
     val announce = rememberAnnouncer()
@@ -706,6 +739,7 @@ private fun ListForm(
             }
         },
         letters = if (log == null) letters else emptyMap(),
+        owners = owners,
         dots = dots,
         description = label,
     )
@@ -737,6 +771,7 @@ private fun ListForm(
                         onStepTick()
                     }
                 },
+                foot = if (log == null) Copy.endgame.moments.replayKept else null,
                 modifier = Modifier.fillMaxSize(),
             )
         } else if (log != null) {

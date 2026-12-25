@@ -177,6 +177,9 @@ class ShareSheetLink(
     /** The URL every row passes on. */
     suspend fun url(): String = solvedLink?.link(status, invite) ?: invite
 
+    /** What the system's share sheet says over the link: the title of the invite's own page. A solve's link has none. */
+    val previewTitle: String? get() = if (solved) null else Copy.join.link.title
+
     /** The QR tile's spoken label. */
     val qrLabel: String get() = if (solved) Copy.room.share.solved.qr else Copy.room.share.qr
 

@@ -146,6 +146,9 @@ internal fun WordTiles(word: RowWord, people: EndgamePeople, ground: GridGround,
                     chip.letter.take(1),
                     color = tokens.ink.toColor(),
                     fontSize = 11.sp,
+                    // One line fills the tile.
+                    lineHeight = with(density) { (19.sp.toPx() / 11.sp.toPx()).em },
+                    letterSpacing = 0.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             }

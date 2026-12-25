@@ -3203,6 +3203,12 @@ object Copy {
              * Note: Spoken name of the list of the solve's few moments, each a time and its sentence. Also the label of the button that returns to that list from a word's detail.
              */
             val name: String get() = CopyRuntime.string(R.string.endgame_moments_name)
+
+            /**
+             * The replay is for people who were in the room when the puzzle was solved.
+             * Note: One quiet line at the foot of the list of moments, shown only to a person who joined the room after its puzzle was solved. They see the finished board in each solver's colour and the moments as a list, but no replay, which only the people in the room at the finish can play. It explains the missing replay; it never blames or names anyone.
+             */
+            val replayKept: String get() = CopyRuntime.string(R.string.endgame_moments_replay_kept)
         }
 
         object word {
@@ -3580,6 +3586,14 @@ object Copy {
              * Note: Shown when the server could not read what was sent as a code.
              */
             val invalidCode: String get() = CopyRuntime.string(R.string.join_error_invalid_code)
+        }
+
+        object link {
+            /**
+             * Saved you a seat
+             * Note: The title in the link preview of an invite link, and the heading of the plain page behind it. The apps supply it to the share sheet with the same picture (og-invite.jpg, bundled), so the sheet's header, and on iOS the bubble Messages sends, draw at once with no fetch of the page. Spoken by whoever sent the link, to the person they sent it to; the preview's picture shows the seat, a gold square pulled out of a wall of crossword squares like a chair from a table. Generic on purpose; the link never reveals the room's name or puzzle. Previews cut titles past about 60 characters.
+             */
+            val title: String get() = CopyRuntime.string(R.string.join_link_title)
         }
     }
 

@@ -48,6 +48,14 @@ class SolvedShareLinkTests {
         assertEquals(0, mint.calls)
     }
 
+    // The title and the picture of the invite's own page, for the system's share sheet.
+    @Test
+    fun `an invite says its page's title in the share sheet, and a solved room does not`() {
+        assertEquals("Saved you a seat", ShareSheetLink(room, GameStatus.ONGOING, null).previewTitle)
+        assertEquals("Saved you a seat", ShareSheetLink(room, GameStatus.ABANDONED, null).previewTitle)
+        assertEquals(null, ShareSheetLink(room, GameStatus.COMPLETED, null).previewTitle)
+    }
+
     @Test
     fun `a solved room sends the solve's share link`() = runBlocking {
         val link = SolvedShareLink { Mint(solved)() }

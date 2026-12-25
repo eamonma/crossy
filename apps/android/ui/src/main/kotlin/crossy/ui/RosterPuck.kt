@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import crossy.design.IdentityColor
 import crossy.design.IdentityRoster
 import crossy.protocol.DisplayName
@@ -91,9 +90,9 @@ fun RosterPuck(
                 text = initial,
                 color = cell,
                 fontWeight = FontWeight.Bold,
-                // The iOS ratio (diameter * 0.42); a dp-to-sp read is close enough and holds the
-                // circle at the puck's fixed size.
-                fontSize = (diameter.value * 0.42f).sp,
+                // The iOS ratio. The circle keeps its size at every text size, so its letter does too.
+                fontSize = fixedSp(diameter.value * 0.42f),
+                lineHeight = fixedSp(diameter.value),
             )
         }
         if (avatar != null) {

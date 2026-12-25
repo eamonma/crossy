@@ -190,7 +190,8 @@ class StageState(private val log: PlayLog?) {
 /**
  * Draw the stage. With a [PlayLog] in [stage], squares come from the keystrokes at the stage's
  * position; without one (a person without the keystrokes, or nothing answered) [letters] is the
- * finished board, drawn plain. [dots] are the squares carrying a pick dot at rest.
+ * finished board, each square in the colour of its person in [owners], or in ink where that is not
+ * known. [dots] are the squares carrying a pick dot at rest.
  */
 @Composable
 fun EndgameBoard(
@@ -201,6 +202,7 @@ fun EndgameBoard(
     people: EndgamePeople,
     modifier: Modifier = Modifier,
     letters: Map<Int, String> = emptyMap(),
+    owners: Map<Int, String> = emptyMap(),
     dots: Set<Int> = emptySet(),
     description: String? = null,
 ) {
@@ -277,6 +279,8 @@ fun EndgameBoard(
             if (standing != null && standing.correct) {
                 val owner = log?.ownerOf(c) ?: standing.userId
                 drawRect(colorOf(owner), origin, Size(cell, cell), alpha = Stage.WASH_ALPHA * fade(c))
+            } else if (log == null && !value.isNullOrEmpty()) {
+                owners[c]?.let { drawRect(colorOf(it), origin, Size(cell, cell), alpha = Stage.WASH_ALPHA) }
             }
             // A shaded circle is the solve board's soft ink wash (CrossyGrid), over the owner's colour and
             // under the ring, the number and the letter.

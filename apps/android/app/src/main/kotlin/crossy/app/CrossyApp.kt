@@ -2053,6 +2053,14 @@ private fun RoomHost(
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, sheetLink.url())
+                        // The system's sheet reads no page, so the invite brings its page's title and picture.
+                        sheetLink.previewTitle?.let { title ->
+                            putExtra(Intent.EXTRA_TITLE, title)
+                            runCatching { withContext(Dispatchers.IO) { ShareCardExport.invite(context) } }.getOrNull()?.let {
+                                clipData = ClipData.newRawUri(null, it)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                        }
                     }
                     context.startActivity(Intent.createChooser(send, null))
                 }

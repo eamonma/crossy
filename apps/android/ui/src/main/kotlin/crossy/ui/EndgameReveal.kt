@@ -109,8 +109,6 @@ class TitlesStaging(
     val finishAt: Double? = null,
     /** The review lab's stills: the reveal held at this second instead of running. */
     val holdAt: Double? = null,
-    /** Whose each square is, where the endgame's own log cannot say (the analysis's owners). */
-    val owners: ((Int) -> String?)? = null,
     /** The review lab's stills: once the reveal is over, this title's moment played again, held at
      *  this second. */
     val holdMoment: Pair<Int, Double>? = null,
