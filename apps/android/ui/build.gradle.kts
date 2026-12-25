@@ -44,6 +44,8 @@ dependencies {
     implementation(project(":party"))
     // What a crew is called, who sits where, and where an invitation shows.
     implementation(project(":crews"))
+    // What may be typed for Slop, and what a waiting room's answer draws.
+    implementation(project(":slop"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

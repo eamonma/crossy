@@ -5164,6 +5164,719 @@ object Copy {
         }
     }
 
+    object slop {
+        /**
+         * Slop
+         * Note: The name of the part of Crossy that makes crosswords from a few typed words. The heading of the page where someone asks, and the row in the sidebar that opens the page. A name; keep the name as is.
+         */
+        val name: String get() = CopyRuntime.string(R.string.slop_name)
+
+        object ask {
+            /**
+             * What should the puzzle be about?
+             * Note: Label over the field where someone types a few words for the puzzle to be made from. A question; the words typed are the answer.
+             */
+            val words: String get() = CopyRuntime.string(R.string.slop_ask_words)
+
+            /**
+             * a pigeon's five year plan
+             * Note: Shown in the empty field as an example of what to type. Lower case, as people type. Any small, particular, slightly silly subject works; naming a thing in particular is the point.
+             */
+            val example: String get() = CopyRuntime.string(R.string.slop_ask_example)
+
+            /**
+             * AI writes the puzzle from your words. Nobody sees the answers, including you.
+             * Note: Under the field where someone types the words, before they ask. The one place that says a machine writes the puzzle, and that the person who asks does not see the answers either, since they are about to solve the puzzle.
+             */
+            val about: String get() = CopyRuntime.string(R.string.slop_ask_about)
+
+            /**
+             * {count} of {max} characters
+             * Note: Beside the field as the words come near the limit or go past the limit. max is 140 today.
+             */
+            fun count(count: Int, max: Int): String = CopyRuntime.string(R.string.slop_ask_count, count, max)
+
+            /**
+             * Name a person, a place or a thing for a better puzzle.
+             * Note: Under the field when only one or two words are typed. The three buttons after the sentence add a word to what was typed.
+             */
+            val vague: String get() = CopyRuntime.string(R.string.slop_ask_vague)
+
+            /**
+             * {words} with…
+             * Note: Button that adds the word with to what was typed and puts the cursor after, for example "cheese with…". The dots stand for what the person types next.
+             */
+            fun vagueWith(words: String): String = CopyRuntime.string(R.string.slop_ask_vague_with, words)
+
+            /**
+             * {words} in…
+             * Note: Button that adds the word in to what was typed and puts the cursor after, for example "cheese in…". The dots stand for what the person types next.
+             */
+            fun vagueIn(words: String): String = CopyRuntime.string(R.string.slop_ask_vague_in, words)
+
+            /**
+             * {words} but…
+             * Note: Button that adds the word but to what was typed and puts the cursor after, for example "cheese but…". The dots stand for what the person types next.
+             */
+            fun vagueBut(words: String): String = CopyRuntime.string(R.string.slop_ask_vague_but, words)
+
+            /**
+             * Size
+             * Note: Label of the choice between 9 by 9 and 15 by 15 squares.
+             */
+            val size: String get() = CopyRuntime.string(R.string.slop_ask_size)
+
+            /**
+             * Difficulty
+             * Note: Label of the choice between Easy, Medium and Hard.
+             */
+            val level: String get() = CopyRuntime.string(R.string.slop_ask_level)
+
+            /**
+             * Easy
+             * Note: The easiest of three levels of difficulty for a puzzle.
+             */
+            val easy: String get() = CopyRuntime.string(R.string.slop_ask_easy)
+
+            /**
+             * Medium
+             * Note: The middle of three levels of difficulty for a puzzle. Chosen to begin with.
+             */
+            val medium: String get() = CopyRuntime.string(R.string.slop_ask_medium)
+
+            /**
+             * Hard
+             * Note: The hardest of three levels of difficulty for a puzzle.
+             */
+            val hard: String get() = CopyRuntime.string(R.string.slop_ask_hard)
+
+            /**
+             * Friends see the puzzle's title and never see the words.
+             * Note: Under the switch Show the prompt to friends while the switch is off, so while the words are private.
+             */
+            val keepOn: String get() = CopyRuntime.string(R.string.slop_ask_keep_on)
+
+            /**
+             * Make the puzzle
+             * Note: Button that sends the words and opens a waiting room while the puzzle is made. At most 24 characters.
+             */
+            val make: String get() = CopyRuntime.string(R.string.slop_ask_make)
+
+            /**
+             * Opening the room…
+             * Note: The button Make the puzzle, once pressed, until the waiting room opens.
+             */
+            val making: String get() = CopyRuntime.string(R.string.slop_ask_making)
+
+            /**
+             * Next
+             * Note: Button in the bar at the top, once words are typed on the poster. The keyboard goes, and the size, the difficulty and the button Make the puzzle come up under the poster. At most 8 characters.
+             */
+            val next: String get() = CopyRuntime.string(R.string.slop_ask_next)
+
+            /**
+             * Show the prompt to friends
+             * Note: Switch over the button Make the puzzle, and in the waiting room. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
+             */
+            val show: String get() = CopyRuntime.string(R.string.slop_ask_show)
+
+            /**
+             * Show the prompt to {crew}
+             * Note: As slop.ask.show, when the puzzle is for a crew. crew is the crew's name, or its people by name when nobody has named the crew.
+             */
+            fun showTo(crew: String): String = CopyRuntime.string(R.string.slop_ask_show_to, crew)
+
+            /**
+             * Who the puzzle is for
+             * Note: Spoken label of the choice between the person's crews and Just me, over the button Make the puzzle. Choosing a crew invites everyone in the crew when the puzzle is asked for.
+             */
+            val who: String get() = CopyRuntime.string(R.string.slop_ask_who)
+
+            /**
+             * Just me
+             * Note: The choice for a puzzle that no crew is invited to. Chosen to begin with. At most 14 characters.
+             */
+            val justMe: String get() = CopyRuntime.string(R.string.slop_ask_just_me)
+
+            /**
+             * You get a link to the waiting room.
+             * Note: Under Just me, in the list of who the puzzle is for. The person can still send the link to friends.
+             */
+            val justMeNote: String get() = CopyRuntime.string(R.string.slop_ask_just_me_note)
+
+            /**
+             * {count, plural, one {# Slop puzzle left} other {# Slop puzzles left}}
+             * Note: Quiet line at the foot of the form when one or two are left, or when the count has just reset. When the count resets follows, as plan.resets.
+             */
+            fun left(count: Int): String = CopyRuntime.plural(R.plurals.slop_ask_left, count, count)
+        }
+
+        object no {
+            /**
+             * Type at least 3 characters.
+             * Note: Under the field when the words are too short to make a puzzle from.
+             */
+            val short: String get() = CopyRuntime.string(R.string.slop_no_short)
+
+            /**
+             * Use 140 characters or fewer.
+             * Note: Under the field when the words are too long.
+             */
+            val long: String get() = CopyRuntime.string(R.string.slop_no_long)
+
+            /**
+             * The words have a character Crossy can't show. Take the character out and try again.
+             * Note: Under the field when the words hold a hidden or control character, usually from pasted text.
+             */
+            val characters: String get() = CopyRuntime.string(R.string.slop_no_characters)
+
+            object until {
+                /**
+                 * You can ask for another puzzle at {time}
+                 * Note: Over the field when one person has asked ten times in 24 hours and some came to nothing, so there may still be puzzles left on the plan, and when how many are left is not known. Shown before anything is typed when already known. time is a time of day by the person's own clock, for example 4:10 PM. No full stop; the screen adds one.
+                 */
+                fun at(time: String): String = CopyRuntime.string(R.string.slop_no_until_at, time)
+
+                /**
+                 * You can ask for another puzzle tomorrow at {time}
+                 * Note: As slop.no.until.at, when the time is on the next day.
+                 */
+                fun tomorrow(time: String): String = CopyRuntime.string(R.string.slop_no_until_tomorrow, time)
+
+                /**
+                 * You can ask for another puzzle on {date}
+                 * Note: As slop.no.until.at, when the time is after tomorrow. date is a month and a day, for example January 12.
+                 */
+                fun on(date: String): String = CopyRuntime.string(R.string.slop_no_until_on, date)
+            }
+
+            /**
+             * Slop has too many puzzles to make. Try again in a few minutes.
+             * Note: Over the field when too many people are waiting for a puzzle and no more are taken for now.
+             */
+            val busy: String get() = CopyRuntime.string(R.string.slop_no_busy)
+
+            /**
+             * Slop is closed for now.
+             * Note: Over the field when no new puzzles are being made, for a reason that is not the person's and with no time when making starts again.
+             */
+            val closed: String get() = CopyRuntime.string(R.string.slop_no_closed)
+
+            /**
+             * Crossy can't find the crew. Choose who the puzzle is for.
+             * Note: Over the choices when the puzzle was asked for with a crew the person is no longer in, or a crew that has ended.
+             */
+            val crew: String get() = CopyRuntime.string(R.string.slop_no_crew)
+
+            /**
+             * You've asked for a lot of puzzles. Try again in a few minutes.
+             * Note: Over the field when one person has asked more than 10 times in 10 minutes.
+             */
+            val often: String get() = CopyRuntime.string(R.string.slop_no_often)
+
+            /**
+             * Your account can't ask Slop for puzzles yet.
+             * Note: Over the field when asking is not open to the person's account.
+             */
+            val notOpen: String get() = CopyRuntime.string(R.string.slop_no_not_open)
+
+            /**
+             * You're using Crossy as a guest. Sign in to ask Slop for a puzzle.
+             * Note: Over the field when a guest asks. A guest can wait with friends and watch a puzzle being solved.
+             */
+            val guest: String get() = CopyRuntime.string(R.string.slop_no_guest)
+        }
+
+        object wait {
+            /**
+             * Waiting room
+             * Note: Name of the page where people gather while a puzzle is made, in the bar at the top until the puzzle has a title, and heading of the list of people on the page.
+             */
+            val title: String get() = CopyRuntime.string(R.string.slop_wait_title)
+
+            /**
+             * Opening the waiting room…
+             * Note: Spoken by a screen reader while the waiting room loads.
+             */
+            val loading: String get() = CopyRuntime.string(R.string.slop_wait_loading)
+
+            /**
+             * The waiting room didn't load.
+             * Note: Heading in place of the waiting room when loading failed. A sentence with the reason follows, and a button to try again.
+             */
+            val failed: String get() = CopyRuntime.string(R.string.slop_wait_failed)
+
+            /**
+             * Try again
+             * Note: Button that loads the waiting room, or the page behind a waiting room's link, once more.
+             */
+            val retry: String get() = CopyRuntime.string(R.string.slop_wait_retry)
+
+            /**
+             * Share room link
+             * Note: Button in the waiting room, always there. Opens the system's share sheet with the link friends open to wait together. At most 24 characters.
+             */
+            val share: String get() = CopyRuntime.string(R.string.slop_wait_share)
+
+            /**
+             * Change or stop the puzzle
+             * Note: Spoken label of the button with three dots at the top of the waiting room, for the person who asked. It opens a menu to change the words, show the words to friends or not, or stop the puzzle being made.
+             */
+            val more: String get() = CopyRuntime.string(R.string.slop_wait_more)
+
+            /**
+             * Send the room link to friends and wait together.
+             * Note: Under the list of people while nobody else is in the waiting room.
+             */
+            val alone: String get() = CopyRuntime.string(R.string.slop_wait_alone)
+
+            /**
+             * Here
+             * Note: Beside a person who has the waiting room open.
+             */
+            val here: String get() = CopyRuntime.string(R.string.slop_wait_here)
+
+            /**
+             * Away
+             * Note: Beside a person who came into the waiting room and has closed the page or gone to another tab. They still have a seat when the puzzle is ready.
+             */
+            val away: String get() = CopyRuntime.string(R.string.slop_wait_away)
+
+            /**
+             * Not here yet
+             * Note: Beside a person of the crew who has not come into the waiting room. It says nothing of why, and never that the person was not asked or said Not now.
+             */
+            val notYet: String get() = CopyRuntime.string(R.string.slop_wait_not_yet)
+
+            /**
+             * Starting at {number} {direction, select, across {across} other {down}}
+             * Note: Beside a person who picked the square to start on, with the clue the square is in, for example: Starting at 16 across.
+             */
+            fun starting(number: Int, direction: String): String = when (direction) {
+                "across" -> CopyRuntime.string(R.string.slop_wait_starting__across, number, direction)
+                else -> CopyRuntime.string(R.string.slop_wait_starting__other, number, direction)
+            }
+
+            /**
+             * Pick a square to start on
+             * Note: Over the empty crossword once its pattern of black squares is final. Each person may press a white square, which is where their cursor starts. The clues are still being written.
+             */
+            val pick: String get() = CopyRuntime.string(R.string.slop_wait_pick)
+
+            /**
+             * Usually takes about {time}
+             * Note: At the end of the line that says what is being done. time is slop.time, measured from recent puzzles of the same size.
+             */
+            fun usual(time: String): String = CopyRuntime.string(R.string.slop_wait_usual, time)
+
+            /**
+             * Taking longer than usual
+             * Note: In place of slop.wait.usual once the wait has been longer than recent puzzles took.
+             */
+            val long: String get() = CopyRuntime.string(R.string.slop_wait_long)
+
+            /**
+             * You're offline. The puzzle is still being made.
+             * Note: In place of the line that says what is being done, when the connection is lost. The puzzle is made by the server either way.
+             */
+            val offline: String get() = CopyRuntime.string(R.string.slop_wait_offline)
+
+            /**
+             * Slop changed the subject. {line}
+             * Note: Under the title when Slop would not make a puzzle about the words as typed and made a puzzle about something near instead. line is one sentence saying what the puzzle is about now, written for each puzzle, for example "The puzzle is about bosses in general."
+             */
+            fun turned(line: String): String = CopyRuntime.string(R.string.slop_wait_turned, line)
+
+            /**
+             * Private because the words name someone.
+             * Note: Under the same switch when Slop made the words private by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
+             */
+            val namesSomeone: String get() = CopyRuntime.string(R.string.slop_wait_names_someone)
+
+            /**
+             * Change the words
+             * Note: Button for the person who asked. Opens the field with the words in place, to ask for a different puzzle in the same waiting room. At most 24 characters.
+             */
+            val change: String get() = CopyRuntime.string(R.string.slop_wait_change)
+
+            /**
+             * Try the same words
+             * Note: Button for the person who asked, after a puzzle was stopped or could not be finished. Asks again with the same words, size and difficulty. At most 24 characters.
+             */
+            val sameWords: String get() = CopyRuntime.string(R.string.slop_wait_same_words)
+
+            /**
+             * Making a new puzzle stops the puzzle being made now.
+             * Note: Over the field opened by Change the words, while a puzzle is still being made.
+             */
+            val changeNote: String get() = CopyRuntime.string(R.string.slop_wait_change_note)
+
+            /**
+             * Stop making the puzzle
+             * Note: Button for the person who asked. The puzzle is dropped and everyone stays in the waiting room. At most 24 characters.
+             */
+            val stop: String get() = CopyRuntime.string(R.string.slop_wait_stop)
+
+            /**
+             * Leave the waiting room
+             * Note: Button that goes to the home page while the puzzle goes on being made. At most 24 characters.
+             */
+            val leave: String get() = CopyRuntime.string(R.string.slop_wait_leave)
+        }
+
+        object snake {
+            /**
+             * Swipe to steer the snake. You'll start solving where the snake stops.
+             * Note: As slop.snake.keys, for a person with a touch screen.
+             */
+            val touch: String get() = CopyRuntime.string(R.string.slop_snake_touch)
+
+            /**
+             * Pick a square instead
+             * Note: Button that puts the snake away, so a person picks the square to start on by pressing a white square. At most 24 characters.
+             */
+            val instead: String get() = CopyRuntime.string(R.string.slop_snake_instead)
+
+            /**
+             * Play snake
+             * Note: Button that brings the snake back, after Pick a square instead. At most 24 characters.
+             */
+            val play: String get() = CopyRuntime.string(R.string.slop_snake_play)
+
+            /**
+             * Longest snake: {count}
+             * Note: Beside the person's own name in the list of people, once they have steered the snake. count is how many squares long their snake has been at its longest.
+             */
+            fun longest(count: Int): String = CopyRuntime.string(R.string.slop_snake_longest, count)
+        }
+
+        object line {
+            /**
+             * {count, plural, one {# puzzle ahead of yours} other {# puzzles ahead of yours}}
+             * Note: While other people's puzzles are made before the puzzle in the waiting room is started. count is how many.
+             */
+            fun ahead(count: Int): String = CopyRuntime.plural(R.plurals.slop_line_ahead, count, count)
+
+            /**
+             * Finding words to fit
+             * Note: The first step. Slop is looking for answers on the subject. Everyone reads the line.
+             */
+            val finding: String get() = CopyRuntime.string(R.string.slop_line_finding)
+
+            /**
+             * Placing the black squares
+             * Note: The second step, before any pattern of black squares has been tried.
+             */
+            val placing: String get() = CopyRuntime.string(R.string.slop_line_placing)
+
+            /**
+             * Placing the black squares, try {n}
+             * Note: The second step, while patterns of black squares are tried one after another. n counts the patterns.
+             */
+            fun placingTry(n: Int): String = CopyRuntime.string(R.string.slop_line_placing_try, n)
+
+            /**
+             * {count, plural, one {Writing # clue} other {Writing # clues}}
+             * Note: The third step. count is how many clues the puzzle has.
+             */
+            fun writing(count: Int): String = CopyRuntime.plural(R.plurals.slop_line_writing, count, count)
+
+            /**
+             * Checking every clue
+             * Note: The last step before the puzzle is ready.
+             */
+            val checking: String get() = CopyRuntime.string(R.string.slop_line_checking)
+
+            /**
+             * The puzzle is ready
+             * Note: As the clues arrive and the waiting room turns into the puzzle's room.
+             */
+            val ready: String get() = CopyRuntime.string(R.string.slop_line_ready)
+
+            /**
+             * {name} asked Slop for a puzzle
+             * Note: Large, on the stage, for a friend, until Slop has read the words and the friend may read the words too.
+             */
+            fun asked(name: String): String = CopyRuntime.string(R.string.slop_line_asked, name)
+
+            /**
+             * The words are private
+             * Note: Large, on the stage, for a friend, when the person who asked keeps the words private. Slop's character stands by reading a note.
+             */
+            val kept: String get() = CopyRuntime.string(R.string.slop_line_kept)
+        }
+
+        object over {
+            /**
+             * {name} stopped the puzzle
+             * Note: For a friend, when the person who asked stopped the puzzle being made.
+             */
+            fun stopped(name: String): String = CopyRuntime.string(R.string.slop_over_stopped, name)
+
+            /**
+             * You stopped the puzzle
+             * Note: For the person who asked, after they stopped the puzzle being made.
+             */
+            val stoppedYou: String get() = CopyRuntime.string(R.string.slop_over_stopped_you)
+
+            /**
+             * Slop couldn't finish the puzzle
+             * Note: For everyone, when the puzzle could not be made. Friends also read the line when Slop refused the words, which is never said to friends.
+             */
+            val unfinished: String get() = CopyRuntime.string(R.string.slop_over_unfinished)
+
+            /**
+             * Slop couldn't make a crossword from the words
+             * Note: For everyone, when the words gave nothing a crossword can be made of, such as "the".
+             */
+            val noCrossword: String get() = CopyRuntime.string(R.string.slop_over_no_crossword)
+
+            /**
+             * Slop won't make a puzzle from the words
+             * Note: For the person who asked and nobody else, when the words ask for something hateful or harmful.
+             */
+            val refused: String get() = CopyRuntime.string(R.string.slop_over_refused)
+
+            /**
+             * Ask with different words. Your friends aren't told the reason.
+             * Note: Under slop.over.refused. Friends read slop.over.unfinished instead.
+             */
+            val refusedBody: String get() = CopyRuntime.string(R.string.slop_over_refused_body)
+
+            /**
+             * Name a person, a place or an event, then ask again.
+             * Note: Under slop.over.noCrossword, for the person who asked.
+             */
+            val noCrosswordBody: String get() = CopyRuntime.string(R.string.slop_over_no_crossword_body)
+
+            /**
+             * {name} can ask again. Stay in the waiting room to see the next puzzle.
+             * Note: For a friend, under the line saying there is no puzzle. name is the person who asked.
+             */
+            fun friendBody(name: String): String = CopyRuntime.string(R.string.slop_over_friend_body, name)
+        }
+
+        object say {
+            /**
+             * Title: {title}
+             * Note: Spoken by a screen reader when the puzzle gets a title. Nothing is shown.
+             */
+            fun title(title: String): String = CopyRuntime.string(R.string.slop_say_title, title)
+
+            /**
+             * The pattern is done. Pick a square to start on.
+             * Note: Spoken by a screen reader when the pattern of black squares is final. Nothing is shown.
+             */
+            val pattern: String get() = CopyRuntime.string(R.string.slop_say_pattern)
+
+            /**
+             * Black squares moving as patterns are tried
+             * Note: Spoken description of the picture while patterns of black squares are tried.
+             */
+            val trying: String get() = CopyRuntime.string(R.string.slop_say_trying)
+
+            /**
+             * The empty crossword, {cols} by {rows}. Pick a square to start on.
+             * Note: Spoken description of the finished pattern, which takes the arrow keys to pick a square.
+             */
+            fun board(cols: Int, rows: Int): String = CopyRuntime.string(R.string.slop_say_board, cols, rows)
+        }
+
+        object time {
+            /**
+             * {count, plural, one {# second} other {# seconds}}
+             * Note: How long recent puzzles took, inside slop.wait.usual, rounded to ten seconds. Under two minutes.
+             */
+            fun seconds(count: Int): String = CopyRuntime.plural(R.plurals.slop_time_seconds, count, count)
+
+            /**
+             * {count, plural, one {# minute} other {# minutes}}
+             * Note: How long recent puzzles took, inside slop.wait.usual, from two minutes up.
+             */
+            fun minutes(count: Int): String = CopyRuntime.plural(R.plurals.slop_time_minutes, count, count)
+        }
+
+        object card {
+            /**
+             * Slop is making a puzzle
+             * Note: Name of the card on the home page before the puzzle has a title.
+             */
+            val title: String get() = CopyRuntime.string(R.string.slop_card_title)
+
+            /**
+             * Open the waiting room for {title}
+             * Note: Spoken label of the card on the home page. title is the puzzle's title, or slop.card.untitled before there is a title.
+             */
+            fun label(title: String): String = CopyRuntime.string(R.string.slop_card_label, title)
+
+            /**
+             * the new puzzle
+             * Note: Inside slop.card.label before the puzzle has a title.
+             */
+            val untitled: String get() = CopyRuntime.string(R.string.slop_card_untitled)
+
+            /**
+             * {title} is ready
+             * Note: Message at the bottom of the home page when the puzzle is finished while the home page is open. A button to open the puzzle is in the message.
+             */
+            fun ready(title: String): String = CopyRuntime.string(R.string.slop_card_ready, title)
+
+            /**
+             * Open puzzle
+             * Note: Button in the message slop.card.ready. At most 24 characters.
+             */
+            val play: String get() = CopyRuntime.string(R.string.slop_card_play)
+        }
+
+        object newGame {
+            /**
+             * Make a puzzle
+             * Note: Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword.
+             */
+            val make: String get() = CopyRuntime.string(R.string.slop_new_game_make)
+
+            /**
+             * Type a few words
+             * Note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
+             */
+            val title: String get() = CopyRuntime.string(R.string.slop_new_game_title)
+        }
+
+        object link {
+            /**
+             * Opening the room link…
+             * Note: Spoken by a screen reader while the page behind a waiting room's link loads.
+             */
+            val loading: String get() = CopyRuntime.string(R.string.slop_link_loading)
+
+            /**
+             * A puzzle is being made
+             * Note: Heading of the page behind a waiting room's link until the puzzle has a title.
+             */
+            val making: String get() = CopyRuntime.string(R.string.slop_link_making)
+
+            /**
+             * {name} asked Slop for a crossword.
+             * Note: Under the heading. name is a person's name. Slop is the name of the part of Crossy that makes crosswords.
+             */
+            fun asked(name: String): String = CopyRuntime.string(R.string.slop_link_asked, name)
+
+            /**
+             * {name} asked Slop for a crossword about “{words}”.
+             * Note: Under the heading, when the words are not private. words is what the person typed.
+             */
+            fun askedAbout(name: String, words: String): String = CopyRuntime.string(R.string.slop_link_asked_about, name, words)
+
+            /**
+             * {count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}
+             * Note: Who is waiting for the puzzle to be made. names is a list of people's names. On the phones also on an invitation to a crew's puzzle being made.
+             */
+            fun waiting(names: String, count: Int): String = CopyRuntime.plural(R.plurals.slop_link_waiting, count, names, count)
+
+            /**
+             * {count, plural, one {{names} is solving.} other {{names} are solving.}}
+             * Note: Who has a seat in the room while the puzzle is being solved. names is a list of people's names.
+             */
+            fun solving(names: String, count: Int): String = CopyRuntime.plural(R.plurals.slop_link_solving, count, names, count)
+
+            /**
+             * {count, plural, one {{names} solved the puzzle.} other {{names} solved the puzzle.}}
+             * Note: Who solved the puzzle, once the puzzle is over. names is a list of people's names.
+             */
+            fun solved(names: String, count: Int): String = CopyRuntime.plural(R.plurals.slop_link_solved, count, names, count)
+
+            /**
+             * The room was closed before the puzzle was solved.
+             * Note: On the page behind a waiting room's link, when the person who asked ended the game early.
+             */
+            val closed: String get() = CopyRuntime.string(R.string.slop_link_closed)
+
+            object neverMade {
+                /**
+                 * The puzzle was never made
+                 * Note: Heading of the page behind a waiting room's link when no puzzle came of the words and more than an hour has gone by.
+                 */
+                val title: String get() = CopyRuntime.string(R.string.slop_link_never_made_title)
+
+                /**
+                 * Ask whoever sent the link for a new link.
+                 * Note: Under slop.link.neverMade.title. Nobody is named, since the page may be read long after.
+                 */
+                val body: String get() = CopyRuntime.string(R.string.slop_link_never_made_body)
+            }
+
+            object notFound {
+                /**
+                 * The room link doesn't work
+                 * Note: Heading when no waiting room has the link, usually because part of the address was cut off.
+                 */
+                val title: String get() = CopyRuntime.string(R.string.slop_link_not_found_title)
+
+                /**
+                 * Part of the link may be missing. Ask for the link again.
+                 * Note: Under slop.link.notFound.title.
+                 */
+                val body: String get() = CopyRuntime.string(R.string.slop_link_not_found_body)
+            }
+
+            object denied {
+                /**
+                 * You can't join the room
+                 * Note: Heading when the person who asked had removed the reader from the room.
+                 */
+                val title: String get() = CopyRuntime.string(R.string.slop_link_denied_title)
+
+                /**
+                 * The host of the room removed you.
+                 * Note: Under slop.link.denied.title.
+                 */
+                val body: String get() = CopyRuntime.string(R.string.slop_link_denied_body)
+            }
+
+            /**
+             * The room link didn't load
+             * Note: Heading when the page behind a waiting room's link could not load. A sentence with the reason follows.
+             */
+            val failed: String get() = CopyRuntime.string(R.string.slop_link_failed)
+
+            /**
+             * Join the waiting room
+             * Note: Button for someone signed in, or a guest, while the puzzle is being made. At most 24 characters.
+             */
+            val join: String get() = CopyRuntime.string(R.string.slop_link_join)
+
+            /**
+             * Join the puzzle
+             * Note: Button for someone signed in, or a guest, while the puzzle is being solved. At most 24 characters.
+             */
+            val joinPuzzle: String get() = CopyRuntime.string(R.string.slop_link_join_puzzle)
+
+            /**
+             * Solve the puzzle
+             * Note: Button once the puzzle has been solved by others. Starts a new room with the same puzzle, or goes back to the finished room for someone who was there. At most 24 characters.
+             */
+            val play: String get() = CopyRuntime.string(R.string.slop_link_play)
+
+            /**
+             * Sign in to wait with friends and solve the puzzle.
+             * Note: Over the sign-in buttons while the puzzle is being made. Signing in comes back to the page.
+             */
+            val signInWait: String get() = CopyRuntime.string(R.string.slop_link_sign_in_wait)
+
+            /**
+             * Sign in to join the puzzle.
+             * Note: Over the sign-in buttons while the puzzle is being solved. Signing in comes back to the page.
+             */
+            val signInSolve: String get() = CopyRuntime.string(R.string.slop_link_sign_in_solve)
+
+            /**
+             * Sign in to start a room and solve the puzzle.
+             * Note: Over the sign-in buttons once the puzzle has been solved by others.
+             */
+            val signInPlay: String get() = CopyRuntime.string(R.string.slop_link_sign_in_play)
+        }
+    }
+
     object solve {
         object direction {
             /**

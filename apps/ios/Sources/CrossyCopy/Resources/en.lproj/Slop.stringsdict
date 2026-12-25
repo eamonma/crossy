@@ -88,7 +88,7 @@
 			<string>%1$lld minutes</string>
 		</dict>
 	</dict>
-	<!-- Who is waiting for the puzzle to be made. names is a list of people's names. On the iPhone also on an invitation to a crew's puzzle being made. -->
+	<!-- Who is waiting for the puzzle to be made. names is a list of people's names. On the phones also on an invitation to a crew's puzzle being made. -->
 	<key>slop.link.waiting</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
