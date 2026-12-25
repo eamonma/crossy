@@ -288,25 +288,38 @@ public class CrossyApiClient(
 
     // MARK: - Request plumbing
 
-    private class Endpoint(
+    /**
+     * @property signedIn false for a public read, which is asked as nobody: no bearer is resolved or sent.
+     * @property secret the address or the answer holds what must reach no log (a crew's link, INV-S11), so a
+     *   failure carries only what kind of failure it was, never what it said.
+     */
+    internal class Endpoint(
         val method: String,
         val path: List<String>,
         val query: List<Pair<String, String>> = emptyList(),
         val body: ByteArray? = null,
+        val ifNoneMatch: String? = null,
+        val signedIn: Boolean = true,
+        val secret: Boolean = false,
     )
 
     /** One raw trip: the body, the HTTP status, and the parsed Retry-After delay (only meaningful on
      *  a 429). Threaded so `outcome` can lift a 429 into [CrossyApiError.RateLimited] with the header
      *  the UI honors (R4), while every other status reads body and status alone. */
-    private class RawResponse(val body: ByteArray, val status: Int, val retryAfterSeconds: Double?)
+    internal class RawResponse(
+        val body: ByteArray,
+        val status: Int,
+        val retryAfterSeconds: Double?,
+        val tag: String? = null,
+    )
 
-    private fun <T> encode(serializer: kotlinx.serialization.SerializationStrategy<T>, value: T): ByteArray =
+    internal fun <T> encode(serializer: kotlinx.serialization.SerializationStrategy<T>, value: T): ByteArray =
         ProtocolJson.encodeToString(serializer, value).encodeToByteArray()
 
     /** The two pagination query parameters, named exactly as the API reads them (`limit`,
      *  `before`). Absent parameters are omitted, not sent empty: omission is the honest encoding of
      *  "not asked". */
-    private fun pageQuery(limit: Int?, before: String?): List<Pair<String, String>> = buildList {
+    internal fun pageQuery(limit: Int?, before: String?): List<Pair<String, String>> = buildList {
         if (limit != null) add("limit" to limit.toString())
         if (before != null) add("before" to before)
     }
@@ -323,19 +336,51 @@ public class CrossyApiClient(
 
     /** One round trip: token, request, status split, decode. The §12 contract in one place so every
      *  method above stays a route description. */
-    private suspend fun <T> send(endpoint: Endpoint, deserializer: DeserializationStrategy<T>): T {
+    internal suspend fun <T> send(endpoint: Endpoint, deserializer: DeserializationStrategy<T>): T {
         val (data, status) = perform(endpoint)
-        return try {
-            ProtocolJson.decodeFromString(deserializer, data.decodeToString())
-        } catch (e: Exception) {
-            throw CrossyApiError.DecodingFailed(status, e)
-        }
+        return decode(endpoint, deserializer, data, status)
     }
 
+    private fun <T> decode(
+        endpoint: Endpoint,
+        deserializer: DeserializationStrategy<T>,
+        data: ByteArray,
+        status: Int,
+    ): T = try {
+        ProtocolJson.decodeFromString(deserializer, data.decodeToString())
+    } catch (e: Exception) {
+        throw CrossyApiError.DecodingFailed(status, endpoint.sayable(e))
+    }
+
+    /** A read that names the tag of the last answer: the body with its own tag, or null for a `304`, when
+     *  nothing has changed since. */
+    internal suspend fun <T> sendIfChanged(endpoint: Endpoint, deserializer: DeserializationStrategy<T>): Pair<T, String?>? {
+        val trip = exchange(endpoint)
+        if (trip.status == 304) return null
+        val (data, status) = outcome(trip)
+        return decode(endpoint, deserializer, data, status) to trip.tag
+    }
+
+    /** For a route that answers `204`. */
+    internal suspend fun sendNoContent(endpoint: Endpoint) {
+        perform(endpoint)
+    }
+
+    /** The failure as it may be logged. The message of a transport or a JSON error can quote the address
+     *  or the body. */
+    private fun Endpoint.sayable(e: Exception): Exception =
+        if (secret) SecretFailure("${e::class.simpleName}") else e
+
+    private class SecretFailure(kind: String) : Exception(kind)
+
     /**
-     * The shared trip: resolve the token, build and issue the request, and split on status,
-     * returning the raw 2xx body and its status code. A non-2xx throws the typed §12 envelope here,
-     * so the caller never repeats it.
+     * The shared trip split on status: the raw 2xx body and its status code. A non-2xx throws the typed
+     * §12 envelope here, so the caller never repeats it.
+     */
+    private suspend fun perform(endpoint: Endpoint): Pair<ByteArray, Int> = outcome(exchange(endpoint))
+
+    /**
+     * The trip itself, whatever its status: resolve the token, build and issue the request.
      *
      * A server 401 on a token the client still thought valid (clock skew, a server-side revocation,
      * a shortened TTL) triggers exactly one reactive refresh-and-retry: force a fresh token, rebuild
@@ -344,7 +389,8 @@ public class CrossyApiClient(
      * produce a token, the original 401 outcome is surfaced, so the two 401 exits stay consistent
      * and the retry never loops (INV-11).
      */
-    private suspend fun perform(endpoint: Endpoint): Pair<ByteArray, Int> {
+    private suspend fun exchange(endpoint: Endpoint): RawResponse {
+        if (!endpoint.signedIn) return roundTrip(endpoint, null)
         val token = try {
             tokenProvider.currentToken()
         } catch (e: Throwable) {
@@ -352,7 +398,7 @@ public class CrossyApiClient(
         }
 
         val first = roundTrip(endpoint, token)
-        if (first.status != 401) return outcome(first)
+        if (first.status != 401) return first
 
         // One reactive refresh: replay the request with a freshly minted token. If the refresh
         // throws (terminal sign-out, or transient weather rethrown), do not loop; surface the
@@ -360,16 +406,16 @@ public class CrossyApiClient(
         val refreshed = try {
             tokenProvider.refreshedToken()
         } catch (e: Throwable) {
-            return outcome(first)
+            return first
         }
 
-        return outcome(roundTrip(endpoint, refreshed))
+        return roundTrip(endpoint, refreshed)
     }
 
     /** One request build and issue with the given bearer, returning the raw body, HTTP status, and
      *  parsed Retry-After for the caller to split on. Transport weather throws here as
      *  [CrossyApiError.Transport]. */
-    private suspend fun roundTrip(endpoint: Endpoint, bearer: String): RawResponse {
+    private suspend fun roundTrip(endpoint: Endpoint, bearer: String?): RawResponse {
         val requestBody = when {
             endpoint.body != null -> endpoint.body.toRequestBody(JSON_MEDIA_TYPE)
             // OkHttp requires a body for POST/PUT; a bodiless POST (abandon) sends an empty one with
@@ -380,20 +426,22 @@ public class CrossyApiClient(
         val request = Request.Builder()
             .url(urlFor(endpoint))
             .method(endpoint.method, requestBody)
-            .header("Authorization", "Bearer $bearer")
             .header("Accept", "application/json")
+            .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
+            .apply { endpoint.ifNoneMatch?.let { header("If-None-Match", it) } }
             .build()
 
         val response = try {
             httpClient.newCall(request).await()
         } catch (e: IOException) {
-            throw CrossyApiError.Transport(e)
+            throw CrossyApiError.Transport(endpoint.sayable(e))
         }
         return response.use {
             RawResponse(
                 body = it.body?.bytes() ?: ByteArray(0),
                 status = it.code,
                 retryAfterSeconds = retryAfterSeconds(it),
+                tag = it.header("ETag"),
             )
         }
     }

@@ -89,6 +89,22 @@ public enum class APIErrorCode(public val httpStatus: Int) {
     SCREEN_CODE_INVALID(422),
     SCREEN_LIMIT(422),
     SCREEN_PAIRING_NOT_FOUND(404),
+
+    // Crews (§12d). Three carry more than the message: `crewId` or `how` on the envelope.
+    CREW_NOT_FOUND(404),
+    CREW_LINK_NOT_FOUND(404),
+    INVITATION_NOT_FOUND(404),
+    CREW_KEPT(409),
+    GAME_ENDED(409),
+    INVITATION_ENDED(409),
+    CREW_LINK_REPLACED(410),
+    NOT_TOGETHER(422),
+    CREW_FULL(422),
+    CREW_LIMIT(422),
+
+    // Coming into a crew's puzzle being made (§12d, §12e). The second carries `how`.
+    SLOP_NOT_FOUND(404),
+    SLOP_OVER(409),
     ;
 
     public companion object {
@@ -107,6 +123,11 @@ public enum class APIErrorCode(public val httpStatus: Int) {
 public data class APIErrorEnvelope(
     val error: String,
     val message: String,
+    /** `CREW_KEPT` (§12d): the crew somebody has asked the caller into. */
+    @Serializable(with = TextOrAbsent::class) val crewId: String? = null,
+    /** `GAME_ENDED`, `INVITATION_ENDED` and `SLOP_OVER` (§12d): `solved`, `closed`, `crewGone`,
+     * `withdrawn` or `neverMade`. */
+    @Serializable(with = TextOrAbsent::class) val how: String? = null,
 ) {
     /** The typed code, null for a code this client does not know. Never serialized (no field). */
     public val code: APIErrorCode? get() = APIErrorCode.fromWire(error)
@@ -166,14 +187,16 @@ public data class PuzzlesListResponse(
 // MARK: - Games (PROTOCOL.md §12: POST /games, GET /games, joins, view, lifecycle)
 
 /**
- * The `POST /games` request: `{puzzleId, name?}` (§12). `name` is an optional display label
+ * The `POST /games` request: `{puzzleId, name?, crewId?}` (§12). `name` is an optional display label
  * (trimmed and capped server-side at 80 chars; absent, null, or empty all read as unnamed), so
- * absent-optional encoding (a null default) is exact.
+ * absent-optional encoding (a null default) is exact. `crewId` starts the puzzle for a crew the caller
+ * is in (§12d).
  */
 @Serializable
 public data class CreateGameRequest(
     val puzzleId: String,
     val name: String? = null,
+    val crewId: String? = null,
 )
 
 /**
@@ -243,6 +266,9 @@ public data class GameSummary(
      * decode, explicit-null encode posture as `completedAt`.
      */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val lastActivityAt: String? = null,
+    /** The room's crew (§12d). Null for a room of no crew, and for a member who is not in it: they are
+     * not told that there is one. */
+    @Serializable(with = CrewNameOrAbsent::class) val crew: CrewName? = null,
 ) {
     /**
      * The INV-6-safe puzzle summary on a game row: geometry, display title, and the black-square
@@ -426,6 +452,8 @@ public data class GameView(
      * does, which a null re-encodes as. Twin of the iOS `GameView.puzzleTitle`/`puzzleAuthor`. */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val puzzleTitle: String? = null,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val puzzleAuthor: String? = null,
+    /** The room's crew with its people, under the row's rule ([GameSummary.crew], §12d). */
+    @Serializable(with = CrewBriefOrAbsent::class) val crew: CrewBrief? = null,
 ) {
     /** One membership row on the view. `avatarUrl` is the same opaque nullable field the
      * participant carries (§4, §12), absent-optional: absent or null decodes to null and a null
@@ -607,7 +635,14 @@ public data class MeResponse(
      * the defaults. Twin of iOS `MeResponse.reactionSet`.
      */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val reactionSet: List<String>? = null,
-)
+    /**
+     * The features on for the caller (§12), usually none ([AccountFeature]). An older server omits the
+     * key, and a name this build does not know is ignored.
+     */
+    @Serializable(with = NamesOrNone::class) val features: List<String> = emptyList(),
+) {
+    public fun has(feature: String): Boolean = feature in features
+}
 
 /**
  * The `PATCH /me` request body: the caller sets their own display name. A single `displayName`
