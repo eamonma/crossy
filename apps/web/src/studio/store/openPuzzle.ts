@@ -166,6 +166,18 @@ export async function openPuzzle(
     // Changes that could not be saved are worth more on screen than the newer copy.
     if (!store.read().editable && !loop.dirty()) adopt(latest);
   }
+  /** Another tab changed the puzzle this one is editing, as the list does with a new title. Taken
+   * here, unless something was typed since, the next letter goes on from it. */
+  async function takeIn(): Promise<void> {
+    const latest = await repository.open(id).catch(() => null);
+    if (closed || latest === null || loop.dirty()) return;
+    if (
+      lock.state() === "here" &&
+      loop.revisions().every((r) => r < latest.revision)
+    )
+      adopt(latest);
+  }
+
   // ---- the account's copy, while this tab is the one that edits
   const copy: WorkingCopy = {
     read: () => store.read().document,
@@ -247,6 +259,9 @@ export async function openPuzzle(
     else if (starting) askAgain = true;
     else if (sync === null || isOutside(sync)) void follow();
   });
+  const stopHearing = channel.listen((message) => {
+    if (message.type === "changed" && message.id === id) void takeIn();
+  });
   const stopSession = account?.onSession(refollow);
 
   return {
@@ -280,6 +295,7 @@ export async function openPuzzle(
         if (closed) return;
         closed = true;
         stopListening();
+        stopHearing();
         stopSession?.();
         // What is not sent yet goes from the list of puzzles, once the lock is free.
         unfollow();

@@ -145,6 +145,30 @@ describe("an open puzzle", () => {
     await vi.waitFor(() => expect(kept.size).toBe(0));
   });
 
+  it("INV-S6: takes a new title from the list in another tab, and types on in the same puzzle", async () => {
+    const here = tab();
+    const id = await here.repository.create(drawn(["..."]));
+    const puzzle = await here.open(id);
+    await editable(puzzle);
+    puzzle.store.run(letter(0, "C"));
+    await puzzle.save();
+    const list = tab().repository;
+    const stored = (await list.open(id))!;
+    const { meta } = stored.document;
+    const document = { ...stored.document, meta: { ...meta, title: "Pets" } };
+    await list.save(id, document, stored.revision, stored.history);
+    await vi.waitFor(() =>
+      expect(puzzle.store.read().document.meta.title).toBe("Pets"),
+    );
+    puzzle.store.run(letter(1, "A"));
+    await puzzle.save();
+    expect(puzzle.notice.read().copyId).toBeNull();
+    expect(await list.list()).toHaveLength(1);
+    const saved = (await list.open(id))!.document;
+    expect(saved.meta.title).toBe("Pets");
+    expect(drawing(saved)).toEqual(["CA."]);
+  });
+
   it("drops what a page left behind once something newer is saved", async () => {
     const here = tab();
     const id = await here.repository.create(drawn(["..."]));
