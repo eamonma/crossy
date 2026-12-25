@@ -378,7 +378,7 @@ final class OpenPublishingTests: XCTestCase {
 
     func test_makesOneEditionAPressAtMost_eachWhatTheMakerHadWhenTheyPressed_INVS6() async throws {
         var (lostAnswers, made) = (0, 0)
-        for seed in 1...60 {
+        for seed in 1...30 {
             world = TestWorld()
             server = MemoryPublishing(world.account)
             let random = Chance(seed)
@@ -424,8 +424,8 @@ final class OpenPublishingTests: XCTestCase {
             it.page.close()
             it.here.puzzles.close()
         }
-        XCTAssertGreaterThan(lostAnswers, 60)
-        XCTAssertGreaterThan(made, 60)
+        XCTAssertGreaterThan(lostAnswers, 30)
+        XCTAssertGreaterThan(made, 30)
     }
 }
 

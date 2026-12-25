@@ -53,6 +53,7 @@ final class TestPhone {
     let device: DevicePuzzles
     let session: any SessionSource
     private(set) var puzzles: MakerPuzzles!
+    let account: MemoryAccount.Port
     var online = true
     /// Calls that wait to be let through.
     private(set) var held: [CheckedContinuation<Void, Never>]?
@@ -61,6 +62,7 @@ final class TestPhone {
     init(_ world: TestWorld, _ name: String, _ session: any SessionSource, _ merge: @escaping Merge) {
         self.session = session
         let (time, account) = (world.time, world.account)
+        self.account = account.port("me")
         folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("studio-\(UUID().uuidString)")
         let ids = Count()
