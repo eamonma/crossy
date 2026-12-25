@@ -1,8 +1,8 @@
 // What becomes of an ask once the maker has finished (PROTOCOL.md section 12e, "The turn into a game"). A
 // failure is copied, and a puzzle becomes a game with everyone in the waiting room seated: the puzzle in
 // the asker's library, the game, its seats, its crew's invitations and where it is, all in one transaction
-// under the waiting room's lock and its crew's, or none of it. Anyone's screen asking does this, and so does the API by itself every five
-// seconds, so a puzzle that everybody walked away from still lands. An ask whose maker left it, with no
+// under the waiting room's lock and its crew's, or none of it. Anyone's screen asking does this, and so
+// does the API by itself every five seconds, so a puzzle that everybody walked away from still lands. An ask whose maker left it, with no
 // other come to carry on, is ended here too, or whoever asked could never ask again.
 //
 // INV-6: this is the one place in the module that reads a letter. It goes from the maker's document to
