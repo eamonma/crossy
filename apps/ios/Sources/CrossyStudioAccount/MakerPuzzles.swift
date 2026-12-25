@@ -202,7 +202,7 @@ public final class MakerPuzzles {
             let document = try? StudioDocument.open(found.document)
         else { return true }
         let copy = UnopenedPuzzle(found, document, device)
-        guard case .follows(let sync) = await start(id, copy, unlessTaken: true) else { return true }
+        guard case .follows(let sync) = await start(id, copy, unlessTaken: true).1 else { return true }
         sendingSync = sync
         await sync.rest()
         sync.stop()
@@ -255,6 +255,7 @@ public final class MakerPuzzles {
             let mayWork = moment == .look && sync.notice.status == .notSignedIn
             if moment == .online || mayWork { sync.now() } else { sync.look() }
         }
+        if moment != .tick { pages.values.forEach { $0.woken.tell() } }
         goRound(look: moment != .tick)
     }
 
@@ -285,18 +286,22 @@ public final class MakerPuzzles {
 
     private func start(
         _ id: String, _ copy: any WorkingCopy, unlessTaken: Bool = false
-    ) async -> Follows {
+    ) async -> (owner: String?, Follows) {
         let known: Ownership?
         do {
             known = try await device.ask { try $0.ownership(id) }
-        } catch is CannotOpen {
-            return .stands(.tooNew)
         } catch {
-            return .stands(nil)
+            return (nil, .stands(error is CannotOpen ? .tooNew : nil))
         }
         let who = session.now
-        if unlessTaken, taken.contains(id) { return .stands(nil) }
-        guard let known else { return .stands(who.keepsIn == nil ? nil : .here) }
+        if unlessTaken, taken.contains(id) { return (known?.owner, .stands(nil)) }
+        guard let known else { return (nil, .stands(who.keepsIn == nil ? nil : .here)) }
+        return (known.owner, follows(known, id, copy, who))
+    }
+
+    private func follows(
+        _ known: Ownership, _ id: String, _ copy: any WorkingCopy, _ who: MakerSession
+    ) -> Follows {
         guard let account = who.account, known.owner == account else { return .stands(nil) }
         if known.isGone { return .stands(.gone) }
         let isNew = known.record.base == nil && known.record.sent == nil
@@ -309,7 +314,9 @@ public final class MakerPuzzles {
 
     /// Keep the open puzzle in step with the account. One that is not in the account of a maker who keeps
     /// puzzles there says so, and nothing is sent.
-    func follow(_ puzzle: OpenPuzzle) async -> Follows { await start(puzzle.id, puzzle) }
+    func follow(_ puzzle: OpenPuzzle) async -> (owner: String?, Follows) {
+        await start(puzzle.id, puzzle)
+    }
 
     func closed(_ puzzle: OpenPuzzle) {
         guard pages[puzzle.id] === puzzle else { return }

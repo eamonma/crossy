@@ -35,14 +35,21 @@ public final class OpenPuzzle {
     /// Something else in this app saved the puzzle first, so what was here is a puzzle of its own, by this
     /// id.
     public private(set) var copyId: String?
-    /// Told when `account` changes, or who is signed in.
+    /// Someone else has signed in since it was opened. It is not theirs to see (INV-S10): the screen
+    /// closes.
+    public private(set) var isSomeoneElses = false
+    /// Told when `account` changes, who is signed in, or the page closes.
     @ObservationIgnored let changed = Listeners()
+    /// A good moment to ask again for what got no answer.
+    @ObservationIgnored let woken = Listeners()
 
-    @ObservationIgnored private let puzzles: MakerPuzzles
+    @ObservationIgnored let puzzles: MakerPuzzles
     @ObservationIgnored private var device: DevicePuzzles { puzzles.device }
     @ObservationIgnored private let clock: StudioClock
     @ObservationIgnored private let writer: PuzzleWriter
-    @ObservationIgnored private var isClosed = false
+    @ObservationIgnored private(set) var isClosed = false
+    /// Whose it is, as far as this page has heard.
+    @ObservationIgnored private(set) var owner: String?
 
     /// Goes up with every change to the document.
     @ObservationIgnored private var turn = 0
@@ -221,6 +228,7 @@ public final class OpenPuzzle {
         unfollow()
         // What is not sent yet goes from the list of puzzles.
         puzzles.closed(self)
+        changed.tell()
     }
 
     // MARK: - The account's copy
@@ -247,7 +255,11 @@ public final class OpenPuzzle {
     func refollow() {
         unfollow()
         isStarting = false
-        Task { await follow() }
+        Task {
+            await follow()
+            changed.tell()
+            woken.tell()
+        }
         changed.tell()
     }
 
@@ -265,11 +277,14 @@ public final class OpenPuzzle {
         if isClosed { return }
         let mine = following
         isStarting = true
-        let answer = await puzzles.follow(self)
+        let (owner, answer) = await puzzles.follow(self)
         guard mine == following else {
             if case .follows(let late) = answer { late.stop() }
             return
         }
+        self.owner = owner
+        let account = puzzles.session.now.account
+        isSomeoneElses = owner != nil && account != nil && owner != account
         isStarting = false
         let again = asksAgain
         asksAgain = false

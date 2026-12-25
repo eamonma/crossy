@@ -260,7 +260,7 @@ final class PuzzleDatabaseTests: XCTestCase {
     // MARK: a press of Publish
 
     func test_aPressSurvivesTheAppEnding() throws {
-        let press = SentPress(key: "k", revision: 7, print: nil)
+        let press = SentPress(key: UUID(), revision: 7, print: nil)
         try again.keepSent("a", press)
         XCTAssertEqual(try again.sentPress("a"), press)
         try again.keepSent("a", nil)

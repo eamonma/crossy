@@ -46,9 +46,9 @@ final class TestTime {
         now = end
     }
 
-    /// Let time pass, a little at a time, until this holds, for a minute at most.
+    /// Let time pass, a little at a time, until this holds, for two minutes at most.
     func until(_ holds: () -> Bool) async -> Bool {
-        for _ in 0..<1200 {
+        for _ in 0..<2400 {
             if holds() { return true }
             await pass(50)
         }

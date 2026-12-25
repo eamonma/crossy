@@ -46,7 +46,7 @@ struct Ownership: Equatable {
 /// What this phone remembers of publishing a puzzle. No letters, clues or titles: a key, numbers and
 /// `printOf`'s short string.
 struct SentPress: Equatable, Sendable {
-    let key: String
+    let key: UUID
     let revision: Int
     /// `printOf` what was sent.
     let print: String?
@@ -432,7 +432,8 @@ public final class PuzzleDatabase: @unchecked Sendable {
         let found = try transact {
             try $0.run("SELECT key, revision, print FROM presses WHERE id = ?", [.text(id)])
         }
-        guard let values = found.first, let key = values[0].text, let revision = values[1].int
+        guard let values = found.first, let revision = values[1].int,
+            let key = values[0].text.flatMap(UUID.init(uuidString:))
         else { return nil }
         return SentPress(key: key, revision: revision, print: values[2].text)
     }
@@ -442,7 +443,7 @@ public final class PuzzleDatabase: @unchecked Sendable {
             guard let press else { return try db.run("DELETE FROM presses WHERE id = ?", [.text(id)]) }
             return try db.run(
                 "INSERT OR REPLACE INTO presses VALUES (?, ?, ?, ?)",
-                [.text(id), .text(press.key), .int(press.revision), SQLValue(press.print)])
+                [.text(id), .text(press.key.uuidString), .int(press.revision), SQLValue(press.print)])
         }
     }
 
