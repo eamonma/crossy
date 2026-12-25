@@ -1,0 +1,188 @@
+package crossy.ui.crews
+
+import crossy.protocol.APIErrorCode
+import crossy.protocol.Crew
+import crossy.protocol.CrewGames
+import crossy.protocol.CrewInvitations
+import crossy.protocol.CrewLink
+import crossy.protocol.CrewPage
+import crossy.protocol.CrewPuzzleSolved
+import crossy.protocol.CrewSolve
+import crossy.ui.copy.Copy
+import java.time.Instant
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+// What a crew's page says when something is asked, done or refused, and how its list of solved puzzles
+// grows. Twins of iOS CrewPageModelTests and CrewTogetherTests.
+
+class CrewPageModelTests {
+    private val server = CrewsStandIn()
+
+    private fun TestScope.crews(you: String): CrewsModel =
+        CrewsModel(server, backgroundScope).also { it.account(you, listOf("crews")) }
+
+    private suspend fun TestScope.open(crew: Crew, you: String = "maya", crews: CrewsModel = crews(you)): CrewPageModel {
+        server.page = CrewsAnswer.Got(CrewPage(crew, CrewLink("https://crossy.party/crew/a"), emptyList(), null))
+        server.crewList = CrewsAnswer.Got(listOf(crew))
+        return CrewPageModel("sun", crews).also { it.reload() }
+    }
+
+    @Test
+    fun `a crew the reader is not in is not found, and a failure is not`() = runTest {
+        val crews = crews("maya")
+        server.page = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.CREW_NOT_FOUND))
+        assertEquals(CrewPageModel.Load.MISSING, CrewPageModel("x", crews).also { it.reload() }.load)
+        server.page = offline
+        assertEquals(CrewPageModel.Load.FAILED, CrewPageModel("x", crews).also { it.reload() }.load)
+    }
+
+    @Test
+    fun `one read that fails leaves the page standing`() = runTest {
+        val model = open(Sample.crew())
+        server.page = offline
+        model.reload()
+        assertEquals(CrewPageModel.Load.READY, model.load)
+        assertNotNull(model.crew)
+    }
+
+    @Test
+    fun `the switch has a note only when it is off or paused`() = runTest {
+        val on = open(Sample.crew())
+        assertTrue(on.invitationsAreOn)
+        assertNull(on.invitationsNote)
+        assertEquals(Copy.crews.settings.invitationsMuted, open(Sample.crew(invitations = CrewInvitations.Muted)).invitationsNote)
+        val quiet = open(Sample.crew(invitations = CrewInvitations.Quiet))
+        assertFalse(quiet.invitationsAreOn)
+        assertEquals(Copy.crews.settings.invitationsQuiet, quiet.invitationsNote)
+    }
+
+    @Test
+    fun `a switch the server refused goes back, and says why`() = runTest {
+        val model = open(Sample.crew())
+        server.changed = offline
+        model.setInvitations(on = false)
+        assertTrue(model.invitationsAreOn)
+        assertEquals(Copy.common.errors.network, model.said)
+    }
+
+    @Test
+    fun `leaving says who can remove people next, only to whoever can`() = runTest {
+        val leave = Copy.crews.confirm.leave
+        val maker = open(Sample.crew())
+        maker.ask(CrewQuestion.Act.Leave)
+        assertEquals("${leave.body} ${leave.successor(name = "Priya Raman")}", maker.question?.body)
+        val other = open(Sample.crew(), you = "theo")
+        other.ask(CrewQuestion.Act.Leave)
+        assertEquals(leave.body, other.question?.body)
+        val alone = open(Sample.crew(name = null, people = listOf(Sample.maya)))
+        alone.ask(CrewQuestion.Act.Leave)
+        assertEquals(leave.last, alone.question?.body)
+    }
+
+    @Test
+    fun `leaving goes to Rooms, and says so there`() = runTest {
+        val crews = crews("maya")
+        val model = open(Sample.crew(), crews = crews)
+        model.ask(CrewQuestion.Act.Leave)
+        assertTrue(model.confirm(model.question!!))
+        assertEquals(listOf("leave sun"), server.calls("leave"))
+        assertEquals(Copy.crews.said.left(crew = "Sunday crew"), crews.message?.text)
+    }
+
+    @Test
+    fun `taking an invitation back is asked in its own words`() = runTest {
+        val wes = Sample.person("wes", "Wes Clarke", asked = true)
+        val model = open(Sample.crew(people = listOf(Sample.maya, wes)))
+        model.ask(CrewQuestion.Act.Remove(wes))
+        assertEquals(Copy.crews.confirm.takeBack.title(name = "Wes Clarke"), model.question?.title)
+        assertFalse(model.confirm(model.question!!))
+        assertEquals(Copy.crews.said.takenBack(name = "Wes Clarke"), model.said)
+    }
+
+    @Test
+    fun `a new link is on the page at once`() = runTest {
+        val model = open(Sample.crew())
+        server.page = offline
+        model.ask(CrewQuestion.Act.NewLink)
+        model.confirm(model.question!!)
+        assertEquals("https://crossy.party/crew/new", model.link?.address)
+        assertEquals(Copy.crews.said.newLink, model.said)
+    }
+
+    @Test
+    fun `a puzzle that ended before the press says how`() = runTest {
+        val model = open(Sample.crew())
+        server.started = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.GAME_ENDED, how = "closed"))
+        assertNull(model.enter(Sample.on(startedBy = "theo")))
+        assertEquals(Copy.crews.error.puzzleClosed, model.said)
+    }
+
+    @Test
+    fun `a name the server refused says why, and the same name is not sent`() = runTest {
+        val model = open(Sample.crew())
+        server.made = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.NAME_TOO_LONG))
+        model.rename("A name")
+        assertEquals(Copy.crews.error.nameTooLong, model.said)
+        model.rename(" Sunday crew ")
+        assertEquals(1, server.calls("name").size)
+        model.rename("  ")
+        assertEquals("name none", server.calls("name").last())
+    }
+}
+
+class CrewTogetherTests {
+    private fun page(ns: List<Int>, next: Int? = null) = CrewGames(ns.map(::game), next?.let(::at))
+    private fun at(n: Int) = Instant.ofEpochSecond(n * 60L).toString()
+    private fun game(n: Int) = CrewPuzzleSolved(Sample.face("g$n"), CrewSolve(60.0, emptyList(), 0), at(n), open = true)
+    private val CrewGames.ids: String get() = games.joinToString(" ") { it.face.gameId }
+
+    @Test
+    fun `an older page goes under the list, and nothing is listed twice`() {
+        val all = page(listOf(5, 4), 4).withOlder(page(listOf(4, 3)))
+        assertEquals("g5 g4 g3", all.ids)
+        assertNull(all.nextBefore)
+    }
+
+    @Test
+    fun `read again keeps the older pages somebody asked for`() {
+        val again = page(listOf(6, 5), 5).readAgainOver(page(listOf(5, 4, 3, 2), 2))
+        assertEquals("g6 g5 g4 g3 g2", again.ids)
+        assertEquals(at(2), again.nextBefore)
+        assertEquals("g2 g1", page(listOf(2, 1)).readAgainOver(page(listOf(2, 1, 0), 0)).ids)
+        assertEquals(at(3), page(listOf(3), 3).readAgainOver(page(listOf(3), 3)).nextBefore)
+    }
+
+    @Test
+    fun `whoever has been in longest removes people, and never themselves`() {
+        val wes = Sample.person("wes", "Wes", asked = true)
+        val crew = Sample.crew()
+        assertTrue(crew.canRemove(Sample.theo, "maya"))
+        assertFalse(crew.canRemove(Sample.maya, "maya"))
+        assertFalse(crew.canRemove(Sample.maya, "theo"))
+        assertFalse(crew.canRemove(wes, "maya"))
+        assertTrue(crew.canTakeBack(wes, "maya"))
+        assertFalse(crew.canTakeBack(wes, "theo"))
+        assertTrue(Sample.crew(asked = listOf("wes")).canTakeBack(wes, "theo"))
+    }
+
+    @Test
+    fun `once the reader has left, the next to have come in removes people`() {
+        val crew = Sample.crew(
+            people = listOf(
+                Sample.person("maya", "Maya", joined = "2026-12-22T19:00:00.000Z"),
+                Sample.person("theo", "Theo", joined = "2026-12-22T21:00:00.000Z"),
+                Sample.person("priya", "Priya", joined = "2026-12-22T20:00:00.000Z"),
+                Sample.person("wes", "Wes", asked = true),
+            ),
+        )
+        assertEquals("priya", crew.successor("maya"))
+        assertNull(Sample.crew(people = listOf(Sample.maya)).successor("maya"))
+    }
+}
