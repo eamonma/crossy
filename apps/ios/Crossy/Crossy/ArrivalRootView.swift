@@ -508,9 +508,9 @@ struct ArrivalRootView: View {
     }
 
     /// Act on a press on an invitation's notification (PROTOCOL.md section 12d). Its puzzle's room opens, or
-    /// its crew's page, or Rooms, where the invitation is or what became of it is said. A cold launch comes
-    /// here before `GET /me` has answered, so the crews are told whose they are. Cleared on consumption, so
-    /// it fires exactly once.
+    /// the waiting room of a puzzle being made, or its crew's page, or Rooms, where the invitation is or what
+    /// became of it is said. A cold launch comes here before `GET /me` has answered, so the crews are told
+    /// whose they are. Cleared on consumption, so it fires exactly once.
     private func honorPendingInvitation() {
         guard model.isSignedIn, let answer = notifications.pending else { return }
         notifications.pending = nil
@@ -985,6 +985,7 @@ struct ArrivalRootView: View {
         model.crews.onGo = { to, _ in
             switch to {
             case .room(let gameId): openCrewRoom(gameId)
+            case .waitingRoom(let roomId): openCrewWait(roomId)
             case .crew(let crewId):
                 showJoin = false
                 showSettings = false
@@ -1010,7 +1011,8 @@ struct ArrivalRootView: View {
         let turnOn: (() -> Void)? = notifications.canAsk ? { notifications.ask() } : nil
         return CrewPageScreen(
             crewId: crewId, crews: model.crews, zoom: RoomZoomSource(namespace: roomZoom),
-            onRoom: openCrewRoom(_:), onStart: startPuzzle(for:), onHome: { path.removeAll() },
+            onRoom: openCrewRoom(_:), onWait: openCrewWait(_:), onStart: startPuzzle(for:),
+            onHome: { path.removeAll() },
             onNotificationSettings: settings, onTurnOnNotifications: turnOn
         )
         .navigationTitle("")
@@ -1033,6 +1035,18 @@ struct ArrivalRootView: View {
             roomZoomSourceID = RoomZoomSource.sourceID(for: gameId)
             path = path.filter { !$0.isRoom } + [roomRoute(for: gameId)]
         }
+    }
+
+    /// Into the waiting room of a crew's puzzle, over the page it was pressed on.
+    private func openCrewWait(_ roomId: String) {
+        let wait = ArrivalRoute.slopWait(roomId)
+        // Two pages of one waiting room would be two of its game.
+        guard tab == .rooms, puzzlesPath.last != wait else { return openSlopRoom(roomId) }
+        showJoin = false
+        showSettings = false
+        if path.last == wait { return }
+        roomZoomSourceID = nil
+        path = path.filter { !$0.isRoom } + [wait]
     }
 
     /// What a finished room offers its people, and where that leads.
@@ -1112,6 +1126,8 @@ struct ArrivalRootView: View {
         showJoin = false
         showSettings = false
         tab = .puzzles
+        // Two pages of one waiting room would be two of its game.
+        if path.last == .slopWait(roomId) { path.removeLast() }
         if puzzlesPath != [.slopWait(roomId)] { puzzlesPath = [.slopWait(roomId)] }
     }
 

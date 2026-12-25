@@ -9,6 +9,8 @@ public struct InvitationsToPlace: Sendable, Equatable {
     public struct Waiting: Sendable, Equatable {
         public enum Kind: String, Sendable {
             case puzzle
+            /// A puzzle being made, which shows wherever a puzzle does.
+            case wait
             case crew
         }
 
@@ -72,6 +74,7 @@ extension InvitationsToPlace.Waiting {
         let kind: Kind =
             switch one.subject {
             case .puzzle: .puzzle
+            case .wait: .wait
             case .crew: .crew
             }
         self.init(
@@ -220,7 +223,8 @@ public func placeInvitations(
         let own = list.waiting.filter {
             follows($0, gameId: gameId, crewId: crewId, completedAt: completedAt)
         }
-        guard let next = own.first(where: { $0.kind == .puzzle }) ?? own.first else {
+        // A puzzle, or one being made, comes before a question.
+        guard let next = own.first(where: { $0.kind != .crew }) ?? own.first else {
             return placed
         }
         // Left out of the count from the first title on, so the number never gives the card away.
@@ -237,7 +241,7 @@ private func follows(
     _ invitation: InvitationsToPlace.Waiting, gameId: String, crewId: String?, completedAt: String
 ) -> Bool {
     if invitation.fromGameId == gameId { return true }
-    guard invitation.kind == .puzzle, invitation.crewId == crewId,
+    guard invitation.kind != .crew, invitation.crewId == crewId,
         let asked = WireTime.milliseconds(invitation.askedAt),
         let completed = WireTime.milliseconds(completedAt)
     else { return false }

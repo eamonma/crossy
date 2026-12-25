@@ -340,7 +340,7 @@ struct CrewInvitationBubble: View {
     }
 
     @ViewBuilder private var picture: some View {
-        let mark = CrewMark(chairs: row.chairs(you: crews.you), you: crews.you, size: 104, face: row.face)
+        let mark = row.mark(you: crews.you, size: 104)
             .modifier(CrewRoomSource(zoom: zoom, gameId: row.face?.gameId))
         if let onOpenCrew {
             Button(action: onOpenCrew) { mark }
@@ -399,7 +399,11 @@ struct CrewJoinButton: View {
 }
 
 extension CrewInvitation {
-    var joinTitle: String { face == nil ? Copy.crews.waiting.joinCrew : Copy.crews.page.joinPuzzle }
+    var joinTitle: String {
+        if case .crew = invitation.subject { return Copy.crews.waiting.joinCrew }
+        // A puzzle being made says what it will say once it has landed, so nothing changes under a finger.
+        return Copy.crews.page.joinPuzzle
+    }
 }
 
 // MARK: - One of several
@@ -421,7 +425,7 @@ private struct CrewInvitationLine: View {
             HStack(spacing: 10) {
                 // The largest text needs the whole line, and says whose the invitation is.
                 if !type.isAccessibilitySize {
-                    CrewMark(chairs: row.chairs(you: crews.you), you: crews.you, size: 56, face: row.face)
+                    row.mark(you: crews.you, size: 56)
                         .modifier(CrewRoomSource(zoom: zoom, gameId: row.face?.gameId))
                 }
                 words
@@ -580,7 +584,7 @@ struct CrewsPassed: View {
             DisclosureGroup(isExpanded: $isOpen) {
                 ForEach(passed) { row in
                     HStack(spacing: 12) {
-                        CrewMark(chairs: row.chairs(you: crews.you), you: crews.you, size: 64, face: row.face)
+                        row.mark(you: crews.you, size: 64)
                             .modifier(CrewRoomSource(zoom: zoom, gameId: row.face?.gameId))
                         VStack(alignment: .leading, spacing: 6) {
                             VStack(alignment: .leading, spacing: 2) {

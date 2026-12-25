@@ -39,6 +39,23 @@
         ]
       },
       "game": null
+    },
+    {
+      "invitationId": "i-10",
+      "kind": "wait",
+      "askedAt": "2026-12-22T18:00:00.000Z",
+      "toast": true,
+      "fromGameId": null,
+      "askedBy": { "userId": "u-maya", "name": "Maya", "inCrew": true },
+      "crew": { "crewId": "c-1", "name": "Sunday crew", "people": [] },
+      "game": null,
+      "wait": {
+        "waitingRoomId": "w-1",
+        "size": 15,
+        "level": "medium",
+        "words": "birds of the north",
+        "here": ["u-maya"]
+      }
     }
   ],
   "passed": [

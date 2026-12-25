@@ -7387,7 +7387,7 @@ export const slop = {
     askedAbout: (args: { name: string; words: string }): string => args.name + " asked Slop for a crossword about “" + args.words + "”.",
     /**
      * {count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}
-     * Note: Who is waiting for the puzzle to be made. names is a list of people's names.
+     * Note: Who is waiting for the puzzle to be made. names is a list of people's names. On the iPhone also on an invitation to a crew's puzzle being made.
      */
     waiting: (args: { names: string; count: number }): string => {
       switch (plural.select(args.count)) {

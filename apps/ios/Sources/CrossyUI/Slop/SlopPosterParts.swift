@@ -97,15 +97,6 @@
             .pickerStyle(.inline)
         }
     }
-    extension SlopLevel {
-        var said: String {
-            switch self {
-            case .easy: Copy.slop.ask.easy
-            case .medium: Copy.slop.ask.medium
-            case .hard: Copy.slop.ask.hard
-            }
-        }
-    }
 
     // MARK: At the foot of the poster
 

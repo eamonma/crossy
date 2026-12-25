@@ -223,6 +223,52 @@ final class CrewsModelTests: XCTestCase {
         XCTAssertTrue(model.busy.isEmpty)
     }
 
+    // MARK: A puzzle being made
+
+    func test_joiningAPuzzleBeingMade_goesToTheWaitingRoom_andClearsTheCard_PROTOCOL12d() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.wait("w1"))])
+        server.joined = .success(.waitingRoom("w-w1"))
+        await open()
+        XCTAssertEqual(model.home?.band?.groups.flatMap(\.cards).map(\.id), ["w1"])
+        var went: [CrewDestination] = []
+        model.onGo = { to, _ in went.append(to) }
+        server.list = Sample.list()
+        let to = await model.join(invitation: "w1")
+        XCTAssertEqual(to, .waitingRoom("w-w1"))
+        XCTAssertEqual(went, [.waitingRoom("w-w1")])
+        model.stand(at: .elsewhere("slop", covered: false))
+        await settle()
+        model.stand(at: .home)
+        XCTAssertNil(model.home?.band)
+    }
+
+    /// The same invitation, with the same id, is to the puzzle once it has landed.
+    func test_aPuzzleThatLands_changesItsCardInPlace_PROTOCOL12d() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.wait("i"))])
+        await open()
+        XCTAssertNil(model.rows["i"]?.face)
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("i"), toast: false)])
+        await model.open(invitation: "i")
+        XCTAssertEqual(model.rows["i"]?.face?.gameId, "g-i")
+        XCTAssertEqual(model.home?.band?.groups.flatMap(\.cards).map(\.id), ["i"])
+        XCTAssertNil(model.home?.arrives)
+    }
+
+    func test_notNowToAPuzzleBeingMade_isKeptUntilItIsOver_PROTOCOL12d() {
+        let list = Sample.list(waiting: [Sample.waiting(Sample.wait("w1"))]).passing("w1", now: 0)
+        XCTAssertEqual(list.passed.map(\.invitation.invitationId), ["w1"])
+        XCTAssertNil(list.passed.first?.keptUntil)
+    }
+
+    func test_aPuzzleThatWasNeverMade_saysSo_andGoesNowhere_PROTOCOL12d() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.wait("w1"))])
+        server.joined = .failure(CrewsFailure(.code(.invitationEnded), how: "neverMade"))
+        await open()
+        model.onGo = { _, _ in XCTFail("went somewhere") }
+        await model.join(invitation: "w1")
+        XCTAssertEqual(model.message?.text, Copy.crews.error.neverMade)
+    }
+
     func test_aPuzzleThatEndedUnderThePress_saysHow_andGoesNowhere() async {
         server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
         server.joined = .failure(CrewsFailure(.code(.invitationEnded), how: "solved"))

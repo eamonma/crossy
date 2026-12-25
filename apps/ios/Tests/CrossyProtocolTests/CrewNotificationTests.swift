@@ -22,11 +22,13 @@ final class CrewNotificationTests: XCTestCase {
 
     private func json(_ read: CrewNotification?) -> NSObject {
         guard let read else { return NSNull() }
-        var gameId: Any = NSNull()
-        if case .puzzle(let id) = read.kind { gameId = id }
-        let kind = read.kind == .crew ? "crew" : "puzzle"
-        return ["id": read.id, "kind": kind, "crewId": read.crewId, "gameId": gameId]
-            as NSDictionary
+        var out: [String: Any] = ["id": read.id, "crewId": read.crewId, "gameId": NSNull()]
+        switch read.kind {
+        case .puzzle(let gameId): (out["kind"], out["gameId"]) = ("puzzle", gameId)
+        case .wait(let waitingRoomId): (out["kind"], out["waitingRoomId"]) = ("wait", waitingRoomId)
+        case .crew: out["kind"] = "crew"
+        }
+        return out as NSDictionary
     }
 
     // MARK: - What a phone takes from one that arrives
@@ -37,11 +39,6 @@ final class CrewNotificationTests: XCTestCase {
         for one in read {
             let name = try XCTUnwrap(one["name"] as? String)
             let input = try XCTUnwrap(one["input"] as? [AnyHashable: Any], name)
-            // This app does not read a puzzle being made yet, so to it there is nothing to answer.
-            if name == "a puzzle being made" {
-                XCTAssertNil(CrewNotification(input), name)
-                continue
-            }
             XCTAssertEqual(json(CrewNotification(input)), one["then"] as? NSObject, name)
         }
     }
@@ -50,10 +47,7 @@ final class CrewNotificationTests: XCTestCase {
     func test_notificationVectors_everythingThatIsSentIsRead_andHasThisAppsButtons() throws {
         let made = try cases("made")
         XCTAssertEqual(made.count, 5)
-        // The two for a puzzle being made have a category of their own, which this app does not know yet.
-        let known = made.filter { ($0["given"] as? [String: Any])?["kind"] as? String != "wait" }
-        XCTAssertEqual(known.count, 3)
-        for one in known {
+        for one in made {
             let name = try XCTUnwrap(one["name"] as? String)
             let given = try XCTUnwrap(one["given"] as? [String: Any], name)
             let then = try XCTUnwrap(one["then"] as? [String: Any], name)
@@ -62,7 +56,9 @@ final class CrewNotificationTests: XCTestCase {
             XCTAssertEqual(read.id, given["invitationId"] as? String)
             XCTAssertEqual(read.crewId, given["crewId"] as? String)
             let aps = payload["aps"] as? [String: Any]
-            XCTAssertEqual(aps?["category"] as? String, CrewNotification.category)
+            let category = try XCTUnwrap(aps?["category"] as? String, name)
+            XCTAssertEqual(category, read.category, name)
+            XCTAssertTrue(CrewNotification.categories.contains(category), name)
         }
     }
 
@@ -70,14 +66,20 @@ final class CrewNotificationTests: XCTestCase {
 
     private let puzzle = CrewNotification(id: "i-1", kind: .puzzle(gameId: "g-1"), crewId: "c-1")
     private let crew = CrewNotification(id: "i-2", kind: .crew, crewId: "c-1")
+    private let wait = CrewNotification(id: "i-3", kind: .wait(waitingRoomId: "w-1"), crewId: "c-1")
 
     func test_pressingAPuzzleJoinsIt_andPressingACrewOpensTheInvitation_PROTOCOL12d() {
         XCTAssertEqual(puzzle.answer(to: .notification), .join("i-1"))
         XCTAssertEqual(crew.answer(to: .notification), .open("i-2"))
     }
 
+    func test_pressingAPuzzleBeingMade_joinsTheWait_PROTOCOL12d() {
+        XCTAssertEqual(wait.answer(to: .notification), .join("i-3"))
+        XCTAssertNil(wait.answer(to: .dismissal))
+    }
+
     func test_theButtonsAnswerEither_PROTOCOL12d() {
-        for one in [puzzle, crew] {
+        for one in [puzzle, crew, wait] {
             XCTAssertEqual(one.answer(to: .join), .join(one.id))
             XCTAssertEqual(one.answer(to: .notNow), .notNow(one.id))
         }

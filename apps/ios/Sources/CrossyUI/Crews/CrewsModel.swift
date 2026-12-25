@@ -54,6 +54,8 @@ public enum CrewInvitation: Equatable, Sendable, Identifiable {
 /// Where answering an invitation leads.
 public enum CrewDestination: Equatable, Sendable {
     case room(gameId: String)
+    /// Where a puzzle is being made (PROTOCOL.md section 12e). It turns into the puzzle's room.
+    case waitingRoom(String)
     case crew(crewId: String)
 }
 
@@ -160,7 +162,7 @@ public final class CrewsModel {
     /// Who is signed in, before `GET /me` has said what they have.
     @ObservationIgnored private var expected = ""
     /// Where each invitation joined since the app opened led, for its notification, which can still be
-    /// on the lock screen.
+    /// on the lock screen. Never a waiting room: the puzzle may have landed since, so that is asked again.
     @ObservationIgnored private var went: [String: CrewDestination] = [:]
     @ObservationIgnored private var undone: String?
     /// Ended cards put away with Done, which the list may still hold for a moment.
@@ -431,6 +433,11 @@ public final class CrewsModel {
             Task { await reload() }
             let to = CrewDestination.room(gameId: game.gameId)
             went[id] = to
+            onGo(to, id)
+            return to
+        case .success(.waitingRoom(let roomId)):
+            Task { await reload() }
+            let to = CrewDestination.waitingRoom(roomId)
             onGo(to, id)
             return to
         case .success(.crew(let crewId)):

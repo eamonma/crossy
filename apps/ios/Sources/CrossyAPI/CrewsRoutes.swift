@@ -108,6 +108,13 @@ extension CrossyAPIClient {
             Endpoint(method: "POST", path: ["crews", crewId, "games", gameId, "join"]))
     }
 
+    /// `POST /crews/{id}/slop/{waitingRoomId}/join`: into the crew's puzzle being made with no invitation, or
+    /// into the game the puzzle has become. `SLOP_OVER` and `GAME_ENDED` say `how`.
+    public func joinCrewSlop(_ waitingRoomId: String, of crewId: String) async throws -> JoinedSlop {
+        try await send(
+            Endpoint(method: "POST", path: ["crews", crewId, "slop", waitingRoomId, "join"]))
+    }
+
     // MARK: - Invitations
 
     /// `GET /invitations`. `tag` is the last answer's, whole, and nil for the first ask. When to
@@ -126,7 +133,8 @@ extension CrossyAPIClient {
         }
     }
 
-    /// `POST /invitations/{id}/join`: a seat in the puzzle's room, or a chair in the crew.
+    /// `POST /invitations/{id}/join`: a seat in the puzzle's room, a place in the
+    /// waiting room while the puzzle is being made, or a chair in the crew.
     /// `INVITATION_ENDED` says `how`.
     public func joinInvitation(_ invitationId: String) async throws -> JoinedInvitation {
         try await send(Endpoint(method: "POST", path: ["invitations", invitationId, "join"]))

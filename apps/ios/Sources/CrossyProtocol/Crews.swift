@@ -202,6 +202,54 @@ public struct CrewPuzzleOn: Sendable, Equatable, Decodable {
     }
 }
 
+/// A puzzle Slop is making for a crew. INV-6: no title and no pattern, which are the waiting room's for
+/// whoever comes in. Not printed, as nothing that holds the words is (INV-S11).
+public struct CrewMaking: Sendable, Equatable, Decodable, Unprinted {
+    public let waitingRoomId: String
+    /// A user id.
+    public let askedBy: String
+    public let askedAt: String
+    /// Squares a side: 9 or 15.
+    public let size: Int
+    public let level: SlopLevel
+    /// Nil until Slop has read the words and passed them, and always when they are kept.
+    public let words: String?
+    /// The crew's people in the waiting room now.
+    public let here: [String]
+    /// The caller is in the waiting room.
+    public let inRoom: Bool
+
+    public init(
+        waitingRoomId: String, askedBy: String, askedAt: String, size: Int, level: SlopLevel,
+        words: String?, here: [String], inRoom: Bool
+    ) {
+        self.waitingRoomId = waitingRoomId
+        self.askedBy = askedBy
+        self.askedAt = askedAt
+        self.size = size
+        self.level = level
+        self.words = words
+        self.here = here
+        self.inRoom = inRoom
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case waitingRoomId, askedBy, askedAt, size, level, words, here, inRoom
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        waitingRoomId = try o.decode(String.self, forKey: .waitingRoomId)
+        askedBy = try o.decode(String.self, forKey: .askedBy)
+        askedAt = try o.time(forKey: .askedAt)
+        size = try o.slopSize(forKey: .size)
+        level = try o.decode(SlopLevel.self, forKey: .level)
+        words = try o.decodeIfPresent(String.self, forKey: .words)
+        here = try o.decode([String].self, forKey: .here)
+        inRoom = try o.decode(Bool.self, forKey: .inRoom)
+    }
+}
+
 /// How a puzzle was solved, as someone who was not there may know it.
 public struct CrewSolve: Sendable, Equatable, Decodable {
     /// Active seconds, or the wall clock for a room from before they were counted. Nil if unknown.
@@ -298,6 +346,8 @@ public struct Crew: Sendable, Equatable, Decodable {
     public let you: You
     /// Puzzles being solved, newest first.
     public let on: [CrewPuzzleOn]
+    /// Puzzles being made, newest first.
+    public let making: [CrewMaking]
     public let lastSolvedAt: String?
 
     public var crewId: String { brief.crewId }
@@ -306,18 +356,19 @@ public struct Crew: Sendable, Equatable, Decodable {
 
     public init(
         brief: CrewBrief, madeBy: String, canRemove: String, you: You, on: [CrewPuzzleOn],
-        lastSolvedAt: String?
+        making: [CrewMaking] = [], lastSolvedAt: String?
     ) {
         self.brief = brief
         self.madeBy = madeBy
         self.canRemove = canRemove
         self.you = you
         self.on = on
+        self.making = making
         self.lastSolvedAt = lastSolvedAt
     }
 
     private enum CodingKeys: String, CodingKey {
-        case madeBy, canRemove, you, on, lastSolvedAt
+        case madeBy, canRemove, you, on, making, lastSolvedAt
     }
 
     public init(from decoder: any Decoder) throws {
@@ -327,6 +378,8 @@ public struct Crew: Sendable, Equatable, Decodable {
         canRemove = try o.decode(String.self, forKey: .canRemove)
         you = try o.decode(You.self, forKey: .you)
         on = try o.rows(forKey: .on)
+        // A server from before a crew could wait together does not say.
+        making = o.contains(.making) ? try o.rows(forKey: .making) : []
         lastSolvedAt = try o.timeIfPresent(forKey: .lastSolvedAt)
     }
 }

@@ -89,6 +89,44 @@ final class CrewWordsTests: XCTestCase {
         XCTAssertEqual(known.line, "For Sunday crew. Maya Lindqvist is solving now.")
     }
 
+    // MARK: A puzzle being made
+
+    func test_aPuzzleBeingMade_saysWhoIsMakingOne_andWhoIsWaiting_PROTOCOL12d() {
+        let bare = CrewWords.say(Sample.wait("w"), you: "priya")
+        XCTAssertEqual(bare, CrewSaid("Maya Lindqvist is making a puzzle", "For Sunday crew."))
+        let waited = CrewWords.say(Sample.wait("w", here: ["maya", "priya"]), you: "priya")
+        XCTAssertEqual(waited.line, "For Sunday crew. Maya Lindqvist is in the waiting room.")
+        XCTAssertEqual(CrewWords.say(Sample.wait("w", by: nil), you: "priya").title, "Someone is making a puzzle")
+    }
+
+    /// The words come once Slop has passed them, and only under the heading, which never says them.
+    func test_theWordsOfAPuzzleBeingMade_areSaidOnceTheyMayBe_andNeverInTheHeading_PROTOCOL12d() {
+        let said = CrewWords.say(Sample.wait("w", words: "birds of the north"), you: "priya")
+        XCTAssertEqual(said.title, "Maya Lindqvist is making a puzzle")
+        XCTAssertEqual(said.line, "For Sunday crew. About “birds of the north”.")
+    }
+
+    func test_aPuzzleBeingMade_isJoinedAsAPuzzle_andPassedInWordsOfItsOwn() {
+        let row = CrewInvitation.waiting(Sample.waiting(Sample.wait("w")))
+        XCTAssertEqual(row.joinTitle, Copy.crews.page.joinPuzzle)
+        XCTAssertEqual(CrewWords.passed([Sample.wait("w")]), "You chose Not now for Maya Lindqvist's puzzle")
+        XCTAssertEqual(
+            CrewInvitation.waiting(Sample.waiting(Sample.question("q"))).joinTitle, Copy.crews.waiting.joinCrew)
+    }
+
+    func test_theCrewsPage_saysWhoIsMakingAPuzzle_andWhatItWillBe() {
+        let crew = Sample.crew()
+        XCTAssertEqual(
+            CrewWords.say(making: Sample.making(), of: crew, you: "priya"),
+            CrewSaid("Maya Lindqvist is making a puzzle", "9 × 9, Medium."))
+        XCTAssertEqual(
+            CrewWords.say(making: Sample.making(by: "priya", words: "birds"), of: crew, you: "priya"),
+            CrewSaid("You're making a puzzle", "9 × 9, Medium. About “birds”."))
+        // Somebody who has left the crew since.
+        XCTAssertEqual(
+            CrewWords.say(making: Sample.making(by: "wes"), of: crew, you: "priya").title, "Someone is making a puzzle")
+    }
+
     func test_anInvitation_fromSomebodyWhoHasGone() {
         XCTAssertEqual(CrewWords.say(Sample.puzzle("p", by: nil), you: "priya").title, "Loose Change is in progress")
         let left = CrewWords.say(
@@ -118,10 +156,15 @@ final class CrewWordsTests: XCTestCase {
             XCTAssertNotEqual(
                 CrewWords.whyNot(CrewsFailure(.code(code))), Copy.common.errors.unknown, code.rawValue)
         }
-        for how in ["solved", "closed", "crewGone", "withdrawn"] {
+        for how in ["solved", "closed", "crewGone", "withdrawn", "neverMade"] {
             XCTAssertNotEqual(
                 CrewWords.whyNot(CrewsFailure(.code(.invitationEnded), how: how)), Copy.common.errors.unknown)
         }
+        let never = [
+            CrewsFailure(.code(.invitationEnded), how: "neverMade"), CrewsFailure(.code(.slopOver), how: "neverMade"),
+            CrewsFailure(.code(.slopNotFound)),
+        ]
+        for one in never { XCTAssertEqual(CrewWords.whyNot(one), "The puzzle was never made.") }
         XCTAssertEqual(CrewWords.whyNot(CrewsFailure(.notOpen)), Copy.crews.error.notYet)
     }
 }

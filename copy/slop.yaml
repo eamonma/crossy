@@ -483,7 +483,7 @@ messages:
   slop.link.waiting:
     text: "{count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}"
     args: { names: string, count: number }
-    note: Who is waiting for the puzzle to be made. names is a list of people's names.
+    note: Who is waiting for the puzzle to be made. names is a list of people's names. On the iPhone also on an invitation to a crew's puzzle being made.
   slop.link.solving:
     text: "{count, plural, one {{names} is solving.} other {{names} are solving.}}"
     args: { names: string, count: number }

@@ -90,6 +90,15 @@
 /* Heading over a crew's puzzles that are being solved, when there is more than the one shown on the table. */
 "crews.page.onNow" = "In progress";
 
+/* Heading on a crew's page over the puzzles Slop is making for the crew. */
+"crews.page.making" = "Being made";
+
+/* Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making. */
+"crews.page.youMake" = "You're making a puzzle";
+
+/* Under that name, before the puzzle has a title. size is common.geometry, level is slop.ask.easy, medium or hard. crews.invitation.about may follow. */
+"crews.page.kind" = "%1$@, %2$@.";
+
 /* Button that puts the reader in the room of a crew's puzzle, under the puzzle's name. */
 "crews.page.joinPuzzle" = "Join puzzle";
 
@@ -342,6 +351,9 @@
 /* Heading of an invitation to a puzzle Slop is still making for the crew. name is who asked for it. The heading never says what the puzzle is about. Once the puzzle is ready the invitation says crews.invitation.started. */
 "crews.invitation.making" = "%1$@ is making a puzzle";
 
+/* Under the heading crews.invitation.making, after whose puzzle it is, once the words may be read. words is what the person typed for Slop. Who is there follows, as slop.link.waiting. */
+"crews.invitation.about" = "About “%1$@”.";
+
 /* Heading of a puzzle invitation when whoever started the puzzle has deleted their account. */
 "crews.invitation.isOn" = "%1$@ is in progress";
 
@@ -405,6 +417,9 @@
 /* Line below the rooms on home that opens what the reader said Not now to, when that is one puzzle. */
 "crews.passed.puzzle" = "You chose Not now for %1$@";
 
+/* The same line for one puzzle that is still being made, which has no title yet. name is who is making the puzzle. */
+"crews.passed.making" = "You chose Not now for %1$@'s puzzle";
+
 /* The same line for one invitation to a crew. crew is its name. */
 "crews.passed.crew" = "You chose Not now for %1$@";
 
@@ -440,6 +455,9 @@
 
 /* Shown when answering an invitation that is no longer there for the reader. */
 "crews.error.withdrawn" = "The invitation was withdrawn.";
+
+/* Shown when joining a puzzle Slop was making and no puzzle came of the words, or whoever asked stopped the puzzle. */
+"crews.error.neverMade" = "The puzzle was never made.";
 
 /* Shown when joining a crew whose last person has left. */
 "crews.error.gone" = "The crew has ended.";

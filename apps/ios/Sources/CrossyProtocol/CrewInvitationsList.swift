@@ -2,7 +2,7 @@
 // build does not know, or that is over in a way it does not know, is dropped alone: there would be
 // nothing true to say about it.
 
-/// A puzzle someone is invited to, or the question whether to join a crew.
+/// A puzzle someone is invited to, one that is still being made, or the question whether to join a crew.
 public struct Invitation: Sendable, Equatable, Decodable {
     public struct Asker: Sendable, Equatable, Decodable {
         public let userId: String
@@ -39,8 +39,44 @@ public struct Invitation: Sendable, Equatable, Decodable {
         }
     }
 
+    /// A puzzle Slop is still making, as someone invited to its wait may see it: no title and no pattern
+    /// (INV-6). Not printed, as nothing that holds the words is (INV-S11).
+    public struct Wait: Sendable, Equatable, Decodable, Unprinted {
+        public let waitingRoomId: String
+        /// Squares a side: 9 or 15.
+        public let size: Int
+        public let level: SlopLevel
+        /// Nil until Slop has read the words and passed them, and always when they are kept.
+        public let words: String?
+        /// The crew's people in the waiting room now.
+        public let here: [String]
+
+        public init(waitingRoomId: String, size: Int, level: SlopLevel, words: String?, here: [String]) {
+            self.waitingRoomId = waitingRoomId
+            self.size = size
+            self.level = level
+            self.words = words
+            self.here = here
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case waitingRoomId, size, level, words, here
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let o = try decoder.container(keyedBy: CodingKeys.self)
+            waitingRoomId = try o.decode(String.self, forKey: .waitingRoomId)
+            size = try o.slopSize(forKey: .size)
+            level = try o.decode(SlopLevel.self, forKey: .level)
+            words = try o.decodeIfPresent(String.self, forKey: .words)
+            here = try o.decode([String].self, forKey: .here)
+        }
+    }
+
     public enum Subject: Sendable, Equatable {
         case puzzle(Puzzle)
+        /// When the puzzle lands the same invitation, with the same id, is to the puzzle.
+        case wait(Wait)
         case crew
     }
 
@@ -66,7 +102,7 @@ public struct Invitation: Sendable, Equatable, Decodable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case invitationId, kind, askedAt, askedBy, crew, fromGameId, game
+        case invitationId, kind, askedAt, askedBy, crew, fromGameId, game, wait
     }
 
     public init(from decoder: any Decoder) throws {
@@ -78,6 +114,7 @@ public struct Invitation: Sendable, Equatable, Decodable {
         fromGameId = try o.decodeIfPresent(String.self, forKey: .fromGameId)
         switch try o.decode(String.self, forKey: .kind) {
         case "puzzle": subject = .puzzle(try o.decode(Puzzle.self, forKey: .game))
+        case "wait": subject = .wait(try o.decode(Wait.self, forKey: .wait))
         case "crew": subject = .crew
         default: throw o.unreadable(.kind, "a kind this build does not know")
         }
@@ -107,7 +144,7 @@ public struct WaitingInvitation: Sendable, Equatable, Decodable {
 
 public struct PassedInvitation: Sendable, Equatable, Decodable {
     public let invitation: Invitation
-    /// When Not now runs out. Nil for a puzzle, kept until it is over.
+    /// When Not now runs out. Nil for a puzzle, made or being made, kept until it is over.
     public let keptUntil: String?
 
     public init(invitation: Invitation, keptUntil: String?) {
@@ -288,11 +325,15 @@ public struct JoinedCrew: Sendable, Equatable, Decodable {
 /// `POST /invitations/{id}/join`.
 public enum JoinedInvitation: Sendable, Equatable, Decodable {
     case game(JoinedGame)
+    /// The puzzle is still being made.
+    case waitingRoom(String)
     case crew(crewId: String)
 
     public init(from decoder: any Decoder) throws {
         if let crew = try? JoinedCrew(from: decoder) {
             self = .crew(crewId: crew.crewId)
+        } else if case .waitingRoom(let roomId)? = try? JoinedSlop(from: decoder) {
+            self = .waitingRoom(roomId)
         } else {
             self = .game(try JoinedGame(from: decoder))
         }

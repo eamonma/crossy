@@ -210,6 +210,15 @@ public struct SlopAsk: Sendable, Equatable, Unprinted {
     }
 }
 
+extension KeyedDecodingContainer {
+    /// Squares a side: 9 or 15.
+    func slopSize(forKey key: Key) throws -> Int {
+        let size = try decode(Int.self, forKey: key)
+        guard size == 9 || size == 15 else { throw unreadable(key, "not a size") }
+        return size
+    }
+}
+
 extension SlopAsk: Decodable {
     private enum CodingKeys: String, CodingKey {
         case askId, size, level, usuallySeconds, state, why, ahead, words, wordsPrivate, namesSomeone, title,
@@ -222,8 +231,7 @@ extension SlopAsk: Decodable {
 
     public init(from decoder: any Decoder) throws {
         let o = try decoder.container(keyedBy: CodingKeys.self)
-        let size = try o.decode(Int.self, forKey: .size)
-        guard size == 9 || size == 15 else { throw o.unreadable(.size, "not a size") }
+        let size = try o.slopSize(forKey: .size)
         let settled = (try? o.decode([String].self, forKey: .mask)).flatMap { SlopMask.read($0, size: size) }
         self.init(
             askId: try o.decode(String.self, forKey: .askId), size: size,

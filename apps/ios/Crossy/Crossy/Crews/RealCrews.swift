@@ -50,6 +50,9 @@ struct RealCrews: CrewsPort {
     func joinPuzzle(_ gameId: String, of crewId: String) async -> CrewsAnswer<String> {
         await ask { try await api.joinCrewPuzzle(gameId, of: crewId).gameId }
     }
+    func joinMaking(_ waitingRoomId: String, of crewId: String) async -> CrewsAnswer<JoinedSlop> {
+        await ask { try await api.joinCrewSlop(waitingRoomId, of: crewId) }
+    }
     func linkView(_ token: CrewToken) async -> CrewsAnswer<CrewLinkView> {
         await ask { try await api.crewLinkView(token) }
     }

@@ -724,6 +724,20 @@ public enum Copy {
             /// Note: Heading over a crew's puzzles that are being solved, when there is more than the one shown on the table.
             public static var onNow: String { CopyTable.string("crews.page.onNow", "Crews") }
 
+            /// Being made
+            /// Note: Heading on a crew's page over the puzzles Slop is making for the crew.
+            public static var making: String { CopyTable.string("crews.page.making", "Crews") }
+
+            /// You're making a puzzle
+            /// Note: Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making.
+            public static var youMake: String { CopyTable.string("crews.page.youMake", "Crews") }
+
+            /// {size}, {level}.
+            /// Note: Under that name, before the puzzle has a title. size is common.geometry, level is slop.ask.easy, medium or hard. crews.invitation.about may follow.
+            public static func kind(size: String, level: String) -> String {
+                CopyTable.format("crews.page.kind", "Crews", size, level)
+            }
+
             /// Join puzzle
             /// Note: Button that puts the reader in the room of a crew's puzzle, under the puzzle's name.
             public static var joinPuzzle: String { CopyTable.string("crews.page.joinPuzzle", "Crews") }
@@ -1014,6 +1028,10 @@ public enum Copy {
             /// Note: Shown when answering an invitation that is no longer there for the reader.
             public static var withdrawn: String { CopyTable.string("crews.error.withdrawn", "Crews") }
 
+            /// The puzzle was never made.
+            /// Note: Shown when joining a puzzle Slop was making and no puzzle came of the words, or whoever asked stopped the puzzle.
+            public static var neverMade: String { CopyTable.string("crews.error.neverMade", "Crews") }
+
             /// The crew has ended.
             /// Note: Shown when joining a crew whose last person has left.
             public static var gone: String { CopyTable.string("crews.error.gone", "Crews") }
@@ -1174,6 +1192,12 @@ public enum Copy {
                 CopyTable.format("crews.invitation.making", "Crews", name)
             }
 
+            /// About “{words}”.
+            /// Note: Under the heading crews.invitation.making, after whose puzzle it is, once the words may be read. words is what the person typed for Slop. Who is there follows, as slop.link.waiting.
+            public static func about(words: String) -> String {
+                CopyTable.format("crews.invitation.about", "Crews", words)
+            }
+
             /// {title} is in progress
             /// Note: Heading of a puzzle invitation when whoever started the puzzle has deleted their account.
             public static func isOn(title: String) -> String {
@@ -1296,6 +1320,12 @@ public enum Copy {
             /// Note: Line below the rooms on home that opens what the reader said Not now to, when that is one puzzle.
             public static func puzzle(title: String) -> String {
                 CopyTable.format("crews.passed.puzzle", "Crews", title)
+            }
+
+            /// You chose Not now for {name}'s puzzle
+            /// Note: The same line for one puzzle that is still being made, which has no title yet. name is who is making the puzzle.
+            public static func making(name: String) -> String {
+                CopyTable.format("crews.passed.making", "Crews", name)
             }
 
             /// You chose Not now for {crew}
@@ -4635,7 +4665,7 @@ public enum Copy {
             }
 
             /// {count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}
-            /// Note: Who is waiting for the puzzle to be made. names is a list of people's names.
+            /// Note: Who is waiting for the puzzle to be made. names is a list of people's names. On the iPhone also on an invitation to a crew's puzzle being made.
             public static func waiting(names: String, count: Int) -> String {
                 CopyTable.format("slop.link.waiting", "Slop", names, count)
             }
