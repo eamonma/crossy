@@ -31,6 +31,28 @@ internal data class PersonClock(val zone: ZoneId, val locale: Locale, val is24Ho
     }
 }
 
+/** A moment something will be true from, by the person's own clock: today and tomorrow with a time of day, or
+ *  a day after them with its date. */
+internal sealed interface ComingMoment {
+    data class Today(val time: String) : ComingMoment
+    data class Tomorrow(val time: String) : ComingMoment
+    data class Later(val date: String) : ComingMoment
+
+    companion object {
+        /** To the minute after, so at that minute it is true. Null for a time that has passed, or is none. */
+        fun of(iso: String?, now: Long, clock: PersonClock): ComingMoment? {
+            val ms = iso?.let(WireTime::milliseconds)?.takeIf { it > now } ?: return null
+            val at = clock.at((ms + 59_999) / 60_000 * 60_000)
+            val today = clock.at(now).toLocalDate()
+            return when (at.toLocalDate()) {
+                today -> Today(clock.time(at))
+                today.plusDays(1) -> Tomorrow(clock.time(at))
+                else -> Later(clock.day(at))
+            }
+        }
+    }
+}
+
 @Composable
 internal fun personClock(): PersonClock =
     PersonClock(ZoneId.systemDefault(), Locale.getDefault(), DateFormat.is24HourFormat(LocalContext.current))
@@ -62,17 +84,12 @@ internal object PlanWords {
         else -> Copy.plan.per.hours(what = what, hours = hours)
     }
 
-    /** "Resets tomorrow at 10:10 AM", or null with nothing used, or for a time that has passed. To the
-     *  minute after, so at that minute it is true. */
-    fun reset(resetsAt: String?, now: Long, clock: PersonClock): String? {
-        val ms = resetsAt?.let(WireTime::milliseconds)?.takeIf { it > now } ?: return null
-        val at = clock.at((ms + 59_999) / 60_000 * 60_000)
-        val today = clock.at(now).toLocalDate()
-        return when (at.toLocalDate()) {
-            today -> Copy.plan.resets.at(time = clock.time(at))
-            today.plusDays(1) -> Copy.plan.resets.tomorrow(time = clock.time(at))
-            else -> Copy.plan.resets.on(date = clock.day(at))
-        }
+    /** "Resets tomorrow at 10:10 AM", or null with nothing used, or for a time that has passed. */
+    fun reset(resetsAt: String?, now: Long, clock: PersonClock): String? = when (val coming = ComingMoment.of(resetsAt, now, clock)) {
+        is ComingMoment.Today -> Copy.plan.resets.at(time = coming.time)
+        is ComingMoment.Tomorrow -> Copy.plan.resets.tomorrow(time = coming.time)
+        is ComingMoment.Later -> Copy.plan.resets.on(date = coming.date)
+        null -> null
     }
 
     /** Under how many are left: what the plan has, and when the count resets. */

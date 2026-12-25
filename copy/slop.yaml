@@ -4,8 +4,7 @@
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true.
-# The web and the iPhone ship these today; a key only one of them says is marked. Android widens
-# `platforms` as it takes each one up.
+# A key that not every surface says is marked.
 # Slop is a name, for the part of Crossy that makes the puzzles and for whoever makes them. Keep the name.
 # "The words" are always what somebody typed. No line promises to tell anyone when a puzzle is ready,
 # since nothing can, and none says how long a puzzle takes but with a time the server measured.
@@ -13,7 +12,7 @@
 # common.geometry; network and unknown failures are common.errors; You and Someone are crews.you and
 # common.someone; a guest's line over the board is room.spectator.signIn. The link's preview is site.slop.
 surface: slop
-platforms: [web, ios]
+platforms: [web, ios, android]
 banned:
   it: Name the puzzle, the words, the room or the link.
   its: Name the puzzle, the words, the room or the link.
@@ -215,11 +214,11 @@ messages:
     note: The button Copy room link, for a moment after the link was copied.
   slop.wait.share:
     text: Share room link
-    platforms: [ios]
+    platforms: [ios, android]
     note: Button in the waiting room, always there. Opens the system's share sheet with the link friends open to wait together. At most 24 characters.
   slop.wait.more:
     text: Change or stop the puzzle
-    platforms: [ios]
+    platforms: [ios, android]
     note: Spoken label of the button with three dots at the top of the waiting room, for the person who asked. It opens a menu to change the words, show the words to friends or not, or stop the puzzle being made.
   slop.wait.alone:
     text: Send the room link to friends and wait together.
@@ -379,6 +378,9 @@ messages:
       ios:
         text: The pattern is done. Pick a square to start on.
         why: An iPhone has no arrow keys. VoiceOver says how to change the board's value by itself.
+      android:
+        text: The pattern is done. Pick a square to start on.
+        why: A phone has no arrow keys. TalkBack says how to change the board's value by itself.
   slop.say.snake:
     text: "The pattern is done. To pick a square to start on, press the button Pick a square instead."
     platforms: [web]
@@ -399,6 +401,9 @@ messages:
       ios:
         text: "The empty crossword, {cols} by {rows}. Pick a square to start on."
         why: An iPhone has no arrow keys. VoiceOver says how to change the board's value by itself.
+      android:
+        text: "The empty crossword, {cols} by {rows}. Pick a square to start on."
+        why: A phone has no arrow keys. TalkBack says how to change the board's value by itself.
 
   # A time the server measured
 
@@ -468,7 +473,7 @@ messages:
   slop.link.waiting:
     text: "{count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}"
     args: { names: string, count: number }
-    note: Who is waiting for the puzzle to be made. names is a list of people's names. On the iPhone also on an invitation to a crew's puzzle being made.
+    note: Who is waiting for the puzzle to be made. names is a list of people's names. On the phones also on an invitation to a crew's puzzle being made.
   slop.link.solving:
     text: "{count, plural, one {{names} is solving.} other {{names} are solving.}}"
     args: { names: string, count: number }

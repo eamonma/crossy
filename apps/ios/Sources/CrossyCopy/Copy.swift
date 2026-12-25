@@ -4665,7 +4665,7 @@ public enum Copy {
             }
 
             /// {count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}
-            /// Note: Who is waiting for the puzzle to be made. names is a list of people's names. On the iPhone also on an invitation to a crew's puzzle being made.
+            /// Note: Who is waiting for the puzzle to be made. names is a list of people's names. On the phones also on an invitation to a crew's puzzle being made.
             public static func waiting(names: String, count: Int) -> String {
                 CopyTable.format("slop.link.waiting", "Slop", names, count)
             }

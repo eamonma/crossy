@@ -1,0 +1,189 @@
+// Asking for a puzzle: what is typed and chosen, whether this person can ask, and what the ask came to; and
+// the poster's two steps, the words and then what is chosen under them.
+
+package crossy.ui.slop
+
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import crossy.protocol.APIErrorCode
+import crossy.protocol.AskSlopRequest
+import crossy.protocol.Crew
+import crossy.protocol.SlopAsk
+import crossy.protocol.SlopAsking
+import crossy.protocol.SlopLevel
+import crossy.protocol.WireTime
+import crossy.slop.AskedWords
+import crossy.ui.crews.CrewWords
+import crossy.ui.crews.CrewsModel
+import crossy.ui.plan.PersonClock
+import kotlinx.coroutines.delay
+
+@Stable
+internal class SlopAskModel(
+    private val port: SlopPort,
+    private val now: () -> Long = System::currentTimeMillis,
+    /** Answers null when the ask led somewhere. */
+    private val send: suspend (AskSlopRequest) -> SlopFailure?,
+) {
+    private var typed by mutableStateOf("")
+    private var crew by mutableStateOf<String?>(null)
+
+    var words: String
+        get() = typed
+        set(next) {
+            if (next != typed) refused = null
+            typed = next
+        }
+    var size by mutableStateOf(9)
+    var level by mutableStateOf(SlopLevel.MEDIUM)
+
+    /** The switch as it is read: on, friends in the waiting room can read the words. */
+    var showsWords by mutableStateOf(true)
+
+    /** The crew that is asked with it, for a new waiting room. */
+    var crewId: String?
+        get() = crew
+        set(next) {
+            if (next != crew) refused = null
+            crew = next
+        }
+
+    /** What the server said of asking when the screen opened. A hint: the ask itself decides. */
+    private var asking by mutableStateOf<SlopAsking?>(null)
+    var isOpening by mutableStateOf(false)
+        private set
+
+    /** Why the last ask came to nothing. */
+    var refused by mutableStateOf<SlopFailure?>(null)
+        private set
+
+    /** Make was pressed with words that cannot be taken. */
+    private var hasTried by mutableStateOf(false)
+
+    /** Starts from the ask of a waiting room, to change its words. */
+    fun startFrom(ask: SlopAsk) {
+        words = ask.words.orEmpty()
+        size = ask.size
+        level = ask.level
+        showsWords = !ask.wordsPrivate
+    }
+
+    suspend fun load() {
+        (port.asking() as? SlopAnswer.Got)?.let { asking = it.value }
+    }
+
+    val count: Int get() = AskedWords.count(words)
+    val isTooLong: Boolean get() = count > AskedWords.MOST
+
+    /** Until when they cannot ask for another, while there are none left. */
+    val fullUntil: String? get() = failure?.takeIf { it.has(APIErrorCode.SLOP_DAY_FULL) }?.nextAt
+
+    /** Waits until they can ask again and reads whether they can. Run while the poster is on the screen. */
+    suspend fun waitUntilOpen() {
+        val at = fullUntil?.let(WireTime::milliseconds) ?: return
+        delay(maxOf(0, at - now()) + 1_000)
+        refused = null
+        load()
+    }
+
+    /** At the foot, when one puzzle is left. */
+    val left: String? get() = if (failure == null) SlopWords.left(asking) else null
+    val isVague: Boolean get() = AskedWords.isVague(words)
+
+    /** The reason that stands over what was typed, if one does. */
+    private val failure: SlopFailure? get() = refused ?: SlopWords.hint(asking, now())
+    fun problem(clock: PersonClock): String? {
+        failure?.let { return SlopWords.whyNot(it, now(), clock, forCrew = crewId != null) }
+        if (isTooLong) return SlopWords.no(AskedWords.No.LONG)
+        return (AskedWords.read(words) as? AskedWords.Not)?.takeIf { hasTried }?.let { SlopWords.no(it.no) }
+    }
+
+    /** Pressing Make could come to nothing else, so there is nothing to press. */
+    val isBlocked: Boolean
+        get() = when (val why = failure?.why) {
+            SlopFailure.Why.NotOpen -> true
+            is SlopFailure.Why.Code -> why.code in FOR_GOOD
+            else -> false
+        }
+    val canMake: Boolean get() = !isBlocked && AskedWords.read(words) is AskedWords.Taken
+
+    /** Add a word and leave room for the next. */
+    fun add(word: String) {
+        (AskedWords.read(words) as? AskedWords.Taken)?.let { words = "${it.words} $word " }
+    }
+
+    /** Whether the words can be taken. Says why from here on, when they cannot. */
+    fun takesWords(): Boolean {
+        hasTried = true
+        return AskedWords.read(words) is AskedWords.Taken
+    }
+
+    suspend fun make() {
+        hasTried = true
+        val taken = AskedWords.read(words) as? AskedWords.Taken ?: return
+        if (isOpening || isBlocked) return
+        isOpening = true
+        refused = null
+        refused = send(AskSlopRequest(taken.words, size, level, keepsWords = !showsWords, crewId = crewId))
+        isOpening = false
+    }
+
+    private companion object {
+        val FOR_GOOD = setOf(APIErrorCode.SLOP_DAY_FULL, APIErrorCode.SLOP_CLOSED, APIErrorCode.FULL_ACCOUNT_REQUIRED)
+    }
+}
+
+/** Asking on the poster, in two steps. */
+@Stable
+internal class SlopPosterModel(val ask: SlopAskModel, private val known: CrewsModel, fromCrew: String? = null) {
+    enum class Step { TYPING, CHOOSING }
+
+    var step by mutableStateOf(Step.TYPING)
+        private set
+
+    /** Whom it is for, null for just this person. Asking a crew notifies its people, so nobody is chosen here
+     *  but by the person, or by the crew's page they came from. */
+    private var chosen by mutableStateOf(fromCrew)
+
+    // MARK: Whom for
+
+    /** The crews there are to choose from. With none there is nothing to choose. */
+    val crews: List<Crew> get() = known.known
+
+    /** The crew that will be asked: one whose name is on the screen, or nobody. */
+    val crew: Crew? get() = chosen?.let(known::crew)
+    val crewName: String? get() = crew?.let(::name)
+    fun name(crew: Crew): String = CrewWords.name(crew.brief, known.you)
+    fun choose(crewId: String?) {
+        chosen = crewId
+        ask.crewId = crewId
+    }
+
+    // MARK: The steps
+
+    /** Next leads somewhere, if only to what is wrong with the words. */
+    val canGoOn: Boolean get() = step == Step.TYPING && ask.words.isNotEmpty() && !ask.isBlocked
+
+    /** From the words to the choices, unless the words cannot be taken: then why not is said over the
+     *  keyboard. */
+    fun goOn() {
+        if (canGoOn && ask.takesWords()) step = Step.CHOOSING
+    }
+
+    /** The prompt was pressed under the whole poster. */
+    fun goBack() {
+        if (!ask.isOpening && !ask.isBlocked) step = Step.TYPING
+    }
+
+    /** A press on Make can lead to a waiting room. */
+    val canMake: Boolean get() = step == Step.CHOOSING && ask.canMake && !ask.isOpening
+    suspend fun make() {
+        if (!canMake) return
+        ask.crewId = crew?.crewId
+        ask.make()
+        // They have left the crew, or been removed from it, since the crews were read.
+        if (ask.refused?.has(APIErrorCode.CREW_NOT_FOUND) == true) known.reload()
+    }
+}
