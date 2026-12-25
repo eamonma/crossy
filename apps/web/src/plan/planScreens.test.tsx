@@ -88,14 +88,14 @@ describe("Your plan in Settings", () => {
     );
     const text = section()!.textContent!;
     for (const words of [
-      "Free",
+      "Regular",
       "Slop puzzles",
       "1 left",
       "2 a month. Resets February 12",
     ])
       expect(text).toContain(words);
     expect(squares()).toHaveLength(2);
-    // The open one is Free's: a square and no ring. Nobody is read a square with nothing in it.
+    // The open one is Regular's: a square and no ring. Nobody is read a square with nothing in it.
     expect(document.querySelector(".plan-ring")).toBeNull();
     expect(squares()[1]!.getAttribute("aria-hidden")).toBe("true");
     expect(
@@ -209,13 +209,13 @@ describe("the account menu", () => {
     return document.querySelector("[role=menu]")!.textContent!;
   };
 
-  it("says Deluxe beside Settings, and nothing of Free", async () => {
+  it("says Deluxe beside Settings, and nothing of Regular", async () => {
     await open("/", deluxe());
     expect(await menu()).toContain("SettingsDeluxe");
     await page!.close();
     await open("/", free());
-    expect(await menu()).toMatch(/Settings(?!Free)/);
-    expect(document.body.textContent).not.toContain("Free");
+    expect(await menu()).toMatch(/Settings(?!Regular)/);
+    expect(document.body.textContent).not.toContain("Regular");
   });
 
   it("says nothing of a plan in a room", async () => {
