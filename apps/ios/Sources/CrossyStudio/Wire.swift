@@ -240,6 +240,20 @@ public struct VersionList: StudioAnswer, Equatable {
     }
 }
 
+/// `GET /studio/puzzles/{id}/versions/{versionId}`.
+public struct VersionOpened: StudioAnswer, Equatable, Unlogged {
+    public let version: PuzzleVersion
+    /// As it was kept. `StudioDocument.open` reads it.
+    public let document: JSONValue
+
+    public init?(json: JSONValue) {
+        guard let version = PuzzleVersion(json: json), let document = json.object?["document"]
+        else { return nil }
+        self.version = version
+        self.document = document
+    }
+}
+
 // MARK: - Publishing
 
 /// One published copy, which never changes but to be withdrawn.
@@ -301,6 +315,16 @@ public struct PublishedPuzzle: StudioAnswer, Equatable {
         }
         self.edition = edition
         unchanged = o.isTrue("unchanged")
+    }
+}
+
+/// What withdrawing an edition answers.
+public struct WithdrawnEdition: StudioAnswer, Equatable {
+    public let edition: Edition
+
+    public init?(json: JSONValue) {
+        guard let edition = json.object?["edition"].flatMap(Edition.init) else { return nil }
+        self.edition = edition
     }
 }
 

@@ -1,6 +1,6 @@
 // The Studio's routes (PROTOCOL.md section 12c): the list, a puzzle made, opened, saved, put in the trash
-// and taken out of it, its versions and its editions. Restoring a version, naming one and withdrawing an
-// edition have no caller yet.
+// and taken out of it, its versions and its editions. Restoring a version and naming one have no
+// caller yet.
 //
 // A refusal with one of these routes' codes is thrown as `StudioRefusal`; anything else fails as every
 // route does (CrossyAPIError). A `404` with no code is how the server answers an account without the
@@ -98,6 +98,11 @@ extension CrossyAPIClient {
                 method: "GET", path: studioPath(id, "versions"), query: studioPage(limit, cursor)))
     }
 
+    /// `GET /studio/puzzles/{id}/versions/{versionId}`: the puzzle as that version kept it.
+    public func openStudioVersion(_ id: String, _ version: String) async throws -> VersionOpened {
+        try await studio(Endpoint(method: "GET", path: studioPath(id, "versions", version)))
+    }
+
     /// `GET /studio/puzzles/{id}/editions`, latest first.
     public func studioEditions(_ id: String) async throws -> [Edition] {
         let list: EditionList = try await studio(
@@ -115,6 +120,15 @@ extension CrossyAPIClient {
                 method: "POST", path: studioPath(id, "editions"),
                 body: Data(publishBody(revision: revision).text.utf8),
                 headers: ["Idempotency-Key": key.uuidString.lowercased()]))
+    }
+
+    /// `POST /studio/puzzles/{id}/editions/{number}/withdraw`: no new room can start on it. The same
+    /// again when it is withdrawn already. It cannot be undone.
+    public func withdrawStudioEdition(_ id: String, number: Int) async throws -> Edition {
+        let withdrawn: WithdrawnEdition = try await studio(
+            Endpoint(
+                method: "POST", path: studioPath(id, "editions", String(number), "withdraw")))
+        return withdrawn.edition
     }
 
     // MARK: - Plumbing

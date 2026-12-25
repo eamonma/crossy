@@ -90,6 +90,30 @@ final class StudioRoutesTests: XCTestCase {
         let editions = try await client.studioEditions("p-1")
         XCTAssertEqual(editions, [])
         _ = try sent("GET /studio/puzzles/p-1/editions")
+
+        answer(
+            200,
+            #"{"id":"v","kind":"edition","name":null,"revision":3,"createdAt":"a","progress":{"squares":9,"filled":9,"entries":6,"clued":6},"document":{"n":1.50}}"#
+        )
+        let version = try await client.openStudioVersion("p-1", "v")
+        XCTAssertEqual(version.version.kind, .edition)
+        XCTAssertEqual(version.document.text, #"{"n":1.50}"#, "as it was kept")
+        _ = try sent("GET /studio/puzzles/p-1/versions/v")
+    }
+
+    func test_withdrawing_PROTOCOL12c() async throws {
+        let client = makeStubbedClient()
+        answer(
+            200,
+            #"{"edition":{"number":2,"puzzleId":"z","change":"clues","revision":7,"publishedAt":"a","withdrawnAt":"b"}}"#
+        )
+        let edition = try await client.withdrawStudioEdition("p-1", number: 2)
+        XCTAssertEqual(edition.withdrawnAt, "b")
+        _ = try sent("POST /studio/puzzles/p-1/editions/2/withdraw")
+
+        answer(404, #"{"error":"EDITION_NOT_FOUND","message":"m"}"#)
+        let refused = await refusal { _ = try await client.withdrawStudioEdition("p-1", number: 3) }
+        XCTAssertEqual(refused?.code, .editionNotFound)
     }
 
     // MARK: - Saving
