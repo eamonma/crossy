@@ -46,28 +46,38 @@ extension CrewsModel {
 public struct PlanCard: View {
     private let plan: PlanModel
     private let stands: Bool
+    private let onPuzzles: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// `stands`: this page has room for the card now (`PlanCardPlace`).
-    public init(plan: PlanModel, stands: Bool) {
+    /// `stands`: this page has room for the card now (`PlanCardPlace`). `onPuzzles`: to Puzzles, where a puzzle
+    /// is asked for.
+    public init(plan: PlanModel, stands: Bool, onPuzzles: @escaping () -> Void) {
         self.plan = plan
         self.stands = stands
+        self.onPuzzles = onPuzzles
     }
 
     public var body: some View {
         Group {
             if stands, let usage = plan.card {
-                PlanCardPaper(limits: usage.limits, onClose: plan.closeCard)
+                PlanCardPaper(limits: usage.limits, onPuzzles: toPuzzles, onClose: plan.closeCard)
                     .padding(.horizontal, 16).padding(.bottom, 10)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(CrewMotion.settle(reduceMotion), value: stands && plan.card != nil)
     }
+
+    /// The card has done its work, and would stand over the puzzles.
+    private func toPuzzles() {
+        plan.closeCard()
+        onPuzzles()
+    }
 }
 
 private struct PlanCardPaper: View {
     let limits: [LimitUsage]
+    let onPuzzles: () -> Void
     let onClose: () -> Void
     @Environment(\.gridGround) private var ground
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -97,7 +107,9 @@ private struct PlanCardPaper: View {
             ForEach(limits, id: \.name) { limit in
                 // The largest words need the room.
                 if limit.count <= Self.run, limit.puzzles != nil, !type.isAccessibilitySize {
-                    rings(limit.count).padding(.top, 16)
+                    Button(action: onPuzzles) { rings(limit.count).contentShape(Rectangle()) }
+                        .buttonStyle(CrewPressStyle())
+                        .padding(.top, 16)
                 }
                 Text(verbatim: PlanWords.has(limit))
                     .font(.subheadline)
@@ -116,6 +128,8 @@ private struct PlanCardPaper: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: said))
         .accessibilityValue(Text(verbatim: limits.map(PlanWords.has).joined(separator: ". ")))
+        .accessibilityHint(Text(verbatim: Copy.plan.toPuzzles))
+        .accessibilityAction(.default, onPuzzles)
         .accessibilityIdentifier("plan-card")
         .overlay(alignment: .topTrailing) {
             CrewCloseButton(label: Copy.plan.close, action: onClose).padding(6)

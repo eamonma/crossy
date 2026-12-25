@@ -1076,7 +1076,10 @@ struct ArrivalRootView: View {
     // MARK: - The plan (PROTOCOL.md section 12f)
 
     private var planCard: some View {
-        PlanCard(plan: model.plan, stands: planCardStands)
+        PlanCard(plan: model.plan, stands: planCardStands) {
+            puzzlesPath.removeAll()
+            tab = .puzzles
+        }
     }
 
     /// This page has room for the plan's card now.

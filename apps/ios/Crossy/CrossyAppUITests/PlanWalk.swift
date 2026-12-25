@@ -73,6 +73,27 @@ final class PlanWalk: XCTestCase {
         XCTAssertFalse(card.exists, "closed for good")
     }
 
+    /// The rings are the puzzles the plan has, and pressing them goes to where one is asked for.
+    func test_theRings_goToPuzzles_andADragOnThemOnlyClosesTheCard() {
+        launch("-i3Plan deluxe -i3PlanCard")
+        let card = element("plan-card")
+        // The card is one element, and the rings stand in its lower half.
+        let rings = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        still("card-rings", after: 2)
+        XCTAssertFalse(element("slop-row").exists)
+        rings.tap()
+        XCTAssertTrue(element("slop-row").waitForExistence(timeout: 10), "not on Puzzles")
+        isGone("plan-card")
+
+        launch("-i3Plan deluxe -i3PlanCard")
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        Thread.sleep(forTimeInterval: 2)
+        rings.press(forDuration: 0.05, thenDragTo: rings.withOffset(CGVector(dx: 0, dy: 160)))
+        isGone("plan-card")
+        XCTAssertFalse(element("slop-row").exists, "a drag is not a press")
+    }
+
     func test_anInvitationGoesFirst() {
         launch("-i3Plan deluxe -i3PlanCard -i3Crews one")
         XCTAssertTrue(button("Join puzzle").waitForExistence(timeout: 20))
