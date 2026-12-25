@@ -14,14 +14,9 @@
 package crossy.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,15 +24,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -181,7 +172,6 @@ internal fun MakeRoomPicture(
     tint: RGBColor,
     reduceMotion: Boolean,
     g: SettingsGround,
-    modifier: Modifier = Modifier,
     /** A clock in seconds; a test passes its own. */
     clock: () -> Double = ::reactionNow,
 ) {
@@ -198,27 +188,14 @@ internal fun MakeRoomPicture(
     }
 
     val share = BOX_W * TRACE_CELL / GridModule.UNIT / TRACE_W
-    Box(modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 18.dp), contentAlignment = Alignment.TopCenter) {
-            MakeRoomDrawing(
-                frame = { frame.value },
-                paint = remember(g, tint) { MakeRoomPaint(g.ground, tint) },
-                g = g,
-                // Its share of the trace's width, which is where both stop growing.
-                modifier = Modifier.widthIn(max = TRACE_W.dp).fillMaxWidth(share),
-            )
-        }
-        // An icon in the corner with a spoken name, so no word competes with the picture.
-        if (!reduceMotion) Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .size(48.dp)
-                .clickable(role = Role.Button) { play = play.replayed(now(), reduceMotion = false) }
-                .semantics { contentDescription = Copy.settings.solving.replay },
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("↺", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = g.explanation, modifier = Modifier.clearAndSetSemantics {})
-        }
+    DemoPanel(reduceMotion, g, onReplay = { play = play.replayed(now(), reduceMotion = false) }) {
+        MakeRoomDrawing(
+            frame = { frame.value },
+            paint = remember(g, tint) { MakeRoomPaint(g.ground, tint) },
+            g = g,
+            // Its share of the trace's width, which is where both stop growing.
+            modifier = Modifier.widthIn(max = TRACE_W.dp).fillMaxWidth(share),
+        )
     }
 }
 

@@ -169,9 +169,9 @@ Backspace runs once on its empty first square, sweeping back across the empty ro
 Motion, both demos: **still until touched.** At rest each demo is a finished diagram. Changing
 a setting that steers a demo plays its keystrokes once (about 640 ms per step), then rests:
 Skip filled squares and At the end of a word play the trace; Skip finished clues and
-Backspace into previous word play the clue hop. Space plays nothing. A small Replay button
-above each diagram replays it. Nothing loops. Under Reduce Motion there is no playback and no
-Replay; the finished diagram is the whole design, so nothing is lost. Web speaks each diagram
+Backspace into previous word play the clue hop. Space plays nothing. A small Replay button,
+the same above each diagram, replays it. Nothing loops. Under Reduce Motion there is no playback
+and no Replay; the finished diagram is the whole design, so nothing is lost. Web speaks each diagram
 through its label (`settings.solving.route.*`, `settings.solving.hop.*`); iOS and Android hide
 the drawings from assistive tech.
 
@@ -223,8 +223,8 @@ word the clue names.
   is, 200 ms on and 250 ms off. A press halfway turns it round.
 - **Replay** plays arriving on the clue, once: your square lands, the clue appears and the word takes its
   light tint at once, and 300 ms later the board makes room. Off, the light tint is the whole of it.
-  Replay here is an icon in the corner with a spoken name, so that it does not compete. At rest the
-  picture is the finished one. Under Reduce Motion there is no Replay and the switch cuts.
+  Its button is the one over the other two diagrams. At rest the picture is the finished one. Under
+  Reduce Motion there is no Replay and the switch cuts.
 - Changing the switch in a room takes effect at once (SALIENCE.md Y15). Stored on the device.
 
 **Outline cursors and words** (touch platforms; 17.3) comes under it,

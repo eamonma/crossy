@@ -254,7 +254,7 @@ internal fun SettingsSolvingPage(
 
 /** A demo at the head of its group: Replay above it unless motion is removed, the drawing centered. */
 @Composable
-private fun DemoPanel(reduceMotion: Boolean, g: SettingsGround, onReplay: () -> Unit, content: @Composable () -> Unit) {
+internal fun DemoPanel(reduceMotion: Boolean, g: SettingsGround, onReplay: () -> Unit, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp)) {
         if (!reduceMotion) ReplayButton(g, Modifier) { onReplay() }
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { content() }
