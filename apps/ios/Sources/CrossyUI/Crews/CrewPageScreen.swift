@@ -19,6 +19,8 @@ public struct CrewPageScreen: View {
     @State private var typed = ""
     /// To iPhone Settings, for somebody who has notifications off. Nil for anybody else.
     private let onNotificationSettings: (() -> Void)?
+    /// Asks the system for notifications, for somebody it has not asked. Nil for anybody else.
+    private let onTurnOnNotifications: (() -> Void)?
     @State private var avatarCache = AvatarImageCache()
     @Environment(\.gridGround) private var ground
     @Environment(\.dynamicTypeSize) private var type
@@ -28,7 +30,7 @@ public struct CrewPageScreen: View {
     public init(
         crewId: String, crews: CrewsModel, zoom: RoomZoomSource? = nil, onRoom: @escaping (String) -> Void,
         onStart: @escaping (String) -> Void, onHome: @escaping () -> Void,
-        onNotificationSettings: (() -> Void)? = nil
+        onNotificationSettings: (() -> Void)? = nil, onTurnOnNotifications: (() -> Void)? = nil
     ) {
         _model = State(initialValue: CrewPageModel(crewId: crewId, crews: crews))
         self.zoom = zoom
@@ -36,6 +38,7 @@ public struct CrewPageScreen: View {
         self.onStart = onStart
         self.onHome = onHome
         self.onNotificationSettings = onNotificationSettings
+        self.onTurnOnNotifications = onTurnOnNotifications
     }
 
     public var body: some View {
@@ -241,6 +244,10 @@ public struct CrewPageScreen: View {
                     get: { model.invitationsAreOn },
                     set: { on in Task { await model.setInvitations(on: on) } }))
                 .tint(.green)
+            if model.invitationsAreOn, let onTurnOnNotifications {
+                Button(Copy.notifications.turnOn, action: onTurnOnNotifications)
+                    .fontWeight(.semibold).foregroundStyle(Color(rgb: ground.tokens.ink))
+            }
         } footer: {
             if let note = model.invitationsNote {
                 Text(verbatim: note)

@@ -131,6 +131,8 @@ struct ArrivalRootView: View {
     /// keeps the plain push.
     @State private var puzzlesZoomSourceID: String?
     @Namespace private var puzzleZoom
+    /// The app's own question about notifications, while it is up.
+    @State private var notificationAsk: NotificationReason?
     /// A crew's link put by while somebody signs in another way.
     @State private var linkWaits: CrewToken?
     /// The Slop waiting room that has become a game, and which game.
@@ -266,6 +268,21 @@ struct ArrivalRootView: View {
         }
         .sheet(isPresented: showsCrewLink) { crewLinkSheet }
         .sheet(isPresented: showsSlopLink) { slopLinkSheet }
+        .sheet(item: $notificationAsk, onDismiss: { model.crews.answerNotifications() }) { reason in
+            NotificationAskSheet(
+                reason: reason, you: model.crews.you,
+                onTurnOn: {
+                    notificationAsk = nil
+                    notifications.ask()
+                }, onNotNow: { notificationAsk = nil })
+        }
+        // A push or a sheet that is still moving finishes first, and going into a room puts this off.
+        .task(id: wantsNotificationAsk) {
+            guard wantsNotificationAsk else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            notificationAsk = model.crews.notificationReason
+        }
         // A cold launch straight from an invite link, already signed in: the code
         // is set before this view's observers register, so honor it once on appear.
         // A restored session is likewise already signed in before this view exists,
@@ -910,6 +927,7 @@ struct ArrivalRootView: View {
         let isCovered =
             showJoin || showSettings || showNameOnboarding || isChoosing || pendingCrew.token != nil
             || pendingSlop.token != nil
+            || notificationAsk != nil
         switch tab == .rooms ? path.last : puzzlesPath.last {
         case .room(let gameId, _): return .room(gameId)
         case .fixtureRoom: return .room("fixture")
@@ -920,6 +938,14 @@ struct ArrivalRootView: View {
             if tab == .rooms, !isCovered { return .home }
             return .elsewhere(tab == .rooms ? "rooms" : "puzzles", covered: isCovered)
         }
+    }
+
+    /// Somebody with a reason to want notifications has not been asked, and is on Rooms or a crew's
+    /// page with nothing over it. Never in a room.
+    private var wantsNotificationAsk: Bool {
+        guard notifications.canAsk, model.crews.notificationReason != nil, scenePhase == .active else { return false }
+        if case .crew? = path.last, tab == .rooms, case .elsewhere(_, covered: false) = crewsScreen { return true }
+        return crewsScreen == .home
     }
 
     private var crewsOnRooms: CrewsOnRooms {
@@ -951,8 +977,6 @@ struct ArrivalRootView: View {
                 path = [.crew(crewId)]
             }
         }
-        // The one moment the app asks for permission to send notifications.
-        model.crews.onFirstCrew = { notifications.askAfterFirstCrew() }
         model.crews.onShowInvitations = {
             showJoin = false
             showSettings = false
@@ -968,10 +992,11 @@ struct ArrivalRootView: View {
 
     private func crewPage(_ crewId: String) -> some View {
         let settings: (() -> Void)? = notificationsAreRefused ? { notifications.openSettings() } : nil
+        let turnOn: (() -> Void)? = notifications.canAsk ? { notifications.ask() } : nil
         return CrewPageScreen(
             crewId: crewId, crews: model.crews, zoom: RoomZoomSource(namespace: roomZoom),
             onRoom: openCrewRoom(_:), onStart: startPuzzle(for:), onHome: { path.removeAll() },
-            onNotificationSettings: settings
+            onNotificationSettings: settings, onTurnOnNotifications: turnOn
         )
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
