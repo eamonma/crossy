@@ -128,7 +128,19 @@ extension CrewInvitation {
     /// The crew's chairs as the invitation has them, with the reader's own in gold while it waits.
     func chairs(you: String) -> [CrewChair] {
         var here: [String]?
-        if !isEnded, case .puzzle(let game) = invitation.subject { here = game.here }
+        if !isEnded {
+            switch invitation.subject {
+            case .puzzle(let game): here = game.here
+            case .wait(let wait): here = wait.here
+            case .crew: break
+            }
+        }
         return CrewChair.of(invitation.crew.people, you: you, here: here, waitsForYou: !isEnded)
+    }
+
+    /// The crew, with the puzzle on the table, or whoever is making the puzzle.
+    func mark(you: String, size: CGFloat) -> CrewMark {
+        let isMaking = if case .wait = invitation.subject { true } else { false }
+        return CrewMark(chairs: chairs(you: you), you: you, size: size, face: face, isMaking: isMaking)
     }
 }

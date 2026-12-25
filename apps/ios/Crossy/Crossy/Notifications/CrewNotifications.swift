@@ -108,11 +108,12 @@ final class CrewNotifications: NSObject {
         let notNow = UNNotificationAction(
             identifier: Action.notNow, title: Copy.notifications.notNow,
             options: [.authenticationRequired])
-        center.setNotificationCategories([
-            UNNotificationCategory(
-                identifier: CrewNotification.category, actions: [join, notNow],
-                intentIdentifiers: [], options: [])
-        ])
+        center.setNotificationCategories(
+            Set(
+                CrewNotification.categories.map { category in
+                    UNNotificationCategory(
+                        identifier: category, actions: [join, notNow], intentIdentifiers: [], options: [])
+                }))
         NotificationCenter.default.addObserver(
             self, selector: #selector(cameToFront),
             name: UIApplication.didBecomeActiveNotification, object: nil)

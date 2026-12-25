@@ -25,6 +25,7 @@ final class CrewsStandIn: CrewsPort {
     var link: CrewsAnswer<CrewLinkView> = .failure(CrewsFailure(.offline))
     var joinedCrew: CrewsAnswer<String> = .success("crew")
     var started: CrewsAnswer<String> = .success("game")
+    var joinedMaking: CrewsAnswer<JoinedSlop> = .success(.waitingRoom("w"))
 
     /// Runs before `GET /crews` answers, to hold one read while another overtakes it.
     var beforeCrews: (Int) async -> Void = { _ in }
@@ -73,6 +74,10 @@ final class CrewsStandIn: CrewsPort {
     func joinPuzzle(_ gameId: String, of crewId: String) async -> CrewsAnswer<String> {
         note("joinPuzzle \(gameId)")
         return started
+    }
+    func joinMaking(_ waitingRoomId: String, of crewId: String) async -> CrewsAnswer<JoinedSlop> {
+        note("joinMaking \(waitingRoomId) \(crewId)")
+        return joinedMaking
     }
     func linkView(_ token: CrewToken) async -> CrewsAnswer<CrewLinkView> {
         note("linkView")
@@ -124,11 +129,12 @@ enum Sample {
     static func crew(
         _ id: String = "sun", name: String? = "Sunday crew", _ people: [CrewPerson]? = nil,
         invitations: CrewInvitations = .on, asked: [String] = [], canRemove: String = "maya",
-        on: [CrewPuzzleOn] = [], lastSolvedAt: String? = nil
+        on: [CrewPuzzleOn] = [], making: [CrewMaking] = [], lastSolvedAt: String? = nil
     ) -> Crew {
         Crew(
             brief: brief(id, name: name, people), madeBy: "maya", canRemove: canRemove,
-            you: .init(invitations: invitations, asked: asked), on: on, lastSolvedAt: lastSolvedAt)
+            you: .init(invitations: invitations, asked: asked), on: on, making: making,
+            lastSolvedAt: lastSolvedAt)
     }
 
     static func face(_ id: String = "g", title: String? = "Loose Change") -> CrewPuzzleFace {
@@ -142,6 +148,23 @@ enum Sample {
         Invitation(
             invitationId: id, askedAt: at, askedBy: by, crew: crew, fromGameId: from,
             subject: .puzzle(.init(face: face("g-\(id)"), here: here)))
+    }
+
+    static func wait(
+        _ id: String, crew: CrewBrief = brief(), by: Invitation.Asker? = .init(userId: "maya", name: "Maya", inCrew: true),
+        words: String? = nil, here: [String] = []
+    ) -> Invitation {
+        Invitation(
+            invitationId: id, askedAt: "2026-12-22T19:59:00.000Z", askedBy: by, crew: crew, fromGameId: nil,
+            subject: .wait(.init(waitingRoomId: "w-\(id)", size: 9, level: .medium, words: words, here: here)))
+    }
+
+    static func making(
+        _ id: String = "w", by: String = "maya", words: String? = nil, here: [String] = [], inRoom: Bool = false
+    ) -> CrewMaking {
+        CrewMaking(
+            waitingRoomId: id, askedBy: by, askedAt: "2026-12-22T19:59:00.000Z", size: 9, level: .medium,
+            words: words, here: here, inRoom: inRoom)
     }
 
     static func question(

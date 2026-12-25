@@ -78,11 +78,14 @@ final class SlopWalk: XCTestCase {
         return CGPoint(
             x: board.minX + (CGFloat(cell % size) + 0.5) * side, y: board.minY + (CGFloat(cell / size) + 0.5) * side)
     }
-    /// The words, and Return, which asks.
-    private func type(_ words: String, in field: XCUIElement) {
+    /// The words, Return, which goes on to the choices, and Make.
+    private func ask(_ words: String, in field: XCUIElement) {
         field.typeText(words)
         Thread.sleep(forTimeInterval: 0.5)
         field.typeText("\n")
+        XCTAssertTrue(element("slop-make").waitForExistence(timeout: 10), "Return did not lead to the choices")
+        Thread.sleep(forTimeInterval: 1)
+        element("slop-make").tap()
     }
     /// The foil, off in strokes as a thumb takes it.
     private func scratch(_ share: Double = 1) {
@@ -109,9 +112,26 @@ final class SlopWalk: XCTestCase {
         let field = element("slop-words")
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         still("02-asking", after: 1.5)
-        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the keyboard is not up")
+        XCTAssertFalse(element("slop-next").isEnabled, "Next with nothing typed")
         field.typeText("a pigeon's five year plan")
         still("03-asking-typed", after: 1.5)
+        element("slop-next").tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard is still up")
+        still("03-asking-poster", after: 1.5)
+        for size in ["15 × 15", "9 × 9"] {
+            element("slop-size").tap()
+            if size == "15 × 15" { still("03-asking-size", after: 1) }
+            press(size)
+            Thread.sleep(forTimeInterval: 0.6)
+            XCTAssertEqual(element("slop-size").value as? String, size)
+        }
+        // Back to the words by pressing them, and on again.
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "pressing the words is not typing")
+        element("slop-next").tap()
+        XCTAssertTrue(element("slop-make").waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
         element("slop-make").tap()
 
         sees("Finding words to fit")
@@ -135,6 +155,23 @@ final class SlopWalk: XCTestCase {
 
         press("Back")
         XCTAssertTrue(element("slop-row").waitForExistence(timeout: 10), "back is not Puzzles")
+    }
+
+    /// The page is pushed and the keyboard called at the same time, and whichever comes first the keyboard stays.
+    func test_theKeyboardComesUp_everyTimeAskingOpens() {
+        for launchNumber in 1...3 {
+            launch("-i3Tab puzzles -i3Slop ask")
+            XCTAssertTrue(element("slop-row").waitForExistence(timeout: 20))
+            for opening in 1...6 {
+                element("slop-row").tap()
+                let keys = app.keyboards.firstMatch
+                XCTAssertTrue(keys.waitForExistence(timeout: 5), "launch \(launchNumber), opening \(opening)")
+                Thread.sleep(forTimeInterval: 1)
+                XCTAssertTrue(keys.exists, "launch \(launchNumber), opening \(opening): it went again")
+                app.navigationBars.buttons.firstMatch.tap()
+                XCTAssertTrue(element("slop-row").waitForExistence(timeout: 10))
+            }
+        }
     }
 
     /// Where the board's first row and first column turn from white to black, in pixels. The puzzle's mask is
@@ -235,18 +272,19 @@ final class SlopWalk: XCTestCase {
             XCTAssertTrue(field.waitForExistence(timeout: 20))
             if ["offline", "words"].contains(why) {
                 field.tap()
-                type("a goose who keeps a hotel", in: field)
+                ask("a goose who keeps a hotel", in: field)
             }
             still("40-no-\(why)", after: 2)
             sees(says)
             XCTAssertTrue(field.exists, "\(why) left the page")
+            if ["closed", "dayFull"].contains(why) { XCTAssertFalse(app.keyboards.firstMatch.exists, "a keyboard for nothing to type") }
         }
         // Theirs is being made already, by another device: asking leads to it.
         launch("-i3Slop ask -i3SlopAsk -i3SlopNo running")
         let field = element("slop-words")
         XCTAssertTrue(field.waitForExistence(timeout: 20))
         field.tap()
-        type("a goose who keeps a hotel", in: field)
+        ask("a goose who keeps a hotel", in: field)
         XCTAssertTrue(element("slop-line").waitForExistence(timeout: 10), "asking did not lead to it")
         still("41-no-running")
     }

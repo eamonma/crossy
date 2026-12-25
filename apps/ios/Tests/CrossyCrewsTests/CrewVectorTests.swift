@@ -178,15 +178,8 @@ final class CrewVectorTests: XCTestCase {
         guard let rows = try CrewVectors.read("placement.json") as? [Any] else {
             return XCTFail("placement.json is an array")
         }
-        let all = try rows.map { try Fields($0, "placement.json") }
-        // This app has no card yet for a puzzle being made (PROTOCOL.md section 12d), and drops the row as
-        // it is read. The work that adds one runs these four too.
-        let cases = try all.filter { c in
-            try !c.inside("given").inside("list").each("waiting")
-                .contains { try $0.get("kind", as: String.self) == "wait" }
-        }
-        XCTAssertEqual(all.count - cases.count, 4, "cases with a puzzle being made")
-        try each(cases, 60) { c, name in
+        let cases = try rows.map { try Fields($0, "placement.json") }
+        try each(cases, 64) { c, name in
             try c.only(["name", "given", "then"])
             let given = try c.inside("given")
             try given.only(["list", "place"], optional: ["shown", "lessMotion"])
@@ -307,10 +300,13 @@ final class CrewVectorTests: XCTestCase {
         }
         let face = CrewPuzzleFace(gameId: "g-1", title: nil, rows: 1, cols: 1, mask: ["."])
         let puzzle = Invitation.Subject.puzzle(.init(face: face, here: nil))
+        let wait = Invitation.Subject.wait(
+            .init(waitingRoomId: "w-1", size: 9, level: .easy, words: nil, here: []))
         let list = Invitations(
             waiting: [
                 .init(invitation: invitation("i-1", puzzle), toast: true),
                 .init(invitation: invitation("i-2", .crew), toast: false),
+                .init(invitation: invitation("i-5", wait), toast: true),
             ],
             passed: [.init(invitation: invitation("i-3", puzzle), keptUntil: nil)],
             ended: [.init(invitation: invitation("i-4", .crew), end: .crewGone)],
@@ -325,6 +321,9 @@ final class CrewVectorTests: XCTestCase {
                     .init(
                         id: "i-2", kind: .crew, crewId: "c-1",
                         askedAt: "2026-12-22T20:00:00.000Z", toast: false, fromGameId: "g-0"),
+                    .init(
+                        id: "i-5", kind: .wait, crewId: "c-1",
+                        askedAt: "2026-12-22T20:00:00.000Z", toast: true, fromGameId: "g-0"),
                 ],
                 passed: [.init(id: "i-3", crewId: "c-1")], ended: [.init(id: "i-4", crewId: "c-1")],
                 notices: ["quiet:c-1", "removed:c-2"]))

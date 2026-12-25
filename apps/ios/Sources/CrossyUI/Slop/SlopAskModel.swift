@@ -12,6 +12,13 @@ final class SlopAskModel {
     var size = 9
     var level = SlopLevel.medium
     var keepsWords = false
+    /// The switch as it is read: on, friends in the waiting room can read the words.
+    var showsWords: Bool {
+        get { !keepsWords }
+        set { keepsWords = !newValue }
+    }
+    /// The crew that is asked with it, for a new waiting room.
+    var crewId: String? { didSet { if crewId != oldValue { refused = nil } } }
     /// What the server said of asking when the screen opened. A hint: the ask itself decides.
     private(set) var asking: SlopAsking?
     private(set) var isOpening = false
@@ -67,7 +74,7 @@ final class SlopAskModel {
     /// The reason that stands over what was typed, if one does.
     private var failure: SlopFailure? { refused ?? SlopWords.hint(asking) }
     var problem: String? {
-        if let failure { return SlopWords.whyNot(failure) }
+        if let failure { return SlopWords.whyNot(failure, forCrew: crewId != nil) }
         if isTooLong { return SlopWords.no(.long) }
         guard hasTried, case .no(let no) = AskedWords(words) else { return nil }
         return SlopWords.no(no)
@@ -100,12 +107,19 @@ final class SlopAskModel {
         self.words = "\(words) \(word) "
     }
 
+    /// Whether the words can be taken. Says why from here on, when they cannot.
+    func takesWords() -> Bool {
+        hasTried = true
+        if case .words = AskedWords(words) { return true }
+        return false
+    }
+
     func make() async {
         hasTried = true
         guard !isOpening, !isBlocked, case .words(let words) = AskedWords(words) else { return }
         isOpening = true
         refused = nil
-        refused = await send(AskSlopRequest(words: words, size: size, level: level, keepsWords: keepsWords))
+        refused = await send(AskSlopRequest(words: words, size: size, level: level, keepsWords: keepsWords, crewId: crewId))
         isOpening = false
     }
 }

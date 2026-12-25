@@ -203,6 +203,23 @@ final class CrewPageModel {
         return room
     }
 
+    /// Into a puzzle being made for the crew, with or without an invitation: the waiting room, or the game
+    /// when the puzzle has landed since the page was read. Nil when there is nothing to go into.
+    func enter(_ making: CrewMaking) async -> CrewDestination? {
+        if making.inRoom { return .waitingRoom(making.waitingRoomId) }
+        var to: CrewDestination?
+        await working {
+            switch await crews.port.joinMaking(making.waitingRoomId, of: crewId) {
+            case .success(.waitingRoom(let roomId)): to = .waitingRoom(roomId)
+            case .success(.game(let gameId)): to = .room(gameId: gameId)
+            case .failure(let failure):
+                said = failure.has(.denied) ? Copy.common.removedByHost : CrewWords.whyNot(failure)
+            }
+        }
+        if to == nil { await changed() }
+        return to
+    }
+
     private func working(_ body: () async -> Void) async {
         isBusy = true
         said = nil

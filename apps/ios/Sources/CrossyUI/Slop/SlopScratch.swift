@@ -321,7 +321,11 @@ struct SlopScratch: View {
         let slip = VStack(spacing: 12) {
             HStack(alignment: .top, spacing: 10) {
                 SlopAbout(parts: parts)
-                SlopMascot(pose: pose, isStill: parts.light != .moving).frame(width: 72)
+                if parts.wait.crew == nil {
+                    SlopMascot(pose: pose, isStill: parts.light != .moving).frame(width: 72)
+                } else {
+                    SlopTable(parts: parts, pose: pose)
+                }
             }
             .padding(.horizontal, 16)
             SlopPeople(parts: parts)

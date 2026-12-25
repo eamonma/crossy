@@ -6876,7 +6876,7 @@ export const slop = {
     keep: "Keep the words private",
     /**
      * Friends see the puzzle's title and never see the words.
-     * Note: Under the switch Keep the words private, while the switch is on.
+     * Note: Under the switch while the words are private, so while Keep the words private is on, or Show the prompt to friends is off.
      */
     keepOn: "Friends see the puzzle’s title and never see the words.",
     /**
@@ -7081,7 +7081,7 @@ export const slop = {
     turned: (args: { line: string }): string => "Slop changed the subject. " + args.line,
     /**
      * Private because the words name someone.
-     * Note: Under the switch Keep the words private when Slop turned the switch on by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
+     * Note: Under the same switch when Slop made the words private by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
      */
     namesSomeone: "Private because the words name someone.",
     /**
@@ -7387,7 +7387,7 @@ export const slop = {
     askedAbout: (args: { name: string; words: string }): string => args.name + " asked Slop for a crossword about “" + args.words + "”.",
     /**
      * {count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}
-     * Note: Who is waiting for the puzzle to be made. names is a list of people's names.
+     * Note: Who is waiting for the puzzle to be made. names is a list of people's names. On the iPhone also on an invitation to a crew's puzzle being made.
      */
     waiting: (args: { names: string; count: number }): string => {
       switch (plural.select(args.count)) {

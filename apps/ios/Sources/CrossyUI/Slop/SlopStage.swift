@@ -52,7 +52,7 @@ final class SlopPress {
         }
     }
 
-    func cast(_ kind: SlopMetalKind) -> SlopCast? { kind == .gold ? gold : chrome }
+    func cast(_ kind: SlopMetalKind) -> SlopCast? { kind.face == .bowlby ? gold : chrome }
 
     func pipeline(_ name: String) -> MTLRenderPipelineState? { pipelines[name] }
     private nonisolated static func pipelines(_ device: MTLDevice) async -> [String: MTLRenderPipelineState] {
@@ -139,8 +139,10 @@ final class SlopStage {
     /// Something on it is on its way somewhere, whatever the light does.
     fileprivate var isBusy: Bool {
         (leftFor != nil && !isGone) || casts.contains { $0.age < 0.4 || $0.fadesFrom != nil || $0.falls }
-            || hung.contains { $0.age < 0.4 || $0.fadesFrom != nil || $0.falls }
+            || hung.contains { $0.age < 0.4 || $0.fadesFrom != nil || $0.falls } || type.isBusy
     }
+    /// Letters that are each put in their place: what is typed on the poster, and the promise over it.
+    let type = SlopStruckType()
     /// The board's top and bottom, which the ground draws back from.
     var gap: ClosedRange<CGFloat> = 0...0
     /// The ground is on its way out since this many seconds.
@@ -223,6 +225,24 @@ final class SlopStage {
         return Cast(line: line, size: size, letters: letters, age: line.isSlammed ? 0 : 1)
     }
 
+    /// Rows of type in a box, as large as fit, letter by letter.
+    func lay(_ rows: [String], _ kind: SlopMetalKind, in box: CGRect) -> [SlopStruck] {
+        guard let cast = SlopPress.shared.cast(kind), box.height > 8 else { return [] }
+        let each = box.height / CGFloat(rows.count)
+        return rows.enumerated().flatMap { index, row -> [SlopStruck] in
+            let text = SlopCast.capitals(row)
+            let wide = cast.width(text)
+            let em = CGFloat(min(Float(box.width) / (wide + 0.24), Float(each) / (cast.capHeight + 0.22)))
+            var x = box.midX - CGFloat(wide) * em / 2
+            let foot = box.minY + each * (CGFloat(index) + 0.5) + CGFloat(cast.capHeight - 0.06) * em / 2
+            return text.compactMap { letter in
+                let advance = CGFloat(cast.glyph(letter)?.advance ?? 0.3) * em
+                defer { x += advance }
+                return letter == " " ? nil : SlopStruck(letter: letter, pen: CGPoint(x: x, y: foot), em: em)
+            }
+        }
+    }
+
     /// The letters come loose and the ground draws back.
     func leave() {
         guard leftFor == nil else { return }
@@ -255,6 +275,7 @@ final class SlopStage {
             }
         }
         let dt = Float(seconds)
+        type.step(dt, isStill: isStill)
         let down = SlopTilt.shared.down
         for index in hung.indices {
             hung[index].age += seconds
@@ -301,7 +322,38 @@ final class SlopStage {
                             turn: letter.turn, scale: grow,
                             alpha: alpha, capTop: letter.glyph.capTop, capHeight: sheet?.capHeight ?? 0.8,
                             tall: letter.glyph.height, kind: Float(cast.line.kind.rawValue), pass: Float(pass),
-                            depth: 1, seed: 0, em: cast.size))
+                            depth: 1, small: 0, em: cast.size))
+                }
+            }
+        }
+    }
+
+    /// Puts these letters in their places; the ones that were there go to theirs.
+    func strike(
+        _ group: String, _ kind: SlopMetalKind, _ letters: [SlopStruck], flies: Bool = false,
+        clip: ClosedRange<CGFloat>? = nil
+    ) {
+        type.strike(group, kind, letters, flies: flies, isStill: isStill, clip: clip)
+        wake()
+    }
+
+    fileprivate func fillType(_ out: inout [SlopLetter]) {
+        for group in type.groups {
+            // Every letter's thickness first, or one letter's lies on the face of the letter before.
+            for pass in 0..<2 {
+                for one in group.letters {
+                    let alpha = one.alpha * group.showing(one)
+                    guard alpha > 0.01 else { continue }
+                    // How many times smaller than the sheet, at three pixels to a point.
+                    let small = max(0, min(Float(SlopCast.levels - 1), log2(Float(SlopCast.em) / (one.em * 3))))
+                    let depth = max(0.3, min(1, (one.em - 26) / 40))
+                    out.append(
+                        SlopLetter(
+                            center: one.at, half: SIMD2(one.glyph.width, one.glyph.height) * one.em / 2,
+                            uv: one.glyph.uv, skew: group.kind == .chrome ? 0.158 : 0.123, turn: 0, scale: one.scale,
+                            alpha: alpha, capTop: one.glyph.capTop, capHeight: group.capHeight,
+                            tall: one.glyph.height, kind: Float(group.kind.rawValue), pass: Float(pass), depth: depth,
+                            small: small, em: one.em))
                 }
             }
         }
@@ -376,8 +428,10 @@ private struct SlopLetter {
     var tall: Float
     var kind: Float
     var pass: Float
+    /// How thick it is, and how much its tones differ: 1 at poster size.
     var depth: Float
-    var seed: Float
+    /// Which of the sheet's smaller copies it is drawn from.
+    var small: Float
     var em: Float
 }
 
@@ -458,6 +512,7 @@ struct SlopStageView: UIViewRepresentable {
             }
             letters.removeAll(keepingCapacity: true)
             stage.fill(&letters)
+            stage.fillType(&letters)
             if !letters.isEmpty, let state = press.pipeline("letter"), let gold = press.gold, let chrome = press.chrome,
                 let buffer = nextBuffer(for: letters, press.device)
             {

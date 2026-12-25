@@ -85,6 +85,28 @@ final class PressedInvitationTests: XCTestCase {
         }
     }
 
+    func test_joinAPuzzleBeingMade_endsInTheWaitingRoom() async throws {
+        server.joined = .success(.waitingRoom("w"))
+        try await eachWay {
+            await model.join(invitation: "w1", fromNotification: true)
+        } then: { order in
+            XCTAssertEqual(went, [.waitingRoom("w")], order)
+            XCTAssertEqual(roomsShown, 0, order)
+        }
+    }
+
+    /// Its notification can still be on the lock screen when the puzzle has landed, so where a press leads is
+    /// asked for each time: the server answers whoever is in already as it did at first.
+    func test_aPuzzleBeingMadePressedAgainOnceItHasLanded_leadsToTheGame_PROTOCOL12d() async {
+        server.joined = .success(.waitingRoom("w"))
+        model.account("priya", features: ["crews"])
+        await settle()
+        await model.join(invitation: "w1", fromNotification: true)
+        server.joined = .success(.game(JoinedGame(gameId: "g", role: .solver)))
+        await model.join(invitation: "w1", fromNotification: true)
+        XCTAssertEqual(went, [.waitingRoom("w"), .room(gameId: "g")])
+    }
+
     func test_joinACrew_endsOnItsPage_andIsAReasonForNotifications() async throws {
         server.joined = .success(.crew(crewId: "duo"))
         server.crewList = .success([Sample.crew("duo", [Sample.priya, Sample.theo])])

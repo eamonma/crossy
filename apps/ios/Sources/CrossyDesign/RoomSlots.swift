@@ -8,10 +8,18 @@ public enum RoomSlots {
     ///
     /// Each keeps the slot their id prefers when nobody has it yet. On a collision they take the free slot
     /// that is furthest from every colour in use, and past twelve people the least used.
-    public static func assign(inOrder userIds: [String]) -> [String: Int] {
+    ///
+    /// `given` are a crew's own, which its people wear in the crew's rooms. Every one is taken before anyone
+    /// is looked at, also for somebody still on their way.
+    public static func assign(inOrder userIds: [String], given: [String: Int] = [:]) -> [String: Int] {
         var claims = Array(repeating: 0, count: distances.count)
         var slots: [String: Int] = [:]
+        for slot in given.values { claims[slot] += 1 }
         for userId in userIds {
+            if let slot = given[userId] {
+                slots[userId] = slot
+                continue
+            }
             let preferred = Int(IdentityHash.fnv1a32(userId) & 0xFF_FFFF) % claims.count
             let slot = claims[preferred] == 0 ? preferred : spread(claims)
             claims[slot] += 1

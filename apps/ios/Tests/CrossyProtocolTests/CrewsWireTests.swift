@@ -50,6 +50,25 @@ final class CrewsWireTests: XCTestCase {
         XCTAssertEqual(on.startedAt, "2026-12-22T20:00:00.000Z")
         XCTAssertEqual(on.here, ["u-maya"])
         XCTAssertFalse(on.inRoom)
+        XCTAssertEqual(
+            crew.making,
+            [
+                CrewMaking(
+                    waitingRoomId: "w-1", askedBy: "u-maya", askedAt: "2026-12-22T20:05:00.000Z",
+                    size: 9, level: .hard, words: nil, here: ["u-maya"], inRoom: false)
+            ])
+    }
+
+    func test_aPuzzleBeingMadeThatDoesNotRead_isDroppedAlone_andAnOlderServerHasNone_PROTOCOL12d() throws {
+        var list = try fixture("crews-list")
+        var crews = try XCTUnwrap(list["crews"] as? [[String: Any]])
+        let whole = try XCTUnwrap(crews[0]["making"] as? [[String: Any]])
+        crews[0]["making"] = [whole[0].merging(["size": 21]) { $1 }, whole[0]]
+        list["crews"] = crews
+        XCTAssertEqual(try read(CrewList.self, json: list), try read(CrewList.self, "crews-list"))
+        crews[0]["making"] = nil
+        list["crews"] = crews
+        XCTAssertEqual(try read(CrewList.self, json: list).crews.first?.making, [])
     }
 
     func test_theCrewsPage_readsItsLinkAndItsSolvedPuzzles_PROTOCOL12d() throws {
@@ -102,8 +121,8 @@ final class CrewsWireTests: XCTestCase {
 
     func test_theInvitations_readEveryList_PROTOCOL12d() throws {
         let list = try read(Invitations.self, "invitations")
-        XCTAssertEqual(list.waiting.map(\.invitation.invitationId), ["i-1", "i-2"])
-        XCTAssertEqual(list.waiting.map(\.toast), [true, false])
+        XCTAssertEqual(list.waiting.map(\.invitation.invitationId), ["i-1", "i-2", "i-10"])
+        XCTAssertEqual(list.waiting.map(\.toast), [true, false, true])
         let puzzle = list.waiting[0].invitation
         XCTAssertEqual(
             puzzle.askedBy, Invitation.Asker(userId: "u-maya", name: "Maya", inCrew: true))
@@ -116,6 +135,12 @@ final class CrewsWireTests: XCTestCase {
         XCTAssertNil(question.askedBy, "that account is gone")
         XCTAssertEqual(question.fromGameId, "g-0")
         XCTAssertEqual(question.crew.people.map(\.userId), ["u-theo"])
+        XCTAssertEqual(
+            list.waiting[2].invitation.subject,
+            .wait(
+                Invitation.Wait(
+                    waitingRoomId: "w-1", size: 15, level: .medium, words: "birds of the north",
+                    here: ["u-maya"])))
 
         XCTAssertEqual(list.passed.first?.keptUntil, "2026-12-31T19:00:00.000Z")
         XCTAssertEqual(list.passed.first?.invitation.askedBy?.inCrew, false)
@@ -128,7 +153,22 @@ final class CrewsWireTests: XCTestCase {
         XCTAssertEqual(list.notices.map(\.id), ["quiet:c-1", "removed:c-5"])
     }
 
-    func test_whatJoiningAnswers_isARoomOrACrew_PROTOCOL12d() throws {
+    /// What somebody typed is nobody's to read in a log (INV-S11), here as in the waiting room.
+    func test_theWordsOfAPuzzleBeingMade_areNeverPrinted_INVS11() throws {
+        let list = try read(Invitations.self, "invitations")
+        var text = "\(list)"
+        dump(list, to: &text)
+        XCTAssertFalse(text.contains("birds of the north"))
+        let making = CrewMaking(
+            waitingRoomId: "w-1", askedBy: "u", askedAt: "2026-12-22T20:05:00.000Z", size: 9,
+            level: .easy, words: "birds of the north", here: [], inRoom: true)
+        XCTAssertFalse("\([making])".contains("birds"))
+    }
+
+    func test_whatJoiningAnswers_isARoomAWaitingRoomOrACrew_PROTOCOL12d() throws {
+        XCTAssertEqual(
+            try read(JoinedInvitation.self, json: ["waitingRoomId": "w-1"]),
+            .waitingRoom("w-1"))
         XCTAssertEqual(
             try read(JoinedInvitation.self, json: ["gameId": "g-1", "role": "solver"]),
             .game(JoinedGame(gameId: "g-1", role: .solver)))
@@ -213,7 +253,7 @@ final class CrewsWireTests: XCTestCase {
         waiting[0]["askedAt"] = "yesterday"
         list["waiting"] = waiting
         XCTAssertEqual(
-            try read(Invitations.self, json: list).waiting.map(\.invitation.invitationId), ["i-2"])
+            try read(Invitations.self, json: list).waiting.map(\.invitation.invitationId), ["i-2", "i-10"])
     }
 
     // MARK: - Requests

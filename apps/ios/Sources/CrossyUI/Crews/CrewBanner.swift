@@ -44,9 +44,7 @@ public struct CrewBanner: View {
                     title: invitation.said(you: crews.you).title,
                     under: CrewWords.name(invitation.invitation.crew, you: crews.you), aside: [id]
                 ) {
-                    CrewMark(
-                        chairs: invitation.chairs(you: crews.you), you: crews.you, size: 56,
-                        face: invitation.face)
+                    invitation.mark(you: crews.you, size: 56)
                 } button: {
                     CrewJoinButton(row: invitation, crews: crews, title: Copy.rooms.join)
                 }

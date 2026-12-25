@@ -7,6 +7,8 @@ import Foundation
 public struct CrewNotification: Sendable, Equatable {
     public enum Kind: Sendable, Equatable {
         case puzzle(gameId: String)
+        /// A puzzle that is still being made.
+        case wait(waitingRoomId: String)
         /// The question whether to join a crew.
         case crew
     }
@@ -29,8 +31,13 @@ public struct CrewNotification: Sendable, Equatable {
         case notNow(String)
     }
 
-    /// The category that gives it its two buttons.
-    public static let category = "INVITATION"
+    /// The categories that give one its two buttons, Join and Not now. A puzzle being made has its own, so
+    /// that a build from before there were any shows no buttons it could not answer.
+    public static let categories = ["INVITATION", "WAIT_INVITATION"]
+    public var category: String {
+        if case .wait = kind { return Self.categories[1] }
+        return Self.categories[0]
+    }
 
     /// The invitation's own.
     public let id: String
@@ -49,10 +56,14 @@ public struct CrewNotification: Sendable, Equatable {
         guard let invitation = payload["invitation"] as? [String: Any],
             let id = invitation["id"] as? String, let crewId = invitation["crewId"] as? String
         else { return nil }
-        switch (invitation["kind"] as? String, invitation["gameId"] as? String) {
-        case ("puzzle", let gameId?):
+        switch invitation["kind"] as? String {
+        case "puzzle":
+            guard let gameId = invitation["gameId"] as? String else { return nil }
             self.init(id: id, kind: .puzzle(gameId: gameId), crewId: crewId)
-        case ("crew", _): self.init(id: id, kind: .crew, crewId: crewId)
+        case "wait":
+            guard let roomId = invitation["waitingRoomId"] as? String else { return nil }
+            self.init(id: id, kind: .wait(waitingRoomId: roomId), crewId: crewId)
+        case "crew": self.init(id: id, kind: .crew, crewId: crewId)
         default: return nil
         }
     }
@@ -60,7 +71,7 @@ public struct CrewNotification: Sendable, Equatable {
     /// Nil for no answer. Swiping one away is not one, and tells the server nothing.
     public func answer(to press: Press) -> Answer? {
         switch (press, kind) {
-        case (.join, _), (.notification, .puzzle): return .join(id)
+        case (.join, _), (.notification, .puzzle), (.notification, .wait): return .join(id)
         case (.notification, .crew): return .open(id)
         case (.notNow, _): return .notNow(id)
         case (.dismissal, _): return nil

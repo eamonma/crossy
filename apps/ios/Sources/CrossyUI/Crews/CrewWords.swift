@@ -163,6 +163,14 @@ public enum CrewWords {
                 // Nobody there, and not known, are both left unsaid.
                 here.isEmpty ? nil : said.here(names: people(here, called), count: here.count))
         }
+        if case .wait(let wait) = invitation.subject {
+            let here = wait.here.filter { $0 != you }
+            return CrewSaid(
+                said.making(name: by ?? Copy.common.someone), whose(invitation, you: you),
+                wait.words.map(about),
+                here.isEmpty
+                    ? nil : Copy.slop.link.waiting(names: people(here, called), count: here.count))
+        }
         let rest = others(crew, not: [you, invitation.askedBy?.userId])
         let with = rest.isEmpty ? nil : said.with(names: people(rest, called))
         guard let by, invitation.askedBy?.inCrew == true else {
@@ -173,6 +181,21 @@ public enum CrewWords {
         return CrewSaid(
             crew.name.map { said.asked(name: by, crew: $0) } ?? said.askedUnnamed(name: by),
             with, said.reach)
+    }
+
+    /// What was typed for a puzzle being made, once this reader may read the words.
+    private static func about(_ words: String) -> String {
+        Copy.crews.invitation.about(words: SlopWords.typeset(words))
+    }
+
+    /// A puzzle being made, on the crew's page: who is making the puzzle, and what it will be.
+    static func say(making: CrewMaking, of crew: Crew, you: String) -> CrewSaid {
+        let name = calledAtTable(crew.people)[making.askedBy] ?? Copy.common.someone
+        return CrewSaid(
+            making.askedBy == you ? Copy.crews.page.youMake : Copy.crews.invitation.making(name: name),
+            Copy.crews.page.kind(
+                size: Copy.common.geometry(cols: making.size, rows: making.size), level: making.level.said),
+            making.words.map(about))
     }
 
     private static func asker(_ invitation: Invitation, _ called: [String: String]) -> String? {
@@ -225,6 +248,10 @@ public enum CrewWords {
     public static func passed(_ rows: [Invitation]) -> String {
         guard rows.count == 1, let only = rows.first else { return Copy.crews.passed.many(count: rows.count) }
         if case .puzzle(let game) = only.subject { return Copy.crews.passed.puzzle(title: puzzle(game.face)) }
+        if case .wait = only.subject {
+            let name = asker(only, calledAtTable(only.crew.people)) ?? Copy.common.someone
+            return Copy.crews.passed.making(name: name)
+        }
         return only.crew.name.map { Copy.crews.passed.crew(crew: $0) } ?? Copy.crews.passed.crewUnnamed
     }
 
@@ -268,11 +295,19 @@ public enum CrewWords {
             case .invitationNotFound: return error.withdrawn
             case .fullAccountRequired: return Copy.crews.link.needsAccountGuest
             case .gameEnded: return failure.how == "closed" ? error.puzzleClosed : error.puzzleSolved
+            case .slopNotFound: return error.neverMade
+            case .slopOver:
+                switch failure.how {
+                case "solved": return error.puzzleSolved
+                case "closed": return error.puzzleClosed
+                default: return error.neverMade
+                }
             case .invitationEnded:
                 switch failure.how {
                 case "solved": return error.puzzleSolved
                 case "closed": return error.puzzleClosed
                 case "crewGone": return error.gone
+                case "neverMade": return error.neverMade
                 default: return error.withdrawn
                 }
             default: return Copy.common.errors.unknown

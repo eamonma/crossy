@@ -87,7 +87,27 @@ public final class SlopRoomModel {
         return ask.words
     }
     /// The colour each person will have in the room.
-    var slots: [String: Int] { RoomSlots.assign(inOrder: wait?.people.map(\.userId) ?? []) }
+    var slots: [String: Int] {
+        let crew = wait?.crew.map { Dictionary($0.people.map { ($0.userId, $0.slot) }, uniquingKeysWith: { a, _ in a }) } ?? [:]
+        return crew.merging(RoomSlots.assign(inOrder: wait?.people.map(\.userId) ?? [], given: crew)) { mine, _ in mine }
+    }
+    /// The crew's table: a chair for each of its people, filled while they have the waiting room open. An empty
+    /// one says only that its person is not here, never why (PROTOCOL.md section 12e).
+    var chairs: [CrewChair] {
+        guard let wait, let crew = wait.crew else { return [] }
+        let here = Set(wait.people.filter(\.here).map(\.userId))
+        return CrewChair.of(crew.people, you: you, here: nil).map { chair in
+            var chair = chair
+            (chair.stands, chair.note) = (here.contains(chair.id) ? .up : .back, nil)
+            return chair
+        }
+    }
+    /// The crew's people who have not been here yet.
+    var toCome: [CrewPerson] {
+        guard let wait, let crew = wait.crew else { return [] }
+        let came = Set(wait.people.map(\.userId))
+        return crew.people.filter { !came.contains($0.userId) }
+    }
     var yourStart: Int? { wait?.people.first { $0.userId == you }?.start }
 
     // MARK: Asking the server

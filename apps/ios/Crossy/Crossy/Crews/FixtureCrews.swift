@@ -6,7 +6,8 @@
 //  keeps what a press did for as long as the app runs. Without `-i3Crews` the account has no crews feature,
 //  and the walk is what it was.
 //
-//    -i3Crews <state>        empty, none, one, three, unnamed, question, solved, passed, quiet, arriving
+//    -i3Crews <state>        empty, none, one, three, unnamed, question, solved, passed, quiet, arriving,
+//                            making (with -i3Slop run -i3SlopAs friend -i3SlopCrew for the waiting room)
 //    -i3CrewsPeople <n>      how many are in the first crew (4)
 //    -i3CrewsName long|none  a 40-character name for the first crew, or none
 //    -i3CrewsPeopleNames hard  names that are long, short, not Latin and not letters
@@ -88,12 +89,13 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
     }
 
     private static func crew(
-        _ id: String, _ name: String?, _ people: [CrewPerson], on: [CrewPuzzleOn] = [], solved: Double? = 48
+        _ id: String, _ name: String?, _ people: [CrewPerson], on: [CrewPuzzleOn] = [],
+        making: [CrewMaking] = [], solved: Double? = 48
     ) -> Crew {
         Crew(
             brief: CrewBrief(crewId: id, name: name, people: people), madeBy: people[0].userId,
             canRemove: people[0].userId, you: .init(invitations: .on, asked: []), on: on,
-            lastSolvedAt: solved.map(time))
+            making: making, lastSolvedAt: solved.map(time))
     }
 
     private static func puzzle(
@@ -126,7 +128,19 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
             case "none": nil
             default: "Sunday crew"
             }
-        let sun = Self.crew("sun", name, Self.people(Array(0..<max(1, count - 1))))
+        // The made-up waiting room of FixtureSlop.
+        let wait = Invitation.Wait(
+            waitingRoomId: "fixture-waiting-room", size: 9, level: .medium, words: "birds of the north",
+            here: ["maya", "priya"])
+        let isMaking = state == "making"
+        let sun = Self.crew(
+            "sun", name, Self.people(Array(0..<max(1, count - 1))),
+            making: isMaking
+                ? [
+                    CrewMaking(
+                        waitingRoomId: wait.waitingRoomId, askedBy: "maya", askedAt: Self.time(0.1),
+                        size: wait.size, level: wait.level, words: wait.words, here: wait.here, inRoom: false)
+                ] : [])
         let lunch = Self.crew("lunch", "Lunch minis", Self.people([7, 4]), solved: 26)
         let plain = Self.crew("plain", nil, Self.people([1, 2, 3]), solved: 190)
         guard state != "empty" else { return }
@@ -147,6 +161,13 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
         }
         switch state {
         case "one", "arriving": list = waits([first])
+        case "making":
+            list = waits([
+                Invitation(
+                    invitationId: "w1", askedAt: Self.time(0.1),
+                    askedBy: .init(userId: "maya", name: Self.names[0], inCrew: true), crew: sun.brief,
+                    fromGameId: nil, subject: .wait(wait))
+            ])
         case "three":
             list = waits([
                 first, Self.puzzle("p2", lunch.brief, "Tuesday mini", by: 7, here: ["ines", "jun"]), question,
@@ -303,6 +324,11 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
         return .success(gameId)
     }
 
+    func joinMaking(_ waitingRoomId: String, of crewId: String) async -> CrewsAnswer<JoinedSlop> {
+        await pause()
+        return .success(.waitingRoom(waitingRoomId))
+    }
+
     /// The token's last letter chooses: R replaced, N not found, F full, D denied on Join.
     func linkView(_ token: CrewToken) async -> CrewsAnswer<CrewLinkView> {
         await pause()
@@ -345,6 +371,7 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
                 waiting: list.waiting.filter { $0.invitation.invitationId != id },
                 passed: list.passed.filter { $0.invitation.invitationId != id }, ended: list.ended,
                 notices: list.notices)
+            if case .wait(let wait) = row.subject { return .success(.waitingRoom(wait.waitingRoomId)) }
             guard case .puzzle(let game) = row.subject else {
                 let people = row.crew.people.map { $0.userId == Self.you ? Self.me : $0 }
                 crewList.insert(Self.crew(row.crew.crewId, row.crew.name, people, solved: nil), at: 0)
@@ -399,6 +426,6 @@ extension Crew {
             brief: CrewBrief(crewId: crewId, name: name ?? self.name, people: people ?? self.people),
             madeBy: madeBy, canRemove: canRemove,
             you: .init(invitations: invitations ?? you.invitations, asked: you.asked), on: on ?? self.on,
-            lastSolvedAt: lastSolvedAt)
+            making: making, lastSolvedAt: lastSolvedAt)
     }
 }

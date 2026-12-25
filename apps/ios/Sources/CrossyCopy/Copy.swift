@@ -724,6 +724,20 @@ public enum Copy {
             /// Note: Heading over a crew's puzzles that are being solved, when there is more than the one shown on the table.
             public static var onNow: String { CopyTable.string("crews.page.onNow", "Crews") }
 
+            /// Being made
+            /// Note: Heading on a crew's page over the puzzles Slop is making for the crew.
+            public static var making: String { CopyTable.string("crews.page.making", "Crews") }
+
+            /// You're making a puzzle
+            /// Note: Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making.
+            public static var youMake: String { CopyTable.string("crews.page.youMake", "Crews") }
+
+            /// {size}, {level}.
+            /// Note: Under that name, before the puzzle has a title. size is common.geometry, level is slop.ask.easy, medium or hard. crews.invitation.about may follow.
+            public static func kind(size: String, level: String) -> String {
+                CopyTable.format("crews.page.kind", "Crews", size, level)
+            }
+
             /// Join puzzle
             /// Note: Button that puts the reader in the room of a crew's puzzle, under the puzzle's name.
             public static var joinPuzzle: String { CopyTable.string("crews.page.joinPuzzle", "Crews") }
@@ -1014,6 +1028,10 @@ public enum Copy {
             /// Note: Shown when answering an invitation that is no longer there for the reader.
             public static var withdrawn: String { CopyTable.string("crews.error.withdrawn", "Crews") }
 
+            /// The puzzle was never made.
+            /// Note: Shown when joining a puzzle Slop was making and no puzzle came of the words, or whoever asked stopped the puzzle.
+            public static var neverMade: String { CopyTable.string("crews.error.neverMade", "Crews") }
+
             /// The crew has ended.
             /// Note: Shown when joining a crew whose last person has left.
             public static var gone: String { CopyTable.string("crews.error.gone", "Crews") }
@@ -1174,6 +1192,12 @@ public enum Copy {
                 CopyTable.format("crews.invitation.making", "Crews", name)
             }
 
+            /// About “{words}”.
+            /// Note: Under the heading crews.invitation.making, after whose puzzle it is, once the words may be read. words is what the person typed for Slop. Who is there follows, as slop.link.waiting.
+            public static func about(words: String) -> String {
+                CopyTable.format("crews.invitation.about", "Crews", words)
+            }
+
             /// {title} is in progress
             /// Note: Heading of a puzzle invitation when whoever started the puzzle has deleted their account.
             public static func isOn(title: String) -> String {
@@ -1296,6 +1320,12 @@ public enum Copy {
             /// Note: Line below the rooms on home that opens what the reader said Not now to, when that is one puzzle.
             public static func puzzle(title: String) -> String {
                 CopyTable.format("crews.passed.puzzle", "Crews", title)
+            }
+
+            /// You chose Not now for {name}'s puzzle
+            /// Note: The same line for one puzzle that is still being made, which has no title yet. name is who is making the puzzle.
+            public static func making(name: String) -> String {
+                CopyTable.format("crews.passed.making", "Crews", name)
             }
 
             /// You chose Not now for {crew}
@@ -4235,12 +4265,8 @@ public enum Copy {
             /// Note: The hardest of three levels of difficulty for a puzzle.
             public static var hard: String { CopyTable.string("slop.ask.hard", "Slop") }
 
-            /// Keep the words private
-            /// Note: Switch, when asking and in the waiting room. On, only the person who typed the words can read the words.
-            public static var keep: String { CopyTable.string("slop.ask.keep", "Slop") }
-
             /// Friends see the puzzle's title and never see the words.
-            /// Note: Under the switch Keep the words private, while the switch is on.
+            /// Note: Under the switch while the words are private, so while Keep the words private is on, or Show the prompt to friends is off.
             public static var keepOn: String { CopyTable.string("slop.ask.keepOn", "Slop") }
 
             /// Friends who wait or play can read the words.
@@ -4255,16 +4281,36 @@ public enum Copy {
             /// Note: The button Make the puzzle, once pressed, until the waiting room opens.
             public static var making: String { CopyTable.string("slop.ask.making", "Slop") }
 
+            /// Next
+            /// Note: Button in the bar at the top, once words are typed on the poster. The keyboard goes, and the size, the difficulty and the button Make the puzzle come up under the poster. At most 8 characters.
+            public static var next: String { CopyTable.string("slop.ask.next", "Slop") }
+
+            /// Show the prompt to friends
+            /// Note: Switch over the button Make the puzzle, and in the waiting room's menu. The web has slop.ask.keep, which is the same switch the other way round. On, friends in the waiting room can read the words that were typed. Off, only the person who typed the words can. Prompt is said here and nowhere else; every other line says the words.
+            public static var show: String { CopyTable.string("slop.ask.show", "Slop") }
+
+            /// Show the prompt to {crew}
+            /// Note: As slop.ask.show, when the puzzle is for a crew. crew is the crew's name, or its people by name when nobody has named the crew.
+            public static func showTo(crew: String) -> String {
+                CopyTable.format("slop.ask.showTo", "Slop", crew)
+            }
+
+            /// Who the puzzle is for
+            /// Note: Spoken label of the choice between the person's crews and Just me, over the button Make the puzzle. Choosing a crew invites everyone in the crew when the puzzle is asked for.
+            public static var who: String { CopyTable.string("slop.ask.who", "Slop") }
+
+            /// Just me
+            /// Note: The choice for a puzzle that no crew is invited to. Chosen to begin with. At most 14 characters.
+            public static var justMe: String { CopyTable.string("slop.ask.justMe", "Slop") }
+
+            /// You get a link to the waiting room.
+            /// Note: Under Just me, in the list of who the puzzle is for. The person can still send the link to friends.
+            public static var justMeNote: String { CopyTable.string("slop.ask.justMeNote", "Slop") }
+
             /// {count, plural, one {# Slop puzzle left} other {# Slop puzzles left}}
             /// Note: Quiet line at the foot of the form when one or two are left, or when the count has just reset. When the count resets follows, as plan.resets.
             public static func left(count: Int) -> String {
                 CopyTable.format("slop.ask.left", "Slop", count)
-            }
-
-            /// Use the words “{words}”
-            /// Note: Spoken label of a picture that hangs on the page where someone asks. Pressing the picture puts words in the field and asks for nothing. words are the words, for example shrimp law.
-            public static func poster(words: String) -> String {
-                CopyTable.format("slop.ask.poster", "Slop", words)
             }
         }
 
@@ -4309,6 +4355,10 @@ public enum Copy {
             /// Note: Over the field when no new puzzles are being made, for a reason that is not the person's and with no time when making starts again.
             public static var closed: String { CopyTable.string("slop.no.closed", "Slop") }
 
+            /// Crossy can't find the crew. Choose who the puzzle is for.
+            /// Note: Over the choices when the puzzle was asked for with a crew the person is no longer in, or a crew that has ended.
+            public static var crew: String { CopyTable.string("slop.no.crew", "Slop") }
+
             /// You've asked for a lot of puzzles. Try again in a few minutes.
             /// Note: Over the field when one person has asked more than 10 times in 10 minutes.
             public static var often: String { CopyTable.string("slop.no.often", "Slop") }
@@ -4344,7 +4394,7 @@ public enum Copy {
             public static var share: String { CopyTable.string("slop.wait.share", "Slop") }
 
             /// Change or stop the puzzle
-            /// Note: Spoken label of the button with three dots at the top of the waiting room, for the person who asked. It opens a menu to change the words, keep the words private or stop the puzzle being made.
+            /// Note: Spoken label of the button with three dots at the top of the waiting room, for the person who asked. It opens a menu to change the words, show the words to friends or not, or stop the puzzle being made.
             public static var more: String { CopyTable.string("slop.wait.more", "Slop") }
 
             /// Send the room link to friends and wait together.
@@ -4358,6 +4408,10 @@ public enum Copy {
             /// Away
             /// Note: Beside a person who came into the waiting room and has closed the page or gone to another tab. They still have a seat when the puzzle is ready.
             public static var away: String { CopyTable.string("slop.wait.away", "Slop") }
+
+            /// Not here yet
+            /// Note: Beside a person of the crew who has not come into the waiting room. It says nothing of why, and never that the person was not asked or said Not now.
+            public static var notYet: String { CopyTable.string("slop.wait.notYet", "Slop") }
 
             /// Starting at {number} {direction, select, across {across} other {down}}
             /// Note: Beside a person who picked the square to start on, with the clue the square is in, for example: Starting at 16 across.
@@ -4393,7 +4447,7 @@ public enum Copy {
             }
 
             /// Private because the words name someone.
-            /// Note: Under the switch Keep the words private when Slop turned the switch on by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
+            /// Note: Under the same switch when Slop made the words private by itself, because the words name a person who is not a public figure. Only the person who typed the words reads this.
             public static var namesSomeone: String { CopyTable.string("slop.wait.namesSomeone", "Slop") }
 
             /// Change the words
@@ -4615,7 +4669,7 @@ public enum Copy {
             }
 
             /// {count, plural, one {{names} is in the waiting room.} other {{names} are in the waiting room.}}
-            /// Note: Who is waiting for the puzzle to be made. names is a list of people's names.
+            /// Note: Who is waiting for the puzzle to be made. names is a list of people's names. On the iPhone also on an invitation to a crew's puzzle being made.
             public static func waiting(names: String, count: Int) -> String {
                 CopyTable.format("slop.link.waiting", "Slop", names, count)
             }

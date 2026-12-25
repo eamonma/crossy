@@ -396,21 +396,35 @@ extension CrewTable where Items == EmptyView {
     }
 }
 
-/// A crew at the size of a card's picture, with the puzzle in progress on the table.
+/// A crew at the size of a card's picture, with the puzzle in progress on the table, or whoever is making
+/// one.
 struct CrewMark: View {
     let chairs: [CrewChair]
     let you: String
     let size: CGFloat
     var face: CrewPuzzleFace?
+    var isMaking = false
     @Environment(\.gridGround) private var ground
 
     var body: some View {
         CrewTable(chairs: chairs, you: you, size: size, isMark: true) {
+            if isMaking { CrewMakingMark(height: size * 0.46) }
             if let face {
                 PuzzleSilhouetteView(rows: face.rows, cols: face.cols, mask: face.mask, ground: ground)
                     .frame(width: size * 0.36, height: size * 0.36)
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// Whoever makes a crew's puzzles, standing still: a card is not where to watch the work.
+struct CrewMakingMark: View {
+    let height: CGFloat
+
+    var body: some View {
+        #if os(iOS)
+            SlopMascot(pose: .carry, isStill: true).frame(height: height)
+        #endif
     }
 }

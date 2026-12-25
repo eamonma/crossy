@@ -58,6 +58,8 @@ public protocol CrewsPort: Sendable {
     func newLink(_ crewId: String) async -> CrewsAnswer<CrewLink>
     /// Into the crew's puzzle with no invitation. Answers the room's id.
     func joinPuzzle(_ gameId: String, of crewId: String) async -> CrewsAnswer<String>
+    /// Into the crew's puzzle being made with no invitation: the waiting room, or the game it has become.
+    func joinMaking(_ waitingRoomId: String, of crewId: String) async -> CrewsAnswer<JoinedSlop>
     func linkView(_ token: CrewToken) async -> CrewsAnswer<CrewLinkView>
     /// Answers the crew's id, also for somebody already in.
     func joinCrew(_ token: CrewToken) async -> CrewsAnswer<String>

@@ -134,6 +134,22 @@ final class CrewsRoutesTests: XCTestCase {
         try assertSent("POST /invitations/i-1/join")
     }
 
+    func test_intoAPuzzleBeingMade_isTheWaitingRoom_orTheGameItBecame_PROTOCOL12d() async throws {
+        let client = makeStubbedClient()
+        answer(200, #"{"waitingRoomId":"w-1"}"#)
+        let invited = try await client.joinInvitation("i-1")
+        XCTAssertEqual(invited, .waitingRoom("w-1"))
+
+        answer(200, #"{"waitingRoomId":"w-1"}"#)
+        let wait = try await client.joinCrewSlop("w-1", of: "c-1")
+        XCTAssertEqual(wait, .waitingRoom("w-1"))
+        try assertSent("POST /crews/c-1/slop/w-1/join")
+
+        answer(200, #"{"gameId":"g-1","role":"solver"}"#)
+        let landed = try await client.joinCrewSlop("w-1", of: "c-1")
+        XCTAssertEqual(landed, .game("g-1"))
+    }
+
     func test_anInvitationThatIsOver_saysHow_PROTOCOL12d() async throws {
         answer(409, #"{"error":"INVITATION_ENDED","message":"m","how":"solved"}"#)
         do {
@@ -161,7 +177,7 @@ final class CrewsRoutesTests: XCTestCase {
         StubURLProtocol.installWithHeaders { _ in (200, ["ETag": #""t-1""#], data) }
         let read = try await makeStubbedClient().invitations(ifNoneMatch: nil)
         guard case .list(let list, let tag) = read else { return XCTFail("a list") }
-        XCTAssertEqual(list.waiting.count, 2)
+        XCTAssertEqual(list.waiting.count, 3)
         XCTAssertEqual(tag, #""t-1""#)
         try assertSent("GET /invitations")
         XCTAssertNil(try request().headers["If-None-Match"])

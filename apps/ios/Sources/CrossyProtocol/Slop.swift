@@ -44,16 +44,19 @@ public struct AskSlopRequest: Sendable, Equatable, Encodable, Unprinted {
     public let level: SlopLevel
     /// Keep the words from the friends in the room. Off says nothing, which leaves the choice open.
     public let keepsWords: Bool
+    /// The crew that is asked with it (section 12d, "A puzzle being made"). Only for a new waiting room.
+    public let crewId: String?
 
-    public init(words: String, size: Int, level: SlopLevel, keepsWords: Bool) {
+    public init(words: String, size: Int, level: SlopLevel, keepsWords: Bool, crewId: String? = nil) {
         self.words = words
         self.size = size
         self.level = level
         self.keepsWords = keepsWords
+        self.crewId = crewId
     }
 
     private enum CodingKeys: String, CodingKey {
-        case words, size, level, wordsPrivate
+        case words, size, level, wordsPrivate, crewId
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -62,6 +65,7 @@ public struct AskSlopRequest: Sendable, Equatable, Encodable, Unprinted {
         try o.encode(size, forKey: .size)
         try o.encode(level, forKey: .level)
         if keepsWords { try o.encode(true, forKey: .wordsPrivate) }
+        try o.encodeIfPresent(crewId, forKey: .crewId)
     }
 }
 
@@ -206,6 +210,15 @@ public struct SlopAsk: Sendable, Equatable, Unprinted {
     }
 }
 
+extension KeyedDecodingContainer {
+    /// Squares a side: 9 or 15.
+    func slopSize(forKey key: Key) throws -> Int {
+        let size = try decode(Int.self, forKey: key)
+        guard size == 9 || size == 15 else { throw unreadable(key, "not a size") }
+        return size
+    }
+}
+
 extension SlopAsk: Decodable {
     private enum CodingKeys: String, CodingKey {
         case askId, size, level, usuallySeconds, state, why, ahead, words, wordsPrivate, namesSomeone, title,
@@ -218,8 +231,7 @@ extension SlopAsk: Decodable {
 
     public init(from decoder: any Decoder) throws {
         let o = try decoder.container(keyedBy: CodingKeys.self)
-        let size = try o.decode(Int.self, forKey: .size)
-        guard size == 9 || size == 15 else { throw o.unreadable(.size, "not a size") }
+        let size = try o.slopSize(forKey: .size)
         let settled = (try? o.decode([String].self, forKey: .mask)).flatMap { SlopMask.read($0, size: size) }
         self.init(
             askId: try o.decode(String.self, forKey: .askId), size: size,
@@ -254,9 +266,13 @@ public struct SlopWait: Sendable, Equatable, Unprinted {
     public var ask: SlopAsk
     /// The game the puzzle became. Everyone in `people` when it was made has a seat in it.
     public var gameId: String?
+    /// The waiting room's crew, to a reader in it. Nil for a room of no crew, and for anyone else, who is not
+    /// told there is one.
+    public var crew: CrewBrief?
 
     public init(
-        waitingRoomId: String, link: String, host: String, people: [SlopPerson], ask: SlopAsk, gameId: String? = nil
+        waitingRoomId: String, link: String, host: String, people: [SlopPerson], ask: SlopAsk, gameId: String? = nil,
+        crew: CrewBrief? = nil
     ) {
         self.waitingRoomId = waitingRoomId
         self.link = link
@@ -264,11 +280,12 @@ public struct SlopWait: Sendable, Equatable, Unprinted {
         self.people = people
         self.ask = ask
         self.gameId = gameId
+        self.crew = crew
     }
 }
 
 extension SlopWait: Decodable {
-    private enum CodingKeys: String, CodingKey { case waitingRoomId, link, host, people, ask, gameId }
+    private enum CodingKeys: String, CodingKey { case waitingRoomId, link, host, people, ask, gameId, crew }
 
     public init(from decoder: any Decoder) throws {
         let o = try decoder.container(keyedBy: CodingKeys.self)
@@ -276,7 +293,8 @@ extension SlopWait: Decodable {
             waitingRoomId: try o.decode(String.self, forKey: .waitingRoomId),
             link: try o.decode(String.self, forKey: .link), host: try o.decode(String.self, forKey: .host),
             people: try o.rows(forKey: .people), ask: try o.decode(SlopAsk.self, forKey: .ask),
-            gameId: try o.decodeIfPresent(String.self, forKey: .gameId))
+            gameId: try o.decodeIfPresent(String.self, forKey: .gameId),
+            crew: try o.decodeIfPresent(CrewBrief.self, forKey: .crew))
     }
 }
 

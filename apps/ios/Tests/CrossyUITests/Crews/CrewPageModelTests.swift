@@ -107,6 +107,35 @@ final class CrewPageModelTests: XCTestCase {
         XCTAssertEqual(model.said, Copy.crews.said.takenBack(name: "Wes Clarke"))
     }
 
+    // MARK: A puzzle being made
+
+    func test_intoAPuzzleBeingMade_isTheWaitingRoom_orTheGameItHasBecome_PROTOCOL12d() async {
+        let model = await open(Sample.crew(making: [Sample.making()]))
+        var to = await model.enter(Sample.making())
+        XCTAssertEqual(to, .waitingRoom("w"))
+        XCTAssertEqual(server.calls("joinMaking"), ["joinMaking w sun"])
+        server.joinedMaking = .success(.game("g"))
+        to = await model.enter(Sample.making())
+        XCTAssertEqual(to, .room(gameId: "g"))
+    }
+
+    func test_whoeverIsInTheWaitingRoom_goesStraightBackIn() async {
+        let model = await open(Sample.crew(making: [Sample.making(inRoom: true)]))
+        let to = await model.enter(Sample.making(inRoom: true))
+        XCTAssertEqual(to, .waitingRoom("w"))
+        XCTAssertEqual(server.calls("joinMaking"), [])
+    }
+
+    func test_aPuzzleThatWasNeverMade_saysSo_andThePageIsReadAgain_PROTOCOL12d() async {
+        let model = await open(Sample.crew(making: [Sample.making()]))
+        server.joinedMaking = .failure(CrewsFailure(.code(.slopOver), how: "neverMade"))
+        server.page = page(Sample.crew())
+        let to = await model.enter(Sample.making())
+        XCTAssertNil(to)
+        XCTAssertEqual(model.said, Copy.crews.error.neverMade)
+        XCTAssertEqual(model.crew?.making, [])
+    }
+
     func test_aPuzzleThatEndedBeforeThePress_saysHow() async {
         let model = await open(Sample.crew())
         server.started = .failure(CrewsFailure(.code(.gameEnded), how: "closed"))

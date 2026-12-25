@@ -13,6 +13,8 @@ public struct CrewPageScreen: View {
     private let zoom: RoomZoomSource?
     /// Into a room, growing out of the page's picture of the puzzle.
     private let onRoom: (String) -> Void
+    /// Into the waiting room of a puzzle being made for the crew.
+    private let onWait: (String) -> Void
     private let onStart: (String) -> Void
     private let onHome: () -> Void
     @State private var isNaming = false
@@ -29,12 +31,13 @@ public struct CrewPageScreen: View {
 
     public init(
         crewId: String, crews: CrewsModel, zoom: RoomZoomSource? = nil, onRoom: @escaping (String) -> Void,
-        onStart: @escaping (String) -> Void, onHome: @escaping () -> Void,
+        onWait: @escaping (String) -> Void, onStart: @escaping (String) -> Void, onHome: @escaping () -> Void,
         onNotificationSettings: (() -> Void)? = nil, onTurnOnNotifications: (() -> Void)? = nil
     ) {
         _model = State(initialValue: CrewPageModel(crewId: crewId, crews: crews))
         self.zoom = zoom
         self.onRoom = onRoom
+        self.onWait = onWait
         self.onStart = onStart
         self.onHome = onHome
         self.onNotificationSettings = onNotificationSettings
@@ -94,6 +97,7 @@ public struct CrewPageScreen: View {
             Section { head(crew) }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
+            if !crew.making.isEmpty { making(crew) }
             if crew.on.count > 1 { inProgress(crew) }
             if crew.people.count > 1 { switchSection }
             solved(crew)
@@ -186,6 +190,16 @@ public struct CrewPageScreen: View {
         Task { if let room = await model.enter(puzzle) { onRoom(room) } }
     }
 
+    private func enter(_ making: CrewMaking) {
+        Task {
+            switch await model.enter(making) {
+            case .waitingRoom(let roomId): onWait(roomId)
+            case .room(let gameId): onRoom(gameId)
+            case .crew, nil: break
+            }
+        }
+    }
+
     // MARK: A person
 
     @ViewBuilder
@@ -217,6 +231,38 @@ public struct CrewPageScreen: View {
     }
 
     // MARK: Sections
+
+    /// Puzzles Slop is making for the crew, each with the way into its waiting room.
+    private func making(_ crew: Crew) -> some View {
+        Section(Copy.crews.page.making) {
+            ForEach(crew.making, id: \.waitingRoomId) { puzzle in
+                let said = CrewWords.say(making: puzzle, of: crew, you: model.you)
+                let layout =
+                    type.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout(spacing: 12))
+                layout {
+                    CrewMakingMark(height: 44).frame(width: 44, height: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: said.title).font(.body.weight(.semibold))
+                            .foregroundStyle(Color(rgb: ground.tokens.ink))
+                        if let line = said.line {
+                            Text(verbatim: line).font(.footnote).foregroundStyle(ground.crewQuiet)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
+                    CrewMainButton(
+                        puzzle.inRoom ? Copy.crews.page.openPuzzle : Copy.crews.page.joinPuzzle,
+                        isWide: false, isBusy: model.isBusy
+                    ) { enter(puzzle) }
+                    .fixedSize()
+                    .accessibilityHint(Text(verbatim: said.title))
+                }
+            }
+        }
+        .listRowBackground(Color(rgb: ground.tokens.cell))
+    }
 
     private func inProgress(_ crew: Crew) -> some View {
         Section(Copy.crews.page.onNow) {

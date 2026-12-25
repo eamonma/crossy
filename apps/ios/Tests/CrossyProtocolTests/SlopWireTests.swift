@@ -42,6 +42,30 @@ final class SlopWireTests: XCTestCase {
         XCTAssertEqual(SlopToken(link: room.link)?.value, "AbCdEfGhIjKlMnOpQrSt_-")
     }
 
+    /// Nil for a room of no crew, and from a server from before crews could be asked.
+    func test_aCrewsWaitingRoom_saysWhichCrew_PROTOCOL12d() throws {
+        XCTAssertNil(try read(SlopWait.self, wait()).crew)
+        XCTAssertNil(try read(SlopWait.self, wait(ask: [:], ["crew": NSNull()])).crew)
+        let ivo: [String: Any] = [
+            "userId": "ivo", "name": "Ivo", "avatarUrl": NSNull(), "slot": 3, "joinedAt": "2026-06-01T12:00:00.000Z",
+            "asked": false,
+        ]
+        let crew: [String: Any] = ["crewId": "c1", "name": "Sunday crew", "people": [ivo]]
+        let read = try XCTUnwrap(try read(SlopWait.self, wait(ask: [:], ["crew": crew])).crew)
+        XCTAssertEqual(read.crewId, "c1")
+        XCTAssertEqual(read.people.map(\.slot), [3])
+    }
+
+    func test_askingNamesACrewOnlyWhenThereIsOne_PROTOCOL12d() throws {
+        func sent(_ crewId: String?) throws -> NSDictionary {
+            let body = try JSONEncoder().encode(
+                AskSlopRequest(words: "ham", size: 9, level: .easy, keepsWords: false, crewId: crewId))
+            return try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? NSDictionary)
+        }
+        XCTAssertEqual(try sent("c1"), ["words": "ham", "size": 9, "level": "easy", "crewId": "c1"])
+        XCTAssertEqual(try sent(nil), ["words": "ham", "size": 9, "level": "easy"])
+    }
+
     /// INV-6: a pattern may hold black squares and white ones. Anything else in one, a letter above all, and
     /// the whole pattern goes no further.
     func test_aPatternWithALetterInIt_isNoPattern_INV6() throws {
