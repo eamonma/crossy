@@ -1582,6 +1582,21 @@ export const crews = {
      */
     onNow: "In progress",
     /**
+     * Being made
+     * Note: Heading on a crew's page over the puzzles Slop is making for the crew.
+     */
+    making: "Being made",
+    /**
+     * You're making a puzzle
+     * Note: Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making.
+     */
+    youMake: "You’re making a puzzle",
+    /**
+     * {size}, {level}.
+     * Note: Under that name, before the puzzle has a title. size is common.geometry, level is slop.ask.easy, medium or hard. crews.invitation.about may follow.
+     */
+    kind: (args: { size: string; level: string }): string => args.size + ", " + args.level + ".",
+    /**
      * Join puzzle
      * Note: Button that puts the reader in the room of a crew's puzzle, under the puzzle's name.
      */
@@ -1911,6 +1926,11 @@ export const crews = {
      */
     withdrawn: "The invitation was withdrawn.",
     /**
+     * The puzzle was never made.
+     * Note: Shown when joining a puzzle Slop was making and no puzzle came of the words, or whoever asked stopped the puzzle.
+     */
+    neverMade: "The puzzle was never made.",
+    /**
      * The crew has ended.
      * Note: Shown when joining a crew whose last person has left.
      */
@@ -2106,6 +2126,11 @@ export const crews = {
      */
     making: (args: { name: string }): string => args.name + " is making a puzzle",
     /**
+     * About “{words}”.
+     * Note: Under the heading crews.invitation.making, after whose puzzle it is, once the words may be read. words is what the person typed for Slop. Who is there follows, as slop.link.waiting.
+     */
+    about: (args: { words: string }): string => "About “" + args.words + "”.",
+    /**
      * {title} is in progress
      * Note: Heading of a puzzle invitation when whoever started the puzzle has deleted their account.
      */
@@ -2226,6 +2251,11 @@ export const crews = {
      * Note: Line below the rooms on home that opens what the reader said Not now to, when that is one puzzle.
      */
     puzzle: (args: { title: string }): string => "You chose Not now for " + args.title,
+    /**
+     * You chose Not now for {name}'s puzzle
+     * Note: The same line for one puzzle that is still being made, which has no title yet. name is who is making the puzzle.
+     */
+    making: (args: { name: string }): string => "You chose Not now for " + args.name + "’s puzzle",
     /**
      * You chose Not now for {crew}
      * Note: The same line for one invitation to a crew. crew is its name.
@@ -7042,6 +7072,11 @@ export const slop = {
      * Note: Beside a person who came into the waiting room and has closed the page or gone to another tab. They still have a seat when the puzzle is ready.
      */
     away: "Away",
+    /**
+     * Not here yet
+     * Note: Beside a person of the crew who has not come into the waiting room. It says nothing of why, and never that the person was not asked or said Not now.
+     */
+    notYet: "Not here yet",
     /**
      * Starting at {number} {direction, select, across {across} other {down}}
      * Note: Beside a person who picked the square to start on, with the clue the square is in, for example: Starting at 16 across.

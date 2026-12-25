@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Silhouette } from "../ui/Silhouette";
 import { crewChairs } from "./chairs";
 import { CrewTable } from "./CrewTable";
+import { MakingMark } from "./MakingMark";
 import type { AnyInvitation } from "./invitationStore";
 import type { InvitationsDesk } from "./InvitationsProvider";
 import { usePress } from "./InvitationsProvider";
@@ -16,6 +17,11 @@ const C = Copy.crews;
 
 export const isEnded = (row: AnyInvitation): row is EndedInvitation =>
   "how" in row;
+
+/** Which of the crew is in the puzzle's room, or its waiting room, now. Null when that is not known, and
+ * for a question, which has neither. */
+const hereIn = (row: AnyInvitation): readonly string[] | null =>
+  row.kind === "wait" ? row.wait.here : (row.game?.here ?? null);
 
 /** The table of whoever asked. Your chair is gold while it waits for you, pushed back once you have
  * put it off or the puzzle is over. */
@@ -38,10 +44,10 @@ export function InvitationTable({
     ? row.how === "solved"
       ? row.solve.by
       : []
-    : rows.every((one) => one.game === null || one.game.here === null)
+    : rows.every((one) => hereIn(one) === null)
       ? null
-      : rows.flatMap((one) => one.game?.here ?? []);
-  const puzzle = rows.length === 1 && !gone ? row.game : null;
+      : rows.flatMap((one) => hereIn(one) ?? []);
+  const only = rows.length === 1 && !gone ? row : null;
   return (
     <CrewTable
       {...(className === undefined ? {} : { className })}
@@ -54,8 +60,10 @@ export function InvitationTable({
             : chair,
       )}
       middle={
-        puzzle !== null && (
-          <Silhouette mask={puzzle.mask} className="crew-card-puzzle" />
+        only?.kind === "puzzle" ? (
+          <Silhouette mask={only.game.mask} className="crew-card-puzzle" />
+        ) : (
+          only?.kind === "wait" && <MakingMark />
         )
       }
     />

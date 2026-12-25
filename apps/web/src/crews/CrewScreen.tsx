@@ -3,7 +3,7 @@
 // stands beside the words where there is room and between them where there is not (crews.css).
 import { useState } from "react";
 import { PlusIcon } from "@radix-ui/react-icons";
-import type { Crew, CrewPuzzleOn } from "@crossy/protocol";
+import type { Crew, CrewMaking, CrewPuzzleOn } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
@@ -23,6 +23,8 @@ import { CrewNameForm } from "./CrewNameForm";
 import { CrewSettings } from "./CrewSettings";
 import { CrewTable } from "./CrewTable";
 import type { CrewsDesk } from "./desk";
+import { sayMaking } from "./invitationWords";
+import { MakingMark } from "./MakingMark";
 import { PersonDetails } from "./PersonDetails";
 import { PuzzlesTogether } from "./PuzzlesTogether";
 import { askLeave, askNewLink, askRemove } from "./questions";
@@ -74,12 +76,15 @@ export function CrewScreen({
   desk,
   crewId,
   onRoom,
+  onWait,
   onHome,
   onStart,
 }: {
   desk: CrewsDesk;
   crewId: string;
   onRoom: (gameId: string) => void;
+  /** Into the waiting room of a puzzle being made. Resolves to why it did not open, or null. */
+  onWait: (waitingRoomId: string) => Promise<string | null>;
   onHome: () => void;
   /** To New game, with this crew chosen. */
   onStart: (crewId: string) => void;
@@ -127,6 +132,28 @@ export function CrewScreen({
     setJoining(false);
     if (answer.ok) return onRoom(answer.value.gameId);
     setRefused(sayWhyNot(answer));
+    changed();
+  }
+  /** Resolves to why not, or null once it leads there. */
+  async function comeInto({
+    waitingRoomId,
+    inRoom,
+  }: CrewMaking): Promise<string | null> {
+    if (inRoom) return onWait(waitingRoomId);
+    const answer = await api.joinMaking(crewId, waitingRoomId);
+    if (!answer.ok) return sayWhyNot(answer);
+    if ("waitingRoomId" in answer.value)
+      return onWait(answer.value.waitingRoomId);
+    onRoom(answer.value.gameId);
+    return null;
+  }
+  async function enterMaking(making: CrewMaking): Promise<void> {
+    setJoining(true);
+    setRefused(null);
+    const why = await comeInto(making);
+    setJoining(false);
+    if (why === null) return;
+    setRefused(why);
     changed();
   }
   function leave(): void {
@@ -262,6 +289,41 @@ export function CrewScreen({
           </div>
 
           <div className="crew-page-rest">
+            {crew.making.length > 0 && (
+              <section>
+                <h2 className="text-body font-semibold">{C.page.making}</h2>
+                <ul className="crew-rows">
+                  {crew.making.map((making) => {
+                    const id = `making-${making.waitingRoomId}`;
+                    const { title, line } = sayMaking(making, crew, you);
+                    return (
+                      <li
+                        key={making.waitingRoomId}
+                        className="crew-row crew-making"
+                      >
+                        <MakingMark />
+                        <span className="min-w-0 flex-1">
+                          <span id={id} className="crew-making-who">
+                            {title}
+                          </span>
+                          <span className="crew-making-what">{line}</span>
+                        </span>
+                        <Button
+                          variant="secondary"
+                          aria-describedby={id}
+                          disabled={joining}
+                          onClick={() => void enterMaking(making)}
+                        >
+                          {making.inRoom
+                            ? C.page.openPuzzle
+                            : C.page.joinPuzzle}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
             {crew.on.length > 1 && (
               <section>
                 <h2 className="text-body font-semibold">{C.page.onNow}</h2>

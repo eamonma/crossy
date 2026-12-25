@@ -13,6 +13,7 @@ export function CrewsRoute({
   identity,
   onCrew,
   onRoom,
+  onWait,
   onHome,
   onStart,
 }: {
@@ -20,6 +21,8 @@ export function CrewsRoute({
   identity: Identity;
   onCrew: (crewId: string) => void;
   onRoom: (gameId: string) => void;
+  /** Into the waiting room of a puzzle being made. Resolves to why it did not open, or null. */
+  onWait: (waitingRoomId: string) => Promise<string | null>;
   onHome: () => void;
   onStart: (crewId: string) => void;
 }) {
@@ -47,6 +50,7 @@ export function CrewsRoute({
       desk={desk}
       crewId={crewId}
       onRoom={onRoom}
+      onWait={onWait}
       onHome={onHome}
       onStart={onStart}
     />
