@@ -162,7 +162,8 @@ export function createMakerPuzzles({
         const { status } = await port.restore(id);
         if (status === "restored") await device.accountDeleted(id, false);
         else if (status === "gone") await device.forgetAccount(id);
-        else return false;
+        // A full account may still take what is typed in the puzzles it has.
+        else return status === "refused";
         return true;
       }
       case "save":
@@ -302,6 +303,7 @@ export function createMakerPuzzles({
     const { status } = await port[what](id);
     if (status === "offline" || status === "notSignedIn")
       throw new AccountUnreachable();
+    if (status === "refused") throw new Error("the account is full");
     await readList(account, port);
   }
   const rowOf = async (id: string): Promise<DevicePuzzle | undefined> =>

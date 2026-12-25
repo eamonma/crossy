@@ -169,6 +169,14 @@ describe("a maker's account over HTTP", () => {
     ]);
   });
 
+  it("says so when a full account takes no puzzle out of the trash", async () => {
+    refuses(422, "LIMIT_REACHED");
+    expect(await account.restore("p")).toEqual({
+      status: "refused",
+      reason: "tooMany",
+    });
+  });
+
   it.each([
     [409, "PUZZLE_DELETED", { status: "deleted" }],
     [404, "STUDIO_PUZZLE_NOT_FOUND", { status: "gone" }],

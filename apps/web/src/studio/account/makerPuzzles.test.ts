@@ -254,6 +254,26 @@ describe("deleting a puzzle that is in the account", () => {
     await vi.waitFor(async () => expect(await laptop.titles()).toEqual([id]));
   });
 
+  it("INV-S6: a full account that takes one puzzle no more still gets the others", async () => {
+    const { puzzles } = browser();
+    const trashed = await puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(trashed)).toBe("CAT"));
+    const typedIn = await puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(typedIn)).toBe("CAT"));
+    await puzzles.remove(trashed);
+    await vi.waitFor(() =>
+      expect(account.puzzles.get(trashed)!.deletedAt).not.toBeNull(),
+    );
+    const port = account.port;
+    account.port = (...of) => ({
+      ...port(...of),
+      restore: () => Promise.resolve({ status: "refused", reason: "tooMany" }),
+    });
+    await puzzles.restore(trashed);
+    await puzzles.save(typedIn, DOG, 1);
+    await vi.waitFor(() => expect(inAccount(typedIn)).toBe("DOG"));
+  });
+
   it("deletes and restores one that is only in the account", async () => {
     const [laptop, phone] = [browser(), browser()];
     const id = await laptop.puzzles.create(CAT);
