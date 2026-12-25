@@ -12,6 +12,8 @@ import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
 import type { CreatedGame } from "./harness";
 import { PINNED } from "./settle";
+import { openRoom } from "./room";
+import { openTv, showOnTv, tvRoot } from "./tv";
 
 let harness: SmokeHarness;
 let browser: Browser;
@@ -34,60 +36,20 @@ test.afterAll(async () => {
   await harness?.stop();
 });
 
-async function name(token: string, displayName: string): Promise<void> {
-  const res = await fetch(`${harness.apiUrl}/me`, {
-    method: "PATCH",
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ displayName }),
-  });
-  if (!res.ok) throw new Error(`PATCH /me -> ${res.status}`);
-}
-
 async function page(viewport = { width: 1440, height: 900 }): Promise<Page> {
   const c = await browser.newContext({ ...PINNED, viewport });
   contexts.push(c);
   return c.newPage();
 }
 
-async function openRoom(p: Page, token: string): Promise<void> {
-  await p.goto(
-    `${harness.webUrl}/game/${game.gameId}` +
-      `?api=${encodeURIComponent(harness.apiUrl)}` +
-      `&token=${encodeURIComponent(token)}`,
-  );
-  await p.waitForFunction(
-    () =>
-      (window as unknown as { __crossy?: { store: { sync: string } } }).__crossy
-        ?.store.sync === "live",
-    null,
-    { timeout: 30_000 },
-  );
-}
+const open = (p: Page, token: string): Promise<void> =>
+  openRoom(p, harness, game.gameId, token);
 
 async function pairTv(tv: Page, member: Page): Promise<void> {
-  await tv.goto(
-    `${harness.webUrl}/tv?api=${encodeURIComponent(harness.apiUrl)}`,
-  );
-  const squares = tv.locator(".tv-code-group");
-  await expect(squares).toHaveCount(2);
-  await expect(tv.locator(".tv")).toHaveAttribute("data-tv-state", "showing");
-  const code = (await squares.allTextContents()).join("");
-  await member.locator("[data-part=room-name]").first().click();
-  await member
-    .locator("[data-part=show-on-tv]")
-    .getByRole("button", { name: "Show on a TV" })
-    .click();
-  const dialog = member.getByRole("dialog", { name: "Show on a TV" });
-  await dialog.getByLabel("Code on the TV").fill(code);
-  await expect(dialog).toBeHidden({ timeout: 15_000 });
-  await expect(tv.locator(".tv").first()).toHaveAttribute(
-    "data-phase",
-    "lobby",
-    { timeout: 30_000 },
-  );
+  await showOnTv(member, await openTv(tv, harness));
+  await expect(tvRoot(tv)).toHaveAttribute("data-phase", "lobby", {
+    timeout: 30_000,
+  });
 }
 
 /** Each roll row as the TV draws it: the name, where they are (null: a name only), and whether
@@ -113,25 +75,33 @@ async function moveTo(p: Page, n: number): Promise<void> {
 }
 
 test("every person present shows their clue in the roll, typed or only moved, lit, resting, after a reload and after a redeploy", async () => {
-  test.setTimeout(400_000);
+  test.setTimeout(240_000);
   const ada = await page();
-  await name(game.hostToken, "Ada");
-  await openRoom(ada, game.hostToken);
+  await harness.name(game.hostToken, "Ada");
+  await open(ada, game.hostToken);
   const tv = await page({ width: 1920, height: 1080 });
+  await tv.clock.install();
+  /** Letters the TV has been told of. */
+  let told = 0;
+  tv.on("websocket", (socket) =>
+    socket.on("framereceived", ({ payload }) => {
+      if (String(payload).includes('"cellSet"')) told += 1;
+    }),
+  );
   await pairTv(tv, ada);
 
   // Three more arrive after the TV opened the room.
-  await name(game.bToken, "Bo");
+  await harness.name(game.bToken, "Bo");
   const cyToken = await harness.joinGame(game);
-  await name(cyToken, "Cy");
+  await harness.name(cyToken, "Cy");
   const deeToken = await harness.joinGame(game);
-  await name(deeToken, "Dee");
+  await harness.name(deeToken, "Dee");
   const bo = await page();
   const cy = await page();
   const dee = await page();
-  await openRoom(bo, game.bToken);
-  await openRoom(cy, cyToken);
-  await openRoom(dee, deeToken);
+  await open(bo, game.bToken);
+  await open(cy, cyToken);
+  await open(dee, deeToken);
 
   // Ada, Bo and Cy each take a clue and type; Dee only moves.
   await moveTo(ada, 0);
@@ -142,8 +112,7 @@ test("every person present shows their clue in the roll, typed or only moved, li
   await cy.keyboard.type("C");
   await moveTo(dee, 3);
 
-  const tvRoot = tv.locator(".tv").first();
-  await expect(tvRoot).toHaveAttribute("data-mode", "roll", {
+  await expect(tvRoot(tv)).toHaveAttribute("data-mode", "roll", {
     timeout: 15_000,
   });
   const everyone = ["Ada", "Bo", "Cy", "Dee"];
@@ -154,13 +123,15 @@ test("every person present shows their clue in the roll, typed or only moved, li
       .sort();
   await expect.poll(placed, { timeout: 10_000 }).toEqual(everyone);
 
-  // A minute of quiet for Bo, Cy and Dee while Ada keeps the room from stalling: their rows rest
-  // and keep their clues.
+  // A minute of quiet for Bo, Cy and Dee, by the TV's clock, while Ada keeps the room from stalling:
+  // their rows rest and keep their clues.
   for (let i = 0; i < 4; i++) {
-    await ada.waitForTimeout(18_000);
+    await tv.clock.runFor(18_000);
+    const before = told;
     await ada.keyboard.type("A");
+    await expect.poll(() => told).toBeGreaterThan(before);
   }
-  await expect(tvRoot).toHaveAttribute("data-mode", "roll");
+  await expect(tvRoot(tv)).toHaveAttribute("data-mode", "roll");
   const idle = await roll(tv);
   expect(
     idle
@@ -174,7 +145,7 @@ test("every person present shows their clue in the roll, typed or only moved, li
   // The TV reloads: the roll knows everyone again from the room's snapshot.
   await tv.reload();
   await ada.keyboard.type("A");
-  await expect(tvRoot).toHaveAttribute("data-mode", "roll", {
+  await expect(tvRoot(tv)).toHaveAttribute("data-mode", "roll", {
     timeout: 30_000,
   });
   await expect.poll(placed, { timeout: 10_000 }).toEqual(everyone);
@@ -183,21 +154,22 @@ test("every person present shows their clue in the roll, typed or only moved, li
   // here on, the roll can place her on this clue only from her cursor.
   const where = async (who: string): Promise<string | null> =>
     (await roll(tv)).find((r) => r.name === who)?.where ?? null;
-  /** Press Tab on `p` until the TV places `person` somewhere new: a row that is briefly empty (the
-   * TV reconnecting) is not a move. */
+  /** One Tab on `p`, and where the TV then places `person`: somewhere new. A row that is briefly empty
+   * (the TV reconnecting) is not a move. */
   const moveOn = async (p: Page, person: string): Promise<string> => {
     const was = await where(person);
+    await p.keyboard.press("Tab");
+    let now: string | null = null;
     await expect
       .poll(
         async () => {
-          await p.keyboard.press("Tab");
-          const now = await where(person);
+          now = await where(person);
           return now !== null && now !== was;
         },
-        { timeout: 30_000, intervals: [1_000] },
+        { timeout: 30_000 },
       )
       .toBe(true);
-    return (await where(person)) ?? "";
+    return now!;
   };
   const adaWas = await moveOn(ada, "Ada");
 
@@ -206,9 +178,9 @@ test("every person present shows their clue in the roll, typed or only moved, li
   // one by one and are placed again without a reload.
   for (const p of [bo, cy, dee]) await p.goto("about:blank");
   await harness.restartSession();
-  await openRoom(bo, game.bToken);
-  await openRoom(cy, cyToken);
-  await openRoom(dee, deeToken);
+  await open(bo, game.bToken);
+  await open(cy, cyToken);
+  await open(dee, deeToken);
   await moveTo(bo, 1);
   await bo.keyboard.type("B");
   await moveTo(cy, 2);
