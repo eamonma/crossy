@@ -33,6 +33,9 @@ public class AuthSession(
     private val client: SupabaseAuthClient,
     private val store: TokenStore,
     private val nowSeconds: () -> Double = { System.currentTimeMillis() / 1000.0 },
+    /** The server refused the refresh token, so nobody is signed in any more. Said once, on whichever thread
+     *  asked for a token, and never for a sign-out or for weather (INV-11). */
+    private val onEnded: () -> Unit = {},
 ) : BearerTokenProvider {
 
     public val machine: AuthStateMachine = AuthStateMachine()
@@ -249,9 +252,12 @@ public class AuthSession(
         } catch (e: SignedOutError) {
             throw e
         } catch (e: SupabaseAuthError.Refused) {
+            // Signed out meanwhile: whoever is here now is not refused with it.
+            if (stored !== session) throw SignedOutError()
             stored = null
             store.clear()
             machine.apply(AuthEvent.REFRESH_FAILED_TERMINAL)
+            onEnded()
             throw SignedOutError()
         } catch (e: Throwable) {
             if (stored == null) throw SignedOutError()

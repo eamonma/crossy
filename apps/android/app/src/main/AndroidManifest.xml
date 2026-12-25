@@ -23,11 +23,15 @@
          manifest names it directly (docs/design/copy-catalog.md §6). -->
     <!-- Cleartext is dev-only: the dev stack serves http on the emulator's host loopback
          (10.0.2.2:8790-8792). A release variant pins https and drops this (a later track). -->
+    <!-- Backups and a move to another phone take everything but the links of Slop's waiting rooms, which are
+         secrets (INV-S11): data_extraction_rules from Android 12 on, backup_rules before. -->
     <application
         android:label="@string/common_app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.Crossy.Splash"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:usesCleartextTraffic="true"
         android:supportsRtl="true">
         <!-- singleTask so the OAuth redirect re-enters the standing activity: the Custom Tab's
@@ -78,6 +82,16 @@
                 <data
                     android:scheme="crossy"
                     android:host="crew" />
+            </intent-filter>
+            <!-- The link of a Slop waiting room, crossy://slop/<token>, from the button on its page on the
+                 web, as a crew's above. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="crossy"
+                    android:host="slop" />
             </intent-filter>
             <!-- The magic-link confirm route (roadmap I3b; iOS AuthConfirmLink /auth/confirm): a
                  Supabase email link carrying token_hash + type. AuthConfirm parses the crossy-scheme

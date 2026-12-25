@@ -26,7 +26,7 @@ private const val REF_ISSUER = "https://qvnvokstvbarsxhufrja.supabase.co/auth/v1
 class AuthSessionTests : MockServerTest() {
     private var now = 1_000_000.0
 
-    private fun makeSession(store: TokenStore = InMemoryTokenStore()): Pair<AuthSession, TokenStore> {
+    private fun makeSession(store: TokenStore = InMemoryTokenStore(), onEnded: () -> Unit = {}): Pair<AuthSession, TokenStore> {
         val client = SupabaseAuthClient(
             SupabaseConfig(
                 authBaseUrl = server.url("/auth/v1"),
@@ -34,7 +34,7 @@ class AuthSessionTests : MockServerTest() {
                 issuer = REF_ISSUER,
             ),
         )
-        return AuthSession(client, store, nowSeconds = { now }) to store
+        return AuthSession(client, store, nowSeconds = { now }, onEnded = onEnded) to store
     }
 
     private fun grantBody(access: String, refresh: String, expiresAt: Double): String =
@@ -368,6 +368,30 @@ class AuthSessionTests : MockServerTest() {
         assertTrue(error is SignedOutError, "a dead refresh token ends the session honestly")
         assertNull(store.read(), "the store is purged")
         assertEquals(AuthPhase.SIGNED_OUT, session.phase)
+    }
+
+    @Test
+    fun aTerminalRefusalSaysTheSessionEnded_andWeatherAndASignOutDoNot() = runBlocking {
+        val store = InMemoryTokenStore().apply { write(storedSession(expiresAt = now + 30)) }
+        var ended = 0
+        val (session, _) = makeSession(store) { ended += 1 }
+        session.restore()
+
+        server.enqueue(jsonResponse(500, "oops"))
+        session.currentToken()
+        assertEquals(0, ended, "weather is not a sign-out")
+
+        server.enqueue(jsonResponse(400, """{"error":"invalid_grant"}"""))
+        runCatching { session.currentToken() }
+        assertEquals(1, ended)
+        runCatching { session.currentToken() }
+        assertEquals(1, ended, "said once")
+
+        store.write(storedSession(expiresAt = now + 3600))
+        session.restore()
+        server.enqueue(jsonResponse(204, ""))
+        session.signOut()
+        assertEquals(1, ended, "whoever signs out knows")
     }
 
     @Test

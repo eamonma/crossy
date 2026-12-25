@@ -8,6 +8,10 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -112,13 +116,17 @@ class SlopScreensTests {
         compose.waitForIdle()
     }
 
+    /** The poster is on the screen. Not, and somebody is looking at something else. */
+    private var isAsking by mutableStateOf(true)
+
     private fun showAsking(vararg crewIds: String, from: String? = null, fontScale: Float = 1f): SlopModel {
         crews.crewList = CrewsAnswer.Got(crewIds.map { Sample.crew(it, name = "$it crew") })
         val slop = SlopModel(server, scope).apply { account("priya", listOf("slop")) }
         val known = CrewsModel(crews, scope).apply { account("priya", listOf("crews")) }
         val plan = PlanModel(plans, scope).apply { account("priya", listOf("slop"), isGuest = false) }
+        val prompt = SlopPrompt(slop, known, from)
         show(fontScale) {
-            SlopAskScreen(slop, plan, known, from, onRoom = { went += "room $it" }, onPlan = { went += "plan" }, onBack = { went += "back" })
+            if (isAsking) SlopAskScreen(prompt, plan, onRoom = { went += "room $it" }, onPlan = { went += "plan" }, onBack = { went += "back" })
         }
         return slop
     }
@@ -157,6 +165,21 @@ class SlopScreensTests {
         val sent = server.asked.single()
         assertEquals(listOf("a pigeon's five year plan", 9, SlopLevel.MEDIUM, false, null), listOf(sent.words, sent.size, sent.level, sent.keepsWords, sent.crewId))
         assertEquals(listOf("room w1"), went)
+    }
+
+    @Test
+    fun whatIsTypedAndChosen_isThereAfterALookAtThePlan() {
+        showAsking()
+        prompt.performTextInput("shrimp law")
+        prompt.performImeAction()
+        isAsking = false
+        compose.waitForIdle()
+        make.assertDoesNotExist()
+        isAsking = true
+        compose.waitForIdle()
+        make.performClick()
+        compose.waitForIdle()
+        assertEquals("shrimp law", server.asked.single().words)
     }
 
     @Test
@@ -269,7 +292,7 @@ class SlopScreensTests {
         server.waits(SlopMade.wait())
         val lately = SlopLately(SlopShelf.InMemory()).apply { remember(SlopLatelyRoom("w1", SlopMade.token, mine = true), "mara") }
         val slop = SlopModel(server, scope, lately).apply { account("mara", listOf("slop")) }
-        show { SlopAskScreen(slop, PlanModel(plans, scope), CrewsModel(crews, scope), null, { went += "room $it" }, {}, {}) }
+        show { SlopAskScreen(remember { SlopPrompt(slop, CrewsModel(crews, scope), null) }, PlanModel(plans, scope), { went += "room $it" }, {}, {}) }
         assertEquals(listOf("room w1"), went)
     }
 

@@ -41,6 +41,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,27 +77,30 @@ import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** [crewId]: the crew whose page led here. [onRoom]: into a waiting room, by its id. [onPlan]: to where the plan
- *  is. The poster draws under the system bars, so it reads their insets itself. */
-@Composable
-fun SlopAskScreen(
-    slop: SlopModel,
-    plan: PlanModel,
-    crews: CrewsModel,
-    crewId: String?,
-    onRoom: (String) -> Unit,
-    onPlan: () -> Unit,
-    onBack: () -> Unit,
-) {
-    val model = remember(slop) {
-        val ask = SlopAskModel(slop.port) { request ->
+/** What is typed and chosen on the poster. Whoever shows the poster holds this, so that a look at the plan loses
+ *  no words. [crewId]: the crew whose page led here. */
+@Stable
+class SlopPrompt(internal val slop: SlopModel, crews: CrewsModel, crewId: String?) {
+    /** Where an ask that was taken leads, while the poster is on the screen. */
+    internal var onRoom: (String) -> Unit = {}
+    internal val poster = SlopPosterModel(
+        SlopAskModel(slop.port) { request ->
             when (val answer = slop.ask(request)) {
                 is SlopAnswer.Got -> null.also { onRoom(answer.value) }
                 is SlopAnswer.Failed -> answer.failure
             }
-        }
-        SlopPosterModel(ask, crews, crewId)
-    }
+        },
+        crews, crewId,
+    )
+}
+
+/** [onRoom]: into a waiting room, by its id. [onPlan]: to where the plan is. The poster draws under the system
+ *  bars, so it reads their insets itself. */
+@Composable
+fun SlopAskScreen(prompt: SlopPrompt, plan: PlanModel, onRoom: (String) -> Unit, onPlan: () -> Unit, onBack: () -> Unit) {
+    val slop = prompt.slop
+    val model = prompt.poster
+    SideEffect { prompt.onRoom = onRoom }
     val owner = LocalLifecycleOwner.current
     val focus = remember { FocusRequester() }
     // Somebody whose puzzle is being made is taken to it. Whether they can ask is read again on return.

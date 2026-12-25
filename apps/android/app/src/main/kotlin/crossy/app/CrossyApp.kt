@@ -17,6 +17,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -68,6 +70,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import crossy.api.AuthProvider
 import crossy.api.CrossyApiError
 import crossy.api.EndgameRoutes
@@ -78,6 +81,7 @@ import crossy.protocol.CrewBrief
 import crossy.protocol.CreateGameRequest
 import crossy.protocol.GameSummary
 import crossy.protocol.GameView
+import crossy.protocol.JoinedSlop
 import crossy.protocol.MeResponse
 import crossy.protocol.Participant
 import crossy.protocol.PuzzleSummary
@@ -115,6 +119,7 @@ import crossy.ui.ReactionSetEditorModel
 import crossy.ui.ReactionSetOutcome
 import crossy.ui.PuzzlesScreen
 import crossy.ui.RoomAnalysis
+import crossy.ui.RoomLanding
 import crossy.ui.RoomMomentum
 import crossy.ui.RoomNotice
 import crossy.ui.RoomNoticeModel
@@ -167,6 +172,11 @@ import crossy.ui.plan.PlanCardPlace
 import crossy.ui.plan.PlanModel
 import crossy.ui.plan.PlanOnSettings
 import crossy.ui.plan.standing
+import crossy.ui.slop.SlopAskScreen
+import crossy.ui.slop.SlopLinkSheet
+import crossy.ui.slop.SlopOnPuzzles
+import crossy.ui.slop.SlopPrompt
+import crossy.ui.slop.SlopWatch
 import crossy.ui.ReactionPolicy
 import crossy.ui.toColor
 import okhttp3.HttpUrl
@@ -191,8 +201,9 @@ internal sealed interface Screen {
     // The signed-in home: the two-tab shell (Rooms / Puzzles). The selected tab lives in CrossyApp so
     // it survives a room round trip; this is the marker that renders the shell.
     data object Shell : Screen
-    // Settings, opened from your puck at the top of Rooms. Back returns to the shell.
-    data object Settings : Screen
+    // Settings, opened from your puck at the top of Rooms, or from Slop's poster for the plan. Back returns
+    // to whichever it was.
+    data class Settings(val from: Screen = Shell) : Screen
     data object Create : Screen
     // wsUrl null = no live socket (the demo room): the room runs on the scripted transport.
     // inviteCode null = nothing to share (the demo room carries no code). The room presents
@@ -228,11 +239,22 @@ internal sealed interface Screen {
         val crew: CrewBrief? = null,
         // How the person came in, where it was from their crews.
         val arrival: CrewsArrival? = null,
+        // The waiting room this room has grown out of left its board where it stands.
+        val landing: RoomLanding? = null,
     ) : Screen
 
     /** A crew's page, over Rooms. */
     data class Crew(val crewId: String) : Screen
+
+    /** Slop's poster, over Puzzles, with what is typed on it. */
+    data class SlopAsk(val prompt: SlopPrompt) : Screen
+
+    /** A Slop waiting room, over the page it was opened from. */
+    data class SlopWait(val roomId: String, val from: Screen = Shell) : Screen
 }
+
+/** Slop's pages are painted to the edges, and read the insets of the system bars themselves. */
+private val Screen.isPainted: Boolean get() = this is Screen.SlopAsk || this is Screen.SlopWait
 
 /** Where system back goes from this screen, or null when back is the system's (the gates and the
  *  shell home, where leaving the app is the platform's call). A room, Join and New game sit over the
@@ -240,7 +262,9 @@ internal sealed interface Screen {
  *  inside a screen (a sheet, the vote card, a Settings page) registers later and wins first. */
 internal fun Screen.backDestination(): Screen? = when (this) {
     is Screen.Room -> from
-    Screen.Create, Screen.Settings, is Screen.Crew -> Screen.Shell
+    is Screen.Settings -> from
+    is Screen.SlopWait -> from
+    Screen.Create, is Screen.Crew, is Screen.SlopAsk -> Screen.Shell
     Screen.SignIn, Screen.Arrival, is Screen.Onboarding, Screen.Shell -> null
 }
 
@@ -311,7 +335,6 @@ fun CrossyApp(
     // choice repaints the app in place.
     val themeStore = rememberThemeSettingsStore()
     val ground = groundFor(themeStore.choice)
-    SystemBarsFollow(ground.isDark)
     // A cold start with a restored session (MainActivity called session.restore()) skips SignIn and
     // opens at the Arrival gate, which loads /me and routes on to Rooms; a signed-out start begins at
     // SignIn as before. Read once at composition, the initial route only: sign-out flips back to
@@ -319,6 +342,8 @@ fun CrossyApp(
     var screen by remember {
         mutableStateOf<Screen>(if (session.isSignedIn) Screen.Arrival else Screen.SignIn)
     }
+    // Slop's pages are dark behind the status bar whatever the theme is, and the poster down to its foot.
+    SystemBarsFollow(ground.isDark || screen is Screen.SlopAsk, isDarkAbove = ground.isDark || screen.isPainted)
     // The selected shell tab, held here (not inside the shell) so a room round trip returns to the
     // tab it was opened from: opening a room sets screen = Room (the shell leaves composition), and
     // the exit sets screen = Shell with this tab still standing (iOS's per-tab return). Reset to
@@ -346,22 +371,39 @@ fun CrossyApp(
     var linkWaits by remember { mutableStateOf(false) }
     // A sign-in begun from a crew's link, for Sign in to carry out.
     var linkProvider by remember { mutableStateOf<SignInProvider?>(null) }
-    val showsCrewLink = pendingLinks.crew != null && !linkWaits &&
-        screen != Screen.Arrival && screen !is Screen.Onboarding
-    val standsOn = crewsScreen(screen, tab == ShellTab.ROOMS, isCovered = joinPrefill != null || isChoosing || showsCrewLink)
+    val takesLinks = !linkWaits && screen != Screen.Arrival && screen !is Screen.Onboarding
+    val showsCrewLink = pendingLinks.crew != null && takesLinks
+    val showsSlopLink = pendingLinks.slop != null && !showsCrewLink && takesLinks
+    val standsOn = crewsScreen(
+        screen, tab == ShellTab.ROOMS, isCovered = joinPrefill != null || isChoosing || showsCrewLink || showsSlopLink,
+    )
     val crews = rememberCrewsModel(session, standsOn)
     val plan = rememberPlanModel(session)
+    val slop = rememberSlopModel(session, plan)
+    val account = remember(crews, plan, slop) { AccountModels(crews, plan, slop) }
     // Who is signed in, and so whose crews these are, or nobody.
     fun signedInAs(next: MeResponse?) {
         me = next
-        if (next == null) {
-            crews.forget()
-            plan.forget()
-        } else {
-            crews.account(next.userId, next.features)
-            plan.account(next.userId, next.features, next.isAnonymous)
-        }
+        account.are(next)
     }
+    // Back in front, for somebody without crews or without Slop: they may have been given either since. Of
+    // the answer only the features are taken, so a name being changed is left alone.
+    LifecycleStartEffect(account) {
+        val known = me
+        val reads = if (known == null || (crews.isOn && slop.isOn)) null else scope.launch {
+            runCatching { session.api.me() }.onSuccess { if (it.userId == me?.userId) account.are(it) }
+        }
+        onStopOrDispose { reads?.cancel() }
+    }
+    // Nobody is, any more: they pressed Sign out, deleted the account, or the server ended the session.
+    fun signedOut() {
+        tab = ShellTab.ROOMS
+        joinPrefill = null
+        nextGame = null
+        signedInAs(null)
+        screen = Screen.SignIn
+    }
+    LaunchedEffect(session) { session.whenEnded(::signedOut) }
 
     // --- Deep-link honoring (parity-deeplinks): three self-contained blocks that consume the
     // PendingLinks slots MainActivity's router fills. Kept narrow and top-level so the tab-shell
@@ -419,6 +461,7 @@ fun CrossyApp(
         opening: RoomOpening = RoomOpening.ROOM,
         from: Screen = Screen.Shell,
         arrival: CrewsArrival? = null,
+        landing: RoomLanding? = null,
     ) {
         screen = Screen.Room(
             puzzle = view.puzzle,
@@ -434,6 +477,7 @@ fun CrossyApp(
             from = from,
             crew = view.crew,
             arrival = arrival,
+            landing = landing,
         )
     }
 
@@ -441,7 +485,7 @@ fun CrossyApp(
     suspend fun openOwnGame(gameId: String): String? =
         runCatching { session.api.game(gameId) }.fold(
             onSuccess = {
-                openRoom(it, completedAt = null, abandonedAt = null, from = Screen.Settings)
+                openRoom(it, completedAt = null, abandonedAt = null, from = screen)
                 null
             },
             onFailure = { if (it is CancellationException) throw it else it.arrivalFailure().sentence },
@@ -459,6 +503,17 @@ fun CrossyApp(
         joinPrefill = null
         tab = ShellTab.ROOMS
         screen = Screen.Crew(crewId)
+    }
+    // Slop's poster, with what a crew's page asked the next game for.
+    fun askSlop() {
+        screen = Screen.SlopAsk(SlopPrompt(slop, crews, nextGame?.crewId))
+    }
+    // Into a waiting room. Back from there is Puzzles, where Slop's row leads in again.
+    fun openWait(roomId: String) {
+        joinPrefill = null
+        if ((screen as? Screen.SlopWait)?.roomId == roomId) return
+        tab = ShellTab.PUZZLES
+        screen = Screen.SlopWait(roomId)
     }
     // To Puzzles, with who the game is for already chosen.
     fun choosePuzzle(next: NextGame) {
@@ -497,17 +552,24 @@ fun CrossyApp(
         AnimatedContent(
             targetState = screen,
             transitionSpec = {
-                (fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.96f)) togetherWith
-                    (fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 0.98f))
+                // A waiting room lifts off the room it has become, whose board stands in the same place.
+                if (initialState is Screen.SlopWait && targetState is Screen.Room) {
+                    ContentTransform(EnterTransition.None, fadeOut(tween(160)), targetContentZIndex = -1f)
+                } else {
+                    (fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.96f)) togetherWith
+                        (fadeOut(tween(160)) + scaleOut(tween(160), targetScale = 0.98f))
+                }
             },
             label = "screen",
         ) { s ->
-            // Every screen sits inside the status bar's inset but Sign in, whose plate runs up under
-            // it (Crosstopher's band) and which reads the inset itself.
-            val inset = if (s == Screen.SignIn) {
-                Modifier
-            } else {
-                Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            // Every screen sits inside the system bars and clear of the keyboard, but Sign in, whose plate
+            // runs up under the status bar (Crosstopher's band), and Slop's painted pages, which run under
+            // both. Those read the rest of the insets themselves.
+            val inset = when {
+                s.isPainted -> Modifier
+                s == Screen.SignIn ->
+                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                else -> Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
             }
             Box(Modifier.fillMaxSize().then(inset)) {
                 when (s) {
@@ -552,7 +614,7 @@ fun CrossyApp(
                         onCreate = { screen = Screen.Create },
                         onOpenDemo = { screen = Screen.Room(RoomScripts.demoPuzzle, "Demo room", demo = true) },
                         me = me,
-                        onOpenSettings = { screen = Screen.Settings },
+                        onOpenSettings = { screen = Screen.Settings() },
                         playIntent = puzzlesPlayIntent,
                         onPlayIntentSettled = { puzzlesPlayIntent = null },
                         crews = CrewsInShell(
@@ -566,6 +628,7 @@ fun CrossyApp(
                             },
                             onSheet = { isChoosing = it },
                         ),
+                        slop = SlopOnPuzzles(slop, onAsk = ::askSlop, onRoom = ::openWait, onGame = { openGame(it) }),
                         plan = plan,
                         planStands = PlanCardPlace.stands(standsOn, crews.standing),
                     )
@@ -582,23 +645,17 @@ fun CrossyApp(
                     }
 
                     // Settings, pushed over the shell from your puck; back and Done return to Rooms.
-                    Screen.Settings -> SettingsHost(
+                    is Screen.Settings -> SettingsHost(
                         session = session,
                         colours = themeStore,
                         plan = remember(plan) { PlanOnSettings(plan, ::openOwnGame) },
-                        onBack = { screen = Screen.Shell },
+                        onBack = { screen = s.from },
                         onSignOut = {
                             scope.launch { runCatching { session.auth.signOut() } }
                             session.clearSession()
-                            tab = ShellTab.ROOMS
-                            signedInAs(null)
-                            screen = Screen.SignIn
+                            signedOut()
                         },
-                        onDeleted = {
-                            tab = ShellTab.ROOMS
-                            signedInAs(null)
-                            screen = Screen.SignIn
-                        },
+                        onDeleted = ::signedOut,
                         // A saved reaction set (null = the defaults) updates the shell root, so the next
                         // room entry's fan wears it (live mid-room propagation is not required).
                         onReactionSetChanged = { reactionSet = it },
@@ -622,6 +679,18 @@ fun CrossyApp(
                         onHome = { screen = Screen.Shell },
                     )
 
+                    is Screen.SlopAsk -> SlopAskScreen(
+                        s.prompt, plan, onRoom = ::openWait, onPlan = { screen = Screen.Settings(from = s) }, onBack = { screen = Screen.Shell },
+                    )
+
+                    is Screen.SlopWait -> SlopWaitHost(
+                        s.roomId, slop, session,
+                        onLeave = { screen = s.from },
+                        onRoom = { view, start ->
+                            openRoom(view, completedAt = null, abandonedAt = null, from = s.from, landing = RoomLanding(start))
+                        },
+                    )
+
                     is Screen.Room -> RoomHost(
                         session = session,
                         factory = factory,
@@ -643,6 +712,7 @@ fun CrossyApp(
                         reactionEmojis = reactionSet ?: ReactionPolicy.defaultSet,
                         crew = s.crew,
                         arrival = s.arrival,
+                        landing = s.landing,
                         crewFinish = remember(crews, s.gameId, s.crew) {
                             s.gameId?.let { CrewFinishRoom(crews, it, s.crew, onNext = ::choosePuzzle, onCrew = ::openCrew) }
                         },
@@ -651,13 +721,15 @@ fun CrossyApp(
                 }
             }
         }
+        // Somebody signed out signs in from the sheet of a link.
+        val linkSignIn = if (screen != Screen.SignIn) null else CrewLinkSignIn(
+            isBusy = linkProvider != null, onProvider = { linkProvider = it }, onOther = { linkWaits = true },
+        )
         pendingLinks.crew?.takeIf { showsCrewLink }?.let { token ->
             CrewLinkSheet(
                 token = token,
                 port = crews.port,
-                signIn = if (screen != Screen.SignIn) null else CrewLinkSignIn(
-                    isBusy = linkProvider != null, onProvider = { linkProvider = it }, onOther = { linkWaits = true },
-                ),
+                signIn = linkSignIn,
                 onJoined = { crewId ->
                     pendingLinks.closeCrew()
                     val userId = session.selfUserId
@@ -669,6 +741,24 @@ fun CrossyApp(
                     }
                 },
                 onClose = pendingLinks::closeCrew,
+            )
+        }
+        pendingLinks.slop?.takeIf { showsSlopLink }?.let { token ->
+            SlopLinkSheet(
+                token = token,
+                port = slop.port,
+                signIn = linkSignIn,
+                onJoined = { to ->
+                    pendingLinks.closeSlop()
+                    when (to) {
+                        is JoinedSlop.WaitingRoom -> openWait(to.waitingRoomId)
+                        is JoinedSlop.Game -> {
+                            tab = ShellTab.PUZZLES
+                            openGame(to.gameId)
+                        }
+                    }
+                },
+                onClose = pendingLinks::closeSlop,
             )
         }
         }
@@ -696,6 +786,7 @@ private fun SignedInShell(
     playIntent: String?,
     onPlayIntentSettled: () -> Unit,
     crews: CrewsInShell,
+    slop: SlopOnPuzzles,
     plan: PlanModel,
     planStands: Boolean,
 ) {
@@ -727,6 +818,7 @@ private fun SignedInShell(
                 playIntent = playIntent,
                 onPlayIntentSettled = onPlayIntentSettled,
                 crews = crews,
+                slop = slop,
             )
         }
     }
@@ -848,15 +940,15 @@ private fun PuzzlesTabGlyph() {
 
 /** The system bars' icons follow the app's mode, not the device's: with Appearance on Dark over a
  *  light device, the status bar's icons turn light. Only this activity's bars; the rest of the system
- *  keeps the device's mode. */
+ *  keeps the device's mode. [isDarkAbove]: behind the status bar, where that differs. */
 @Composable
-internal fun SystemBarsFollow(isDark: Boolean) {
+internal fun SystemBarsFollow(isDark: Boolean, isDarkAbove: Boolean = isDark) {
     val activity = LocalContext.current as? ComponentActivity ?: return
-    LaunchedEffect(isDark) {
+    LaunchedEffect(isDark, isDarkAbove) {
         // enableEdgeToEdge's own defaults (MainActivity), with the mode read from the app.
         val transparent = android.graphics.Color.TRANSPARENT
         activity.enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(transparent, transparent) { isDark },
+            statusBarStyle = SystemBarStyle.auto(transparent, transparent) { isDarkAbove },
             navigationBarStyle = SystemBarStyle.auto(
                 android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF),
                 android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b),
@@ -866,20 +958,15 @@ internal fun SystemBarsFollow(isDark: Boolean) {
 }
 
 /** CrossyTheme plus the edge-to-edge shell (targetSdk 36 enforces edge-to-edge): the ground paints
- *  the whole window, behind the system bars, while content lays out inside the safe drawing area.
- *  The sides and the foot are consumed here once and the top by each screen's box in CrossyApp, so
- *  nested Scaffolds see nothing left to pad; only Sign in, whose Crosstopher plate is the screen's
- *  top edge, bleeds into the status bar. */
+ *  the whole window, behind the system bars, while each screen's box in CrossyApp lays its content out
+ *  inside the safe drawing area and consumes the insets, so nested Scaffolds see nothing left to pad. */
 @Composable
 private fun CrossyShell(ground: GridGround, content: @Composable () -> Unit) {
     CrossyTheme(ground) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                // The top inset is each screen's (Sign in bleeds under the status bar); the sides and
-                // the foot, the keyboard included, are padded here once.
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+                .background(MaterialTheme.colorScheme.background),
         ) {
             content()
         }
@@ -1191,7 +1278,9 @@ private fun PuzzlesHost(
     playIntent: String?,
     onPlayIntentSettled: () -> Unit,
     crews: CrewsInShell,
+    slop: SlopOnPuzzles,
 ) {
+    SlopWatch(slop.slop)
     // The puzzle whose New game sheet is up: for somebody with a crew to choose, or the people of a
     // finished room. Anybody else's New game starts at once, with its link.
     var choosing by remember { mutableStateOf<PuzzleSummary?>(null) }
@@ -1307,6 +1396,7 @@ private fun PuzzlesHost(
         rememberedCount = rememberedCount,
         focusId = focusId,
         showsBlocks = crews.model.isOn,
+        slop = slop,
     )
 }
 
@@ -1658,6 +1748,7 @@ private fun RoomHost(
     reactionEmojis: List<String>,
     crew: CrewBrief?,
     arrival: CrewsArrival?,
+    landing: RoomLanding?,
     crewFinish: CrewFinishRoom?,
     onExit: () -> Unit,
 ) {
@@ -1827,6 +1918,7 @@ private fun RoomHost(
             makesRoom = navPrefs.makesRoom,
             crewArrival = remember(crew, arrival, selfUserId) { arrival?.inRoom(crew, selfUserId) },
             crewFinish = crewFinish,
+            landing = landing,
             haptics = haptics,
             receiveReactionHaptics = reactionSettings.receiveHapticsEnabled,
             rebusHint = rebusHint,

@@ -20,6 +20,7 @@ import crossy.api.SupabaseAuthClient
 import crossy.api.SupabaseConfig
 import crossy.api.TokenStore
 import crossy.api.TurnstileMintPolicy
+import kotlinx.coroutines.channels.Channel
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -77,7 +78,8 @@ class AppSession(
     private val tokenStore: TokenStore = InMemoryTokenStore(),
 ) {
     private val authClient = SupabaseAuthClient(supabaseConfig, http)
-    val auth = AuthSession(authClient, tokenStore)
+    private val ended = Channel<Unit>(Channel.CONFLATED)
+    val auth = AuthSession(authClient, tokenStore, onEnded = { ended.trySend(Unit) })
     private val bearer = SwitchableTokenProvider()
 
     /** The shared OkHttpClient, for the composition root's own public GETs that ride no bearer and no
@@ -99,6 +101,15 @@ class AppSession(
         private set
 
     val isSignedIn: Boolean get() = bearer.delegate != null
+
+    /** Runs [act] whenever the session ends by itself: the server would not refresh it, and nobody pressed
+     *  Sign out. Never returns. */
+    suspend fun whenEnded(act: () -> Unit) {
+        for (end in ended) {
+            clearSession()
+            act()
+        }
+    }
 
     /** Cold-start restore, called by the activity before the first frame (the twin of iOS restoring
      *  from the Keychain at ArrivalModel init). Reads the persisted session; on success it seeds the

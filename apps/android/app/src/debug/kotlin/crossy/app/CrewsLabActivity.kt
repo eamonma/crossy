@@ -77,6 +77,7 @@ import crossy.ui.slop.SlopLatelyRoom
 import crossy.ui.slop.SlopLinkSheet
 import crossy.ui.slop.SlopModel
 import crossy.ui.slop.SlopOnPuzzles
+import crossy.ui.slop.SlopPrompt
 import crossy.ui.slop.SlopShelf
 import crossy.ui.slop.SlopWaitScreen
 import crossy.ui.slop.SlopWatch
@@ -198,7 +199,7 @@ class CrewsLabActivity : ComponentActivity() {
                             SystemBarsFollow(isDark = true)
                             BackHandler { asking = false }
                             return@Box SlopAskScreen(
-                                slop, plan, crews, crewId = intent.getStringExtra("crew"), onRoom = { asking = false; waiting = true }, onPlan = {},
+                                remember { SlopPrompt(slop, crews, intent.getStringExtra("crew")) }, plan, onRoom = { asking = false; waiting = true }, onPlan = {},
                                 onBack = { asking = false },
                             )
                         }

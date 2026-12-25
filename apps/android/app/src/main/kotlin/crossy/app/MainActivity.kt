@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
     /** Route one intent's URI. The OAuth callback keeps its own untouched lane into [redirects];
      *  every other recognized route (invite, magic link, play) goes through [DeepLinkRouter] into
      *  [pendingLinks]. Both are once-per-intent (the onCreate/onNewIntent guards above). Never logs
-     *  the URI: an invite carries a code, a magic link or a crew's link a token (type-only logging, the
+     *  the URI: an invite carries a code, a magic link, a crew's link or a waiting room's a token (type-only logging, the
      *  standing policy). */
     private fun dispatchDeepLink(intent: Intent?) {
         applyEndgameFlag(intent)
@@ -112,6 +112,7 @@ class MainActivity : ComponentActivity() {
             is DeepLinkRoute.MagicLink -> pendingLinks.deliverMagicLink(route.link.tokenHash, route.link.type)
             is DeepLinkRoute.Play -> pendingLinks.deliverPlay(route.puzzleId)
             is DeepLinkRoute.Crew -> pendingLinks.deliverCrew(route.token)
+            is DeepLinkRoute.Slop -> pendingLinks.deliverSlop(route.token)
             null -> Unit
         }
     }

@@ -9,6 +9,7 @@
 package crossy.app
 
 import crossy.protocol.CrewToken
+import crossy.protocol.SlopToken
 import crossy.ui.AuthConfirm
 import crossy.ui.AuthConfirmLink
 import crossy.ui.InviteScan
@@ -29,6 +30,10 @@ sealed interface DeepLinkRoute {
     /** crossy://crew/<token> from its page on the web, or https://crossy.party/crew/<token>: a crew's link
      *  (PROTOCOL.md section 12d). The token is a secret and does not print. */
     data class Crew(val token: CrewToken) : DeepLinkRoute
+
+    /** crossy://slop/<token> or https://crossy.party/slop/<token>: the link of a Slop waiting room (section
+     *  12e), as secret as a crew's. */
+    data class Slop(val token: SlopToken) : DeepLinkRoute
 }
 
 object DeepLinkRouter {
@@ -54,6 +59,7 @@ object DeepLinkRouter {
         InviteScan.parse(url)?.let { return DeepLinkRoute.Invite(it) }
         // Last of all, so a link that meant something before this means it still.
         return uri?.secret("crew")?.let(CrewToken::of)?.let(DeepLinkRoute::Crew)
+            ?: uri?.secret("slop")?.let(SlopToken::of)?.let(DeepLinkRoute::Slop)
     }
 
     /** What follows [kind] in the web's link or the app's own, where that is all there is. */

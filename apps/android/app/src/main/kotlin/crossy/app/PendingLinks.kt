@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import crossy.protocol.CrewToken
+import crossy.protocol.SlopToken
 
 /** A held invite code (crossy://game/<id>?code=, or any recognized invite shape). */
 data class PendingInvite(val id: Int, val code: String)
@@ -30,6 +31,10 @@ class PendingLinks {
     /** The standing crew's link, observable compose state: its sheet is up for as long as it stands, or
      *  waits for somebody to sign in. */
     var crew: CrewToken? by mutableStateOf(null)
+        private set
+
+    /** The link of a Slop waiting room, which stands as a crew's does. */
+    var slop: SlopToken? by mutableStateOf(null)
         private set
 
     /** The standing (unconsumed) invite, observable compose state. */
@@ -69,6 +74,16 @@ class PendingLinks {
     /** The crew's link was answered or put away. */
     fun closeCrew() {
         crew = null
+    }
+
+    /** A waiting room's link. Supersedes an unanswered older one. */
+    fun deliverSlop(token: SlopToken) {
+        slop = token
+    }
+
+    /** The waiting room's link was answered or put away. */
+    fun closeSlop() {
+        slop = null
     }
 
     /** Spend [pending]. Clears only when it is still the standing one, so a delivery that raced in
