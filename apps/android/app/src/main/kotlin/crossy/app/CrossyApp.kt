@@ -71,6 +71,7 @@ import crossy.api.EndgameRoutes
 import crossy.api.ShareCard
 import crossy.protocol.AnalysisView
 import crossy.protocol.ClientPuzzle
+import crossy.protocol.CrewBrief
 import crossy.protocol.CreateGameRequest
 import crossy.protocol.GameSummary
 import crossy.protocol.GameView
@@ -147,12 +148,14 @@ import androidx.compose.ui.semantics.contentDescription
 import crossy.ui.crews.CrewBanner
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.CrewDestination
+import crossy.ui.crews.CrewFinishRoom
 import crossy.ui.crews.CrewLinkSheet
 import crossy.ui.crews.CrewLinkSignIn
 import crossy.ui.crews.CrewSaidBar
 import crossy.ui.crews.CrewsModel
 import crossy.ui.crews.CrewsOnRooms
 import crossy.ui.crews.NewGameSheet
+import crossy.ui.crews.NewGameModel
 import crossy.ui.crews.NextGame
 import crossy.ui.crews.hasChoice
 import crossy.ui.ReactionPolicy
@@ -165,6 +168,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -211,6 +215,10 @@ internal sealed interface Screen {
         val opening: RoomOpening = RoomOpening.ROOM,
         // Where back goes: the page the room was opened from.
         val from: Screen = Shell,
+        // The crew the room is of, for somebody in it.
+        val crew: CrewBrief? = null,
+        // How the person came in, where it was from their crews.
+        val arrival: CrewsArrival? = null,
     ) : Screen
 
     /** A crew's page, over Rooms. */
@@ -395,6 +403,7 @@ fun CrossyApp(
         abandonedAt: String?,
         opening: RoomOpening = RoomOpening.ROOM,
         from: Screen = Screen.Shell,
+        arrival: CrewsArrival? = null,
     ) {
         screen = Screen.Room(
             puzzle = view.puzzle,
@@ -408,15 +417,17 @@ fun CrossyApp(
             abandonedAt = abandonedAt,
             opening = opening,
             from = from,
+            crew = view.crew,
+            arrival = arrival,
         )
     }
 
     // A room by its id alone, from a crew: its view first, then the room.
-    fun openGame(gameId: String) {
+    fun openGame(gameId: String, arrival: CrewsArrival = CrewsArrival.JOINED) {
         val from = screen.takeIf { it is Screen.Crew } ?: Screen.Shell
         scope.launch {
             runCatching { session.api.game(gameId) }
-                .onSuccess { openRoom(it, completedAt = null, abandonedAt = null, from = from) }
+                .onSuccess { openRoom(it, completedAt = null, abandonedAt = null, from = from, arrival = arrival) }
                 .onFailure { if (it !is CancellationException) crews.say(it.arrivalFailure().sentence) }
         }
     }
@@ -525,9 +536,9 @@ fun CrossyApp(
                             next = nextGame,
                             onOpenCrew = ::openCrew,
                             onStart = { choosePuzzle(NextGame(crewId = it)) },
-                            onStarted = { gameId ->
+                            onStarted = { gameId, arrival ->
                                 nextGame = null
-                                openGame(gameId)
+                                openGame(gameId, arrival)
                             },
                             onSheet = { isChoosing = it },
                         ),
@@ -579,7 +590,7 @@ fun CrossyApp(
                     is Screen.Crew -> CrewHost(
                         crewId = s.crewId,
                         crews = crews,
-                        onRoom = ::openGame,
+                        onRoom = { openGame(it) },
                         onStart = { choosePuzzle(NextGame(crewId = it)) },
                         onHome = { screen = Screen.Shell },
                     )
@@ -603,6 +614,11 @@ fun CrossyApp(
                         opening = s.opening,
                         // The personal five (null -> the protocol defaults): read at room entry.
                         reactionEmojis = reactionSet ?: ReactionPolicy.defaultSet,
+                        crew = s.crew,
+                        arrival = s.arrival,
+                        crewFinish = remember(crews, s.gameId, s.crew) {
+                            s.gameId?.let { CrewFinishRoom(crews, it, s.crew, onNext = ::choosePuzzle, onCrew = ::openCrew) }
+                        },
                         onExit = { screen = s.from },
                     )
                 }
@@ -1141,9 +1157,9 @@ private fun PuzzlesHost(
             puzzle = puzzle,
             crews = crews.model,
             next = crews.next,
-            onStarted = { gameId, _ ->
+            onStarted = { gameId, whom ->
                 choosing = null
-                crews.onStarted(gameId)
+                crews.onStarted(gameId, if (whom == NewGameModel.Whom.Anyone) CrewsArrival.BY_LINK else CrewsArrival.STARTED)
             },
             onDismiss = { choosing = null },
         )
@@ -1589,6 +1605,9 @@ private fun RoomHost(
     abandonedAt: String?,
     opening: RoomOpening,
     reactionEmojis: List<String>,
+    crew: CrewBrief?,
+    arrival: CrewsArrival?,
+    crewFinish: CrewFinishRoom?,
     onExit: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -1679,6 +1698,12 @@ private fun RoomHost(
     val shareLink = remember(inviteCode) { ShareInvite.url(AppConfig.inviteHost(), inviteCode) }
     var shareOpen by remember(puzzle) { mutableStateOf(false) }
     val onShare: (() -> Unit)? = shareLink?.let { { shareOpen = true } }
+    // Nobody has been asked to a game for anyone with the link, so the link is the next thing.
+    LaunchedEffect(arrival, shareLink) {
+        if (arrival != CrewsArrival.BY_LINK || shareLink == null) return@LaunchedEffect
+        delay(900)
+        shareOpen = true
+    }
     // The solved room's Share… link, minted once per room through the same idempotent
     // POST /games/{id}/share the share card rides. Null for the demo room (no gameId).
     val solvedShareLink = remember(gameId) {
@@ -1749,6 +1774,8 @@ private fun RoomHost(
             swipeTuning = navPrefs.swipeSensitivity.tuning,
             markStyle = navPrefs.boardMarkStyle,
             makesRoom = navPrefs.makesRoom,
+            crewArrival = remember(crew, arrival, selfUserId) { arrival?.inRoom(crew, selfUserId) },
+            crewFinish = crewFinish,
             haptics = haptics,
             receiveReactionHaptics = reactionSettings.receiveHapticsEnabled,
             rebusHint = rebusHint,

@@ -6,9 +6,13 @@ package crossy.app
 import crossy.api.CrossyApiError
 import crossy.protocol.APIErrorCode
 import crossy.protocol.APIErrorEnvelope
+import crossy.protocol.CrewBrief
+import crossy.protocol.CrewPerson
+import crossy.ui.crews.CrewRoomArrival
 import crossy.ui.crews.CrewsFailure
 import crossy.ui.crews.CrewsScreen
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class CrewsInAppTests {
@@ -50,5 +54,15 @@ class CrewsInAppTests {
         for (gate in listOf(Screen.SignIn, Screen.Arrival, Screen.Settings, Screen.Onboarding(""))) {
             assertEquals(CrewsScreen.Elsewhere("other", covered = true), at(gate))
         }
+    }
+
+    @Test
+    fun `a room opens with its crew round the board only for somebody who came from the crew`() {
+        val crew = CrewBrief("sun", "Sunday crew", listOf(CrewPerson("maya", "Maya", null, 0, null, asked = false)))
+        assertEquals(CrewRoomArrival(crew, "maya", hasStarted = true), CrewsArrival.STARTED.inRoom(crew, "maya"))
+        assertEquals(CrewRoomArrival(crew, "maya", hasStarted = false), CrewsArrival.JOINED.inRoom(crew, "maya"))
+        assertNull(CrewsArrival.BY_LINK.inRoom(crew, "maya"))
+        // A room of no crew, or one the reader is not told has one.
+        assertNull(CrewsArrival.JOINED.inRoom(null, "maya"))
     }
 }

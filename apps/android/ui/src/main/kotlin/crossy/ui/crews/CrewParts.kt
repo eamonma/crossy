@@ -95,6 +95,11 @@ internal fun CrewOtherButton(
     }
 }
 
+/** Two small buttons one under the other: at the largest text they fill the touch target that otherwise
+ *  keeps them apart. */
+@Composable
+internal fun crewButtonGap(): Arrangement.Vertical = Arrangement.spacedBy(if (isLargeText()) 8.dp else 0.dp)
+
 @Composable
 internal fun CrewCloseButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     IconButton(onClick, modifier) {

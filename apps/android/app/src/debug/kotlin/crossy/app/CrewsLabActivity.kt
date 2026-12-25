@@ -4,7 +4,9 @@
 //
 //   adb shell am start -n dev.crossy.android/crossy.app.CrewsLabActivity --es state one
 //     --es state   empty | none | one | three | unnamed | question | solved | passed | quiet | arriving
-//     --es at      rooms (default) | puzzles | crew | link | newGame
+//     --es at      rooms (default) | puzzles | crew | link | newGame | room | finish
+//     --es with    room and finish: who else is in it, by id (maya,theo,priya)
+//     --es came    room: started (default) | joined
 //     --es crew    the crew whose page opens (sun)
 //     --es token   the link's last letter: R replaced, N not found, F full, D denied on Join
 //     --ez signedOut true   the link as somebody signed out sees it
@@ -42,7 +44,9 @@ import crossy.ui.PuzzlesScreen
 import crossy.ui.RoomShelfCounts
 import crossy.ui.RoomsListScreen
 import crossy.ui.copy.CopyRuntime
+import crossy.ui.RoomScreen
 import crossy.ui.crews.CrewDestination
+import crossy.ui.crews.CrewFinishRoom
 import crossy.ui.crews.CrewLinkSheet
 import crossy.ui.crews.CrewLinkSignIn
 import crossy.ui.crews.CrewsModel
@@ -71,6 +75,10 @@ class CrewsLabActivity : ComponentActivity() {
         val token = CrewToken.of("mM3nq0aVt8Lx2cYb7RkQz" + (intent.getStringExtra("token") ?: "A"))
         val isSignedOut = intent.getBooleanExtra("signedOut", false)
 
+        val people = (intent.getStringExtra("with") ?: "maya,theo,priya").split(",")
+        val room = if (at == "room" || at == "finish") CrewsLabRoom(assets, people, fixture, isFinished = at == "finish") else null
+        val arrival = if (intent.getStringExtra("came") == "joined") CrewsArrival.JOINED else CrewsArrival.STARTED
+
         setContent {
             val ground = groundFor(rememberThemeSettingsStore().choice)
             SystemBarsFollow(ground.isDark)
@@ -90,10 +98,13 @@ class CrewsLabActivity : ComponentActivity() {
                 crews.account(FixtureCrews.YOU, listOf(AccountFeature.CREWS))
                 if (at == "newGame") choosing = puzzles.first()
             }
-            LaunchedEffect(tab, page, choosing, link) {
+            var inRoom by remember { mutableStateOf(room != null) }
+            LaunchedEffect(room) { room?.fill() }
+            LaunchedEffect(tab, page, choosing, link, inRoom) {
                 val covered = choosing != null || link != null
                 crews.stand(
                     when {
+                        inRoom -> CrewsScreen.Room("lab")
                         page != null -> CrewsScreen.Elsewhere("crew $page", covered)
                         tab == ShellTab.PUZZLES || covered -> CrewsScreen.Elsewhere(tab.name, covered)
                         else -> CrewsScreen.Home
@@ -116,6 +127,30 @@ class CrewsLabActivity : ComponentActivity() {
                         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
                     ) {
+                        if (room != null && inRoom) {
+                            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+                                RoomScreen(
+                                    store = room.store, puzzle = room.puzzle, roomName = "Loose Change", endgame = room.endgame,
+                                    crewArrival = remember { if (at == "room") arrival.inRoom(fixture.sunday, FixtureCrews.YOU) else null },
+                                    crewFinish = remember {
+                                        CrewFinishRoom(
+                                            crews, "lab", crew = null,
+                                            onNext = {
+                                                next = it
+                                                tab = ShellTab.PUZZLES
+                                                inRoom = false
+                                            },
+                                            onCrew = {
+                                                page = it
+                                                inRoom = false
+                                            },
+                                        )
+                                    },
+                                    onShareCard = {},
+                                )
+                            }
+                            return@Box
+                        }
                         BackHandler(enabled = page != null) { page = null }
                         val shown = page
                         if (shown != null) {

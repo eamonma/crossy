@@ -58,6 +58,8 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
     private var crewList: List<Crew> = emptyList()
     private var list = Invitations(emptyList(), emptyList(), emptyList(), emptyList())
 
+    fun nameOf(id: String): String = names.getOrNull(ids.indexOf(id)) ?: "Ada Lovelace"
+
     private fun time(hoursAgo: Double) = Instant.ofEpochMilli(born - (hoursAgo * 3_600_000).toLong()).toString()
     private fun person(i: Int) = CrewPerson(ids[i], names[i], null, slots[i], time(400.0 - i), asked = false)
     private val me = CrewPerson(YOU, "Ada Lovelace", null, 6, time(390.0), asked = false)
@@ -121,6 +123,9 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
         val game = row.subject as? Invitation.Puzzle ?: return
         change(row.crew.crewId) { it.copy(on = listOf(CrewPuzzleOn(game.face, row.askedBy!!.userId, row.askedAt, game.here, inRoom = false))) }
     }
+
+    /** The first crew, whose room the lab opens. */
+    val sunday: CrewBrief get() = crewList.first().brief
 
     private fun change(crewId: String, body: (Crew) -> Crew): CrewsAnswer<Crew> {
         crewList = crewList.map { if (it.crewId == crewId) body(it) else it }

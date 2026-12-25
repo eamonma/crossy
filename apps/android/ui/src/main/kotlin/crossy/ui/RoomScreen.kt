@@ -99,6 +99,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import crossy.ui.copy.Copy
+import crossy.ui.crews.CrewFinishRoom
+import crossy.ui.crews.CrewRoomArrival
+import crossy.ui.crews.CrewRoomShape
+import crossy.ui.crews.CrewRoundBoard
+import crossy.ui.crews.CrewsFinish
+import crossy.ui.crews.FinishFoot
+import crossy.ui.crews.FinishOfferCard
+import crossy.ui.crews.FinishOfferModel
+import crossy.ui.crews.growsRoom
+import crossy.ui.crews.rememberCrewRoomOpening
+import crossy.ui.crews.standsInRoom
 import kotlin.math.ceil
 
 /** Glances are spent for this game across room visits in the app session. */
@@ -196,6 +207,11 @@ fun RoomScreen(
     // Solving page's switch, resolved by the composition root the way markStyle is. Off, the named entry
     // keeps its resting tint and nothing steps back; a change takes effect at once (Y15).
     makesRoom: Boolean = true,
+    // How somebody came into a crew's room from their crews (PROTOCOL.md section 12d): the room opens with
+    // a place round the board for each of the crew. Null for every other way in.
+    crewArrival: CrewRoomArrival? = null,
+    // The crews' part of the finish, for an account that has them.
+    crewFinish: CrewFinishRoom? = null,
 ) {
     val render by store.render.collectAsStateWithLifecycle()
     val ground = currentGround()
@@ -649,6 +665,23 @@ fun RoomScreen(
     // nothing under a play in progress.
     val endgameRoster = remember(render.participants) {
         render.participants.map { EndgamePerson(it.userId, it.displayName, it.color) }
+    }
+    // What the finish offers its people (crews/FinishOffer.kt), once the titles have been given. Every
+    // change of the finish is told to the crews, so an invitation that follows it is asked for more often
+    // and kept for this screen.
+    val finishedRoom = remember(postGame, crewFinish, render.completedAt, render.participants) {
+        if (postGame == PostGameSurface.ENDGAME) crewFinish?.finished(render.completedAt, render.participants) else null
+    }
+    val finishOffer = remember(crewFinish?.crews) { crewFinish?.let { FinishOfferModel(it.crews) } }
+    var titlesRun by remember(puzzle) { mutableStateOf(true) }
+    var titlesGiven by remember(puzzle) { mutableStateOf(false) }
+    val knownCrews = crewFinish?.crews?.crews
+    LaunchedEffect(finishedRoom, titlesRun, knownCrews) {
+        val room = finishedRoom ?: return@LaunchedEffect
+        if (!titlesRun) titlesGiven = true
+        finishOffer?.let {
+            it.crews.finish(CrewsFinish(room.gameId, it.crewId(room), room.completedAt, playing = !titlesGiven))
+        }
     }
     // How this phone stages the titles, decided once as they arrive: alone in the room or not, with a
     // TV paired or not. Only at a finish this phone saw land (owner ruling 2026-12-19): a room opened
@@ -1389,6 +1422,13 @@ fun RoomScreen(
                     )
                 },
                 onCeremony = { held -> ceremony = held },
+                onTitles = { titlesRun = it },
+                foot = {
+                    if (finishedRoom != null && finishOffer != null && crewFinish != null) {
+                        val offer = if (titlesGiven) finishOffer.offer(finishedRoom) else null
+                        FinishFoot(offer, reduceMotion) { FinishOfferCard(finishedRoom, crewFinish, finishOffer, it) }
+                    }
+                },
                 bloomBoard = { boardModifier ->
                     // Fired late (owner ruling 2026-12-19): where the titles will play, or a TV in the
                     // room will stage them, the finish turns the board to bisque in place of the bloom.
@@ -1423,10 +1463,14 @@ fun RoomScreen(
             // area's size and the font scale (SolveLayout), so the clue can move nothing. The area is the
             // room below its bar and above the navigation bar (the shell pads both insets), so the
             // layout's safe area is zero on both edges.
+            val crewOpening = rememberCrewRoomOpening(
+                crewArrival, isOngoing = render.status == GameStatus.ONGOING, isLive = render.sync == SyncState.LIVE, cursor = { selection },
+            )
             BoxWithConstraints(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .growsRoom(crewOpening)
                     .onGloballyPositioned { solveAreaTop = it.positionInParent().y / density },
             ) {
                 val fontScale = LocalDensity.current.fontScale
@@ -1443,10 +1487,20 @@ fun RoomScreen(
                 }
                 // The board sits on its band's floor, as large as fits (L5); a board whose fit would put
                 // cells under the legibility floor fills the band and pans in it.
+                val boardFrame = solveLayout.boardFrame(geometry.rows, geometry.cols)
+                val boardFull = CrewRoomShape.landing(boardFrame, geometry.cols)
+                val boardSmall = CrewRoomShape.small(solveLayout.boardBand, boardFull)
+                if (crewOpening != null) {
+                    val here = render.participants.filter { it.connected }.mapTo(HashSet()) { it.userId }
+                    CrewRoundBoard(crewOpening, here, boardSmall, boardFull)
+                }
                 Box(
                     Modifier
-                        .layoutFrame(solveLayout.boardFrame(geometry.rows, geometry.cols))
-                        .graphicsLayer { alpha = arrival.value },
+                        .layoutFrame(boardFrame)
+                        .graphicsLayer {
+                            alpha = arrival.value
+                            standsInRoom(crewOpening, boardSmall, boardFull)
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
                         CrossyGrid(

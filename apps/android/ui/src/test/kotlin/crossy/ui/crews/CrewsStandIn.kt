@@ -48,6 +48,9 @@ internal class CrewsStandIn : CrewsPort {
     var joinedCrew: CrewsAnswer<String> = CrewsAnswer.Got("crew")
     var started: CrewsAnswer<String> = CrewsAnswer.Got("game")
 
+    var lastMade: MakeCrewRequest? = null
+        private set
+
     /** Runs before `GET /crews` answers, to hold one read while another overtakes it. */
     var beforeCrews: suspend (Int) -> Unit = {}
 
@@ -63,7 +66,10 @@ internal class CrewsStandIn : CrewsPort {
     override suspend fun crew(crewId: String): CrewsAnswer<CrewPage> = page.also { note("crew $crewId") }
     override suspend fun crewGames(crewId: String, before: String): CrewsAnswer<CrewGames> = older.also { note("games $before") }
     override suspend fun makeCrew(body: MakeCrewRequest): CrewsAnswer<Crew> =
-        made.also { note("make ${body.people?.joinToString(",") ?: "alone"}") }
+        made.also {
+            lastMade = body
+            note("make ${body.people?.joinToString(",") ?: "alone"}")
+        }
     override suspend fun addPeople(crewId: String, body: AddPeopleRequest): CrewsAnswer<Crew> =
         made.also { note("add $crewId ${body.people.joinToString(",")}") }
     override suspend fun nameCrew(crewId: String, name: String?): CrewsAnswer<Crew> = made.also { note("name ${name ?: "none"}") }

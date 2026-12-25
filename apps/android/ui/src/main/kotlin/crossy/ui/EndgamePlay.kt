@@ -644,7 +644,8 @@ internal fun PlayBay(
                 enabled = detail == null && !quiet,
                 modifier = Modifier
                     .weight(1f)
-                    .graphicsLayer { alpha = logShown }
+                    // Less than a row of the log is nothing to read.
+                    .graphicsLayer { alpha = if (size.height < 48.dp.toPx()) 0f else logShown }
                     .then(if (quiet) Modifier.clearAndSetSemantics {} else Modifier),
             )
         }

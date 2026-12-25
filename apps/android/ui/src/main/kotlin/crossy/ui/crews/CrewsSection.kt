@@ -381,7 +381,7 @@ internal fun CrewAnswers(row: CrewInvitation, crews: CrewsModel, modifier: Modif
         CrewOtherButton(Copy.crews.waiting.done, modifier, isWide = false) { crews.clear(row.id) }
         return
     }
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = crewButtonGap()) {
         CrewJoinButton(row, crews, row.joinTitle)
         CrewOtherButton(Copy.crews.waiting.notNow, isWide = false) { scope.launch { crews.notNow(row.id) } }
     }
