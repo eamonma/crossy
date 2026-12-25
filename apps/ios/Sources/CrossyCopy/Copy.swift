@@ -3061,6 +3061,10 @@ public enum Copy {
         /// Close
         /// Note: Spoken label of the × that closes the card for good.
         public static var close: String { CopyTable.string("plan.close", "Plan") }
+
+        /// Goes to Puzzles
+        /// Note: Spoken after the card that says the plan is new, for what pressing the card does. Puzzles is the name of the tab.
+        public static var toPuzzles: String { CopyTable.string("plan.toPuzzles", "Plan") }
     }
 
     public enum puzzles {

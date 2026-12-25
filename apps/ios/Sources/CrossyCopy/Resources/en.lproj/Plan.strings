@@ -53,3 +53,6 @@
 
 /* Spoken label of the × that closes the card for good. */
 "plan.close" = "Close";
+
+/* Spoken after the card that says the plan is new, for what pressing the card does. Puzzles is the name of the tab. */
+"plan.toPuzzles" = "Goes to Puzzles";
