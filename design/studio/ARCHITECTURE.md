@@ -491,7 +491,7 @@ is unanswered.
 1. Every command updates the working copy and writes it to the device's storage at once, then at
    most every 300 ms while changes keep coming. What is still unsaved as a page closes is written
    to storage that does not wait, and taken up when the puzzle next opens.
-2. After two seconds of quiet, or ten seconds of typing, the device sends
+2. After two seconds of quiet, ten seconds of typing, or at once when the page is left, the device sends
    `PUT /studio/puzzles/{id}` with the whole working copy and `If-Match: "r{base revision}"`.
 3. `200`: the sent document becomes the base.
 4. `412`: another save landed first. The device fetches it ("theirs") and runs
