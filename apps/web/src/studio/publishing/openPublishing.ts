@@ -205,7 +205,13 @@ export function openPublishing({
     if (hurdle === null) await list();
     else listing = false;
   }
-  const stopHeeding = copy.subscribe(() => void heed());
+  /** The last press came to nothing for want of the account's copy, which may be had by now. */
+  let waited: PublishingState["stop"] = null;
+  const stopHeeding = copy.subscribe(() => {
+    void heed();
+    if (waited !== null && state.stop === waited && copy.hurdle() === null)
+      put({ stop: null });
+  });
   void heed();
   const left = presses.sent(id);
   if (left !== null) void finish(left);
@@ -221,8 +227,11 @@ export function openPublishing({
       put({ publishing: "saving", stop: null });
       const held = await whenSaved(copy, over);
       if (held === null) return;
-      if (typeof held === "string")
-        return put({ publishing: null, stop: { why: held } });
+      if (typeof held === "string") {
+        const stop = { why: held };
+        waited = held === "clash" ? null : stop;
+        return put({ publishing: null, stop });
+      }
       if (printOf(held.document) !== print)
         return put({ publishing: null, stop: { why: "movedOn" } });
       const press = {

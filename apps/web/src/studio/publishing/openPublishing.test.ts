@@ -242,6 +242,18 @@ describe("a press of Publish", () => {
     expect(editions(id)).toEqual([]);
   });
 
+  it("does not go on saying it is offline once it is not", async () => {
+    const { here, puzzle, publishing } = await begin();
+    here.online.is = false;
+    puzzle.store.run(says("Offline"));
+    press(puzzle, publishing);
+    await until(() =>
+      expect(publishing.read().stop).toEqual({ why: "offline" }),
+    );
+    here.online.is = true;
+    await until(() => expect(publishing.read().stop).toBeNull());
+  });
+
   it("INV-S12: says what is not ready in what the account holds", async () => {
     const document = ready();
     const { id, puzzle, publishing } = await begin({
