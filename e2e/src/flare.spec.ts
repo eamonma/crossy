@@ -7,18 +7,8 @@ import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
-import type { CreatedGame } from "./harness";
-
-interface RoomStore {
-  readonly sync: string;
-  renderValue(cell: number): string | null;
-  readonly cursors: ReadonlyMap<
-    string,
-    { userId: string; cell: number; direction: string }
-  >;
-  readonly selfUserId: string | null;
-}
-type Hook = { __crossy?: { store: RoomStore } };
+import { openRoom } from "./room";
+import { staysAt } from "./settle";
 
 let harness: SmokeHarness;
 let browser: Browser;
@@ -36,28 +26,13 @@ test.afterAll(async () => {
   await harness?.stop();
 });
 
-async function openGame(page: Page, game: CreatedGame, token: string) {
-  await page.goto(
-    `${harness.webUrl}/game/${game.gameId}` +
-      `?api=${encodeURIComponent(harness.apiUrl)}` +
-      `&token=${encodeURIComponent(token)}`,
-  );
-  await page.waitForFunction(
-    () => (window as unknown as Hook).__crossy?.store.sync === "live",
-    null,
-    { timeout: 30_000 },
-  );
-}
-
 const selfId = (page: Page) =>
-  page.evaluate(
-    () => (window as unknown as Hook).__crossy?.store.selfUserId ?? null,
-  );
+  page.evaluate(() => window.__crossy?.store.selfUserId ?? null);
 
 /** Where `page` sees the person `userId`'s cursor. */
 const cursorOf = (page: Page, userId: string) =>
   page.evaluate((id) => {
-    const c = (window as unknown as Hook).__crossy?.store.cursors.get(id);
+    const c = window.__crossy?.store.cursors.get(id);
     return c === undefined ? null : { cell: c.cell, direction: c.direction };
   }, userId);
 
@@ -68,8 +43,8 @@ test("a call goes from one board to the other, and the viewer goes there and bac
   const game = await harness.createGame();
   const a = await browser.newPage();
   const b = await browser.newPage();
-  await openGame(a, game, game.hostToken);
-  await openGame(b, game, game.bToken);
+  await openRoom(a, harness, game.gameId, game.hostToken);
+  await openRoom(b, harness, game.gameId, game.bToken);
   const aId = await selfId(a);
   const bId = await selfId(b);
   expect(aId).not.toBeNull();
@@ -85,14 +60,13 @@ test("a call goes from one board to the other, and the viewer goes there and bac
       direction: "across",
     });
   // F3: a tap of the key sends nothing.
+  const lines = () => b.locator("[data-flare-line]").count();
   await a.keyboard.press("Enter");
-  await b.waitForTimeout(800);
-  await expect(b.locator("[data-flare-line]")).toHaveCount(0);
+  await staysAt(lines, 0, 800);
   // F6: held half a second, it calls the room.
   await a.keyboard.down("Enter");
-  await a.waitForTimeout(700);
-  await a.keyboard.up("Enter");
   await expect(a.getByText("Called the room to 7 Across")).toBeVisible();
+  await a.keyboard.up("Enter");
 
   // F11: B sees who and where; F8: the called word wears the marks.
   const line = b.locator("[data-flare-line]");
@@ -105,11 +79,7 @@ test("a call goes from one board to the other, and the viewer goes there and bac
   // F7, F13: B's cursor stayed put, and a key B presses types as if no call were showing.
   await b.keyboard.type("Q");
   await expect
-    .poll(() =>
-      b.evaluate(() =>
-        (window as unknown as Hook).__crossy?.store.renderValue(0),
-      ),
-    )
+    .poll(() => b.evaluate(() => window.__crossy?.store.renderValue(0)))
     .toBe("Q");
   await expect(line).toBeVisible();
   await expect
@@ -138,10 +108,9 @@ test("a call goes from one board to the other, and the viewer goes there and bac
 
   // F5: the caller's button rests; a second hold sends nothing to B.
   await a.keyboard.down("Enter");
-  await a.waitForTimeout(700);
+  await staysAt(lines, 0, 1_000);
   await a.keyboard.up("Enter");
-  await b.waitForTimeout(1000);
-  await expect(b.locator("[data-flare-line]")).toHaveCount(0);
+  await staysAt(lines, 0, 700);
 
   await a.close();
   await b.close();
