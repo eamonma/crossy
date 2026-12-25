@@ -4692,10 +4692,10 @@ export const party = {
 export const plan = {
   name: {
     /**
-     * Free
+     * Regular
      * Note: The name of the plan every account is made with. Large, under Your plan in Settings. A name.
      */
-    free: "Free",
+    free: "Regular",
     /**
      * Deluxe
      * Note: The name of the other plan. Quiet, beside Settings in the account menu; spoken for the drawn letters under Your plan in Settings and on the card that says the plan is new. A name; keep the name as is.
