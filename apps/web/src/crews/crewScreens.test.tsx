@@ -13,6 +13,7 @@ import { SidebarCrews } from "./SidebarCrews";
 import { crewPageLine } from "./CrewScreen";
 import {
   MAYA,
+  beingMade,
   crew,
   maya,
   person,
@@ -50,7 +51,12 @@ const under = (identity: Identity, node: React.ReactNode) => (
     </CrewsDeskProvider>
   </SidebarProvider>
 );
-const went = { crew: vi.fn(), room: vi.fn(), home: vi.fn() };
+const went = {
+  crew: vi.fn(),
+  room: vi.fn(),
+  home: vi.fn(),
+  wait: vi.fn((): Promise<string | null> => Promise.resolve(null)),
+};
 const page = (identity = maya()) =>
   under(
     identity,
@@ -60,6 +66,7 @@ const page = (identity = maya()) =>
       onCrew={went.crew}
       onRoom={went.room}
       onHome={went.home}
+      onWait={went.wait}
       onStart={vi.fn()}
     />,
   );
@@ -159,6 +166,67 @@ describe("a crew's page", () => {
     await screen.press("Join puzzle");
     expect(screen.text()).toContain("The puzzle is already solved.");
     expect(went.room).not.toHaveBeenCalled();
+  });
+
+  it("lists the puzzles being made, each with the way into its waiting room", async () => {
+    const it = crew({
+      making: [
+        beingMade({ words: "a pigeon's five year plan" }),
+        beingMade({
+          waitingRoomId: "mine",
+          askedBy: MAYA,
+          size: 9,
+          level: "hard",
+          inRoom: true,
+        }),
+      ],
+    });
+    const { screen: page } = await openCrew(it, {
+      "POST /crews/c1/slop/room/join": { json: { waitingRoomId: "room" } },
+    });
+    const rows = [...page.host.querySelectorAll(".crew-making")].map((row) =>
+      row.textContent!.replace(/\s+/g, " "),
+    );
+    expect(page.text()).toContain("Being made");
+    expect(rows[0]).toContain("Theo is making a puzzle");
+    expect(rows[0]).toContain(
+      "15 × 15, Medium. About “a pigeon’s five year plan”.",
+    );
+    expect(rows[1]).toContain("You’re making a puzzle");
+    expect(rows[1]).toContain("9 × 9, Hard.");
+    await page.press("Join puzzle");
+    expect(went.wait).toHaveBeenLastCalledWith("room");
+    // Somebody who is in it already asks for nothing.
+    await page.press("Open puzzle");
+    expect(went.wait).toHaveBeenLastCalledWith("mine");
+  });
+
+  it("goes to the game of a puzzle that has landed since, and says when none was made", async () => {
+    const { screen: page } = await openCrew(crew({ making: [beingMade()] }), {
+      "POST /crews/c1/slop/room/join": {
+        json: { gameId: "g7", role: "solver" },
+      },
+    });
+    await page.press("Join puzzle");
+    expect(went.room).toHaveBeenLastCalledWith("g7");
+    await page.close();
+    for (const refusal of [
+      {
+        status: 409,
+        json: { error: "SLOP_OVER", message: "", how: "neverMade" },
+      },
+      { status: 404, json: { error: "SLOP_NOT_FOUND", message: "" } },
+    ]) {
+      const { screen: page } = await openCrew(crew({ making: [beingMade()] }), {
+        "POST /crews/c1/slop/room/join": refusal,
+      });
+      await page.press("Join puzzle");
+      expect(document.querySelector("[role=alert]")?.textContent).toBe(
+        "The puzzle was never made.",
+      );
+      await page.close();
+    }
+    open = null;
   });
 
   it("calls a crew nobody named by its other people, and saves no such name", async () => {
@@ -343,6 +411,7 @@ describe("home and the sidebar", () => {
           onCrew={went.crew}
           onRoom={went.room}
           onHome={went.home}
+          onWait={vi.fn()}
           onStart={vi.fn()}
         />,
       ),

@@ -92,6 +92,8 @@ import { useFeature } from "./hooks/useFeature";
 import { PlanProvider } from "./plan/PlanProvider";
 import type { Arrival } from "./slop/arrival";
 import { HomeSlop } from "./slop/HomeSlop";
+import { slopApi } from "./slop/api";
+import { comeIn } from "./slop/comeIn";
 import { latelyIn } from "./slop/lately";
 
 // Crosstopher's bench loads only behind `?demo=crosstopher`, and him with it.
@@ -347,6 +349,24 @@ function Router({
     );
   }
 
+  // A puzzle still being made for a crew, by the id its invitation has. It resolves once the page is
+  // going there, so the button that was pressed stays down until then.
+  const toWait = async (waitingRoomId: string): Promise<string | null> => {
+    if (account === null) return null;
+    const came = await comeIn(
+      slopApi(apiBase, bearer),
+      account.userId,
+      waitingRoomId,
+    );
+    if ("refused" in came) return came.refused;
+    navigate(
+      "token" in came
+        ? waitingRoomHref(came.token, params)
+        : gameHref(came.gameId, params),
+    );
+    return null;
+  };
+
   const planned = (children: React.ReactNode): React.ReactNode => (
     <PlanProvider
       identity={identity}
@@ -374,6 +394,7 @@ function Router({
           }
           onRoom={(gameId) => navigate(gameHref(gameId, params))}
           onCrew={(crewId) => navigate(crewHref(crewId, params))}
+          onWait={toWait}
         >
           <AppShell
             route={route}
@@ -528,6 +549,7 @@ function Router({
         identity={identity}
         onCrew={(crewId) => navigate(crewHref(crewId, params))}
         onRoom={(gameId) => navigate(gameHref(gameId, params))}
+        onWait={toWait}
         onHome={() => navigate(homeHref(params))}
         onStart={(crewId) => navigate(createHref(params, { crewId }))}
       />,
