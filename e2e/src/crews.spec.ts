@@ -178,9 +178,23 @@ test("away from a finish: a toast that stays, a count on a board, and home", asy
 
 test("INV-6: solved without him, he hears who and how long, and is let into nothing", async () => {
   const room = gameOf(her);
+  // Away before she solves. A page of his that is still open could hear of the end by itself, say so, and
+  // have nothing left to say: it is said once. His Undo has to have arrived first.
+  await expect
+    .poll(async () => {
+      const answer = await fetch(`${harness.apiUrl}/invitations`, {
+        headers: { authorization: `Bearer ${theo.token}` },
+      });
+      const { waiting } = (await answer.json()) as {
+        waiting: { game: { gameId: string } | null }[];
+      };
+      return waiting.map((one) => one.game?.gameId);
+    })
+    .toContain(room);
+  await him.goto("about:blank");
   await solve(her, PUZZLES["Slow Burn"]);
   await solved(her);
-  await him.reload();
+  await him.goto(`${harness.webUrl}/`);
   const over = him.getByRole("region", { name: "While you were away" });
   await expect(over).toContainText("Slow Burn is solved");
   await expect(over).toContainText(
