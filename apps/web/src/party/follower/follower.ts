@@ -554,6 +554,9 @@ export function createFollower(opts: FollowerOptions): Follower {
 
   const onTouch = (t: Touch) => {
     if (self.kind === "screen") return;
+    // The person has the replay now: a play still waiting for its glide to land would take the log
+    // out of their hand, and letting go would then never be said.
+    if (t.kind !== "peekOpen" && t.kind !== "peekClose") unschedule();
     const n = nonce();
     if (t.kind === "press" || t.kind === "release")
       input({
