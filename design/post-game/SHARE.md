@@ -120,7 +120,7 @@ The rules that make it Crossy:
   anchored or flowed through tspans, and every caller string truncates against a
   grapheme budget with one ellipsis. The budgets (code points, conservative): portrait
   title 30, portrait author 38, credit name 16, credit title 24, evidence 36, date 20;
-  og title 22, og author 28, og credit name 14, og credit title 22. They live in
+  og title 22, og author 28, og credit name 20, og credit title 22. They live in
   `BUDGETS` beside the layout they protect.
 
 The card's words are in `copy/share.yaml` and, for the stats strip, `copy/analysis.yaml`.

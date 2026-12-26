@@ -93,7 +93,7 @@ export const BUDGETS = {
   /** OG byline. */
   ogAuthor: 28,
   /** OG credit line name / title label (one flowed line carries both). */
-  ogCreditName: 14,
+  ogCreditName: 20,
   ogCreditLabel: 22,
 } as const;
 
