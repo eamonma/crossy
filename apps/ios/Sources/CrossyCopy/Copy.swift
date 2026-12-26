@@ -4213,6 +4213,54 @@ public enum Copy {
             /// Note: Shown in the empty field as an example of what to type. Lower case, as people type. Any small, particular, slightly silly subject works; naming a thing in particular is the point.
             public static var example: String { CopyTable.string("slop.ask.example", "Slop") }
 
+            /// For example, {words}
+            /// Note: What a screen reader says of the example in the empty field, after the field's label, so nobody takes the example for words already typed. words is one of the examples, for example "For example, an opera about soup".
+            public static func exampleSaid(words: String) -> String {
+                CopyTable.format("slop.ask.exampleSaid", "Slop", words)
+            }
+
+            public enum examples {
+                /// a wedding with too many geese
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var geese: String { CopyTable.string("slop.ask.examples.geese", "Slop") }
+
+                /// one star reviews of the sea
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var sea: String { CopyTable.string("slop.ask.examples.sea", "Slop") }
+
+                /// an opera about soup
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var soup: String { CopyTable.string("slop.ask.examples.soup", "Slop") }
+
+                /// a knight's laundry day
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var knight: String { CopyTable.string("slop.ask.examples.knight", "Slop") }
+
+                /// the crew of a ship in a bottle
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var bottle: String { CopyTable.string("slop.ask.examples.bottle", "Slop") }
+
+                /// things lost in the sofa
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var sofa: String { CopyTable.string("slop.ask.examples.sofa", "Slop") }
+
+                /// a moth in a lamp shop
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var moth: String { CopyTable.string("slop.ask.examples.moth", "Slop") }
+
+                /// dracula at the dentist
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var dracula: String { CopyTable.string("slop.ask.examples.dracula", "Slop") }
+
+                /// a viking at the library
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var viking: String { CopyTable.string("slop.ask.examples.viking", "Slop") }
+
+                /// a salmon's morning commute
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var salmon: String { CopyTable.string("slop.ask.examples.salmon", "Slop") }
+            }
+
             /// AI writes the puzzle from your words. Nobody sees the answers, including you.
             /// Note: Under the field where someone types the words, before they ask. The one place that says a machine writes the puzzle, and that the person who asks does not see the answers either, since they are about to solve the puzzle.
             public static var about: String { CopyTable.string("slop.ask.about", "Slop") }
