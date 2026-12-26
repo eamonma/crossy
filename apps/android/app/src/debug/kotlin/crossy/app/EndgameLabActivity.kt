@@ -82,8 +82,6 @@ import crossy.store.SyncState
 import crossy.store.endgame.EndgameData
 import crossy.store.endgame.OpeningSlot
 import crossy.store.endgame.RoomOpening
-import crossy.ui.AnalysisModel
-import crossy.ui.AnalysisPanel
 import crossy.ui.CrossyTheme
 import crossy.ui.EndgamePerson
 import crossy.ui.EndgameRoom
@@ -197,12 +195,6 @@ class EndgameLabActivity : ComponentActivity() {
                             modifier = Modifier.weight(1f).fillMaxWidth(),
                             onShareCard = {
                                 Toast.makeText(this@EndgameLabActivity, "Share card requested", Toast.LENGTH_SHORT).show()
-                            },
-                            analysisContent = {
-                                AnalysisPanel(
-                                    AnalysisModel.Phase.Absent, emptyList(), members.first().first, ground,
-                                    company = if (members.size == 1) "solo" else "together",
-                                )
                             },
                             onReact = { emoji, cell ->
                                 stickers = ReactionBook.place(stickers, members.first().first, emoji, cell ?: reactionCell, reactionNow())

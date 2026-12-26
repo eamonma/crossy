@@ -124,13 +124,9 @@ import crossy.ui.ReactionSetOutcome
 import crossy.ui.PuzzlesScreen
 import crossy.ui.RoomAnalysis
 import crossy.ui.RoomLanding
-import crossy.ui.RoomMomentum
 import crossy.ui.RoomNotice
 import crossy.ui.RoomNoticeModel
 import crossy.ui.RoomScreen
-import crossy.ui.RoomSittings
-import crossy.ui.RoomTitle
-import crossy.ui.RoomTurningPoint
 import crossy.ui.RosterAvatars
 import crossy.ui.rememberSolveHapticPlayer
 import crossy.ui.RoomShelfCounts
@@ -296,40 +292,11 @@ private fun GameView.seedRoster(): List<Participant> =
         )
     }
 
-/** Map the post-game analysis view to the room's render shape (owner ruling 2026-07-13; mirrors iOS
- *  RoomMapping.analysis). The wire `owners` map is string-keyed (JSON object keys); `ownersByCell`
- *  parses them to cell indices. Titles ride verbatim, keys included (the display table decides what it
- *  knows, PROTOCOL.md §12 forward compatibility), and the sittings partition too; an older API that
- *  omits either reads as none (empty titles, null sittings). INV-6 rides through untouched: AnalysisView
- *  carries userIds, cells, keys, and numbers only, and RoomAnalysis holds nothing solution-shaped
- *  either. The composition root owns this wire->render translation (AAD-2), keeping :ui out of the REST
- *  ring. */
-internal fun analysisFromView(view: AnalysisView): RoomAnalysis =
-    RoomAnalysis(
-        owners = view.ownersByCell,
-        momentum = RoomMomentum(
-            durationSeconds = view.momentum.durationSeconds,
-            samples = view.momentum.samples,
-        ),
-        turningPoint = view.moments.turningPoint?.let {
-            RoomTurningPoint(it.stallSeconds, it.breakSeconds, it.burst)
-        },
-        // Titles ride verbatim, keys included (the display table decides what it knows, PROTOCOL.md §12
-        // forward compatibility); an older API that omits the field reads as none.
-        titles = (view.titles ?: emptyList()).map {
-            RoomTitle(userId = it.userId, key = it.title, evidence = it.evidence)
-        },
-        // The sittings partition rides verbatim (D29); an older cached bundle omits it and the surface
-        // degrades to today's rendering (no context suffix, no seam ticks), per PROTOCOL.md §12's
-        // absence rule.
-        sittings = view.sittings?.let { sittings ->
-            RoomSittings(
-                count = sittings.count,
-                spans = sittings.spans.map { RoomSittings.Span(it.startSeconds, it.endSeconds) },
-                wallSeconds = sittings.wallSeconds,
-            )
-        },
-    )
+/** Who solved each square first, for the room (AAD-2: the composition root owns the wire->render
+ *  translation, keeping :ui out of the REST ring). The wire `owners` map is string-keyed (JSON object
+ *  keys); `ownersByCell` parses them to cell indices. INV-6: the view carries userIds, cells, keys and
+ *  numbers only. */
+internal fun analysisFromView(view: AnalysisView): RoomAnalysis = RoomAnalysis(owners = view.ownersByCell)
 
 @Composable
 fun CrossyApp(
@@ -1787,14 +1754,10 @@ private fun RoomHost(
     val haptics = rememberSolveHapticPlayer()
     val reactionSettings = rememberReactionSettingsStore()
     val rebusHint = rememberRebusHint()
-    // The endgame: on unless this device opted out, read at room entry like the settings above. Off,
-    // the room gets no EndgameHost and draws the older post-game; the demo room never gets one.
-    val endgameOptIn = rememberEndgameOptIn()
     val endgameSpeed = rememberEndgameSpeed()
     val endgame = remember(gameId, session) {
         val routes = EndgameRoutes(session.api)
         endgameHostFor(
-            optedIn = endgameOptIn.enabled,
             gameId = gameId,
             reads = EndgameReads(keystrokes = { routes.keystrokes(it) }, picks = { routes.picks(it) }),
             opening = opening,
@@ -2009,17 +1972,15 @@ private fun RoomHost(
                     }
                 }
             },
-            // The post-game analysis fetch (GET /games/{id}/analysis, mapped to the render shape here in
-            // the composition root; mirrors iOS RealRoom.fetchAnalysis). Null for the demo room (no
-            // gameId), where absent stands and nothing is fetched. Member-gated and completed-only
-            // server-side (PROTOCOL.md §12); a 404 during the completion race, transport weather, or a
-            // decode fault returns null, and AnalysisModel retries a few times before it calls the game
-            // absent. INV-6-safe (userIds and numbers only).
+            // Who solved each square first (GET /games/{id}/analysis; mirrors iOS RealRoom.fetchAnalysis).
+            // Null for the demo room (no gameId). Member-gated and completed-only server-side (PROTOCOL.md
+            // section 12); a 404 during the completion race, transport weather, or a decode fault returns
+            // null, and AnalysisModel tries a few times. INV-6-safe (userIds and numbers only).
             fetchAnalysis = gameId?.let { id ->
                 suspend { runCatching { analysisFromView(session.api.gameAnalysis(id)) }.getOrNull() }
             },
-            // The completion share card (design/post-game/SHARE.md; Wave 14.6). The "Share card" header
-            // affordance fires this: mint the game's public share link (POST /games/{id}/share, member +
+            // The completion share card (design/post-game/SHARE.md; Wave 14.6). The "Share card" button
+            // fires this: mint the game's public share link (POST /games/{id}/share, member +
             // completed gated server-side, idempotent), fetch the SERVER-rendered card PNG (the single
             // visual source of truth, no native renderer) for the app's mode (a light ground -> light,
             // a dark ground -> dark), and hand the image plus the link to the system share sheet through a

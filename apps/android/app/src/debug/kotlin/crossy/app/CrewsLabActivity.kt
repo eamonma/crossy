@@ -7,7 +7,6 @@
 //     --es at      rooms (default) | puzzles | crew | link | newGame | room | finish | settings
 //     --es with    room and finish: who else is in it, by id (maya,theo,priya)
 //     --es came    room: started (default) | joined; finish: late, after the puzzle was solved
-//     --es endgame 0   finish: as a device that turned the endgame off sees it
 //     --es crew    the crew whose page opens (sun), or new
 //     --es token   the link's last letter: R replaced, N not found, F full, D denied on Join
 //     --ez signedOut true   the link as somebody signed out sees it
@@ -213,7 +212,7 @@ class CrewsLabActivity : ComponentActivity() {
                         if (room != null && inRoom) {
                             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
                                 RoomScreen(
-                                    store = room.store, puzzle = room.puzzle, roomName = "Loose Change", endgame = room.endgame.takeIf { intent.getStringExtra("endgame") != "0" }, fetchAnalysis = { room.analysis },
+                                    store = room.store, puzzle = room.puzzle, roomName = "Loose Change", endgame = room.endgame, fetchAnalysis = { room.analysis },
                                     crewArrival = remember { if (at == "room") arrival.inRoom(fixture.sunday, FixtureCrews.YOU) else null },
                                     crewFinish = remember {
                                         CrewFinishRoom(
