@@ -1,8 +1,7 @@
 // The kiln board's painter (fired.ts decides, this draws): the whole board in one canvas, every
 // glaze composited once into a sprite and cached, so a frame is a drawImage a tile, an animal and a
 // glyph. The porcelain is the shipped stills: the tile's four (kiln/, as the SVG tiles laid them before)
-// and each animal's five (animals/, Fable's post.glazed): bisque, the colour under the mask, the
-// deep glaze under the shade, the satin over both.
+// and each animal's four (animals/): its bisque, and under its clear glaze the shade and the satin.
 //
 // Measured on the prototype (proto/porcelain-board): an SVG node per tile cannot hold a 225-tile
 // wave on a mid phone (56 ms a frame at a 4x CPU throttle); one canvas with each glaze a cached
@@ -10,7 +9,7 @@
 import { rebusAround } from "../../grid/parts/rebusFace";
 import { ANIMALS } from "./animals";
 import type { AnimalPose, BandTile, KilnFrame, KilnTile } from "./fired";
-import { SATIN, deepOf, guardOf, hexOf, parseRgb, thinOf } from "./kilnColor";
+import { guardOf, hexOf, parseRgb, thinOf } from "./kilnColor";
 import type { Rgb } from "./kilnColor";
 
 /** The tile's render (kiln/tile.py): half its side, its corner, the frame it is drawn in, how it
@@ -23,11 +22,11 @@ const LEAN = { x: -0.03, y: -0.06 };
 const CAST = 0.13;
 /** A wave tile's glaze is cached at this many levels. */
 const STEPS = 12;
-/** A figure's shading runs this far toward the deep glaze; its shadow lies at this much. */
-const SHADE = 0.9;
+/** A glazed figure keeps this much of its shading; its shadow lies at this much. */
+const SHADE = 0.35;
+/** The soft shade round a glazed figure: how dark, and its blur as a share of the still. */
+const RIM = { strength: 0.5, blur: 0.03 };
 const FIGURE_SHADOW = 0.6;
-/** Where two bands meet on a figure they run into each other over this share of its width. */
-const BAND_SOFT = 0.07;
 /** The glaze runs down a figure with a soft edge this share of its height. */
 const POUR_SOFT = 0.22;
 
@@ -40,7 +39,6 @@ export interface TileStills {
 
 export interface FigureStills {
   readonly bisque: HTMLImageElement;
-  readonly mask: HTMLImageElement;
   readonly shade: HTMLImageElement;
   readonly sheen: HTMLImageElement;
   readonly shadow: HTMLImageElement;
@@ -381,60 +379,35 @@ export class KilnPainter {
     return s;
   }
 
-  /** A figure's glaze, in its colours, in equal bands: the colour under the mask, the deep glaze
-   * where the shade says, the satin over both (post.glazed). Bisque not included. */
-  private figureGlaze(
-    paint: Paint,
+  /** A figure under its clear glaze: white porcelain, whoever its title names. The bisque lit up
+   * by itself (screened, so its ink-dot eyes stay ink), its shading thinned to a grey, the satin
+   * white, and no wider than the bisque. Under it all, its rim: a soft shade close round it, so a
+   * lit edge stands off a white board. */
+  private porcelain(
     kind: string,
     st: FigureStills,
-    colors: readonly string[],
     px: number,
   ): HTMLCanvasElement {
-    const rgb = colors.map((c) => guardOf(paint.rgb(c)));
-    const k = `${kind}:${px}:${rgb.map(hexOf).join("|")}`;
+    const k = `${kind}:${px}`;
     let s = this.figures.get(k);
     if (s !== undefined) return s;
     s = make(px, px);
     const g = s.getContext("2d")!;
     g.imageSmoothingQuality = "high";
-    const fill = (cols: readonly Rgb[]): string | CanvasGradient => {
-      if (cols.length === 1) return hexOf(cols[0]!);
-      const span = ANIMALS.kinds[kind]?.glazed ?? [0.2, 0.8];
-      const grad = g.createLinearGradient(span[0] * px, 0, span[1] * px, 0);
-      const n = cols.length;
-      cols.forEach((c, i) => {
-        const a = i === 0 ? 0 : i / n + BAND_SOFT / 2;
-        const b = i === n - 1 ? 1 : (i + 1) / n - BAND_SOFT / 2;
-        grad.addColorStop(Math.min(1, Math.max(0, a)), hexOf(c));
-        grad.addColorStop(Math.min(1, Math.max(0, b)), hexOf(c));
-      });
-      return grad;
-    };
-    // The colour.
-    g.fillStyle = fill(rgb);
-    g.fillRect(0, 0, px, px);
-    // The deep glaze where the shade says.
-    const deep = make(px, px);
-    const d = deep.getContext("2d")!;
-    d.fillStyle = fill(rgb.map(deepOf));
-    d.fillRect(0, 0, px, px);
-    d.globalCompositeOperation = "destination-in";
-    d.drawImage(st.shade, 0, 0, px, px);
-    g.globalAlpha = SHADE;
-    g.drawImage(deep, 0, 0);
-    // The satin.
-    d.globalCompositeOperation = "source-over";
-    d.clearRect(0, 0, px, px);
-    d.fillStyle = hexOf(SATIN);
-    d.fillRect(0, 0, px, px);
-    d.globalCompositeOperation = "destination-in";
-    d.drawImage(st.sheen, 0, 0, px, px);
-    g.globalAlpha = 1;
-    g.drawImage(deep, 0, 0);
-    // Only where the glaze lies.
-    g.globalCompositeOperation = "destination-in";
-    g.drawImage(st.mask, 0, 0, px, px);
+    g.drawImage(st.bisque, 0, 0, px, px);
+    g.globalCompositeOperation = "screen";
+    g.drawImage(st.bisque, 0, 0, px, px);
     g.globalCompositeOperation = "source-over";
+    g.globalAlpha = SHADE;
+    g.drawImage(st.shade, 0, 0, px, px);
+    g.globalAlpha = 1;
+    g.drawImage(st.sheen, 0, 0, px, px);
+    g.globalCompositeOperation = "destination-in";
+    g.drawImage(st.bisque, 0, 0, px, px);
+    g.globalCompositeOperation = "destination-over";
+    g.shadowColor = `rgb(0 0 0 / ${RIM.strength})`;
+    g.shadowBlur = RIM.blur * px;
+    g.drawImage(st.bisque, 0, 0, px, px);
     this.figures.set(k, s);
     return s;
   }
@@ -579,7 +552,7 @@ export class KilnPainter {
       blit(g, text, src, board);
     }
     this.tiles(g, paint, b, at, frame.under, false);
-    for (const a of frame.animals) if (!a.over) this.animal(g, paint, at, a);
+    for (const a of frame.animals) if (!a.over) this.animal(g, at, a);
     // The veil: the board stepped back to the ground, square by square.
     const veils = new Map<number, number[]>();
     for (let cell = 0; cell < cols * b.rows; cell++) {
@@ -605,7 +578,7 @@ export class KilnPainter {
     }
     this.tiles(g, paint, b, at, frame.over, true);
     if (frame.band !== null) this.bandTile(g, paint, at, frame.band);
-    for (const a of frame.animals) if (a.over) this.animal(g, paint, at, a);
+    for (const a of frame.animals) if (a.over) this.animal(g, at, a);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
   }
@@ -713,12 +686,7 @@ export class KilnPainter {
     g.globalAlpha = 1;
   }
 
-  private animal(
-    g: CanvasRenderingContext2D,
-    paint: Paint,
-    at: Place,
-    a: AnimalPose,
-  ): void {
+  private animal(g: CanvasRenderingContext2D, at: Place, a: AnimalPose): void {
     if (a.opacity <= 0) return;
     const st = this.figure(a.kind);
     if (st === null) return;
@@ -752,15 +720,15 @@ export class KilnPainter {
       return;
     }
     g.drawImage(st.bisque, left, top, w, h);
-    if (a.glaze > 0 && a.colors.length > 0) {
+    if (a.glaze > 0) {
       const px = Math.max(16, Math.ceil(FRAME * at.u));
-      const glaze = this.figureGlaze(paint, a.kind, st, a.colors, px);
+      const glaze = this.porcelain(a.kind, st, px);
       if (a.pour === null) g.drawImage(glaze, left, top, w, h);
       else {
         // The glaze runs down the figure: its layer cut by a soft edge moving down it.
         let rows = this.pours.get(a.kind);
         if (rows === undefined) {
-          rows = rowsOf(st.mask);
+          rows = rowsOf(st.bisque);
           this.pours.set(a.kind, rows);
         }
         const tmp = make(px, px);

@@ -240,11 +240,10 @@ export function RevealStage(props: StageProps) {
       blocks: puzzle.blocks,
       writers: props.writers,
       colorOf,
-      cast: seq.cast,
       titles: props.titles,
       reduced,
     }),
-    [puzzle, props.writers, colorOf, seq.cast, props.titles, reduced],
+    [puzzle, props.writers, colorOf, props.titles, reduced],
   );
   const spots = useMemo(
     () => restSpots(puzzle, props.titles, (k) => ANIMAL_KINDS.has(k)),

@@ -443,7 +443,7 @@ export function PartyTv({
   const revealing = run !== null && !run.done && shot === null;
   const restGlaze =
     titles.length > 0 && (scene === null || run?.done === true)
-      ? { titles, letters: fills, colorOf, cast: credits }
+      ? { titles, letters: fills, colorOf }
       : null;
   // The finish with titles to stage: the board turns to clay in the bloom's place (ENDGAME.md
   // ruling 56), until the stage's curtain covers it.
@@ -640,7 +640,6 @@ export function PartyTv({
                         letters={fills}
                         writers={writers}
                         colorOf={colorOf}
-                        cast={credits}
                         titles={titles}
                         reduced={reduced}
                         hold="clay"
