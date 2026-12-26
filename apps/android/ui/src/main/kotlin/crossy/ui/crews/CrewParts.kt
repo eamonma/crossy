@@ -35,6 +35,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +55,7 @@ import crossy.ui.copy.Copy
 import crossy.ui.currentGround
 import crossy.ui.toColor
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** How many invitations wait outside the room, for the room's back button. */
 val LocalCrewsWaiting = compositionLocalOf { 0 }
@@ -118,10 +120,17 @@ internal fun CrewCloseButton(label: String, modifier: Modifier = Modifier, onCli
     }
 }
 
-/** One line said after a press whose own control has gone, with Undo where there is one. */
+/** What the crews say at the foot of a page: a line for each crew just left, and under them the one line said
+ *  after a press whose own control has gone, with Undo where there is one. */
 @Composable
-fun CrewSaidBar(message: CrewMessage?, onUndo: (String) -> Unit, modifier: Modifier = Modifier) {
-    if (message != null) SaidBar(message.text, message.undo?.let { { onUndo(it) } }, modifier)
+fun CrewSaidBars(crews: CrewsModel) {
+    val scope = rememberCoroutineScope()
+    Column {
+        CrewLeftBars(crews)
+        crews.message?.let { message ->
+            SaidBar(message.text, Copy.crews.said.undo, message.undo?.let { id -> { scope.launch { crews.undo(id) } } })
+        }
+    }
 }
 
 /** A line for each crew just left, with the time to undo it. A finger or the keyboard on the line stops the
@@ -146,21 +155,22 @@ fun CrewLeftBars(crews: CrewsModel) {
                         crews.hold(left.crewId, false)
                     }
                 },
-        ) { SaidBar(Copy.crews.said.left(crew = left.called), onUndo = { crews.stay(left.crewId) }) }
+        ) { SaidBar(Copy.crews.said.left(crew = left.called), Copy.crews.said.undo, onAct = { crews.stay(left.crewId) }) }
     }
 }
 
+/** One line on a bar, which a screen reader hears, and beside it the one thing to press when there is one. */
 @Composable
-private fun SaidBar(text: String, onUndo: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun SaidBar(text: String, act: String, onAct: (() -> Unit)?, modifier: Modifier = Modifier) {
     val tokens = currentGround().tokens
     Snackbar(
         modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
         containerColor = tokens.ink.toColor(),
         contentColor = tokens.canvas.toColor(),
-        action = if (onUndo == null) null else {
+        action = if (onAct == null) null else {
             {
-                TextButton(onUndo, colors = ButtonDefaults.textButtonColors(contentColor = tokens.canvas.toColor())) {
-                    Text(Copy.crews.said.undo, fontWeight = FontWeight.SemiBold)
+                TextButton(onAct, colors = ButtonDefaults.textButtonColors(contentColor = tokens.canvas.toColor())) {
+                    Text(act, fontWeight = FontWeight.SemiBold)
                 }
             }
         },

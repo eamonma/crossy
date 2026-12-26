@@ -51,9 +51,6 @@ internal class PrefsCrewsShelf(private val prefs: SharedPreferences) : CrewsShel
     override fun hideCard(userId: String) = prefs.edit().putBoolean("crews.cardClosed.$userId", true).apply()
 }
 
-/** How long a message with Undo stands, before the reader's own accessibility timeout lengthens it. */
-private const val MESSAGE_MS = 10_000L
-
 /** Sends a crew just left while the screens are taken down with the app behind another, or by a turned phone. */
 private val farewells = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -72,7 +69,7 @@ internal fun rememberCrewsModel(session: AppSession, screen: CrewsScreen): Crews
             scope = scope,
             shelf = PrefsCrewsShelf(context.getSharedPreferences("crossy.crews", Context.MODE_PRIVATE)),
             lessMotion = { still.value },
-            messageFor = { forReader(MESSAGE_MS) },
+            messageFor = ::forReader,
             undoLeavingFor = { forReader(UNDO_LEAVING_MS) },
             farewells = farewells,
         )

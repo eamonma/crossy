@@ -26,8 +26,16 @@ import org.junit.jupiter.api.Test
 class CrewPageModelTests {
     private val server = CrewsStandIn()
 
+    private lateinit var asked: CrewsModel
+
+    /** The page has no line of its own: what it says is the crews' one line. */
+    private val said: String? get() = asked.message?.text
+
     private fun TestScope.crews(you: String): CrewsModel =
-        CrewsModel(server, backgroundScope).also { it.account(you, listOf("crews")) }
+        CrewsModel(server, backgroundScope).also {
+            it.account(you, listOf("crews"))
+            asked = it
+        }
 
     private suspend fun TestScope.open(crew: Crew, you: String = "maya", crews: CrewsModel = crews(you)): CrewPageModel {
         server.page = CrewsAnswer.Got(CrewPage(crew, CrewLink("https://crossy.party/crew/a"), emptyList(), null))
@@ -70,7 +78,7 @@ class CrewPageModelTests {
         server.changed = offline
         model.setInvitations(on = false)
         assertTrue(model.invitationsAreOn)
-        assertEquals(Copy.common.errors.network, model.said)
+        assertEquals(Copy.common.errors.network, said)
     }
 
     @Test
@@ -124,7 +132,7 @@ class CrewPageModelTests {
         model.ask(CrewQuestion.Act.Remove(wes))
         assertEquals(Copy.crews.confirm.takeBack.title(name = "Wes Clarke"), model.question?.title)
         assertFalse(model.confirm(model.question!!))
-        assertEquals(Copy.crews.said.takenBack(name = "Wes Clarke"), model.said)
+        assertEquals(Copy.crews.said.takenBack(name = "Wes Clarke"), said)
     }
 
     @Test
@@ -134,7 +142,7 @@ class CrewPageModelTests {
         model.ask(CrewQuestion.Act.NewLink)
         model.confirm(model.question!!)
         assertEquals("https://crossy.party/crew/new", model.link?.address)
-        assertEquals(Copy.crews.said.newLink, model.said)
+        assertEquals(Copy.crews.said.newLink, said)
     }
 
     @Test
@@ -142,7 +150,7 @@ class CrewPageModelTests {
         val model = open(Sample.crew())
         server.started = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.GAME_ENDED, how = "closed"))
         assertNull(model.enter(Sample.on(startedBy = "theo")))
-        assertEquals(Copy.crews.error.puzzleClosed, model.said)
+        assertEquals(Copy.crews.error.puzzleClosed, said)
     }
 
     @Test
@@ -157,7 +165,7 @@ class CrewPageModelTests {
         assertEquals(CrewDestination.Room("g"), model.enter(Sample.making()))
         server.making = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.SLOP_OVER, how = "neverMade"))
         assertNull(model.enter(Sample.making()))
-        assertEquals(Copy.crews.error.neverMade, model.said)
+        assertEquals(Copy.crews.error.neverMade, said)
     }
 
     @Test
@@ -165,7 +173,7 @@ class CrewPageModelTests {
         val model = open(Sample.crew())
         server.made = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.NAME_TOO_LONG))
         model.rename("A name")
-        assertEquals(Copy.crews.error.nameTooLong, model.said)
+        assertEquals(Copy.crews.error.nameTooLong, said)
         model.rename(" Sunday crew ")
         assertEquals(1, server.calls("name").size)
         model.rename("  ")

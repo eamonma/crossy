@@ -93,7 +93,15 @@ sealed interface CrewDestination {
 }
 
 /** One line said after a press whose own control has gone. [undo] is the invitation Undo brings back. */
-data class CrewMessage(val text: String, val undo: String? = null)
+data class CrewMessage(val text: String, val undo: String? = null) {
+    /** How long each kind stands, the website's own times for the same words. */
+    enum class Stands(val ms: Long) {
+        DONE(2_000),
+        NEWS(3_200),
+        WHY_NOT(4_000),
+        UNDO(6_000),
+    }
+}
 
 /** Where the person is, as the app's shell knows it. */
 sealed interface CrewsScreen {
@@ -136,8 +144,8 @@ class CrewsModel(
     private val shelf: CrewsShelf = CrewsShelf.InMemory(),
     private val now: () -> Long = System::currentTimeMillis,
     private val lessMotion: () -> Boolean = { false },
-    /** How long a message and its Undo stand, for whoever is reading now. */
-    private val messageFor: () -> Long = { 10_000 },
+    /** How long a line that stands this many milliseconds stands for whoever is reading now. */
+    private val messageFor: (Long) -> Long = { it },
     /** How long a leaving can be undone, for whoever is reading now. */
     undoLeavingFor: () -> Long = { UNDO_LEAVING_MS },
     /** Where a leaving is sent from. It has to outlive the screens, and nothing else runs there. */
@@ -495,7 +503,7 @@ class CrewsModel(
     /** Undo was pressed on the line. */
     fun stay(crewId: String) {
         val called = left.firstOrNull { it.crewId == crewId }?.called ?: return
-        if (leavings.undo(crewId)) say(Copy.crews.said.stayed(crew = called))
+        if (leavings.undo(crewId)) say(Copy.crews.said.stayed(crew = called), CrewMessage.Stands.NEWS)
     }
 
     /** Whoever has just left this crew and comes to its page has thought again. */
@@ -578,7 +586,7 @@ class CrewsModel(
 
     /** Not now: kept below the rooms, and nobody is told. */
     suspend fun notNow(id: String) {
-        say(Copy.crews.said.passed, undo = id)
+        say(CrewMessage(Copy.crews.said.passed, undo = id), CrewMessage.Stands.UNDO)
         answer(id, InvitationMark.PASSED) { it.passing(id, now()) }
     }
 
@@ -628,13 +636,21 @@ class CrewsModel(
 
     // MARK: - Saying
 
-    fun say(text: String, undo: String? = null) {
-        message = CrewMessage(text, undo)
+    /** The newest line takes the place of the one before, wherever either was said from. */
+    fun say(text: String, stands: CrewMessage.Stands = CrewMessage.Stands.WHY_NOT) = say(CrewMessage(text), stands)
+
+    private fun say(next: CrewMessage, stands: CrewMessage.Stands) {
+        message = next
         quiet?.cancel()
         quiet = scope.launch {
-            delay(messageFor())
+            delay(messageFor(stands.ms))
             message = null
         }
+    }
+
+    /** Another press on a crew's page: what the last one came to is over. A line with Undo is not. */
+    fun hush() {
+        if (message?.undo == null) message = null
     }
 
     // MARK: - Asking
