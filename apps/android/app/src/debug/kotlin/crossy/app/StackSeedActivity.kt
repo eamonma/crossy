@@ -23,12 +23,13 @@ class StackSeedActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CodeCameraStandIn.payload = intent.getStringExtra("cameraReads")
-        val store = KeystoreTokenStore(this)
+        // The process has its session already, so whoever was in it goes first and the new one is read back in.
+        val session = (application as CrossyApplication).session
+        session.auth.purgeForAccountDeletion()
+        session.clearSession()
         val token = intent.getStringExtra("token")
-        if (token == null) {
-            store.clear()
-        } else {
-            store.write(
+        if (token != null) {
+            KeystoreTokenStore(this).write(
                 SupabaseSession(
                     accessToken = token,
                     refreshToken = "local-stack",
@@ -36,6 +37,7 @@ class StackSeedActivity : Activity() {
                     userId = intent.getStringExtra("user"),
                 ),
             )
+            session.restore()
         }
         startActivity(
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),

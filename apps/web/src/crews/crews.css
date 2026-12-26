@@ -454,6 +454,33 @@ button.crew-row,
   padding: var(--spacing-3) var(--spacing-4);
   --table-size: min(100%, 27.5rem);
 }
+/* With the crew's solved puzzles laid out round it (floor/floor.css) the table's ground is theirs: as wide
+   as the page, and short enough that the page under it is seen to go on. */
+.crew-page-table[data-laid] {
+  display: block;
+  flex: none;
+  height: min(38rem, 72svh);
+  margin-top: var(--spacing-4);
+  padding: 0;
+  background: var(--floor-ground);
+  /* The room's own colour with the warmth of clay in it, so the white glaze stands off it by day. */
+  --floor-ground: color-mix(
+    in oklab,
+    var(--color-sand-4) 45%,
+    var(--color-gold-4)
+  );
+}
+[data-theme="dark"] .crew-page-table[data-laid] {
+  --floor-ground: var(--crew-floor);
+}
+.crew-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--spacing-4);
+  margin: var(--spacing-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
 .crew-page-rest {
   display: flex;
   flex-direction: column;
@@ -504,6 +531,12 @@ button.crew-row,
     border-right: 1px dashed var(--color-border-dashed);
     --crew-ground: var(--color-background);
     --table-size: min(37.5rem, 100% - 5rem, 100cqh - 6rem);
+  }
+  .crew-page-table[data-laid] {
+    height: 100cqh;
+    margin-top: 0;
+    border-right: 0;
+    background: var(--floor-ground);
   }
   .crew-page-head {
     grid-area: head;

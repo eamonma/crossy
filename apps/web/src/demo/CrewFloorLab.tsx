@@ -1,0 +1,78 @@
+// A crew's page with a made-up crew's solved puzzles laid out, behind `?demo=crew-floor` in development
+// only (App.tsx). `count` is how many it has solved, `people` how many it is, `on=1` that a puzzle is being
+// solved, and `L` lays one more. Nothing here asks the server anything.
+import { useEffect, useMemo, useState } from "react";
+import type { CrewTiles } from "@crossy/protocol";
+import { SidebarProvider } from "@/components/ui/sidebar";
+import type { CrewsApi } from "../crews/api";
+import { CrewScreen } from "../crews/CrewScreen";
+import type { CrewsDesk } from "../crews/desk";
+import { LAB_CREW, YOU, labCrew, labTiles } from "./crewFloorFixture";
+
+const PAGE = 50;
+
+export default function CrewFloorLab({ params }: { params: URLSearchParams }) {
+  const asked = (name: string, otherwise: number): number =>
+    Number(params.get(name) ?? otherwise);
+  const [count, setCount] = useState(asked("count", 10));
+  const people = asked("people", 4);
+  const on = params.get("on") === "1";
+  useEffect(() => {
+    const more = (e: KeyboardEvent): void => {
+      if (e.key === "L") setCount((n) => n + 1);
+    };
+    window.addEventListener("keydown", more);
+    return () => window.removeEventListener("keydown", more);
+  }, []);
+  const desk = useMemo((): CrewsDesk => {
+    const crew = labCrew(count, people, on);
+    const all = labTiles(count, people);
+    const ok = <T,>(value: T) => Promise.resolve({ ok: true as const, value });
+    const games = all.map((tile) => ({ ...tile, slop: null }));
+    const api: Partial<CrewsApi> = {
+      page: () =>
+        ok({
+          crew,
+          link: "https://crossy.party/crew/AAAAAAAAAAAAAAAAAAAAAA",
+          games: games.slice(0, 10),
+          nextBefore: games[9]?.completedAt ?? null,
+        }),
+      olderGames: () => ok({ games: games.slice(10), nextBefore: null }),
+      tiles: (_, before): ReturnType<CrewsApi["tiles"]> => {
+        const from =
+          before === null ? all : all.filter((t) => t.number < before);
+        const tiles = from.slice(0, PAGE);
+        return ok({
+          tiles,
+          places: all.map((tile) => tile.at),
+          nextBefore: from.length > PAGE ? tiles.at(-1)!.number : null,
+        } satisfies CrewTiles);
+      },
+    };
+    return {
+      api: api as CrewsApi,
+      you: YOU,
+      crews: { phase: "ready", data: [crew] },
+      reload: () => undefined,
+      newCrew: crew,
+      leave: () => undefined,
+      left: new Set(),
+    };
+  }, [count, people, on]);
+  return (
+    <SidebarProvider>
+      <div className="hidden w-60 shrink-0 md:block" />
+      <main className="h-svh min-w-0 flex-1">
+        <CrewScreen
+          desk={desk}
+          crewId={LAB_CREW}
+          onKept={() => undefined}
+          onRoom={(gameId) => console.info("open", gameId)}
+          onWait={() => Promise.resolve(null)}
+          onHome={() => undefined}
+          onStart={() => undefined}
+        />
+      </main>
+    </SidebarProvider>
+  );
+}

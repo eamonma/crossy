@@ -115,6 +115,10 @@ const RebusLab = lazy(() => import("./demo/RebusLab"));
 const StudioGridLab = import.meta.env.DEV
   ? lazy(() => import("./demo/StudioGridLab"))
   : null;
+// A crew's page with its solved puzzles laid out, behind `?demo=crew-floor`. Development only.
+const CrewFloorLab = import.meta.env.DEV
+  ? lazy(() => import("./demo/CrewFloorLab"))
+  : null;
 
 // The Studio, for making crosswords, at `/studio`. It loads only when opened, so the solving product
 // never downloads it. The shell links to it for an account that has the feature.
@@ -337,6 +341,14 @@ function Router({
     return (
       <Suspense fallback={null}>
         <StudioGridLab params={params} />
+      </Suspense>
+    );
+  }
+
+  if (route.kind === "crew-floor-lab" && CrewFloorLab !== null) {
+    return (
+      <Suspense fallback={null}>
+        <CrewFloorLab params={params} />
       </Suspense>
     );
   }

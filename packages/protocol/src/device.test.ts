@@ -16,7 +16,7 @@ describe("a phone that is sent notifications", () => {
     expect(readForgetDevice({ token })).toBe(token);
   });
 
-  it("takes only lowercase hex for a token, which goes into an address", () => {
+  it("takes only lowercase hex for an iPhone's token, which goes into an address", () => {
     for (const wrong of [
       undefined,
       null,
@@ -30,7 +30,6 @@ describe("a phone that is sent notifications", () => {
       `${token} `,
     ]) {
       expect(readDevice({ token: wrong, environment: "sandbox" })).toBeNull();
-      expect(readForgetDevice({ token: wrong })).toBeNull();
     }
     for (const length of [32, 64, 160, 512])
       expect(readForgetDevice({ token: "a".repeat(length) })).not.toBeNull();

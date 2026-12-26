@@ -10,6 +10,7 @@
 // or shipped off by one edit here (ENDGAME.md section 11, questions 3 and 4).
 
 import { BURST_WINDOW_MS } from "@crossy/engine";
+import type { PersonalityKind } from "./personality";
 import type { TitleFamily, TitleKind } from "./title";
 
 /**
@@ -927,4 +928,60 @@ export const TITLE_BARS: TitleBars = {
     "group/midi": "shared-dailies-2026-12-18",
     "group/daily": "shared-dailies-2026-12-18",
   },
+};
+
+/**
+ * Which rules chose a room's personalities (PERSONALITIES.md). Stored beside them in `game_picks` and
+ * never sent. A change to any rule raises it, and a room's personalities, once kept, are never chosen
+ * again. A kind and its facts are append-only, so this build reads every version up to its own.
+ */
+export const PERSONALITIES_VERSION = 1;
+
+/** One kind of personality: how many people meet it, and its rule's fixed numbers. */
+export interface PersonalityRule {
+  readonly kind: PersonalityKind;
+  /** The share of people who meet it. A person takes the kind with the smallest. */
+  readonly rate: number;
+  /** The rule's numbers. A pair `[a, b]` is the share a over b, so a test of it stays exact. */
+  readonly bar: Readonly<Record<string, number | readonly [number, number]>>;
+}
+
+/** The personalities' table (vectors/endgame/personalities/rules.json). */
+export interface PersonalityRules {
+  /** The squares a person needs before most rules read them. */
+  readonly enough: number;
+  /** Rare to common. The order breaks a tie, and the last is met by everyone. */
+  readonly kinds: readonly PersonalityRule[];
+}
+
+/**
+ * Rates from 186 people in finished games of two or more over 50 squares, 2026-12-25 (rules.json's
+ * provenance). Steady-hand and regular are too rare there to tell apart; the steady hand goes first.
+ */
+export const PERSONALITY_RULES: PersonalityRules = {
+  enough: 8,
+  kinds: [
+    { kind: "steady-hand", rate: 0.02, bar: {} },
+    { kind: "regular", rate: 0.02, bar: { sittings: 2 } },
+    { kind: "cameo", rate: 0.03, bar: { atMost: 3 } },
+    {
+      kind: "metronome",
+      rate: 0.05,
+      bar: { stretches: 10, squares: 50, share: [1, 20] },
+    },
+    { kind: "homebody", rate: 0.1, bar: { share: [3, 5] } },
+    { kind: "workhorse", rate: 0.16, bar: { placers: 3 } },
+    { kind: "late-bloomer", rate: 0.19, bar: { share: [1, 2], done: [2, 3] } },
+    { kind: "early-bird", rate: 0.19, bar: { share: [1, 2], done: [1, 3] } },
+    { kind: "opening-act", rate: 0.2, bar: { answers: 3, share: [1, 3] } },
+    { kind: "wanderer", rate: 0.23, bar: { share: [1, 3] } },
+    { kind: "meddler", rate: 0.25, bar: { answers: 3, share: [1, 3] } },
+    {
+      kind: "top-billing",
+      rate: 0.32,
+      bar: { answers: 2, length: 7, amongLongest: 6 },
+    },
+    { kind: "scribbler", rate: 0.38, bar: { lettersEach: 2 } },
+    { kind: "all-rounder", rate: 1, bar: {} },
+  ],
 };

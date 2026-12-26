@@ -437,5 +437,137 @@
         ]
       }
     }
+  },
+  {
+    "name": "a row stored with personalities carries them beside the titles, each a name and a line chosen on read",
+    "intent": "From personalities (PERSONALITIES.md) a room's row stores one for everyone who placed a square, once, as structured facts with the version of their rules. The body carries them as `personalities`, in the order stored, each with its person, its kind, its name and its counted line (`personalitiesBody`, personalities/lines.json), so wording can improve without choosing again. A body without the field, the other cases of this file, came from a server or a row from before them.",
+    "given": {
+      "stored": {
+        "pickerVersion": 3,
+        "windowSeconds": 45,
+        "picks": [],
+        "titles": {
+          "solo": false,
+          "reveal": []
+        },
+        "personalities": [
+          {
+            "userId": "u2",
+            "kind": "wanderer",
+            "facts": {
+              "rows": 14,
+              "count": 15
+            }
+          },
+          {
+            "userId": "u1",
+            "kind": "cameo",
+            "facts": {
+              "count": 1,
+              "clue": {
+                "number": 34,
+                "direction": "across"
+              }
+            }
+          },
+          {
+            "userId": "u3",
+            "kind": "workhorse",
+            "facts": {
+              "count": 62
+            }
+          }
+        ]
+      }
+    },
+    "then": {
+      "pickerVersion": 3,
+      "picks": [],
+      "titles": {
+        "reveal": []
+      },
+      "personalities": [
+        {
+          "userId": "u2",
+          "kind": "wanderer",
+          "name": {
+            "key": "wanderer.name",
+            "args": {}
+          },
+          "line": {
+            "key": "wanderer.line",
+            "args": {
+              "part": {
+                "number": 14
+              },
+              "count": {
+                "count": 15
+              }
+            }
+          }
+        },
+        {
+          "userId": "u1",
+          "kind": "cameo",
+          "name": {
+            "key": "cameo.name",
+            "args": {}
+          },
+          "line": {
+            "key": "cameo.line",
+            "args": {
+              "count": {
+                "count": 1
+              },
+              "amount": {
+                "numeral": 1
+              },
+              "clue": {
+                "clue": {
+                  "number": 34,
+                  "direction": "across"
+                }
+              }
+            }
+          }
+        },
+        {
+          "userId": "u3",
+          "kind": "workhorse",
+          "name": {
+            "key": "workhorse.name",
+            "args": {}
+          },
+          "line": {
+            "key": "workhorse.line",
+            "args": {
+              "count": {
+                "count": 62
+              },
+              "amount": {
+                "numeral": 62
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "a room with no personalities to give is an empty list, never a missing field",
+    "intent": "A room one person solved gives none (PERSONALITIES.md, Rooms). The row stores the empty list, so the rules are not run again, and the body sends it. An empty list says there is nothing to show; no field at all says this answer is from before personalities.",
+    "given": {
+      "stored": {
+        "pickerVersion": 3,
+        "windowSeconds": 45,
+        "picks": [],
+        "personalities": []
+      }
+    },
+    "then": {
+      "pickerVersion": 3,
+      "picks": [],
+      "personalities": []
+    }
   }
 ]

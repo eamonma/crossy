@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Packs the titles' porcelain animals (docs/design/titles/animals/fable, render.sh's `assets` folder)
 # into the asset catalog the app ships, Sources/CrossyUI/Resources/Animals.xcassets: per kind, the
-# 256 px stills with the ink-dot eyes (bisque, mask, shade, sheen), its shadow and its thrown sheet,
+# 256 px stills with the ink-dot eyes (bisque, shade, sheen), its shadow and its thrown sheet,
 # each a data set read by NSDataAsset (an image set takes no WebP). The manifest's numbers live in
 # Sources/CrossyUI/EndgameAnimals.swift.
 #
@@ -23,7 +23,7 @@ one() { # name file
 
 for dir in "$src"/*/; do
   kind="$(basename "$dir")"
-  for still in bisque mask shade sheen; do
+  for still in bisque shade sheen; do
     one "$kind-$still" "$dir/256/dot/$still.webp"
   done
   one "$kind-shadow" "$dir/256/shadow.webp"

@@ -137,7 +137,7 @@ export function fixtureTitles(f: EndgameFixture): WireTitle[] {
       },
     ];
 
-  return [
+  const all: WireTitle[] = [
     {
       kind: "proofreader",
       userIds: [ids[0]!],
@@ -224,4 +224,6 @@ export function fixtureTitles(f: EndgameFixture): WireTitle[] {
       },
     },
   ];
+  // A smaller room has only the ones its own people can be named in.
+  return all.filter((t) => t.userIds.every((id) => ids.includes(id)));
 }
