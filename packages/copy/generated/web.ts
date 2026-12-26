@@ -1110,31 +1110,21 @@ export const create = {
    */
   first: "Add your first puzzle",
   /**
-   * Your puzzles
-   * Note: Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game. On web, also the spoken name of the row of puzzles.
+   * Change puzzle
+   * Note: Button under the name of the chosen puzzle. It opens a list of every puzzle the person has, with a search.
    */
-  yourPuzzles: "Your puzzles",
+  change: "Change puzzle",
   all: {
     /**
-     * Show all puzzles
-     * Note: Button beside the row of puzzles. It opens every puzzle the person has, with a search.
-     */
-    show: "Show all puzzles",
-    /**
      * Close puzzles
-     * Note: Button that closes the list Show all puzzles opened.
+     * Note: Spoken label of the small × that closes the list Change puzzle opened.
      */
     close: "Close puzzles",
   },
   search: {
     /**
-     * Search your puzzles
-     * Note: Spoken label of the search field over every puzzle.
-     */
-    label: "Search your puzzles",
-    /**
      * Search puzzles
-     * Note: Shown in the empty search field. The search looks at titles, authors and sizes.
+     * Note: Shown in the empty search field over the list, and the field's spoken label. The search looks at titles, authors and sizes.
      */
     placeholder: "Search puzzles",
     /**
@@ -1147,6 +1137,11 @@ export const create = {
      * Note: Button under No puzzle matches. It empties the search field.
      */
     clear: "Clear search",
+    /**
+     * Make a puzzle about “{words}”
+     * Note: Button under No puzzle matches, for an account with Slop. It opens Slop with the words already typed. words is what the person looked for.
+     */
+    make: (args: { words: string }): string => "Make a puzzle about “" + args.words + "”",
   },
   /**
    * Couldn't load the rest of your puzzles.
@@ -1182,26 +1177,26 @@ export const create = {
   missing: "The puzzle you opened isn’t in your puzzles. If you just added the puzzle, check which account you’re signed in to.",
   add: {
     /**
-     * Add a puzzle
-     * Note: Button beside the row of puzzles. It opens the ways to add one, a file, pasted text or the browser extension. Also the spoken name of that place.
+     * New puzzle
+     * Note: Button beside Change puzzle. It opens a menu of the ways to get another puzzle, making one with Slop, a file, pasted text or the browser extension.
      */
-    show: "Add a puzzle",
+    show: "New puzzle",
     /**
-     * Close Add a puzzle
-     * Note: Spoken label of the small × that closes the ways to add a puzzle.
+     * Make a puzzle with Slop
+     * Note: In the menu New puzzle opens, for an account with Slop. It opens Slop, where someone types a few words and gets a crossword. Slop is a name; keep the name as is.
      */
-    close: "Close Add a puzzle",
+    slop: "Make a puzzle with Slop",
+    /**
+     * Drop a puzzle file here
+     * Note: On the empty board, for someone who has no puzzles, over Choose JSON file. Shown only where there is room to drag a file.
+     */
+    drop: "Drop a puzzle file here",
     /**
      * Adding puzzle…
      * Note: Shown while a dropped, chosen or pasted puzzle is being added.
      */
     adding: "Adding puzzle…",
     file: {
-      /**
-       * Add a file
-       * Note: Heading of the first way to add a puzzle.
-       */
-      title: "Add a file",
       /**
        * Choose JSON file
        * Note: Button that opens the computer's file picker. JSON is a file format; keep it as is.
@@ -1221,29 +1216,24 @@ export const create = {
     paste: {
       /**
        * Paste a puzzle
-       * Note: Heading of the way to add a puzzle by pasting text.
+       * Note: Label over the field for a puzzle's text.
        */
       title: "Paste a puzzle",
       /**
        * Paste puzzle JSON
-       * Note: Button that opens a field for the pasted text.
+       * Note: In the menu New puzzle opens. It opens a field for the pasted text. JSON is a file format; keep it as is.
        */
       show: "Paste puzzle JSON",
       /**
-       * Puzzle JSON
-       * Note: Spoken label of the field for the pasted text.
+       * Close Paste a puzzle
+       * Note: Spoken label of the small × that closes the field for the pasted text.
        */
-      label: "Puzzle JSON",
+      close: "Close Paste a puzzle",
       /**
        * Add pasted puzzle
        * Note: Button under the pasted text. It adds the puzzle.
        */
       submit: "Add pasted puzzle",
-      /**
-       * Cancel pasting
-       * Note: Button beside Add pasted puzzle. It closes the field and forgets the text.
-       */
-      cancel: "Cancel pasting",
     },
     site: {
       /**
@@ -1253,7 +1243,7 @@ export const create = {
       title: "Use the browser extension",
       /**
        * On a crossword site, press the Crossy button.
-       * Note: Line under Use the browser extension. The Crossy button is the extension's, in the browser's toolbar and on the page.
+       * Note: Line under Use the browser extension, and by itself at the end of the menu New puzzle opens. Never shown on a phone or a tablet. The Crossy button is the extension's, in the browser's toolbar and on the page.
        */
       body: "On a crossword site, press the Crossy button.",
     },
@@ -7482,14 +7472,9 @@ export const slop = {
   newGame: {
     /**
      * Make a puzzle
-     * Note: Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword.
+     * Note: Button in New game that opens Slop, where someone types a few words and gets a crossword.
      */
     make: "Make a puzzle",
-    /**
-     * Type a few words
-     * Note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
-     */
-    title: "Type a few words",
   },
   link: {
     /**

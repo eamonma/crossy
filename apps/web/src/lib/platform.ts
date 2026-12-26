@@ -1,8 +1,9 @@
 // Platform detection for surfaces that only make sense on one OS. Kept pure (userAgent and
 // maxTouchPoints arrive as arguments, never read off `navigator` here) so the branch is unit
-// tested rather than guessed at. Two callers: the invite gate offers a `crossy://` app handoff
+// tested rather than guessed at. Its callers: the invite gate offers a `crossy://` app handoff
 // only where the iOS app can exist (domain/invite buildAppLink), and the email link page offers
-// `crossy://auth/confirm` wherever either native app can exist (domain/confirm).
+// `crossy://auth/confirm` wherever either native app can exist (domain/confirm), and New game names the
+// browser extension only where a browser can have it (newGame/AddPuzzle.tsx).
 
 /**
  * True on iPhone, iPad, or iPod. iPadOS 13+ defaults to a desktop user agent that says
@@ -29,4 +30,12 @@ export function canHaveCrossyApp(
   maxTouchPoints: number,
 ): boolean {
   return isAppleMobile(userAgent, maxTouchPoints) || isAndroid(userAgent);
+}
+
+/** True where a browser can have the Crossy extension: on a computer, and never on a phone or a tablet. */
+export function canHaveExtension(
+  userAgent: string,
+  maxTouchPoints: number,
+): boolean {
+  return !canHaveCrossyApp(userAgent, maxTouchPoints);
 }

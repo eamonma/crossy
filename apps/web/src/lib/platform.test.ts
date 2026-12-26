@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { canHaveCrossyApp, isAndroid, isAppleMobile } from "./platform";
+import {
+  canHaveCrossyApp,
+  canHaveExtension,
+  isAndroid,
+  isAppleMobile,
+} from "./platform";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
@@ -53,5 +58,13 @@ describe("canHaveCrossyApp (where a native app can exist to take a crossy:// lin
 
   it("is false on a desktop", () => {
     expect(canHaveCrossyApp(MAC, 0)).toBe(false);
+  });
+});
+
+describe("canHaveExtension (name the browser extension only where a browser can have it)", () => {
+  it("is true on a computer, and false on a phone or a tablet", () => {
+    expect(canHaveExtension(MAC, 0)).toBe(true);
+    for (const agent of [IPHONE, IPAD_MOBILE, IPAD_DESKTOP, ANDROID])
+      expect(canHaveExtension(agent, 5)).toBe(false);
   });
 });
