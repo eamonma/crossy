@@ -2,7 +2,7 @@
 // Syncing asks an `AccountPort` and an `AccountStorage`, both written here in the Studio's own
 // terms: nothing in this file knows of a route, a status code or a database.
 import type { StudioDocument } from "./document";
-import type { PuzzleRepository, PuzzleSummary } from "./repository";
+import type { PuzzleRepository, PuzzleSummary, Refusal } from "./repository";
 
 /** A document as the account has it, and the account's save counter for it. */
 export interface Held {
@@ -14,9 +14,6 @@ export interface Held {
 export type NoAnswer =
   | { readonly status: "offline"; readonly retryAfterMs?: number }
   | { readonly status: "notSignedIn" };
-/** Why the account will not take a document. Sending the same one again would not help. */
-export type Refusal = "tooLarge" | "tooMany" | "other";
-
 export interface RefusedByAccount {
   readonly status: "refused";
   readonly reason: Refusal;

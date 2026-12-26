@@ -270,6 +270,140 @@ describe("a puzzle the account refuses", () => {
   });
 });
 
+describe("what the list knows of the account", () => {
+  it("has not heard from the account until it answers, and says when it could not", async () => {
+    const { puzzles, online, hold, tell, signIn } = browser();
+    let calls = hold();
+    const answer = (): void => {
+      const waiting = calls;
+      calls = hold();
+      for (const call of waiting) call();
+    };
+    expect(await puzzles.list()).toEqual([]);
+    expect(puzzles.listing()).toBe("asking");
+    online.is = false;
+    await vi.waitFor(() => expect(calls.length).toBe(2));
+    const told = vi.fn();
+    puzzles.subscribe(told);
+    answer();
+    await vi.waitFor(() => expect(puzzles.listing()).toBe("unreachable"));
+    expect(told).toHaveBeenCalled();
+    // A look that finds nothing better leaves it as it is, and asking for it says so at once.
+    tell("look");
+    expect(puzzles.listing()).toBe("unreachable");
+    online.is = true;
+    puzzles.askAgain();
+    expect(puzzles.listing()).toBe("asking");
+    await vi.waitFor(() => {
+      answer();
+      expect(puzzles.listing()).toBe("heard");
+    });
+    // Once heard it stays heard: what the account said last is still the best there is.
+    online.is = false;
+    tell("look");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(puzzles.listing()).toBe("heard");
+    signIn({ account: "other", mayStart: true });
+    expect(puzzles.listing()).not.toBe("heard");
+    signIn(NOBODY);
+    expect(puzzles.listing()).toBeNull();
+  });
+
+  it.each(["tooLarge", "tooMany", "other"] as const)(
+    "names a puzzle the account refuses (%s), until the account takes it",
+    async (reason) => {
+      let refusing = true;
+      const port = account.port;
+      account.port = (...of) => {
+        const real = port(...of);
+        return {
+          ...real,
+          create: (id, document) =>
+            refusing
+              ? Promise.resolve({ status: "refused", reason })
+              : real.create(id, document),
+        };
+      };
+      const { puzzles } = browser();
+      const id = await puzzles.create(CAT);
+      const told = vi.fn();
+      puzzles.subscribe(told);
+      await vi.waitFor(async () =>
+        expect((await puzzles.list())[0]).toMatchObject({
+          id,
+          refused: reason,
+        }),
+      );
+      expect(told).toHaveBeenCalled();
+      // Saving there is what was just tried.
+      expect((await puzzles.list())[0]).not.toHaveProperty("canSaveToAccount");
+      refusing = false;
+      await puzzles.save(id, DOG, 1);
+      await vi.waitFor(() => expect(inAccount(id)).toBe("DOG"));
+      await vi.waitFor(async () =>
+        expect((await puzzles.list())[0]).not.toHaveProperty("refused"),
+      );
+    },
+  );
+
+  it("names a puzzle the account refused while it was open", async () => {
+    const port = account.port;
+    account.port = (...of) => ({
+      ...port(...of),
+      create: () => Promise.resolve({ status: "refused", reason: "tooLarge" }),
+    });
+    const here = browser();
+    here.online.is = false;
+    const id = await here.puzzles.create(CAT);
+    const page = await here.page(id);
+    here.online.is = true;
+    here.tell("online");
+    await vi.waitFor(async () =>
+      expect((await here.puzzles.list())[0]).toMatchObject({
+        refused: "tooLarge",
+      }),
+    );
+    await page.close();
+  });
+
+  it("names a puzzle brought back that a full account would not", async () => {
+    const { puzzles } = browser();
+    const id = await puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    await puzzles.remove(id);
+    await vi.waitFor(() =>
+      expect(account.puzzles.get(id)!.deletedAt).not.toBeNull(),
+    );
+    const port = account.port;
+    account.port = (...of) => ({
+      ...port(...of),
+      restore: () => Promise.resolve({ status: "refused", reason: "tooMany" }),
+    });
+    await puzzles.restore(id);
+    await vi.waitFor(async () =>
+      expect((await puzzles.list())[0]).toMatchObject({
+        id,
+        refused: "tooMany",
+      }),
+    );
+  });
+
+  it("says the account is full when that is why a puzzle there cannot be restored", async () => {
+    const [laptop, phone] = [browser(), browser()];
+    const id = await laptop.puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    account.puzzles.get(id)!.deletedAt = Date.now();
+    const port = account.port;
+    account.port = (...of) => ({
+      ...port(...of),
+      restore: () => Promise.resolve({ status: "refused", reason: "tooMany" }),
+    });
+    await expect(phone.puzzles.restore(id)).rejects.toMatchObject({
+      name: "AccountFull",
+    });
+  });
+});
+
 describe("whose puzzle it is", () => {
   it("INV-S10: keeps a puzzle made signed out on the device until its maker says otherwise, and then for them alone", async () => {
     const { puzzles, signIn, device } = browser(NOBODY);
