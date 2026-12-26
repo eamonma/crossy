@@ -1,0 +1,141 @@
+// A crew's floor with no crew: so many made up puzzles, laid as the server lays them, for the lab and the tests.
+
+#if DEBUG
+    import CrossyFloor
+    import Foundation
+    import simd
+
+    enum FloorFixture {
+        static let counts = [1, 10, 25, 50, 200]
+        /// The four who solved them.
+        static let slots: [UInt8] = [2, 1, 0, 4]
+        static let chairs = [
+            FloorChair(slot: 2, turn: .pi / 2), FloorChair(slot: 1, turn: .pi), FloorChair(slot: 0, turn: .pi * 1.5),
+            FloorChair(slot: 4, turn: 0),
+        ]
+        private static let sizes = [15, 15, 21, 15, 9, 15, 15, 5, 13, 15, 15, 21, 15, 11, 15, 5, 15, 9, 15, 15]
+
+        static func puzzles(_ count: Int) -> [FloorPuzzle] {
+            let sides = (0..<count).map { sizes[($0 * 7) % sizes.count] }
+            let kinds = EndgameAnimals.kinds.keys.sorted()
+            return zip(places(sides), sides).enumerated().map { index, one in
+                let (place, side) = one
+                var dice = Dice(seed: UInt64(index) + 11)
+                let squares = paint(side, &dice)
+                let lead: FloorPuzzle.Lead? =
+                    index % 3 == 0 || count < 3
+                    ? .init(kind: kinds[(index / 3 * 5) % kinds.count], cell: Int(dice.next() * Float(side * side))) : nil
+                return FloorPuzzle(
+                    stone: FloorStone(number: index + 1, x: place.x, y: place.y, cols: side, rows: side),
+                    squares: squares, lead: lead)
+            }
+        }
+
+        struct Dice {
+            private var state: UInt64
+            init(seed: UInt64) { state = seed &* 0x9E37_79B9_7F4A_7C15 }
+            mutating func next() -> Float {
+                state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+                return Float((state >> 40) & 0xFFFFFF) / Float(0x1000000)
+            }
+        }
+
+        /// Black squares even about the middle, and each person's squares together, as words are.
+        private static func paint(_ side: Int, _ dice: inout Dice) -> [UInt8] {
+            var squares = [UInt8](repeating: 0, count: side * side)
+            var hills = [[Float]](repeating: [], count: 4)
+            for who in 0..<4 { hills[who] = (0..<64).map { _ in dice.next() } }
+            func hill(_ who: Int, _ x: Float, _ y: Float) -> Float {
+                let (i, j) = (Int(x), Int(y))
+                let (f, g) = (x - Float(i), y - Float(j))
+                func at(_ i: Int, _ j: Int) -> Float { hills[who][(j & 7) * 8 + (i & 7)] }
+                return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g
+            }
+            for y in 0..<side {
+                for x in 0..<side {
+                    let near = (0..<4).max {
+                        hill($0, Float(x) / 3.4, Float(y) / 6) < hill($1, Float(x) / 3.4, Float(y) / 6)
+                    }!
+                    squares[y * side + x] = slots[near]
+                }
+            }
+            let bars = side < 7 ? 1 : side * side / 26
+            for _ in 0..<bars {
+                let (x, y) = (Int(dice.next() * Float(side)), Int(dice.next() * Float(side)))
+                let (isDown, long) = (dice.next() > 0.6, side < 7 ? 1 : 1 + Int(dice.next() * 3.4))
+                for k in 0..<long {
+                    let (i, j) = isDown ? (x, y + k) : (x + k, y)
+                    guard i < side, j < side else { continue }
+                    squares[j * side + i] = FloorPuzzle.black
+                    squares[(side - 1 - j) * side + side - 1 - i] = FloorPuzzle.black
+                }
+            }
+            return squares
+        }
+
+        /// Where each lies: nearest the table and closest against the rest, on one lattice of squares, near a
+        /// little nearer up and down for a floor the shape of a phone. It stands in for the server's own sums.
+        static func places(_ sides: [Int]) -> [(x: Int, y: Int)] {
+            let (hole, tall, touch): (Int, Float, Float) = (11, 1.5, 9)
+            let half = Int((Float(sides.count + 6).squareRoot() * 15 * tall).rounded(.up)) + 40
+            let wide = 2 * half
+            var full = [UInt8](repeating: 0, count: wide * wide)
+            for y in -hole...hole {
+                for x in -hole...hole where Float(x * x + y * y).squareRoot() <= Float(hole) + 0.3 {
+                    full[(y + half) * wide + x + half] = 1
+                }
+            }
+            var rects = [(x: -hole, y: -hole, w: 2 * hole + 1, h: 2 * hole + 1)]
+            var out: [(x: Int, y: Int)] = []
+            full.withUnsafeMutableBufferPointer { full in
+                func at(_ x: Int, _ y: Int) -> Int { Int(full[(y + half) * wide + x + half]) }
+                func isFree(_ x: Int, _ y: Int, _ w: Int) -> Bool {
+                    var k = 0
+                    while k < w {
+                        if at(x, y + k) + at(x + w - 1, y + k) + at(x + k, y) + at(x + k, y + w - 1) > 0 { return false }
+                        k += 1
+                    }
+                    var j = 4
+                    while j < w {
+                        var i = 4
+                        while i < w {
+                            if at(x + i, y + j) > 0 { return false }
+                            i += 4
+                        }
+                        j += 4
+                    }
+                    return true
+                }
+                for side in sides {
+                    let w = side + 1
+                    var (best, least) = ((x: 0, y: hole + 1), Float.infinity)
+                    func look(_ x: Int, _ y: Int) {
+                        let (mx, my) = (Float(x) + Float(w) / 2, (Float(y) + Float(w) / 2 - 2) / tall)
+                        let far = (mx * mx + my * my).squareRoot()
+                        guard far - touch < least, isFree(x, y, w) else { return }
+                        var touches = 0
+                        for k in 0..<w { touches += at(x + k, y - 1) + at(x + k, y + w) + at(x - 1, y + k) + at(x + w, y + k) }
+                        let score = far - touch * Float(touches) / Float(4 * w)
+                        if score < least { (best, least) = ((x, y), score) }
+                    }
+                    for r in rects {
+                        for t in (1 - w)..<r.h {
+                            look(r.x + r.w, r.y + t)
+                            look(r.x - w, r.y + t)
+                        }
+                        for t in (1 - w)..<r.w {
+                            look(r.x + t, r.y + r.h)
+                            look(r.x + t, r.y - w)
+                        }
+                    }
+                    for j in best.y..<(best.y + w) {
+                        for i in best.x..<(best.x + w) { full[(j + half) * wide + i + half] = 1 }
+                    }
+                    rects.append((best.x, best.y, w, w))
+                    out.append(best)
+                }
+            }
+            return out
+        }
+    }
+#endif
