@@ -109,8 +109,15 @@ async function openCrew(
     </SidebarProvider>,
   );
   // The picture is loaded on its own.
-  for (let i = 0; i < 40 && stage.events === null && !stage.breaks; i += 1)
-    await open.settle();
+  await vi.waitFor(
+    async () => {
+      await open!.settle();
+      if (stage.events === null && !stage.breaks && it_.lastSolvedAt !== null)
+        throw new Error("not loaded yet");
+    },
+    { timeout: 15_000 },
+  );
+  await open.settle();
   await open.settle();
   await open.settle();
   return { screen: open, ...api };

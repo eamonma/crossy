@@ -537,7 +537,9 @@ export class World {
     slab.keep -= dt;
     if (free && slab.glow > 0) {
       if (slab.keep < 0) slab.glow *= Math.exp(-dt * slab.fade);
-      if (slab.glow < 0.01) slab.glow = 0;
+      // Once it shows no more than it would at rest there is nothing left to fade.
+      if (slab.keep < 0 && slab.glow <= Math.max(0.01, this.atRest))
+        slab.glow = 0;
       busy = true;
     }
     const want =
