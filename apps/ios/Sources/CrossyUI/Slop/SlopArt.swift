@@ -34,5 +34,8 @@
         static let slopGold3 = Color(red: 0.651, green: 0.329, blue: 0.008)
         static let slopOx = Color(red: 0.29, green: 0.02, blue: 0.035)
         static let slopRed = Color(red: 0.70, green: 0.07, blue: 0.18)
+        /// The news: its red, and the gold along its top.
+        static let slopNews = Color(red: 0.690, green: 0.024, blue: 0.118)
+        static let slopNewsEdge = Color(red: 1, green: 0.847, blue: 0.302)
     }
 #endif

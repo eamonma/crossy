@@ -23,13 +23,16 @@ public enum SlopDeal {
         return h ^ (h >> 16)
     }
 
-    /// The card a deck gives the `n`th time.
-    public static func card(_ deck: [String], _ seed: UInt32, _ n: Int) -> String {
+    /// The deck in the order this number deals it.
+    public static func deal(_ deck: [String], _ seed: UInt32) -> [String] {
         var dice = SlopDice(seed &* 7919 &+ UInt32(deck.count))
         var cards = deck
         for i in stride(from: cards.count - 1, to: 0, by: -1) {
             cards.swapAt(i, Int(dice.roll() * Double(i + 1)))
         }
-        return cards[n % cards.count]
+        return cards
     }
+
+    /// The card a deck gives the `n`th time.
+    public static func card(_ deck: [String], _ seed: UInt32, _ n: Int) -> String { deal(deck, seed)[n % deck.count] }
 }
