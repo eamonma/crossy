@@ -105,7 +105,7 @@ internal fun SlopRow(on: SlopOnPuzzles) {
             ) {
                 Text(words.title, color = ground.tokens.ink.toColor(), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
                 Text(words.line, color = CrewColors.quiet(ground), fontSize = 14.sp, lineHeight = 19.sp)
-                words.news?.let { SlopNewsLine(it, Modifier.padding(top = 3.dp)) }
+                words.news?.let { SlopNewsLine(it, Modifier.padding(top = 3.dp, end = 6.dp)) }
             }
         }
     }

@@ -74,6 +74,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -84,8 +85,11 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -547,26 +551,63 @@ private fun pose(model: SlopRoomModel): SlopPose = when (model.line) {
     WaitScreen.Line.UNFINISHED, WaitScreen.Line.NO_CROSSWORD -> SlopPose.STUCK
 }
 
-/** Under the line, where the keys will be: what the puzzle is, who is here and the buttons. At the largest text it
- *  scrolls, and never comes over the line or the board. */
+/** How close together the stub stands. The news has its band on every phone, and the buttons stay over the foot of
+ *  the screen. */
+private class SlopFit(val top: Dp, val spacing: Dp, val mascot: Dp, val table: Dp) {
+    companion object {
+        val ROOMY = SlopFit(20.dp, 12.dp, 72.dp, 112.dp)
+        val CLOSE = SlopFit(13.dp, 8.dp, 56.dp, 92.dp)
+
+        /** He steps aside, and the words have the width. */
+        val CLOSEST = SlopFit(11.dp, 6.dp, 0.dp, 84.dp)
+    }
+}
+
+/** Under the news, where the keys will be: what the puzzle is, who is here and the buttons. At the largest text it
+ *  scrolls, and never comes over the news, the line or the board. */
 @Composable
 private fun BoxScope.SlopStub(
     model: SlopRoomModel, top: Float, bottom: Float, game: SnakeGame?, hasSnake: Boolean, isAwake: Boolean, failure: String?, onShare: () -> Unit,
     onSnake: () -> Unit, onChange: () -> Unit, onOpen: (() -> Unit)?, modifier: Modifier,
 ) {
     val ground = currentGround()
-    Box(Modifier.fillMaxSize().padding(top = top.dp), contentAlignment = Alignment.BottomCenter) {
-        Column(
-            modifier.fillMaxWidth().shadow(12.dp, SlopHoles)
-                .background(ground.tokens.cell.toColor(), SlopHoles).verticalScroll(rememberScrollState()).padding(top = 20.dp, bottom = maxOf(bottom, 16f).dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    BoxWithConstraints(Modifier.fillMaxSize().padding(top = top.dp), contentAlignment = Alignment.BottomCenter) {
+        val room = constraints.maxHeight
+        Box(
+            modifier.fillMaxWidth().shadow(12.dp, SlopHoles).background(ground.tokens.cell.toColor(), SlopHoles).verticalScroll(rememberScrollState()),
         ) {
-            Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp)) {
-                SlopAbout(model, failure, Modifier.weight(1f))
-                if (model.wait?.crew == null) SlopMascot(pose(model), Modifier.width(72.dp), isAwake) else SlopTable(model, pose(model), 112.dp, isAwake)
+            SubcomposeLayout(Modifier.fillMaxWidth()) { limits ->
+                val side = 16.dp.roundToPx()
+                val inside = limits.maxWidth - 2 * side
+                val foot = maxOf(bottom, 16f).dp.roundToPx()
+                val (about, people, presses) = subcompose("words") {
+                    SlopAbout(model, failure)
+                    SlopPeople(model, game)
+                    SlopPresses(model, hasSnake, game != null, onShare, onSnake, onChange, onOpen, Modifier.fillMaxWidth())
+                }
+                val hasCrew = model.wait?.crew != null
+                fun SlopFit.art(): IntSize = if (hasCrew) IntSize(table.roundToPx(), table.roundToPx()) else IntSize(mascot.roundToPx(), (mascot / 0.75f).roundToPx())
+                fun SlopFit.words(): Int = inside - art().width.let { if (it == 0) 0 else it + 10.dp.roundToPx() }
+                fun SlopFit.tall(): Int = this.top.roundToPx() + maxOf(about.maxIntrinsicHeight(words()), art().height) + people.maxIntrinsicHeight(limits.maxWidth) +
+                    presses.maxIntrinsicHeight(inside) + 2 * spacing.roundToPx() + foot
+                val fit = listOf(SlopFit.ROOMY, SlopFit.CLOSE, SlopFit.CLOSEST).firstOrNull { it.tall() <= room } ?: SlopFit.CLOSE
+
+                val art = if (fit.art().width == 0) null else subcompose("art") {
+                    if (hasCrew) SlopTable(model, pose(model), fit.table, isAwake) else SlopMascot(pose(model), Modifier.width(fit.mascot), isAwake)
+                }.single().measure(Constraints())
+                val said = about.measure(Constraints.fixedWidth(fit.words()))
+                val here = people.measure(Constraints.fixedWidth(limits.maxWidth))
+                val pressed = presses.measure(Constraints.fixedWidth(inside))
+                val gap = fit.spacing.roundToPx()
+                val peopleAt = fit.top.roundToPx() + maxOf(said.height, art?.height ?: 0) + gap
+                val pressesAt = peopleAt + here.height + gap
+                layout(limits.maxWidth, pressesAt + pressed.height + foot) {
+                    said.placeRelative(side, fit.top.roundToPx())
+                    art?.placeRelative(limits.maxWidth - side - art.width, fit.top.roundToPx())
+                    here.placeRelative(0, peopleAt)
+                    pressed.placeRelative(side, pressesAt)
+                }
             }
-            SlopPeople(model, game)
-            SlopPresses(model, hasSnake, game != null, onShare, onSnake, onChange, onOpen, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         }
     }
 }

@@ -125,7 +125,8 @@ class SlopWaitScreenTests {
     /** The news has a band of its own at every size of screen and of text: under the line, and over what is
      *  read and pressed. */
     private fun newsHasItsBand(fontScale: Float) {
-        for (wait in listOf(SlopMade.wait(SlopState.WORDS), SlopMade.settled(), SlopMade.wait(SlopState.STOPPED))) {
+        val long = SlopMade.settled().let { it.copy(ask = it.ask.copy(idea = "A goose keeps a little hotel, and the answers mix the feathered with the front desk and the bill.")) }
+        for (wait in listOf(SlopMade.wait(SlopState.WORDS), long, SlopMade.wait(SlopState.STOPPED))) {
             show(wait, fontScale = fontScale)
             compose.waitForIdle()
             val strip = compose.onNode(SemanticsMatcher.keyIsDefined(SlopNewsShown)).assertIsDisplayed().fetchSemanticsNode()
@@ -138,6 +139,10 @@ class SlopWaitScreenTests {
             assertEquals(strip.size.width, strip.root!!.semanticsOwner.rootSemanticsNode.size.width)
             val people = compose.onNodeWithText(if (wait.ask.state == SlopState.STOPPED) Copy.slop.wait.sameWords else Copy.slop.wait.share)
             assertTrue("$fontScale ${wait.ask.state}", people.fetchSemanticsNode().positionInRoot.y >= strip.boundsInRoot.bottom)
+            // At the usual text size the buttons are over the foot of the screen, with nothing to scroll.
+            val button = people.fetchSemanticsNode()
+            val foot = strip.root!!.semanticsOwner.rootSemanticsNode.size.height - 15 * button.layoutInfo.density.density
+            if (fontScale == 1f) assertTrue("${wait.ask.state} ${button.positionInRoot.y + button.size.height} over $foot", button.positionInRoot.y + button.size.height <= foot)
             scenario?.close()
         }
     }

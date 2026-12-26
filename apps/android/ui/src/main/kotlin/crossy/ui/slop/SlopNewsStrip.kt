@@ -41,8 +41,8 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,6 +68,9 @@ internal object SlopNewsSizes {
 
 private val newsRed = Color(0xffb0061e)
 private val newsGold = Color(0xffffd84d)
+
+/** The name leans, and the face has no italic of its own. */
+private val newsLean = TextGeometricTransform(skewX = -0.2f)
 
 /** What stands on the strip, for tests alone: no screen reader is told of it. */
 internal val SlopNewsShown = SemanticsPropertyKey<String>("SlopNewsShown")
@@ -99,7 +102,7 @@ internal fun SlopNewsStrip(step: SlopSuit, askId: String, isStill: Boolean, isAw
             val small = with(density) { (letters * 0.72f).dp.toSp() }
             Text(
                 "SLOP\nNEWS", color = newsRed, softWrap = false,
-                style = newsType(saira).copy(fontSize = small, lineHeight = small * 0.86f, fontStyle = FontStyle.Italic),
+                style = newsType(saira).copy(fontSize = small, lineHeight = small * 0.86f, textGeometricTransform = newsLean),
             )
         }
         Box(
@@ -109,7 +112,7 @@ internal fun SlopNewsStrip(step: SlopSuit, askId: String, isStill: Boolean, isAw
                 line,
                 transitionSpec = {
                     if (isStill) EnterTransition.None togetherWith ExitTransition.None
-                    else slideInVertically(tween(260, easing = IN)) { it } togetherWith slideOutVertically(tween(200, easing = OUT)) { -it }
+                    else slideInVertically(tween(ROLL_MS, easing = ROLL)) { it } togetherWith slideOutVertically(tween(ROLL_MS, easing = ROLL)) { -it }
                 },
                 label = "news",
             ) { SlopHeadline(it, letters, saira) }
@@ -117,8 +120,9 @@ internal fun SlopNewsStrip(step: SlopSuit, askId: String, isStill: Boolean, isAw
     }
 }
 
-private val IN = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
-private val OUT = CubicBezierEasing(0.32f, 0f, 0.67f, 0f)
+/** One goes as fast as the next comes, so the two are never over each other. */
+private const val ROLL_MS = 300
+private val ROLL = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 /** Whole and on one row: a long one is a little smaller. */
 @Composable
@@ -144,7 +148,7 @@ internal fun SlopNewsLine(news: String, modifier: Modifier = Modifier) {
     val saira = remember(type) { FontFamily(type.saira) }
     Text(
         buildAnnotatedString {
-            withStyle(SpanStyle(color = if (ground.isDark) Color(0xffff6a74) else newsRed, fontStyle = FontStyle.Italic)) { append("SLOP NEWS") }
+            withStyle(SpanStyle(color = if (ground.isDark) Color(0xffff6a74) else newsRed, textGeometricTransform = newsLean)) { append("SLOP NEWS") }
             append("  ${SlopPoster.capitals(news)}")
         },
         modifier, color = ground.tokens.ink.toColor(), style = newsType(saira).copy(fontSize = 15.sp, lineHeight = 17.sp),
