@@ -245,7 +245,9 @@ function EmailFlow({
     setState(toSending(email));
     // Set the same-browser marker BEFORE sending, so a magic-link finish (even one that outraces
     // this resolve) finds the marker and verifies silently on /auth/confirm.
-    setOtpFlowMarker(email);
+    // It keeps this page too, invite and all, for the link to come back to.
+    const { pathname, search } = window.location;
+    setOtpFlowMarker(email, Date.now(), `${pathname}${search}`);
     const result = await identity.sendEmailOtp(
       email,
       token !== null ? { captchaToken: token } : undefined,
