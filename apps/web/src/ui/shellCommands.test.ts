@@ -237,6 +237,15 @@ describe("places and preferences", () => {
     expect(ctrl.shortcut).toBe(Copy.command.shortcut.ctrl({ key: "/" }));
   });
 
+  it("shows Settings with the catalog's own chord, ⌘⇧, or Ctrl+Shift+,", () => {
+    const row = (mac: boolean) =>
+      shellCommands(input({ mac })).find((c) => c.id === "shell.settings")!;
+    expect(row(true).shortcut).toBe("⌘⇧,");
+    expect(row(false).shortcut).toBe(
+      Copy.command.shortcut.ctrl({ key: "Shift+," }),
+    );
+  });
+
   it("checks the current theme choice and sets the one picked", () => {
     const theme = vi.fn();
     const rows = shellCommands(

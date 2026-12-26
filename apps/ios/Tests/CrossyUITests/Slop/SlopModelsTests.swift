@@ -354,6 +354,30 @@ final class SlopModelsTests: XCTestCase {
         XCTAssertEqual(lately.rooms(of: "mara"), [])
     }
 
+    /// Nobody watches patterns on Puzzles, so its line and its headline keep up with the puzzle.
+    func test_theRowOnPuzzles_hasTheNewsOfTheStep_whileAPuzzleIsMade_andNoneBeforeOrAfter() async {
+        let slop = slop()
+        XCTAssertNil(slop.headline)
+        let room = slop.room("w1")
+        let seed = SlopDeal.seed("a1")
+        func hears(_ wait: SlopWait) async {
+            waits(wait)
+            await room.look()
+            _ = slop.tell(room)
+        }
+        await hears(SlopMade.wait())
+        XCTAssertEqual(slop.headline, SlopNews.headline(.finding, seed))
+        await hears(SlopMade.wait(.grid, ask: { $0.tries = (1...3).map { SlopTry(n: $0, mask: SlopMade.mask) } }))
+        XCTAssertEqual(slop.headline, SlopNews.headline(.placing, seed))
+        await hears(SlopMade.settled(.clues))
+        XCTAssertEqual(room.line, .writing)
+        XCTAssertEqual(slop.headline, SlopNews.headline(.writing, seed))
+        await hears(SlopMade.settled(.checks))
+        XCTAssertEqual(slop.headline, SlopNews.headline(.checking, seed))
+        await hears(SlopMade.settled(.ready, gameId: "g1"))
+        XCTAssertNil(slop.headline)
+    }
+
     /// Finished while the app was closed, it is among their rooms like any other.
     func test_aPuzzleFinishedWhileNobodyLooked_isNotAnnounced() async {
         let slop = slop()

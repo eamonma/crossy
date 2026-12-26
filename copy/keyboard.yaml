@@ -55,6 +55,9 @@ messages:
   keyboard.shortcut.shortcuts:
     text: Show keyboard shortcuts
     note: Row. Opens the dialog this list is in.
+  keyboard.shortcut.settings:
+    text: Open Settings
+    note: Row. Settings is the page, so it keeps its capital.
 
   # On the board
 

@@ -5,7 +5,13 @@
 // and on a listed key no handler takes. Pure: labels come from the copy table, the platform
 // arrives as an argument.
 import { Copy } from "@crossy/copy/web";
-import { DIGITS, LETTERS, SHELL_CHORDS, type Chord } from "./chords";
+import {
+  DIGITS,
+  LETTERS,
+  SHELL_CHORDS,
+  isChordKey,
+  type Chord,
+} from "./chords";
 import { CALL_KEY } from "../flare/callKey";
 
 /** Where a shortcut works. */
@@ -62,6 +68,13 @@ export const SHORTCUTS: readonly Shortcut[] = [
     scopes: ["anywhere"],
     chords: [SHELL_CHORDS.shortcuts],
     label: K.shortcut.shortcuts,
+  },
+  {
+    id: "settings",
+    group: "anywhere",
+    scopes: ["anywhere"],
+    chords: [SHELL_CHORDS.settings],
+    label: K.shortcut.settings,
   },
 
   {
@@ -245,14 +258,10 @@ export function shownChords(s: Shortcut): readonly Chord[] {
   return s.chords.filter((c) => c.alias !== true);
 }
 
-function asciiLower(s: string): string {
-  return s.replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
-}
-
-function keyMatches(chordKey: string, key: string): boolean {
-  if (chordKey === LETTERS) return /^[A-Za-z]$/.test(key);
-  if (chordKey === DIGITS) return /^[0-9]$/.test(key);
-  return asciiLower(chordKey) === asciiLower(key);
+function keyMatches(chord: Chord, key: string, code?: string): boolean {
+  if (chord.key === LETTERS) return /^[A-Za-z]$/.test(key);
+  if (chord.key === DIGITS) return /^[0-9]$/.test(key);
+  return isChordKey({ key, code }, chord);
 }
 
 /** Whether the catalog lists this key in this scope. A chord that needs Shift or the modifier
@@ -260,14 +269,19 @@ function keyMatches(chordKey: string, key: string): boolean {
 export function covers(
   scope: Scope,
   key: string,
-  held: { readonly shift?: boolean; readonly mod?: boolean } = {},
+  held: {
+    readonly shift?: boolean;
+    readonly mod?: boolean;
+    /** The physical key, where the probe has one. */
+    readonly code?: string | undefined;
+  } = {},
 ): boolean {
   return SHORTCUTS.some(
     (s) =>
       s.scopes.includes(scope) &&
       s.chords.some(
         (c) =>
-          keyMatches(c.key, key) &&
+          keyMatches(c, key, held.code) &&
           (c.shift !== true || held.shift === true) &&
           (c.mod === true) === (held.mod === true),
       ),

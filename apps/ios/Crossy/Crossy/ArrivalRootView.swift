@@ -607,10 +607,15 @@ struct ArrivalRootView: View {
                         // shared destination reused there) never inherits a Rooms
                         // source id (native continuity, DESIGN.md §4). A nil id (a
                         // deep-link push) skips the zoom for a default push.
+                        //
+                        // The route is the page's identity. A link or a notification can put one
+                        // room where another stands, and without it the page is taken for the same
+                        // one: the old room stays on screen and the new one is never opened.
                         if case .crew(let crewId) = route {
-                            crewPage(crewId)
+                            crewPage(crewId).id(route)
                         } else {
                             destination(route, pop: { popRoom() })
+                                .id(route)
                                 .roomZoom(
                                     from: RoomZoomSource(namespace: roomZoom),
                                     sourceID: roomZoomSourceID)
@@ -680,6 +685,7 @@ struct ArrivalRootView: View {
                         // it here (owner report 2026-07-13); the Rooms tab does not need
                         // this, its zoom push already keeps the pop.
                         destination(route, pop: { puzzlesPath.removeAll() })
+                            .id(route)
                             .roomZoom(
                                 from: RoomZoomSource(namespace: puzzleZoom),
                                 sourceID: puzzlesZoomSourceID)

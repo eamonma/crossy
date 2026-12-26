@@ -107,6 +107,9 @@ export function ShortcutsDialog({
             <Row does={solving.sidebar}>
               <Keys bindings={[SHELL_CHORDS.sidebar]} mac={mac} />
             </Row>
+            <Row does={solving.settings}>
+              <Keys bindings={[SHELL_CHORDS.settings]} mac={mac} />
+            </Row>
           </Group>
         </div>
       </DialogContent>

@@ -43,10 +43,13 @@ struct SlopWatch: ViewModifier {
         @Environment(\.colorScheme) private var scheme
         @Environment(\.scenePhase) private var phase
         @Environment(\.dynamicTypeSize) private var text
+        @ScaledMetric(relativeTo: .subheadline) private var newsSize = SlopNews.rowSize
 
         private struct Said {
             let title: String
             let line: String
+            /// A picture, and so never in what is spoken.
+            var news: String? = nil
             let spoken: String
             let press: () -> Void
         }
@@ -78,7 +81,7 @@ struct SlopWatch: ViewModifier {
                 let title = wait.ask.title.map(SlopWords.typeset)
                 let line = SlopWords.line(making.line, wait, yours: making.isYours, tryNumber: nil)
                 return Said(
-                    title: title ?? Copy.slop.card.title, line: line,
+                    title: title ?? Copy.slop.card.title, line: line, news: slop.headline,
                     spoken: "\(Copy.slop.card.label(title: title ?? Copy.slop.card.untitled)). \(line)"
                 ) { on.onRoom(making.roomId) }
             }
@@ -90,20 +93,26 @@ struct SlopWatch: ViewModifier {
 
         private func card(_ said: Said) -> some View {
             let isLarge = text.isAccessibilitySize
+            let isTall = isLarge || said.news != nil
             let cut = isLarge ? 0.26 : 0.42
             return VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: said.title).font(.headline)
                     .foregroundStyle(Color(rgb: ground.tokens.ink))
                 Text(verbatim: said.line).font(.subheadline)
                     .foregroundStyle(Color(rgb: ground.tokens.ink).opacity(0.68))
+                if let news = said.news {
+                    Text(headline(news)).lineLimit(nil).padding(.top, 3)
+                }
             }
             .lineLimit(isLarge ? nil : 2)
             .minimumScaleFactor(isLarge ? 1 : 0.8)
-            .fixedSize(horizontal: false, vertical: isLarge)
-            .padding(.leading, 16).padding(.trailing, 12).padding(.vertical, isLarge ? 16 : 0)
+            // A headline is whole, so with one the card is as tall as its words.
+            .fixedSize(horizontal: false, vertical: isTall)
+            .padding(.leading, 16).padding(.trailing, 12).padding(.vertical, isLarge ? 16 : isTall ? 12 : 0)
             .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in (width - 32) * (1 - cut) }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: isLarge ? nil : 88)
+            .frame(height: isTall ? nil : 88)
+            .frame(minHeight: said.news == nil ? nil : 112)
             .background {
                 SlopStageView(stage: stage, isAsleep: phase != .active || !isInView)
                 GeometryReader { box in
@@ -126,6 +135,17 @@ struct SlopWatch: ViewModifier {
             }
             .onDisappear { SlopTilt.shared.want(false, stage) }
             .onChange(of: scheme, initial: true) { _, scheme in stage.isDark = scheme == .dark }
+        }
+
+        /// The name leans and is red, as on the strip in the waiting room.
+        private func headline(_ line: String) -> AttributedString {
+            var name = AttributedString("\(SlopNews.name.first) \(SlopNews.name.second)  ")
+            name.font = .slopLeaning(newsSize)
+            name.foregroundColor = scheme == .dark ? .slopNewsOnDark : .slopNews
+            var words = AttributedString(SlopLetters.capitals(line))
+            words.font = .slop(newsSize)
+            words.foregroundColor = Color(rgb: ground.tokens.ink)
+            return name + words
         }
 
         private func dress(_ size: CGSize, cut: CGFloat) {
