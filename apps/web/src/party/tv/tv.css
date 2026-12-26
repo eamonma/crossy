@@ -382,6 +382,7 @@
   grid-row: span 3;
   grid-template-rows: subgrid;
   gap: 0;
+  align-items: start;
   justify-items: center;
 }
 .tv-strip[data-said] .tv-name {

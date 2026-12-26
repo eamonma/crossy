@@ -182,7 +182,7 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
           )}
           done
           members={fixture.members}
-          selfId={fixture.members[0]?.userId ?? null}
+          selfId={selfId ?? fixture.members[0]?.userId ?? null}
           shareUrl={null}
           onBack={() => window.location.assign("/")}
         />
