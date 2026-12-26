@@ -1058,6 +1058,7 @@ body:has([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])
 /* ---- The finish ---- */
 
 .crew-finish {
+  position: relative;
   display: grid;
   align-items: center;
   padding: var(--spacing-4) var(--spacing-5);
@@ -1075,6 +1076,18 @@ body:has([data-slot="dialog-overlay"], [data-slot="sheet-overlay"])
 }
 .crew-finish .crew-ticket > div:nth-child(2) {
   align-self: end;
+}
+/* The title's first line keeps clear of the × in the corner; the rest have the whole width. */
+.crew-finish:not([data-asks]) .crew-ticket-title::before {
+  content: "";
+  float: right;
+  width: var(--spacing-6);
+  height: 1.5rem;
+}
+.crew-finish-hide {
+  position: absolute;
+  top: var(--spacing-1);
+  right: var(--spacing-1);
 }
 .crew-finish .crew-ticket-buttons {
   grid-column: 2;

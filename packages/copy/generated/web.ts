@@ -2586,6 +2586,11 @@ export const crews = {
      * Note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
      */
     keep: "Make a crew",
+    /**
+     * Hide offer
+     * Note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
+     */
+    close: "Hide offer",
     name: {
       /**
        * Make a crew
