@@ -110,11 +110,11 @@ messages:
   join.failed.retry:
     text: Try again
     platforms: [web]
-    note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
+    note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again. Also under This page didn't load, where it loads the page again.
   join.failed.back:
     text: Back to start
     platforms: [web]
-    note: Button under This room won't open. It goes to the home page.
+    note: Button under This room won't open, and under This page didn't load. It goes to the home page.
 
   # The invite page, web only: what a signed-out visitor sees on a room's link
 

@@ -57,6 +57,7 @@ import { Landing } from "./ui/Landing";
 import { Home } from "./ui/Home";
 import type { OlderRooms } from "./ui/Home";
 import { AppShell } from "./ui/AppShell";
+import { PageBoundary } from "./ui/PageBoundary";
 import { PageFrame } from "./ui/PagePanel";
 import { overPuzzle } from "./ui/railRest";
 import { CreateGame } from "./ui/CreateGame";
@@ -141,9 +142,11 @@ export function App({
   return (
     <ThemeProvider>
       <NavPrefsProvider>
-        <CommandMenuProvider>
-          <Router config={config} identity={identity} />
-        </CommandMenuProvider>
+        <PageBoundary>
+          <CommandMenuProvider>
+            <Router config={config} identity={identity} />
+          </CommandMenuProvider>
+        </PageBoundary>
         <Toaster />
       </NavPrefsProvider>
     </ThemeProvider>

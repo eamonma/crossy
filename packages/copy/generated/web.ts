@@ -878,6 +878,13 @@ export const common = {
      */
     noServer: "No server is configured. Set API_BASE and reload.",
   },
+  page: {
+    /**
+     * This page didn't load
+     * Note: Heading shown in place of a page of the web app that broke or whose files could not be loaded, beside Crosstopher. Try again (join.failed.retry) and Back to start (join.failed.back) follow; without a connection the sentence for that comes between.
+     */
+    loadFailed: "This page didn’t load",
+  },
   /**
    * {cols} × {rows}
    * Note: A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game.
@@ -4195,12 +4202,12 @@ export const join = {
     title: "This room won’t open",
     /**
      * Try again
-     * Note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
+     * Note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again. Also under This page didn't load, where it loads the page again.
      */
     retry: "Try again",
     /**
      * Back to start
-     * Note: Button under This room won't open. It goes to the home page.
+     * Note: Button under This room won't open, and under This page didn't load. It goes to the home page.
      */
     back: "Back to start",
   },
