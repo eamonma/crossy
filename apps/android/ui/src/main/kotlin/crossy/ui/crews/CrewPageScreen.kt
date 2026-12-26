@@ -352,8 +352,8 @@ private fun MakingRow(model: CrewPageModel, crew: Crew, making: CrewMaking, onEn
     }
 }
 
-private fun enterTitle(inRoom: Boolean): String = if (inRoom) Copy.crews.page.openPuzzle else Copy.crews.page.joinPuzzle
-private val CrewPuzzleOn.enterTitle: String get() = enterTitle(inRoom)
+internal fun enterTitle(inRoom: Boolean): String = if (inRoom) Copy.crews.page.openPuzzle else Copy.crews.page.joinPuzzle
+internal val CrewPuzzleOn.enterTitle: String get() = enterTitle(inRoom)
 
 @Composable
 private fun CrewHead(

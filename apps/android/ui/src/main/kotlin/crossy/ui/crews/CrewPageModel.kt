@@ -16,7 +16,6 @@ import crossy.protocol.CrewMaking
 import crossy.protocol.CrewMeRequest
 import crossy.protocol.CrewPerson
 import crossy.protocol.CrewPuzzleOn
-import crossy.protocol.JoinedSlop
 import crossy.ui.copy.Copy
 
 /** Something asked before it is done, because it cannot be undone. */
@@ -201,10 +200,7 @@ class CrewPageModel(val crewId: String, private val crews: CrewsModel) {
         var to: CrewDestination? = null
         working {
             when (val answer = crews.port.joinMaking(making.waitingRoomId, crewId)) {
-                is CrewsAnswer.Got -> to = when (val joined = answer.value) {
-                    is JoinedSlop.WaitingRoom -> CrewDestination.WaitingRoom(joined.waitingRoomId)
-                    is JoinedSlop.Game -> CrewDestination.Room(joined.gameId)
-                }
+                is CrewsAnswer.Got -> to = CrewDestination.of(answer.value)
                 is CrewsAnswer.Failed -> said = CrewsModel.whyNotIn(answer.failure)
             }
         }

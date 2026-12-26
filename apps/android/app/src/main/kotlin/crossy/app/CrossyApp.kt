@@ -813,6 +813,7 @@ private fun SignedInShell(
                     model = crews.model,
                     onOpenCrew = crews.onOpenCrew,
                     onOpenPuzzle = { crew, puzzle -> scope.launch { crews.model.enter(puzzle, crew.crewId) } },
+                    onOpenMaking = { crew, making -> scope.launch { crews.model.enter(making, crew.crewId) } },
                     onStart = crews.onStart,
                 ),
             )

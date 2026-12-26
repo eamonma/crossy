@@ -25,6 +25,7 @@ import crossy.protocol.APIErrorCode
 import crossy.protocol.AccountFeature
 import crossy.protocol.AddPeopleRequest
 import crossy.protocol.Crew
+import crossy.protocol.CrewMaking
 import crossy.protocol.CrewMeRequest
 import crossy.protocol.CrewNotice
 import crossy.protocol.CrewPuzzleOn
@@ -33,6 +34,7 @@ import crossy.protocol.Invitation
 import crossy.protocol.InvitationMark
 import crossy.protocol.Invitations
 import crossy.protocol.JoinedInvitation
+import crossy.protocol.JoinedSlop
 import crossy.protocol.MakeCrewRequest
 import crossy.protocol.PassedInvitation
 import crossy.protocol.WaitingInvitation
@@ -75,6 +77,13 @@ sealed interface CrewDestination {
     /** Where a puzzle is being made (PROTOCOL.md section 12e). It turns into the puzzle's room. */
     data class WaitingRoom(val waitingRoomId: String) : CrewDestination
     data class CrewPage(val crewId: String) : CrewDestination
+
+    companion object {
+        fun of(joined: JoinedSlop): CrewDestination = when (joined) {
+            is JoinedSlop.WaitingRoom -> WaitingRoom(joined.waitingRoomId)
+            is JoinedSlop.Game -> Room(joined.gameId)
+        }
+    }
 }
 
 /** One line said after a press whose own control has gone. [undo] is the invitation Undo brings back. */
@@ -375,6 +384,20 @@ class CrewsModel(
         if (puzzle.inRoom) return onGo(CrewDestination.Room(puzzle.face.gameId))
         when (val answer = port.joinPuzzle(puzzle.face.gameId, crewId)) {
             is CrewsAnswer.Got -> onGo(CrewDestination.Room(answer.value))
+            is CrewsAnswer.Failed -> {
+                say(whyNotIn(answer.failure))
+                reload()
+            }
+        }
+    }
+
+    /** Into the waiting room of a puzzle being made for a crew, from the crew's picture on Rooms, or into the
+     *  puzzle's room when the puzzle has landed since. */
+    suspend fun enter(making: CrewMaking, crewId: String) {
+        message = null
+        if (making.inRoom) return onGo(CrewDestination.WaitingRoom(making.waitingRoomId))
+        when (val answer = port.joinMaking(making.waitingRoomId, crewId)) {
+            is CrewsAnswer.Got -> onGo(CrewDestination.of(answer.value))
             is CrewsAnswer.Failed -> {
                 say(whyNotIn(answer.failure))
                 reload()

@@ -7,6 +7,7 @@ import crossy.protocol.CrewSolve
 import crossy.protocol.EndedInvitation
 import crossy.protocol.JoinedGame
 import crossy.protocol.JoinedInvitation
+import crossy.protocol.JoinedSlop
 import crossy.protocol.PassedInvitation
 import crossy.protocol.Role
 import crossy.ui.copy.Copy
@@ -373,6 +374,27 @@ class CrewsModelTests {
         model.enter(Sample.on(), "sun")
         assertEquals(Copy.crews.error.puzzleClosed, model.message?.text)
         assertEquals(2, went.size)
+    }
+
+    @Test
+    fun `into a puzzle being made from Rooms, whoever is in the waiting room goes straight in, PROTOCOL 12e`() = runTest {
+        val model = open()
+        val went = ArrayList<CrewDestination>()
+        model.onGo = { went += it }
+        model.enter(Sample.making(inRoom = true), "sun")
+        assertTrue(server.calls("joinMaking").isEmpty())
+        server.making = CrewsAnswer.Got(JoinedSlop.WaitingRoom("w"))
+        model.enter(Sample.making(), "sun")
+        // The puzzle landed since the crews were read.
+        server.making = CrewsAnswer.Got(JoinedSlop.Game("g"))
+        model.enter(Sample.making(), "sun")
+        assertEquals(listOf(CrewDestination.WaitingRoom("w"), CrewDestination.WaitingRoom("w"), CrewDestination.Room("g")), went)
+        server.making = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.SLOP_OVER, how = "neverMade"))
+        val read = server.calls("crews").size
+        model.enter(Sample.making(), "sun")
+        assertEquals(Copy.crews.error.neverMade, model.message?.text)
+        assertEquals(3, went.size)
+        assertEquals(read + 1, server.calls("crews").size)
     }
 
     @Test

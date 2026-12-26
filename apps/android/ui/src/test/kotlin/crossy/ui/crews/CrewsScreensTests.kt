@@ -22,11 +22,13 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -109,7 +111,7 @@ class CrewsScreensTests {
     private val opened = ArrayList<String>()
     private fun showRooms(fontScale: Float = 1f) = show(fontScale) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            CrewsSection(CrewsOnRooms(model, { opened += it }, { _, _ -> }, {}))
+            CrewsSection(CrewsOnRooms(model, { opened += it }, { _, on -> opened += "puzzle ${on.face.gameId}" }, { _, making -> opened += "making ${making.waitingRoomId}" }, {}))
             CrewsPassed(model)
         }
     }
@@ -125,6 +127,23 @@ class CrewsScreensTests {
         assertEquals("Solving Loose Change", pin.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
         pin.performClick()
         assertEquals(listOf("sun"), opened)
+    }
+
+    /** The picture has one menu, so each way in says which puzzle it leads to. */
+    @Test
+    fun aHeldCrewLeadsIntoThePuzzleBeingMade_andIntoTheOneOnTheTable() {
+        server.crewList = CrewsAnswer.Got(listOf(Sample.crew(on = listOf(Sample.on(inRoom = true)), making = listOf(Sample.making()))))
+        showRooms()
+        val pin = compose.onNodeWithContentDescription(Copy.crews.openCrew(crew = "Sunday crew"))
+        assertEquals("Maya Lindqvist is making a puzzle", pin.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        pin.performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNode(hasText(Copy.crews.page.joinPuzzle) and hasText("Maya Lindqvist is making a puzzle")).assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        pin.performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNode(hasText(Copy.crews.page.openPuzzle) and hasText("Loose Change")).performClick()
+        assertEquals(listOf("making w", "puzzle g"), opened)
     }
 
     @Test

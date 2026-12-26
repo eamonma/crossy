@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.protocol.Crew
+import crossy.protocol.CrewMaking
 import crossy.protocol.CrewNotice
 import crossy.protocol.CrewPuzzleFace
 import crossy.protocol.CrewPuzzleOn
@@ -95,6 +96,7 @@ class CrewsOnRooms(
     val model: CrewsModel,
     val onOpenCrew: (String) -> Unit,
     val onOpenPuzzle: (Crew, CrewPuzzleOn) -> Unit,
+    val onOpenMaking: (Crew, CrewMaking) -> Unit,
     val onStart: (String) -> Unit,
 )
 
@@ -216,7 +218,7 @@ private fun CrewPin(crew: Crew, crews: CrewsOnRooms) {
     val name = CrewWords.name(crew.brief, you)
     val on = crew.on.firstOrNull()
     val now by minuteClock()
-    val line = CrewWords.line(crew, now)
+    val line = CrewWords.line(crew, you, now)
     var menu by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     Box {
@@ -247,19 +249,23 @@ private fun CrewPin(crew: Crew, crews: CrewsOnRooms) {
                 )
                 Text(
                     line, fontSize = 11.sp, lineHeight = 14.sp, color = CrewColors.quiet(ground),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    // A whole name, and what they are doing.
+                    maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 )
             }
         }
         DropdownMenu(menu, onDismissRequest = { menu = false }) {
+            crew.making.firstOrNull()?.let { making ->
+                WayIn(enterTitle(making.inRoom), CrewWords.say(making, crew, you).title) {
+                    menu = false
+                    crews.onOpenMaking(crew, making)
+                }
+            }
             if (on != null) {
-                DropdownMenuItem(
-                    text = { Text(if (on.inRoom) Copy.crews.page.openPuzzle else Copy.crews.page.joinPuzzle) },
-                    onClick = {
-                        menu = false
-                        crews.onOpenPuzzle(crew, on)
-                    },
-                )
+                WayIn(on.enterTitle, CrewWords.puzzle(on.face)) {
+                    menu = false
+                    crews.onOpenPuzzle(crew, on)
+                }
             }
             DropdownMenuItem(
                 text = { Text(crew.startTitle) },
@@ -270,6 +276,20 @@ private fun CrewPin(crew: Crew, crews: CrewsOnRooms) {
             )
         }
     }
+}
+
+/** Into one of a crew's puzzles, and which one: a crew can be making a puzzle while it solves another. */
+@Composable
+private fun WayIn(title: String, which: String, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = {
+            Column(Modifier.padding(vertical = 6.dp)) {
+                Text(title)
+                Text(which, fontSize = 13.sp, lineHeight = 17.sp, color = CrewColors.quiet(currentGround()))
+            }
+        },
+        onClick = onClick,
+    )
 }
 
 internal val Crew.startTitle: String
