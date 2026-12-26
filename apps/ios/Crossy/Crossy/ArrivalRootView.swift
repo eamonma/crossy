@@ -54,12 +54,6 @@ extension ShellLaunch {
     static var current: ShellLaunch { ShellLaunch(i3Tab: LaunchFacts.value("i3Tab")) }
 }
 
-/// A tapped invite link whose join failed: the code and why, for the join sheet to open with.
-struct DeepLinkRefusal: Equatable {
-    let code: String
-    let failure: ArrivalFailure
-}
-
 struct ArrivalRootView: View {
     @State private var model = ArrivalModel.shared
     /// The app has been out of sight since it last read the account.
@@ -75,20 +69,16 @@ struct ArrivalRootView: View {
     /// The puzzle a crossy://play deep link preselects in the library (CrossyApp set it via
     /// PendingPlay): handed to PuzzlesScreen, which scrolls to and briefly rings that card.
     @State private var puzzlesPlayIntent: PlayIntent?
-    /// The join sheet's presentation state and its zoom namespace. The namespace
+    /// Join and Settings, one at a time (ArrivalSheets), and the join sheet's zoom namespace. Settings
+    /// is raised by the person's avatar at the top of Rooms (Settings is no tab); `-i3Tab settings`
+    /// raises it once the shell has appeared (signedInShell's task). A Universal Link's code, when a
+    /// direct join failed, opens Join with the code standing in its squares and the reason under it (no
+    /// camera, so no camera prompt for a tapped link); a hand-tapped Join gets the camera. The namespace
     /// lives here, not in RoomsScreen, because the sheet is presented from this
     /// hierarchy; the button downstream stamps itself as the matching source.
     /// `-i3Join` opens it at launch (fixture demos and screenshots of the panel).
-    @State private var showJoin = LaunchFacts.flag("i3Join")
-    /// A Universal Link's code, when a direct join failed, with why: the join sheet
-    /// opens with the code standing in its squares and the reason under it (no
-    /// camera, so no camera prompt for a tapped link). Nil for a hand-tapped Join,
-    /// which gets the camera sheet.
-    @State private var deepLinkRefusal: DeepLinkRefusal?
+    @State private var sheets = ArrivalSheets(join: LaunchFacts.flag("i3Join"))
     @State private var tab: ShellTab = ShellLaunch.current.tab
-    /// Settings, raised as a sheet by the person's avatar at the top of Rooms (Settings is no
-    /// tab). `-i3Tab settings` raises it once the shell has appeared (signedInShell's task).
-    @State private var showSettings = false
     /// Settings was opened to read the plan.
     @State private var wantsPlan = false
     /// The legal page a footer button staged (Welcome and Settings each present
@@ -265,7 +255,7 @@ struct ArrivalRootView: View {
                 }
             }
         }
-        .sheet(isPresented: $showJoin) {
+        .sheet(isPresented: $sheets.join) {
             joinSheet
         }
         .sheet(isPresented: showsCrewLink) { crewLinkSheet }
@@ -313,13 +303,11 @@ struct ArrivalRootView: View {
         .onChange(of: pendingRoom.gameId) { honorPendingRoom() }
         .onChange(of: pendingCrew.token) { _, token in
             guard token != nil else { return }
-            showJoin = false
-            showSettings = false
+            sheets.close()
         }
         .onChange(of: pendingSlop.token) { _, token in
             guard token != nil else { return }
-            showJoin = false
-            showSettings = false
+            sheets.close()
         }
         .onChange(of: notifications.pending) { honorPendingInvitation() }
         .onChange(of: pendingMagicLink.link) { completePendingMagicLink() }
@@ -363,7 +351,7 @@ struct ArrivalRootView: View {
                 // sign-in.
                 path.removeAll()
                 puzzlesPath.removeAll()
-                showJoin = false
+                sheets.join = false
                 // The Rooms path is empty now, so the zoom source, the recorded seeds,
                 // and a staged join are stale: clear them with the paths (the room's
                 // card is gone).
@@ -390,13 +378,8 @@ struct ArrivalRootView: View {
                 // absent an -i3Tab rig fact), the values this view initializes them to,
                 // so a re-entry always lands home.
                 tab = ShellLaunch.current.tab
-                showSettings = false
+                sheets.settings = false
             }
-        }
-        // The standing code is a one-shot for a failed deep link; a later hand-tapped
-        // Join must open the camera sheet, never a stale code.
-        .onChange(of: showJoin) { _, open in
-            if !open { deepLinkRefusal = nil }
         }
     }
 
@@ -465,7 +448,7 @@ struct ArrivalRootView: View {
         Task {
             switch await model.rooms.join(code: code) {
             case .success(let gameId):
-                showJoin = false
+                sheets.join = false
                 // A deep link has no visible source on screen (the Join capsule may
                 // never have shown, and no card was tapped), so the room takes the
                 // default push: name no zoom source (native continuity, DESIGN.md §4).
@@ -476,12 +459,11 @@ struct ArrivalRootView: View {
                 // opens the link from Puzzles, or with Settings up over Rooms. So close
                 // Settings and select Rooms before the push. Without this the room lands
                 // in a hidden stack and the scan reads as doing nothing (the reported bug).
-                showSettings = false
+                sheets.settings = false
                 tab = .rooms
                 path = [roomRoute(for: gameId)]
             case .failure(let failure):
-                deepLinkRefusal = DeepLinkRefusal(code: code, failure: failure)
-                showJoin = true
+                sheets.refused(code: code, failure)
             }
         }
     }
@@ -500,8 +482,7 @@ struct ArrivalRootView: View {
             (tab == .rooms && path.last == route) || (tab == .puzzles && puzzlesPath.last == route)
             || openGame == gameId
         guard !onScreen else { return }
-        showJoin = false
-        showSettings = false
+        sheets.close()
         roomZoomSourceID = nil
         tab = .rooms
         path = [route]
@@ -534,8 +515,7 @@ struct ArrivalRootView: View {
     private func honorPendingPlay() {
         guard model.isSignedIn, let puzzleId = pendingPlay.puzzleId else { return }
         pendingPlay.puzzleId = nil
-        showJoin = false
-        showSettings = false
+        sheets.close()
         puzzlesPath.removeAll()
         puzzlesPlayIntent = PlayIntent(puzzleId: puzzleId)
         tab = .puzzles
@@ -589,7 +569,7 @@ struct ArrivalRootView: View {
                             arrival = nil
                             path.append(roomRoute(for: room.gameId, opening: opening))
                         },
-                        onJoinWithCode: { showJoin = true },
+                        onJoinWithCode: { sheets.join = true },
                         joinSheetSource: JoinSheetSource(namespace: joinZoom),
                         roomZoomSource: RoomZoomSource(namespace: roomZoom),
                         // The evidence walk (-i3AutoOpen): the first loaded room
@@ -600,7 +580,7 @@ struct ArrivalRootView: View {
                         // The person's avatar beside the title opens Settings (no tab).
                         // The harness identity carries no person, so it draws no avatar.
                         account: model.selfIdentity,
-                        onOpenSettings: { showSettings = true },
+                        onOpenSettings: { sheets.settings = true },
                         crews: crewsOnRooms
                     )
                     .safeAreaInset(edge: .bottom) { planCard }
@@ -715,13 +695,13 @@ struct ArrivalRootView: View {
         .tint(Color(rgb: ground.tokens.ink))
         // Settings rises over the shell as a sheet, the native home of an account button's
         // destination (the App Store, Music); Done or a swipe down closes it.
-        .sheet(isPresented: $showSettings, onDismiss: { wantsPlan = false }) {
+        .sheet(isPresented: $sheets.settings, onDismiss: { wantsPlan = false }) {
             settingsSheet
         }
         // `-i3Tab settings` raises the sheet once the shell stands, not in the first frame:
         // presented before the shell appeared, the sheet never took the person /me loads.
         .task {
-            if ShellLaunch.current.settingsOpen { showSettings = true }
+            if ShellLaunch.current.settingsOpen { sheets.settings = true }
         }
     }
 
@@ -741,7 +721,7 @@ struct ArrivalRootView: View {
         JoinCodeScreen(
             camera: .launch,
             cursor: model.selfIdentity.map { IdentityRoster.color(for: $0.userId) },
-            standing: deepLinkRefusal.map { (code: $0.code, failure: $0.failure) },
+            standing: sheets.refusal.map { (code: $0.code, failure: $0.failure) },
             onJoin: { code in
                 switch await model.rooms.join(code: code) {
                 case .success(let gameId):
@@ -757,8 +737,9 @@ struct ArrivalRootView: View {
                     return failure
                 }
             },
-            onDone: { showJoin = false }
+            onDone: { sheets.join = false }
         )
+        .id(sheets.refusals)
         // The sheet owns its detents, because it owns the focus that raises them:
         // the squares taking the keyboard lifts the camera sheet so the live window
         // and the squares clear the keys (camera stays live under the keyboard,
@@ -795,7 +776,7 @@ struct ArrivalRootView: View {
             // `colors` in debug builds; the -i3Tab pattern): open on a page so a headless
             // capture can walk the tree.
             initialPath: Self.settingsLaunchPath,
-            onDone: { showSettings = false })
+            onDone: { sheets.settings = false })
     }
 
     /// The `-settingsPage` evidence rig's opening path; empty on every real launch.
@@ -846,7 +827,7 @@ struct ArrivalRootView: View {
                 slop: model.slop, plan: model.plan, crews: model.crews, crewId: nextGame?.crewId, onRoom: openSlopRoom,
                 onPlan: {
                     wantsPlan = true
-                    showSettings = true
+                    sheets.settings = true
                 })
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
@@ -904,7 +885,7 @@ struct ArrivalRootView: View {
     /// A crew's link waits for the name prompt, which is a sheet as well, and closes what else is up.
     private var showsCrewLink: Binding<Bool> {
         Binding(
-            get: { pendingCrew.token != nil && !showNameOnboarding && !showJoin && !showSettings },
+            get: { pendingCrew.token != nil && !showNameOnboarding && !sheets.join && !sheets.settings },
             set: { if !$0 { pendingCrew.token = nil } })
     }
 
@@ -939,7 +920,7 @@ struct ArrivalRootView: View {
     /// can see has not been seen.
     private var crewsScreen: CrewsScreen {
         let isCovered =
-            showJoin || showSettings || showNameOnboarding || isChoosing || pendingCrew.token != nil
+            sheets.join || sheets.settings || showNameOnboarding || isChoosing || pendingCrew.token != nil
             || pendingSlop.token != nil
             || notificationAsk != nil
         switch tab == .rooms ? path.last : puzzlesPath.last {
@@ -987,15 +968,13 @@ struct ArrivalRootView: View {
             case .room(let gameId): openCrewRoom(gameId)
             case .waitingRoom(let roomId): openCrewWait(roomId)
             case .crew(let crewId):
-                showJoin = false
-                showSettings = false
+                sheets.close()
                 tab = .rooms
                 path = [.crew(crewId)]
             }
         }
         model.crews.onShowInvitations = {
-            showJoin = false
-            showSettings = false
+            sheets.close()
             tab = .rooms
             path.removeAll()
         }
@@ -1022,8 +1001,7 @@ struct ArrivalRootView: View {
 
     /// Into a crew's room, out of the picture that was pressed where there is one on screen.
     private func openCrewRoom(_ gameId: String) {
-        showJoin = false
-        showSettings = false
+        sheets.close()
         // Already in: its notification was still on the lock screen.
         if openGame == gameId { return }
         arrival = CrewsArrival(
@@ -1042,8 +1020,7 @@ struct ArrivalRootView: View {
         let wait = ArrivalRoute.slopWait(roomId)
         // Two pages of one waiting room would be two of its game.
         guard tab == .rooms, puzzlesPath.last != wait else { return openSlopRoom(roomId) }
-        showJoin = false
-        showSettings = false
+        sheets.close()
         if path.last == wait { return }
         roomZoomSourceID = nil
         path = path.filter { !$0.isRoom } + [wait]
@@ -1103,7 +1080,7 @@ struct ArrivalRootView: View {
 
     /// Into the room of a puzzle that was pressed in Settings, in the tab Settings stood over.
     private func openPlanGame(_ gameId: String) {
-        showSettings = false
+        sheets.settings = false
         if openGame == gameId { return }
         arrival = nil
         if tab == .puzzles {
@@ -1126,8 +1103,7 @@ struct ArrivalRootView: View {
     /// Into a waiting room. Back from it is Puzzles, where its row leads in again.
     private func openSlopRoom(_ roomId: String) {
         puzzlesZoomSourceID = nil
-        showJoin = false
-        showSettings = false
+        sheets.close()
         tab = .puzzles
         // Two pages of one waiting room would be two of its game.
         if path.last == .slopWait(roomId) { path.removeLast() }
@@ -1150,7 +1126,7 @@ struct ArrivalRootView: View {
     private var showsSlopLink: Binding<Bool> {
         Binding(
             get: {
-                pendingSlop.token != nil && pendingCrew.token == nil && !showNameOnboarding && !showJoin && !showSettings
+                pendingSlop.token != nil && pendingCrew.token == nil && !showNameOnboarding && !sheets.join && !sheets.settings
             },
             set: { if !$0 { pendingSlop.token = nil } })
     }
