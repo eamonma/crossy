@@ -16,6 +16,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import crossy.api.TurnstileMintPolicy
+import crossy.app.liveroom.LiveRoomPress
+import crossy.app.liveroom.LiveRoomsInApp
 import crossy.app.notifications.InvitationPress
 import crossy.app.notifications.NotificationsInApp
 import crossy.ui.copy.CopyRuntime
@@ -74,6 +76,7 @@ class MainActivity : ComponentActivity() {
             CrossyApp(
                 session = session, factory = factory, redirects = redirects, pendingLinks = pendingLinks,
                 phone = NotificationsInApp(app.notifications, app.phone),
+                away = LiveRoomsInApp(app.liveRooms, app.liveRoomPhone),
             )
         }
     }
@@ -99,13 +102,14 @@ class MainActivity : ComponentActivity() {
         return WebLinks.isUnreadable(url) && HandBack.shared.mayOpen(url) && WebLinks.openInBrowser(this, uri)
     }
 
-    /** Route one intent's URI, or a press on an invitation's notification. The OAuth callback keeps its own untouched lane into [redirects];
+    /** Route one intent's URI, or a press on a notification of ours. The OAuth callback keeps its own untouched lane into [redirects];
      *  every other recognized route (invite, magic link, play) goes through [DeepLinkRouter] into
      *  [pendingLinks]. Both are once-per-intent (the onCreate/onNewIntent guards above). Never logs
      *  the URI: an invite carries a code, a magic link, a crew's link or a waiting room's a token (type-only logging, the
      *  standing policy). */
     private fun dispatchDeepLink(intent: Intent?) {
         InvitationPress.of(intent)?.let(app.notifications::pressed)
+        LiveRoomPress.of(intent)?.let { app.liveRooms.pressed(it) }
         deliverAuthRedirect(intent)
         deliverPendingLink(intent)
     }

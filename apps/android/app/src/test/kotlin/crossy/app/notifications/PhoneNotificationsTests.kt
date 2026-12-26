@@ -29,10 +29,12 @@ class PhoneNotificationsTests {
     private class Phone : PhonePort {
         var allows = NotificationPermission.ALLOWED
         var firebaseAnswers = true
+        var invitations = true
         var registrations = 0
         var endings = 0
         val up = linkedMapOf<String, CrewNotification>()
         override fun permission() = allows
+        override fun takesInvitations() = invitations
         override suspend fun register(): Boolean {
             registrations += 1
             return firebaseAnswers
@@ -134,6 +136,25 @@ class PhoneNotificationsTests {
         it.toFront()
         assertTrue(it.isRefused)
         assertNull(server.account)
+    }
+
+    /** Android has a switch for each kind of notification. */
+    @Test
+    fun withInvitationsAloneTurnedOff_theAccountLetsThePhoneGo_andItCanStillFollowARoom_PROTOCOL12d() = run {
+        val it = started()
+        it.toFront()
+        it.gave(token)
+        phone.invitations = false
+        it.toFront()
+        assertTrue(it.isRefused)
+        assertNull(server.account)
+        assertEquals(token, it.token)
+        phone.invitations = true
+        it.toFront()
+        assertFalse(it.isRefused)
+        assertEquals("maya", server.account)
+        user.value = null
+        assertNull(it.token)
     }
 
     @Test

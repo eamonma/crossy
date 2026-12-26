@@ -1,12 +1,17 @@
 // The rows of `device_tokens`, which are iPhones, and `android_devices` (DESIGN.md D39): the phones that
-// are sent an account's notifications. A token is never logged.
+// are sent an account's notifications. And of `android_live_rooms`: the room an Android phone follows while
+// its person is away (PROTOCOL.md section 12a). A token is never logged.
 import { and, desc, eq, inArray, lte } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { DEVICES_MAX, isAndroid } from "@crossy/protocol";
 import type { ApnsHost, Device } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
 
-const { deviceTokens: iphones, androidDevices: androids } = schema;
+const {
+  deviceTokens: iphones,
+  androidDevices: androids,
+  androidLiveRooms: liveRooms,
+} = schema;
 
 /** All of an account's phones of either kind, the newest registered first. */
 async function allDevicesOf(
@@ -98,8 +103,9 @@ async function forget(tx: DbTx, devices: readonly Device[]): Promise<void> {
     await tx.delete(androids).where(inArray(androids.installationId, google));
 }
 
-/** The body does not say which kind of phone it is, so both tables are asked. */
+/** This phone is sent nothing more. The body does not say which kind of phone it is, so every table is asked. */
 export async function forgetDevice(db: Db, token: string): Promise<void> {
+  await db.delete(liveRooms).where(eq(liveRooms.installationId, token));
   await db.delete(iphones).where(eq(iphones.token, token));
   await db.delete(androids).where(eq(androids.installationId, token));
 }
@@ -111,6 +117,14 @@ export async function forgetDead(
   askedAt: Date,
 ): Promise<void> {
   if (tokens.length === 0) return;
+  await db
+    .delete(liveRooms)
+    .where(
+      and(
+        inArray(liveRooms.installationId, [...tokens]),
+        lte(liveRooms.createdAt, askedAt),
+      ),
+    );
   await db
     .delete(iphones)
     .where(
@@ -131,6 +145,42 @@ export async function forgetDead(
 
 /** An account is being deleted. */
 export async function forgetDevicesOf(tx: DbTx, userId: string): Promise<void> {
+  await tx.delete(liveRooms).where(eq(liveRooms.userId, userId));
   await tx.delete(iphones).where(eq(iphones.userId, userId));
   await tx.delete(androids).where(eq(androids.userId, userId));
+}
+
+/** This Android phone follows this room, and no other. */
+export async function followRoom(
+  db: Db,
+  token: string,
+  userId: string,
+  gameId: string,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    // Written again, so the twelve hours a room is followed for start again.
+    await tx.delete(liveRooms).where(eq(liveRooms.installationId, token));
+    await tx
+      .insert(liveRooms)
+      .values({ installationId: token, userId, gameId })
+      .onConflictDoNothing();
+  });
+}
+
+/** This Android phone no longer follows this room. One it has gone on to follow since is left alone. */
+export async function leaveRoom(
+  db: Db,
+  token: string,
+  userId: string,
+  gameId: string,
+): Promise<void> {
+  await db
+    .delete(liveRooms)
+    .where(
+      and(
+        eq(liveRooms.installationId, token),
+        eq(liveRooms.userId, userId),
+        eq(liveRooms.gameId, gameId),
+      ),
+    );
 }

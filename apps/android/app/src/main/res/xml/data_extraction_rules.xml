@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12 and later. The file is SlopInApp's SLOP_PREFS: the tokens in it are for the person who was
      given them, on the phone they opened them on (INV-S11). crossy.push is AndroidNotifications': on another
-     phone it would have the server forget this one. -->
+     phone it would have the server forget this one. crossy.liveRoom is the room this phone follows. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="crossy.slop.xml" />
         <exclude domain="sharedpref" path="crossy.push.xml" />
+        <exclude domain="sharedpref" path="crossy.liveRoom.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="crossy.slop.xml" />
         <exclude domain="sharedpref" path="crossy.push.xml" />
+        <exclude domain="sharedpref" path="crossy.liveRoom.xml" />
     </device-transfer>
 </data-extraction-rules>

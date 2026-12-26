@@ -10,7 +10,13 @@ import { Hono } from "hono";
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { Copy } from "@crossy/copy/server";
-import { deriveMask, toClientPuzzle } from "@crossy/protocol";
+import {
+  deriveMask,
+  isAndroid,
+  readDevice,
+  readForgetDevice,
+  toClientPuzzle,
+} from "@crossy/protocol";
 import type {
   ClientPuzzle,
   CrewBrief,
@@ -19,7 +25,7 @@ import type {
   Mask,
   ServerPuzzle,
 } from "@crossy/protocol";
-import type { Role } from "@crossy/protocol";
+import type { Device, Role } from "@crossy/protocol";
 import type { AppDeps, ApiEnv } from "../context";
 import type { Db } from "../db/client";
 import { fail } from "../http/errors";
@@ -39,6 +45,7 @@ import {
   notifyLiveActivityRegistered,
   notifyMembership,
 } from "../identity/notify";
+import { followRoom, leaveRoom } from "../devices/repository";
 import { gameAnalysis } from "../archive/analysis";
 import { gameKeystrokes, respondKeystrokes } from "../archive/keystrokes";
 import { gamePicks } from "../archive/picks";
@@ -76,6 +83,24 @@ interface GameAccess {
   readonly createdBy: string;
   /** The caller's role, or `null` when the caller is not a member. */
   readonly role: Role | null;
+}
+
+/**
+ * The phone that is to follow a room (PROTOCOL.md section 12a), or what is wrong with the body. An Android
+ * phone has the shape of `POST /devices`. An iPhone's token is ActivityKit's, one for each activity.
+ */
+function readRoomPhone(body: unknown): Device | string {
+  const { token, environment, platform } = (body ?? {}) as Record<
+    string,
+    unknown
+  >;
+  if (platform !== undefined)
+    return readDevice(body) ?? "token is required, with platform android";
+  if (typeof token !== "string" || token.length === 0)
+    return "token is required";
+  if (environment !== "sandbox" && environment !== "production")
+    return "environment must be 'sandbox' or 'production'";
+  return { token, environment };
 }
 
 /**
@@ -1285,18 +1310,8 @@ export function gameRoutes(
     } catch {
       return fail(c, "VALIDATION", "request body must be JSON");
     }
-    const token = (body as { token?: unknown }).token;
-    if (typeof token !== "string" || token.length === 0) {
-      return fail(c, "VALIDATION", "token is required");
-    }
-    const environment = (body as { environment?: unknown }).environment;
-    if (environment !== "sandbox" && environment !== "production") {
-      return fail(
-        c,
-        "VALIDATION",
-        "environment must be 'sandbox' or 'production'",
-      );
-    }
+    const phone = readRoomPhone(body);
+    if (typeof phone === "string") return fail(c, "VALIDATION", phone);
 
     // Membership gate, the same one the member endpoints use: a non-member is NOT_PARTICIPANT,
     // an unknown game GAME_NOT_FOUND. Any role qualifies, since any member can hold a live
@@ -1307,25 +1322,25 @@ export function gameRoutes(
       return fail(c, "NOT_PARTICIPANT", "not a member of this game");
     }
 
-    // Upsert on the token primary key: a re-registration updates the owning user, game, and
-    // environment, and refreshes created_at so the TTL window restarts from the latest register.
-    await deps.db
-      .insert(schema.liveActivityTokens)
-      .values({
-        token,
+    const { token } = phone;
+    if (isAndroid(phone)) {
+      await followRoom(deps.db, token, identity.userId, gameId);
+    } else {
+      // Upsert on the token primary key: a re-registration updates the owning user, game, and
+      // environment, and refreshes created_at so the TTL window restarts from the latest register.
+      const owner = {
         userId: identity.userId,
         gameId,
-        apnsEnvironment: environment,
-      })
-      .onConflictDoUpdate({
-        target: schema.liveActivityTokens.token,
-        set: {
-          userId: identity.userId,
-          gameId,
-          apnsEnvironment: environment,
-          createdAt: sql`now()`,
-        },
-      });
+        apnsEnvironment: phone.environment,
+      };
+      await deps.db
+        .insert(schema.liveActivityTokens)
+        .values({ token, ...owner })
+        .onConflictDoUpdate({
+          target: schema.liveActivityTokens.token,
+          set: { ...owner, createdAt: sql`now()` },
+        });
+    }
 
     // Welcome push (PROTOCOL.md 12a): now that the token row stands, signal the session over the
     // same internal channel the kick flow uses, so the emitter hands this member's fresh island the
@@ -1333,6 +1348,18 @@ export function gameRoutes(
     // already succeeded and the response is 204 regardless, so a failed or absent notice degrades
     // only to the pre-existing TTL/debounce behavior, never to a failed registration.
     await notifyLiveActivityRegistered(deps, gameId, identity.userId);
+    return c.body(null, 204);
+  });
+
+  // POST /games/{gameId}/live-activity-tokens/forget: an Android phone no longer follows this room. Its
+  // token is the key to all of that phone's messages, so it is in the body and never in an address. The
+  // caller's own and for this room alone, and 204 whether or not there was one.
+  app.post("/:id/live-activity-tokens/forget", async (c) => {
+    const gameId = c.req.param("id");
+    if (!UUID.test(gameId)) return fail(c, "GAME_NOT_FOUND", "no such game");
+    const token = readForgetDevice(await c.req.json().catch(() => null));
+    if (token === null) return fail(c, "VALIDATION", "token is required");
+    await leaveRoom(deps.db, token, c.get("identity").userId, gameId);
     return c.body(null, 204);
   });
 

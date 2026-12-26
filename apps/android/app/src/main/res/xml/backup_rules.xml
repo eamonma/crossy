@@ -3,4 +3,5 @@
 <full-backup-content>
     <exclude domain="sharedpref" path="crossy.slop.xml" />
     <exclude domain="sharedpref" path="crossy.push.xml" />
+    <exclude domain="sharedpref" path="crossy.liveRoom.xml" />
 </full-backup-content>

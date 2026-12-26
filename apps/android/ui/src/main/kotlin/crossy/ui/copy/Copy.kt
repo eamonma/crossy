@@ -607,6 +607,17 @@ object Copy {
         }
     }
 
+    object completion {
+        /**
+         * {company, select, solo {Solved} other {Solved together}}
+         * Note: Says the puzzle is solved. In small capitals over the analysis, and the title of the notification an Android phone keeps for a room, once the room is solved. company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line. And it replaces the room's name in that Live Activity once the room is solved, on the lock screen (about 16 characters fit) and in the expanded Dynamic Island, again the together form for every solve.
+         */
+        fun solved(company: String): String = when (company) {
+            "solo" -> CopyRuntime.string(R.string.completion_solved__solo)
+            else -> CopyRuntime.string(R.string.completion_solved__other)
+        }
+    }
+
     object create {
         /**
          * Your puzzles
@@ -3478,6 +3489,46 @@ object Copy {
         }
     }
 
+    object liveUpdate {
+        /**
+         * Rooms you left
+         * Note: What Android calls this kind of notification on Crossy's page in Android Settings, where each kind has a switch. It is one room at a time, the last puzzle the person was solving and has not finished.
+         */
+        val channel: String get() = CopyRuntime.string(R.string.live_update_channel)
+
+        /**
+         * {filled} of {total} squares
+         * Note: How much of the grid is filled, under the room's name. filled is the number of squares holding a letter, total the number of squares in the grid (at most 625, a 25 by 25 grid). Says how full the grid is, never whether it is right. Who is in the room may follow (liveUpdate.line).
+         */
+        fun progress(filled: Int, total: Int): String = CopyRuntime.string(R.string.live_update_progress, filled, total)
+
+        /**
+         * {progress} · {here}
+         * Note: The line under the room's name when somebody is in the room. progress is liveUpdate.progress and here one of the lines below.
+         */
+        fun line(progress: String, here: String): String = CopyRuntime.string(R.string.live_update_line, progress, here)
+
+        object here {
+            /**
+             * {name} is here
+             * Note: Who has the room open, when one other person does. name is their name, or Someone.
+             */
+            fun one(name: String): String = CopyRuntime.string(R.string.live_update_here_one, name)
+
+            /**
+             * {name} and {other} are here
+             * Note: The same for two people.
+             */
+            fun two(name: String, other: String): String = CopyRuntime.string(R.string.live_update_here_two, name, other)
+
+            /**
+             * {name}, {other}, and others are here
+             * Note: The same for three or more. How many is not said, because the phone is told of four people at most.
+             */
+            fun more(name: String, other: String): String = CopyRuntime.string(R.string.live_update_here_more, name, other)
+        }
+    }
+
     object notifications {
         /**
          * Join
@@ -5116,6 +5167,26 @@ object Copy {
                     val off: String get() = CopyRuntime.string(R.string.settings_solving_board_outline_off)
                 }
             }
+        }
+
+        object liveUpdate {
+            /**
+             * Live Updates
+             * Note: Switch on the Settings screen. Live Updates is the Android feature's own name, as Android's settings show it in this language. When on, a room you leave keeps showing in the notifications and on the lock screen, and before Android 16 as an ordinary notification.
+             */
+            val title: String get() = CopyRuntime.string(R.string.settings_live_update_title)
+
+            /**
+             * Follow the solve from your lock screen.
+             * Note: Explanation under the Live Updates switch. The solve is the crossword the person is solving with their room.
+             */
+            val footer: String get() = CopyRuntime.string(R.string.settings_live_update_footer)
+
+            /**
+             * Off for Crossy in Android Settings.
+             * Note: Shown under the Live Updates switch, which is then off and cannot be changed, when notifications are turned off for Crossy in Android's settings, or the kind called Rooms you left is. Keep Crossy as is. notifications.openSettings follows.
+             */
+            val offInSystem: String get() = CopyRuntime.string(R.string.settings_live_update_off_in_system)
         }
 
         object appearance {

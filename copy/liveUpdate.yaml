@@ -1,0 +1,37 @@
+# Live Update: what an Android phone shows of a room the person left running, as an ongoing notification
+# (PROTOCOL.md section 12a, "On an Android phone"). On Android 16 it is a Live Update: it stands at the top
+# of the notifications and on the lock screen, and a chip in the status bar holds the percentage. Before 16
+# it is an ordinary notification. The app draws it (apps/android/app, liveroom/).
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs.
+# Read from other surfaces: the title is the room's own name, or common.untitledRoom; once the puzzle is
+# solved the title is completion.solved, the together form, and the room's name stands under it.
+# Left as code on purpose: the percentage is the platform's own formatter's, and the clock is digits, whose
+# readings after an hour are pinned by vectors/live-activity/clock-schedule.json.
+# Widths: a phone shows about 45 characters of the line under the title before it cuts it.
+surface: liveUpdate
+platforms: [android]
+messages:
+  liveUpdate.channel:
+    text: Rooms you left
+    note: What Android calls this kind of notification on Crossy's page in Android Settings, where each kind has a switch. It is one room at a time, the last puzzle the person was solving and has not finished.
+  liveUpdate.progress:
+    text: "{filled} of {total} squares"
+    args: { filled: number, total: number }
+    note: How much of the grid is filled, under the room's name. filled is the number of squares holding a letter, total the number of squares in the grid (at most 625, a 25 by 25 grid). Says how full the grid is, never whether it is right. Who is in the room may follow (liveUpdate.line).
+  liveUpdate.line:
+    text: "{progress} · {here}"
+    args: { progress: string, here: string }
+    note: The line under the room's name when somebody is in the room. progress is liveUpdate.progress and here one of the lines below.
+  liveUpdate.here.one:
+    text: "{name} is here"
+    args: { name: string }
+    note: Who has the room open, when one other person does. name is their name, or Someone.
+  liveUpdate.here.two:
+    text: "{name} and {other} are here"
+    args: { name: string, other: string }
+    note: The same for two people.
+  liveUpdate.here.more:
+    text: "{name}, {other}, and others are here"
+    args: { name: string, other: string }
+    note: The same for three or more. How many is not said, because the phone is told of four people at most.

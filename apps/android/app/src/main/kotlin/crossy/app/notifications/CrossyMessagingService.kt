@@ -8,9 +8,13 @@ import crossy.app.CrossyApplication
 import crossy.protocol.PushToken
 
 class CrossyMessagingService : FirebaseMessagingService() {
-    private val notifications get() = (application as CrossyApplication).notifications
+    private val app get() = application as CrossyApplication
 
-    override fun onRegistered(installationId: String) = notifications.gave(PushToken(installationId))
+    override fun onRegistered(installationId: String) = app.notifications.gave(PushToken(installationId))
 
-    override fun onMessageReceived(message: RemoteMessage) = notifications.arrived(message.data)
+    /** An invitation, or the room this phone has left. Each knows its own. */
+    override fun onMessageReceived(message: RemoteMessage) {
+        app.notifications.arrived(message.data)
+        app.liveRooms.arrived(message.data)
+    }
 }

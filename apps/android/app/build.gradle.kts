@@ -183,6 +183,7 @@ dependencies {
     implementation(libs.camera.view)
     implementation(libs.zxing.core)
     implementation(libs.firebase.messaging)
+    implementation(libs.androidx.core)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     // Test-only: the activity itself on the JVM, JUnit 4 under Robolectric run by the vintage engine, as :ui's.

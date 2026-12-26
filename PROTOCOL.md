@@ -750,18 +750,34 @@ The clock is computed on device, never pushed. The activity's immutable attribut
 
 Swift decoding MUST stay tolerant of unknown keys: the payload grows by expand/contract (an additive field bumps nothing, section 14), and the two sides deploy on different clocks. The widget ships inside the app and updates only on an App Store release, while the server deploys independently and continuously, so the server may add a field the installed widget has never seen. The widget MUST ignore any key it does not recognize rather than fail to decode, exactly as section 3 requires of the WebSocket receiver.
 
+### On an Android phone
+
+An Android app shows the same room as an ongoing notification, a Live Update on Android 16, and starts it the same way, when an ongoing room goes to the background. The server decides what to send and when exactly as above, and sends it through Firebase to each Android phone following the room.
+
+The message has `data` and no `notification`: `about` is `room`, then `gameId`, `event`, `at` (when it was sent), `state` (the content-state above, as JSON text) and, on an `end`, `until` (the `dismissal-date`). `event` is `update`, `finish` for the alerting update of a completed game, or `end`. It names nobody and no room: the app has the room's name, its people's names and `firstFillAt` from before it was left, and draws the words itself. `vectors/live-activity/android-sent.json` pins the message for each decision, and `android-read.json` what an app takes from one.
+
+- Firebase does not keep messages in order. An app MUST drop one whose `at` is not later than the last it took for that room, and any for a room it is not following.
+- Priority 10 is high priority and 5 is normal. A message lives as long as its `apns-expiration` would, but an `end` lives for twelve hours, since a notification stays until something takes it away.
+- `finish` makes its sound once, and what it says stands until the `end`'s `until`. An `end` of any other kind takes the notification away at once and says nothing.
+- A notification the person swipes away does not come back until they leave a room again. The app then takes the phone off the room, as it does when it comes to the front.
+- The clock follows `clock-schedule.json`: the system's own under an hour, and after that the static reading at each draw, which is what the clock push is for.
+
 ### REST endpoints
 
-Both are bearer-authenticated with the same tokens as the rest of the API, and live on the core API alongside the section 12 routes.
+All are bearer-authenticated with the same tokens as the rest of the API, and live on the core API alongside the section 12 routes.
 
 | Route                                               | Who    | Behavior                                                                                                                        |
 | --------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /games/{gameId}/live-activity-tokens`         | member | `{ token, environment }` registers an ActivityKit per-activity update token; upsert on token conflict; `204`                     |
 | `DELETE /games/{gameId}/live-activity-tokens/{token}` | member | unregister a token; idempotent (`204` even if the row is gone); a caller may delete only rows whose `user_id` is their own       |
+| `POST /games/{gameId}/live-activity-tokens` | member | `{ token, platform: "android" }`: this Android phone follows this room, and no other; `204` |
+| `POST /games/{gameId}/live-activity-tokens/forget` | full account or guest | `{ token }`: this Android phone no longer follows this room; `204`, also when it did not. Only the caller's own, and only for this room |
 
 `POST` requires the caller to be a member of the game (any role), the same membership gate the section 12 member endpoints use: a non-member is `NOT_PARTICIPANT`, an unknown game `GAME_NOT_FOUND`, and a missing token or an `environment` outside `{ sandbox, production }` is `VALIDATION`. The write is an upsert on the token (its primary key), so a re-registration after an app restart refreshes the row rather than erroring. `environment` records which APNs host minted the token: a Debug build mints a sandbox token, so the emitter must push to `api.sandbox.push.apple.com` for it and `api.push.apple.com` for a production token, never the wrong host.
 
 `DELETE` is idempotent and returns `204` whether or not the row existed, so an app tearing down its activity never has to check first. The delete is scoped by `user_id` as well as token, so a caller can remove only their own registrations; another user's token is never touched, and the response does not reveal whether it existed.
+
+**An Android phone's token** is the Firebase installation ID it registers with `POST /devices` (section 12d), by the same shape: Firebase gives an app one, not one for each notification, so the phone follows one room at a time and registering it for another moves it. It is the key to all of that phone's messages, so it is only ever in a body, which is why it is taken off a room by a route of its own and not by an address. This registration is separate from `POST /devices`, which is an account's and is for invitations: a guest follows a room too, and a phone can want one and not the other. `POST /devices/forget` takes the phone off its room as well.
 
 The registry is API-owned (single writer `crossy_api`, INV-7); the push emitter reads it under a SELECT grant, the same cross-service read-coupling shape section 12 already uses for the completion and avatar reads. It carries no board content: a token, the owning `user_id` and `game_id`, the environment, and a `created_at`, nothing solution-bearing (INV-6). Rows are short-lived by nature: a lock-screen Live Activity caps at about 12 hours, so a token older than that is dead. The reader filters by a `created_at` window rather than trusting the table to be swept, so no sweeper job is required for correctness; a stale row simply falls outside the window.
 
@@ -1118,7 +1134,7 @@ A person's phone can show an invitation while the app is not in front: an iPhone
 | Route | Who | Behavior |
 | ----- | --- | -------- |
 | `POST /devices` | full account | `{token, environment}` for an iPhone, `{token, platform: "android"}` for an Android phone: send this account's notifications to this phone; `204`, the same again |
-| `POST /devices/forget` | public | `{token}`: send this phone nothing; `204`, also when it is not known |
+| `POST /devices/forget` | public | `{token}`: send this phone nothing, a room it follows (section 12a) included; `204`, also when it is not known |
 
 **Devices.** A body with no `platform` is an iPhone's: `token` is what Apple gave the app for this phone, as lowercase hex, 32 to 512 characters, and `environment` is `sandbox` or `production`, as for a Live Activity (section 12a). With `platform: "android"`, `token` is the Firebase installation ID the app was registered under, 1 to 512 visible ASCII characters and otherwise opaque, and there is no environment. Anything else is `400 VALIDATION`, another `platform` included. `vectors/crews/devices.json` pins both bodies. An app registers on every sign-in, on every launch while signed in, and whenever it is given another token, and only once its person has allowed notifications. One token belongs to one account: registering it for another moves it. An account keeps its ten newest. The ten are counted together, whichever kind they are. A token is forgotten on `forget`, when its account is deleted, and when Apple or Google says that it is gone.
 
