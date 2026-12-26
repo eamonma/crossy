@@ -109,7 +109,7 @@ import { endgameOptedOut } from "./endgame/optOut";
 import { useEndgameData } from "./endgame/useEndgameData";
 import { useTvInRoom } from "./party/remote/useTvInRoom";
 import { caughtUpAt } from "./endgame/titles/scene";
-import { useRoomTitles } from "./endgame/titles/useRoomTitles";
+import { useRoomPicks } from "./endgame/useRoomPicks";
 import {
   useDelayedFlag,
   RECONNECT_OVERLAY_GRACE_MS,
@@ -541,9 +541,9 @@ export function LiveApp({
         : mintShareLink(shareApi, bearer, gameId),
     [shareApi, bearer, gameId],
   );
-  // The party projector plays the titles reveal big, as a paired TV does; it reads the titles with
-  // the member's bearer once the room is solved.
-  const projectorTitles = useRoomTitles(
+  // The party projector plays the titles reveal big, as a paired TV does; it reads the titles, and
+  // what everyone was like, with the member's bearer once the room is solved.
+  const projector = useRoomPicks(
     party && shareApi !== null ? { apiBase: shareApi, gameId, bearer } : null,
     party && state.phase === "ready" ? state.ready.connection.store : null,
   );
@@ -653,7 +653,8 @@ export function LiveApp({
         code={state.ready.code}
         name={state.ready.name}
         solvedShareLink={solvedShareLink}
-        titles={projectorTitles}
+        titles={projector.titles}
+        personalities={projector.personalities}
         // Leaving party mode drops ?party=1 and lands back on the interactive game, the exit
         // side of the same toggle the sidebar menu opens.
         onExit={() =>
@@ -1609,9 +1610,27 @@ export function LiveGame({
 
   const analysis = useGameAnalysis({
     source: analysisSource,
-    // A room drawing the endgame reads nothing from the bundle.
-    enabled: boardCompleted && !showEndgame,
+    // A room drawing the endgame reads nothing from the bundle, but for someone without the
+    // keystrokes: who placed each square, to light one person's (endgame/personalities).
+    enabled: boardCompleted && (!showEndgame || endgame.kind === "list"),
   });
+  const owners = useMemo(
+    () =>
+      analysis.status === "ready"
+        ? new Map(
+            Object.entries(analysis.bundle.owners).map(([cell, id]) => [
+              Number(cell),
+              id,
+            ]),
+          )
+        : null,
+    [analysis],
+  );
+  // The share card of the panel below says what everyone was like, as every surface does.
+  const { personalities } = useRoomPicks(
+    showEndgame ? null : analysisSource,
+    store,
+  );
 
   // The solve replay's one clock (REPLAY.md: "one clock, two views"), lifted here so the momentum
   // ribbon (the playhead, via AnalysisPanel) and the mosaic (the time-gated reveal) move together.
@@ -1661,6 +1680,7 @@ export function LiveGame({
       analysis.status === "ready"
         ? {
             bundle: analysis.bundle,
+            personalities,
             members,
             cols: puzzle.cols,
             rows: puzzle.rows,
@@ -1671,7 +1691,7 @@ export function LiveGame({
             gameId,
           }
         : undefined,
-    [analysis, members, puzzle, ready, name, gameId],
+    [analysis, personalities, members, puzzle, ready, name, gameId],
   );
 
   // The "Copy share link" action's resolver: mint (or return) the game's public share link over REST
@@ -1865,6 +1885,8 @@ export function LiveGame({
             selfId={ready.selfId}
             tvInRoom={tvInRoom}
             onTitles={setTitlesPlaying}
+            finishedAt={completedAt}
+            owners={owners}
             foot={
               finished !== null &&
               ready.selfId !== null && (

@@ -24,6 +24,7 @@ import type {
   ScreenSnapshot,
 } from "../follower/screen";
 import type { Fetch } from "./seatApi";
+import type { WirePersonality } from "../../endgame/personalities/reader";
 import type { WireTitle } from "../../endgame/titles/reader";
 
 export interface TvScreening {
@@ -31,6 +32,8 @@ export interface TvScreening {
   readonly follower: Follower;
   /** The room's titles, in playing order (ENDGAME.md 5.9); none for a room without them. */
   readonly titles?: readonly WireTitle[];
+  /** What everyone was like (PERSONALITIES.md); none for a room without them. */
+  readonly personalities?: readonly WirePersonality[];
 }
 
 export interface ScreeningSource {
@@ -99,7 +102,12 @@ export function useScreening({
       reduceMotion: reduced,
       timing: TV_TIMING,
     });
-    setScreening({ player, follower, titles: play.titles ?? [] });
+    setScreening({
+      player,
+      follower,
+      titles: play.titles ?? [],
+      personalities: play.personalities ?? [],
+    });
     return () => {
       follower.dispose();
       player.stop();

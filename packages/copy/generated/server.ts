@@ -58,7 +58,7 @@ export const common = {
 export const completion = {
   /**
    * {company, select, solo {Solved} other {Solved together}}
-   * Note: Says the puzzle is solved. In small capitals over the analysis. company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line. And it replaces the room's name in that Live Activity once the room is solved, on the lock screen (about 16 characters fit) and in the expanded Dynamic Island, again the together form for every solve.
+   * Note: Says the puzzle is solved. In small capitals over the analysis, and the title of the notification an Android phone keeps for a room, once the room is solved. company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line. And it replaces the room's name in that Live Activity once the room is solved, on the lock screen (about 16 characters fit) and in the expanded Dynamic Island, again the together form for every solve.
    */
   solved: (args: { company: string }): string => {
     switch (args.company) {
@@ -170,6 +170,107 @@ export const notifications = {
    * Note: The only line when someone invites the reader to a crew nobody has named.
    */
   askedUnnamed: (args: { name: string }): string => args.name + " invited you to a crew",
+} as const;
+
+export const personality = {
+  cameo: {
+    /**
+     * a cameo
+     * Note: A name for one person's game, under their name or inside You were a cameo tonight. Lower case, no full stop. Someone who placed one to three squares. A cameo is a short, welcome appearance by a star, so never a word for doing little.
+     */
+    name: "a cameo",
+  },
+  regular: {
+    /**
+     * a regular
+     * Note: A name for one person's game, under their name or inside You were a regular tonight. Lower case, no full stop. Someone who was there each time the room sat down to the puzzle, as at a cafe.
+     */
+    name: "a regular",
+  },
+  homebody: {
+    /**
+     * a homebody
+     * Note: A name for one person's game, under their name or inside You were a homebody tonight. Lower case, no full stop. Someone whose squares were mainly in one quarter of the grid. A homebody likes staying home.
+     */
+    name: "a homebody",
+  },
+  steadyHand: {
+    /**
+     * a steady hand
+     * Note: A name for one person's game, under their name or inside You were a steady hand tonight. Lower case, no full stop. Someone whose every letter was right as typed. A steady hand never slips.
+     */
+    name: "a steady hand",
+  },
+  metronome: {
+    /**
+     * a metronome
+     * Note: A name for one person's game, under their name or inside You were a metronome tonight. Lower case, no full stop. Someone who placed squares evenly from start to finish. A metronome is the device that ticks a steady beat for a musician.
+     */
+    name: "a metronome",
+  },
+  scribbler: {
+    /**
+     * a scribbler
+     * Note: A name for one person's game, under their name or inside You were a scribbler tonight. Lower case, no full stop. Someone who typed a lot of letters on the way to their squares. Fond, a busy pencil.
+     */
+    name: "a scribbler",
+  },
+  lateBloomer: {
+    /**
+     * a late bloomer
+     * Note: A name for one person's game, under their name or inside You were a late bloomer tonight. Lower case, no full stop. Someone who placed at least half of their squares near the end. A late bloomer comes into flower late in the season.
+     */
+    name: "a late bloomer",
+  },
+  earlyBird: {
+    /**
+     * an early bird
+     * Note: A name for one person's game, under their name or inside You were an early bird tonight. Lower case, no full stop. Someone who placed at least half of their squares near the start. From the saying that the early bird catches the worm.
+     */
+    name: "an early bird",
+  },
+  workhorse: {
+    /**
+     * a workhorse
+     * Note: A name for one person's game, under their name or inside You were a workhorse tonight. Lower case, no full stop. Someone who placed a great many squares. Never say the workhorse or give the name a place in an order; two people can both be one.
+     */
+    name: "a workhorse",
+  },
+  openingAct: {
+    /**
+     * an opening act
+     * Note: A name for one person's game, under their name or inside You were an opening act tonight. Lower case, no full stop. Someone who began many answers that other people went on to finish, as the first band on the night warms up the room.
+     */
+    name: "an opening act",
+  },
+  meddler: {
+    /**
+     * a meddler
+     * Note: A name for one person's game, under their name or inside You were a meddler tonight. Lower case, no full stop. Someone who finished many answers other people had begun. A fond tease for a busy player, not a complaint.
+     */
+    name: "a meddler",
+  },
+  wanderer: {
+    /**
+     * a wanderer
+     * Note: A name for one person's game, under their name or inside You were a wanderer tonight. Lower case, no full stop. Someone whose squares are spread over the whole grid.
+     */
+    name: "a wanderer",
+  },
+  topBilling: {
+    /**
+     * a headliner
+     * Note: A name for one person's game, under their name or inside You were a headliner tonight. Lower case, no full stop. Someone who placed the larger part of some of the grid's longest answers. A headliner is the act whose name is largest on the poster. Its key is topBilling because headliner is the key of one of the ceremony's titles.
+     */
+    name: "a headliner",
+  },
+  allRounder: {
+    /**
+     * an all-rounder
+     * Note: A name for one person's game, under their name or inside You were an all-rounder tonight. Lower case, no full stop. Someone whose game leaned no particular way, a bit of everything. From sport, a player good at every part of the game. Never a word for ordinary.
+     */
+    name: "an all-rounder",
+  },
 } as const;
 
 export const share = {
@@ -572,6 +673,6 @@ export const titles = {
 } as const;
 
 /** Every server string, in English. */
-export const Copy = { analysis, common, completion, join, notifications, share, titles } as const;
+export const Copy = { analysis, common, completion, join, notifications, personality, share, titles } as const;
 
 export type CopyTable = typeof Copy;

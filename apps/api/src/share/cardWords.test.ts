@@ -54,7 +54,7 @@ describe("the server card's words are the server table's (copy-catalog.md §8)",
           name: "Ada",
           colorLight: "#8B68E8",
           colorDark: "#C0A8FF",
-          title: { label: Copy.titles.workhorse.label },
+          title: { label: Copy.personality.workhorse.name },
         },
         { name: "Grace", colorLight: "#F56C2A", colorDark: "#FF7C00" },
       ],
@@ -80,7 +80,7 @@ describe("the server card's words are the server table's (copy-catalog.md §8)",
     expect(og).toContain(byline);
     expect(og).toContain(Copy.share.card.solvers({ count: 2 }));
     expect(og).toContain(Copy.analysis.stats.sittings({ count: 2 }));
-    expect(og).toContain(Copy.titles.workhorse.label);
+    expect(og).toContain(Copy.personality.workhorse.name);
 
     const portrait = textRuns(
       completionCardSvg(card, { ground: "dark", variant: "portrait" }).svg,
@@ -115,8 +115,12 @@ describe("the server card's words are the server table's (copy-catalog.md §8)",
     expect(once).toContain(Copy.share.card.squares({ count: 4 }));
   });
 
-  it("the API's card modules hold no English: cardWords.ts and titleLabels.ts word nothing themselves", () => {
-    for (const file of ["cardWords.ts", "titleLabels.ts"]) {
+  it("the API's card modules hold no English: cardWords.ts, personalityNames.ts and titleLabels.ts word nothing themselves", () => {
+    for (const file of [
+      "cardWords.ts",
+      "personalityNames.ts",
+      "titleLabels.ts",
+    ]) {
       const source = readFileSync(resolve(here, file), "utf8")
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/\/\/.*$/gm, "")

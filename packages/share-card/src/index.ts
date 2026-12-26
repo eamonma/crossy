@@ -21,7 +21,6 @@ export {
   DARK_BOARD,
   LIGHT_BOARD,
   MAX_CREDITS,
-  MAX_OG_CREDITS,
   OWNER_TINT,
   completionBoardSvg,
   completionCardSvg,

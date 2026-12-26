@@ -87,6 +87,20 @@ export function restTiles(
   }));
 }
 
+/** The tiles at rest while the board lights one person's squares (endgame/personalities): the ones
+ * they earned among the squares they placed, each in their colour alone, since a lit square says who
+ * and nothing else. */
+export function litTiles(
+  tiles: readonly Tile[],
+  light: { readonly cells: ReadonlySet<number>; readonly color: string },
+): Tile[] {
+  return tiles
+    .filter(
+      (tile) => light.cells.has(tile.cell) && tile.colors.includes(light.color),
+    )
+    .map((tile) => ({ ...tile, colors: [light.color] }));
+}
+
 /** Every tile on the stage's board now. */
 export function tilesOf(clock: TileClock): Tile[] {
   const { pos, reduced, t, seq } = clock;

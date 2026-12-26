@@ -1,5 +1,7 @@
 // The strip of names and faces under the TV's board, a thin render over strip.ts: each face in
-// its person's colour, lit by the room's state (`data-glow`, tv.css), the name under it.
+// its person's colour, lit by the room's state (`data-glow`, tv.css), the name under it, and in a
+// finished room what each was like under that ("a wanderer", design/post-game/PERSONALITIES.md), one
+// line across the strip and never a number.
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { Copy } from "@crossy/copy/web";
@@ -9,11 +11,14 @@ export function PeopleStrip({
   members,
   extra,
   colorOf,
+  said = null,
 }: {
   members: readonly StripMember[];
   extra: number;
   /** A person's colour on the night ground. */
   colorOf: (wireColor: string) => string;
+  /** What each person was like, once the names are up; null until then and in a room with none. */
+  said?: ReadonlyMap<string, string> | null;
 }) {
   if (members.length === 0)
     return (
@@ -22,7 +27,11 @@ export function PeopleStrip({
       </div>
     );
   return (
-    <ul className="tv-strip">
+    <ul
+      className="tv-strip"
+      data-said={said === null ? undefined : ""}
+      data-many={said !== null && members.length > 8 ? "" : undefined}
+    >
       {members.map((m) => (
         <li
           key={m.userId}
@@ -33,6 +42,9 @@ export function PeopleStrip({
         >
           <Face member={m} />
           <span className="tv-name">{m.name}</span>
+          {said?.has(m.userId) === true && (
+            <span className="tv-was">{said.get(m.userId)}</span>
+          )}
         </li>
       ))}
       {extra > 0 && (

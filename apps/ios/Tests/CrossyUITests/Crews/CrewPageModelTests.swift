@@ -71,7 +71,7 @@ final class CrewPageModelTests: XCTestCase {
         server.changed = .failure(CrewsFailure(.offline))
         await model.setInvitations(on: false)
         XCTAssertTrue(model.invitationsAreOn)
-        XCTAssertEqual(model.said, Copy.common.errors.network)
+        XCTAssertEqual(crews.message?.text, Copy.common.errors.network)
     }
 
     func test_leaving_saysWhoCanRemovePeopleNext_onlyToWhoeverCan() async {
@@ -124,7 +124,21 @@ final class CrewPageModelTests: XCTestCase {
         XCTAssertEqual(model.question?.title, Copy.crews.confirm.takeBack.title(name: "Wes Clarke"))
         let left = await model.confirm(try XCTUnwrap(model.question))
         XCTAssertFalse(left)
-        XCTAssertEqual(model.said, Copy.crews.said.takenBack(name: "Wes Clarke"))
+        XCTAssertEqual(crews.message?.text, Copy.crews.said.takenBack(name: "Wes Clarke"))
+    }
+
+    /// The page has no line of its own: what a press came to is said as anywhere else, and goes by itself.
+    func test_aNewLink_isSaidOverTheTabs_andGoesByItself() async throws {
+        let clock = HandClock()
+        crews = CrewsModel(
+            port: server, sleep: clock.sleep,
+            shelf: CrewsShelfStore(UserDefaults(suiteName: "CrewPageModelTests")!))
+        let model = await open(Sample.crew())
+        model.ask(to: .newLink)
+        _ = await model.confirm(try XCTUnwrap(model.question))
+        XCTAssertEqual(crews.overTabs, .message(CrewMessage(Copy.crews.said.newLink)))
+        await clock.pass(.seconds(2))
+        XCTAssertNil(crews.message)
     }
 
     // MARK: A puzzle being made
@@ -152,7 +166,7 @@ final class CrewPageModelTests: XCTestCase {
         server.page = page(Sample.crew())
         let to = await model.enter(Sample.making())
         XCTAssertNil(to)
-        XCTAssertEqual(model.said, Copy.crews.error.neverMade)
+        XCTAssertEqual(crews.message?.text, Copy.crews.error.neverMade)
         XCTAssertEqual(model.crew?.making, [])
     }
 
@@ -164,14 +178,14 @@ final class CrewPageModelTests: XCTestCase {
             inRoom: false)
         let room = await model.enter(on)
         XCTAssertNil(room)
-        XCTAssertEqual(model.said, Copy.crews.error.puzzleClosed)
+        XCTAssertEqual(crews.message?.text, Copy.crews.error.puzzleClosed)
     }
 
     func test_aNameTheServerRefused_saysWhy() async {
         let model = await open(Sample.crew())
         server.made = .failure(CrewsFailure(.code(.nameTooLong)))
         await model.rename("A name")
-        XCTAssertEqual(model.said, Copy.crews.error.nameTooLong)
+        XCTAssertEqual(crews.message?.text, Copy.crews.error.nameTooLong)
         await model.rename("Sunday crew")
         XCTAssertEqual(server.calls("name").count, 1)
     }
