@@ -184,6 +184,8 @@ public final class CrewsModel {
 
     @ObservationIgnored private let unmade = NewCrew()
     @ObservationIgnored private let leavings: CrewLeavings
+    /// The floors that have been looked at, so that going back to one has it as it was.
+    @ObservationIgnored private var floors: [String: CrewFloorModel] = [:]
     /// Something to say that came while the app was behind another.
     @ObservationIgnored private var owed: String?
     /// What the reader is called, and their picture, for the chair of a crew that is not made yet.
@@ -267,6 +269,14 @@ public final class CrewsModel {
         }
     }
 
+    /// A crew's solved puzzles where they lie round its table.
+    public func floor(of crewId: String) -> CrewFloorModel {
+        if let known = floors[crewId] { return known }
+        let floor = CrewFloorModel(crewId: crewId, port: port)
+        floors[crewId] = floor
+        return floor
+    }
+
     // MARK: - The account
 
     /// Whose crews these will be, known before `GET /me` has said whether they have any: an account that
@@ -328,6 +338,7 @@ public final class CrewsModel {
         (me, owed) = ((nil, nil), nil)
         announced = []
         unmade.forget()
+        floors = [:]
         leavings.forget()
         reading += 1
     }

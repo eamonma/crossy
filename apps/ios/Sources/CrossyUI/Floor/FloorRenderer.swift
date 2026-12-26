@@ -48,7 +48,7 @@
         private let looksOnly: MTLDepthStencilState
 
         private var look: FloorLook?
-        private var puzzles: [FloorPuzzle] = []
+        private var puzzles: [FloorPuzzle?] = []
         private var chairs: [FloorChair] = []
         private var squares: MTLBuffer?
         private var puzzleRows: MTLBuffer?
@@ -150,8 +150,15 @@
         /// Compiles the shaders. Nothing is drawn before it is done.
         func warm() async throws {
             guard made == nil else { return }
-            made = try await Self.compile(device)
+            let compiling = Self.compiled[device.registryID] ?? Task { [device] in try await Self.compile(device) }
+            Self.compiled[device.registryID] = compiling
+            do { made = try await compiling.value } catch {
+                Self.compiled[device.registryID] = nil
+                throw error
+            }
         }
+        /// Compiled once for every floor there is.
+        private static var compiled: [UInt64: Task<Made, Error>] = [:]
         private nonisolated static func compile(_ device: MTLDevice) async throws -> Made {
             let library = try await device.makeLibrary(source: FloorShaders.source, options: nil)
             var ready = Made(drawn: [:], painted: [:])
@@ -198,8 +205,8 @@
             self.look = look
             isUnpainted = true
         }
-        /// Every puzzle, in the plan's order.
-        func lay(_ puzzles: [FloorPuzzle], chairs: [FloorChair]) {
+        /// Every puzzle, in the plan's order, nil for one with no colours yet.
+        func lay(_ puzzles: [FloorPuzzle?], chairs: [FloorChair]) {
             self.chairs = chairs
             // A texture has room for this many, and no crew has solved as many.
             self.puzzles = Array(puzzles.prefix(2048))
@@ -207,11 +214,17 @@
             var rows: [PuzzleRow] = []
             var all: [UInt8] = []
             for puzzle in self.puzzles {
+                guard let puzzle else {
+                    rows.append(PuzzleRow(first: 0, cols: 0, rows: 0))
+                    continue
+                }
                 rows.append(PuzzleRow(first: UInt32(first), cols: UInt32(puzzle.stone.cols), rows: UInt32(puzzle.stone.rows)))
                 all += puzzle.squares
                 first += puzzle.squares.count
             }
             guard !rows.isEmpty else { return }
+            // A buffer of nothing is no buffer.
+            if all.isEmpty { all = [0] }
             squares = device.makeBuffer(bytes: all, length: all.count, options: .storageModeShared)
             puzzleRows = device.makeBuffer(
                 bytes: rows, length: rows.count * MemoryLayout<PuzzleRow>.stride, options: .storageModeShared)
@@ -486,9 +499,9 @@
                         how: SIMD4(slab.size.x, slab.size.y, 0.045, look.isDark ? 0.7 : 0.42)))
                 laid.append(
                     SlabRow(
-                        at: SIMD4(x, y, rocking.sink, 1), turn: world.turn(of: index).vector,
+                        at: SIMD4(x, y, rocking.sink, world.painted[index]), turn: world.turn(of: index).vector,
                         // Every board keeps its colour away from the light, a little under the glaze.
-                        size: SIMD4(slab.size.x, slab.size.y, index < puzzles.count ? Float(index) : -1, look.isDark ? 0.86 : 0.8)))
+                        size: SIMD4(slab.size.x, slab.size.y, index < puzzles.count && puzzles[index] != nil ? Float(index) : -1, look.isDark ? 0.86 : 0.8)))
             }
             let table = world.table
             shades.append(
@@ -502,7 +515,9 @@
             for chair in chairs {
                 // `turn` goes the way the floor's y does, toward the reader.
                 let (c, s) = (cos(chair.turn), -sin(chair.turn))
-                let colour = look.people[min(chair.slot, look.people.count - 1)]
+                // One kept for somebody who has not come is hardly there.
+                let own = look.people[min(chair.slot, look.people.count - 1)]
+                let colour = chair.isAsked ? own + (look.ground - own) * 0.72 : own
                 let half = (atan2(-c, s) + .pi) / 2
                 solids.append(
                     SolidRow(

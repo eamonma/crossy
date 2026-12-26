@@ -28,7 +28,7 @@ public struct FloorBox: Equatable, Sendable {
     }
 }
 
-public struct FloorPlan: Sendable {
+public struct FloorPlan: Equatable, Sendable {
     /// A square of a crossword.
     public static let square: Float = 1 / 15
     /// How far the floor goes on past its stones, so that small gaps among them are floor too.
@@ -47,11 +47,14 @@ public struct FloorPlan: Sendable {
         }
     }
 
+    public let stones: [FloorStone]
     /// In the order they were given.
     public let slabs: [Slab]
     /// For each slab, those with no more than a joint between.
     public let neighbours: [[Int]]
     public let edges: FloorBox
+
+    public static func == (a: FloorPlan, b: FloorPlan) -> Bool { a.stones == b.stones }
 
     public init(_ stones: [FloorStone]) {
         let slabs = stones.map { stone in
@@ -62,6 +65,7 @@ public struct FloorPlan: Sendable {
                     (Float(stone.y) + Float(stone.rows - 1) / 2) * Self.square),
                 size: SIMD2(Float(stone.cols), Float(stone.rows)) * Self.square)
         }
+        self.stones = stones
         self.slabs = slabs
         neighbours = slabs.indices.map { i in
             slabs.indices.filter { j in

@@ -52,7 +52,7 @@
                 .preferredColorScheme(light == .phone ? nil : isDark ? .dark : .light)
                 .task(id: count) {
                     let count = count
-                    let made = await Task.detached { FloorLaid(FloorFixture.puzzles(count)) }.value
+                    let made = await Task.detached { FloorFixture.laid(count) }.value
                     if !Task.isCancelled { laid = made }
                 }
             }

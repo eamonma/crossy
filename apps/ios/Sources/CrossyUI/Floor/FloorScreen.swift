@@ -20,7 +20,7 @@
                 let safe = proxy.safeAreaInsets
                 FloorCanvas(
                     laid: laid, chairs: chairs, look: FloorLook(ground), isCalm: reducesMotion || isCalmed,
-                    insets: UIEdgeInsets(top: safe.top + 60, left: 12, bottom: safe.bottom + 28, right: 12),
+                    insets: UIEdgeInsets(top: max(safe.top + 8, 116), left: 12, bottom: safe.bottom + 28, right: 12),
                     onThree: { showsTimes.toggle() },
                     onTimes: showsTimes ? { (times, drawnAt) = ($0, $1) } : nil
                 )

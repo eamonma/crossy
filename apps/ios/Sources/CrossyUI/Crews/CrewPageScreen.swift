@@ -19,6 +19,8 @@ public struct CrewPageScreen: View {
     /// Shares the crew's link, once it is known. A new crew has none until somebody wants it.
     private let onShare: (_ link: @escaping () async -> URL?) -> Void
     private let onHome: () -> Void
+    /// To the crew's solved puzzles where they lie round its table. Nil where nothing can draw them.
+    private let onFloor: ((String) -> Void)?
     @State private var isNaming = false
     @State private var typed = ""
     /// To iPhone Settings, for somebody who has notifications off. Nil for anybody else.
@@ -35,7 +37,7 @@ public struct CrewPageScreen: View {
         crewId: String, crews: CrewsModel, zoom: RoomZoomSource? = nil, onRoom: @escaping (String) -> Void,
         onWait: @escaping (String) -> Void, onStart: @escaping (String) -> Void,
         onShare: @escaping (_ link: @escaping () async -> URL?) -> Void, onHome: @escaping () -> Void,
-        onNotificationSettings: (() -> Void)? = nil, onTurnOnNotifications: (() -> Void)? = nil
+        onFloor: ((String) -> Void)? = nil, onNotificationSettings: (() -> Void)? = nil, onTurnOnNotifications: (() -> Void)? = nil
     ) {
         _model = State(initialValue: CrewPageModel(crewId: crewId, crews: crews))
         self.zoom = zoom
@@ -44,6 +46,7 @@ public struct CrewPageScreen: View {
         self.onStart = onStart
         self.onShare = onShare
         self.onHome = onHome
+        self.onFloor = onFloor
         self.onNotificationSettings = onNotificationSettings
         self.onTurnOnNotifications = onTurnOnNotifications
     }
@@ -319,6 +322,7 @@ public struct CrewPageScreen: View {
     private func solved(_ crew: Crew) -> some View {
         if let games = model.games, !games.games.isEmpty {
             Section(Copy.crews.page.together.title) {
+                way(crew)
                 ForEach(games.games, id: \.face.gameId) { game in
                     if game.open {
                         Button { onRoom(game.face.gameId) } label: { row(game, crew) }
@@ -335,6 +339,17 @@ public struct CrewPageScreen: View {
             }
             .listRowBackground(Color(rgb: ground.tokens.cell))
         }
+    }
+
+    /// To the floor, and nothing at all from a server that has none.
+    @ViewBuilder
+    private func way(_ crew: Crew) -> some View {
+        #if os(iOS)
+            if let onFloor, let floor = model.floor {
+                CrewFloorWay(floor: floor, chairs: FloorChair.of(crew.people, you: model.you)) { onFloor(floor.crewId) }
+                    .listRowInsets(EdgeInsets())
+            }
+        #endif
     }
 
     private func row(_ game: CrewPuzzleSolved, _ crew: Crew) -> some View {

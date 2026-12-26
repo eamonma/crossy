@@ -36,12 +36,21 @@ enum ArrivalRoute: Hashable {
     case fixtureRoom
     /// A crew's page, over Rooms. A room of the crew's is pushed over the page.
     case crew(String)
+    /// A crew's solved puzzles round its table, over the crew's page. A room is pushed over them.
+    case crewFloor(String)
     /// Asking Slop for a puzzle (PROTOCOL.md section 12e).
     case slopAsk
     /// Waiting for one. The same page is the room of the game the puzzle becomes, so that its board stays.
     case slopWait(String)
 
     var isRoom: Bool {
+        switch self {
+        case .crew, .crewFloor: return false
+        default: return true
+        }
+    }
+    /// It has the whole screen, the tab bar's part included.
+    var isWhole: Bool {
         if case .crew = self { return false }
         return true
     }
@@ -614,6 +623,8 @@ struct ArrivalRootView: View {
                         // one: the old room stays on screen and the new one is never opened.
                         if case .crew(let crewId) = route {
                             crewPage(crewId).id(route)
+                        } else if case .crewFloor(let crewId) = route {
+                            crewFloor(crewId).id(route)
                         } else {
                             destination(route, pop: { popRoom() })
                                 .id(route)
@@ -640,7 +651,7 @@ struct ArrivalRootView: View {
                 // re-push warmed them, owner report 2026-07-12); keying off the path
                 // here has no such race, and the path empties at the start of a button
                 // pop so the bar rides that animation.
-                .toolbar(path.contains(where: \.isRoom) ? .hidden : .visible, for: .tabBar)
+                .toolbar(path.contains(where: \.isWhole) ? .hidden : .visible, for: .tabBar)
             } label: {
                 Label { Text(verbatim: Copy.shell.nav.rooms) } icon: { SquareIcon.rooms.image }
             }
@@ -842,6 +853,8 @@ struct ArrivalRootView: View {
         case .crew(let crewId):
             // Only Rooms pushes one, from its own closure.
             crewPage(crewId)
+        case .crewFloor(let crewId):
+            crewFloor(crewId)
         case .slopAsk:
             SlopAskScreen(
                 slop: model.slop, plan: model.plan, crews: model.crews, crewId: nextGame?.crewId, onRoom: openSlopRoom,
@@ -946,6 +959,8 @@ struct ArrivalRootView: View {
         case .room(let gameId, _): return .room(gameId)
         case .fixtureRoom: return .room("fixture")
         case .crew(let crewId): return .elsewhere("crew \(crewId)", covered: isCovered)
+        // It has no banner, so nothing that shows there has been seen.
+        case .crewFloor(let crewId): return .elsewhere("floor \(crewId)", covered: true)
         case .slopAsk: return .elsewhere(CrewsScreen.slop, covered: isCovered)
         case .slopWait: return openGame.map(CrewsScreen.room) ?? .elsewhere(CrewsScreen.slop, covered: isCovered)
         case nil:
@@ -1004,12 +1019,19 @@ struct ArrivalRootView: View {
             crewId: crewId, crews: model.crews, zoom: RoomZoomSource(namespace: roomZoom),
             onRoom: openCrewRoom(_:), onWait: openCrewWait(_:), onStart: startPuzzle(for:),
             onShare: shareCrewLink(_:), onHome: { path.removeAll() },
-            onNotificationSettings: settings, onTurnOnNotifications: turnOn
+            onFloor: { path.append(.crewFloor($0)) }, onNotificationSettings: settings, onTurnOnNotifications: turnOn
         )
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { CrewLeftLines(crews: model.crews) }
         .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews) }
+    }
+
+    private func crewFloor(_ crewId: String) -> some View {
+        CrewFloorScreen(crewId: crewId, crews: model.crews)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .background(FloorPopHold())
     }
 
     private func shareCrewLink(_ link: @escaping () async -> URL?) {
@@ -1086,7 +1108,7 @@ struct ArrivalRootView: View {
         switch tab == .rooms ? path.last : puzzlesPath.last {
         case .room(let gameId, _): return gameId
         case .slopWait(let roomId): return slopGame?.waitingRoomId == roomId ? slopGame?.gameId : nil
-        case .fixtureRoom, .crew, .slopAsk, nil: return nil
+        case .fixtureRoom, .crew, .crewFloor, .slopAsk, nil: return nil
         }
     }
 

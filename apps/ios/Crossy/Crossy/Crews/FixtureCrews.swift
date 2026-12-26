@@ -239,6 +239,11 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
         .success(CrewGames(games: [], nextBefore: nil))
     }
 
+    /// A server with no stones: the walk's crews have no floor.
+    func crewTiles(_ crewId: String, before: Int?) async -> CrewsAnswer<CrewTiles> {
+        .success(CrewTiles(tiles: [], stones: nil, nextBefore: nil))
+    }
+
     func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<Crew> {
         await pause()
         if LaunchFacts.value("i3CrewsNew") == "refused" { return .failure(CrewsFailure(.notOpen)) }

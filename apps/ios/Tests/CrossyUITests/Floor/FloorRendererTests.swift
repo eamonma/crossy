@@ -38,7 +38,7 @@
             world.frame = frame
             world.isDark = isDark
             if animals {
-                world.stand(FloorStands.on(puzzles, plan))
+                world.stand(FloorLaid(puzzles.map(\.stone), puzzles).standing)
                 for one in world.herd {
                     let picture = try XCTUnwrap(FloorPicture.porcelain(one.kind))
                     renderer.add(one.kind, picture: picture)

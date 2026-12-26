@@ -207,10 +207,10 @@ enum FloorShaders {
 
     // MARK: A slab
 
-    struct SlabRow { float4 at; float4 turn; float4 size; };   // size: wide, high, its layer or -1, its colour
+    struct SlabRow { float4 at; float4 turn; float4 size; };   // at.w: how far its colours have come | wide, high, its layer or -1, how much of its colour it keeps
     struct SlabOut {
         float4 at [[position]]; float2 on; float3 way; float3 place; float part [[flat]];
-        float3 x [[flat]]; float3 y [[flat]]; float4 size [[flat]];
+        float3 x [[flat]]; float3 y [[flat]]; float4 size [[flat]]; float painted [[flat]];
     };
     // The one slab, cut to its own size: its corners and its edge stay as they are.
     static float cut(float v, float w) {
@@ -226,7 +226,7 @@ enum FloorShaders {
         out.place = turned(row.turn, float3(out.on, p.z)) + row.at.xyz;
         out.way = turned(row.turn, float3(c.way));
         out.x = turned(row.turn, float3(1, 0, 0)); out.y = turned(row.turn, float3(0, 1, 0));
-        out.size = row.size; out.part = c.part;
+        out.size = row.size; out.part = c.part; out.painted = row.at.w;
         out.at = page.view * float4(out.place, 1);
         return out;
     }
@@ -245,7 +245,7 @@ enum FloorShaders {
             float2 size = round(in.size.xy * 15), fill = 1 - 0.03 / in.size.xy;
             float2 b = (uv - 0.5) / fill + 0.5, g = b * size, fw = max(wide / fill, 1e-4);
             float pw = max(fw.x, fw.y);
-            float inside = 1 - smoothstep(-0.7, 0.7, box((b - 0.5) * size, size * 0.5, 0) / pw);
+            float inside = (1 - smoothstep(-0.7, 0.7, box((b - 0.5) * size, size * 0.5, 0) / pw)) * in.painted;
             float away = length(page.lamp.xyz - in.place) / page.lamp.w;
             float wake = max(in.size.w, 1 - smoothstep(0.25, 1.25, away));
             // Close to, a black square has its own sharp edge; from afar, its share of each point.
@@ -476,6 +476,7 @@ enum FloorShaders {
                         device const PuzzleRow* rows [[buffer(1)]], constant float4* people [[buffer(2)]],
                         uint3 at [[thread_position_in_grid]]) {
         PuzzleRow row = rows[at.z];
+        if (row.cols == 0) { out.write(float4(0), at.xy, at.z); return; }
         int2 size = int2(row.cols, row.rows);
         float2 g = (float2(at.xy) + 0.5) / float(out.get_width()) * float2(size);
         int2 mid = int2(g);
@@ -496,6 +497,7 @@ enum FloorShaders {
     kernel void blocks_k(texture2d_array<float, access::write> out [[texture(0)]], device const uchar* squares [[buffer(0)]],
                          device const PuzzleRow* rows [[buffer(1)]], uint3 at [[thread_position_in_grid]]) {
         PuzzleRow row = rows[at.z];
+        if (row.cols == 0) { out.write(float4(0), at.xy, at.z); return; }
         float2 size = float2(row.cols, row.rows), each = size / float(out.get_width());
         float2 low = float2(at.xy) * each, high = low + each;
         float dark = 0;

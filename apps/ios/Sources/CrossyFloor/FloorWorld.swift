@@ -46,8 +46,8 @@ public struct FloorWorld: Sendable {
     }
 
     public let plan: FloorPlan
-    /// The colour each slab gives the light that goes through it.
-    public var tones: [SIMD3<Float>]
+    /// The colour each slab gives the light that goes through it. Nil for one with no colours yet.
+    public var tones: [SIMD3<Float>?]
     public var frame = FloorFrame(size: SIMD2(1, 1)) {
         didSet {
             guard frame != oldValue else { return }
@@ -67,6 +67,9 @@ public struct FloorWorld: Sendable {
 
     public internal(set) var crystal = FloorCrystal()
     public internal(set) var rocking: [Rocking]
+    /// How far each slab's colours have come up.
+    public private(set) var painted: [Float]
+    private var colours: [Bool]?
     public internal(set) var herd: [FloorAnimal] = []
     /// Which of the herd is on the crystal.
     public internal(set) var rider: Int?
@@ -93,14 +96,30 @@ public struct FloorWorld: Sendable {
     /// The light with no puzzle under it.
     static let plain = SIMD3<Float>(1, 0.93, 0.8)
 
-    public init(plan: FloorPlan, tones: [SIMD3<Float>]) {
+    public init(plan: FloorPlan, tones: [SIMD3<Float>?]) {
         self.plan = plan
         self.tones = tones
         rocking = plan.slabs.map { slab in
             Rocking(
                 level: SIMD2(lot(slab.middle, 1), lot(slab.middle, 2)) * 0.016, turn: lot(slab.middle, 3) * 0.012)
         }
+        painted = [Float](repeating: 1, count: plan.slabs.count)
         crystal.high = table.top
+    }
+
+    /// Which slabs have their colours. The first ones are there, and later ones come up.
+    public mutating func paint(_ has: [Bool]) {
+        if colours == nil { painted = has.map { $0 ? 1 : 0 } }
+        colours = has
+    }
+    private mutating func stepColours(_ dt: Float) -> Bool {
+        guard let colours, zip(colours, painted).contains(where: { $0 ? $1 < 1 : $1 > 0 }) else { return false }
+        for index in painted.indices {
+            let to: Float = colours[index] ? 1 : 0
+            guard painted[index] != to else { continue }
+            painted[index] = isCalm || abs(painted[index] - to) < 0.004 ? to : ease(painted[index], to: to, rate: 5, dt)
+        }
+        return true
     }
 
     public mutating func takeTold() -> [FloorTold] {
@@ -226,6 +245,7 @@ public struct FloorWorld: Sendable {
         let n = max(1, Int((seconds * 120).rounded(.up)))
         let dt = seconds / Float(n)
         var isBusy = moveView(seconds)
+        isBusy = stepColours(seconds) || isBusy
         for _ in 0..<n {
             let was = (crystal.at, crystal.speed)
             var moves = stepCrystal(dt)

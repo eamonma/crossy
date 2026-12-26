@@ -104,9 +104,3 @@ struct FloorLook: Equatable {
         SIMD3(Float(c.red), Float(c.green), Float(c.blue)) / 255
     }
 }
-
-/// A chair at the table: whose colour, and how far round from the table's right, toward the reader first.
-struct FloorChair: Equatable {
-    let slot: Int
-    let turn: Float
-}

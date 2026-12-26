@@ -15,6 +15,10 @@
         ]
         private static let sizes = [15, 15, 21, 15, 9, 15, 15, 5, 13, 15, 15, 21, 15, 11, 15, 5, 15, 9, 15, 15]
 
+        static func laid(_ count: Int) -> FloorLaid {
+            let puzzles = puzzles(count)
+            return FloorLaid(puzzles.map(\.stone), puzzles)
+        }
         static func puzzles(_ count: Int) -> [FloorPuzzle] {
             let sides = (0..<count).map { sizes[($0 * 7) % sizes.count] }
             let kinds = EndgameAnimals.kinds.keys.sorted()

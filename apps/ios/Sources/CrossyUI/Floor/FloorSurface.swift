@@ -9,19 +9,6 @@
     import UIKit
     import simd
 
-    /// The floor's puzzles, worked out away from the main thread.
-    struct FloorLaid: Sendable {
-        let puzzles: [FloorPuzzle]
-        let plan: FloorPlan
-        let standing: [FloorWorld.Standing]
-
-        init(_ puzzles: [FloorPuzzle]) {
-            self.puzzles = puzzles
-            plan = FloorPlan(puzzles.map(\.stone))
-            standing = FloorStands.on(puzzles, plan)
-        }
-    }
-
     final class FloorSurface: UIView {
         override class var layerClass: AnyClass { CAMetalLayer.self }
         private var metal: CAMetalLayer { layer as! CAMetalLayer }
@@ -90,20 +77,29 @@
                 red: CGFloat(look.ground.x), green: CGFloat(look.ground.y), blue: CGFloat(look.ground.z), alpha: 1)
             renderer?.dress(look)
             world?.isDark = look.isDark
-            world?.tones = laid?.puzzles.map { $0.tone(look.people) } ?? []
+            world?.tones = laid?.puzzles.map { $0?.tone(look.people) } ?? []
             wake()
         }
         func lay(_ laid: FloorLaid, chairs: [FloorChair]) {
             guard laid.puzzles != self.laid?.puzzles || chairs != self.chairs else { return }
+            let isSame = laid.plan == self.laid?.plan
             (self.laid, self.chairs) = (laid, chairs)
             renderer?.lay(laid.puzzles, chairs: chairs)
-            var world = FloorWorld(plan: laid.plan, tones: look.map { look in laid.puzzles.map { $0.tone(look.people) } } ?? [])
-            world.isDark = look?.isDark ?? false
-            world.isCalm = isCalm
-            world.stand(laid.standing)
-            self.world = world
-            grips.removeAll()
-            fit()
+            let tones = look.map { look in laid.puzzles.map { $0?.tone(look.people) } } ?? []
+            // More colours on the same floor leave everything on it where it is, a crystal in a hand included.
+            if isSame, world != nil {
+                world!.tones = tones
+            } else {
+                var world = FloorWorld(plan: laid.plan, tones: tones)
+                world.isDark = look?.isDark ?? false
+                world.isCalm = isCalm
+                self.world = world
+                grips.removeAll()
+                fit()
+            }
+            world!.paint(laid.puzzles.map { $0 != nil })
+            world!.stand(laid.standing)
+            wake()
             let kinds = laid.standing.map(\.kind).filter { renderer?.has($0) == false }
             Task { [weak self] in
                 for kind in kinds {
