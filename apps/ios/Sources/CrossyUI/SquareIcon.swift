@@ -6,6 +6,7 @@ import SwiftUI
 public enum SquareIcon: String, CaseIterable, Sendable {
     case newGame = "squares.new"
     case puzzles = "squares.puzzles"
+    case rooms = "squares.rooms"
 
     /// A symbol, so the system sizes it with the text beside it and tints it when its tab is chosen.
     public var image: Image { Image(rawValue, bundle: .module) }

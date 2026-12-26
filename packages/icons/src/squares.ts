@@ -5,7 +5,8 @@
 // Each is one path of filled outlines, nonzero: a line is drawn as its outline and a hole runs
 // anticlockwise, because an iPhone symbol can hold no strokes.
 
-export type SquareName = "new" | "search" | "puzzles" | "slop" | "studio";
+export type SquareName =
+  "new" | "search" | "puzzles" | "slop" | "studio" | "rooms";
 
 export const SQUARES: Readonly<Record<SquareName, string>> = {
   /** New game: three squares, and a plus where the fourth goes. */
@@ -43,4 +44,8 @@ export const SQUARES: Readonly<Record<SquareName, string>> = {
     "M8.4 3h-5A1.4 1.4 0 0 0 2 4.4v8.2A1.4 1.4 0 0 0 3.4 14h8.2a1.4 1.4 0 0 0 1.4-1.4v-5l-4.1 4.1-4.6.2.2-4.9z",
     "M11.9 1.9a1 1 0 0 1 1.4 0l.8.8a1 1 0 0 1 0 1.4L8.3 9.9l-2.7.5.5-2.7z",
   ].join(""),
+
+  /** Rooms: a black square with a roof and a door. */
+  rooms:
+    "M8.9 1.75l4.6 3.9a1.4 1.4 0 0 1 .5 1.07v5.88a1.4 1.4 0 0 1-1.4 1.4H10V9.8a.8.8 0 0 0-.8-.8H6.8a.8.8 0 0 0-.8.8V14H3.4A1.4 1.4 0 0 1 2 12.6V6.72a1.4 1.4 0 0 1 .5-1.07l4.6-3.9a1.4 1.4 0 0 1 1.8 0z",
 };

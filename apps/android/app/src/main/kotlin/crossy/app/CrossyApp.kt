@@ -38,8 +38,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -902,7 +900,7 @@ internal fun ShellFrame(
                                     ) { Text("$waiting") }
                                 }
                             },
-                        ) { Icon(Icons.Filled.Home, contentDescription = null) }
+                        ) { Icon(painterResource(R.drawable.squares_rooms), contentDescription = null) }
                     }
                     ShellTabItem(tab, ShellTab.PUZZLES, Copy.shell.nav.puzzles, onTabChange) {
                         Icon(painterResource(R.drawable.squares_puzzles), contentDescription = null)

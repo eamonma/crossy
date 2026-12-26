@@ -6,8 +6,8 @@ import { SQUARES, type SquareName } from "./squares";
 export const IOS_DIR = "apps/ios/Sources/CrossyUI/Resources/Squares.xcassets";
 export const ANDROID_DIR = "apps/android/app/src/main/res/drawable";
 
-const IOS: readonly SquareName[] = ["new", "puzzles"];
-const ANDROID: readonly SquareName[] = ["puzzles"];
+const IOS: readonly SquareName[] = ["new", "puzzles", "rooms"];
+const ANDROID: readonly SquareName[] = ["puzzles", "rooms"];
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 const info = { author: "xcode", version: 1 };
