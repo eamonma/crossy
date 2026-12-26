@@ -268,6 +268,39 @@ final class CrewsWalk: XCTestCase {
         sees("The invitation was withdrawn.")
     }
 
+    /// A puzzle still being made: pressing its notification leads to the waiting room, and somebody who has
+    /// left it can come back.
+    func test_aWaitsNotification_leadsToTheWaitingRoom_andThereIsAWayBack_PROTOCOL12d() {
+        let wait = "-i3Crews making -i3Slop clues -i3SlopAs friend -i3SlopCrew -i3SlopOff"
+        let line = app.descendants(matching: .any).matching(identifier: "slop-line").firstMatch
+        launch("\(wait) -i3PressJoin w1 -i3MeDelay 6000")
+        XCTAssertTrue(line.waitForExistence(timeout: 30), "the notification did not lead to the waiting room")
+        still("105-pressed-wait", after: 1)
+        app.navigationBars.buttons.firstMatch.tap()
+        sees("New crew")
+        misses("Maya Lindqvist is making a puzzle")
+        still("106-left-wait")
+        press("Open Sunday crew")
+        sees("Maya Lindqvist is making a puzzle")
+        still("107-crews-page-wait")
+        press("Join puzzle")
+        XCTAssertTrue(line.waitForExistence(timeout: 20), "the crew's page did not lead to the waiting room")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.tabBars.buttons["Puzzles"].tap()
+        let row = app.descendants(matching: .any).matching(identifier: "slop-row").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "Puzzles has no way back")
+        still("108-puzzles-wait", after: 1)
+        row.tap()
+        XCTAssertTrue(line.waitForExistence(timeout: 20), "the row did not lead to the waiting room")
+
+        // Nothing pressed on the lock screen: the invitation waits on Rooms.
+        launch(wait)
+        sees("Maya Lindqvist is making a puzzle")
+        still("109-rooms-wait")
+        press("Join puzzle")
+        XCTAssertTrue(line.waitForExistence(timeout: 20), "the invitation did not lead to the waiting room")
+    }
+
     func test_somebodyInvitedWhileTheAppWasOpen_seesCrewsOnComingBack() {
         launch("-i3Crews question -i3CrewsLater")
         sees("Coffee mini")

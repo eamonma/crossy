@@ -37,6 +37,7 @@ import type { Bearer } from "../net/authedFetch";
 import { getMe, setDisplayName, setReactionSet } from "../profile/api";
 import { rememberFeatures, rememberedFeatures } from "./rememberedFeatures";
 import type { FeatureStorage } from "./rememberedFeatures";
+import { comingBack, goingAway } from "./returnAddress";
 
 /** Refresh the token when it has under a minute left, so REST and the WS hello get a fresh one. */
 const REFRESH_THRESHOLD_SEC = 60;
@@ -78,6 +79,16 @@ function defaultCurrentUrl(): { origin: string; pathAndQuery: string } {
   const loc = globalThis.window?.location;
   if (loc === undefined) return { origin: "", pathAndQuery: "/" };
   return { origin: loc.origin, pathAndQuery: `${loc.pathname}${loc.search}` };
+}
+
+/** Gives an invite its own name back in the address bar (returnAddress.ts). */
+function restoreAddress(): void {
+  const page = globalThis.window;
+  if (page?.location === undefined) return;
+  const { pathname, search, hash } = page.location;
+  const now = `${pathname}${search}${hash}`;
+  const left = comingBack(now);
+  if (left !== now) page.history.replaceState(page.history.state, "", left);
 }
 
 /**
@@ -418,7 +429,9 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
 
   return {
     async load(): Promise<IdentitySession | null> {
+      // Answered only once the vendor has read the address it sent somebody back to.
       const { data } = await supabase.auth.getSession();
+      restoreAddress();
       current = withFeatures(data.session);
       return current;
     },
@@ -456,7 +469,7 @@ export function createSupabaseIdentity(deps: SupabaseIdentityDeps): Identity {
       redirectPath?: string,
     ): Promise<void> {
       const { origin, pathAndQuery } = currentUrl();
-      const redirectTo = `${origin}${redirectPath ?? pathAndQuery}`;
+      const redirectTo = `${origin}${goingAway(redirectPath ?? pathAndQuery)}`;
       // The map yields a plain string so a custom OIDC id ("custom:hisbaan") fits; the vendor's
       // Provider union does not name it, so cast narrowly here, at the one call that consumes it.
       const { error } = await supabase.auth.signInWithOAuth({
