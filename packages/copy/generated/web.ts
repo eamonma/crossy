@@ -6845,6 +6845,63 @@ export const slop = {
      */
     example: "a pigeon’s five year plan",
     /**
+     * For example, {words}
+     * Note: What a screen reader says of the example in the empty field, after the field's label, so nobody takes the example for words already typed. words is one of the examples, for example "For example, an opera about soup".
+     */
+    exampleSaid: (args: { words: string }): string => "For example, " + args.words,
+    examples: {
+      /**
+       * a wedding with too many geese
+       * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+       */
+      geese: "a wedding with too many geese",
+      /**
+       * one star reviews of the sea
+       * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+       */
+      sea: "one star reviews of the sea",
+      /**
+       * an opera about soup
+       * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+       */
+      soup: "an opera about soup",
+      /**
+       * a knight's laundry day
+       * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+       */
+      knight: "a knight’s laundry day",
+      /**
+       * the crew of a ship in a bottle
+       * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+       */
+      bottle: "the crew of a ship in a bottle",
+      /**
+       * things lost in the sofa
+       * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+       */
+      sofa: "things lost in the sofa",
+      /**
+       * a moth in a lamp shop
+       * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+       */
+      moth: "a moth in a lamp shop",
+      /**
+       * dracula at the dentist
+       * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+       */
+      dracula: "dracula at the dentist",
+      /**
+       * a viking at the library
+       * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+       */
+      viking: "a viking at the library",
+      /**
+       * a salmon's morning commute
+       * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+       */
+      salmon: "a salmon’s morning commute",
+    },
+    /**
      * AI writes the puzzle from your words. Nobody sees the answers, including you.
      * Note: Under the field where someone types the words, before they ask. The one place that says a machine writes the puzzle, and that the person who asks does not see the answers either, since they are about to solve the puzzle.
      */

@@ -58,6 +58,7 @@ export function openOnline(
     copy,
     presses,
     newKey,
+    signedIn: () => session.read().account,
     ...timers,
   });
   const wake = (): void => {

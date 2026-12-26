@@ -1,6 +1,6 @@
-// Whether the Studio stands inside the app, beside its sidebar, or is a page of its own, as it is for
-// a guest and for someone signed out. Inside, the app has the way home, the page's one <main>, the
-// command menu and the phone's header.
+// Whether the Studio stands inside the app, beside its sidebar, as it does wherever a person meets it,
+// or is a page of its own, as in tests and labs. Inside, the app has the way home, the page's one
+// <main>, the command menu and the phone's header.
 import { createContext, useContext } from "react";
 
 export const InShell = createContext(false);

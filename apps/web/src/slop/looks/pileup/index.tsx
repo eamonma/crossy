@@ -7,6 +7,7 @@ import { Burst } from "../kit/Burst";
 import { Crop } from "../kit/Crop";
 import { Him } from "../kit/Him";
 import { FONTS } from "../kit/Metal";
+import { News } from "../kit/news/NewsStrip";
 import { Numbers } from "../kit/Numbers";
 import { srcsOf } from "../kit/pictures";
 import { Rays } from "../kit/Rays";
@@ -145,7 +146,7 @@ function Window(shown: RoomShown) {
 
 export const look: Look = {
   Him,
-  room: { Ground, Frame, Words, Window },
+  room: { Ground, Frame, Words, Window, Foot: News },
   decks: { seals: SEALS, readouts: READOUTS },
   needs: {
     fonts: [FONTS.panel],
