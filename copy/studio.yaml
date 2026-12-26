@@ -209,7 +209,7 @@ messages:
   studio.editor.loading:
     text: Opening the puzzle…
     inProgress: true
-    note: Spoken while a puzzle opens.
+    note: Spoken while a puzzle opens, and shown in the grid's place once that takes more than a few seconds.
   studio.editor.saved:
     text: Saved
     note: Beside the title once the last change is saved, in the person's account if they keep puzzles there.

@@ -325,7 +325,7 @@ export const studio = {
     titleLabel: "Title",
     /**
      * Opening the puzzle…
-     * Note: Spoken while a puzzle opens.
+     * Note: Spoken while a puzzle opens, and shown in the grid's place once that takes more than a few seconds.
      */
     loading: "Opening the puzzle…",
     /**

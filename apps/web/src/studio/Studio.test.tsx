@@ -247,6 +247,46 @@ describe("your puzzles", () => {
     await find("This browser isn’t saving puzzles.", "h2");
   });
 
+  it("holds the page's frame while a puzzle comes, says so once it is slow, and lets the maker leave", async () => {
+    await newPuzzle();
+    const { repository } = device;
+    let arrive = (): void => {};
+    const slow = new Promise<void>((resolve) => (arrive = resolve));
+    device = {
+      ...device,
+      repository: {
+        ...repository,
+        open: (id) => slow.then(() => repository.open(id)),
+      },
+    };
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await reload();
+      expect(document.querySelector(".st-editor > .st-bar")).not.toBeNull();
+      const line = () => named("Opening the puzzle…", "p")!;
+      // A screen reader hears it at once.
+      expect(line().closest('[role="status"]')).not.toBeNull();
+      expect(line().className).toBe("sr-only");
+      await doing(async () => void vi.advanceTimersByTime(2_900));
+      expect(line().className).toBe("sr-only");
+      await doing(async () => void vi.advanceTimersByTime(200));
+      expect(line().className).not.toBe("sr-only");
+    } finally {
+      vi.useRealTimers();
+    }
+    arrive();
+    await find(/crossword|grid/i, '[role="grid"]');
+    expect(named("Opening the puzzle…", "p")).toBeUndefined();
+
+    device.repository = {
+      ...repository,
+      open: () => new Promise(() => {}),
+    };
+    await reload();
+    await press("Your puzzles");
+    expect(at).toBe("/studio");
+  });
+
   it("says a deleted puzzle was deleted at its own address, and brings it back there", async () => {
     await newPuzzle();
     await device.repository.remove("p1");

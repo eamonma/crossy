@@ -14,6 +14,7 @@ import { openPuzzle } from "../store/openPuzzle";
 import type { OpenResult } from "../store/openPuzzle";
 import { useMain } from "../inShell";
 import { Editor } from "./Editor";
+import { Opening } from "./Opening";
 
 export function PuzzlePage({
   puzzleId,
@@ -76,8 +77,13 @@ export function PuzzlePage({
     [puzzleId, device],
   );
 
-  if (result === null)
-    return <div role="status" aria-label={Copy.studio.editor.loading} />;
+  const toList = (): void => navigate(studioHref(params));
+  /** Open it afresh, with the frame of a puzzle that is on its way. */
+  const again = (): void => {
+    setResult(null);
+    setTries((n) => n + 1);
+  };
+  if (result === null) return <Opening onBack={toList} />;
   const { damaged, notFound, newer, storage, unreachable } = Copy.studio;
   switch (result.status) {
     case "open":
@@ -91,34 +97,30 @@ export function PuzzlePage({
         />
       );
     case "notFound":
-      return (
-        <Stopped {...notFound} onAction={() => navigate(studioHref(params))} />
-      );
+      return <Stopped {...notFound} onAction={toList} />;
     case "deleted":
       return (
         <Deleted
           restore={async () => {
             await device.repository.restore(puzzleId);
-            setTries((n) => n + 1);
+            again();
           }}
-          onList={() => navigate(studioHref(params))}
+          onList={toList}
         />
       );
     case "madeByNewer":
       return <Stopped {...newer} onAction={() => window.location.reload()} />;
     case "damaged":
-      return (
-        <Stopped {...damaged} onAction={() => navigate(studioHref(params))} />
-      );
+      return <Stopped {...damaged} onAction={toList} />;
     case "unreachable":
-      return <Stopped {...unreachable} onAction={() => setTries(tries + 1)} />;
+      return <Stopped {...unreachable} onAction={again} />;
     case "failed":
       return (
         <Stopped
           title={storage.unavailable.title}
           body={storage.unavailable.body}
           action={storage.retry}
-          onAction={() => setTries(tries + 1)}
+          onAction={again}
         />
       );
   }

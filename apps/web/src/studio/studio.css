@@ -258,6 +258,13 @@
   background: var(--color-panel);
   box-shadow: 0 0 0 2px var(--color-focus-ring);
 }
+/* A title that is on its way, over the room of the facts under it. */
+.st-title-waits {
+  display: flex;
+  align-items: center;
+  height: 1.375rem;
+  margin-bottom: 1rem;
+}
 .st-title-facts {
   display: flex;
   gap: var(--spacing-2);
@@ -423,6 +430,11 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+.st-opening {
+  display: grid;
+  place-items: center;
+  padding: var(--spacing-4);
 }
 .st-panel {
   position: absolute;
