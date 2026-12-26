@@ -536,8 +536,8 @@ that the oldest steps out. A lifted word paints over them. The TV sends none (`p
     glazed tiles. The whole board, its porcelain and its animals draw in one canvas (SwiftUI
     `Canvas`, Compose `Canvas`), each glaze composited once and cached: an SVG node per tile
     cannot hold a 225-tile wave on a mid phone.
-27. **Each title brings its animal.** Thrown from the deed's last tile, bisque, glazed at the
-    name, home in the card's gap to its black square at four fifths size
+27. **Each title brings its animal.** Thrown from the deed's last tile, bisque, glazed clear at
+    the name (white porcelain, in no one's colour), home in the card's gap to its black square at four fifths size
     (`vectors/endgame/titles/rest-spots.json`), or to the shelf under a board with none free.
     Reduce Motion: no wave, no Thrown; the board and the animals appear as they end.
 28. **The Marquee credits the finished room.** A credits row once the reveal is over, never in

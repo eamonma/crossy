@@ -19,8 +19,6 @@ export interface RestGlaze {
   readonly titles: readonly SaidTitle[];
   readonly letters: ReadonlyMap<number, string>;
   readonly colorOf: (userId: string | null) => string;
-  /** Everyone in the room: the room's own moment's animal wears their colours. */
-  readonly cast: readonly string[];
 }
 
 /** The glaze the room's board rests with; null while the reveal runs, or with no titles. */
@@ -47,7 +45,6 @@ export function GlazedRest({
       blocks: puzzle.blocks,
       writers: null,
       colorOf: glaze.colorOf,
-      cast: glaze.cast,
       titles: glaze.titles,
       reduced: true,
     };
