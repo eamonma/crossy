@@ -62,6 +62,8 @@ export interface PuzzleRepository {
   listDeleted(): Promise<PuzzleSummary[]>;
   /** Null when there is no such puzzle, or it is deleted. */
   open(id: string): Promise<StoredPuzzle | null>;
+  /** It is deleted, and can still be restored. */
+  isDeleted(id: string): Promise<boolean>;
   /** The document may be mid-edit; it is stored whole. Without a history, the one kept stays. */
   save(
     id: string,

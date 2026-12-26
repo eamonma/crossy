@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommandMenuProvider } from "../commands/CommandMenuProvider";
 import { NavPrefsProvider } from "../ui/useNavPrefs";
 import { ThemeProvider } from "../ui/useTheme";
+import { AccountUnreachable } from "./contracts";
 import { fakeServices } from "./contracts/fakes";
 import type { StudioDevice } from "./device";
 import Studio from "./Studio";
@@ -244,6 +245,35 @@ describe("your puzzles", () => {
     device = makeDevice(null);
     await show();
     await find("This browser isn’t saving puzzles.", "h2");
+  });
+
+  it("says a deleted puzzle was deleted at its own address, and brings it back there", async () => {
+    await newPuzzle();
+    await device.repository.remove("p1");
+    await reload();
+    await find("This puzzle was deleted.", "h1");
+    expect(text()).not.toContain("in this browser");
+    await press("Restore puzzle");
+    await find(/crossword|grid/i, '[role="grid"]');
+    expect(at).toBe("/studio/p1");
+    expect(await device.repository.listDeleted()).toEqual([]);
+  });
+
+  it("says why a deleted puzzle could not be restored, and leaves the way to the others", async () => {
+    await newPuzzle();
+    await device.repository.remove("p1");
+    device = {
+      ...device,
+      repository: {
+        ...device.repository,
+        restore: () => Promise.reject(new AccountUnreachable()),
+      },
+    };
+    await reload();
+    await press("Restore puzzle");
+    await find(/^Your account can’t be reached/, '[role="alert"]');
+    await press("Your puzzles");
+    expect(at).toBe("/studio");
   });
 
   it("says plainly when a puzzle is not here", async () => {

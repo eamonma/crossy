@@ -243,13 +243,16 @@ messages:
     note: Spoken label of the row of tabs under the grid on a phone.
   studio.notFound.title:
     text: This puzzle isn't in this browser.
-    note: "Heading when the address names a puzzle that is not here: deleted, or made in another browser."
+    note: "Heading when the address names a puzzle that is not here: deleted for good, or made in another browser."
   studio.notFound.body:
     text: The puzzle may have been deleted, or made in another browser or on another device.
     note: Under that heading.
   studio.notFound.action:
     text: Your puzzles
     note: Button that goes to the list of puzzles.
+  studio.deleted.title:
+    text: This puzzle was deleted.
+    note: Heading when the address names a puzzle in Recently deleted. The buttons under it are Restore puzzle and Your puzzles.
   studio.unreachable.title:
     text: This puzzle can't be opened right now.
     note: Heading when the puzzle is not on this device and the person's account, which may have it, can't be reached.
@@ -294,7 +297,7 @@ messages:
     note: A line over the grid when the open puzzle was deleted elsewhere.
   studio.gone.action:
     text: Restore puzzle
-    note: Button beside that line. It brings the puzzle back with what is on screen.
+    note: Button beside that line. It brings the puzzle back with what is on screen. Also the button on the page of a deleted puzzle.
 
   # The account: lines over the grid about the copy the person's account keeps
   studio.account.save:

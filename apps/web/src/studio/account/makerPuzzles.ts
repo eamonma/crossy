@@ -392,6 +392,20 @@ export function createMakerPuzzles({
       await device.put(id, account, held, { createdAt, savedAt });
       return device.open(id);
     },
+    async isDeleted(id) {
+      const { account } = session.read();
+      const row = await rowOf(id);
+      if (row !== undefined)
+        return (
+          (row.account === undefined || isMine(row, account)) &&
+          device.isDeleted(id)
+        );
+      if (account === null) return false;
+      const { status } = await whileSignedIn(account).open(id, null);
+      if (status === "offline" || status === "notSignedIn")
+        throw new AccountUnreachable();
+      return status === "deleted";
+    },
     save: device.save,
     async create(document, copyOf) {
       const who = session.read();

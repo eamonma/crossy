@@ -424,6 +424,32 @@ describe("deleting a puzzle that is in the account", () => {
     });
   });
 
+  it("tells a deleted puzzle from one there is not, wherever it is, and to its maker alone", async () => {
+    const [laptop, phone] = [browser(), browser()];
+    const id = await laptop.puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    for (const { puzzles } of [laptop, phone])
+      expect(await puzzles.isDeleted(id)).toBe(false);
+    await laptop.puzzles.remove(id);
+    await vi.waitFor(() =>
+      expect(account.puzzles.get(id)!.deletedAt).not.toBeNull(),
+    );
+    // The phone has never had it, and has not read the list.
+    for (const { puzzles } of [laptop, phone]) {
+      expect(await puzzles.open(id)).toBeNull();
+      expect(await puzzles.isDeleted(id)).toBe(true);
+      expect(await puzzles.isDeleted("nowhere")).toBe(false);
+    }
+    phone.online.is = false;
+    await expect(phone.puzzles.isDeleted(id)).rejects.toMatchObject({
+      name: "AccountUnreachable",
+    });
+    for (const someone of [NOBODY, { account: "other", mayStart: true }]) {
+      laptop.signIn(someone);
+      expect(await laptop.puzzles.isDeleted(id)).toBe(false);
+    }
+  });
+
   it("INV-S6: a puzzle with work the account lacks is not deleted here with it", async () => {
     const { puzzles, online, tell, titles } = browser();
     const id = await puzzles.create(CAT);

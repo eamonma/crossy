@@ -384,7 +384,7 @@ export const studio = {
   notFound: {
     /**
      * This puzzle isn't in this browser.
-     * Note: Heading when the address names a puzzle that is not here: deleted, or made in another browser.
+     * Note: Heading when the address names a puzzle that is not here: deleted for good, or made in another browser.
      */
     title: "This puzzle isn’t in this browser.",
     /**
@@ -397,6 +397,13 @@ export const studio = {
      * Note: Button that goes to the list of puzzles.
      */
     action: "Your puzzles",
+  },
+  deleted: {
+    /**
+     * This puzzle was deleted.
+     * Note: Heading when the address names a puzzle in Recently deleted. The buttons under it are Restore puzzle and Your puzzles.
+     */
+    title: "This puzzle was deleted.",
   },
   unreachable: {
     /**
@@ -481,7 +488,7 @@ export const studio = {
     body: "This puzzle was deleted in another tab.",
     /**
      * Restore puzzle
-     * Note: Button beside that line. It brings the puzzle back with what is on screen.
+     * Note: Button beside that line. It brings the puzzle back with what is on screen. Also the button on the page of a deleted puzzle.
      */
     action: "Restore puzzle",
   },

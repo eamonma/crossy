@@ -1,10 +1,12 @@
 // `/studio/<id>`: open the puzzle, or say plainly why it is not here.
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { gameHref, homeHref, studioHref } from "../../nav";
 import type { Navigate } from "../../nav";
 import { openOnline } from "../account/openOnline";
+import { AccountUnreachable } from "../contracts";
 import type { PuzzleOnline } from "../contracts";
 import type { StudioDevice } from "../device";
 import { inviteHref } from "../publishing/inviteHref";
@@ -92,6 +94,16 @@ export function PuzzlePage({
       return (
         <Stopped {...notFound} onAction={() => navigate(studioHref(params))} />
       );
+    case "deleted":
+      return (
+        <Deleted
+          restore={async () => {
+            await device.repository.restore(puzzleId);
+            setTries((n) => n + 1);
+          }}
+          onList={() => navigate(studioHref(params))}
+        />
+      );
     case "madeByNewer":
       return <Stopped {...newer} onAction={() => window.location.reload()} />;
     case "damaged":
@@ -112,16 +124,51 @@ export function PuzzlePage({
   }
 }
 
+/** A puzzle in the trash, at its own address. */
+function Deleted({
+  restore,
+  onList,
+}: {
+  restore: () => Promise<void>;
+  onList: () => void;
+}) {
+  const { deleted, gone, list, notFound } = Copy.studio;
+  const [failed, setFailed] = useState<string | null>(null);
+  const onRestore = (): void => {
+    setFailed(null);
+    restore().catch((error: unknown) =>
+      setFailed(
+        error instanceof AccountUnreachable ? list.unreachable : list.failed,
+      ),
+    );
+  };
+  return (
+    <Stopped title={deleted.title} action={gone.action} onAction={onRestore}>
+      <Button variant="secondary" size="lg" onClick={onList}>
+        {notFound.action}
+      </Button>
+      {failed !== null && (
+        <p role="alert" className="st-prose m-0 basis-full text-ui">
+          {failed}
+        </p>
+      )}
+    </Stopped>
+  );
+}
+
 function Stopped({
   title,
   body,
   action,
   onAction,
+  children,
 }: {
   title: string;
   body?: string;
   action: string;
   onAction: () => void;
+  /** Beside the button, and under it. */
+  children?: ReactNode;
 }) {
   const Main = useMain();
   return (
@@ -130,9 +177,12 @@ function Stopped({
       {body !== undefined && (
         <p className="st-prose m-0 text-body text-text-muted">{body}</p>
       )}
-      <Button size="lg" onClick={onAction}>
-        {action}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button size="lg" onClick={onAction}>
+          {action}
+        </Button>
+        {children}
+      </div>
     </Main>
   );
 }

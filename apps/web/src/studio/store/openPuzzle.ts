@@ -49,6 +49,8 @@ export interface OpenedPuzzle {
 export type OpenResult =
   | { readonly status: "open"; readonly puzzle: OpenedPuzzle }
   | { readonly status: "notFound" }
+  /** It is in the trash, and can be restored. */
+  | { readonly status: "deleted" }
   | { readonly status: "madeByNewer" }
   /** It is there and cannot be read. It is left as it is, never deleted or written over. */
   | { readonly status: "damaged" }
@@ -86,7 +88,10 @@ export async function openPuzzle(
   let stored: StoredPuzzle;
   try {
     const found = await repository.open(id);
-    if (found === null) return { status: "notFound" };
+    if (found === null)
+      return {
+        status: (await repository.isDeleted(id)) ? "deleted" : "notFound",
+      };
     stored = current(found);
   } catch (error) {
     if (error instanceof SchemaTooNew) return { status: "madeByNewer" };

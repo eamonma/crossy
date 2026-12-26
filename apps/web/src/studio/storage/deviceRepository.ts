@@ -271,6 +271,12 @@ export function createDeviceRepository({
           ? null
           : read(row, store);
       }),
+    isDeleted: (id) =>
+      transact("readonly", async (store) => {
+        const row = (await done(store(SUMMARIES).get(id))) as
+          SummaryRow | undefined;
+        return row?.deletedAt !== undefined && !expired(row);
+      }),
     async save(id, document, baseRevision, history): Promise<SaveResult> {
       let result: SaveResult;
       try {
