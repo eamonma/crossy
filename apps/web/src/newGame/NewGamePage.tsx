@@ -1,24 +1,28 @@
 // New game (/new): the chosen puzzle drawn large, a place at the board for each person the game is with,
-// the next puzzles in a row, and one press to start. A puzzle and the people are chosen on arrival: the
-// newest puzzle nobody has started, and whoever the way in says. On a wide page the words and the choice of
-// people stand beside the board; on a narrow one they are over it and at the foot. The board stands still
-// whatever is chosen.
+// and one press to start. A puzzle and the people are chosen on arrival: the newest puzzle nobody has
+// started, and whoever the way in says. Under the puzzle's name are the two ways to another: Change puzzle,
+// a list of them all, and New puzzle. On a wide page the words, the choice of people and the list stand
+// beside the board; on a narrow one the words are over it, the people at the foot, and the list comes up in
+// a sheet. The board stands still whatever is chosen. Somebody with no puzzles has a page of the ways to get
+// one, round an empty board.
 //
 // INV-6: a puzzle being added goes to the server as the text it came as, answers and all. Nothing here
 // reads the text, and what comes back to be drawn is the pattern of its black squares.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { PlusIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { SkeletonText } from "@/components/ui/skeleton";
+import { personAs } from "../crews/newCrew";
 import { useFeature } from "../hooks/useFeature";
 import type { Identity, IdentitySession } from "../identity";
 import { gameHref, slopHref } from "../nav";
 import type { Navigate } from "../nav";
 import type { Bearer } from "../net/authedFetch";
+import { draftOf, keepDraft } from "../slop/draft";
 import { LostPlinth } from "../ui/arrivals/LostPlinth";
 import { lostKind } from "../ui/arrivals/arrivals";
 import { ErrorLine } from "../ui/ErrorLine";
@@ -27,12 +31,12 @@ import { PageFrame } from "../ui/PagePanel";
 import { PageTitle, cx } from "../ui/primitives";
 import { Spinner } from "../ui/settings/layout";
 import type { Resource } from "../ui/useResource";
-import { AddPuzzle, useFileDrop } from "./AddPuzzle";
+import { FirstPuzzle, NewPuzzle, PastePuzzle, useFileDrop } from "./AddPuzzle";
 import { Board } from "./Board";
-import { personAs } from "./company";
 import { factsOf } from "./library";
+import type { Item } from "./library";
 import { PlayWith, PlayWithButton } from "./PlayWith";
-import { PuzzleRow, PuzzleWall } from "./Puzzles";
+import { PuzzleList } from "./Puzzles";
 import { seatsByLink, seatsFor } from "./seats";
 import { NAME_LENGTH, useNewGame } from "./useNewGame";
 import type { NewGame, WayIn } from "./useNewGame";
@@ -72,38 +76,58 @@ export function NewGamePage({
       navigate(gameHref(gameId, params, { code: inviteCode })),
   });
   const slop = useFeature(identity, "slop");
+  const { you, company, choosesPeople, phase, chosen, items } = game;
   const onMake = slop
-    ? (): void => navigate(slopHref(params, way.crewId))
+    ? (words: string): void => {
+        // INV-S11: the words are kept in this page's memory, and no address has them.
+        if (words !== "") keepDraft(you, { ...draftOf(you), words });
+        navigate(slopHref(params, way.crewId));
+      }
     : undefined;
   const [frame, wide] = useWide();
-  const [all, setAll] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const { phase, chosen, items } = game;
+  /** What stands beside the board in place of the words, or over a narrow page. */
+  const [open, setOpen] = useState<"puzzles" | "paste" | null>(null);
+  /** The puzzle under the pointer in the list, which the board shows while the pointer is there. */
+  const [look, setLook] = useState<Item | null>(null);
+  /** How the last puzzle was given, which is where a refusal of it is said. */
+  const [given, setGiven] = useState<"file" | "text">("file");
   const waits = phase === "loading";
   const none = phase === "ready" && items.length === 0;
 
   // Closing what was open puts the keyboard back where it was opened from, or on what comes next.
-  const showAll = useRef<HTMLButtonElement>(null);
+  const change = useRef<HTMLButtonElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
   const start = useRef<HTMLButtonElement>(null);
-  const after = useRef<"all" | "start" | null>(null);
-  const close = useCallback((): void => {
-    after.current = "all";
-    setAll(false);
-    setAdding(false);
-  }, []);
-  useEffect(() => {
-    const to = after.current;
-    after.current = null;
-    if (to !== null) (to === "all" ? showAll : start).current?.focus();
-  }, [all, none]);
-  const added = (): void => {
-    after.current = none || !all ? "start" : "all";
-    setAll(false);
-    setAdding(false);
+  const [next, setNext] = useState<React.RefObject<HTMLElement | null> | null>(
+    null,
+  );
+  const focusNext = useCallback((): void => next?.current?.focus(), [next]);
+  useEffect(() => focusNext(), [focusNext]);
+  const show = (what: "puzzles" | "paste"): void => {
+    setNext(null);
+    setOpen(what);
   };
-  const dropping = useFileDrop((files) => void game.add(files));
+  const close = (to: React.RefObject<HTMLElement | null> | null): void => {
+    setNext(to);
+    setOpen(null);
+    setLook(null);
+  };
+  const picker = useRef<HTMLInputElement>(null);
+  /** What was open: a sheet on its way out still has what was in it. */
+  const last = useRef<ReactNode>(null);
+  const add = async (
+    what: Parameters<NewGame["add"]>[0],
+    to: React.RefObject<HTMLElement | null> | null = start,
+  ): Promise<void> => {
+    setNext(null);
+    setGiven("text" in what ? "text" : "file");
+    if (await game.add(what)) close(to);
+  };
+  const dropping = useFileDrop(
+    // Dropped on the page, a file leaves the keyboard where it is.
+    (files) => void add(files, none ? start : null),
+  );
 
-  const { you, company, choosesPeople } = game;
   const seats = useMemo(
     () =>
       !choosesPeople
@@ -139,30 +163,59 @@ export function NewGamePage({
     );
 
   const at = chosen === null ? -1 : items.indexOf(chosen);
-  const ways = (
-    <>
-      <Button
-        type="button"
-        variant="secondary"
-        size="lg"
-        aria-expanded={all && adding}
-        disabled={waits}
-        onClick={() => {
-          setAdding(!(all && adding));
-          setAll(true);
+  const refusedText = given === "text" ? game.refused : null;
+  const paste = {
+    adding: game.adding,
+    refused: refusedText,
+    onPaste: (text: string) => void add({ text }),
+    onType: game.forgetRefused,
+  };
+  const instead =
+    open === "puzzles" ? (
+      <PuzzleList
+        library={game.library}
+        chosen={chosen}
+        onChoose={game.choose}
+        onLook={setLook}
+        onClose={() => close(change)}
+        onMake={onMake}
+      />
+    ) : open === "paste" ? (
+      <PastePuzzle
+        {...paste}
+        onClose={() => {
+          game.forgetRefused();
+          close(more);
         }}
-      >
-        <PlusIcon />
-        {C.add.show}
-      </Button>
-      {onMake !== undefined && (
-        <Button type="button" variant="secondary" size="lg" onClick={onMake}>
-          {Copy.slop.newGame.make}
-        </Button>
+      />
+    ) : null;
+  if (instead !== null) last.current = instead;
+  const head = (
+    <Head game={game} waits={waits}>
+      {!none && !waits && (
+        <div className="ng-change">
+          {items.length > 1 && (
+            <Button
+              ref={change}
+              type="button"
+              variant="secondary"
+              size="lg"
+              onClick={() => show("puzzles")}
+            >
+              {C.change}
+            </Button>
+          )}
+          <NewPuzzle
+            button={more}
+            adding={game.adding}
+            onMake={onMake}
+            onFile={() => picker.current?.click()}
+            onPaste={() => show("paste")}
+          />
+        </div>
       )}
-    </>
+    </Head>
   );
-  const head = <Head game={game} waits={waits} />;
   return (
     <PageFrame bleed>
       <form
@@ -184,55 +237,74 @@ export function NewGamePage({
             className="sr-only"
           />
         )}
-        <div className="ng-page" inert={all && !wide}>
+        <input
+          ref={picker}
+          type="file"
+          className="sr-only"
+          tabIndex={-1}
+          aria-label={C.add.file.label}
+          accept=".json,application/json"
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            // So the same file can be chosen again once it is put right.
+            e.target.value = "";
+            if (files.length > 0) void add(files);
+          }}
+        />
+        <div className="ng-page">
           {!wide && head}
-          <div className="ng-left" inert={all}>
+          <div className="ng-left">
             <Board
-              item={chosen}
+              item={look ?? chosen}
               seats={seats}
               company={company.key}
               waits={waits}
               canGo={(by) => items[at + by] !== undefined}
               onGo={(by) => game.choose(items[at + by]!.puzzle.puzzleId)}
             />
-            {!none && (
-              <PuzzleRow
-                items={items}
-                chosen={chosen}
-                waits={waits}
-                onChoose={game.choose}
-              >
-                {items.length !== 1 && (
-                  <Button
-                    ref={showAll}
-                    type="button"
-                    variant="secondary"
-                    size="lg"
-                    disabled={waits}
-                    onClick={() => setAll(true)}
-                  >
-                    {C.all.show}
-                  </Button>
+            {none && (
+              <div className="ng-drop">
+                {wide && <p>{C.add.drop}</p>}
+                <Button
+                  type="button"
+                  size="lg"
+                  variant={onMake === undefined ? "default" : "secondary"}
+                  disabled={game.adding}
+                  onClick={() => picker.current?.click()}
+                >
+                  {game.adding && given === "file" && <Spinner />}
+                  {C.add.file.choose}
+                </Button>
+                {game.refused !== null && given === "file" && (
+                  <div className="ng-drop-refused">
+                    <ErrorLine role="alert">{game.refused}</ErrorLine>
+                  </div>
                 )}
-                {ways}
-              </PuzzleRow>
+              </div>
             )}
           </div>
           {(wide || !waits) && (
-            <div className="ng-side">
-              {wide && head}
-              {none && (
-                <AddPuzzle game={game} first onAdded={added} onMake={onMake} />
+            <div
+              className="ng-side"
+              data-instead={(wide && instead !== null) || undefined}
+            >
+              {wide && instead !== null ? (
+                instead
+              ) : (
+                <>
+                  {wide && head}
+                  {none && <FirstPuzzle {...paste} onMake={onMake} />}
+                  {!none && !waits && wide && choosesPeople && (
+                    <PlayWith game={game} />
+                  )}
+                  {!none && !waits && <RoomName game={game} />}
+                </>
               )}
-              {!none && !waits && wide && choosesPeople && (
-                <PlayWith game={game} />
-              )}
-              {!none && !waits && <RoomName game={game} />}
             </div>
           )}
         </div>
         {!none && (
-          <div className="ng-foot" inert={all && !wide}>
+          <div className="ng-foot">
             {waits ? (
               wide && (
                 <div className="ng-line">
@@ -240,7 +312,11 @@ export function NewGamePage({
                 </div>
               )
             ) : (
-              <Said game={game} wide={wide} elsewhere={all && adding} />
+              <Said
+                game={game}
+                wide={wide}
+                elsewhere={open === "paste" && given === "text"}
+              />
             )}
             <div className="ng-foot-row">
               {!wide && choosesPeople && !waits && (
@@ -258,26 +334,29 @@ export function NewGamePage({
             </div>
           </div>
         )}
-        {all && (
-          <PuzzleWall
-            library={game.library}
-            chosen={chosen}
-            onChoose={game.choose}
-            onClose={close}
-            buttons={ways}
+        <Sheet
+          open={!wide && instead !== null}
+          onOpenChange={(on) => !on && close(open === "paste" ? more : change)}
+        >
+          <SheetContent
+            side="bottom"
+            showCloseButton={false}
+            aria-describedby={undefined}
+            // What is in the sheet takes the keyboard by itself.
+            onOpenAutoFocus={(e) => e.preventDefault()}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              focusNext();
+            }}
+            // The list has its own Escape, which clears the search first.
+            onEscapeKeyDown={(e) => open === "puzzles" && e.preventDefault()}
           >
-            {adding && (
-              <AddPuzzle
-                game={game}
-                onAdded={added}
-                onClose={() => {
-                  setAdding(false);
-                  game.forgetRefused();
-                }}
-              />
-            )}
-          </PuzzleWall>
-        )}
+            <SheetTitle className="sr-only">
+              {open === "paste" ? C.add.paste.title : Copy.shell.nav.puzzles}
+            </SheetTitle>
+            <div className="ng-over">{instead ?? last.current}</div>
+          </SheetContent>
+        </Sheet>
         {dropping && (
           <div className="ng-dropping">
             <span>{C.add.dropping}</span>
@@ -289,7 +368,16 @@ export function NewGamePage({
 }
 
 /** The page is called by the chosen puzzle, under its own name. */
-function Head({ game, waits }: { game: NewGame; waits: boolean }) {
+function Head({
+  game,
+  waits,
+  children,
+}: {
+  game: NewGame;
+  waits: boolean;
+  /** The ways to another puzzle. */
+  children: ReactNode;
+}) {
   const { chosen } = game;
   const title = chosen?.title ?? C.first;
   return (
@@ -313,6 +401,7 @@ function Head({ game, waits }: { game: NewGame; waits: boolean }) {
           </p>
         )
       )}
+      {children}
     </header>
   );
 }
@@ -345,7 +434,7 @@ function Said({
 }: {
   game: NewGame;
   wide: boolean;
-  /** The ways to add a puzzle are open, and say what became of one themselves. */
+  /** Pasted text says what became of it itself. */
   elsewhere: boolean;
 }): ReactNode {
   const wrong = game.problem ?? (elsewhere ? null : game.refused);

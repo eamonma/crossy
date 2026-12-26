@@ -8,6 +8,7 @@
   align-items: flex-start;
   min-width: 0;
   padding-block: var(--spacing-1);
+  outline: none;
 }
 /* Nothing to publish or say yet, so the panel has no foot. */
 .sw-foot:has(> .sp-foot:empty) {

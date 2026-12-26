@@ -126,6 +126,49 @@ describe("an open puzzle", () => {
     ]);
   });
 
+  it("INV-S6: what could not be saved is not lost with the page it was typed on", async () => {
+    const here = tab();
+    const id = await here.repository.create(drawn(["..."]));
+    const full = await here.open(id, {
+      ...here.repository,
+      save: () => Promise.resolve({ status: "failed", reason: "full" }),
+    });
+    await editable(full);
+    full.store.run(letter(0, "C"));
+    await vi.waitFor(() =>
+      expect(full.store.read().save.status).toBe("failed"),
+    );
+    // Back to the list, which the browser does not ask about.
+    full.close();
+    const again = await tab().open(id);
+    await vi.waitFor(() => expect(row(again)).toBe("C.."));
+    await vi.waitFor(() => expect(kept.size).toBe(0));
+  });
+
+  it("INV-S6: takes a new title from the list in another tab, and types on in the same puzzle", async () => {
+    const here = tab();
+    const id = await here.repository.create(drawn(["..."]));
+    const puzzle = await here.open(id);
+    await editable(puzzle);
+    puzzle.store.run(letter(0, "C"));
+    await puzzle.save();
+    const list = tab().repository;
+    const stored = (await list.open(id))!;
+    const { meta } = stored.document;
+    const document = { ...stored.document, meta: { ...meta, title: "Pets" } };
+    await list.save(id, document, stored.revision, stored.history);
+    await vi.waitFor(() =>
+      expect(puzzle.store.read().document.meta.title).toBe("Pets"),
+    );
+    puzzle.store.run(letter(1, "A"));
+    await puzzle.save();
+    expect(puzzle.notice.read().copyId).toBeNull();
+    expect(await list.list()).toHaveLength(1);
+    const saved = (await list.open(id))!.document;
+    expect(saved.meta.title).toBe("Pets");
+    expect(drawing(saved)).toEqual(["CA."]);
+  });
+
   it("drops what a page left behind once something newer is saved", async () => {
     const here = tab();
     const id = await here.repository.create(drawn(["..."]));

@@ -135,6 +135,7 @@ describe("the Settings copy ratchet", () => {
     "ui/CreateGame.tsx",
     "newGame/NewGamePage.tsx",
     "newGame/AddPuzzle.tsx",
+    "newGame/Puzzles.tsx",
   ];
   for (const file of lobby)
     it(`fails on the lobby's ${file}`, async () => {

@@ -140,6 +140,22 @@ describe("a page whose maker is no longer the one signed in", () => {
     });
   });
 
+  it("INV-S10: a new puzzle, and a copy, is its maker's from the moment it is on the device", async () => {
+    const { device, puzzles } = here;
+    // The page dies as soon as the puzzle is stored.
+    device.give = () => new Promise(() => {});
+    const seen: (string | undefined)[] = [];
+    const look = async (): Promise<void> => {
+      for (const row of await device.rows()) seen.push(row.account?.owner);
+    };
+    void puzzles.create(CAT).catch(() => {});
+    await vi.waitFor(async () => {
+      await look();
+      expect(seen.length).toBeGreaterThan(0);
+    });
+    expect(new Set(seen)).toEqual(new Set(["me"]));
+  });
+
   it("INV-S10: a press of Publish that is not answered is never asked in another's name, and waits for its maker", async () => {
     const { id, puzzle } = await begin();
     const page = publishingFor(puzzle);

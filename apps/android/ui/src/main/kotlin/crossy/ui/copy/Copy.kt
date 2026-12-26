@@ -773,7 +773,7 @@ object Copy {
     object create {
         /**
          * Your puzzles
-         * Note: Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game. On web, also the spoken name of the row of puzzles.
+         * Note: Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game.
          */
         val yourPuzzles: String get() = CopyRuntime.string(R.string.create_your_puzzles)
 
@@ -851,7 +851,7 @@ object Copy {
 
         /**
          * New crew
-         * Note: Button that makes a crew of one, the person pressing, with a link to send. Also what a crew is called while its maker is alone in it and has not named it.
+         * Note: Button that opens the page of a new crew, with the reader alone at the table. The crew is made once there is something to keep, which is a name, a copied or shared link, or a puzzle started. Also what a crew is called while its maker is alone in it and has not named it.
          */
         val new: String get() = CopyRuntime.string(R.string.crews_new)
 
@@ -1052,7 +1052,7 @@ object Copy {
 
             /**
              * You're making a puzzle
-             * Note: Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making.
+             * Note: Name of a row under that heading when the reader is who asked Slop, and the line under the crew's name on home meanwhile. For anyone else both say crews.invitation.making.
              */
             val youMake: String get() = CopyRuntime.string(R.string.crews_page_you_make)
 
@@ -1277,9 +1277,15 @@ object Copy {
 
                 /**
                  * Leave crew
-                 * Note: Button that leaves the crew.
+                 * Note: Button that leaves the crew. A line with Undo follows (crews.said.left).
                  */
                 val yes: String get() = CopyRuntime.string(R.string.crews_confirm_leave_yes)
+
+                /**
+                 * Turn off invitations
+                 * Note: Button beside Leave crew, while the crew's invitations are on for the reader. Pressing the button does what the switch does, and leaves the reader in the crew.
+                 */
+                val instead: String get() = CopyRuntime.string(R.string.crews_confirm_leave_instead)
             }
 
             object remove {
@@ -1346,9 +1352,15 @@ object Copy {
         object said {
             /**
              * You left {crew}.
-             * Note: Toast on home after leaving a crew.
+             * Note: On home after leaving a crew, with crews.said.undo beside it for eight seconds, or for as long as the pointer or the keyboard is on the line. The server hears of it only then.
              */
             fun left(crew: String): String = CopyRuntime.string(R.string.crews_said_left, crew)
+
+            /**
+             * You're still in {crew}.
+             * Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was.
+             */
+            fun stayed(crew: String): String = CopyRuntime.string(R.string.crews_said_stayed, crew)
 
             /**
              * You're in {crew}.
@@ -1382,7 +1394,7 @@ object Copy {
 
             /**
              * Undo
-             * Note: Button on that toast. The invitation goes back to the top of home.
+             * Note: Button on that toast, and on the line that says the reader left a crew. The invitation goes back to the top of home, or the reader is back in the crew.
              */
             val undo: String get() = CopyRuntime.string(R.string.crews_said_undo)
         }
@@ -1399,6 +1411,12 @@ object Copy {
              * Note: Shown when joining a crew, or adding people to one, is refused because it would have more than twelve people.
              */
             val full: String get() = CopyRuntime.string(R.string.crews_error_full)
+
+            /**
+             * Couldn't leave {crew}. Try again from the crew's page.
+             * Note: Shown when leaving a crew failed after the time for Undo had passed. The crew is back in every list.
+             */
+            fun notLeft(crew: String): String = CopyRuntime.string(R.string.crews_error_not_left, crew)
 
             /**
              * Your account can't make crews yet.
@@ -5757,13 +5775,13 @@ object Copy {
         object newGame {
             /**
              * Make a puzzle
-             * Note: Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword.
+             * Note: Button in New game that opens Slop, where someone types a few words and gets a crossword.
              */
             val make: String get() = CopyRuntime.string(R.string.slop_new_game_make)
 
             /**
              * Type a few words
-             * Note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
+             * Note: Beside Make a puzzle in New game, saying what Make a puzzle asks for.
              */
             val title: String get() = CopyRuntime.string(R.string.slop_new_game_title)
         }

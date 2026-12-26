@@ -6,7 +6,7 @@
 /* Link under the six crews played most recently, on home and in the sidebar, when there are more. It opens the page that lists every crew. */
 "crews.all" = "All crews";
 
-/* Button that makes a crew of one, the person pressing, with a link to send. Also what a crew is called while its maker is alone in it and has not named it. */
+/* Button that opens the page of a new crew, with the reader alone at the table. The crew is made once there is something to keep, which is a name, a copied or shared link, or a puzzle started. Also what a crew is called while its maker is alone in it and has not named it. */
 "crews.new" = "New crew";
 
 /* Spoken by screen readers while the crews first load. The placeholders on screen are silent. */
@@ -93,7 +93,7 @@
 /* Heading on a crew's page over the puzzles Slop is making for the crew. */
 "crews.page.making" = "Being made";
 
-/* Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making. */
+/* Name of a row under that heading when the reader is who asked Slop, and the line under the crew's name on home meanwhile. For anyone else both say crews.invitation.making. */
 "crews.page.youMake" = "You're making a puzzle";
 
 /* Under that name, before the puzzle has a title. size is common.geometry, level is slop.ask.easy, medium or hard. crews.invitation.about may follow. */
@@ -195,8 +195,11 @@
 /* Under Leave the crew? for the last person in it. */
 "crews.confirm.leave.last" = "You're the only person in this crew, so the crew ends when you leave. You keep your past rooms.";
 
-/* Button that leaves the crew. */
+/* Button that leaves the crew. A line with Undo follows (crews.said.left). */
 "crews.confirm.leave.yes" = "Leave crew";
+
+/* Button beside Leave crew, while the crew's invitations are on for the reader. Pressing the button does what the switch does, and leaves the reader in the crew. */
+"crews.confirm.leave.instead" = "Turn off invitations";
 
 /* Heading of the question before removing a person from a crew. */
 "crews.confirm.remove.title" = "Remove %1$@ from %2$@?";
@@ -225,8 +228,11 @@
 /* Button that replaces the link. */
 "crews.confirm.newLink.yes" = "Replace link";
 
-/* Toast on home after leaving a crew. */
+/* On home after leaving a crew, with crews.said.undo beside it for eight seconds, or for as long as the pointer or the keyboard is on the line. The server hears of it only then. */
 "crews.said.left" = "You left %1$@.";
+
+/* Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. */
+"crews.said.stayed" = "You're still in %1$@.";
 
 /* Toast on a crew's page after making a crew, or joining by link or invitation. */
 "crews.said.joined" = "You're in %1$@.";
@@ -245,6 +251,9 @@
 
 /* Shown when joining a crew, or adding people to one, is refused because it would have more than twelve people. */
 "crews.error.full" = "This crew is full.";
+
+/* Shown when leaving a crew failed after the time for Undo had passed. The crew is back in every list. */
+"crews.error.notLeft" = "Couldn't leave %1$@. Try again from the crew's page.";
 
 /* Shown when a person who was invited to a crew tries to make one of their own before crews are open to everyone. */
 "crews.error.notYet" = "Your account can't make crews yet.";
@@ -450,7 +459,7 @@
 /* Toast after Not now, with Undo for six seconds. */
 "crews.said.passed" = "Moved below your rooms. Nobody is notified.";
 
-/* Button on that toast. The invitation goes back to the top of home. */
+/* Button on that toast, and on the line that says the reader left a crew. The invitation goes back to the top of home, or the reader is back in the crew. */
 "crews.said.undo" = "Undo";
 
 /* Shown when answering an invitation that is no longer there for the reader. */

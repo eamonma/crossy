@@ -28,6 +28,7 @@ import type {
   Versions,
   VersionsState,
 } from "../contracts";
+import { useKeptFocus } from "../useKeptFocus";
 import { byDay, timeOf } from "./byDay";
 import { differences } from "./differences";
 import "./versions.css";
@@ -58,6 +59,7 @@ function List({
   onClose: () => void;
 }) {
   const { versions } = online;
+  const kept = useKeptFocus<HTMLElement>();
   const state = useSyncExternalStore(versions.subscribe, versions.read);
   useEffect(() => {
     void versions.refresh();
@@ -71,7 +73,12 @@ function List({
     [state.versions, online],
   );
   return (
-    <section className="sv-list" data-form={form} aria-labelledby={id}>
+    <section
+      {...kept}
+      className="sv-list"
+      data-form={form}
+      aria-labelledby={id}
+    >
       <header className="sv-top">
         <h2 id={id} className="sv-title">
           {words.title}

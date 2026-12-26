@@ -7,6 +7,7 @@
 // Mounted once at the app root (App.tsx). In a room at phone width the on-screen keys own the
 // bottom: Keyboard publishes its measured height as --keys-inset (ui/keysInset.ts) and the
 // toaster's offset rides above it.
+import { useEffect, useId, useRef } from "react";
 import { CheckIcon, CrossCircledIcon } from "@radix-ui/react-icons";
 import { Toaster as Sonner, toast as sonner } from "sonner";
 import type { ToasterProps } from "sonner";
@@ -25,6 +26,14 @@ export interface ToastMessage {
   duration?: number;
   /** One thing to press, which puts the toast away: Undo. Give the toast long enough to be read. */
   action?: { label: string; onPress: () => void };
+  /** Something waits on this toast, so its owner says when it goes (`dismissToast`). The action takes the
+   * keyboard, since what was pressed has gone and the toaster is the last thing on the page. */
+  stands?: {
+    /** The pointer or the keyboard came onto the toast, or both have gone. */
+    onHold: (held: boolean) => void;
+    /** It is gone, by a swipe or by its owner. */
+    onAway: () => void;
+  };
 }
 
 const DURATION: Record<ToastTone, number> = {
@@ -77,29 +86,66 @@ function ToneIcon({ tone }: { tone: ToastTone }) {
   return null;
 }
 
+function ToastCard({ toast: t }: { toast: ToastMessage }) {
+  const held = useRef({ pointer: false, keyboard: false });
+  const action = useRef<HTMLButtonElement>(null);
+  const message = useId();
+  const { stands } = t;
+  const takes = stands !== undefined;
+  useEffect(() => {
+    if (takes) action.current?.focus({ preventScroll: true });
+  }, [takes]);
+  const hold = (by: "pointer" | "keyboard", on: boolean): void => {
+    const was = held.current.pointer || held.current.keyboard;
+    held.current[by] = on;
+    const is = held.current.pointer || held.current.keyboard;
+    if (is !== was) stands?.onHold(is);
+  };
+  return (
+    <div
+      className="toast-card"
+      data-tone={t.tone}
+      onPointerEnter={() => hold("pointer", true)}
+      onPointerLeave={() => hold("pointer", false)}
+      // Focus that a mouse led here is not somebody at the keyboard, and would hold the toast for good.
+      onFocus={(e) => hold("keyboard", e.target.matches(":focus-visible"))}
+      onBlur={() => hold("keyboard", false)}
+    >
+      <ToneIcon tone={t.tone} />
+      <span id={message} className="min-w-0">
+        {t.message}
+      </span>
+      {t.action && (
+        <button
+          ref={action}
+          type="button"
+          className="toast-action"
+          // Two toasts can each have an Undo.
+          aria-describedby={message}
+          onClick={() => {
+            sonner.dismiss(t.id);
+            t.action?.onPress();
+          }}
+        >
+          {t.action.label}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Show `t`, or update the toast already showing under its id. */
 export function toast(t: ToastMessage): void {
-  sonner.custom(
-    () => (
-      <div className="toast-card" data-tone={t.tone}>
-        <ToneIcon tone={t.tone} />
-        <span className="min-w-0">{t.message}</span>
-        {t.action && (
-          <button
-            type="button"
-            className="toast-action"
-            onClick={() => {
-              sonner.dismiss(t.id);
-              t.action?.onPress();
-            }}
-          >
-            {t.action.label}
-          </button>
-        )}
-      </div>
-    ),
-    { id: t.id, duration: t.duration ?? DURATION[t.tone] },
-  );
+  sonner.custom(() => <ToastCard toast={t} />, {
+    id: t.id,
+    duration: t.stands ? Infinity : (t.duration ?? DURATION[t.tone]),
+    ...(t.stands && { onDismiss: t.stands.onAway }),
+  });
+}
+
+/** Take one toast down. */
+export function dismissToast(id: string): void {
+  sonner.dismiss(id);
 }
 
 /** Take every toast down: a surface that ends (a test, a route) leaves nothing behind. */
