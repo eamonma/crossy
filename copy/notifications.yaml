@@ -1,6 +1,8 @@
-# What an iPhone shows of an invitation while Crossy is not in front (PROTOCOL.md section 12d,
+# What a phone shows of an invitation while Crossy is not in front (PROTOCOL.md section 12d,
 # "Notifications"). The API writes its lines and the phone shows them as they come; its two buttons, the
 # question that comes before the system's own, and the line that says notifications are off, are the app's.
+# On Android the app draws the whole notification, with the API's lines and its own buttons, and names the
+# channel it is in.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
 # A notification and the card on home are one invitation, so its lines are crews.invitation.started,
@@ -9,7 +11,7 @@
 # common.untitledRoom, and somebody with no name is common.someone.
 # Widths: the lock screen gives the first line about 35 characters before it cuts it, the second about 40.
 surface: notifications
-platforms: [server, ios]
+platforms: [server, ios, android]
 messages:
   notifications.started:
     text: "{name} started {title}"
@@ -34,33 +36,45 @@ messages:
 
   notifications.join:
     text: Join
-    platforms: [ios]
+    platforms: [ios, android]
     note: First button under the notification, for a puzzle, a puzzle being made and a crew. The line over it names which. It opens Crossy.
   notifications.notNow:
     text: Not now
-    platforms: [ios]
+    platforms: [ios, android]
     note: Second button under the notification, for a puzzle, a puzzle being made and a crew. The invitation moves below the rooms, nobody is told and Crossy stays closed.
   notifications.ask.crew:
     text: Know when your crew starts a puzzle
-    platforms: [ios]
-    note: Title of a small sheet that asks once, over the picture of the person's crew, before the iPhone's own question about notifications. The buttons Turn on notifications and Not now follow.
+    platforms: [ios, android]
+    note: Title of a small sheet that asks once, over the picture of the person's crew, before the phone's own question about notifications. The buttons Turn on notifications and Not now follow.
   notifications.ask.invitation:
     text: Know when friends invite you
-    platforms: [ios]
+    platforms: [ios, android]
     note: The same title for someone who is in no crew yet and has an invitation waiting.
   notifications.turnOn:
     text: Turn on notifications
-    platforms: [ios]
-    note: The main button of that sheet, and later a button on a crew's page, where the crew's invitations are set, for someone who has not been asked by the iPhone. It brings the iPhone's own question.
+    platforms: [ios, android]
+    note: The main button of that sheet, and later a button on a crew's page, where the crew's invitations are set, for someone who has not been asked by the phone. It brings the phone's own question.
   notifications.ask.notNow:
     text: Not now
-    platforms: [ios]
+    platforms: [ios, android]
     note: The other button of that sheet. It closes the sheet, which does not come back.
   notifications.off:
     text: Notifications are off for Crossy on this iPhone.
-    platforms: [ios]
-    note: One quiet line where a crew's invitations are set, for someone who has not allowed notifications. The crew's own switch still rules the invitations inside Crossy. Open iPhone Settings follows.
+    platforms: [ios, android]
+    note: One quiet line where a crew's invitations are set, for someone who has not allowed notifications. The crew's own switch still rules the invitations inside Crossy. Open iPhone Settings follows, or Open Android Settings.
+    overrides:
+      android:
+        text: Notifications are off for Crossy on this phone.
+        why: The phone is not an iPhone.
   notifications.openSettings:
     text: Open iPhone Settings
-    platforms: [ios]
-    note: Button after that line. It leaves Crossy for the app's own page in iPhone Settings.
+    platforms: [ios, android]
+    note: Button after that line. It leaves Crossy for the app's own page in the phone's Settings.
+    overrides:
+      android:
+        text: Open Android Settings
+        why: The phone's own settings are Android's. Crossy has a Settings page too, so the button says which.
+  notifications.channel:
+    text: Invitations
+    platforms: [android]
+    note: What Android calls this kind of notification on Crossy's page in Android Settings, where each kind has a switch. It covers invitations to a puzzle, to a puzzle being made and to a crew.

@@ -15,6 +15,7 @@ const INVITATION: InvitationToSend = {
 const DEVICES: Device[] = [
   { token: "ab".repeat(32), environment: "production" },
   { token: "cd".repeat(32), environment: "sandbox" },
+  { token: "fJq3:kR2m_Zb-9", platform: "android" },
 ];
 const session = (answer: () => Promise<Response>) => {
   const fetchImpl = vi.fn<typeof fetch>(answer);
@@ -54,7 +55,7 @@ describe("asking the session to send an invitation", () => {
     ])
       expect(await session(answer).push.send(INVITATION, DEVICES)).toEqual({
         sent: 0,
-        failed: 2,
+        failed: 3,
         dead: [],
       });
   });

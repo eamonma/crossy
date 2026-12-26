@@ -472,7 +472,7 @@ export function PartyTv({
   const revealing = run !== null && !run.done && shot === null;
   const restGlaze =
     titles.length > 0 && (scene === null || run?.done === true)
-      ? { titles, letters: fills, colorOf, cast: credits }
+      ? { titles, letters: fills, colorOf }
       : null;
   // The names are up: the ceremony is over here, or the finish has done drawing where there is none.
   const namesUp =
@@ -675,7 +675,6 @@ export function PartyTv({
                         letters={fills}
                         writers={writers}
                         colorOf={colorOf}
-                        cast={credits}
                         titles={titles}
                         reduced={reduced}
                         hold="clay"

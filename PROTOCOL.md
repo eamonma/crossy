@@ -114,20 +114,20 @@ Used inside `welcome` and `sync`. The puzzle itself (geometry, numbers, circles,
 
 ## 5. Client to server messages
 
-| type           | role required     | fields                       | notes                              |
-| -------------- | ----------------- | ---------------------------- | ---------------------------------- |
-| `hello`        | any authenticated, or a screen seat | see section 2 | first frame only            |
-| `placeLetter`  | host, solver      | `commandId`, `cell`, `value`, `pencil?` | board mutation; `pencil: true` writes pencil (D33) |
-| `clearCell`    | host, solver      | `commandId`, `cell`          | board mutation; value becomes null |
-| `moveCursor`   | any member        | `cell`, `direction`          | ephemeral; at most 10/s; spectator cursors suppressed client-side by default |
-| `react`        | any member        | `emoji`, `cell`, `count?`    | ephemeral; at most 5/s; any role incl. spectator; legal in any status; `count` 1 to 20 (section 9) |
-| `flare`        | host, solver      | `cell`, `direction`          | ephemeral; "I am here, look at me"; ongoing games only; at most 1 per 5 s per user; invalid sends dropped silently (section 9) |
-| `checkPuzzle`  | host, solver      | `commandId`                  | proposes a room check vote; grid must be full |
-| `castCheckVote`| host, solver      | `commandId`, `voteSeq`, `approve` | casts one ballot on the open check vote |
+| type | role required | fields | notes |
+| --- | --- | --- | --- |
+| `hello` | any authenticated, or a screen seat | see section 2 | first frame only |
+| `placeLetter` | host, solver | `commandId`, `cell`, `value`, `pencil?` | board mutation; `pencil: true` writes pencil (D33) |
+| `clearCell` | host, solver | `commandId`, `cell` | board mutation; value becomes null |
+| `moveCursor` | any member | `cell`, `direction` | ephemeral; at most 10/s; spectator cursors suppressed client-side by default |
+| `react` | any member | `emoji`, `cell`, `count?` | ephemeral; at most 5/s; any role incl. spectator; legal in any status; `count` 1 to 20 (section 9) |
+| `flare` | host, solver | `cell`, `direction` | ephemeral; "I am here, look at me"; ongoing games only; at most 1 per 5 s per user; invalid sends dropped silently (section 9) |
+| `checkPuzzle` | host, solver | `commandId` | proposes a room check vote; grid must be full |
+| `castCheckVote`| host, solver | `commandId`, `voteSeq`, `approve` | casts one ballot on the open check vote |
 | `movePlayback` | member who may drive; a seat for `cue` only | `fp`, `row`, `state`, `via`, `nonce`, `since` (cue only), `word` (paused press only) | moves the room's replay of a completed game; ephemeral; invalid sends dropped silently; rate-limited (section 9a) |
 | `setScreenOptions` | any member | `openClues?`, `joinCode?` | turns what the room's TV shows on demand on or off; ongoing games only; ephemeral; invalid sends dropped silently; rate-limited (section 9b) |
-| `heartbeat`    | any, seats included | none                       | every 15 s                         |
-| `requestSync`  | any, seats included | none                       | server replies `sync`              |
+| `heartbeat` | any, seats included | none | every 15 s |
+| `requestSync` | any, seats included | none | server replies `sync` |
 
 `direction` is `"across"` or `"down"`.
 
@@ -400,12 +400,12 @@ A `cue` looks like this:
 
 It is in the presence family, like `moveCursor`: no `seq`, no `commandId`, no error reply. Every invalid or illegal `movePlayback` is dropped silently and changes nothing. `via` says what kind of touch it is:
 
-| `via`     | sent when                                                                            |
-| --------- | ------------------------------------------------------------------------------------ |
-| `press`   | play, pause, a step, or "play from here for everyone"                                |
-| `scrub`   | an interim position under a finger dragging the log                                  |
-| `release` | the finger lifts: where the scrub ends                                               |
-| `cue`     | the pacing device reached a pick's row or the end while playing                      |
+| `via` | sent when |
+| --- | --- |
+| `press` | play, pause, a step, or "play from here for everyone" |
+| `scrub` | an interim position under a finger dragging the log |
+| `release` | the finger lifts: where the scrub ends |
+| `cue` | the pacing device reached a pick's row or the end while playing |
 
 **Who may send it.** A member connection whose member may drive, or a screen seat. A member may drive iff they were a member when the game completed: the gate of `GET /games/{id}/keystrokes` (section 12), since a member without the play log has no rows to point at. Host, solver and spectator alike: any role, as with reactions. A screen seat is a paired TV's connection; it has no user id, and its handshake, pairing and gate are section 12b. This section fixes only what a seat may do with `movePlayback`: send `cue`, and nothing else. Which seats count as connected for pacing is section 12b's: only those with the play-log entitlement, the seats `board.screens` counts, so `seatConnected` below is `board.screens > 0`.
 
@@ -518,25 +518,25 @@ It is the new `board.screenOptions`, `inviteCode` and all.
 
 ## 11. Errors
 
-| code                           | fatal  | meaning                                                  |
-| ------------------------------ | ------ | -------------------------------------------------------- |
-| `UNAUTHORIZED`                 | yes    | bad or missing token, an unknown or expired seat token, or the first frame was not `hello` |
-| `NOT_PARTICIPANT`              | yes    | authenticated, but not a member of this game, or a seat paired to another game |
-| `DENIED`                       | yes    | on the game's denylist, or a revoked screen seat         |
-| `GAME_NOT_FOUND`               | yes    | unknown `gameId`                                         |
-| `PROTOCOL_VERSION_UNSUPPORTED` | yes    | version outside {N, N-1}                                 |
-| `GAME_NOT_ONGOING`             | no     | mutation after a terminal state                          |
-| `INVALID_CELL`                 | no     | out of range, or a black square                          |
-| `INVALID_VALUE`                | no     | fails `^[A-Z0-9]{1,10}$`, or a non-boolean `pencil`      |
-| `GRID_NOT_FULL`                | no     | `checkPuzzle` while a playable cell is empty             |
-| `VOTE_PENDING`                 | no     | `checkPuzzle` while a check vote is already open         |
-| `NO_VOTE_OPEN`                 | no     | `castCheckVote` with no matching open vote, or a stale `voteSeq` |
-| `NOT_ELECTOR`                  | no     | `castCheckVote` from a sender outside the frozen electorate |
-| `ALREADY_VOTED`                | no     | `castCheckVote` from a sender who has already voted      |
-| `ROLE_FORBIDDEN`               | no     | a spectator or a screen seat sent a mutation             |
-| `RATE_LIMITED`                 | no     | slow down                                                |
-| `UNKNOWN_TYPE`                 | no     | unrecognized command type                                |
-| `INTERNAL`                     | varies | server fault; `fatal:true` means reconnect               |
+| code | fatal | meaning |
+| --- | --- | --- |
+| `UNAUTHORIZED` | yes | bad or missing token, an unknown or expired seat token, or the first frame was not `hello` |
+| `NOT_PARTICIPANT` | yes | authenticated, but not a member of this game, or a seat paired to another game |
+| `DENIED` | yes | on the game's denylist, or a revoked screen seat |
+| `GAME_NOT_FOUND` | yes | unknown `gameId` |
+| `PROTOCOL_VERSION_UNSUPPORTED` | yes | version outside {N, N-1} |
+| `GAME_NOT_ONGOING` | no | mutation after a terminal state |
+| `INVALID_CELL` | no | out of range, or a black square |
+| `INVALID_VALUE` | no | fails `^[A-Z0-9]{1,10}$`, or a non-boolean `pencil` |
+| `GRID_NOT_FULL` | no | `checkPuzzle` while a playable cell is empty |
+| `VOTE_PENDING` | no | `checkPuzzle` while a check vote is already open |
+| `NO_VOTE_OPEN` | no | `castCheckVote` with no matching open vote, or a stale `voteSeq` |
+| `NOT_ELECTOR` | no | `castCheckVote` from a sender outside the frozen electorate |
+| `ALREADY_VOTED` | no | `castCheckVote` from a sender who has already voted |
+| `ROLE_FORBIDDEN` | no | a spectator or a screen seat sent a mutation |
+| `RATE_LIMITED` | no | slow down |
+| `UNKNOWN_TYPE` | no | unrecognized command type |
+| `INTERNAL` | varies | server fault; `fatal:true` means reconnect |
 
 Fatal errors are followed by close `1008`. Non-fatal errors include `commandId` when the offending command carried one; the client clears the matching overlay entry (section 8).
 
@@ -546,36 +546,36 @@ Fatal errors are followed by close `1008`. Non-fatal errors include `commandId` 
 
 The WebSocket carries gameplay only. Everything else is REST on the core API, bearer-authenticated with the same tokens. A screen seat's credential (`Authorization: Seat <token>`) is accepted only on the routes section 12b lists. Listed here so this document reads standalone; the API's own contract lives with the API.
 
-| Route                                 | Who                                     | Behavior                                                                                                                       |
-| ------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `POST /puzzles`                       | full account                            | ingest a puzzle document: a bare XWord Info JSON body (the legacy form), or the multi-format envelope `{format, document}` (below); returns the puzzle view (`201`), a duplicate-of-the-caller's-own view (`200` with `duplicate: true`; D23, below), or a named rejection (barred, diagramless, uniclue, over 25x25, degenerate/zero playable cells, unsolvable/non-enterable solution cell) |
-| `GET /puzzles`                        | authenticated (own uploads)             | the caller's library, newest first: puzzles they uploaded, and the current editions of those they made (section 12c), without withdrawn or replaced ones; per puzzle `{puzzleId, createdAt, rows, cols, features, title, author, mask}` (`title`/`author` are display metadata, null when absent; `mask` is the black-square silhouette, pattern only), no solution (INV-6); `limit` (default 50, max 100) + `createdAt`-cursor `before` pagination |
-| `POST /games`                         | full account                            | `{puzzleId, name?}` creates a game (`PUZZLE_NOT_FOUND` also for an edition that was withdrawn or replaced, section 12c); `name` is an optional display label (trimmed, capped at 80 chars, absent/empty is unnamed); returns the game, its invite code, and the `name`; an optional `crewId` starts it for a crew (section 12d) |
-| `GET /games`                          | any authenticated user, guests included | the caller's games (membership join), most-recently-active first within the page; per game `{gameId, name, role, createdAt, createdBy, memberCount, members, inviteCode, completedAt, abandonedAt, lastActivityAt, puzzle:{puzzleId, rows, cols, title, mask}}` (`puzzle.title` is display metadata, null when absent; `puzzle.mask` is the black-square silhouette, pattern only; `members` is the full membership as display identity, `inviteCode` the same member-only code the game view returns, both defined below; `completedAt` is the ISO completion time, null while ongoing and null for an abandoned game; `abandonedAt` is the ISO time a host ended the game, null unless it was abandoned; the two terminal timestamps are mutually exclusive, so a game reads as exactly one of ongoing (both null), completed (`completedAt` set), or ended (`abandonedAt` set), and a client shelves it on that; `lastActivityAt` is the ISO time of the game's newest board event, null for a game no one has played yet), no board (game_state is session-owned, DESIGN.md section 9); `limit` (default 50, max 100) + `createdAt`-cursor `before` pagination, with a server-computed `nextBefore` on the response |
-| `POST /games/{id}/join`               | any authenticated user, guests included | `{code}` creates membership: a new full account seats `solver` (play at once), a guest `spectator` (owner decision 2026-07-10); a non-demoting upsert, so an existing member keeps their role |
-| `POST /games/join`                    | any authenticated user, guests included | `{code}` resolves the game by invite code alone (no `gameId`) and joins with the same seating as `/{id}/join` (full account `solver`, guest `spectator`); returns `{gameId, role, userId}` (the resolved `gameId` lets a code-only caller open the view and WS); a code matching no game is `GAME_NOT_FOUND` |
-| `POST /games/{id}/role`               | full-account member                     | self-upgrade `spectator` to `solver`; a guest is refused `FULL_ACCOUNT_REQUIRED` (joining as a solver requires a named account, DESIGN.md section 8) |
-| `DELETE /games/{id}/members/{userId}` | host                                    | kick: removes membership, writes the denylist, disconnects live sockets; the host MUST NOT target themselves (`403`) |
-| `POST /games/{id}/abandon`            | host                                    | terminal state, executed via the session service                                                                               |
-| `DELETE /account`                     | authenticated (self)                    | tombstone the caller's own account: scrub PII, keep the id, run host succession or auto-abandon per hosted game (DESIGN.md section 8) |
-| `GET /me`                             | authenticated (self)                    | the caller's display identity `{userId, displayName, isAnonymous, avatarUrl, needsName, reactionSet, features}`; `displayName` is the app-DB value and MAY be null (the only place null crosses, so a client can detect a nameless account and onboard); `needsName` is the server-computed onboarding trigger `!isAnonymous && displayName === null` (the client holds no naming policy); `reactionSet` is the caller's five reaction emoji in slot order as a string array, or null for the default five (section 9); `features` names the features on for the caller, a string array, usually empty; works with zero games |
-| `PATCH /me`                           | authenticated (self)                    | `{displayName?, reactionSet?}` updates the caller's profile; `displayName` the server NFC-normalizes, trims, collapses internal whitespace, validates (1-40 graphemes, no control/zero-width/bidi-override, INV-1 casing does NOT apply); `reactionSet` is null (reset to the default five) or an array of exactly five distinct entries, each one RGI emoji grapheme within 32 UTF-8 bytes (the section 9 send-gate rule); returns the canonical `{userId, displayName, isAnonymous, avatarUrl, needsName, reactionSet, features}`; rejects `NAME_REQUIRED`/`NAME_TOO_LONG`/`NAME_INVALID` and `REACTION_SET_LENGTH`/`REACTION_SET_INVALID`/`REACTION_SET_DUPLICATE` (422), a malformed body `VALIDATION` (400); rate-limited per user |
-| `GET /games/{id}`                     | member                                  | the game view: solution-stripped puzzle, membership (each member `{userId, role, joinedAt, avatarUrl}`, `avatarUrl` the same opaque nullable field as section 4), session endpoint, the optional `name`, the `inviteCode` (members only, any role: every member joined via it), and the puzzle's display metadata `puzzleTitle` and `puzzleAuthor` (each `string \| null`, read from the `puzzles` row exactly as the list endpoints read them, never from the snapshot; display content for post-game surfaces such as the share card, not solution content, INV-6 untouched; additive per section 14, so an older server omits them and a client reads absence as null) |
-| `GET /games/{id}/analysis`            | member, completed game only             | the post-game analysis bundle: `{owners: {[cell]: userId}, momentum: {durationSeconds, samples[40]}, moments: {firstToFall, lastSquare, turningPoint}, sequence: [{cell, atSeconds}], titles: [{userId, title, evidence}], sittings: {count, spans: [{startSeconds, endSeconds}], wallSeconds}}`, the whole completed surface in one fetch. `owners` is the first-correct map (who FIRST placed the correct value in each cell; a rebus belongs to the first person to enter its whole answer, or, when nobody did, to the first accepted entry); `momentum` is the room's tempo (a 40-sample peak-normalized ribbon plus the solve's duration); `moments` are three named beats from timing alone (the opening, the closing, the turning point), each nullable; `sequence` is the ordered `{cell, atSeconds}[]`, ascending by `(at, seq)`, each cell and the relative second it first went correct, for the post-game solve replay (another projection of the same trace, no userId, the owner comes from `owners`); `titles` is the solver superlatives, ordered by ladder rank, at most one per solver and one per key (`title` a lowercase-kebab key from the pinned ladder, `evidence` the title's own count or null; a client MUST ignore an unknown key, which is how the ladder grows without client lockstep; empty when fewer than two solvers wrote, regardless of member count; `design/post-game/TITLES.md` pins the stat sheet, the gates, and the ladder. The wire carries the key only; the key's display LABEL (`saboteur` -> `"The saboteur"`) is shared normative ground in `vectors/analysis/title-labels.json`, so the web, iOS, and Android panels and the server-rendered share card all word one title identically, while the evidence/detail line under a label interpolates the solve's own stats and stays client-owned prose). **All trace-projection times are active seconds (DESIGN.md D29):** the projections run over the idle-collapsed event log (`solveTrace(collapseIdle(events), solution)`), where every gap of `SITTING_GAP_MS` (1,800,000 ms) or more between consecutive cell events, seq order, `>=` at the threshold, collapses to exactly zero, so `momentum.durationSeconds`, `momentum`'s axis, `moments`' `atSeconds`/`stallSeconds`/`breakSeconds`, and `sequence[].atSeconds` all measure concatenated active time; field names and shapes are unchanged, the bundle is self-consistent on one axis, and a game with no such gap is the identity mapping, byte-identical to the pre-D29 bundle (`vectors/analysis/sittings.json` pins the partition and the remap). `titles` re-based with the D29 fast-follow: `brokeStall` and the room's stall run on the same collapsed trace (the ribbon's turning point and the ice-breaker card always name the same person), while `span` and `burst` deliberately keep the raw wall-clock events (a collapsed burst window could straddle a seam); `marathoner` (present in every sitting, sitting count as evidence) joins the ladder at rank 8. `sittings` describes the partition itself: `count` sittings; `spans`, one per sitting on the same active axis, contiguous (`spans[k+1].startSeconds == spans[k].endSeconds`, first start 0, last end `momentum.durationSeconds`; a single sitting is one span `[0, durationSeconds]`; a sitting with no trace entry clamps to a zero-width span at the axis edge), for ribbon seam ticks; and `wallSeconds`, the wall-clock trace span the pre-D29 `durationSeconds` reported (equal to `durationSeconds` for a single-sitting game), for flavor copy only, never a competing stat. A client MUST tolerate the `sittings` field's absence (an older bundle) and degrade to rendering without seams. The Archive read model, computed on read from `cell_events` (now also selecting `at`, DESIGN.md section 7, section 9). userIds, cells, and numbers only, no solution content (INV-6); the client already holds the roster from the game view. This MUST stay off the `GET /games` list path, which keeps its cheap `MAX(at)` aggregate; this is a per-game, on-demand read. Gated to completed games (an ongoing game's trace leaks solving progress; an abandoned-game recap is deferred): a game that is not completed is `GAME_NOT_FOUND`, and a non-member is `NOT_PARTICIPANT`, the same gate as the game view. Replaces the unshipped `/attribution` |
-| `GET /games/{id}/keystrokes`          | member at completion, completed game only | the play log of a completed game, every keystroke with its letter: `{durationSeconds, events: [{cell, userId, value, atSeconds, correct, first}], rows: [{event, clues: [{number, direction}]}]}`. `events` is every `cell_events` row in `seq` order, and an event's index in the array is its identity; `value` is what was typed, null for an erasure; `atSeconds` is the solve clock, active seconds (DESIGN.md D29) from the first keystroke, unrounded and non-decreasing along the array (equal times are allowed; a keystroke whose clock reads earlier than the one before it takes that one's time, so a device can land keystrokes in array order as its clock passes each time); `correct` is the comparator's verdict on that keystroke, and `first` marks the entry that placed the square, whose `userId` owns it: its first correct entry, except that a rebus is placed by its first whole answer when anybody entered one, so an earlier first letter is `correct` and not `first`, and a word can finish before its rebus square is placed. `rows` has one entry per keystroke that finished a word (the first keystroke at which every square of the word stood correct), ascending by `event`, `clues` across before down; rows are sent so that no device derives them. `durationSeconds` is the last keystroke's time, which is also the largest. The only payload that carries typed letters after the fact, and none is a solution value (INV-6): every `value` was typed by a member and broadcast when it was typed. Gated tighter than the analysis bundle: a game that is not completed is `GAME_NOT_FOUND`, and a non-member and a member who joined after completion are alike `NOT_PARTICIPANT`. One response, no pagination, private cache (`Cache-Control: private, no-cache`: no shared cache stores it, and a stored copy is revalidated, so the gate decides every read). `vectors/endgame/play-log.json` pins the projection; `design/post-game/ENDGAME.md` sections 4 and 7 hold the terms and the reasoning. An Archive read model, computed on read from `cell_events`; a completed game's log never changes (INV-4). The body also carries the game's recorded reactions (section 9, D34), `reactions`, additive (section 14) and absent when the game has none, which is every room finished before recording shipped: `[{afterEvent, atSeconds, userId, emoji, cell, count}]`, in playing order. `afterEvent` is the index in `events` of the last keystroke the game had applied when the reaction was made (the last keystroke with `seq` at most the record's `afterSeq`), or `-1` before the first keystroke. `atSeconds` is its place on the same solve clock: the record's wall-clock offset from that keystroke, added to the keystroke's `atSeconds` and clamped into the gap, never before the keystroke and never past the next one's `atSeconds`; a gap D29 collapses holds all its reactions at the seam, and a reaction before the first keystroke is at 0. Reactions after the last keystroke are the **curtain call**, played after the end row: their `afterEvent` is the last index, and their times run on from `durationSeconds`, each silence (from the last keystroke to the first of them, and from each to the next) kept as it was up to 2 s and shortened to 2 s past that. Playing order is `afterEvent`, then `atSeconds`, then the record's `at`. `count` is how many stickers the record stands for, at least 1, and `userId` may be that of someone whose account is deleted (DESIGN.md section 8). No letter (INV-6). Reactions are not rows: `logRows` (`vectors/endgame/log-rows.json`) never reads them, so the fingerprint and every room's playback position stay put as they arrive. They arrive for ten minutes after completion, so the response is not frozen until then: it carries an `ETag` that changes with each recorded reaction, the private no-cache policy above makes a client revalidate, and a matching `If-None-Match` is answered `304`. `vectors/reactions/replay.json` pins the projection. A per-game, on-demand read that MUST stay off the `GET /games` list path. Additive per section 14 |
-| `GET /games/{id}/picks`               | member, completed game only             | the moments a completed game's endgame stops on, with what to say about each, letter-free: `{pickerVersion, picks: [{slot, kind, tier, atSeconds, playFromSeconds, cells, sentences: [{key, args}], short: {key, args}}]}`. `picks` is in time order. `atSeconds` is the pick's place on the solve clock of `GET /games/{id}/keystrokes` and `playFromSeconds` where its lead-in starts, both unrounded seconds; `cells` are the squares to light, the first the one to look at. `sentences` are the pick's words, in order: `key` names a message in the device's copy catalog under `endgame.pick.`, and `args` maps each of that message's arguments to one typed value, an object with exactly one member named for its type: `{user: userId}`, `{clue: {number, direction}}`, `{duration: seconds}`, `{time: seconds}` on the solve clock, `{count: n}` (a whole number that selects the plural), `{number: n}` (a whole number that selects nothing). The server chooses the sentences; a device looks the key up and formats the values. It MUST NOT choose words from `slot` or `kind`, which are information for drawing and accessibility and may take values it has not seen, and it drops a pick whole when it does not know one of its keys or a value's type, or when an argument the message declares is missing. `pickerVersion` names the rule that chose the picks, as stored with them: a room's picks are chosen on the first read after completion and stored once, and every later read serves the stored picks with the version that chose them, so a later retune never changes them. `3` is the rule of `design/post-game/ENDGAME.md` section 5.8, two tiers of moment: a full moment, and a beat, one short line at its own moment that never stops or slows the play. `tier` is `"full"` or `"beat"`, and `short` is the pick's one-line short form, one sentence of the same shape; a beat's `sentences` are its short form alone. Both are additive (section 14): a pick stored before version 3 is sent as `"full"` with its first sentence as `short`, a client that predates them ignores both and reads every pick as a full one by its sentences, and a client MUST read a `tier` it does not know as `"full"` and ignore a `short` it cannot read. `2` is the rule of `design/post-game/ENDGAME.md` section 5, whose opening is the game's first letter, right or wrong (kind `first-letter`, one sentence, `opening.square`); `1` was the same rule with the opening on the first placement (kind `first-square`); `2` and `1` are still served for the rooms they chose; `0` was the opening and the finish only, computed on read, and is no longer served. A device MUST NOT branch on it. The move to `2` is expand and contract, and changes no field: the first word finished was only ever the opening's second sentence, `opening.word`, which the server now sends for no room, version 1's included; the key stays in `sentence-keys.json` marked `retired: true` and in every device's catalog and table until no shipped build reads it, and only then is it removed, in one contract step. `opening.square` keeps its name, arguments and wording, so an installed build renders the new opening unchanged. No letter and no formatted text (INV-6): user ids, squares, clues, seconds and whole numbers. Gated exactly as `GET /games/{id}/analysis`: a non-member is `NOT_PARTICIPANT`, a game that is not completed is `GAME_NOT_FOUND`; a member who joined after completion is served. Private cache (`Cache-Control: private, no-cache`). The body also carries the room's titles, `titles`, additive (section 14) and absent for a room whose picks were stored before titles: `{reveal: [{kind, userIds, atSeconds, cells, name, line}]}`. `reveal` holds up to five titles in playing order, the rarest last; a device plays them in the order sent. `userIds` are the people a title names, empty for a moment that is the whole room's. Every title is a `name`, its kind's one name, and a `line`, the counted fact said aloud: each a sentence of the same shape as a pick's, a key under `endgame.title.` in the device's catalog. Their values take the types above and one more: `{numeral: n}`, a whole number the device writes out, 0 to 9 as the word its catalog's `endgame.numeral` gives (a select on `d` and the digit) and 10 up as digits, and passes as a string. A `duration` and a `time` in a title read in rounded prose (`vectors/endgame/titles/durations.json`). A device reads titles exactly as it reads picks: it MUST NOT choose words from a `kind`, which may take values it has not seen, and it drops a title whose key or value type it does not know. Titles are chosen once with the picks and stored with them. No letter (INV-6): a title names a word only by its clue. The body also carries what everyone was like, `personalities`, additive (section 14): `[{userId, kind, name, line}]`, one for everyone who placed a square, in the order of each person's first square, `name` and `line` sentences of a title's shape under `personality.` in the device's catalog, with a title's value types. It is a list to read in the order sent and never by a count. It is empty when one person placed every square, and absent only from a server that predates it, or for a row a newer server stored. Personalities are chosen once and stored with the picks; a room whose row was stored before them is given them on its next read, which adds them and changes nothing else in the row, and a later change to the rules never changes a stored room. A `kind` is information and may take values a device has not seen: a device MUST NOT choose words from it, and it leaves out a person whose key or value type it does not know. A device shows none of them until the ceremony is over on the screen that plays it, a TV included, and says when the solve was only as `vectors/endgame/personalities/tonight.json` has it. Who placed which square is not repeated here: a device that lights a person's squares reads `owners` in `GET /games/{id}/analysis`, or the `first` keystrokes. The gate is the picks', so a member who joined after completion reads everyone's and has none. No letter (INV-6). `vectors/endgame/sentence-keys.json` lists every key with its arguments and their types, and marks a key the server sends no more `retired`, `sentences.json`, `opening-finish.json` and `picks/` pin the projection; `vectors/endgame/titles/` pins the titles and `titles/keys.json` lists their keys; `vectors/endgame/personalities/` pins the personalities the same way, by `design/post-game/PERSONALITIES.md`; `design/post-game/ENDGAME.md` sections 5.9, 6 and 7 hold the reasoning. A per-game, on-demand read that MUST stay off the `GET /games` list path. Additive per section 14 |
-| `POST /games/{id}/share`              | member, completed game only             | mint (or return) the game's public share link; returns `{shareUrl, token}`. Idempotent: one active token per game, so a re-POST returns the existing token, not a second live link (the `share_tokens` partial unique index, DESIGN.md section 9). The `token` is an unguessable 256-bit URL-safe secret; `shareUrl` is `{share-origin}/s/{token}`, the `share-origin` the config-driven public host invite links use (`{invite-host}`), else the request origin. Gated exactly as `GET /games/{id}/analysis`: a non-member is `NOT_PARTICIPANT`, a game that is not completed is `GAME_NOT_FOUND`, so a link exists only once the input is frozen (INV-4). The token carries no solution content (INV-6). Additive per section 14 |
-| `GET /s/{token}`                      | public                                  | the completion share page: an HTML shell with OpenGraph tags for unfurlers (`og:title` the puzzle title with the card's own fallbacks, `og:image` the card PNG with its `1200x630` dimensions) and a minimal human page (the title, a link to the app, and the replay hero: the mosaic board drawn inline, animating the solve back in `sequence` order — real relative timing compressed onto a fixed loop, each square washing in with its owner's tint or the solo gold ramp, a hold on the finished board, then a dissolve and restart). The replay is pure inline CSS (no script, no external resource) and lives entirely inside a `prefers-reduced-motion: no-preference` media block, so a reduced-motion viewer gets the finished static mosaic; unfurlers run no CSS, so the OpenGraph contract is unchanged. Built from the letter-free analysis bundle (owners, `sequence` cells + seconds), so it spoils nothing (INV-6, `design/post-game/SHARE.md`). An unknown, revoked, or malformed token all resolve to the SAME soft `404` shell, so the surface is no valid-vs-invalid oracle and never confirms token structure. Per-IP rate-limited like the invite unfurl. Additive per section 14 |
-| `GET /s/{token}/card.png`             | public                                  | the server-rasterized completion card (`image/png`), built from the SAME analysis bundle and the SAME `@crossy/share-card` builder the web client uses, via resvg with vendored fonts. Two whitelisted query params shape the render: `variant` (`og` default, `1200x630`, the OpenGraph unfurl; or `portrait`, `1080x1620`, the flagship the native clients fetch) and `ground` (`light` default, or `dark` for a dark device). Both default to today's og/light, so a bare `card.png` (what `og:image` emits) is byte-identical to the pre-params render. A `portrait` request for a solo solve renders the builder's solo layout, exactly as the web export does; `og` is never solo. Any unrecognized param value resolves to the SAME soft `404` as an unknown/revoked/malformed token, so the surface is no valid-vs-invalid oracle and names no bad param. Long-cached (`immutable`) for every variant/ground combination: a completed game's card never changes for any shape. Same per-IP rate limit as the shell; no letter enters the render (INV-6). Additive per section 14 |
-| `GET /{code}` (invite host)           | public                                  | the short invite link `{invite-host}/{code}`: an OpenGraph shell for unfurlers, a `302` to the game view for a browser; iOS claims it as a universal link (prose below)                              |
-| `GET /g/{code}`                       | public                                  | legacy invite unfurl: an HTML shell with OpenGraph tags for link unfurlers                                                                              |
-| `POST /screens`                       | public (a TV)                           | start a pairing; returns `{pairingId, code, pollSecret, expiresAt}` (`201`); section 12b |
-| `POST /screens/{pairingId}/poll`      | public, with the `pollSecret`           | `{pollSecret}`; `{status: "pending", expiresAt}` until a member redeems the code, then `{status: "paired", gameId, seatId, token, expiresAt}`, a fresh token on each poll until the seat is first used; section 12b |
-| `POST /games/{id}/screens`            | member                                  | `{code}` binds the TV showing that code to this game as a screen seat; returns `{seatId, expiresAt}` (`201`); section 12b |
-| `GET /games/{id}/screens`             | member                                  | the game's live screen seats, `{screens: [{seatId, pairedBy, createdAt, expiresAt}]}`; section 12b |
-| `DELETE /games/{id}/screens/{seatId}` | member                                  | disconnect a screen seat; idempotent `204`; section 12b |
-| `DELETE /screens/self`                | a screen seat (`Seat` credential)       | the TV disconnects itself: `401 UNAUTHORIZED` for a malformed or unknown token, else `204`, a seat already revoked or expired included; section 12b |
-| `GET /tv/{code}` (invite host)        | public                                  | where a system camera lands from a TV's QR: a static page that says to open the room and tap Show on a TV; the same page for every code, never a redemption; section 12b |
+| Route | Who | Behavior |
+| --- | --- | --- |
+| `POST /puzzles` | full account | ingest a puzzle document: a bare XWord Info JSON body (the legacy form), or the multi-format envelope `{format, document}` (below); returns the puzzle view (`201`), a duplicate-of-the-caller's-own view (`200` with `duplicate: true`; D23, below), or a named rejection (barred, diagramless, uniclue, over 25x25, degenerate/zero playable cells, unsolvable/non-enterable solution cell) |
+| `GET /puzzles` | authenticated (own uploads) | the caller's library, newest first: puzzles they uploaded, and the current editions of those they made (section 12c), without withdrawn or replaced ones; per puzzle `{puzzleId, createdAt, rows, cols, features, title, author, mask}` (`title`/`author` are display metadata, null when absent; `mask` is the black-square silhouette, pattern only), no solution (INV-6); `limit` (default 50, max 100) + `createdAt`-cursor `before` pagination |
+| `POST /games` | full account | `{puzzleId, name?}` creates a game (`PUZZLE_NOT_FOUND` also for an edition that was withdrawn or replaced, section 12c); `name` is an optional display label (trimmed, capped at 80 chars, absent/empty is unnamed); returns the game, its invite code, and the `name`; an optional `crewId` starts it for a crew (section 12d) |
+| `GET /games` | any authenticated user, guests included | the caller's games (membership join), most-recently-active first within the page; per game `{gameId, name, role, createdAt, createdBy, memberCount, members, inviteCode, completedAt, abandonedAt, lastActivityAt, puzzle:{puzzleId, rows, cols, title, mask}}` (`puzzle.title` is display metadata, null when absent; `puzzle.mask` is the black-square silhouette, pattern only; `members` is the full membership as display identity, `inviteCode` the same member-only code the game view returns, both defined below; `completedAt` is the ISO completion time, null while ongoing and null for an abandoned game; `abandonedAt` is the ISO time a host ended the game, null unless it was abandoned; the two terminal timestamps are mutually exclusive, so a game reads as exactly one of ongoing (both null), completed (`completedAt` set), or ended (`abandonedAt` set), and a client shelves it on that; `lastActivityAt` is the ISO time of the game's newest board event, null for a game no one has played yet), no board (game_state is session-owned, DESIGN.md section 9); `limit` (default 50, max 100) + `createdAt`-cursor `before` pagination, with a server-computed `nextBefore` on the response |
+| `POST /games/{id}/join` | any authenticated user, guests included | `{code}` creates membership: a new full account seats `solver` (play at once), a guest `spectator` (owner decision 2026-07-10); a non-demoting upsert, so an existing member keeps their role |
+| `POST /games/join` | any authenticated user, guests included | `{code}` resolves the game by invite code alone (no `gameId`) and joins with the same seating as `/{id}/join` (full account `solver`, guest `spectator`); returns `{gameId, role, userId}` (the resolved `gameId` lets a code-only caller open the view and WS); a code matching no game is `GAME_NOT_FOUND` |
+| `POST /games/{id}/role` | full-account member | self-upgrade `spectator` to `solver`; a guest is refused `FULL_ACCOUNT_REQUIRED` (joining as a solver requires a named account, DESIGN.md section 8) |
+| `DELETE /games/{id}/members/{userId}` | host | kick: removes membership, writes the denylist, disconnects live sockets; the host MUST NOT target themselves (`403`) |
+| `POST /games/{id}/abandon` | host | terminal state, executed via the session service |
+| `DELETE /account` | authenticated (self) | tombstone the caller's own account: scrub PII, keep the id, run host succession or auto-abandon per hosted game (DESIGN.md section 8) |
+| `GET /me` | authenticated (self) | the caller's display identity `{userId, displayName, isAnonymous, avatarUrl, needsName, reactionSet, features}`; `displayName` is the app-DB value and MAY be null (the only place null crosses, so a client can detect a nameless account and onboard); `needsName` is the server-computed onboarding trigger `!isAnonymous && displayName === null` (the client holds no naming policy); `reactionSet` is the caller's five reaction emoji in slot order as a string array, or null for the default five (section 9); `features` names the features on for the caller, a string array, usually empty; works with zero games |
+| `PATCH /me` | authenticated (self) | `{displayName?, reactionSet?}` updates the caller's profile; `displayName` the server NFC-normalizes, trims, collapses internal whitespace, validates (1-40 graphemes, no control/zero-width/bidi-override, INV-1 casing does NOT apply); `reactionSet` is null (reset to the default five) or an array of exactly five distinct entries, each one RGI emoji grapheme within 32 UTF-8 bytes (the section 9 send-gate rule); returns the canonical `{userId, displayName, isAnonymous, avatarUrl, needsName, reactionSet, features}`; rejects `NAME_REQUIRED`/`NAME_TOO_LONG`/`NAME_INVALID` and `REACTION_SET_LENGTH`/`REACTION_SET_INVALID`/`REACTION_SET_DUPLICATE` (422), a malformed body `VALIDATION` (400); rate-limited per user |
+| `GET /games/{id}` | member | the game view: solution-stripped puzzle, membership (each member `{userId, role, joinedAt, avatarUrl}`, `avatarUrl` the same opaque nullable field as section 4), session endpoint, the optional `name`, the `inviteCode` (members only, any role: every member joined via it), and the puzzle's display metadata `puzzleTitle` and `puzzleAuthor` (each `string \| null`, read from the `puzzles` row exactly as the list endpoints read them, never from the snapshot; display content for post-game surfaces such as the share card, not solution content, INV-6 untouched; additive per section 14, so an older server omits them and a client reads absence as null) |
+| `GET /games/{id}/analysis` | member, completed game only | the post-game analysis bundle: `{owners: {[cell]: userId}, momentum: {durationSeconds, samples[40]}, moments: {firstToFall, lastSquare, turningPoint}, sequence: [{cell, atSeconds}], titles: [{userId, title, evidence}], sittings: {count, spans: [{startSeconds, endSeconds}], wallSeconds}}`, the whole completed surface in one fetch. `owners` is the first-correct map (who FIRST placed the correct value in each cell; a rebus belongs to the first person to enter its whole answer, or, when nobody did, to the first accepted entry); `momentum` is the room's tempo (a 40-sample peak-normalized ribbon plus the solve's duration); `moments` are three named beats from timing alone (the opening, the closing, the turning point), each nullable; `sequence` is the ordered `{cell, atSeconds}[]`, ascending by `(at, seq)`, each cell and the relative second it first went correct, for the post-game solve replay (another projection of the same trace, no userId, the owner comes from `owners`); `titles` is the solver superlatives, ordered by ladder rank, at most one per solver and one per key (`title` a lowercase-kebab key from the pinned ladder, `evidence` the title's own count or null; a client MUST ignore an unknown key, which is how the ladder grows without client lockstep; empty when fewer than two solvers wrote, regardless of member count; `design/post-game/TITLES.md` pins the stat sheet, the gates, and the ladder. The wire carries the key only; the key's display LABEL (`saboteur` -> `"The saboteur"`) is shared normative ground in `vectors/analysis/title-labels.json`, so the web, iOS, and Android panels and the server-rendered share card all word one title identically, while the evidence/detail line under a label interpolates the solve's own stats and stays client-owned prose). **All trace-projection times are active seconds (DESIGN.md D29):** the projections run over the idle-collapsed event log (`solveTrace(collapseIdle(events), solution)`), where every gap of `SITTING_GAP_MS` (1,800,000 ms) or more between consecutive cell events, seq order, `>=` at the threshold, collapses to exactly zero, so `momentum.durationSeconds`, `momentum`'s axis, `moments`' `atSeconds`/`stallSeconds`/`breakSeconds`, and `sequence[].atSeconds` all measure concatenated active time; field names and shapes are unchanged, the bundle is self-consistent on one axis, and a game with no such gap is the identity mapping, byte-identical to the pre-D29 bundle (`vectors/analysis/sittings.json` pins the partition and the remap). `titles` re-based with the D29 fast-follow: `brokeStall` and the room's stall run on the same collapsed trace (the ribbon's turning point and the ice-breaker card always name the same person), while `span` and `burst` deliberately keep the raw wall-clock events (a collapsed burst window could straddle a seam); `marathoner` (present in every sitting, sitting count as evidence) joins the ladder at rank 8. `sittings` describes the partition itself: `count` sittings; `spans`, one per sitting on the same active axis, contiguous (`spans[k+1].startSeconds == spans[k].endSeconds`, first start 0, last end `momentum.durationSeconds`; a single sitting is one span `[0, durationSeconds]`; a sitting with no trace entry clamps to a zero-width span at the axis edge), for ribbon seam ticks; and `wallSeconds`, the wall-clock trace span the pre-D29 `durationSeconds` reported (equal to `durationSeconds` for a single-sitting game), for flavor copy only, never a competing stat. A client MUST tolerate the `sittings` field's absence (an older bundle) and degrade to rendering without seams. The Archive read model, computed on read from `cell_events` (now also selecting `at`, DESIGN.md section 7, section 9). userIds, cells, and numbers only, no solution content (INV-6); the client already holds the roster from the game view. This MUST stay off the `GET /games` list path, which keeps its cheap `MAX(at)` aggregate; this is a per-game, on-demand read. Gated to completed games (an ongoing game's trace leaks solving progress; an abandoned-game recap is deferred): a game that is not completed is `GAME_NOT_FOUND`, and a non-member is `NOT_PARTICIPANT`, the same gate as the game view. Replaces the unshipped `/attribution` |
+| `GET /games/{id}/keystrokes` | member at completion, completed game only | the play log of a completed game, every keystroke with its letter: `{durationSeconds, events: [{cell, userId, value, atSeconds, correct, first}], rows: [{event, clues: [{number, direction}]}]}`. `events` is every `cell_events` row in `seq` order, and an event's index in the array is its identity; `value` is what was typed, null for an erasure; `atSeconds` is the solve clock, active seconds (DESIGN.md D29) from the first keystroke, unrounded and non-decreasing along the array (equal times are allowed; a keystroke whose clock reads earlier than the one before it takes that one's time, so a device can land keystrokes in array order as its clock passes each time); `correct` is the comparator's verdict on that keystroke, and `first` marks the entry that placed the square, whose `userId` owns it: its first correct entry, except that a rebus is placed by its first whole answer when anybody entered one, so an earlier first letter is `correct` and not `first`, and a word can finish before its rebus square is placed. `rows` has one entry per keystroke that finished a word (the first keystroke at which every square of the word stood correct), ascending by `event`, `clues` across before down; rows are sent so that no device derives them. `durationSeconds` is the last keystroke's time, which is also the largest. The only payload that carries typed letters after the fact, and none is a solution value (INV-6): every `value` was typed by a member and broadcast when it was typed. Gated tighter than the analysis bundle: a game that is not completed is `GAME_NOT_FOUND`, and a non-member and a member who joined after completion are alike `NOT_PARTICIPANT`. One response, no pagination, private cache (`Cache-Control: private, no-cache`: no shared cache stores it, and a stored copy is revalidated, so the gate decides every read). `vectors/endgame/play-log.json` pins the projection; `design/post-game/ENDGAME.md` sections 4 and 7 hold the terms and the reasoning. An Archive read model, computed on read from `cell_events`; a completed game's log never changes (INV-4). The body also carries the game's recorded reactions (section 9, D34), `reactions`, additive (section 14) and absent when the game has none, which is every room finished before recording shipped: `[{afterEvent, atSeconds, userId, emoji, cell, count}]`, in playing order. `afterEvent` is the index in `events` of the last keystroke the game had applied when the reaction was made (the last keystroke with `seq` at most the record's `afterSeq`), or `-1` before the first keystroke. `atSeconds` is its place on the same solve clock: the record's wall-clock offset from that keystroke, added to the keystroke's `atSeconds` and clamped into the gap, never before the keystroke and never past the next one's `atSeconds`; a gap D29 collapses holds all its reactions at the seam, and a reaction before the first keystroke is at 0. Reactions after the last keystroke are the **curtain call**, played after the end row: their `afterEvent` is the last index, and their times run on from `durationSeconds`, each silence (from the last keystroke to the first of them, and from each to the next) kept as it was up to 2 s and shortened to 2 s past that. Playing order is `afterEvent`, then `atSeconds`, then the record's `at`. `count` is how many stickers the record stands for, at least 1, and `userId` may be that of someone whose account is deleted (DESIGN.md section 8). No letter (INV-6). Reactions are not rows: `logRows` (`vectors/endgame/log-rows.json`) never reads them, so the fingerprint and every room's playback position stay put as they arrive. They arrive for ten minutes after completion, so the response is not frozen until then: it carries an `ETag` that changes with each recorded reaction, the private no-cache policy above makes a client revalidate, and a matching `If-None-Match` is answered `304`. `vectors/reactions/replay.json` pins the projection. A per-game, on-demand read that MUST stay off the `GET /games` list path. Additive per section 14 |
+| `GET /games/{id}/picks` | member, completed game only | the moments a completed game's endgame stops on, with what to say about each, letter-free: `{pickerVersion, picks: [{slot, kind, tier, atSeconds, playFromSeconds, cells, sentences: [{key, args}], short: {key, args}}]}`. `picks` is in time order. `atSeconds` is the pick's place on the solve clock of `GET /games/{id}/keystrokes` and `playFromSeconds` where its lead-in starts, both unrounded seconds; `cells` are the squares to light, the first the one to look at. `sentences` are the pick's words, in order: `key` names a message in the device's copy catalog under `endgame.pick.`, and `args` maps each of that message's arguments to one typed value, an object with exactly one member named for its type: `{user: userId}`, `{clue: {number, direction}}`, `{duration: seconds}`, `{time: seconds}` on the solve clock, `{count: n}` (a whole number that selects the plural), `{number: n}` (a whole number that selects nothing). The server chooses the sentences; a device looks the key up and formats the values. It MUST NOT choose words from `slot` or `kind`, which are information for drawing and accessibility and may take values it has not seen, and it drops a pick whole when it does not know one of its keys or a value's type, or when an argument the message declares is missing. `pickerVersion` names the rule that chose the picks, as stored with them: a room's picks are chosen on the first read after completion and stored once, and every later read serves the stored picks with the version that chose them, so a later retune never changes them. `3` is the rule of `design/post-game/ENDGAME.md` section 5.8, two tiers of moment: a full moment, and a beat, one short line at its own moment that never stops or slows the play. `tier` is `"full"` or `"beat"`, and `short` is the pick's one-line short form, one sentence of the same shape; a beat's `sentences` are its short form alone. Both are additive (section 14): a pick stored before version 3 is sent as `"full"` with its first sentence as `short`, a client that predates them ignores both and reads every pick as a full one by its sentences, and a client MUST read a `tier` it does not know as `"full"` and ignore a `short` it cannot read. `2` is the rule of `design/post-game/ENDGAME.md` section 5, whose opening is the game's first letter, right or wrong (kind `first-letter`, one sentence, `opening.square`); `1` was the same rule with the opening on the first placement (kind `first-square`); `2` and `1` are still served for the rooms they chose; `0` was the opening and the finish only, computed on read, and is no longer served. A device MUST NOT branch on it. The move to `2` is expand and contract, and changes no field: the first word finished was only ever the opening's second sentence, `opening.word`, which the server now sends for no room, version 1's included; the key stays in `sentence-keys.json` marked `retired: true` and in every device's catalog and table until no shipped build reads it, and only then is it removed, in one contract step. `opening.square` keeps its name, arguments and wording, so an installed build renders the new opening unchanged. No letter and no formatted text (INV-6): user ids, squares, clues, seconds and whole numbers. Gated exactly as `GET /games/{id}/analysis`: a non-member is `NOT_PARTICIPANT`, a game that is not completed is `GAME_NOT_FOUND`; a member who joined after completion is served. Private cache (`Cache-Control: private, no-cache`). The body also carries the room's titles, `titles`, additive (section 14) and absent for a room whose picks were stored before titles: `{reveal: [{kind, userIds, atSeconds, cells, name, line}]}`. `reveal` holds up to five titles in playing order, the rarest last; a device plays them in the order sent. `userIds` are the people a title names, empty for a moment that is the whole room's. Every title is a `name`, its kind's one name, and a `line`, the counted fact said aloud: each a sentence of the same shape as a pick's, a key under `endgame.title.` in the device's catalog. Their values take the types above and one more: `{numeral: n}`, a whole number the device writes out, 0 to 9 as the word its catalog's `endgame.numeral` gives (a select on `d` and the digit) and 10 up as digits, and passes as a string. A `duration` and a `time` in a title read in rounded prose (`vectors/endgame/titles/durations.json`). A device reads titles exactly as it reads picks: it MUST NOT choose words from a `kind`, which may take values it has not seen, and it drops a title whose key or value type it does not know. Titles are chosen once with the picks and stored with them. No letter (INV-6): a title names a word only by its clue. The body also carries what everyone was like, `personalities`, additive (section 14): `[{userId, kind, name, line}]`, one for everyone who placed a square, in the order of each person's first square, `name` and `line` sentences of a title's shape under `personality.` in the device's catalog, with a title's value types. It is a list to read in the order sent and never by a count. It is empty when one person placed every square, and absent only from a server that predates it, or for a row a newer server stored. Personalities are chosen once and stored with the picks; a room whose row was stored before them is given them on its next read, which adds them and changes nothing else in the row, and a later change to the rules never changes a stored room. A `kind` is information and may take values a device has not seen: a device MUST NOT choose words from it, and it leaves out a person whose key or value type it does not know. A device shows none of them until the ceremony is over on the screen that plays it, a TV included, and says when the solve was only as `vectors/endgame/personalities/tonight.json` has it. Who placed which square is not repeated here: a device that lights a person's squares reads `owners` in `GET /games/{id}/analysis`, or the `first` keystrokes. The gate is the picks', so a member who joined after completion reads everyone's and has none. No letter (INV-6). `vectors/endgame/sentence-keys.json` lists every key with its arguments and their types, and marks a key the server sends no more `retired`, `sentences.json`, `opening-finish.json` and `picks/` pin the projection; `vectors/endgame/titles/` pins the titles and `titles/keys.json` lists their keys; `vectors/endgame/personalities/` pins the personalities the same way, by `design/post-game/PERSONALITIES.md`; `design/post-game/ENDGAME.md` sections 5.9, 6 and 7 hold the reasoning. A per-game, on-demand read that MUST stay off the `GET /games` list path. Additive per section 14 |
+| `POST /games/{id}/share` | member, completed game only | mint (or return) the game's public share link; returns `{shareUrl, token}`. Idempotent: one active token per game, so a re-POST returns the existing token, not a second live link (the `share_tokens` partial unique index, DESIGN.md section 9). The `token` is an unguessable 256-bit URL-safe secret; `shareUrl` is `{share-origin}/s/{token}`, the `share-origin` the config-driven public host invite links use (`{invite-host}`), else the request origin. Gated exactly as `GET /games/{id}/analysis`: a non-member is `NOT_PARTICIPANT`, a game that is not completed is `GAME_NOT_FOUND`, so a link exists only once the input is frozen (INV-4). The token carries no solution content (INV-6). Additive per section 14 |
+| `GET /s/{token}` | public | the completion share page: an HTML shell with OpenGraph tags for unfurlers (`og:title` the puzzle title with the card's own fallbacks, `og:image` the card PNG with its `1200x630` dimensions) and a minimal human page (the title, a link to the app, and the replay hero: the mosaic board drawn inline, animating the solve back in `sequence` order — real relative timing compressed onto a fixed loop, each square washing in with its owner's tint or the solo gold ramp, a hold on the finished board, then a dissolve and restart). The replay is pure inline CSS (no script, no external resource) and lives entirely inside a `prefers-reduced-motion: no-preference` media block, so a reduced-motion viewer gets the finished static mosaic; unfurlers run no CSS, so the OpenGraph contract is unchanged. Built from the letter-free analysis bundle (owners, `sequence` cells + seconds), so it spoils nothing (INV-6, `design/post-game/SHARE.md`). An unknown, revoked, or malformed token all resolve to the SAME soft `404` shell, so the surface is no valid-vs-invalid oracle and never confirms token structure. Per-IP rate-limited like the invite unfurl. Additive per section 14 |
+| `GET /s/{token}/card.png` | public | the server-rasterized completion card (`image/png`), built from the SAME analysis bundle and the SAME `@crossy/share-card` builder the web client uses, via resvg with vendored fonts. Two whitelisted query params shape the render: `variant` (`og` default, `1200x630`, the OpenGraph unfurl; or `portrait`, `1080x1620`, the flagship the native clients fetch) and `ground` (`light` default, or `dark` for a dark device). Both default to today's og/light, so a bare `card.png` (what `og:image` emits) is byte-identical to the pre-params render. A `portrait` request for a solo solve renders the builder's solo layout, exactly as the web export does; `og` is never solo. Any unrecognized param value resolves to the SAME soft `404` as an unknown/revoked/malformed token, so the surface is no valid-vs-invalid oracle and names no bad param. Long-cached (`immutable`) for every variant/ground combination: a completed game's card never changes for any shape. Same per-IP rate limit as the shell; no letter enters the render (INV-6). Additive per section 14 |
+| `GET /{code}` (invite host) | public | the short invite link `{invite-host}/{code}`: an OpenGraph shell for unfurlers, a `302` to the game view for a browser; iOS claims it as a universal link (prose below) |
+| `GET /g/{code}` | public | legacy invite unfurl: an HTML shell with OpenGraph tags for link unfurlers |
+| `POST /screens` | public (a TV) | start a pairing; returns `{pairingId, code, pollSecret, expiresAt}` (`201`); section 12b |
+| `POST /screens/{pairingId}/poll` | public, with the `pollSecret` | `{pollSecret}`; `{status: "pending", expiresAt}` until a member redeems the code, then `{status: "paired", gameId, seatId, token, expiresAt}`, a fresh token on each poll until the seat is first used; section 12b |
+| `POST /games/{id}/screens` | member | `{code}` binds the TV showing that code to this game as a screen seat; returns `{seatId, expiresAt}` (`201`); section 12b |
+| `GET /games/{id}/screens` | member | the game's live screen seats, `{screens: [{seatId, pairedBy, createdAt, expiresAt}]}`; section 12b |
+| `DELETE /games/{id}/screens/{seatId}` | member | disconnect a screen seat; idempotent `204`; section 12b |
+| `DELETE /screens/self` | a screen seat (`Seat` credential) | the TV disconnects itself: `401 UNAUTHORIZED` for a malformed or unknown token, else `204`, a seat already revoked or expired included; section 12b |
+| `GET /tv/{code}` (invite host) | public | where a system camera lands from a TV's QR: a static page that says to open the room and tap Show on a TV; the same page for every code, never a redemption; section 12b |
 
 Puzzle views are typed `ClientPuzzle`, a type with no solution field, including none embedded in clue structures, so stripping is structural, not runtime (DESIGN.md INV-6).
 
@@ -645,56 +645,56 @@ Unlike every WebSocket message in this document, the puzzle payload carries no l
 
 **REST error vocabulary.** These codes are the API's own contract (`apps/api/src/http/errors.ts`), listed here so this document reads standalone. Every REST failure returns a small JSON body `{ error, message }` plus the matching HTTP status, so a client keys on a stable string, never on prose. The surface reuses the section 11 names that carry the same meaning across the wire and adds the REST-only codes it needs (sections 12c, 12d and 12e list the Studio's, the crews' and Slop's own):
 
-| code                    | HTTP | meaning                                                        |
-| ----------------------- | ---- | ------------------------------------------------------------- |
-| `UNAUTHORIZED`          | 401  | bad or missing bearer token                                   |
-| `FULL_ACCOUNT_REQUIRED` | 403  | a guest attempted a create action, or a guest tried to upgrade to solver (DESIGN.md section 8) |
-| `NOT_PARTICIPANT`       | 403  | authenticated, but not a member of this game                  |
-| `DENIED`                | 403  | on the game's denylist, or a wrong invite code                |
-| `FORBIDDEN`             | 403  | a member, but not permitted this action: a non-host kick or abandon, or a host targeting themselves in a kick |
-| `GAME_NOT_FOUND`        | 404  | unknown `gameId`                                              |
-| `PUZZLE_NOT_FOUND`      | 404  | unknown `puzzleId`                                            |
-| `VALIDATION`            | 400  | malformed or missing request body                             |
-| `NAME_REQUIRED`         | 422  | `PATCH /me`: the display name is empty after canonicalization (whitespace-only or all-stripped) |
-| `NAME_TOO_LONG`         | 422  | `PATCH /me`: the display name is over 40 grapheme clusters after canonicalization              |
-| `NAME_INVALID`          | 422  | `PATCH /me`: the display name has a disallowed character (control, lone zero-width, or bidi override) |
-| `REACTION_SET_LENGTH`   | 422  | `PATCH /me`: `reactionSet` is not exactly five entries                                          |
-| `REACTION_SET_INVALID`  | 422  | `PATCH /me`: a `reactionSet` entry is not one RGI emoji grapheme within 32 UTF-8 bytes (section 9) |
-| `REACTION_SET_DUPLICATE`| 422  | `PATCH /me`: `reactionSet` has a repeated entry (distinctness compares the exact grapheme string) |
-| `INTERNAL`              | 500  | a server fault, such as a required downstream call failing (the session notify an abandon depends on) |
-| `RATE_LIMITED`          | 429  | the caller spent a rate-limit window on a code path; carries `Retry-After`                     |
-| `SCREEN_CODE_INVALID`   | 422  | `POST /games/{id}/screens`: the code names no pairing waiting for a room; one answer for an unknown, expired or already redeemed code (section 12b) |
-| `SCREEN_LIMIT`          | 422  | `POST /games/{id}/screens`: the game already has four seats that count toward the cap (section 12b) |
+| code | HTTP | meaning |
+| --- | --- | --- |
+| `UNAUTHORIZED` | 401 | bad or missing bearer token |
+| `FULL_ACCOUNT_REQUIRED` | 403 | a guest attempted a create action, or a guest tried to upgrade to solver (DESIGN.md section 8) |
+| `NOT_PARTICIPANT` | 403 | authenticated, but not a member of this game |
+| `DENIED` | 403 | on the game's denylist, or a wrong invite code |
+| `FORBIDDEN` | 403 | a member, but not permitted this action: a non-host kick or abandon, or a host targeting themselves in a kick |
+| `GAME_NOT_FOUND` | 404 | unknown `gameId` |
+| `PUZZLE_NOT_FOUND` | 404 | unknown `puzzleId` |
+| `VALIDATION` | 400 | malformed or missing request body |
+| `NAME_REQUIRED` | 422 | `PATCH /me`: the display name is empty after canonicalization (whitespace-only or all-stripped) |
+| `NAME_TOO_LONG` | 422 | `PATCH /me`: the display name is over 40 grapheme clusters after canonicalization |
+| `NAME_INVALID` | 422 | `PATCH /me`: the display name has a disallowed character (control, lone zero-width, or bidi override) |
+| `REACTION_SET_LENGTH` | 422 | `PATCH /me`: `reactionSet` is not exactly five entries |
+| `REACTION_SET_INVALID` | 422 | `PATCH /me`: a `reactionSet` entry is not one RGI emoji grapheme within 32 UTF-8 bytes (section 9) |
+| `REACTION_SET_DUPLICATE`| 422 | `PATCH /me`: `reactionSet` has a repeated entry (distinctness compares the exact grapheme string) |
+| `INTERNAL` | 500 | a server fault, such as a required downstream call failing (the session notify an abandon depends on) |
+| `RATE_LIMITED` | 429 | the caller spent a rate-limit window on a code path; carries `Retry-After` |
+| `SCREEN_CODE_INVALID` | 422 | `POST /games/{id}/screens`: the code names no pairing waiting for a room; one answer for an unknown, expired or already redeemed code (section 12b) |
+| `SCREEN_LIMIT` | 422 | `POST /games/{id}/screens`: the game already has four seats that count toward the cap (section 12b) |
 | `SCREEN_PAIRING_NOT_FOUND` | 404 | `POST /screens/{pairingId}/poll`: one answer for an unknown pairing, a wrong `pollSecret`, an unredeemed pairing past its expiry and a spent one (section 12b) |
 
 Puzzle ingestion (`POST /puzzles`) rejects an unacceptable puzzle with a named reason, so the user reads why (DESIGN.md section 7). The status split is pinned to what the ACL ships (`apps/api/src/http/errors.ts`, `apps/api/src/puzzles/ingest.ts`): a body that is not a well-formed XWord Info document is `VALIDATION` (400); a document that parses but describes an unacceptable puzzle is one of the named rejections below, each `422`, because the puzzle is well-formed but violates a domain rule the user can read and act on. The named ingestion rejections, from the SP5 corpus study (`reports/spikes/sp5-puzzle-corpus.md`) and the shipped ACL:
 
-| code                 | HTTP | meaning                                                                                                                                                        |
-| -------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UNSOLVABLE_CELL`    | 422  | a solution cell no legal input can satisfy: ASCII-uppercased it is non-empty, its first character is not in `A-Z0-9`, and the whole string fails `^[A-Z0-9]{1,10}$` (a whole-cell symbol such as `/` or `+`) |
-| `REBUS_TOO_LONG`     | 422  | a cell whose canonical solution exceeds 10 characters; a named rejection, never a silent truncation                                                             |
-| `OVERSIZE_GRID`      | 422  | a grid past the 25x25 cap, with both dimensions checked independently since real grids are non-square and may be even-dimensioned                               |
-| `AMBIGUOUS_SOLUTION` | 422  | a Schrodinger or multi-clue-per-slot puzzle the one-solution-per-cell model cannot represent                                                                    |
-| `DEGENERATE_GRID`    | 422  | zero playable cells, which would make completion vacuous or unreachable (DESIGN.md section 7)                                                                    |
-| `DIAGRAMLESS`        | 422  | a diagramless puzzle, a known-incompatible flag v4 does not support (DESIGN.md section 7, D13)                                                                   |
+| code | HTTP | meaning |
+| --- | --- | --- |
+| `UNSOLVABLE_CELL` | 422 | a solution cell no legal input can satisfy: ASCII-uppercased it is non-empty, its first character is not in `A-Z0-9`, and the whole string fails `^[A-Z0-9]{1,10}$` (a whole-cell symbol such as `/` or `+`) |
+| `REBUS_TOO_LONG` | 422 | a cell whose canonical solution exceeds 10 characters; a named rejection, never a silent truncation |
+| `OVERSIZE_GRID` | 422 | a grid past the 25x25 cap, with both dimensions checked independently since real grids are non-square and may be even-dimensioned |
+| `AMBIGUOUS_SOLUTION` | 422 | a Schrodinger or multi-clue-per-slot puzzle the one-solution-per-cell model cannot represent |
+| `DEGENERATE_GRID` | 422 | zero playable cells, which would make completion vacuous or unreachable (DESIGN.md section 7) |
+| `DIAGRAMLESS` | 422 | a diagramless puzzle, a known-incompatible flag v4 does not support (DESIGN.md section 7, D13) |
 
 Barred and uniclue puzzles (section 12 table; DESIGN.md section 7) belong to the same reason-per-rejection contract but ship no code: SP5 records no JSON field or flag that identifies either, so there is nothing to trigger on (DESIGN.md section 15). Asymmetric grids and unchecked cells are valid puzzles and are never rejected (SP5).
 
 **Multi-format ingestion (the `{format, document}` envelope).** Lands with the extension-ingest wave (ROADMAP Phase 6; DESIGN.md section 7, D21). `POST /puzzles` accepts a second body form, an envelope `{format, document}`: `format` names a registry entry below, and `document` is the raw outlet payload exactly as extracted from a page the user had open, untransformed (the extension is deliberately dumb; DESIGN.md section 7). Dispatch is deterministic and never guesses: a JSON object carrying both a string `format` and a `document` key is the envelope; a body without a `format` key is a bare XWord Info document (the legacy form, equivalent to `format: "xwordinfo"`); a body with `format` but no `document`, or a non-string `format`, is `VALIDATION`.
 
-| format      | document                                                                                                         |
-| ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| `xwordinfo` | object: the XWord Info JSON export (the same document the legacy bare body carries)                              |
-| `nyt`       | object: the NYT v6 puzzle JSON as present in the nytimes.com puzzle page                                          |
-| `guardian`  | object: the Guardian crossword JSON embedded in its puzzle page                                                   |
+| format | document |
+| --- | --- |
+| `xwordinfo` | object: the XWord Info JSON export (the same document the legacy bare body carries) |
+| `nyt` | object: the NYT v6 puzzle JSON as present in the nytimes.com puzzle page |
+| `guardian` | object: the Guardian crossword JSON embedded in its puzzle page |
 | `amuselabs` | string: the encoded AmuseLabs (PuzzleMe) blob as found in the page; decoding is translation and happens server-side, in the ACL |
 
 Every translator lands on the same internal `ServerPuzzle` and the same domain checks, so the named rejections above apply to every format uniformly and the response shape (the `ClientPuzzle` view, INV-6) does not vary by format. Two codes join the REST vocabulary with this envelope:
 
-| code               | HTTP | meaning                                                                                                                                                       |
-| ------------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UNKNOWN_FORMAT`   | 400  | the envelope names a format not in the registry (typically an extension newer than the server); the message names the format and never echoes the document      |
-| `SOLUTION_MISSING` | 422  | the document is well-formed but carries no complete solution grid (for example a Guardian payload with `solutionAvailable: false`); v1 requires solutions at ingest so server-side check and completion work unchanged (D11, INV-6) |
+| code | HTTP | meaning |
+| --- | --- | --- |
+| `UNKNOWN_FORMAT` | 400 | the envelope names a format not in the registry (typically an extension newer than the server); the message names the format and never echoes the document |
+| `SOLUTION_MISSING` | 422 | the document is well-formed but carries no complete solution grid (for example a Guardian payload with `solutionAvailable: false`); v1 requires solutions at ingest so server-side check and completion work unchanged (D11, INV-6) |
 
 Registry names are stable identifiers, never parsed for meaning; outlet format drift is absorbed inside the named translator, so the external format is still parsed exactly once, at the boundary (DESIGN.md section 7, D13). The registry is open-ended: a future format (for example binary `.puz`, carried base64 in `document`) joins by adding a translator, a name, and its fixtures, never by widening an existing translator.
 
@@ -750,18 +750,34 @@ The clock is computed on device, never pushed. The activity's immutable attribut
 
 Swift decoding MUST stay tolerant of unknown keys: the payload grows by expand/contract (an additive field bumps nothing, section 14), and the two sides deploy on different clocks. The widget ships inside the app and updates only on an App Store release, while the server deploys independently and continuously, so the server may add a field the installed widget has never seen. The widget MUST ignore any key it does not recognize rather than fail to decode, exactly as section 3 requires of the WebSocket receiver.
 
+### On an Android phone
+
+An Android app shows the same room as an ongoing notification, a Live Update on Android 16, and starts it the same way, when an ongoing room goes to the background. The server decides what to send and when exactly as above, and sends it through Firebase to each Android phone following the room.
+
+The message has `data` and no `notification`: `about` is `room`, then `gameId`, `event`, `at` (when it was sent), `state` (the content-state above, as JSON text) and, on an `end`, `until` (the `dismissal-date`). `event` is `update`, `finish` for the alerting update of a completed game, or `end`. It names nobody and no room: the app has the room's name, its people's names and `firstFillAt` from before it was left, and draws the words itself. `vectors/live-activity/android-sent.json` pins the message for each decision, and `android-read.json` what an app takes from one.
+
+- Firebase does not keep messages in order. An app MUST drop one whose `at` is not later than the last it took for that room, and any for a room it is not following.
+- Priority 10 is high priority and 5 is normal. A message lives as long as its `apns-expiration` would, but an `end` lives for twelve hours, since a notification stays until something takes it away.
+- `finish` makes its sound once, and what it says stands until the `end`'s `until`. An `end` of any other kind takes the notification away at once and says nothing.
+- A notification the person swipes away does not come back until they leave a room again. The app then takes the phone off the room, as it does when it comes to the front.
+- The clock follows `clock-schedule.json`: the system's own under an hour, and after that the static reading at each draw, which is what the clock push is for.
+
 ### REST endpoints
 
-Both are bearer-authenticated with the same tokens as the rest of the API, and live on the core API alongside the section 12 routes.
+All are bearer-authenticated with the same tokens as the rest of the API, and live on the core API alongside the section 12 routes.
 
-| Route                                               | Who    | Behavior                                                                                                                        |
-| --------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /games/{gameId}/live-activity-tokens`         | member | `{ token, environment }` registers an ActivityKit per-activity update token; upsert on token conflict; `204`                     |
-| `DELETE /games/{gameId}/live-activity-tokens/{token}` | member | unregister a token; idempotent (`204` even if the row is gone); a caller may delete only rows whose `user_id` is their own       |
+| Route | Who | Behavior |
+| --- | --- | --- |
+| `POST /games/{gameId}/live-activity-tokens` | member | `{ token, environment }` registers an ActivityKit per-activity update token; upsert on token conflict; `204` |
+| `DELETE /games/{gameId}/live-activity-tokens/{token}` | member | unregister a token; idempotent (`204` even if the row is gone); a caller may delete only rows whose `user_id` is their own |
+| `POST /games/{gameId}/live-activity-tokens` | member | `{ token, platform: "android" }`: this Android phone follows this room, and no other; `204` |
+| `POST /games/{gameId}/live-activity-tokens/forget` | full account or guest | `{ token }`: this Android phone no longer follows this room; `204`, also when it did not. Only the caller's own, and only for this room |
 
 `POST` requires the caller to be a member of the game (any role), the same membership gate the section 12 member endpoints use: a non-member is `NOT_PARTICIPANT`, an unknown game `GAME_NOT_FOUND`, and a missing token or an `environment` outside `{ sandbox, production }` is `VALIDATION`. The write is an upsert on the token (its primary key), so a re-registration after an app restart refreshes the row rather than erroring. `environment` records which APNs host minted the token: a Debug build mints a sandbox token, so the emitter must push to `api.sandbox.push.apple.com` for it and `api.push.apple.com` for a production token, never the wrong host.
 
 `DELETE` is idempotent and returns `204` whether or not the row existed, so an app tearing down its activity never has to check first. The delete is scoped by `user_id` as well as token, so a caller can remove only their own registrations; another user's token is never touched, and the response does not reveal whether it existed.
+
+**An Android phone's token** is the Firebase installation ID it registers with `POST /devices` (section 12d), by the same shape: Firebase gives an app one, not one for each notification, so the phone follows one room at a time and registering it for another moves it. It is the key to all of that phone's messages, so it is only ever in a body, which is why it is taken off a room by a route of its own and not by an address. This registration is separate from `POST /devices`, which is an account's and is for invitations: a guest follows a room too, and a phone can want one and not the other. `POST /devices/forget` takes the phone off its room as well.
 
 The registry is API-owned (single writer `crossy_api`, INV-7); the push emitter reads it under a SELECT grant, the same cross-service read-coupling shape section 12 already uses for the completion and avatar reads. It carries no board content: a token, the owning `user_id` and `game_id`, the environment, and a `created_at`, nothing solution-bearing (INV-6). Rows are short-lived by nature: a lock-screen Live Activity caps at about 12 hours, so a token older than that is dead. The reader filters by a `created_at` window rather than trusting the table to be swept, so no sweeper job is required for correctness; a stale row simply falls outside the window.
 
@@ -788,16 +804,16 @@ A TV paired to a room is a **screen seat**: a connection to one game with its ow
 
 **The seat on the wire.** Its handshake and `welcome.self` are section 2's. It receives everything a member connection receives: the board in `welcome` and `sync`, every sequenced event, `playerConnected`, `playerDisconnected`, `cursor`, `reaction`, `flare`, `playback`, `screens`, `screenOptions` and `error`. It never appears in `board.participants` or `board.cursors`, and its sockets never cause `playerConnected` or `playerDisconnected`. It sends `heartbeat` every 15 seconds and is timed out after 45 silent seconds, as a member is (section 9). Its `requestSync` is limited to 1 a second per socket, excess dropped; a member's is not limited, since it is how a member heals a sequence gap and it already sits behind an account the host can kick. The session gates every frame after the handshake by who sent it. A live seat's column splits on the play-log entitlement (below):
 
-| frame                                                      | host, solver   | spectator        | live seat, entitled | live seat, not entitled | revoked seat   | expired seat         |
-| ---------------------------------------------------------- | -------------- | ---------------- | ------------------- | ----------------------- | -------------- | -------------------- |
-| `placeLetter`, `clearCell`, `checkPuzzle`, `castCheckVote` | to its handler | `ROLE_FORBIDDEN` | `ROLE_FORBIDDEN`    | `ROLE_FORBIDDEN`        | fatal `DENIED` | fatal `UNAUTHORIZED` |
-| `moveCursor`, `react`, `flare`                             | to its handler | to its handler   | dropped             | dropped                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
-| `setScreenOptions`                                         | to the step    | to the step      | dropped             | dropped                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
-| `movePlayback` with `via` `press`, `scrub` or `release`    | to the step    | to the step      | dropped             | dropped                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
-| `movePlayback` with `via` exactly `cue`                    | to the step    | to the step      | to the step         | dropped                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
-| `heartbeat`, `requestSync`                                 | handled        | handled          | handled             | handled                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
-| a second `hello`                                           | dropped        | dropped          | dropped             | dropped                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
-| an unknown type                                            | `UNKNOWN_TYPE` | `UNKNOWN_TYPE`   | dropped             | dropped                 | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| frame | host, solver | spectator | live seat, entitled | live seat, not entitled | revoked seat | expired seat |
+| --- | --- | --- | --- | --- | --- | --- |
+| `placeLetter`, `clearCell`, `checkPuzzle`, `castCheckVote` | to its handler | `ROLE_FORBIDDEN` | `ROLE_FORBIDDEN` | `ROLE_FORBIDDEN` | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| `moveCursor`, `react`, `flare` | to its handler | to its handler | dropped | dropped | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| `setScreenOptions` | to the step | to the step | dropped | dropped | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| `movePlayback` with `via` `press`, `scrub` or `release` | to the step | to the step | dropped | dropped | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| `movePlayback` with `via` exactly `cue` | to the step | to the step | to the step | dropped | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| `heartbeat`, `requestSync` | handled | handled | handled | handled | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| a second `hello` | dropped | dropped | dropped | dropped | fatal `DENIED` | fatal `UNAUTHORIZED` |
+| an unknown type | `UNKNOWN_TYPE` | `UNKNOWN_TYPE` | dropped | dropped | fatal `DENIED` | fatal `UNAUTHORIZED` |
 
 "To its handler" and "to the step" mean the gate lets the frame through and the frame's own rules decide it: the engine for a mutation, `stepPlayback` for a `movePlayback` (section 9a), which still drops a member who may not drive or a stale cue, `stepScreenOptions` for a `setScreenOptions` (section 9b), and the flare rules for a `flare` (section 9), which drop a spectator's. `ROLE_FORBIDDEN` is non-fatal and echoes the frame's `commandId`. "Dropped" sends nothing. A fatal error is followed by close `1008`. A `movePlayback` from a seat whose `via` is missing or anything but exactly `cue` (`Cue` included, INV-1) is dropped. The table covers well-formed frames; a malformed one is section 11's drop-and-log for every connection. The gate cases of `vectors/party/seat.json` pin every cell.
 
@@ -820,18 +836,18 @@ Every other route refuses a seat credential `401 UNAUTHORIZED`. On the three gam
 
 **Rate limits.** A client IP is the address the edge reports for the request; it is meaningful only for traffic that came through the edge. An IPv6 address is keyed by its /64, so one host cannot spread its attempts across its own subnet. The API's limits are per instance of its limiter (`apps/api/src/http/rate-limit.ts`), behind the edge's own rules; every request counts, refused or not, and excess is `429 RATE_LIMITED` with `Retry-After`. The session's are per instance too; a seat over one of its handshake limits is closed `1013` with no error frame, so a TV behind a busy address keeps its token and tries again later.
 
-| where   | what                                         | keyed by  | limit             |
-| ------- | -------------------------------------------- | --------- | ----------------- |
-| API     | `POST /screens`                              | client IP | 10 per 10 minutes |
-| API     | `POST /screens/{pairingId}/poll`             | pairing   | 60 per minute     |
-| API     | `POST /screens/{pairingId}/poll`             | client IP | 300 per minute    |
-| API     | `POST /games/{id}/screens`                   | user      | 10 per 10 minutes |
-| API     | `POST /games/{id}/screens`                   | client IP | 30 per 10 minutes |
-| API     | the seat-credential routes above             | seat      | 120 per minute    |
-| API     | a seat credential refused `UNAUTHORIZED`     | client IP | 20 per 10 minutes |
-| session | seat handshakes                              | seat      | 10 per minute     |
-| session | seat handshakes refused `UNAUTHORIZED`       | client IP | 20 per 10 minutes |
-| session | a seat socket's `requestSync`                | socket    | 1 per second      |
+| where | what | keyed by | limit |
+| --- | --- | --- | --- |
+| API | `POST /screens` | client IP | 10 per 10 minutes |
+| API | `POST /screens/{pairingId}/poll` | pairing | 60 per minute |
+| API | `POST /screens/{pairingId}/poll` | client IP | 300 per minute |
+| API | `POST /games/{id}/screens` | user | 10 per 10 minutes |
+| API | `POST /games/{id}/screens` | client IP | 30 per 10 minutes |
+| API | the seat-credential routes above | seat | 120 per minute |
+| API | a seat credential refused `UNAUTHORIZED` | client IP | 20 per 10 minutes |
+| session | seat handshakes | seat | 10 per minute |
+| session | seat handshakes refused `UNAUTHORIZED` | client IP | 20 per 10 minutes |
+| session | a seat socket's `requestSync` | socket | 1 per second |
 
 Once a client IP has spent its failed-authentication budget, the API answers every seat-credential request from it `429` and the session closes every seat handshake from it `1013`, valid or not, until the window passes.
 
@@ -844,7 +860,7 @@ The Studio is where people make crosswords. A puzzle being made is one JSON docu
 **A maker's letters go to that maker and nobody else, on these routes and no others (INV-S10).** Every route takes a bearer token and a full account; a guest gets `FULL_ACCOUNT_REQUIRED`. A puzzle that belongs to someone else is answered exactly as one that does not exist, with one exception: creating a puzzle under an id that is taken. A screen seat reads none of it (section 12b). Answers are sent with `Cache-Control: no-store`.
 
 | Route | Behavior |
-| ----- | -------- |
+| --- | --- |
 | `PUT /studio/puzzles/{id}` with `If-None-Match: *` | create, behind the `studio` feature (section 12); `{document}`; `201 {revision, updatedAt}` |
 | `PUT /studio/puzzles/{id}` with `If-Match: "r{revision}"` | save; `{document, keepPrevious?: "clash"}`; `200 {revision, updatedAt}` |
 | `GET /studio/puzzles` | `{puzzles, next}`: the caller's puzzles, most recently saved first, each `{id, title, rows, cols, preset, progress, picture, revision, editions, published, createdAt, updatedAt}`; `?trash=1` lists the trash, most recently deleted first, each with `deletedAt`; `limit` (default 50, max 100) and `cursor` |
@@ -898,7 +914,7 @@ A save whose document equals the stored one is answered `200` with the current r
 **Errors.** Section 12's body, `{error, message}`, with these codes added. The API logs codes and counts, never a document, an address in one, or a title (INV-S11).
 
 | Code | HTTP | Meaning |
-| ---- | ---- | ------- |
+| --- | --- | --- |
 | `STUDIO_PUZZLE_NOT_FOUND` | 404 | no such puzzle of the caller's |
 | `VERSION_NOT_FOUND` | 404 | no such version of this puzzle |
 | `EDITION_NOT_FOUND` | 404 | no such edition of a puzzle of the caller's |
@@ -923,26 +939,28 @@ Every route takes a bearer token and a full account (`FULL_ACCOUNT_REQUIRED`), b
 
 **What a person asked and never in the room may see (INV-6).** A finished board is the solution, and a person who was invited to a puzzle and missed it may still want to solve it. So an invitation lets a person in only while the puzzle is being solved, and never carries the room's invite code.
 
-|                                                              | asked, puzzle on | joined while it was on | asked, never in it, puzzle solved |
-| ------------------------------------------------------------ | ---------------- | ---------------------- | --------------------------------- |
-| title, size, pattern of black squares                        | yes              | yes                    | yes                               |
-| who started it, which of the crew are in the room now        | yes              | yes                    | who started it                    |
-| which of the crew solved it, how many others, how long it took | nothing to say yet | yes                  | yes                               |
-| clues                                                        | no               | yes                    | **no**                            |
-| any letter, on the live board or the finished one            | no               | yes                    | **no**                            |
-| the analysis, the play log, the picks                        | no               | yes                    | **no**                            |
-| the room's invite code                                       | no               | yes                    | **no**                            |
+| | asked, puzzle on | joined while it was on | asked, never in it, puzzle solved |
+| --- | --- | --- | --- |
+| title, size, pattern of black squares | yes | yes | yes |
+| who started it, which of the crew are in the room now | yes | yes | who started it |
+| which of the crew solved it, how many others, how long it took | nothing to say yet | yes | yes |
+| clues | no | yes | **no** |
+| any letter, on the live board or the finished one | no | yes | **no** |
+| who placed which square, in what order, as colours | no | once it is solved | yes, to someone in the crew |
+| the analysis, the play log, the picks | no | yes | **no** |
+| the room's invite code | no | yes | **no** |
 
 No crews route makes a membership in a game that is solved or closed, and every route and socket that serves a letter or a clue asks for a membership. No type on these routes has a field for a letter, a clue or an invite code. Someone may still send the person the room's own link, and section 12's rules apply to that as before.
 
 ### Routes
 
 | Route | Who | Behavior |
-| ----- | --- | -------- |
+| --- | --- | --- |
 | `GET /crews` | full account | `{crews: [Crew]}`, the caller's, most recently played first |
 | `POST /crews` | full account with the `crews` feature (section 12) | `{name?, fromGameId?, people?}`; `201 {crew}`, or `200 {crew}` when these people are already one of the caller's crews; "Making a crew" below |
 | `GET /crews/{id}` | in it | `{crew, link, games, nextBefore}`: the crew's page, its link, and its ten latest solved puzzles |
 | `GET /crews/{id}/games?before=` | in it | `{games, nextBefore}`, ten more; `before` is the last page's `nextBefore`, null on the last |
+| `GET /crews/{id}/tiles?before=` | in it | `{tiles, places, nextBefore}`: every solved puzzle as colours, where each one lies, fifty at a time and the last laid first; `before` is the last page's `nextBefore`, null on the last; "Puzzles laid out" below |
 | `PATCH /crews/{id}` | in it | `{name}`; null takes the name off; `200 {crew}` |
 | `PATCH /crews/{id}/me` | in it; `seen: "removed"` also from someone removed | `{invitations: "on" \| "muted"}`, or `{seen: "quiet" \| "removed"}` once home has said so; `204` |
 | `DELETE /crews/{id}/me` | full account | leave; `204`, and `204` again when already out |
@@ -978,6 +996,29 @@ No crews route makes a membership in a game that is solved or closed, and every 
 ```
 
 A solved puzzle in `games` is `{gameId, title, rows, cols, mask, completedAt, seconds, by, others, open, slop}`. `by` is which of the crew's people had a seat in the room when it was solved, `others` how many others did, and `open` whether the caller has a seat and can go in. `seconds` is `stats.activeSolveSeconds`, or `solveTimeSeconds` where that is absent (section 4), or null.
+
+**Puzzles laid out.** A crew's solved puzzles lie round its table, one square to each, in the colours of whoever solved them. `GET /crews/{id}/tiles` is for everyone in the crew, for puzzles they had no seat in too, so it holds colours, squares and an order and never a letter (INV-6).
+
+```json
+{
+  "tiles": [
+    { "number": 12, "at": { "x": 1, "y": -2 }, "gameId": "...", "title": "Second Breakfast", "rows": 3, "cols": 3, "mask": ["..#", "...", "#.."],
+      "completedAt": "2026-12-22T19:41:00.000Z", "seconds": 412, "by": ["<userId>"], "others": 1, "open": true,
+      "people": [ { "userId": "<userId>", "slot": 0 }, { "userId": null, "slot": 7 } ],
+      "squares": [0, 0, null, 1, 0, 0, null, 1, 1], "order": [1, 0, 3, 4, 5, 7, 8],
+      "lead": { "kind": "closer", "by": [0], "cell": 8 } }
+  ],
+  "places": [ { "x": 0, "y": 1 }, { "x": 1, "y": -2 } ],
+  "nextBefore": 12
+}
+```
+
+- `at` is the tile's place. The crew's table has `x: 0, y: 0`; `x` grows to the right and `y` toward the reader. A puzzle is laid the first time anyone in the crew asks after it is solved, those waiting in the order they were solved, and is then never moved: `number`, which counts from 1 in the order laid, and `at` are stored with it (`vectors/crews/places.json`). A room from before the crew that joins its puzzles late is laid after the rest.
+- `places` is where every tile lies, on every page and in no order, so an app draws the whole at once and fills in the colours as pages come.
+- `people` are those who first placed a square, in the order of their first one. `userId` is null for someone with no chair in the crew now, who is not named; two of them are two entries, and so are two people who wore one colour. `slot` is the colour they wore in that room, not the one they have in the crew today, and null when nothing says what it was.
+- `squares` has one entry for each square, row by row: an index into `people`, or null for a black square and for a square nobody is known to have placed. `order` is the squares in the order they were placed. Both are the `owners` and `sequence` of `GET /games/{id}/analysis`, without its times (`vectors/crews/painting.json`).
+- `lead` is the rarest title of the room, the last in `titles.reveal` of `GET /games/{id}/picks`, or null when it earned none. `kind` is that title's; `by` is who it is for, as indexes into `people`, empty for a moment of the whole room; `cell` is the last square of what they did, or null for a title with no squares. Someone it is for who placed no square is put at the end of `people`. There is no line and no clue in it, since those are for people who were there. An app stands the title's animal on the tile, one of each kind (`vectors/crews/standing.json`), and leaves out a kind it does not know. Additive: absent reads as null.
+- `title`, `mask`, `by`, `others`, `seconds`, `completedAt` and `open` are those of `games`.
 
 **People and chairs.** `people` are the people in the crew and the people asked into it who have not come in, `asked: true` and `joinedAt: null`. Each has a chair, and there are at most twelve. A question holds its chair until its person joins or the question is taken back, whatever they pressed. The order is when each chair was set: when its person was asked, or came in without being asked; an answer does not move it. Each app draws the reader's own chair at the foot of the table and the rest round it in that order. `you.asked` is the people the caller asked who have not come in, whose questions the caller can take back; nobody else is told who asked whom. `canRemove` is whoever has been in longest, by `joinedAt`: the maker, until they leave. `madeBy` may name someone who has left. `vectors/crews/table.json` pins all three.
 
@@ -1059,7 +1100,7 @@ Asking Slop for a puzzle can name a crew: `POST /slop/rooms` with `crewId` (sect
 An invitation is to a puzzle (`kind: "puzzle"`), to a puzzle being made (`kind: "wait"`, "A puzzle being made" above), or to the crew itself (`kind: "crew"`, a question). What is stored is what a person did. That a puzzle is solved, or that they came in by another door, is read each time. The first that fits, top to bottom:
 
 | State | When | Where its person sees it |
-| ----- | ---- | ------------------------ |
+| --- | --- | --- |
 | joined | they are in the room, the waiting room, or the crew, by any door, or have been | nowhere |
 | done | the question was taken back, or they left the crew or were removed from it, or the room's host removed them from the room | nowhere |
 | done | a puzzle being made, whose waiting room has no game and no ask running (`neverMade`) | nowhere |
@@ -1113,16 +1154,16 @@ An invitation is to a puzzle (`kind: "puzzle"`), to a puzzle being made (`kind: 
 
 ### Notifications
 
-A person's iPhone can show an invitation while the app is not in front. The list stays the truth: a notification is one of its rows said once, and everything it can do is a route above.
+A person's phone can show an invitation while the app is not in front: an iPhone, which Apple reaches, or an Android phone, which Google reaches through Firebase. The list stays the truth: a notification is one of its rows said once, and everything it can do is a route above. What follows holds for both unless it names one.
 
 | Route | Who | Behavior |
-| ----- | --- | -------- |
-| `POST /devices` | full account | `{token, environment}`: send this account's notifications to this phone; `204`, the same again |
-| `POST /devices/forget` | public | `{token}`: send this phone nothing; `204`, also when it is not known |
+| --- | --- | --- |
+| `POST /devices` | full account | `{token, environment}` for an iPhone, `{token, platform: "android"}` for an Android phone: send this account's notifications to this phone; `204`, the same again |
+| `POST /devices/forget` | public | `{token}`: send this phone nothing, a room it follows (section 12a) included; `204`, also when it is not known |
 
-**Devices.** `token` is what Apple gave the app for this phone, as lowercase hex, 32 to 512 characters. `environment` is `sandbox` or `production`, as for a Live Activity (section 12a); anything else is `400 VALIDATION`. An app registers on every sign-in, on every launch while signed in, and whenever Apple gives it another token, and only once its person has allowed notifications. One token belongs to one account: registering it for another moves it. An account keeps its ten newest. A token is forgotten on `forget`, when its account is deleted, and when Apple says that it is gone.
+**Devices.** A body with no `platform` is an iPhone's: `token` is what Apple gave the app for this phone, as lowercase hex, 32 to 512 characters, and `environment` is `sandbox` or `production`, as for a Live Activity (section 12a). With `platform: "android"`, `token` is the Firebase installation ID the app was registered under, 1 to 512 visible ASCII characters and otherwise opaque, and there is no environment. Anything else is `400 VALIDATION`, another `platform` included. `vectors/crews/devices.json` pins both bodies. An app registers on every sign-in, on every launch while signed in, and whenever it is given another token, and only once its person has allowed notifications. One token belongs to one account: registering it for another moves it. An account keeps its ten newest. The ten are counted together, whichever kind they are. A token is forgotten on `forget`, when its account is deleted, and when Apple or Google says that it is gone.
 
-`forget` takes no bearer because an app often signs out when it no longer has one, and a phone that is signed out must go quiet. The token is what allows it: only the phone, this server and Apple have it, and all it can do is stop. An app that could not send it keeps it and sends it later, and drops it once the same phone has registered again. A token is in the body and never in an address, which proxies write down.
+`forget` takes no bearer because an app often signs out when it no longer has one, and a phone that is signed out must go quiet. The token is what allows it: only the phone, this server and the company that carries the notification have it, and all it can do is stop. An app that could not send it keeps it and sends it later, and drops it once the same phone has registered again. A token is in the body and never in an address, which proxies write down.
 
 **What is sent.** One notification for each invitation, once, to each of its person's phones, after the invitation is written and only if it is. So nothing is sent to someone who has muted the crew or for whom it is quiet, there are no reminders, and what is said about nobody else being told holds here too: no answer, count or error to the person who started says who has a phone. The invitation has to be `waiting` in its person's own list when it is sent, so one that is held back is not sent. A question waits 15 seconds first. Making a crew and starting its next puzzle is one press, and that puzzle then holds the question back; and somebody still looking at the finish has seen it by then, which is `aside`, and is not told twice.
 
@@ -1130,7 +1171,9 @@ A notification can fail to arrive and nothing says so to anyone. It is sent afte
 
 **What it says.** A puzzle: "Maya Lindqvist started Tuesday Mini", and under it the crew's name when it has one. A question: "Maya Lindqvist invited you to Sunday crew", with nothing under it. The words are the copy catalog's, in English, and are the app's own for the same invitation. `vectors/crews/notification.json` pins the rest: the payload, the category `INVITATION` for its two buttons, `thread-id` the crew, `apns-collapse-id` the invitation, and when it is no longer worth delivering, four hours after a puzzle was started and a day after a question. It never sets a number on the app's icon.
 
-**What Apple is sent.** A person's name, a puzzle's title, a crew's name, and three ids. Never a letter, a clue or a room's invite code (INV-6), an address, a picture or anyone's answer. Nothing of it is logged: a failure is a code and a count, with no token, name or title.
+**An Android phone is sent data and draws the notification itself.** The message has `data` and no `notification`, so the app decides what is shown and which buttons it has. `data` is flat and all text: `about` is `invitation`, then `id`, `kind`, `crewId`, `gameId` or `waitingRoomId`, `title`, and `body` when there is a second line (`madeAndroid` and `readAndroid` in the same file). An app does nothing with an `about` or a `kind` it does not know. It is sent at high priority, and with a time to live that ends when the notification is no longer worth delivering. It has no `collapse_key`, since Firebase keeps at most four of those for a phone: the app shows one notification for each invitation by its `id`, however many messages arrive.
+
+**What Apple and Google are sent.** A person's name, a puzzle's title, a crew's name, and three ids. Never a letter, a clue or a room's invite code (INV-6), an address, a picture or anyone's answer. Nothing of it is logged: a failure is a code and a count, with no token, name or title.
 
 **On the phone.** Join and Not now, on the notification, are `POST /invitations/{id}/join` and `PATCH /invitations/{id}` with `passed`. Pressing the notification of a puzzle joins it and opens the room, and of a question opens the invitation. One that is over says so in the app (`INVITATION_ENDED`). An app in front shows its own invitation and no banner. Answering on one device sends nothing to the others: each app takes away the notifications whose invitations no longer wait when it next comes to the front. Swiping one away is not an answer and tells the server nothing.
 
@@ -1147,7 +1190,7 @@ All additive (section 14). A crew's room is an ordinary room to an app that know
 A crew has at most 12 chairs and a person is in at most 20 crews. Past a rate limit the answer is `429 RATE_LIMITED` with `Retry-After`. Limits by the day are counted from what is stored; the rest are per instance, as in section 12b, whose rule for a client IP applies.
 
 | what | keyed by | limit |
-| ---- | -------- | ----- |
+| --- | --- | --- |
 | `POST /crews` | user | 10 a day |
 | `PATCH /crews/{id}` | user | 20 per 10 minutes |
 | `POST /crews/{id}/link` | user | 10 an hour |
@@ -1162,7 +1205,7 @@ A crew has at most 12 chairs and a person is in at most 20 crews. Past a rate li
 Section 12's error body, `{error, message}`, with these codes added:
 
 | Code | HTTP | Meaning |
-| ---- | ---- | ------- |
+| --- | --- | --- |
 | `CREW_NOT_FOUND` | 404 | no such crew, or the caller is not in it |
 | `CREW_LINK_NOT_FOUND` | 404 | no crew has this link, or it has gone |
 | `INVITATION_NOT_FOUND` | 404 | no such invitation of the caller's |
@@ -1183,7 +1226,7 @@ A waiting room is not a game. There is never a game without a puzzle, so everyth
 **What may be known before the game (INV-6).** The person who asked is about to solve the puzzle too, so they are told no more of it than anyone. `SlopWait` is all that any screen is sent during the wait. It has no field for a letter or a clue, and neither has any other answer on these routes.
 
 | Stage | `state` | Everyone in the waiting room reads | What stays on the server |
-| ----- | ------- | ---------------------------------- | ------------------------ |
+| --- | --- | --- | --- |
 | in the line, then finding words | `queued`, `words` | who is here, who is asking, how many asks are ahead. The person who asked also reads their own words | the words, until they have been read and passed; every word found |
 | the title is up | `words`, `grid` | the words unless they are kept, the title, the idea, and what the words were turned into | the theme answers. Neither line gives one away |
 | placing squares | `grid` | the last eight patterns tried, as black squares | the letters in each |
@@ -1198,7 +1241,7 @@ A waiting room is not a game. There is never a game without a puzzle, so everyth
 Every route takes a bearer token, but the one public read. "Asks" needs a full account (`FULL_ACCOUNT_REQUIRED`) with the `slop` feature (section 12). Everything else in a waiting room is for guests too and is behind no feature, so a friend needs nothing but the link. A screen seat reads none of it (section 12b). A waiting room that does not exist and one the caller is not in are answered alike, `404 SLOP_NOT_FOUND`, and so are an ask that does not exist and someone else's.
 
 | Route | Who | Behavior |
-| ----- | --- | -------- |
+| --- | --- | --- |
 | `POST /slop/rooms` | asks | `{words, size, level, wordsPrivate?, crewId?}` opens a waiting room with the ask in it; `201`, `SlopWait`. `crewId` asks the crew (section 12d, "A puzzle being made") |
 | `POST /slop/rooms/{id}/asks` | who opened it | the same body, for another try in the same room; `200`, `SlopWait`. When the room has a game already, nothing is asked and the answer says where the game is |
 | `GET /slop/asking` | asks | whether this person can ask now: `{can, why, nextAt, left}`; "How many puzzles" below |
@@ -1271,7 +1314,7 @@ Of kept words a friend reads `wordsPrivate: true` and nothing about why. If Slop
 ### When there is no puzzle
 
 | `state` | `why` | What happened | Who reads it |
-| ------- | ----- | ------------- | ------------ |
+| --- | --- | --- | --- |
 | `stopped` | | the person who asked stopped it | everyone |
 | `failed` | `noCrossword` | the words gave nothing a crossword can be made of | everyone |
 | `failed` | `unfinished` | it could not be finished | everyone |
@@ -1284,7 +1327,7 @@ The title and the pattern go, because they were of a puzzle that will never be. 
 `https://crossy.party/slop/{token}`, whole, as `link`. `token` is 128 random bits as 22 characters of base64url (`^[A-Za-z0-9_-]{22}$`). It works for as long as the waiting room is kept.
 
 | When | `state` | The page says | `join` |
-| ---- | ------- | ------------- | ------ |
+| --- | --- | --- | --- |
 | a puzzle is being made, or the last try ended under an hour ago | `waiting` | who is waiting, the title, the words unless kept or not yet read | into the waiting room |
 | the game is on | `on` | who has a seat, the title, the words unless kept | a seat in the game |
 | the puzzle was solved | `solved` | who solved it, the title, the words unless kept | a person who had a seat goes back to the room. For anyone else `409 SLOP_OVER`, `how: "solved"`, with the `puzzleId` that `POST /games` takes to start a room of their own |
@@ -1310,7 +1353,7 @@ At every level each part of the board has a way in, and two names that a good ma
 `GET /slop` answers with the wall of one person: twenty pictures, newest first, and `nextBefore`, which is the next page's `before`. A picture is on it for the first of these that fits, as `from`:
 
 | `from` | Which |
-| ------ | ----- |
+| --- | --- |
 | `you` | the person asked for it. The only one that still shows when it is off the wall |
 | `room` | they have a seat in a room that played it |
 | `crew` | someone in a crew with them asked for it (section 12d) |
@@ -1342,7 +1385,7 @@ All additive (section 14). A Slop game is an ordinary game to an app that knows 
 ### Limits and errors
 
 | what | keyed by | limit |
-| ---- | -------- | ----- |
+| --- | --- | --- |
 | asks running | user | 1 |
 | puzzles | user | as many as the plan has (section 12f) |
 | asks of any kind | user | 10 in any 24 hours |
@@ -1353,7 +1396,7 @@ All additive (section 14). A Slop game is an ordinary game to an app that knows 
 The puzzles and the asks are counted from what is stored, and answer `429 SLOP_DAY_FULL`. The last three are per instance and answer `429 RATE_LIMITED` with `Retry-After`, as in section 12b, whose rule for a client IP applies. Section 12's error body, `{error, message}`, with these codes added. No message, and no log line, holds the words, a title or anything of a puzzle.
 
 | Code | HTTP | Meaning |
-| ---- | ---- | ------- |
+| --- | --- | --- |
 | `SLOP_NOT_FOUND` | 404 | no such waiting room that the caller is in, or no such ask of theirs |
 | `SLOP_LINK_NOT_FOUND` | 404 | no waiting room has this link |
 | `SLOP_RUNNING` | 409 | the caller has an ask running; carries `waitingRoomId` |
@@ -1370,7 +1413,7 @@ Every account is on a **plan**: **Regular** or **Deluxe**. On the wire they are 
 A **limit** is a thing, a number and a window: so many of the thing in so many hours. The window opens with the first use. Everything used in it counts until it closes, and then the whole count is back at once. The next window opens with the next use. One thing is limited, `slopPuzzles` (section 12e says what counts as one):
 
 | Plan | `slopPuzzles` | The count resets |
-| ---- | ------------- | ---------------- |
+| --- | --- | --- |
 | Regular | 2 | 30 days after the first |
 | Deluxe | 5 | 24 hours after the first |
 
@@ -1379,7 +1422,7 @@ A **limit** is a thing, a number and a window: so many of the thing in so many h
 **Which plan.** An account is on Regular until the flag `deluxe` is on for it, and on Deluxe for as long as it is (ANALYTICS.md, "Feature flags"). The flag is not a feature and is not in `features`. The API keeps the plan, and the one kept holds whenever the flag cannot be read: nobody's plan changes because somebody did not answer. **A change of plan starts a new count**, from that moment and with nothing used.
 
 | Route | Who | Behavior |
-| ----- | --- | -------- |
+| --- | --- | --- |
 | `GET /me/usage` | full account | the caller's plan and what is left of each limit, below; `no-store` |
 | `DELETE /me/usage/card` | full account | the card that says the plan is now Deluxe has been closed; `204`, however often |
 
@@ -1480,20 +1523,20 @@ P Q R S T
 
 The seed cases for single-cell advance (`getNextCell`); `canEscapeWord` semantics are defined in DESIGN.md section 5, and cases 7/8/11/12 form controlled pairs that isolate the flag (same start cell, flag flipped):
 
-| #   | scenario                           | direction, from, toward | extras              | expect |
-| --- | ---------------------------------- | ----------------------- | ------------------- | ------ |
-| 1   | next cell across                   | across, 0, forward      |                     | 1      |
-| 2   | previous cell across               | across, 1, backward     |                     | 0      |
-| 3   | crosses into next row              | across, 4, forward      |                     | 5      |
-| 4   | clamps at grid bottom              | down, 15, forward       |                     | 15     |
-| 5   | skips a block across               | across, 1, forward      |                     | 3      |
-| 6   | skips a block down                 | down, 1, forward        |                     | 11     |
-| 7   | no skipping when escape disabled   | across, 0, forward      | canEscapeWord=false | 1      |
-| 8   | skipping when escape enabled       | across, 1, forward      | canEscapeWord=true  | 3      |
-| 9   | empty grid is a no-op              | across, 0, forward      | empty grid          | 0      |
-| 10  | invalid start clamps to first cell | across, -1, forward     |                     | 0      |
-| 11  | escape disabled holds at word end  | across, 1, forward      | canEscapeWord=false | 1      |
-| 12  | escape is a no-op mid-word         | across, 0, forward      | canEscapeWord=true  | 1      |
+| # | scenario | direction, from, toward | extras | expect |
+| --- | --- | --- | --- | --- |
+| 1 | next cell across | across, 0, forward | | 1 |
+| 2 | previous cell across | across, 1, backward | | 0 |
+| 3 | crosses into next row | across, 4, forward | | 5 |
+| 4 | clamps at grid bottom | down, 15, forward | | 15 |
+| 5 | skips a block across | across, 1, forward | | 3 |
+| 6 | skips a block down | down, 1, forward | | 11 |
+| 7 | no skipping when escape disabled | across, 0, forward | canEscapeWord=false | 1 |
+| 8 | skipping when escape enabled | across, 1, forward | canEscapeWord=true | 3 |
+| 9 | empty grid is a no-op | across, 0, forward | empty grid | 0 |
+| 10 | invalid start clamps to first cell | across, -1, forward | | 0 |
+| 11 | escape disabled holds at word end | across, 1, forward | canEscapeWord=false | 1 |
+| 12 | escape is a no-op mid-word | across, 0, forward | canEscapeWord=true | 1 |
 
 Cases 8 vs 11 (both start at 1, forward) isolate the flag: 3 with escape, 1 without. Cases 7 vs 12 (both start at 0, forward) show it is a mid-word no-op: 1 either way.
 
@@ -1515,7 +1558,7 @@ Planned additions under the same fixture: word-bounds cases, next-word (Tab) and
 
 **Flare vectors** (`vectors/flare/`, a top-level family outside `vectors/v1/`): `relay.json` pins what the session does with a `flare` (section 9): the shape, the square, the sender's role, the game's status, the limit of one per user per 5 seconds across their connections, the exact notice and which connections receive it. `receive.json` pins the `flare` notice's shape. `relay.json`'s readers are `packages/protocol` (the codec and `stepFlare`) and the session (the seat gate and a game actor); `receive.json`'s are every decoder, web, iOS and Android. `vectors/flare/README.md` holds every case shape.
 
-**Crew vectors** (`vectors/crews/`, a top-level family outside `vectors/v1/`): `state.json` pins an invitation's state, whether it holds a chair, what Join does and what a person's list holds (section 12d); `quiet.json` who is asked when a puzzle starts, when a crew goes quiet and what starts it again; `placement.json` where each invitation shows, from the list and the place; `names.json` what a crew nobody named is called; `nearest.json` which crew the people of a finished room are, or nearly are; `table.json` the order of chairs, where each is drawn and who has been in longest; `notification.json` an invitation as a phone's notification. `packages/protocol` runs every case. The API imports the first two and the parts of `names.json` and `table.json` it needs; the web imports the rest, and iOS and Android port them, each reading the file by path. `vectors/crews/README.md` holds every case shape and rule.
+**Crew vectors** (`vectors/crews/`, a top-level family outside `vectors/v1/`): `state.json` pins an invitation's state, whether it holds a chair, what Join does and what a person's list holds (section 12d); `quiet.json` who is asked when a puzzle starts, when a crew goes quiet and what starts it again; `placement.json` where each invitation shows, from the list and the place; `names.json` what a crew nobody named is called; `nearest.json` which crew the people of a finished room are, or nearly are; `table.json` the order of chairs, where each is drawn and who has been in longest; `places.json` where a crew's solved puzzles lie; `painting.json` a solved puzzle as colours and no letter; `standing.json` which of them each animal stands on; `notification.json` an invitation as a phone's notification, an iPhone's and an Android phone's; `devices.json` which phone a body names. `packages/protocol` runs every case but the two that are the phones' own reading. The API imports the first two, `places.json`, `painting.json` and the parts of `names.json` and `table.json` it needs; the web imports the rest, and iOS and Android port them, each reading the file by path. `vectors/crews/README.md` holds every case shape and rule.
 
 **Slop vectors** (`vectors/slop/`, a top-level family outside `vectors/v1/`): `wait.json` pins what each person is sent at each stage of a wait, who is there, what the link does, what its page is sent, and what a screen draws (section 12e); `words.json` what may be typed and which answers a line gives away; `level.json` a measured board against each level. `packages/protocol` runs every case. The API and the service that makes the puzzles import what they need; iOS and Android port `wait.json`'s `screen`, reading the file by path. `vectors/slop/README.md` holds every case shape and rule.
 

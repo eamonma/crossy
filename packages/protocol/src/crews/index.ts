@@ -9,3 +9,4 @@ export * from "./names";
 export * from "./nearest";
 export * from "./notification";
 export * from "./table";
+export * from "./tiles";

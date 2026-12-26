@@ -33,7 +33,7 @@ a room's screen once its puzzle is solved.
 
 ## 1. Data
 
-**Six tables and two nullable columns on `games`, all written by the API alone** (INV-7).
+**Seven tables and two nullable columns on `games`, all written by the API alone** (INV-7).
 
 | Table              | Key                  | Holds                                                                                                                                                                                                               |
 | ------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,6 +43,7 @@ a room's screen once its puzzle is solved.
 | `crew_removals`    | `(crew_id, user_id)` | `removed_by`, `removed_at`, `told_at`                                                                                                                                                                               |
 | `crew_invitations` | `invitation_id`      | `crew_id`, `game_id` (null for a question), `user_id`, `asked_by`, `from_game_id`, `slot` (a question's), `asked_at`, `aside_at`, `passed_at`, `joined_at`, `ended_at` (taken back, left or removed), `told_at`     |
 | `crew_waits`       | `invitation_id`      | An invitation while its puzzle is being made: `crew_id`, `room_id` (the waiting room, null once it is deleted), `user_id`, `asked_by`, `from_game_id`, `asked_at`, `aside_at`, `passed_at`, `joined_at`, `ended_at` |
+| `crew_tiles`       | `game_id`            | A solved puzzle where it lies round the table, and as colours: `crew_id`, `number`, `x`, `y`, `people`, `squares`, `placed`                                                                                         |
 
 On `games`: `crew_id`, null for a room of no crew, and `crew_slots`, a small JSON map of user id to
 slot, copied from the crew's chairs when the game starts (section 6).
@@ -60,6 +61,8 @@ Rules the database holds:
   are null, for the list every open app reads, and one on `(user_id, asked_at)` where `game_id` is null,
   for the rule about asking again.
 - `crew_waits`: unique `(room_id, user_id)`, so one waiting room asks one person once.
+- `crew_tiles`: unique `(crew_id, number)` and `(crew_id, x, y)`, and never the table's own place. No UPDATE
+  is granted: a tile is written once and lies where it lies.
 - `games`: an index on `(crew_id, created_at)` where `crew_id` is set, for "Puzzles together".
 - `slot` is between 0 and 11.
 
@@ -69,7 +72,7 @@ deleted (DESIGN.md section 8). Everything under a crew cascades from the crew.
 crew, and so does a waiting room (`slop_rooms.crew_id`). `crew_waits.room_id` is set null too: a puzzle
 that was never made stays known as that after its waiting room is deleted.
 
-`crossy_api` gets what each table needs. `crossy_session` and `authenticated` get nothing on the six,
+`crossy_api` gets what each table needs. `crossy_session` and `authenticated` get nothing on the seven,
 as with the Studio's tables, because `crew_links` holds a secret in plain text. Row level security is on
 with no policies. The session already reads `games` whole, so the two new columns need no grant.
 
@@ -338,18 +341,21 @@ invitation is written, from the list its person would read at that moment, and o
 `waiting` there. That one test is why mute, quiet, the 30 days between two questions and "one start, one
 card" need no rules here: whatever the list does not say, a phone does not either.
 
-| Step      | Where                                 | What                                                                                  |
-| --------- | ------------------------------------- | ------------------------------------------------------------------------------------- |
-| Written   | the API, in the transaction           | the invitation, as before                                                             |
-| Committed | `apps/api/src/crews/notifying.ts`     | for each: is it waiting, what are its words, which phones                             |
-| Asked     | `POST /internal/push/invitation`      | one request for each invitation, not waited for by the person who started             |
-| Sent      | the session, `apps/session/src/push/` | an alert for each phone, by the sender the Live Activity uses; its own topic and type |
-| Answered  | the API                               | the tokens Apple says are gone are forgotten, unless they were registered again since |
+| Step      | Where                                 | What                                                                                            |
+| --------- | ------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Written   | the API, in the transaction           | the invitation, as before                                                                       |
+| Committed | `apps/api/src/crews/notifying.ts`     | for each: is it waiting, what are its words, which phones                                       |
+| Asked     | `POST /internal/push/invitation`      | one request for each invitation, not waited for by the person who started                       |
+| Sent      | the session, `apps/session/src/push/` | an alert for each phone, by the sender the Live Activity uses; its own topic and type           |
+| Answered  | the API                               | the tokens Apple or Google says are gone are forgotten, unless they were registered again since |
 
 - **A question waits 15 seconds.** Making a crew and starting its next puzzle is one press and two
   requests, so the question is written a moment before the puzzle that holds it back. The wait also
   spares somebody still looking at the finish, whose screen has shown it by then.
-- **Sent again only when the connection failed.** Then nobody can say whether Apple took it. Both copies
+- **An Android phone is sent data, not words to show.** The app draws the notification, because only the
+  app can put Join and Not now under it. Google carries it, through Firebase, and a phone is known by its
+  installation ID, since Firebase is retiring the older tokens.
+- **Sent again only when the connection failed.** Then nobody can say whether Apple or Google took it. Both copies
   have the invitation's id, so a phone shows one.
 - **Lost is allowed.** A slow session, a restart or a fault loses a notification and nothing else: the
   invitation still waits on home. On a restart the API sends the questions it was holding.
@@ -456,3 +462,45 @@ The answer is data and the words are each app's. `crewTitle` gives the names to 
 named, and each app joins them by its own list rules and has its own words for "Someone", "2 more" and a
 crew of one. `tableSeats` gives an angle for each chair, and each app draws the table. Which chair is
 pulled up, how a card moves and what a toast looks like belong to the platform.
+
+## 10. The solved puzzles, laid out
+
+A crew's solved puzzles lie round its table, one slab to each, in the colours of whoever solved them
+(PROTOCOL.md section 12d, "Puzzles laid out"). Everyone in the crew sees all of them, the ones they missed
+too, as colours and an order and never a letter.
+
+**A place is stored, and so are the colours.** `crew_tiles` gets a row the first time anyone in the crew
+asks after a puzzle is solved. The place could not be worked out again: a room from before the crew can
+join its puzzles late, and by date it would push every later one along. The colours could be, from the
+room's log, but a log is read once and a page is read often. The logs are read before the crew is locked;
+the places are chosen under the lock, so two people who ask at once lay each puzzle once.
+
+**The colours are what the room wore.** `assignRoomSlots` over the room's seats with the crew's colours
+given, as every other reader of a finished room works them out, frozen when the puzzle is laid. So a slab
+stays as it was when somebody leaves, deletes their account or takes another colour. When a room comes to
+keep its own colours, `paint` in `apps/api/src/crews/tiles.ts` is the one place to read them from instead.
+
+**On the web** (`apps/web/src/crews/floor/`) the picture stands where the table's own picture stood, once
+the crew has solved something, and is loaded only then. It is WebGL 2 with no library.
+
+- **One finger, two owners.** On a phone the page scrolls and the picture is dragged. Up and down is always
+  the page's. Sideways plays the puzzle under the finger, and once that has begun the finger may go
+  anywhere. A finger that keeps still lifts the slab, and the page then holds still until the slab is down.
+  Two fingers come closer, go back and move along. A wheel is the page's until the reader has come closer,
+  and Control with a wheel stays the browser's zoom, told from a trackpad's pinch by whether the key is down.
+- **The animals follow the same rule.** The rarest title of each room stands on its puzzle as its white
+  porcelain animal, one of each kind, on the last that earned it (`vectors/crews/standing.json`), and white
+  everywhere by the recipe the finish draws them with (`endgame/titles/porcelain.ts`). Pressed, an animal
+  says its title, whom it was for and the day, and its puzzle keeps only their squares. It can be carried and
+  put down, and that is told to nobody and forgotten with the page.
+- **The table takes the floor back,** twelve puzzles a turn, and winds forward to today when let go. A turn
+  goes every way, so the table is the one place a finger cannot scroll the page from.
+- **Many are calm.** Up to about thirty in view every slab has its colours. Past about fifty they are white,
+  but for the newest, and a finger brings colour up where it goes. It follows what is in view and not age.
+- **Nothing is drawn while nothing moves,** under a finger that keeps still too.
+- **Where it cannot be drawn** (no WebGL 2, only a processor to draw with, the canvas taken away, or the
+  puzzles not coming) the page is the table and the list, as for a crew that has solved nothing.
+- **For a keyboard and a screen reader** each puzzle is a button, laid out the same way under the arrow keys
+  and said whole, the list is a press away, each animal is a button too, and the table is a slider.
+
+`?demo=crew-floor` in development lays out a made-up crew's; `count`, `people` and `on` change it.

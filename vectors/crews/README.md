@@ -5,21 +5,26 @@ status: normative
 # Crew vectors
 
 What an invitation is, when a crew stops asking, where an invitation shows, what a crew is called,
-which crew the people at a finish are, how a crew's table is drawn, and an invitation as a notification. The law is PROTOCOL.md section 12d; the reasons are in
+which crew the people at a finish are, how a crew's table is drawn, where its solved puzzles lie, and an
+invitation as a notification. The law is PROTOCOL.md section 12d; the reasons are in
 `design/crews/ARCHITECTURE.md`. Each file was written before the code it pins (CLAUDE.md).
 
-| File                | Pins                                                                                                 | Readers                                                     |
-| ------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `state.json`        | an invitation's state, whether it holds a chair, what Join does, and what a person's list holds      | the API                                                     |
-| `quiet.json`        | who is asked when someone starts a puzzle, when a crew goes quiet, what starts it again              | the API                                                     |
-| `placement.json`    | from the list and the place: the band, the toast, the count, the finish                              | web, iOS, Android                                           |
-| `names.json`        | what a crew nobody named is called for each person, a person's name as it is said, and an initial    | the API, web, iOS, Android                                  |
-| `nearest.json`      | at a finish, which of the reader's crews these people are, or nearly are                             | web, iOS, Android                                           |
-| `table.json`        | the order of chairs, where each is drawn, and who has been in longest                                | the API (`order`, `longestIn`), web, iOS, Android (`seats`) |
-| `notification.json` | an invitation as a phone's notification: what is sent (`made`), what a phone takes from one (`read`) | the session (`made`), iOS (`read`)                          |
+| File                | Pins                                                                                                                               | Readers                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `state.json`        | an invitation's state, whether it holds a chair, what Join does, and what a person's list holds                                    | the API                                                                    |
+| `quiet.json`        | who is asked when someone starts a puzzle, when a crew goes quiet, what starts it again                                            | the API                                                                    |
+| `placement.json`    | from the list and the place: the band, the toast, the count, the finish                                                            | web, iOS, Android                                                          |
+| `names.json`        | what a crew nobody named is called for each person, a person's name as it is said, and an initial                                  | the API, web, iOS, Android                                                 |
+| `nearest.json`      | at a finish, which of the reader's crews these people are, or nearly are                                                           | web, iOS, Android                                                          |
+| `table.json`        | the order of chairs, where each is drawn, and who has been in longest                                                              | the API (`order`, `longestIn`), web, iOS, Android (`seats`)                |
+| `places.json`       | where a crew's solved puzzles lie, one beside another round the table                                                              | the API                                                                    |
+| `painting.json`     | a solved puzzle as colours: who placed each square, in what order, and no letter                                                   | the API                                                                    |
+| `standing.json`     | which laid puzzle each animal stands on, now and with the table turned back                                                        | web                                                                        |
+| `notification.json` | an invitation as a phone's notification: what is sent (`made`, `madeAndroid`), what a phone takes from one (`read`, `readAndroid`) | the session (`made`, `madeAndroid`), iOS (`read`), Android (`readAndroid`) |
+| `devices.json`      | which phone the bodies of `POST /devices` and `POST /devices/forget` name                                                          | the API, and the session for `register`; Android sends one                 |
 
-`packages/protocol/src/crews/` implements all of them but `read`, which is the phones', and its tests run
-every case of the rest. Swift and Kotlin
+`packages/protocol/src/crews/` implements all of them but `read` and `readAndroid`, which are the phones',
+and its tests run every case of the rest (`devices.json` is `packages/protocol/src/device.ts`'s). Swift and Kotlin
 port `placement.json`, `names.json`, `nearest.json` and `table.json`'s `seats`, each reading the
 file by path. The
 colour a person wears in a crew's room is `vectors/identity/room-colors.json`, its cases named
@@ -234,6 +239,50 @@ person is at the foot. Compare angles to within 0.001.
 **`longestIn`.** Who can remove people: the earliest `joinedAt`, then by id in ASCII byte order.
 Someone only asked is not in. `then` is null when nobody is.
 
+## `places.json`
+
+Where a crew's solved puzzles lie. The crew's table has the square `x: 0, y: 0`; `x` grows to the right and
+`y` toward the reader, and each puzzle has one whole square. The API works a place out once, when the
+puzzle is laid, and keeps it, so only the API reads this file and a change to the rule moves nothing that
+already lies.
+
+**`next`.** `given.laid` are the squares taken, in any order; `then` is the square for the next puzzle.
+
+1. With none laid, `x: 0, y: 1`, the foot of the table.
+2. Otherwise the free squares beside a taken one or beside the table (left, right, above, below), never the
+   table's own. Of those, the one with the lowest score, then the lowest `y`, then the lowest `x`.
+
+The score is in thousandths of a square and in whole numbers throughout. `h(text)` is FNV-1a, 32 bits, over
+the ASCII of the text, and `crewId` is in small letters. `skewX = h(crewId + ":x") mod 501 - 250`, and
+`skewY` the same with `":y"`. The score of a square is the whole part of the square root of
+`(1000x - skewX)^2 + (1000y - skewY)^2`, plus `h(crewId + ":" + x + "," + y) mod 950`, with `x` and `y`
+written in decimal. So the nearest come first, each crew has an outline of its own, and the edge is ragged.
+
+**`run`.** `then` is the first `given.count` places of a crew, in the order they are laid.
+
+## `painting.json`
+
+A solved puzzle as colours (INV-6: numbers for people, and no letter). `given.squares` is how many squares
+the grid has, black ones included; `given.placed` who first placed the right answer in each, in the order it
+happened, which is `sequence` and `owners` of `GET /games/{id}/analysis`; `given.slots` the colour each person
+wore in that room; `given.crew` who has a chair in the crew now.
+
+- `people` are those who placed a square, in the order of their first one. `userId` is null for someone with
+  no chair in the crew, who is still their own entry. `slot` is what they wore then, or null when nothing
+  says.
+- `squares` has one entry for each square, row by row: an index into `people`, or null for a black square
+  and for one nobody is known to have placed.
+- `order` is the squares in the order they were placed.
+
+## `standing.json`
+
+The animals among a crew's laid puzzles. `given.leads` is each puzzle's `lead.kind`, or null, in the order
+laid, so the first is `number` 1; `given.shown` is how many of them are shown, all of them unless the table
+is turned back. `then` is a `number` for each kind that has an animal there.
+
+There is one of each kind, on the last shown puzzle whose lead is that kind. A kind no shown puzzle leads
+with is not there. An app that has no animal for a kind leaves it out, and nothing else changes.
+
 ## `notification.json`
 
 **`made`.** `given` is one invitation with the words the API chose for it; `body` is null where there is
@@ -246,3 +295,19 @@ payload, no `gameId`, and the category `WAIT_INVITATION`; the others have `INVIT
 **`read`.** What a phone takes from a notification that arrives, `gameId` null for a question and a
 `wait`. A `wait`'s `then` has `waitingRoomId` too, and is null without one. `then` is null for one that
 is not an invitation it can answer, which opens the app and nothing more.
+
+**`madeAndroid`.** The same invitations, for an Android phone. `then.data` is the message's `data`, whole
+and all text: a key that is not listed is not there. `expiresAt` is `made`'s; the sender turns it into a
+time to live.
+
+**`readAndroid`.** What the app takes from a message's `data`. `then` is null for one that shows nothing.
+`body` is null where there is no second line, `gameId` as in `read`.
+
+## `devices.json`
+
+**`register`.** `input` is the body of `POST /devices`. `then` is the phone as the server keeps it, or null
+for a body that is `400 VALIDATION`. With no `platform` key it is an iPhone, whose body is as it was
+before there was another kind.
+
+**`forget`.** `input` is the body of `POST /devices/forget`, `then` its token or null. A token of either
+kind is taken, since the body does not say which.

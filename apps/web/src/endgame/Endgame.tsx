@@ -238,9 +238,8 @@ export function Endgame(props: EndgameProps) {
             titles,
             letters: props.letters,
             colorOf: people.colorOf,
-            cast,
           },
-    [revealing, titles, props.letters, people, cast],
+    [revealing, titles, props.letters, people],
   );
   // The finish in a room with titles: the board turns to clay in the bloom's place (ruling 56),
   // until the stage covers it, or on a quiet phone until the reveal is over there.
@@ -262,7 +261,6 @@ export function Endgame(props: EndgameProps) {
             letters={props.letters}
             writers={writers}
             colorOf={people.colorOf}
-            cast={cast}
             titles={titles}
             reduced={reduced}
             hold={hold}

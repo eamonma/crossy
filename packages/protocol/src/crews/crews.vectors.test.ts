@@ -9,8 +9,14 @@ import { initialOf, wholeName } from "../display-name";
 import { crewTitle } from "./names";
 import type { CrewTitle, NamedPerson } from "./names";
 import { nearestCrew } from "./nearest";
-import { crewNotification } from "./notification";
-import type { CrewNotificationSent, InvitationToSend } from "./notification";
+import { crewNotification, crewNotificationForAndroid } from "./notification";
+import type {
+  CrewNotificationForAndroid,
+  CrewNotificationSent,
+  InvitationToSend,
+} from "./notification";
+import { readDevice, readForgetDevice } from "../device";
+import type { Device } from "../device";
 import type { NearCrew, NearestInput } from "./nearest";
 import { placeInvitations } from "./placement";
 import type { Placement, PlacementInput } from "./placement";
@@ -31,6 +37,8 @@ import type {
 } from "./state";
 import { chairOrder, longestIn, tableSeats } from "./table";
 import type { ChairFacts, Seat } from "./table";
+import { nextPlace, paintingFor, paintingOf, standingOn } from "./tiles";
+import type { CrewPainting, TilePlace } from "./tiles";
 
 const folder = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -64,11 +72,15 @@ function each<C extends { readonly name: string }>(
 it("reads every file of vectors/crews", () => {
   expect(readdirSync(folder).sort()).toEqual([
     "README.md",
+    "devices.json",
     "names.json",
     "nearest.json",
     "notification.json",
+    "painting.json",
     "placement.json",
+    "places.json",
     "quiet.json",
+    "standing.json",
     "state.json",
     "table.json",
   ]);
@@ -196,6 +208,60 @@ each("crews/table.json: longestIn", table.longestIn, 6, ({ given, then }) => {
 });
 
 // `read` is what a phone does, so the phones run it.
+const places = read<{
+  next: Case<{ crewId: string; laid: readonly TilePlace[] }, TilePlace>[];
+  run: Case<{ crewId: string; count: number }, TilePlace[]>[];
+}>("places.json");
+
+each("crews/places.json: next", places.next, 8, ({ given, then }) => {
+  expect(nextPlace(given.crewId, given.laid)).toEqual(then);
+});
+each("crews/places.json: run", places.run, 2, ({ given, then }) => {
+  const laid: TilePlace[] = [];
+  while (laid.length < given.count) laid.push(nextPlace(given.crewId, laid));
+  expect(laid).toEqual(then);
+});
+
+each(
+  "crews/painting.json",
+  read<{
+    painting: Case<
+      {
+        squares: number;
+        placed: readonly { cell: number; userId: string }[];
+        slots: Record<string, number>;
+        crew: readonly string[];
+      },
+      CrewPainting
+    >[];
+  }>("painting.json").painting,
+  6,
+  ({ given, then }) => {
+    expect(
+      paintingFor(
+        paintingOf(given.squares, given.placed, given.slots),
+        given.crew,
+      ),
+    ).toEqual(then);
+  },
+);
+
+each(
+  "crews/standing.json",
+  read<{
+    standing: Case<
+      { leads: (string | null)[]; shown: number },
+      Record<string, number>
+    >[];
+  }>("standing.json").standing,
+  5,
+  ({ given, then }) => {
+    expect(Object.fromEntries(standingOn(given.leads, given.shown))).toEqual(
+      then,
+    );
+  },
+);
+
 each(
   "crews/notification.json: made",
   read<{ made: Case<InvitationToSend, CrewNotificationSent>[] }>(
@@ -207,3 +273,29 @@ each(
     expect(crewNotification(given)).toStrictEqual(then);
   },
 );
+
+each(
+  "crews/notification.json: madeAndroid",
+  read<{ madeAndroid: Case<InvitationToSend, CrewNotificationForAndroid>[] }>(
+    "notification.json",
+  ).madeAndroid,
+  5,
+  ({ given, then }) => {
+    expect(crewNotificationForAndroid(given)).toStrictEqual(then);
+  },
+);
+
+interface Body<T> {
+  readonly name: string;
+  readonly input: unknown;
+  readonly then: T | null;
+}
+const devices = read<{ register: Body<Device>[]; forget: Body<string>[] }>(
+  "devices.json",
+);
+each("crews/devices.json: register", devices.register, 21, (c) => {
+  expect(readDevice(c.input)).toStrictEqual(c.then);
+});
+each("crews/devices.json: forget", devices.forget, 8, (c) => {
+  expect(readForgetDevice(c.input)).toBe(c.then);
+});

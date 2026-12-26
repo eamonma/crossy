@@ -621,6 +621,39 @@ export const liveActivityTokens = pgTable(
 );
 
 /**
+ * `android_live_rooms` (writer: API). The room each Android phone follows while its person is away
+ * (PROTOCOL.md section 12a, "On an Android phone"), beside `live_activity_tokens` and read by the
+ * session's emitter in the same way and inside the same twelve hours.
+ *
+ * Firebase gives an app one ID and not one for each notification, so the phone is the key and follows one
+ * room at a time. It is not a column of `android_devices`, which is an account's, for invitations: a guest
+ * follows a room too, and the session may read nothing there.
+ */
+export const androidLiveRooms = pgTable(
+  "android_live_rooms",
+  {
+    // The Firebase installation ID, as on `android_devices`.
+    installationId: text("installation_id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.gameId, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      "android_live_rooms_installation_id",
+      sql`octet_length(${t.installationId}) BETWEEN 1 AND 512`,
+    ),
+    index("android_live_rooms_game_id_idx").on(t.gameId),
+  ],
+);
+
+/**
  * `share_tokens` (writer: API). The public completion share link (design/post-game/SHARE.md wave
  * S2, PROTOCOL.md §12). A completed game mints an unguessable token that fronts the public share
  * page (`/s/{token}`) and its server-rendered OpenGraph card. API-owned: only a member can mint one
@@ -1182,8 +1215,45 @@ export const crewWaits = pgTable(
 );
 
 /**
+ * `crew_tiles` (writer: API). A crew's solved puzzles where they lie round its table, and each as colours
+ * (PROTOCOL.md section 12d, "Puzzles laid out"). A finished game does not change, so a row is written
+ * once, the first time anyone in the crew asks after the puzzle is solved, and never updated: `number`,
+ * `x` and `y` are where the puzzle lies for good.
+ *
+ * `people` is `[{ userId, slot }]`, those who first placed a square with the colour each wore in that room;
+ * `squares` is an index into it for each square, row by row, or null; `placed` is the squares in the order
+ * they were placed. INV-6: user ids, squares and numbers, and nothing letter-shaped.
+ */
+export const crewTiles = pgTable(
+  "crew_tiles",
+  {
+    // A game belongs to one crew or none, for good, so it is laid once.
+    gameId: uuid("game_id")
+      .primaryKey()
+      .references(() => games.gameId, { onDelete: "cascade" }),
+    crewId: uuid("crew_id")
+      .notNull()
+      .references(() => crews.crewId, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    x: smallint("x").notNull(),
+    y: smallint("y").notNull(),
+    people: jsonb("people").notNull(),
+    squares: jsonb("squares").notNull(),
+    placed: jsonb("placed").notNull(),
+  },
+  (t) => [
+    // Also the index a page is read by.
+    unique("crew_tiles_crew_id_number_key").on(t.crewId, t.number),
+    unique("crew_tiles_crew_id_x_y_key").on(t.crewId, t.x, t.y),
+    check("crew_tiles_not_the_table", sql`${t.x} <> 0 OR ${t.y} <> 0`),
+  ],
+);
+
+/**
  * `device_tokens` (writer: API). The phones that are sent an account's notifications (D39, PROTOCOL.md
  * section 12d, "Notifications").
+ *
+ * iPhones alone: an Android phone is a row of `android_devices`.
  *
  * The token is the key, so one phone belongs to one account: a second sign-in on it moves the row. The
  * session sends to Apple but is given the tokens it needs with each request, so no role but the API's may
@@ -1215,6 +1285,35 @@ export const deviceTokens = pgTable(
     check(
       "device_tokens_environment",
       sql`${t.apnsEnvironment} IN ('sandbox', 'production')`,
+    ),
+  ],
+);
+
+/**
+ * `android_devices` (writer: API). The Android phones that are sent an account's notifications, beside
+ * `device_tokens` and by its rules. The two are apart because that one's checks are Apple's, hex and a
+ * host, and a check is not loosened by an expand-only migration. An account keeps ten phones across both.
+ */
+export const androidDevices = pgTable(
+  "android_devices",
+  {
+    // The Firebase installation ID the app was registered under. Opaque, and only ever sent in a body, so
+    // what characters it has is the API's to say.
+    installationId: text("installation_id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    // The last time the app registered it, as on `device_tokens`.
+    registeredAt: timestamp("registered_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index("android_devices_user_id_registered_at_idx").on(
+      t.userId,
+      t.registeredAt,
+    ),
+    check(
+      "android_devices_installation_id",
+      sql`octet_length(${t.installationId}) BETWEEN 1 AND 512`,
     ),
   ],
 );

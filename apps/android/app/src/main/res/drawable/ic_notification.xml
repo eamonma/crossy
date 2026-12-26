@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Crosstopher beside a notification and in the status bar, which draw a shape in one colour and at about
+     the size of a letter: his tile with the eyes cut out, from the themed launcher icon
+     (ic_launcher_monochrome.xml, where its geometry is explained). The gold cell's outline is left out, since
+     at this size it took half the room and his eyes closed up. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:translateX="12"
+        android:translateY="12"
+        android:rotation="-5"
+        android:scaleX="18.5"
+        android:scaleY="18.5">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M-0.5,-0.33 v0.66 a0.17,0.17 0 0 0 0.17,0.17 h0.66 a0.17,0.17 0 0 0 0.17,-0.17 v-0.66 a0.17,0.17 0 0 0 -0.17,-0.17 h-0.66 a0.17,0.17 0 0 0 -0.17,0.17 Z M-0.348,-0.105 a0.15,0.154 0 1 0 0.3,0 a0.15,0.154 0 1 0 -0.3,0 Z M0.044,-0.118 a0.158,0.163 0 1 0 0.316,0 a0.158,0.163 0 1 0 -0.316,0 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M-0.264,-0.102 a0.105,0.105 0 1 0 0.21,0 a0.105,0.105 0 1 0 -0.21,0 Z M0.132,-0.115 a0.111,0.111 0 1 0 0.222,0 a0.111,0.111 0 1 0 -0.222,0 Z M-0.233,-0.146 a0.032,0.032 0 1 0 0.064,0 a0.032,0.032 0 1 0 -0.064,0 Z M0.165,-0.161 a0.033,0.033 0 1 0 0.066,0 a0.033,0.033 0 1 0 -0.066,0 Z" />
+    </group>
+</vector>
