@@ -445,7 +445,18 @@ export function Workspace(props: WorkspaceProps) {
 
   // ---- keys that belong to the whole room
   const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.defaultPrevented || phone) return;
+    if (e.defaultPrevented) return;
+    if (phone) {
+      // One panel at a time, so F6 goes between the grid and the tabs: Tab does not leave the grid.
+      if (e.key !== "F6" || ref.current === null) return;
+      e.preventDefault();
+      const tab = ref.current.querySelector<HTMLElement>(
+        '.st-phone-tabs [aria-selected="true"]',
+      );
+      if (document.activeElement?.matches(GRID)) tab?.focus();
+      else focusGrid(ref.current);
+      return;
+    }
     if (e.key === "Escape" && state.maximized !== null) {
       e.preventDefault();
       maximize(state.maximized!, false);

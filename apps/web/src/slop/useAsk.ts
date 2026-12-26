@@ -4,11 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import type { AskSlopRequest, Crew, SlopWait } from "@crossy/protocol";
 import { waitScreen } from "@crossy/protocol";
 import { useCrewsDesk } from "../crews/desk";
-import { crewName } from "../crews/words";
+import { crewsToChoose, keepNewCrew } from "../crews/newCrew";
+import { crewName, sayWhyNot } from "../crews/words";
+import { NEW_CREW } from "../nav";
 import { tokenOf } from "./api";
-import type { SlopApi, WhyNot } from "./api";
+import type { SlopApi } from "./api";
 import { forget, latelyIn, remember } from "./lately";
 import { isOver } from "./say";
+import type { Refused } from "./say";
 import { usePuzzlesLeft } from "./usePuzzlesLeft";
 import type { PuzzlesLeft } from "./usePuzzlesLeft";
 import type { Asking } from "./asking";
@@ -31,7 +34,7 @@ export interface Ask {
   /** Resolves once there is an answer. A yes leads away. */
   readonly send: (request: AskSlopRequest) => Promise<void>;
   /** Why the last ask came to nothing. */
-  readonly refused: WhyNot | null;
+  readonly refused: Refused | null;
   readonly left: PuzzlesLeft;
 }
 
@@ -63,12 +66,17 @@ export function useAsk({
     crewId: from,
   }));
   useEffect(() => keepDraft(you, asking), [you, asking]);
-  const [refused, setRefused] = useState<WhyNot | null>(null);
+  const [refused, setRefused] = useState<Refused | null>(null);
   const left = usePuzzlesLeft(api);
   const desk = useCrewsDesk();
-  const crews = desk?.crews.phase === "ready" ? desk.crews.data : NO_CREWS;
+  const known = desk?.crews.phase === "ready" ? desk.crews.data : NO_CREWS;
+  const { crews, opened } =
+    desk === null
+      ? { crews: known, opened: undefined }
+      : crewsToChoose(desk, known, from ?? undefined);
+  const chosen = asking.crewId === NEW_CREW ? opened : asking.crewId;
   // Only a crew whose name is on the screen is asked.
-  const crew = crews.find((one) => one.crewId === asking.crewId) ?? null;
+  const crew = crews.find((one) => one.crewId === chosen) ?? null;
 
   const go = useRef(onRoom);
   go.current = onRoom;
@@ -111,8 +119,14 @@ export function useAsk({
 
   const send = async (request: AskSlopRequest): Promise<void> => {
     setRefused(null);
+    let crewId = crew?.crewId;
+    if (crewId === NEW_CREW && desk !== null) {
+      const made = await keepNewCrew(desk);
+      if (!made.ok) return setRefused({ why: "noCrew", said: sayWhyNot(made) });
+      crewId = made.value.crewId;
+    }
     const answer = await api.ask(
-      crew === null ? request : { ...request, crewId: crew.crewId },
+      crewId === undefined ? request : { ...request, crewId },
     );
     if (answer.ok) {
       dropDraft();

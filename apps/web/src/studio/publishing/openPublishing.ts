@@ -179,18 +179,20 @@ export function openPublishing({
   // ---- rooms
   async function findRoom(
     puzzleId: string,
-    /** One that is known already is not the one just asked for. */
+    /** One that is known already is not the one just asked for. It is still there to go to. */
     not?: string,
   ): Promise<boolean> {
     const answer = await asking.ask(() => port.room(puzzleId));
     if (answer === null || live()?.puzzleId !== puzzleId) return true;
     // One was started while this was asked.
     if (state.room.step !== "looking") return true;
-    const found = answer.status === "open" && answer.room.gameId !== not;
     put({
-      room: found ? { step: "open", room: answer.room } : { step: "none" },
+      room:
+        answer.status === "open"
+          ? { step: "open", room: answer.room }
+          : { step: "none" },
     });
-    return found;
+    return answer.status === "open" && answer.room.gameId !== not;
   }
 
   /** Hear what was published once the puzzle is in the account, whatever was in the way. */
@@ -203,7 +205,13 @@ export function openPublishing({
     if (hurdle === null) await list();
     else listing = false;
   }
-  const stopHeeding = copy.subscribe(() => void heed());
+  /** The last press came to nothing for want of the account's copy, which may be had by now. */
+  let waited: PublishingState["stop"] = null;
+  const stopHeeding = copy.subscribe(() => {
+    void heed();
+    if (waited !== null && state.stop === waited && copy.hurdle() === null)
+      put({ stop: null });
+  });
   void heed();
   const left = presses.sent(id);
   if (left !== null) void finish(left);
@@ -219,8 +227,11 @@ export function openPublishing({
       put({ publishing: "saving", stop: null });
       const held = await whenSaved(copy, over);
       if (held === null) return;
-      if (typeof held === "string")
-        return put({ publishing: null, stop: { why: held } });
+      if (typeof held === "string") {
+        const stop = { why: held };
+        waited = held === "clash" ? null : stop;
+        return put({ publishing: null, stop });
+      }
       if (printOf(held.document) !== print)
         return put({ publishing: null, stop: { why: "movedOn" } });
       const press = {
@@ -248,15 +259,15 @@ export function openPublishing({
       const edition = live();
       if (edition === null || state.room.step === "starting") return;
       const { puzzleId } = edition;
-      const before =
-        state.room.step === "open" ? state.room.room.gameId : undefined;
+      const { room } = state;
+      const before = room.step === "open" ? room.room.gameId : undefined;
       put({ room: { step: "starting" }, stop: null });
       const answer = await port.startRoom(puzzleId);
       if (closed || live()?.puzzleId !== puzzleId) return;
       if (answer.status === "open")
         return put({ room: { step: "open", room: answer.room } });
       if (answer.status === "notSignedIn")
-        return put({ room: { step: "none" }, stop: { why: "signIn" } });
+        return put({ room, stop: { why: "signIn" } });
       if (answer.status === "none") {
         // Withdrawn or replaced from another device.
         put({ room: { step: "none" }, stop: { why: "noRoom" } });

@@ -367,7 +367,7 @@ describe("the ways in", () => {
         "GET /crews": { json: { crews: [] } },
         "POST /crews": (body) => {
           made.push(body);
-          return { status: 201, json: { crew: crew({ crewId: "new" }) } };
+          return { status: 201, json: { crew: crew({ crewId: "made" }) } };
         },
       },
       { games: [AFTER] },
@@ -377,7 +377,7 @@ describe("the ways in", () => {
     expect(document.querySelectorAll(".ng-seat")).toHaveLength(2);
     await page.press("Start game");
     expect(made).toEqual([{ fromGameId: "g0", people: ["theo"] }]);
-    expect(sent).toEqual([{ puzzleId: "p1", crewId: "new" }]);
+    expect(sent).toEqual([{ puzzleId: "p1", crewId: "made" }]);
   });
 
   it("a finish with nearly a crew: the crew is chosen, over everyone from the last puzzle", async () => {
@@ -532,7 +532,7 @@ describe("changing your mind", () => {
           made();
           return {
             status: 201,
-            json: { crew: crew({ crewId: "new", name: null }) },
+            json: { crew: crew({ crewId: "made", name: null }) },
           };
         },
         "POST /games": (body) => {
@@ -551,8 +551,8 @@ describe("changing your mind", () => {
     await page.press("Start game");
     expect(made).toHaveBeenCalledOnce();
     expect(sent).toEqual([
-      { puzzleId: "p1", crewId: "new" },
-      { puzzleId: "p1", crewId: "new" },
+      { puzzleId: "p1", crewId: "made" },
+      { puzzleId: "p1", crewId: "made" },
     ]);
   });
 

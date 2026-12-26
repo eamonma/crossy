@@ -120,7 +120,7 @@ export function WidePoster({
               <Cast
                 words={words}
                 here={here}
-                example={!blocked}
+                example={blocked ? null : poster.example}
                 done={(choosing && !poster.typing) || count >= SLOP_WORDS_MAX}
                 field={field}
                 readOnly={off}

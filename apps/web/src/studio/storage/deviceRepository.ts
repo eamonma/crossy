@@ -206,6 +206,32 @@ export function createDeviceRepository({
     };
   }
 
+  async function make(
+    document: StudioDocument,
+    owner?: string,
+  ): Promise<string> {
+    const id = newId();
+    const at = now();
+    await transact("readwrite", (store) =>
+      write(
+        {
+          id,
+          ...summarize(document),
+          createdAt: at,
+          savedAt: at,
+          revision: 1,
+          ...(owner !== undefined && { account: unsent(owner) }),
+        },
+        document,
+        undefined,
+        store,
+      ),
+    );
+    void keepStorage?.().catch(() => {});
+    tellAll(id);
+    return id;
+  }
+
   /** Puzzles deleted more than 30 days ago go for good, the next time anyone looks. */
   async function clearOut(rows: readonly SummaryRow[]): Promise<void> {
     const old = rows.filter(expired);
@@ -281,27 +307,8 @@ export function createDeviceRepository({
       if (result.status === "saved") tellAll(id);
       return result;
     },
-    async create(document) {
-      const id = newId();
-      const at = now();
-      await transact("readwrite", (store) =>
-        write(
-          {
-            id,
-            ...summarize(document),
-            createdAt: at,
-            savedAt: at,
-            revision: 1,
-          },
-          document,
-          undefined,
-          store,
-        ),
-      );
-      void keepStorage?.().catch(() => {});
-      tellAll(id);
-      return id;
-    },
+    create: (document) => make(document),
+    createFor: make,
     async remove(id) {
       await change(id, (row) => deletedAt(row, now()));
       tellAll(id);
