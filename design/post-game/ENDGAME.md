@@ -1146,6 +1146,9 @@ nothing on the phone's page says who in colour before the TV names them:
 The colours come back at rest. The reveal's own colour at the phone owner's name stays theirs.
 The room's bar and toolbar keep their avatars: they say who is in the room, not who earned what.
 
+**What a person was like** is a separate thing, with its own rules and its own document:
+`PERSONALITIES.md`. It never plays in the ceremony, and it has no animal and no stage.
+
 **Watching them again.** After the reveal, or in a room opened afterwards, the board rests on its
 glazed squares and its animals, and the Marquee heads the room. The room's clue list keeps the titles: whenever the reveal is not playing it opens
 on them, under a Titles heading, each as it played, its name, its line and who (a dot in their
