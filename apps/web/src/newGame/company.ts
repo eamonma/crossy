@@ -1,16 +1,15 @@
 // Who a new game is with: one of the reader's crews, the people of the room they have just finished, or
 // anyone with the room's link. Starting with the people of a finished room makes them a crew.
-import { colorForUser } from "@crossy/protocol";
 import type { Crew, CrewPerson } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import type { WhyNot } from "../crews/api";
 import { crewNear } from "../crews/nearCrew";
+import { personAs } from "../crews/newCrew";
 import type { CrewAtFinish } from "../crews/nearCrew";
 import { calledAtTable, crewName, sayPeople, sayWhyNot } from "../crews/words";
 import type { IdentitySession } from "../identity";
 import { membersOf } from "../ui/homeData";
 import type { GameMember, GameSummary } from "../ui/homeData";
-import { slotForWireColor } from "../ui/identityRoster";
 
 const C = Copy.crews.newGame;
 
@@ -71,18 +70,6 @@ export function openingChoice(
   if (theirs !== undefined) return { kind: "crew", crewId: theirs };
   return after === undefined ? { kind: "anyone" } : { kind: "same" };
 }
-
-/** Somebody as a crew would have them, in the colour they have everywhere else. */
-export const personAs = (
-  who: Pick<GameMember, "userId" | "name" | "avatarUrl">,
-): CrewPerson => ({
-  userId: who.userId,
-  name: who.name,
-  avatarUrl: who.avatarUrl,
-  slot: slotForWireColor(colorForUser(who.userId)) ?? 0,
-  joinedAt: null,
-  asked: false,
-});
 
 const ANYONE: Company = {
   key: "anyone",

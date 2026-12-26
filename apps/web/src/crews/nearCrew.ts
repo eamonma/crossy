@@ -36,7 +36,7 @@ export function crewsKnown(
   roomCrew: CrewBrief | null,
 ): readonly CrewBrief[] | null {
   const crews = desk?.crews.phase === "ready" ? desk.crews.data : [];
-  if (roomCrew !== null)
+  if (roomCrew !== null && desk?.left.has(roomCrew.crewId) !== true)
     return crews.some((crew) => crew.crewId === roomCrew.crewId)
       ? crews
       : [roomCrew, ...crews];

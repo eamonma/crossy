@@ -5,9 +5,12 @@ import { Copy } from "@crossy/copy/web";
 import { crewsApi } from "../crews/api";
 import type { StartedGame } from "../crews/api";
 import { useCrewsDesk } from "../crews/desk";
+import { crewsToChoose, keepNewCrew } from "../crews/newCrew";
 import type { IdentitySession } from "../identity";
+import { NEW_CREW } from "../nav";
 import { authedFetch } from "../net/authedFetch";
 import type { Bearer } from "../net/authedFetch";
+import { sayWhyNot } from "../crews/words";
 import type { GameSummary } from "../ui/homeData";
 import type { Resource } from "../ui/useResource";
 import {
@@ -91,22 +94,32 @@ export function useNewGame({
       : undefined;
   /** The crew this page made for a game that then did not start. */
   const [made, setMade] = useState<Crew | null>(null);
-  const mine = useMemo((): Mine => {
-    if (desk === null) return null;
-    const crews = desk.crews.phase === "ready" ? desk.crews.data : [];
+  const { mine, opened } = useMemo((): {
+    mine: Mine;
+    opened: string | undefined;
+  } => {
+    if (desk === null) return { mine: null, opened: way.crewId };
+    const { crews, opened } = crewsToChoose(
+      desk,
+      desk.crews.phase === "ready" ? desk.crews.data : [],
+      way.crewId,
+    );
     return {
-      you: desk.you,
-      crews:
-        made === null || crews.some((one) => one.crewId === made.crewId)
-          ? crews
-          : [made, ...crews],
+      mine: {
+        you: desk.you,
+        crews:
+          made === null || crews.some((one) => one.crewId === made.crewId)
+            ? crews
+            : [made, ...crews],
+      },
+      opened,
     };
-  }, [desk, made]);
+  }, [desk, made, way.crewId]);
   const companies = useMemo(
     () => companiesOf(mine, after, session),
     [mine, after, session],
   );
-  const whom = chosenWhom ?? openingChoice(way.crewId, after, mine);
+  const whom = chosenWhom ?? openingChoice(opened, after, mine);
   const company =
     companies.find((one) => one.key === keyOf(whom)) ?? companies.at(-1)!;
   const noCrews = desk?.crews.phase === "error";
@@ -114,10 +127,10 @@ export function useNewGame({
   const missing =
     looking && chosenId === null
       ? Copy.create.missing
-      : way.crewId !== undefined &&
+      : opened !== undefined &&
           chosenWhom === null &&
           desk?.crews.phase === "ready" &&
-          company.key !== way.crewId
+          company.key !== opened
         ? Copy.crews.newGame.missing
         : null;
 
@@ -194,6 +207,11 @@ export function useNewGame({
       if (!answer.ok) return stop(whyNotStarted(answer, false));
       crew = answer.value;
       crewId = crew.crewId;
+    } else if (crewId === NEW_CREW && desk !== null) {
+      const answer = await keepNewCrew(desk);
+      if (!answer.ok) return stop(sayWhyNot(answer));
+      crew = answer.value;
+      crewId = crew.crewId;
     }
     const label = name.trim().slice(0, NAME_LENGTH);
     const started = await api.start({
@@ -226,7 +244,7 @@ export function useNewGame({
     companies,
     company,
     /** The crew the page was opened for, which is listed however long ago it last played. */
-    opened: way.crewId,
+    opened,
     /** Somebody with nobody to choose between is shown no choice. */
     choosesPeople:
       desk !== null &&

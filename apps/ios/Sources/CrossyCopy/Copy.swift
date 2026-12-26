@@ -570,7 +570,7 @@ public enum Copy {
         public static var all: String { CopyTable.string("crews.all", "Crews") }
 
         /// New crew
-        /// Note: Button that makes a crew of one, the person pressing, with a link to send. Also what a crew is called while its maker is alone in it and has not named it.
+        /// Note: Button that opens the page of a new crew, with the reader alone at the table. The crew is made once there is something to keep, which is a name, a copied or shared link, or a puzzle started. Also what a crew is called while its maker is alone in it and has not named it.
         public static var new: String { CopyTable.string("crews.new", "Crews") }
 
         /// Loading your crews…
@@ -729,7 +729,7 @@ public enum Copy {
             public static var making: String { CopyTable.string("crews.page.making", "Crews") }
 
             /// You're making a puzzle
-            /// Note: Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making.
+            /// Note: Name of a row under that heading when the reader is who asked Slop, and the line under the crew's name on home meanwhile. For anyone else both say crews.invitation.making.
             public static var youMake: String { CopyTable.string("crews.page.youMake", "Crews") }
 
             /// {size}, {level}.
@@ -898,8 +898,12 @@ public enum Copy {
                 public static var last: String { CopyTable.string("crews.confirm.leave.last", "Crews") }
 
                 /// Leave crew
-                /// Note: Button that leaves the crew.
+                /// Note: Button that leaves the crew. A line with Undo follows (crews.said.left).
                 public static var yes: String { CopyTable.string("crews.confirm.leave.yes", "Crews") }
+
+                /// Turn off invitations
+                /// Note: Button beside Leave crew, while the crew's invitations are on for the reader. Pressing the button does what the switch does, and leaves the reader in the crew.
+                public static var instead: String { CopyTable.string("crews.confirm.leave.instead", "Crews") }
             }
 
             public enum remove {
@@ -959,9 +963,15 @@ public enum Copy {
 
         public enum said {
             /// You left {crew}.
-            /// Note: Toast on home after leaving a crew.
+            /// Note: On home after leaving a crew, with crews.said.undo beside it for eight seconds, or for as long as the pointer or the keyboard is on the line. The server hears of it only then.
             public static func left(crew: String) -> String {
                 CopyTable.format("crews.said.left", "Crews", crew)
+            }
+
+            /// You're still in {crew}.
+            /// Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was.
+            public static func stayed(crew: String) -> String {
+                CopyTable.format("crews.said.stayed", "Crews", crew)
             }
 
             /// You're in {crew}.
@@ -991,7 +1001,7 @@ public enum Copy {
             public static var passed: String { CopyTable.string("crews.said.passed", "Crews") }
 
             /// Undo
-            /// Note: Button on that toast. The invitation goes back to the top of home.
+            /// Note: Button on that toast, and on the line that says the reader left a crew. The invitation goes back to the top of home, or the reader is back in the crew.
             public static var undo: String { CopyTable.string("crews.said.undo", "Crews") }
         }
 
@@ -1003,6 +1013,12 @@ public enum Copy {
             /// This crew is full.
             /// Note: Shown when joining a crew, or adding people to one, is refused because it would have more than twelve people.
             public static var full: String { CopyTable.string("crews.error.full", "Crews") }
+
+            /// Couldn't leave {crew}. Try again from the crew's page.
+            /// Note: Shown when leaving a crew failed after the time for Undo had passed. The crew is back in every list.
+            public static func notLeft(crew: String) -> String {
+                CopyTable.format("crews.error.notLeft", "Crews", crew)
+            }
 
             /// Your account can't make crews yet.
             /// Note: Shown when a person who was invited to a crew tries to make one of their own before crews are open to everyone.
