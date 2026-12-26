@@ -4,7 +4,10 @@ status: proposed
 
 # The Studio: data model, versioning, API and services
 
-Status: proposal for review, 2026-12-21. Nothing here is built.
+Proposed 2026-12-21. Built: the document, saving to the device and the account, publishing, rooms
+and versions, on the web. Not built: import and export (6.4), the account's copy of the maker's
+own words, clue book, layouts and preferences (6.1 to 6.3), renaming or deleting a named version
+in the web app, and a new puzzle from an old version (4.4).
 
 The Studio is where people make crosswords in Crossy. This document decides how a puzzle in the
 making is stored, how it changes over time, how it becomes something people solve, and which
@@ -719,8 +722,7 @@ Studio routes.** Six layers hold it, the first three at compile time:
    web app, and the API's games, share, archive and screens modules from importing Studio
    document code (section 10).
 3. **The golden.** `inv6-no-solution-leak.test.ts` is extended: no solving payload type contains
-   `Fill` or `Solution`, at any depth. Today it looks only for `Solution`, so a draft of plain
-   strings would pass unseen.
+   `Fill` or `Solution`, at any depth.
 4. **Grants.** The session's database role has no grant on any `studio_` table.
 5. **One door.** Every Studio read goes through one repository function that takes the caller's
    id. There is no read by puzzle id alone.

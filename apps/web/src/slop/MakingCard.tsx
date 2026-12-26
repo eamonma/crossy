@@ -1,7 +1,7 @@
 // The card on home while a puzzle is being made, in the shape of a room's (ui/Home.tsx). It leads back to
 // the waiting room, and when the puzzle is ready it steps aside for the room itself. Loaded only when
 // this browser has been in a waiting room (HomeSlop.tsx).
-import { useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { waitScreen } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { toast } from "@/components/ui/sonner";
@@ -10,12 +10,17 @@ import { Silhouette } from "../ui/Silhouette";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import { slopApi } from "./api";
 import type { LatelyRoom } from "./lately";
+import { dealOf } from "./looks/pick";
+import { stepOf } from "./looks/scenes";
 import { Mascot } from "./Mascot";
 import { isOver, sayLine, typeset } from "./say";
 import { sayMaking, sayNothing, sayReady } from "./tabTitle";
 import { usePlayed, useWait } from "./useWait";
 import type { SlopWait } from "@crossy/protocol";
 import "./slop.css";
+
+/** One headline of the news, which comes from the looks' kit and loads as a look does. */
+const Headline = lazy(() => import("./looks/kit/news/Headline"));
 
 /** Long enough to read and press. */
 const READY_MS = 12_000;
@@ -139,6 +144,11 @@ function Card({
             yours: wait.host === you,
             tryNumber: played.n,
           })}
+        </span>
+        <span className="slop-making-news" aria-hidden>
+          <Suspense fallback={null}>
+            <Headline step={stepOf(line)} deal={dealOf(wait.ask.askId)} />
+          </Suspense>
         </span>
       </span>
     </button>

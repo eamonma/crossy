@@ -26,6 +26,7 @@ import type {
   StudioStore,
 } from "../contracts";
 import { findingsOf } from "../panels/findings";
+import { useKeptFocus } from "../useKeptFocus";
 import { printOf } from "./print";
 import { viewOf } from "./view";
 import type { PublishView } from "./view";
@@ -50,6 +51,7 @@ function Foot({
   form: PanelProps["form"];
 }) {
   const { publishing } = online;
+  const kept = useKeptFocus<HTMLDivElement>();
   const state = useSyncExternalStore(publishing.subscribe, publishing.read);
   const hurdle = useSyncExternalStore(online.subscribe, online.hurdle);
   const document = useStudio(studio, (s) => s.document);
@@ -59,7 +61,7 @@ function Foot({
   const shown = viewOf(state, { errors, print, hurdle });
   const publish = (): void => void publishing.publish(studio.read().document);
   return (
-    <div className="sp-foot" data-form={form}>
+    <div {...kept} className="sp-foot" data-form={form}>
       {state.stop !== null && shown.stage !== "busy" && (
         <Stopped stop={state.stop} online={online} />
       )}
