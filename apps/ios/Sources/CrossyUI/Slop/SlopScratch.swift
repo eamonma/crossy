@@ -1,7 +1,7 @@
 // Scratch card. The window where the board will be is covered in foil, and a finger takes the foil off: a
 // joke under each sheet, and then the black squares moving as patterns are tried. Nobody has to: he scratches
 // what is left alone. When the pattern is final the foil goes and the board is bare. Under the line is the stub of the
-// card, exactly where the keys will be: at the end the stub tears off along its holes.
+// card, exactly where the keys will be, with the news between: at the end the stub tears off along its holes.
 
 #if os(iOS)
 import CrossyDesign
@@ -57,6 +57,7 @@ struct SlopScratch: View {
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
             hands
+            news
             stub
             SlopTruth(parts: parts)
                 .opacity(parts.turn >= .rising ? 0 : 1)
@@ -86,10 +87,8 @@ struct SlopScratch: View {
         let scene: Int?
         let under: SlopUnder?
         let foiled: Bool
-        let words: String?
         let board: Bool
         let over: Bool
-        let stub: CGFloat
         let screen: CGSize
         let leaves: Bool
         @MainActor init(_ view: SlopScratch) {
@@ -97,10 +96,8 @@ struct SlopScratch: View {
             scene = view.model.scenes?.now.id
             under = view.under
             foiled = view.isFoiled
-            words = view.model.wordsForArt
             board = view.model.hasBoard
             over = view.model.line.isOver
-            stub = view.stubTop
             screen = view.frame.screen
             leaves = view.parts.turn >= .tearing
         }
@@ -108,7 +105,7 @@ struct SlopScratch: View {
 
     private func dress() {
         if !isFoiled, let next { cover.stoodBare(next) }
-        guard parts.turn < .tearing, let scene = model.scenes?.now else { return }
+        guard parts.turn < .tearing, model.scenes != nil else { return }
         let stage = parts.stage
         let board = frame.board
         parts.foil.box = board
@@ -117,17 +114,6 @@ struct SlopScratch: View {
         stage.backdrop = backdrop
         stage.shade = model.hasBoard ? 0.5 : 0.3
         var lines: [SlopMetalLine] = []
-        if model.hasBoard {
-            // Between the line and the stub there is room for one row of type.
-            let top = frame.slot.maxY + 6
-            let box = CGRect(x: 10, y: top, width: frame.screen.width - 20, height: max(0, stubTop - 6 - top))
-            if box.height > 26 {
-                let text = SlopDecks.boast(scene, parts.seed).joined(separator: " ")
-                lines = [SlopMetalLine(id: "\(parts.wait.ask.askId) \(scene.id) row", text: text, kind: .gold, box: box)]
-            }
-        } else {
-            lines = tail()
-        }
         if case .joke(let ask, let scene) = under {
             // A scene of another ask is another picture. Under foil it is simply there: a slam would reach past it.
             let (id, seed) = ("\(ask) \(scene.id)", SlopDeal.seed(ask))
@@ -138,7 +124,7 @@ struct SlopScratch: View {
             let rows = boast.count
             let tall = board.height * (rows == 3 ? 0.17 : 0.215)
             let foot = board.maxY - 20
-            lines += boast.enumerated().map { row, text in
+            lines = boast.enumerated().map { row, text in
                 SlopMetalLine(
                     id: "\(id) \(row)", text: text, kind: scene.id % 2 == 0 ? .chrome : .gold,
                     box: CGRect(
@@ -156,26 +142,6 @@ struct SlopScratch: View {
         switch SlopSuit(model.line) {
         case .ahead, .writing, .checking: "lawyer"
         default: "sun"
-        }
-    }
-
-    /// For one crossword, and what about, in the space over the stub. Words that cannot be cast, or are too
-    /// long to be read at this size, are on the stub in plain letters and nowhere else.
-    private func tail() -> [SlopMetalLine] {
-        guard !model.line.isOver else { return [] }
-        let top = frame.slot.maxY + 5
-        let box = CGRect(x: 14, y: top, width: frame.screen.width - 28, height: stubTop - 5 - top)
-        guard box.height > 26 else { return [] }
-        var rows = ["for one crossword"]
-        if parts.wait.ask.wordsPrivate { rows.append("about a secret") } else if let words = model.wordsForArt, words.count <= 34, SlopFace.canCast(words) {
-            rows.append("about \(words)")
-        }
-        let each = box.height / CGFloat(rows.count)
-        return rows.enumerated().map { row, text in
-            SlopMetalLine(
-                id: "tail \(row)", text: text, kind: .gold,
-                box: CGRect(x: box.minX, y: box.minY + each * CGFloat(row), width: box.width, height: each), most: 30,
-                isSlammed: false)
         }
     }
 
@@ -302,7 +268,37 @@ struct SlopScratch: View {
         }
     }
 
+    // MARK: The news
+
+    private var strip: SlopNews.Strip { SlopNews.Strip(screen: frame.screen.width) }
+
+    /// In the middle of what the line and the stub leave, over nothing. It goes with the rest of the art.
+    @ViewBuilder private var news: some View {
+        if stubTop > 0 {
+            let isGone = parts.turn >= (parts.isStill ? .rising : .tearing)
+            SlopNewsStrip(
+                step: SlopSuit(model.line), seed: parts.seed, strip: strip, isStill: parts.isStill, isAsleep: parts.isAsleep
+            )
+            .id(parts.seed)
+            .placed(strip.place(under: frame.slot, over: stubTop))
+            .opacity(isGone ? 0 : 1)
+            .animation(.easeOut(duration: 0.2), value: isGone)
+        }
+    }
+
     // MARK: The stub
+
+    /// How close together the stub stands, for the news to have its place on every phone.
+    private struct Fit {
+        var spacing: CGFloat = 12
+        var top: CGFloat = 20
+        var mascot: CGFloat = 72
+        var table: CGFloat = 112
+        static let roomy = Fit()
+        static let close = Fit(spacing: 8, top: 13, mascot: 56, table: 92)
+        /// He steps aside, and the words have the width.
+        static let closest = Fit(spacing: 6, top: 11, mascot: 0, table: 84)
+    }
 
     private var pose: SlopPose {
         switch model.line {
@@ -317,34 +313,39 @@ struct SlopScratch: View {
         }
     }
 
-    private var stub: some View {
-        let slip = VStack(spacing: 12) {
+    private func slip(_ fit: Fit) -> some View {
+        VStack(spacing: fit.spacing) {
             HStack(alignment: .top, spacing: 10) {
                 SlopAbout(parts: parts)
-                if parts.wait.crew == nil {
-                    SlopMascot(pose: pose, isStill: parts.light != .moving).frame(width: 72)
-                } else {
-                    SlopTable(parts: parts, pose: pose)
+                if parts.wait.crew != nil {
+                    SlopTable(parts: parts, pose: pose, size: fit.table)
+                } else if fit.mascot > 0 {
+                    SlopMascot(pose: pose, isStill: parts.light != .moving).frame(width: fit.mascot)
                 }
             }
             .padding(.horizontal, 16)
             SlopPeople(parts: parts)
             SlopPresses(parts: parts).padding(.horizontal, 16)
         }
-        .padding(.top, 20)
+        .padding(.top, fit.top)
         .padding(.bottom, frame.bottom)
         .frame(width: frame.screen.width)
+    }
+
+    private var stub: some View {
         let isTorn = parts.turn >= .tearing
-        // At the largest text it scrolls, and never comes over the line or the board.
+        // At the largest text it scrolls, and never comes over the news, the line or the board.
         return ViewThatFits(in: .vertical) {
-            slip
-            ScrollView { slip }
+            slip(.roomy)
+            slip(.close)
+            slip(.closest)
+            ScrollView { slip(.close) }
         }
         .background { SlopHoles().fill(parts.paper).shadow(color: .black.opacity(0.35), radius: 12, y: -2) }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { top in
             if parts.turn == .waiting { stubTop = top }
         }
-        .frame(width: frame.screen.width, height: max(0, frame.screen.height - frame.slot.maxY - 8), alignment: .bottom)
+        .frame(width: frame.screen.width, height: strip.stubMost(under: frame.slot, on: frame.screen), alignment: .bottom)
         .frame(width: frame.screen.width, height: frame.screen.height, alignment: .bottom)
         // Off along the holes from the left, then down. With less motion it fades where it is.
         .rotationEffect(.degrees(isTorn && !parts.isStill ? 13 : 0), anchor: .init(x: 1, y: 0.7))

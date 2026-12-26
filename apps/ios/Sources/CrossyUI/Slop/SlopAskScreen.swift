@@ -147,7 +147,9 @@
             SlopPosterField(
                 words: Binding(get: { ask.words }, set: { ask.words = $0 }), isTyping: $isTyping,
                 stage: stage, foot: counts ? 26 : 0, isReadOnly: ask.isBlocked || ask.isOpening,
-                isAtRest: model.step != .typing, onReturn: goOn, label: Copy.slop.ask.words
+                isAtRest: model.step != .typing,
+                example: SlopExamples.shown(visit, words: words, isBlocked: ask.isBlocked), place: zone,
+                onReturn: goOn, label: Copy.slop.ask.words
             )
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -234,7 +236,7 @@
             case .whole:
                 rows = [promise.prefix(2).joined(separator: " "), promise.dropFirst(2).joined(separator: " ")]
                 // Nothing can be typed while they cannot ask, so no room is kept for the first letter.
-                let low = ask.isBlocked ? 0 : SlopPoster.Room(CGSize(width: zone.width - 32, height: zone.height)).most * SlopPoster.line(.wide)
+                let low = ask.isBlocked ? 0 : SlopPoster.low(CGSize(width: zone.width - 32, height: zone.height))
                 let (wide, free) = (screen.width - 24, zone.height - low - 6)
                 // With no keyboard there is more room than the rows can use, and they stay together.
                 let tall = min(free, wide * (ask.isBlocked ? 0.56 : 0.76))

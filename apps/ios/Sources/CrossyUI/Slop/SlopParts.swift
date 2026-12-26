@@ -193,12 +193,13 @@
     struct SlopTable: View {
         let parts: SlopParts
         let pose: SlopPose
+        let size: CGFloat
 
         var body: some View {
             let chairs = parts.model.chairs
             let here = chairs.filter { $0.stands == .up }.map(\.id)
-            CrewTable(chairs: chairs, you: parts.model.you, size: 112, isMark: true) {
-                SlopMascot(pose: pose, isStill: parts.light != .moving).frame(width: 38)
+            CrewTable(chairs: chairs, you: parts.model.you, size: size, isMark: true) {
+                SlopMascot(pose: pose, isStill: parts.light != .moving).frame(width: size * 0.34)
             }
             .animation(parts.isStill ? CrewMotion.fade : CrewMotion.arrive, value: here)
             .onChange(of: here) { was, now in if now.count > was.count { SlopHand.shared.turn() } }

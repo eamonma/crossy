@@ -100,6 +100,12 @@ public final class SlopModel {
     /// There is something to draw on Puzzles: a way in for whoever may ask, and a way back for whoever waits.
     var hasRow: Bool { isOn || making != nil || ready != nil }
 
+    /// The news on the row while a puzzle is being made: one headline for as long as its step lasts.
+    var headline: String? {
+        guard ready == nil, let making, let wait = making.wait else { return nil }
+        return SlopNews.headline(SlopSuit(making.line), SlopDeal.seed(wait.ask.askId))
+    }
+
     /// Puzzles is being looked at. Runs until it is not.
     func watch() async {
         while !Task.isCancelled {
@@ -119,6 +125,8 @@ public final class SlopModel {
 
     /// Takes in what a waiting room has become. True when there is nothing more to watch in it.
     func tell(_ model: SlopRoomModel) -> Bool {
+        // Puzzles shows no patterns, so its line waits for none to be played.
+        model.showLastPattern()
         if let gameId = model.gameId {
             // Finished while nobody was looking, it is among their rooms like any other.
             if hasSeenIt { ready = (gameId, model.wait?.ask.title) }
