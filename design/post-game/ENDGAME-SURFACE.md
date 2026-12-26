@@ -200,7 +200,7 @@ person's play at rest on a moment's row starts at its lead-in (`playFromSeconds`
 place iOS reads it. The follower's play never leads in. LIGHT_MIN, OPEN_STEP, HOLD_CAP,
 SLOT_GAP and END_MIN are not iOS's any more (`EndgameClock.swift`, `EndgameLive.swift`).
 **Android** plays them the same, with the same numbers, since 2026-12-18 (`Clock.kt`,
-`Live.kt`); `ClockNumbers` still carries OPEN_STEP, HOLD_CAP and END_MIN, and reads none.
+`Live.kt`).
 
 The arithmetic of the keystrokes alone: 41 keystrokes play in 12 s; the real games' median
 of 372 in about 50 s with beats and START; 1,871 reach the ceiling at 75 s, and at most

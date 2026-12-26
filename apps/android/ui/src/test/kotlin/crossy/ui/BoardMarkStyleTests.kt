@@ -134,7 +134,7 @@ class BoardMarkStyleTests {
     @Test
     fun teammateWords_followTheWireCursorAxis_inPresenceOrder() {
         val ground = GridGround.OBSERVATORY
-        val ada = PresenceMark("ada", "A", ground.rosterColor(IdentityRoster.poppy), isAcross = true)
+        val ada = PresenceMark("ada", "A", ground.rosterColor(IdentityRoster.orange), isAcross = true)
         val bee = beeMark.copy(color = ground.rosterColor(IdentityRoster.teal))
         val words = TeammateWord.from(mapOf(12 to listOf(bee), 6 to listOf(ada)), mini::wordCells, ground)
         assertEquals(listOf("ada", "bee"), words.map { it.userId })

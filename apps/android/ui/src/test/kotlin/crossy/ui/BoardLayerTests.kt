@@ -15,9 +15,12 @@ class BoardLayerTests {
     private val overlays = mapOf(
         "ReactionStickerLayer" to BoardLayer.STICKER,
         "RebusLensLayer" to BoardLayer.REBUS_LENS,
-        "WordLoupeLayer" to BoardLayer.WORD_LOUPE,
         "BoardWakeLayer" to BoardLayer.CROSSTOPHER,
     )
+
+    /** A layer of the shared table no board on Android paints: the magnifier over a finished board, which
+     *  the web keeps. As on iOS. */
+    private val elsewhere = setOf(BoardLayer.WORD_LOUPE)
 
     /** What else the room lays over the board's frame and is no mark of the board: the reconnecting wash
      *  over everything, and the check vote's caption. */
@@ -48,7 +51,7 @@ class BoardLayerTests {
         val rims = Regex("""add\(\s*BoardLayer\.([A-Z_]+)""").findAll(source("BoardMarkStyle.kt"))
             .map { BoardLayer.valueOf(it.groupValues[1]) }.toSet()
         assertEquals(setOf(BoardLayer.OWN_OUTLINE, BoardLayer.FRIEND_RING, BoardLayer.FRIEND_WORD_OUTLINE), rims)
-        assertEquals(BoardLayer.entries.toSet(), grid + rims + overlays.values)
+        assertEquals(BoardLayer.entries.toSet() - elsewhere, grid + rims + overlays.values)
 
         val room = source("RoomScreen.kt")
         val from = room.indexOf(".layoutFrame(boardFrame)")

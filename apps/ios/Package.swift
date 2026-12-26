@@ -72,6 +72,7 @@ let package = Package(
         // adapter: SwiftUI views, Canvas grid, key deck, haptics. Resources/Crosstopher is his
         // plate sets, the web's own files (copied, so a folder keeps its structure).
         // Resources/Brand.xcassets is the brand wordmark, the logo generator's export.
+        // Resources/Squares.xcassets is Crossy's own icons as symbols, written by packages/icons.
         // Resources/AppIconPreviews.xcassets is the app icon selector's pictures, made from the
         // app's appiconsets by docs/design/logo/app-icon/alternates/previews.py.
         // Resources/Kiln is the titles reveal's porcelain tile, four stills rendered once in Blender
@@ -88,6 +89,7 @@ let package = Package(
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
+                .process("Resources/Squares.xcassets"),
                 .copy("Resources/Slop"),
                 .process("Resources/Animals.xcassets"),
             ]),

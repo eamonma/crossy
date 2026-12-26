@@ -2,12 +2,11 @@
 // crews (FixtureCrews), for review and screenshots without a backend. The screens are the app's own and
 // answer presses. Not a product surface: the release build never carries it.
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.CrewsLabActivity --es state one
+//   adb shell am start -n party.crossy.app/crossy.app.CrewsLabActivity --es state one
 //     --es state   empty | none | one | three | unnamed | question | solved | passed | quiet | arriving | making | slop
 //     --es at      rooms (default) | puzzles | crew | link | newGame | room | finish | settings
 //     --es with    room and finish: who else is in it, by id (maya,theo,priya)
 //     --es came    room: started (default) | joined; finish: late, after the puzzle was solved
-//     --es endgame 0   finish: as a device that turned the endgame off sees it
 //     --es crew    the crew whose page opens (sun), or new
 //     --es phone   crew: off, as somebody with notifications off sees the page; ask, as one not asked yet
 //     --es token   the link's last letter: R replaced, N not found, F full, D denied on Join
@@ -217,7 +216,7 @@ class CrewsLabActivity : ComponentActivity() {
                         if (room != null && inRoom) {
                             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
                                 RoomScreen(
-                                    store = room.store, puzzle = room.puzzle, roomName = "Loose Change", endgame = room.endgame.takeIf { intent.getStringExtra("endgame") != "0" }, fetchAnalysis = { room.analysis },
+                                    store = room.store, puzzle = room.puzzle, roomName = "Loose Change", endgame = room.endgame, fetchAnalysis = { room.analysis },
                                     crewArrival = remember { if (at == "room") arrival.inRoom(fixture.sunday, FixtureCrews.YOU) else null },
                                     crewFinish = remember {
                                         CrewFinishRoom(

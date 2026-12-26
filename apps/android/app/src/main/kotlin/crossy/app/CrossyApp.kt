@@ -26,7 +26,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,8 +38,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,13 +59,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -127,13 +122,9 @@ import crossy.ui.ReactionSetOutcome
 import crossy.ui.PuzzlesScreen
 import crossy.ui.RoomAnalysis
 import crossy.ui.RoomLanding
-import crossy.ui.RoomMomentum
 import crossy.ui.RoomNotice
 import crossy.ui.RoomNoticeModel
 import crossy.ui.RoomScreen
-import crossy.ui.RoomSittings
-import crossy.ui.RoomTitle
-import crossy.ui.RoomTurningPoint
 import crossy.ui.RosterAvatars
 import crossy.ui.rememberSolveHapticPlayer
 import crossy.ui.RoomShelfCounts
@@ -301,40 +292,11 @@ private fun GameView.seedRoster(): List<Participant> =
         )
     }
 
-/** Map the post-game analysis view to the room's render shape (owner ruling 2026-07-13; mirrors iOS
- *  RoomMapping.analysis). The wire `owners` map is string-keyed (JSON object keys); `ownersByCell`
- *  parses them to cell indices. Titles ride verbatim, keys included (the display table decides what it
- *  knows, PROTOCOL.md §12 forward compatibility), and the sittings partition too; an older API that
- *  omits either reads as none (empty titles, null sittings). INV-6 rides through untouched: AnalysisView
- *  carries userIds, cells, keys, and numbers only, and RoomAnalysis holds nothing solution-shaped
- *  either. The composition root owns this wire->render translation (AAD-2), keeping :ui out of the REST
- *  ring. */
-internal fun analysisFromView(view: AnalysisView): RoomAnalysis =
-    RoomAnalysis(
-        owners = view.ownersByCell,
-        momentum = RoomMomentum(
-            durationSeconds = view.momentum.durationSeconds,
-            samples = view.momentum.samples,
-        ),
-        turningPoint = view.moments.turningPoint?.let {
-            RoomTurningPoint(it.stallSeconds, it.breakSeconds, it.burst)
-        },
-        // Titles ride verbatim, keys included (the display table decides what it knows, PROTOCOL.md §12
-        // forward compatibility); an older API that omits the field reads as none.
-        titles = (view.titles ?: emptyList()).map {
-            RoomTitle(userId = it.userId, key = it.title, evidence = it.evidence)
-        },
-        // The sittings partition rides verbatim (D29); an older cached bundle omits it and the surface
-        // degrades to today's rendering (no context suffix, no seam ticks), per PROTOCOL.md §12's
-        // absence rule.
-        sittings = view.sittings?.let { sittings ->
-            RoomSittings(
-                count = sittings.count,
-                spans = sittings.spans.map { RoomSittings.Span(it.startSeconds, it.endSeconds) },
-                wallSeconds = sittings.wallSeconds,
-            )
-        },
-    )
+/** Who solved each square first, for the room (AAD-2: the composition root owns the wire->render
+ *  translation, keeping :ui out of the REST ring). The wire `owners` map is string-keyed (JSON object
+ *  keys); `ownersByCell` parses them to cell indices. INV-6: the view carries userIds, cells, keys and
+ *  numbers only. */
+internal fun analysisFromView(view: AnalysisView): RoomAnalysis = RoomAnalysis(owners = view.ownersByCell)
 
 @Composable
 fun CrossyApp(
@@ -961,10 +923,10 @@ internal fun ShellFrame(
                                     ) { Text("$waiting") }
                                 }
                             },
-                        ) { Icon(Icons.Filled.Home, contentDescription = null) }
+                        ) { Icon(painterResource(R.drawable.squares_rooms), contentDescription = null) }
                     }
                     ShellTabItem(tab, ShellTab.PUZZLES, Copy.shell.nav.puzzles, onTabChange) {
-                        PuzzlesTabGlyph()
+                        Icon(painterResource(R.drawable.squares_puzzles), contentDescription = null)
                     }
                 }
             }
@@ -1023,26 +985,6 @@ private fun androidx.compose.foundation.layout.RowScope.ShellTabItem(
             unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
     )
-}
-
-/** The Puzzles tab glyph: a 3x3 crossword lattice (iOS "squareshape.split.3x3"). The icon set carries
- *  no grid, so the app draws its own motif rather than borrow an unrelated glyph; tinted by the item's
- *  content color so it darkens with selection exactly as the Material icons beside it do. */
-@Composable
-private fun PuzzlesTabGlyph() {
-    val tint = androidx.compose.material3.LocalContentColor.current
-    Canvas(Modifier.size(24.dp)) {
-        val inset = size.minDimension * 0.16f
-        val side = size.minDimension - inset * 2
-        val step = side / 3f
-        val stroke = Stroke(width = size.minDimension * 0.08f)
-        // The outer square, then the two interior lines each way: a clean 3x3.
-        drawRect(color = tint, topLeft = Offset(inset, inset), size = Size(side, side), style = stroke)
-        for (i in 1..2) {
-            drawLine(tint, Offset(inset + step * i, inset), Offset(inset + step * i, inset + side), strokeWidth = stroke.width)
-            drawLine(tint, Offset(inset, inset + step * i), Offset(inset + side, inset + step * i), strokeWidth = stroke.width)
-        }
-    }
 }
 
 /** The system bars' icons follow the app's mode, not the device's: with Appearance on Dark over a
@@ -1843,14 +1785,10 @@ private fun RoomHost(
     val haptics = rememberSolveHapticPlayer()
     val reactionSettings = rememberReactionSettingsStore()
     val rebusHint = rememberRebusHint()
-    // The endgame: on unless this device opted out, read at room entry like the settings above. Off,
-    // the room gets no EndgameHost and draws the older post-game; the demo room never gets one.
-    val endgameOptIn = rememberEndgameOptIn()
     val endgameSpeed = rememberEndgameSpeed()
     val endgame = remember(gameId, session) {
         val routes = EndgameRoutes(session.api)
         endgameHostFor(
-            optedIn = endgameOptIn.enabled,
             gameId = gameId,
             reads = EndgameReads(keystrokes = { routes.keystrokes(it) }, picks = { routes.picks(it) }),
             opening = opening,
@@ -2065,17 +2003,15 @@ private fun RoomHost(
                     }
                 }
             },
-            // The post-game analysis fetch (GET /games/{id}/analysis, mapped to the render shape here in
-            // the composition root; mirrors iOS RealRoom.fetchAnalysis). Null for the demo room (no
-            // gameId), where absent stands and nothing is fetched. Member-gated and completed-only
-            // server-side (PROTOCOL.md §12); a 404 during the completion race, transport weather, or a
-            // decode fault returns null, and AnalysisModel retries a few times before it calls the game
-            // absent. INV-6-safe (userIds and numbers only).
+            // Who solved each square first (GET /games/{id}/analysis; mirrors iOS RealRoom.fetchAnalysis).
+            // Null for the demo room (no gameId). Member-gated and completed-only server-side (PROTOCOL.md
+            // section 12); a 404 during the completion race, transport weather, or a decode fault returns
+            // null, and AnalysisModel tries a few times. INV-6-safe (userIds and numbers only).
             fetchAnalysis = gameId?.let { id ->
                 suspend { runCatching { analysisFromView(session.api.gameAnalysis(id)) }.getOrNull() }
             },
-            // The completion share card (design/post-game/SHARE.md; Wave 14.6). The "Share card" header
-            // affordance fires this: mint the game's public share link (POST /games/{id}/share, member +
+            // The completion share card (design/post-game/SHARE.md; Wave 14.6). The "Share card" button
+            // fires this: mint the game's public share link (POST /games/{id}/share, member +
             // completed gated server-side, idempotent), fetch the SERVER-rendered card PNG (the single
             // visual source of truth, no native renderer) for the app's mode (a light ground -> light,
             // a dark ground -> dark), and hand the image plus the link to the system share sheet through a

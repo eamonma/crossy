@@ -1,6 +1,6 @@
 // The roster puck, the one participant mark the whole app shares: a colored circle in
-// the person's roster color, their initial in the paper's cell tone, and, when it has
-// resolved, their avatar image clipped to the circle over the top (PROTOCOL.md §4). The
+// the person's roster color, their initial in the paper's cell tone (ink, on a colour too
+// light for it: GridGround.initialInk), and, when it has resolved, their avatar image clipped to the circle over the top (PROTOCOL.md §4). The
 // initial is always the floor: a null url, a url still loading, and a url that failed
 // all render as the initial, and the image returns the moment it arrives.
 //
@@ -34,12 +34,13 @@ struct RosterPuckBody: View {
     let avatar: Image?
 
     var body: some View {
+        let color = ground.rosterColor(member.identity)
         ZStack {
             Circle()
-                .fill(Color(rgb: ground.rosterColor(member.identity)))
+                .fill(Color(rgb: color))
             Text(verbatim: member.initial)
                 .font(.system(size: diameter * 0.42, weight: .bold))
-                .foregroundStyle(Color(rgb: ground.tokens.cell))
+                .foregroundStyle(Color(rgb: ground.initialInk(on: color)))
             if let avatar {
                 avatar
                     .resizable()

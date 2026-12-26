@@ -12,6 +12,7 @@
 // than a broken one, and nothing is logged.
 import { Hono } from "hono";
 import type { AppDeps, ApiEnv } from "../context";
+import { ANDROID_CERT_FINGERPRINTS, assetLinks } from "./android";
 
 export function wellKnownRoutes(deps: AppDeps): Hono<ApiEnv> {
   const app = new Hono<ApiEnv>();
@@ -34,6 +35,13 @@ export function wellKnownRoutes(deps: AppDeps): Hono<ApiEnv> {
       "content-type": "application/json",
     });
   });
+
+  // The Android file (./android.ts). Always served: with no signing key it is an empty list.
+  app.get("/assetlinks.json", (c) =>
+    c.body(JSON.stringify(assetLinks(ANDROID_CERT_FINGERPRINTS)), 200, {
+      "content-type": "application/json",
+    }),
+  );
 
   return app;
 }

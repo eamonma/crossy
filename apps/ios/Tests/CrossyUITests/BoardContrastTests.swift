@@ -14,7 +14,7 @@ import XCTest
 //    strokes in an identity color. A stroke is a non-text indicator, so its floor is
 //    WCAG 1.4.11's 3:1, held against the paper it actually meets: the plain cell, and
 //    the active word's tinted paper (your cursor always sits inside your word). Held for
-//    all twelve roster colors on both grounds, so the weakest slot (ochre on bone) is
+//    all twelve roster colors on both grounds, so the weakest slot (gold on bone) is
 //    covered by the same rule as the strongest.
 // 3. The coats, in both modes. Letters sit on them, so ink keeps WCAG's 4.5:1 text
 //    floor on every coat either mode paints, for all twelve roster colors on both
@@ -95,7 +95,7 @@ final class BoardContrastTests: XCTestCase {
     func test_outlinedRimIsTheFullIdentityColorWhereverItAlreadyClears() {
         // The rim is the person's color. It deepens only as far as the floor needs,
         // and only for the slot that needs it, never as a blanket darkening.
-        // Every theme's light paper is near white, so the same two slots deepen on each.
+        // Every theme's light paper is near white, so the same few slots deepen on each.
         var deepened: [String] = []
         for ground in GridGround.allCases {
             for identity in IdentityRoster.colors {
@@ -113,7 +113,7 @@ final class BoardContrastTests: XCTestCase {
             }
         }
         XCTAssertTrue(
-            Set(deepened).isSubset(of: ["ochre", "coral"]), "unexpected deepening: \(deepened)")
+            Set(deepened).isSubset(of: ["orange", "pink", "gold", "green", "sky"]), "unexpected deepening: \(deepened)")
     }
 
     func test_outlinedIsFilledForYouAndOutlinedForThem_paintOrdering() {
@@ -121,6 +121,23 @@ final class BoardContrastTests: XCTestCase {
         XCTAssertEqual(BoardMarkStyle.outlined.teammateAlpha, 0)
         XCTAssertGreaterThan(BoardPaint.cursorRimPoints, BoardPaint.wordRimPoints)
         XCTAssertGreaterThan(BoardPaint.teammateRimPoints, BoardPaint.teammateWordRimPoints)
+    }
+
+    // MARK: The initial on a person's colour
+
+    func test_anInitialReadsOnItsPersonsColour_everyRosterColor_everyGround() {
+        // 3:1 by day, where white is kept wherever it holds, and 4.5:1 by night.
+        for ground in GridGround.allCases {
+            var dark: [String] = []
+            for identity in IdentityRoster.colors {
+                let color = ground.rosterColor(identity)
+                let ink = ground.initialInk(on: color)
+                XCTAssertGreaterThanOrEqual(
+                    contrast(ink, color), ground.isDark ? 4.5 : 3, "\(ground) \(identity.name): initial")
+                if ink != ground.tokens.cell { dark.append(identity.name) }
+            }
+            XCTAssertEqual(dark, ground.isDark ? [] : ["orange", "gold", "sky"], "\(ground)")
+        }
     }
 
     // MARK: The coats (both modes)

@@ -4,7 +4,7 @@
 // (`adb shell cmd uimode night yes`); `--es mode`, `--es day`, `--es night` and `--ez unlocked` store
 // the colours first (ThemeEvidence).
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.WireLabActivity --es state <state>
+//   adb shell am start -n party.crossy.app/crossy.app.WireLabActivity --es state <state>
 //
 // States:
 //   spectator  a spectator's room; Join in seats them as a solver on the spot

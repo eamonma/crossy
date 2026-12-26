@@ -38,7 +38,8 @@ object RoomSlots {
         }
     }
 
-    /** How far apart two slots look: OKLab distance over the light-ground colours, times 100,000. */
+    /** How far apart two slots look: OKLab distance over the light-ground colours the roster first had,
+     *  times 100,000. It does not follow the roster: other numbers would seat people in other colours. */
     private val distances: Array<IntArray> = arrayOf(
         intArrayOf(0, 29625, 21415, 19432, 30958, 6101, 27759, 24199, 10165, 17060, 26611, 12030),
         intArrayOf(29625, 0, 26966, 13370, 11717, 33427, 21629, 9407, 23358, 27831, 5444, 24066),
