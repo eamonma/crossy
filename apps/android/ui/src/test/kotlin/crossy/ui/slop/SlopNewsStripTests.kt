@@ -54,7 +54,7 @@ class SlopNewsStripTests {
 
     private fun show(isStill: Boolean = false) {
         scenario = ActivityScenario.launch(ComponentActivity::class.java)
-        scenario!!.onActivity { it.setContent { SlopNewsStrip(step, "a1", isStill, isAwake, Modifier.fillMaxWidth()) } }
+        scenario!!.onActivity { it.setContent { SlopNewsStrip(step, "a1", SlopNewsSizes(411f), isStill, isAwake, Modifier.fillMaxWidth()) } }
         pass(100)
     }
 
@@ -119,19 +119,18 @@ class SlopNewsStripTests {
         assertEquals(writing[2], shown)
     }
 
-    /** With the poster's own letters, on phones 320 and 360 wide, at the usual text size and the largest. */
+    /** With the poster's own letters, on phones 320, 360 and 411 wide. */
     @Test
     fun everyHeadlineIsWhole_onTheNarrowestPhone() {
         val type = SlopType.of(ApplicationProvider.getApplicationContext<android.app.Application>().assets)
         val all = (0u until 6u).flatMap { seed -> (SlopSuit.entries - SlopSuit.QUIET).flatMap { SlopNews.of(it, seed) } }.toSet()
         assertTrue(all.size > 180)
-        for (phone in listOf(320f, 360f)) for (scale in listOf(1f, 2f)) {
-            val letters = SlopNewsSizes.letters(scale)
-            val tag = type.headline("SLOP") * letters * 0.72f + 22 + 2
-            val room = phone - tag - 2 * SlopNewsSizes.SIDE
+        for (phone in listOf(320f, 360f, 411f)) {
+            val sizes = SlopNewsSizes(phone)
             for (line in all) {
-                val size = SlopNewsSizes.fitted(letters, type.headline(line) * letters, room)
-                assertTrue("$line is ${type.headline(line) * size} wide in $room", type.headline(line) * size <= room)
+                val wide = type.headline(line)
+                val size = sizes.fitted(wide)
+                assertTrue("$line is ${wide * size} wide in ${sizes.room}", wide * size <= sizes.room)
                 assertTrue("$line is set at $size on $phone", size >= if (phone < 360) 11f else 12.5f)
             }
         }

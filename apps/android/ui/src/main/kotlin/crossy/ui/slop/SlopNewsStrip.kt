@@ -14,12 +14,12 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,19 +51,31 @@ import crossy.slop.SlopNews
 import crossy.slop.SlopSuit
 import crossy.ui.currentGround
 import crossy.ui.toColor
+import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-internal object SlopNewsSizes {
-    /** The strip follows the reader's text size a little and no further: its band is all the room there is. */
-    private fun scale(fontScale: Float) = fontScale.coerceIn(1f, 1.3f)
-    fun tall(fontScale: Float): Float = 30 * scale(fontScale)
-    fun letters(fontScale: Float): Float = 19 * scale(fontScale)
+/** How large the strip is on a screen this many dp wide. Its letters do not grow with the reader's text: the line
+ *  that is true does, and has the room. */
+internal class SlopNewsSizes(private val screen: Float) {
+    val tall: Float = (screen * 0.077f).roundToInt().toFloat().coerceIn(26f, 34f)
 
-    /** The largest a headline can be on one row that is [room] wide. [wide]: how wide it is at [letters]. */
-    fun fitted(letters: Float, wide: Float, room: Float): Float = if (wide <= room) letters else letters * room / wide * 0.99f
+    /** The largest a headline is set. */
+    val letters: Float get() = tall * 0.62f
 
-    /** Beside a headline, on each side. */
-    const val SIDE = 9f
+    /** The white tag with the name. */
+    val tag: Float get() = tall * 1.65f
+
+    /** What a headline has of the strip, from edge to edge. */
+    val room: Float get() = screen - tag - 2 * SIDE
+
+    /** Whole and on one row, however narrow the phone: a long one is a little smaller. [ems]: how wide it is. */
+    fun fitted(ems: Float): Float = min(letters, room / ems * 0.99f)
+
+    companion object {
+        /** Beside a headline, on each side. */
+        const val SIDE = 9f
+    }
 }
 
 private val newsRed = Color(0xffb0061e)
@@ -77,7 +89,7 @@ internal val SlopNewsShown = SemanticsPropertyKey<String>("SlopNewsShown")
 
 /** [step]: the step the line is at. [isAwake]: somebody can see it. */
 @Composable
-internal fun SlopNewsStrip(step: SlopSuit, askId: String, isStill: Boolean, isAwake: Boolean, modifier: Modifier = Modifier) {
+internal fun SlopNewsStrip(step: SlopSuit, askId: String, sizes: SlopNewsSizes, isStill: Boolean, isAwake: Boolean, modifier: Modifier = Modifier) {
     val lines = remember(step, askId) { SlopNews.of(step, SlopDeal.seed(askId)) }
     var n by remember(step, askId) { mutableIntStateOf(0) }
     // Once the puzzle is ready there is a second left, and the story's end stands alone.
@@ -92,14 +104,12 @@ internal fun SlopNewsStrip(step: SlopSuit, askId: String, isStill: Boolean, isAw
     val density = LocalDensity.current
     val type = rememberSlopType()
     val saira = remember(type) { FontFamily(type.saira) }
-    val scale = density.fontScale
-    val letters = SlopNewsSizes.letters(scale)
     Row(
-        modifier.height(SlopNewsSizes.tall(scale).dp).background(newsRed).clearAndSetSemantics { this[SlopNewsShown] = line },
+        modifier.height(sizes.tall.dp).background(newsRed).clearAndSetSemantics { this[SlopNewsShown] = line },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.fillMaxHeight().background(Color.White).padding(horizontal = 11.dp), Alignment.Center) {
-            val small = with(density) { (letters * 0.72f).dp.toSp() }
+        Box(Modifier.width(sizes.tag.dp).fillMaxHeight().background(Color.White), Alignment.Center) {
+            val small = with(density) { (sizes.tall * 0.46f).dp.toSp() }
             Text(
                 "SLOP\nNEWS", color = newsRed, softWrap = false,
                 style = newsType(saira).copy(fontSize = small, lineHeight = small * 0.86f, textGeometricTransform = newsLean),
@@ -115,7 +125,7 @@ internal fun SlopNewsStrip(step: SlopSuit, askId: String, isStill: Boolean, isAw
                     else slideInVertically(tween(ROLL_MS, easing = ROLL)) { it } togetherWith slideOutVertically(tween(ROLL_MS, easing = ROLL)) { -it }
                 },
                 label = "news",
-            ) { SlopHeadline(it, letters, saira) }
+            ) { SlopHeadline(it, sizes, saira) }
         }
     }
 }
@@ -126,11 +136,11 @@ private val ROLL = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 /** Whole and on one row: a long one is a little smaller. */
 @Composable
-private fun SlopHeadline(line: String, letters: Float, saira: FontFamily) {
+private fun SlopHeadline(line: String, sizes: SlopNewsSizes, saira: FontFamily) {
     val density = LocalDensity.current
     val type = rememberSlopType()
-    BoxWithConstraints(Modifier.fillMaxSize().padding(start = SlopNewsSizes.SIDE.dp, end = SlopNewsSizes.SIDE.dp, top = 2.dp), Alignment.CenterStart) {
-        val size = SlopNewsSizes.fitted(letters, type.headline(line) * letters, maxWidth.value)
+    Box(Modifier.fillMaxSize().padding(start = SlopNewsSizes.SIDE.dp, end = SlopNewsSizes.SIDE.dp, top = 2.dp), Alignment.CenterStart) {
+        val size = sizes.fitted(type.headline(line))
         Text(SlopPoster.capitals(line), color = Color.White, softWrap = false, maxLines = 1, style = newsType(saira).copy(fontSize = with(density) { size.dp.toSp() }))
     }
 }
