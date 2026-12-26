@@ -164,8 +164,6 @@ export function PuzzleList({
       title={words.title}
       line={inAccount ? null : words.kept}
       action={shelf.state === "ready" && !empty && newButton}
-      params={params}
-      navigate={navigate}
     >
       {shelf.state === "loading" && (
         <div role="status" aria-busy aria-label={words.loading} />

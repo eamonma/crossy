@@ -156,7 +156,7 @@ export function TopBar(props: TopBarProps) {
   );
 }
 
-function IconButton({
+export function IconButton({
   label,
   children,
   ...props

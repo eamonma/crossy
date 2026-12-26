@@ -1,6 +1,7 @@
 // The last change before a page closes. A save takes a moment, and a page that is leaving may not
 // get one, so what is not saved is written down at once, in storage that does not wait. The next
-// time the puzzle opens it is taken up again, if nothing was saved since.
+// time the puzzle opens it is taken up again, or kept as a puzzle of its own if the puzzle was saved
+// since.
 import type { StudioDocument } from "../contracts";
 
 const keyOf = (id: string): string => `crossy-studio-unsaved:${id}`;

@@ -214,6 +214,26 @@ export function createMemoryPublishing(
             ),
           };
         }),
+      rename: (id, versionId, name) =>
+        carry(() => {
+          const kept = standing(id);
+          if ("status" in kept) return kept;
+          const list = all(id, kept);
+          const at = list.findIndex((v) => v.id === versionId);
+          if (at < 0) return { status: "none" };
+          const version: KeptVersion = { ...list[at]!, kind: "named", name };
+          list[at] = version;
+          return { status: "renamed", version: plain(version) };
+        }),
+      remove: (id, versionId) =>
+        carry(() => {
+          const kept = standing(id);
+          if ("status" in kept) return kept;
+          const list = all(id, kept);
+          const at = list.findIndex((v) => v.id === versionId);
+          if (at >= 0) list.splice(at, 1);
+          return { status: "removed" };
+        }),
       use: (id, versionId, from) =>
         carry(() => {
           const kept = standing(id);

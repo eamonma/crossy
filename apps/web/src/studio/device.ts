@@ -147,6 +147,9 @@ function accountsAt(
       presses: createPressStore(storage),
       newKey: newId,
       now,
+      // The app asks whoever is signed out to sign in, at the address they are on. What is on this
+      // device stays, and is its maker's when they are back.
+      signIn: () => void identity.signOut(),
     },
   };
 }

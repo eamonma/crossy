@@ -94,6 +94,28 @@ export function openPublishing({
     if (answer === null) return;
     show(answer.status === "listed" ? answer.editions : []);
   }
+  /** Another device may have published the puzzle since, or withdrawn it. */
+  let listingAgain = false;
+  async function listAgain(): Promise<void> {
+    if (state.editions === null || listingAgain) return;
+    listingAgain = true;
+    let before: readonly PublishedEdition[];
+    do {
+      before = state.editions;
+      const answer = await asking.ask(() => port.editions(id));
+      if (answer?.status !== "listed") break;
+      // What was published or withdrawn here while this was asked is later than what it says.
+      if (state.editions === before) {
+        const [was] = before;
+        const [is] = answer.editions;
+        // Most looks bring no news, and what is known of the latest one stands.
+        if (is?.number !== was?.number || is?.withdrawnAt !== was?.withdrawnAt)
+          show(answer.editions);
+        break;
+      }
+    } while (!closed);
+    listingAgain = false;
+  }
   function show(editions: readonly PublishedEdition[]): void {
     const before = live();
     put({ editions });
@@ -277,7 +299,10 @@ export function openPublishing({
       put({ room: { step: "looking" } });
       if (!(await findRoom(puzzleId, before))) put({ stop: { why: "noRoom" } });
     },
-    wake: () => asking.wake(),
+    wake() {
+      asking.wake();
+      void listAgain();
+    },
     close() {
       closed = true;
       stopHeeding();
