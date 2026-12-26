@@ -180,14 +180,14 @@ export function CrewNotices() {
               {notice.kind === "quiet" && (
                 <Button
                   variant="secondary"
-                  onClick={() => void desk.store.answerNotice(notice, true)}
+                  onClick={() => desk.answerNotice(notice, true)}
                 >
                   {C.quiet.keep}
                 </Button>
               )}
               <Button
                 variant="ghost"
-                onClick={() => void desk.store.answerNotice(notice, false)}
+                onClick={() => desk.answerNotice(notice, false)}
               >
                 {notice.kind === "quiet" ? C.quiet.leave : C.waiting.done}
               </Button>

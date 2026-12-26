@@ -34,6 +34,7 @@ import {
   ChevronDownIcon,
   ChevronLeftIcon,
   CopyIcon,
+  CrossCircledIcon,
   DesktopIcon,
   GearIcon,
   KeyboardIcon,
@@ -145,21 +146,21 @@ function CopyRow({
   value: string | null;
   ariaLabel: string;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [outcome, setOutcome] = useState<"copied" | "failed" | null>(null);
 
   useEffect(() => {
-    if (!copied) return;
-    const id = window.setTimeout(() => setCopied(false), 1600);
+    if (outcome === null) return;
+    const id = window.setTimeout(() => setOutcome(null), 1600);
     return () => window.clearTimeout(id);
-  }, [copied]);
+  }, [outcome]);
 
   async function copy(): Promise<void> {
     if (value === null) return;
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(true);
+      setOutcome("copied");
     } catch {
-      setCopied(false);
+      setOutcome("failed");
     }
   }
 
@@ -184,8 +185,18 @@ function CopyRow({
           // (hit-target-y, styles.css).
           className="hit-target-y min-w-[3.75rem]"
         >
-          {copied ? <CheckIcon /> : <CopyIcon />}
-          {copied ? Copy.room.share.copied : Copy.room.share.copy}
+          {outcome === "copied" ? (
+            <CheckIcon />
+          ) : outcome === "failed" ? (
+            <CrossCircledIcon />
+          ) : (
+            <CopyIcon />
+          )}
+          {outcome === "copied"
+            ? Copy.room.share.copied
+            : outcome === "failed"
+              ? Copy.share.copyFailed
+              : Copy.room.share.copy}
         </Button>
       </div>
     </div>

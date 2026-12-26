@@ -240,6 +240,7 @@ export class InvitationStore {
       notice.crew.crewId,
       keepShowing ? { invitations: "on" } : { seen: notice.kind },
     );
+    this.tag = null;
     this.ask();
     return answer;
   };

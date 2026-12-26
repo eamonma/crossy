@@ -214,6 +214,22 @@ describe("answers", () => {
     expect(drawn(store)).toEqual(["p1"]);
   });
 
+  it("a notice's answer that did not go through is read again from the start", async () => {
+    const store = make();
+    store.stand(home());
+    store.start();
+    await flush();
+    api.me.mockImplementationOnce(
+      () => Promise.resolve({ ok: false, why: "offline" }) as never,
+    );
+    await store.answerNotice(
+      { kind: "quiet", crew: { crewId: "c1", name: null, people: [] } },
+      true,
+    );
+    // With the tag it had, the server would say that nothing has changed.
+    expect(api.invitations).toHaveBeenLastCalledWith(null);
+  });
+
   it("puts every invitation aside that the toast stood for", async () => {
     answer = list({ waiting: [row("p1"), row("p2")] });
     const store = make();
