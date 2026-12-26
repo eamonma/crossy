@@ -85,4 +85,11 @@ describe("deleting an account", () => {
       expect(deletingAccounts.has("bo")).toBe(false);
     },
   );
+
+  it("asks with everything that goes, and what stays", () => {
+    const { body } = Copy.settings.account.deleteConfirm;
+    for (const gone of ["name", "photo", "game", "crew", "Studio", "Slop"])
+      expect(body).toContain(gone);
+    expect(body).toContain("puzzles you published stay");
+  });
 });

@@ -3544,7 +3544,7 @@ object Copy {
 
         /**
          * Invite code or link
-         * Note: Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label.
+         * Note: Label of the field for the room's invite code. A pasted invite link works too. On iOS and Android the field is a row of eight squares and this is its spoken label; on web it stands over a plain field, in Join with code.
          */
         val field: String get() = CopyRuntime.string(R.string.join_field)
 
@@ -3601,7 +3601,7 @@ object Copy {
 
             /**
              * That isn't a code Crossy recognizes.
-             * Note: Shown when the server could not read what was sent as a code.
+             * Note: Shown when what was sent could not be read as a code, and on web also when no room has the code that was typed.
              */
             val invalidCode: String get() = CopyRuntime.string(R.string.join_error_invalid_code)
         }
@@ -4527,7 +4527,7 @@ object Copy {
             val intro: String get() = CopyRuntime.string(R.string.settings_reactions_intro)
 
             /**
-             * Tap or hold the reaction button in a game to send one.
+             * In a game, tap or hold the reaction key, bottom left of the keyboard, to send one.
              * Note: Second line of the Reactions page, telling the person how to send a reaction during a game.
              */
             val howToSend: String get() = CopyRuntime.string(R.string.settings_reactions_how_to_send)
@@ -5118,8 +5118,8 @@ object Copy {
                 val title: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_title)
 
                 /**
-                 * This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.
-                 * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
+                 * This can't be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.
+                 * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
                  */
                 val body: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_body)
 

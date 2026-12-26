@@ -9,10 +9,11 @@ import { Suspense, lazy, useState, useSyncExternalStore } from "react";
 import { Copy } from "@crossy/copy/web";
 import { headerBlink } from "../crosstopher/joinBlink";
 import { roomLamp } from "../crosstopher/roomLamp";
+import { orNothing } from "../lib/orNothing";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
-const MarkEyes = lazy(() => import("../crosstopher/MarkEyes"));
+const MarkEyes = lazy(orNothing(() => import("../crosstopher/MarkEyes")));
 
 /** Join class names, dropping falsy entries. */
 export function cx(...parts: (string | false | null | undefined)[]): string {

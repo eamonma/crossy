@@ -10,6 +10,7 @@ import type {
   Invitations,
   WaitingInvitation,
 } from "@crossy/protocol";
+import { Copy } from "@crossy/copy/web";
 import { toast } from "@/components/ui/sonner";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -300,6 +301,31 @@ describe("home", () => {
     await page.press("Turn invitations on");
     expect(sent).toEqual({ invitations: "on" });
   });
+
+  it.each(["Turn invitations on", "Keep invitations paused"])(
+    "says why when %s did not go through, and keeps the question",
+    async (answer) => {
+      const { page } = await open(<Home />, {
+        "GET /invitations": list({
+          notices: [
+            {
+              kind: "quiet",
+              crew: { crewId: "c1", name: "Sunday crew", people },
+            },
+          ],
+        }),
+        "PATCH /crews/c1/me": { status: 500 },
+      });
+      await page.press(answer);
+      expect(toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          tone: "error",
+          message: Copy.common.errors.network,
+        }),
+      );
+      expect(page.find(answer)).toBeDefined();
+    },
+  );
 });
 
 describe("a puzzle being made", () => {
@@ -399,6 +425,25 @@ describe("a puzzle being made", () => {
     expect(page.find("Not now")).toBeDefined();
     expect(sent).toContainEqual({ mark: "passed" });
     expect(sent.at(-1)).toEqual({ mark: "waiting" });
+  });
+
+  it("says why when Undo did not go through", async () => {
+    const { page } = await open(<Home />, {
+      "GET /invitations": list({ waiting: [making()] }),
+      "PATCH /invitations/w1": (body) => ({
+        status: (body as { mark: string }).mark === "passed" ? 204 : 500,
+      }),
+    });
+    await page.press("Not now");
+    const { action } = vi.mocked(toast).mock.lastCall![0];
+    await act(async () => action!.onPress());
+    await page.settle();
+    expect(toast).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tone: "error",
+        message: Copy.common.errors.network,
+      }),
+    );
   });
 
   it("becomes the puzzle's invitation where it stands", async () => {
