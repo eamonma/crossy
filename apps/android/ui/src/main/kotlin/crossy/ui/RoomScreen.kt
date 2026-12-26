@@ -81,6 +81,7 @@ import crossy.protocol.DisplayName
 import crossy.protocol.GameStatus
 import crossy.protocol.Role
 import crossy.protocol.RouteResult
+import crossy.protocol.WirePersonality
 import crossy.protocol.WireTitles
 import crossy.store.BoardNavigation
 import crossy.store.GameStore
@@ -105,6 +106,7 @@ import crossy.ui.crews.CrewRoundBoard
 import crossy.ui.crews.CrewsFinish
 import crossy.ui.crews.FinishFoot
 import crossy.ui.crews.FinishOfferCard
+import crossy.ui.personalities.PersonalitiesStaging
 import crossy.ui.crews.FinishOfferModel
 import crossy.ui.crews.growsRoom
 import crossy.ui.crews.rememberCrewRoomOpening
@@ -643,6 +645,8 @@ fun RoomScreen(
     var endgameState by remember(puzzle) { mutableStateOf<EndgameData>(EndgameData.Loading) }
     // The room's titles ride the picks (ENDGAME.md section 5.9); none for a room stored before them.
     var endgameTitles by remember(puzzle) { mutableStateOf<WireTitles?>(null) }
+    // And what everyone was like (PERSONALITIES.md), none from a server that predates them.
+    var endgamePeople by remember(puzzle) { mutableStateOf<List<WirePersonality>>(emptyList()) }
     LaunchedEffect(finished) {
         if (!finished) return@LaunchedEffect
         coroutineScope {
@@ -651,6 +655,7 @@ fun RoomScreen(
             val answer = picks.await()
             endgameState = endgameData(keystrokes.await(), answer.picksOnly())
             endgameTitles = (answer as? RouteResult.Ok)?.data?.titles
+            endgamePeople = (answer as? RouteResult.Ok)?.data?.personalities.orEmpty()
         }
     }
     // The roster as the endgame reads it: names and wire colours, so a presence change rebuilds
@@ -658,6 +663,10 @@ fun RoomScreen(
     val endgameRoster = remember(render.participants) {
         render.participants.map { EndgamePerson(it.userId, it.displayName, it.color) }
     }
+    val personalities = remember(endgamePeople, render.selfUserId, render.completedAt, celebrationFired) {
+        PersonalitiesStaging(endgamePeople, render.selfUserId, render.completedAt, live = celebrationFired)
+    }
+    val saysPeople = remember(personalities) { personalities.saysAnybody }
     // What the finish offers its people (crews/FinishOffer.kt), once the titles have been given. Every
     // change of the finish is told to the crews, so an invitation that follows it is asked for more often
     // and kept for this screen.
@@ -1352,10 +1361,13 @@ fun RoomScreen(
                 owners = analysisModel.bundle?.owners,
                 onCeremony = { held -> ceremony = held },
                 onTitles = { titlesRun = it },
+                personalities = personalities,
                 foot = {
                     if (finishedRoom != null && finishOffer != null && crewFinish != null) {
                         val offer = if (titlesGiven) finishOffer.offer(finishedRoom) else null
-                        FinishFoot(offer, reduceMotion) { FinishOfferCard(finishedRoom, crewFinish, finishOffer, it) }
+                        FinishFoot(offer, reduceMotion, isTight = saysPeople) {
+                            FinishOfferCard(finishedRoom, crewFinish, finishOffer, it, isTight = saysPeople)
+                        }
                     }
                 },
                 bloomBoard = { boardModifier ->

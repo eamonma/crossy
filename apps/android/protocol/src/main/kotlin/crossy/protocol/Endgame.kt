@@ -114,9 +114,25 @@ public data class WireTitle(
 /** The room's titles: up to five, in playing order, the rarest last. */
 public data class WireTitles(val reveal: List<WireTitle>)
 
+/** What one person was like over the whole game (design/post-game/PERSONALITIES.md): a name, and one
+ *  counted line that says why. */
+public data class WirePersonality(
+    val userId: String,
+    /** Information. Never used to choose words, and empty where it was not sent. */
+    val kind: String,
+    /** A key under `personality` without the prefix, and its typed values, as a title's are. */
+    val name: WireSentence,
+    val line: WireSentence,
+)
+
 /** `GET /games/{id}/picks` whole: the picks, and the titles when the room has them. [titles] is null
- *  for a room stored before titles, or a `titles` this build cannot read as a body. */
-public data class PicksResponse(val picks: List<WirePick>, val titles: WireTitles?)
+ *  for a room stored before titles, or a `titles` this build cannot read as a body. [personalities] are
+ *  in the order sent, none from a server that predates them. */
+public data class PicksResponse(
+    val picks: List<WirePick>,
+    val titles: WireTitles?,
+    val personalities: List<WirePersonality> = emptyList(),
+)
 
 /** One route's answer. [Forbidden] is the server's 403, an ordinary answer for a person who joined
  *  after the game completed. [Absent] is everything else that is not a usable body: a 404 past its
@@ -168,12 +184,21 @@ public object EndgameWire {
     /** The picks and the titles, or null when the body carries no list of picks. Titles are
      *  additive: a body without them, or with a `titles` that is not the contract's shape, reads its
      *  picks exactly as [readPicks] does. A title this build cannot read is dropped and the rest
-     *  stand, in the order sent. */
+     *  stand, in the order sent; so is a person of `personalities`. */
     public fun readPicksResponse(body: String): PicksResponse? {
         val root = parse(body) as? JsonObject ?: return null
         val list = root["picks"] as? JsonArray ?: return null
         val reveal = ((root["titles"] as? JsonObject)?.get("reveal") as? JsonArray)?.mapNotNull { title(it) }
-        return PicksResponse(list.mapNotNull { pick(it) }, reveal?.let { WireTitles(it) })
+        val people = (root["personalities"] as? JsonArray)?.mapNotNull { personality(it) }.orEmpty()
+        return PicksResponse(list.mapNotNull { pick(it) }, reveal?.let { WireTitles(it) }, people)
+    }
+
+    private fun personality(raw: JsonElement): WirePersonality? {
+        val p = raw as? JsonObject ?: return null
+        val userId = string(p["userId"]) ?: return null
+        val name = sentence(p["name"]) ?: return null
+        val line = sentence(p["line"]) ?: return null
+        return WirePersonality(userId, string(p["kind"]).orEmpty(), name, line)
     }
 
     private fun title(raw: JsonElement): WireTitle? {

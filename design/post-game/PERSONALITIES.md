@@ -8,7 +8,7 @@ verified: 5392b751
 Companion: `ENDGAME.md` section 5.9 owns the ceremony's titles; `FIRST-CORRECT.md` owns who a
 square belongs to; `SITTINGS.md` owns a sitting. `vectors/endgame/personalities/` pins this
 document and outranks it. `GET /games/{id}/picks` sends them (`PROTOCOL.md` section 12). The web, the
-TV, the share card and the iPhone app show them, and the Android app does not yet.
+TV, the share card and the iPhone and Android apps show them.
 
 ## What one is
 
@@ -157,6 +157,13 @@ room is given its own the first time its row is read, by the rules of that day, 
   and the rest of a drag down goes to the log. Where a page is too short for all of the sentence, the
   titles' credits and the finish's offer, the offer loses its picture first and then the credits step
   aside. Later joiners, and everyone under Reduce Motion, read the sentence at the head of the list.
+- **On Android** (`apps/android/ui/src/main/kotlin/crossy/ui/personalities/`) the play's controls keep
+  their place and the sentence stands under them, where the log is while the room plays, so Play never
+  moves from under a thumb. A drag there draws a long sentence along and then brings the log back. With
+  the finish's offer up the page is too short for that: the offer loses its picture, the sentence stands
+  straight under the board in the empty strip's place, and the titles' credits step aside while the
+  offer is up. Later joiners, and everyone under reduced motion, read the sentence at the head of the
+  list.
 - **On the TV** each name in the strip gets one line, "a wanderer", once the names are up. No
   numbers and no sentence.
 - **On the share card** each credit is the name and "a wanderer", at every size, with no counted line:

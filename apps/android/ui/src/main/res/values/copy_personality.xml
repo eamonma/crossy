@@ -14,7 +14,7 @@
     <!-- Spoken name of the part of a finished room that says what each person was like. Not visible. -->
     <string name="personality_everyone_name">What everyone was like</string>
     <!-- Spoken hint on a person's part of the sentence. Pressing it lights the squares that person placed, and pressing it again puts the board back. Not visible. -->
-    <string name="personality_light">Lights the squares on the board.</string>
+    <string name="personality_light">Light the squares on the board</string>
     <!-- A name for one person's game, under their name or inside You were a cameo tonight. Lower case, no full stop. Someone who placed one to three squares. A cameo is a short, welcome appearance by a star, so never a word for doing little. -->
     <string name="personality_cameo_name">a cameo</string>
     <!-- Line under a cameo. count picks the plural and is not printed; amount is the same number written out, one to three. clue is a word, like 23 Across. -->
