@@ -4,6 +4,8 @@
 // INV-6: a painting is read by people who were not in the room. It takes who placed which square and
 // gives numbers for them, and there is no letter in either.
 
+import { hash } from "./hash";
+
 /** A square of the floor. The table has 0, 0; `x` grows to the right and `y` toward the reader. */
 export interface TilePlace {
   readonly x: number;
@@ -19,14 +21,6 @@ const BESIDE = [
 /** The most the edge wanders, and the most a crew's middle is off the table's, in thousandths. */
 const RAGGED = 950;
 const SKEW = 250;
-
-/** FNV-1a over ASCII, 32 bits. */
-function hash(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i += 1)
-    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  return h >>> 0;
-}
 
 /**
  * Where a crew's next puzzle lies: the free square nearest the table that touches what is there, by the

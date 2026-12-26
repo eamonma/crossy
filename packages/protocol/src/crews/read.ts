@@ -41,6 +41,7 @@ import type {
   CrewPuzzleSolved,
   CrewQuestion,
   CrewSolve,
+  CrewStone,
   CrewTile,
   CrewTiles,
   EndedInvitation,
@@ -158,6 +159,16 @@ function place(value: unknown): TilePlace {
   return { x: check(o.x, isWhole), y: check(o.y, isWhole) };
 }
 
+function stone(value: unknown): CrewStone {
+  const o = fields(value);
+  return {
+    number: check(o.number, isCount),
+    ...place(o),
+    cols: check(o.cols, isCount),
+    rows: check(o.rows, isCount),
+  };
+}
+
 const isWhole = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function tile(value: unknown): CrewTile {
@@ -191,6 +202,8 @@ function tile(value: unknown): CrewTile {
     ...solve(o),
     number: check(o.number, isCount),
     at: place(o.at),
+    // A server from before stones does not say.
+    stone: o.stone == null ? null : place(o.stone),
     completedAt: check(o.completedAt, isTime),
     open: check(o.open, isFlag),
     people,
@@ -207,6 +220,7 @@ export function readCrewTiles(value: unknown): CrewTiles | null {
     return {
       tiles: rows(o.tiles, tile),
       places: rows(o.places, place),
+      stones: o.stones == null ? null : rows(o.stones, stone),
       nextBefore: check(o.nextBefore, orNull(isCount)),
     };
   });

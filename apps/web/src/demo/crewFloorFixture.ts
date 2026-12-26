@@ -170,6 +170,7 @@ export function labTiles(count: number, people: number): CrewTile[] {
         mask,
         number: i + 1,
         at,
+        stone: null,
         completedAt: new Date(day).toISOString(),
         seconds: Math.round(rows * cols * (4 + lot() * 12)),
         by: there.map(([id]) => id),
