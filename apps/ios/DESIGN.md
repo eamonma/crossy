@@ -143,14 +143,14 @@ draw pass:
 The dark board tones below were never in question and stay for both styles. Bone ink
 keeps WCAG's 4.5:1 text floor on every tint coat for all twelve roster colors on both
 grounds (BoardContrastTests). On the dark board the cursor coat is the tightest:
-ochre 5.6:1, teal 5.6:1, cyan 5.7:1, coral 5.8:1, moss 5.8:1, violet 6.0:1, slate
-6.2:1, poppy 6.2:1, cobalt 6.3:1, rust 6.6:1, plum 6.6:1, magenta 6.6:1 (Moonlight
-board); the word coat is 7.8:1 or better and a friend's square 8.1:1 or better. On the light board every
-coat is above 10.7:1.
+green 5.3:1, gold 5.4:1, sky 5.4:1, violet 5.4:1, pink 5.6:1, teal 5.8:1, slate
+6.2:1, orange 6.3:1, blue 6.4:1, brown 6.4:1, plum 6.6:1, red 6.8:1 (Moonlight
+board); the word coat is 7.7:1 or better and a friend's square 8.0:1 or better. On the
+light board every coat is above 10.0:1.
 
 **The outlined style: yours is filled, theirs is outlined** (owner direction
 2026-12-05, "cursor by shape, dark board contrast"; optional since 17.3). Tint alone
-was faint on the old Observatory board and weakest for ochre and slate on bone, and a
+was faint on the old Observatory board and weakest for gold and slate on bone, and a
 friend's cursor was a tint too, hard to tell from yours at small cell sizes. This
 style carries meaning in shape, so it reads in a greyscale screenshot and for every
 roster slot:
@@ -168,9 +168,9 @@ Rim widths are screen points, held constant across zoom and capped at an eighth 
 a cell. Every rim lands inside its run and steps inside the closing frame at the
 board's edge (GridOutline). A rim is a non-text indicator, so it clears WCAG
 1.4.11's 3:1 against the square and against your word's coat for all twelve roster
-colors on both grounds; where a color falls short (ochre on bone, coral by a hair)
-the rim deepens toward ink in 1% steps, only as far as the floor needs
-(GridGround.rim, BoardContrastTests). The teammate level keeps its place in the
+colors on both grounds; where a color falls short (orange, pink, gold, green
+and sky on a light ground) the rim deepens toward ink in 1% steps, only as far as the
+floor needs (GridGround.rim, BoardContrastTests). The teammate level keeps its place in the
 background precedence and paints the bare square in this style.
 
 **Attribution at rest (ID-1, adopted 2026-07-10).** Letters are always ink; the
@@ -188,21 +188,25 @@ roster is the brand. Twelve colors, tuned to hold on bone and on void, distinct 
 
 | name   | light ground | dark ground |
 | ------ | ------------ | ----------- |
-| violet | #6F66D4      | #9D95FF     |
-| poppy  | #DE5722      | #FF7A50     |
-| teal   | #17917F      | #3BC7B4     |
-| magenta| #C2497D      | #E06B9E     |
-| ochre  | #C98A1B      | #E0A93E     |
-| cobalt | #3D6BD6      | #6E93E8     |
-| moss   | #6B8F3C      | #90B45E     |
-| rust   | #B0503C      | #D97862     |
-| plum   | #8A4E9E      | #B278C6     |
-| cyan   | #2596A8      | #4FBCCE     |
-| coral  | #E06A5A      | #F4917F     |
-| slate  | #5E6B8C      | #8C99BA     |
+| violet | #8B68E8      | #C0A8FF     |
+| orange | #F56C2A      | #FF7C00     |
+| teal   | #01887E      | #16C2A5     |
+| pink   | #E5619D      | #FF8CC0     |
+| gold   | #C29C0C      | #E9B12C     |
+| blue   | #0A6ADB      | #5295FE     |
+| green  | #599D33      | #93C850     |
+| brown  | #98551B      | #B98963     |
+| plum   | #883498      | #C56ED6     |
+| sky    | #37A5D3      | #68C3ED     |
+| red    | #D32C3B      | #FC596C     |
+| slate  | #485570      | #9698BA     |
 
-Values are a starting set; a contrast validation pass on device may adjust them, the
-structure (12, paired per ground, hash-indexed) does not move. One constraint from
+The values may be tuned, and then every client's copy moves with
+`vectors/identity/roster.json`; the structure (12, paired per ground, hash-indexed) does
+not move. No two are closer than 0.12 in OKLab on either ground, a test on the vector. An
+initial on a person's color is the paper's tone, white by day and dark by night, or ink on
+the three too light for white (orange, gold and sky by day): `GridGround.initialInk`, 3:1
+or better. One constraint from
 the root DESIGN.md section 8: identity color is stable across devices, sessions,
 and clients, so the same user must resolve to the same roster slot on web and iOS.
 This roster is therefore a cross-client contract: proposed here, to be ratified with

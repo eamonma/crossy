@@ -852,11 +852,11 @@ fun CrossyGrid(
                     drawDirectionArrow(origin, s, mark, strength(BoardLayer.FRIEND_ARROW, c) * underCall)
                 }
                 paint(BoardLayer.FRIEND_PUCK) {
-                    drawPuck(origin, s, mark.color.toColor(), mark.initial, measurer, strength(BoardLayer.FRIEND_PUCK, c) * underCall)
+                    drawPuck(origin, s, mark.color.toColor(), ground.initialInk(mark.color).toColor(), mark.initial, measurer, strength(BoardLayer.FRIEND_PUCK, c) * underCall)
                 }
             } else {
                 paint(BoardLayer.FRIEND_COUNT) {
-                    drawCountBadge(origin, s, marks.first().color.toColor(), marks.size, measurer, strength(BoardLayer.FRIEND_COUNT, c) * underCall)
+                    drawCountBadge(origin, s, marks.first().color.toColor(), ground.initialInk(marks.first().color).toColor(), marks.size, measurer, strength(BoardLayer.FRIEND_COUNT, c) * underCall)
                 }
             }
         }
@@ -975,21 +975,21 @@ private fun DrawScope.drawDirectionArrow(cellOrigin: Offset, unitScale: Float, m
 }
 
 /** The avatar puck, bottom-right: a filled disc in the writer's color with the initial in it. The
- *  initial paints white for legibility on any roster color (a neutral, not a brand paint). */
-private fun DrawScope.drawPuck(cellOrigin: Offset, unitScale: Float, color: Color, initial: String, measurer: TextMeasurer, alpha: Float = 1f) {
+ *  initial's ink is the ground's for that colour ([GridGround.initialInk]). */
+private fun DrawScope.drawPuck(cellOrigin: Offset, unitScale: Float, color: Color, ink: Color, initial: String, measurer: TextMeasurer, alpha: Float = 1f) {
     val center = Offset(cellOrigin.x + GridModule.AVATAR_CENTER_X * unitScale, cellOrigin.y + GridModule.AVATAR_CENTER_Y * unitScale)
     drawCircle(color.copy(alpha = alpha), GridModule.AVATAR_RADIUS * unitScale, center)
     if (initial.isEmpty()) return
-    val layout = measurer.measure(initial, TextStyle(color = Color.White.copy(alpha = alpha), fontSize = (GridModule.AVATAR_INITIAL_FONT_SIZE * unitScale).toSp(), fontWeight = FontWeight.SemiBold))
+    val layout = measurer.measure(initial, TextStyle(color = ink.copy(alpha = alpha), fontSize = (GridModule.AVATAR_INITIAL_FONT_SIZE * unitScale).toSp(), fontWeight = FontWeight.SemiBold))
     drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
 }
 
 /** The count badge, bottom-right: several teammates in one cell collapse here, never the top-right
  *  slot that collides with the clue number. */
-private fun DrawScope.drawCountBadge(cellOrigin: Offset, unitScale: Float, color: Color, count: Int, measurer: TextMeasurer, alpha: Float = 1f) {
+private fun DrawScope.drawCountBadge(cellOrigin: Offset, unitScale: Float, color: Color, ink: Color, count: Int, measurer: TextMeasurer, alpha: Float = 1f) {
     val center = Offset(cellOrigin.x + GridModule.BADGE_CENTER_X * unitScale, cellOrigin.y + GridModule.BADGE_CENTER_Y * unitScale)
     drawCircle(color.copy(alpha = alpha), GridModule.BADGE_RADIUS * unitScale, center)
-    val layout = measurer.measure(count.toString(), TextStyle(color = Color.White.copy(alpha = alpha), fontSize = (GridModule.BADGE_COUNT_FONT_SIZE * unitScale).toSp(), fontWeight = FontWeight.SemiBold))
+    val layout = measurer.measure(count.toString(), TextStyle(color = ink.copy(alpha = alpha), fontSize = (GridModule.BADGE_COUNT_FONT_SIZE * unitScale).toSp(), fontWeight = FontWeight.SemiBold))
     drawText(layout, topLeft = Offset(center.x - layout.size.width / 2f, center.y - layout.size.height / 2f))
 }
 

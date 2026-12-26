@@ -27,24 +27,24 @@ export interface Rgb {
 /**
  * The twelve dark-ground roster values, in slot order, ported verbatim from
  * IdentityRoster.swift (the `darkGround` of each entry, in the `colors` array order:
- * violet, poppy, teal, magenta, ochre, cobalt, moss, rust, plum, cyan, coral, slate). The island's
+ * violet, orange, teal, pink, gold, blue, green, brown, plum, sky, red, slate). The island's
  * black glass is a dark ground (GridGround.rosterColor picks `darkGround` when `isDark`), so a puck
  * on the Live Activity uses the dark-ground component. Slot order is the cross-client contract:
  * reordering reassigns everyone's color, so the order matches the Swift `colors` array exactly.
  */
 export const ROSTER_DARK_GROUND: readonly Rgb[] = [
-  rgb(0x9d95ff), // violet
-  rgb(0xff7a50), // poppy
-  rgb(0x3bc7b4), // teal
-  rgb(0xe06b9e), // magenta
-  rgb(0xe0a93e), // ochre
-  rgb(0x6e93e8), // cobalt
-  rgb(0x90b45e), // moss
-  rgb(0xd97862), // rust
-  rgb(0xb278c6), // plum
-  rgb(0x4fbcce), // cyan
-  rgb(0xf4917f), // coral
-  rgb(0x8c99ba), // slate
+  rgb(0xc0a8ff), // violet
+  rgb(0xff7c00), // orange
+  rgb(0x16c2a5), // teal
+  rgb(0xff8cc0), // pink
+  rgb(0xe9b12c), // gold
+  rgb(0x5295fe), // blue
+  rgb(0x93c850), // green
+  rgb(0xb98963), // brown
+  rgb(0xc56ed6), // plum
+  rgb(0x68c3ed), // sky
+  rgb(0xfc596c), // red
+  rgb(0x9698ba), // slate
 ];
 
 /** Unpack a 0xRRGGBB literal into 8-bit components, the RGBColor(_:) rule (RGBColor.swift). */

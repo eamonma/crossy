@@ -1,5 +1,5 @@
 {
-  "growthReason": "type-scale is a new rule. Its five entries are held on purpose: four size emoji glyphs (reaction tray, reaction HUD, Settings' reaction picker), which are not text; one is the Lost Plinth page's fluid heading. That heading and the signed-out Scene's smaller headline (held in eslint-suppressions.json) stay fluid by owner ruling rather than pinned to title.",
+  "growthReason": "The twelve player colours changed (vectors/identity/roster.json), so identityRoster.ts holds 24 new values in place of 24 old ones, and voteView.ts's copy of slate follows. Nothing else grew. Before that: type-scale is a new rule. Its five entries are held on purpose: four size emoji glyphs (reaction tray, reaction HUD, Settings' reaction picker), which are not text; one is the Lost Plinth page's fluid heading. That heading and the signed-out Scene's smaller headline (held in eslint-suppressions.json) stay fluid by owner ruling rather than pinned to title.",
   "apps/web/src/App.tsx": {
     "raw-color": {
       "#b9a88d": 1
@@ -168,11 +168,6 @@
       "font-size: clamp(1.5rem, 1.8vw + 0.9rem, 2.125rem)": 1
     }
   },
-  "apps/web/src/ui/checkVote/CheckVoteSurface.tsx": {
-    "raw-color": {
-      "#fff": 1
-    }
-  },
   "apps/web/src/ui/checkVote/HoldButton.tsx": {
     "deprecated-token": {
       "bg-secondary": 1,
@@ -182,14 +177,11 @@
   "apps/web/src/ui/checkVote/VoteChips.tsx": {
     "primitive-for-role": {
       "text-sand-12": 1
-    },
-    "raw-color": {
-      "#fff": 1
     }
   },
   "apps/web/src/ui/checkVote/voteView.ts": {
     "raw-color": {
-      "#8C99BA": 1
+      "#9698BA": 1
     }
   },
   "apps/web/src/ui/completionStats.ts": {
@@ -203,30 +195,30 @@
   },
   "apps/web/src/ui/identityRoster.ts": {
     "raw-color": {
-      "#17917F": 1,
-      "#2596A8": 1,
-      "#3BC7B4": 1,
-      "#3D6BD6": 1,
-      "#4FBCCE": 1,
-      "#5E6B8C": 1,
-      "#6B8F3C": 1,
-      "#6E93E8": 1,
-      "#6F66D4": 1,
-      "#8A4E9E": 1,
-      "#8C99BA": 1,
-      "#90B45E": 1,
-      "#9D95FF": 1,
-      "#B0503C": 1,
-      "#B278C6": 1,
-      "#C2497D": 1,
-      "#C98A1B": 1,
-      "#D97862": 1,
-      "#DE5722": 1,
-      "#E06A5A": 1,
-      "#E06B9E": 1,
-      "#E0A93E": 1,
-      "#F4917F": 1,
-      "#FF7A50": 1
+      "#01887E": 1,
+      "#0A6ADB": 1,
+      "#16C2A5": 1,
+      "#37A5D3": 1,
+      "#485570": 1,
+      "#5295FE": 1,
+      "#599D33": 1,
+      "#68C3ED": 1,
+      "#883498": 1,
+      "#8B68E8": 1,
+      "#93C850": 1,
+      "#9698BA": 1,
+      "#98551B": 1,
+      "#B98963": 1,
+      "#C0A8FF": 1,
+      "#C29C0C": 1,
+      "#C56ED6": 1,
+      "#D32C3B": 1,
+      "#E5619D": 1,
+      "#E9B12C": 1,
+      "#F56C2A": 1,
+      "#FC596C": 1,
+      "#FF7C00": 1,
+      "#FF8CC0": 1
     }
   },
   "apps/web/src/ui/mosaicReveal.ts": {

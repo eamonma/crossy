@@ -29,8 +29,8 @@ function assembly(): ShareAssembly {
     blocks: [],
     ownersByCell: { 0: 0, 1: 0, 2: 1, 3: 1 },
     solvers: [
-      { name: "Ada", colorLight: "#6F66D4", colorDark: "#9D95FF" },
-      { name: "Grace", colorLight: "#DE5722", colorDark: "#FF7A50" },
+      { name: "Ada", colorLight: "#8B68E8", colorDark: "#C0A8FF" },
+      { name: "Grace", colorLight: "#F56C2A", colorDark: "#FF7C00" },
     ],
     stats: {
       activeSeconds: 20,
@@ -205,7 +205,7 @@ describe("the share shell (PROTOCOL.md §12 GET /s/{token}; SHARE.md S3)", () =>
     const html = shellOf(soloAssembly());
     expect(html).toContain(soloRampColor(1, "light")); // the last square lands on brand gold
     expect(html).toContain(soloRampColor(1, "dark"));
-    expect(html).not.toContain(mixHex(BRAND.studio, "#6F66D4", OWNER_TINT));
+    expect(html).not.toContain(mixHex(BRAND.studio, "#8B68E8", OWNER_TINT));
   });
 
   it("styles both grounds: Studio by default, Observatory + the dark board under prefers-color-scheme: dark", () => {
@@ -216,8 +216,8 @@ describe("the share shell (PROTOCOL.md §12 GET /s/{token}; SHARE.md S3)", () =>
     expect(html).toContain(BRAND.studio);
     expect(html).toContain(BRAND.observatory);
     // Each ground's board wears its own roster pairing.
-    expect(html).toContain(mixHex(BRAND.studio, "#6F66D4", OWNER_TINT));
-    expect(html).toContain(mixHex(BRAND.observatory, "#9D95FF", OWNER_TINT));
+    expect(html).toContain(mixHex(BRAND.studio, "#8B68E8", OWNER_TINT));
+    expect(html).toContain(mixHex(BRAND.observatory, "#C0A8FF", OWNER_TINT));
   });
 
   it("INV-6: the page is built from cells, seconds, and display metadata only; the board draws no text nodes and no script or img rides along", () => {
@@ -263,6 +263,6 @@ describe("the share shell (PROTOCOL.md §12 GET /s/{token}; SHARE.md S3)", () =>
     const html = shellOf(a);
     expect(html).not.toContain("@keyframes");
     expect(html).not.toContain("prefers-reduced-motion");
-    expect(html).toContain(mixHex(BRAND.studio, "#6F66D4", OWNER_TINT));
+    expect(html).toContain(mixHex(BRAND.studio, "#8B68E8", OWNER_TINT));
   });
 });

@@ -24,8 +24,8 @@ const DATA: OgCardData = {
   blocks: [4],
   ownersByCell: { 0: 0, 1: 0, 2: 1, 3: 1, 5: 0, 6: 1, 7: 0, 8: 1 },
   solvers: [
-    { name: "Alice", colorLight: "#6F66D4", colorDark: "#9D95FF" },
-    { name: "Bob", colorLight: "#DE5722", colorDark: "#FF7A50" },
+    { name: "Alice", colorLight: "#8B68E8", colorDark: "#C0A8FF" },
+    { name: "Bob", colorLight: "#F56C2A", colorDark: "#FF7C00" },
   ],
   stats: {
     activeSeconds: 754,
@@ -116,11 +116,11 @@ describe("share card render (SHARE.md wave S2)", () => {
       solvers: [
         {
           name: "Alice",
-          colorLight: "#6F66D4",
-          colorDark: "#9D95FF",
+          colorLight: "#8B68E8",
+          colorDark: "#C0A8FF",
           title: { label: "The saboteur" },
         },
-        { name: "Bob", colorLight: "#DE5722", colorDark: "#FF7A50" },
+        { name: "Bob", colorLight: "#F56C2A", colorDark: "#FF7C00" },
       ],
     };
     const { svg } = completionCardSvg(titled, {

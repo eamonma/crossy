@@ -123,9 +123,9 @@ final class PencilContrastTests: XCTestCase {
     }
 
     func test_graphite_onTheCursorsCoat_isReportedNotHeld_D33() {
-        // The measured floor, pinned so a retune shows up in review: Studio 2.49:1 and
-        // Observatory 2.02:1 at worst (the outlined style's heavier coat).
-        XCTAssertEqual(worst(.studio) { $0.cursorAlpha }, 2.49, accuracy: 0.01)
-        XCTAssertEqual(worst(.observatory) { $0.cursorAlpha }, 2.02, accuracy: 0.01)
+        // The measured floor, pinned so a retune shows up in review: Studio 2.31:1 and
+        // Observatory 1.94:1 at worst (the outlined style's heavier coat).
+        XCTAssertEqual(worst(.studio) { $0.cursorAlpha }, 2.31, accuracy: 0.01)
+        XCTAssertEqual(worst(.observatory) { $0.cursorAlpha }, 1.94, accuracy: 0.01)
     }
 }

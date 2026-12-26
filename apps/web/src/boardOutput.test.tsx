@@ -66,11 +66,12 @@ const friend = (
   initial: userId.toUpperCase(),
   avatarUrl: null,
   color,
+  ink: "var(--cell-block)",
   direction,
 });
-const ADA = friend("a", "#3BC7B4", "across");
-const BEA = friend("b", "#9D95FF", "down");
-const colorOf = (id: string | null) => (id === "a" ? "#3BC7B4" : "#9D95FF");
+const ADA = friend("a", "#16C2A5", "across");
+const BEA = friend("b", "#C0A8FF", "down");
+const colorOf = (id: string | null) => (id === "a" ? "#16C2A5" : "#C0A8FF");
 const WRITERS = new Map(
   [...LETTERS.keys()].map((cell, i) => [cell, i % 2 === 0 ? "a" : "b"]),
 );
@@ -101,7 +102,7 @@ describe("board output: identical bytes, whoever owns the grid maths", () => {
             [21, [ADA, BEA]],
           ])
         }
-        flashes={new Map([[29, { color: "#3BC7B4", nonce: 1 }]])}
+        flashes={new Map([[29, { color: "#16C2A5", nonce: 1 }]])}
         xref={new Set([16, 17])}
         pencil={new Set([6, 16])}
         pencilMode
@@ -126,7 +127,7 @@ describe("board output: identical bytes, whoever owns the grid maths", () => {
           squares: new Map([
             [
               16,
-              { userId: "a", fill: "#3BC7B4", ink: "#000000", initial: "A" },
+              { userId: "a", fill: "#16C2A5", ink: "#000000", initial: "A" },
             ],
           ]),
           leaving: false,
@@ -176,8 +177,8 @@ describe("board output: identical bytes, whoever owns the grid maths", () => {
         letters={LETTERS}
         ownerMap={Object.fromEntries(WRITERS)}
         roster={{
-          a: { color: "#3BC7B4" },
-          b: { color: "#9D95FF" },
+          a: { color: "#16C2A5" },
+          b: { color: "#C0A8FF" },
         }}
         behavior={{ kind: "static", state: "settled" }}
         ariaLabel="board"

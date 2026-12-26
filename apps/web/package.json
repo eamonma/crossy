@@ -20,6 +20,7 @@
     "@crossy/definitions": "workspace:*",
     "@crossy/engine": "workspace:*",
     "@crossy/fill": "workspace:*",
+    "@crossy/icons": "workspace:*",
     "@crossy/party": "workspace:*",
     "@crossy/protocol": "workspace:*",
     "@crossy/share-card": "workspace:*",
