@@ -31,7 +31,7 @@ import type {
 } from "./state";
 import { chairOrder, longestIn, tableSeats } from "./table";
 import type { ChairFacts, Seat } from "./table";
-import { nextPlace, paintingFor, paintingOf } from "./tiles";
+import { nextPlace, paintingFor, paintingOf, standingOn } from "./tiles";
 import type { CrewPainting, TilePlace } from "./tiles";
 
 const folder = resolve(
@@ -73,6 +73,7 @@ it("reads every file of vectors/crews", () => {
     "placement.json",
     "places.json",
     "quiet.json",
+    "standing.json",
     "state.json",
     "table.json",
   ]);
@@ -235,6 +236,22 @@ each(
         given.crew,
       ),
     ).toEqual(then);
+  },
+);
+
+each(
+  "crews/standing.json",
+  read<{
+    standing: Case<
+      { leads: (string | null)[]; shown: number },
+      Record<string, number>
+    >[];
+  }>("standing.json").standing,
+  5,
+  ({ given, then }) => {
+    expect(Object.fromEntries(standingOn(given.leads, given.shown))).toEqual(
+      then,
+    );
   },
 );
 

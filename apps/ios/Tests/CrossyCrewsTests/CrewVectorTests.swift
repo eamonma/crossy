@@ -40,7 +40,9 @@ final class CrewVectorTests: XCTestCase {
                 // The API's alone: a solved puzzle as colours, and where each one lies.
                 "painting.json", "placement.json", "places.json",
                 // The API's alone: what an invitation is, and who is asked.
-                "quiet.json", "state.json",
+                "quiet.json",
+                // The web's, until this app lays a crew's puzzles out.
+                "standing.json", "state.json",
                 "table.json",
             ])
     }

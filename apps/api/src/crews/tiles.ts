@@ -4,6 +4,8 @@
 // page reads fifty rows, and a crew that opens its page for the first time with a year behind it waits
 // once.
 //
+// The rarest title of each room comes from its stored picks (archive/picks.ts), which are chosen once too.
+//
 // INV-6: most of these people had no seat in some of these rooms. What is kept and what is sent are
 // numbers for people, squares and an order. No letter reaches either.
 import {
@@ -11,6 +13,7 @@ import {
   nextPlace,
   paintingFor,
   paintingOf,
+  withLead,
 } from "@crossy/protocol";
 import type {
   CrewTile,
@@ -19,6 +22,7 @@ import type {
   TilePlace,
 } from "@crossy/protocol";
 import { firstPlaced } from "../archive/painting";
+import { rarestTitles } from "../archive/picks";
 import type { AppDeps } from "../context";
 import type { Db } from "../db/client";
 import {
@@ -55,16 +59,28 @@ export async function crewTiles(
   ]);
   const page = laid.slice(0, TILES_A_PAGE);
   const crew = chairs.map((chair) => chair.userId);
+  const titles = await rarestTitles(
+    deps.db,
+    page.map((tile) => tile.face.gameId),
+    AT_ONCE,
+  );
   return {
-    tiles: page.map((tile): CrewTile => ({
-      ...tile.face,
-      ...solveOf(chairs, tile),
-      ...paintingFor(tile.painting, crew),
-      number: tile.number,
-      at: tile.at,
-      completedAt: tile.completedAt,
-      open: tile.open,
-    })),
+    tiles: page.map((tile): CrewTile => {
+      const { painting, lead } = withLead(
+        tile.painting,
+        titles.get(tile.face.gameId) ?? null,
+      );
+      return {
+        ...tile.face,
+        ...solveOf(chairs, tile),
+        ...paintingFor(painting, crew),
+        number: tile.number,
+        at: tile.at,
+        completedAt: tile.completedAt,
+        open: tile.open,
+        lead,
+      };
+    }),
     places: places.map(({ x, y }) => ({ x, y })),
     nextBefore: laid.length > TILES_A_PAGE ? page.at(-1)!.number : null,
   };

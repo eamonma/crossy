@@ -88,6 +88,8 @@ class CrewVectorTests {
                 "quiet.json", "state.json",
                 // The API's alone: a solved puzzle as colours, and where each one lies.
                 "painting.json", "places.json",
+                // The web's, until this app lays a crew's puzzles out.
+                "standing.json",
                 // The session's, and a phone's that is sent notifications. This app is sent none.
                 "notification.json",
             ),

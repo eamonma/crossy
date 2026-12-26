@@ -58,7 +58,7 @@ import type {
   WaitingInvitation,
 } from "./wire";
 import type { GameSlop } from "../slop/wire";
-import type { TilePlace } from "./tiles";
+import type { CrewLead, TilePlace } from "./tiles";
 
 function face(o: Fields): CrewPuzzleFace {
   const rowCount = check(o.rows, isCount);
@@ -178,6 +178,11 @@ function tile(value: unknown): CrewTile {
     (n: number) =>
     (v: unknown): v is number =>
       isCount(v) && v < n;
+  const leadOf = (l: Fields): CrewLead => ({
+    kind: check(l.kind, isText),
+    by: list(l.by, below(people.length)),
+    cell: check(l.cell, orNull(below(size))),
+  });
   const squares = list(o.squares, orNull(below(people.length)));
   if (squares.length !== size) throw new Unreadable();
   return {
@@ -190,6 +195,7 @@ function tile(value: unknown): CrewTile {
     people,
     squares,
     order: list(o.order, below(size)),
+    lead: o.lead == null ? null : leadOf(fields(o.lead)),
   };
 }
 

@@ -19,6 +19,7 @@ invitation as a notification. The law is PROTOCOL.md section 12d; the reasons ar
 | `table.json`        | the order of chairs, where each is drawn, and who has been in longest                                | the API (`order`, `longestIn`), web, iOS, Android (`seats`) |
 | `places.json`       | where a crew's solved puzzles lie, one beside another round the table                                | the API                                                     |
 | `painting.json`     | a solved puzzle as colours: who placed each square, in what order, and no letter                     | the API                                                     |
+| `standing.json`     | which laid puzzle each animal stands on, now and with the table turned back                          | web                                                         |
 | `notification.json` | an invitation as a phone's notification: what is sent (`made`), what a phone takes from one (`read`) | the session (`made`), iOS (`read`)                          |
 
 `packages/protocol/src/crews/` implements all of them but `read`, which is the phones', and its tests run
@@ -271,6 +272,15 @@ wore in that room; `given.crew` who has a chair in the crew now.
 - `squares` has one entry for each square, row by row: an index into `people`, or null for a black square
   and for one nobody is known to have placed.
 - `order` is the squares in the order they were placed.
+
+## `standing.json`
+
+The animals among a crew's laid puzzles. `given.leads` is each puzzle's `lead.kind`, or null, in the order
+laid, so the first is `number` 1; `given.shown` is how many of them are shown, all of them unless the table
+is turned back. `then` is a `number` for each kind that has an animal there.
+
+There is one of each kind, on the last shown puzzle whose lead is that kind. A kind no shown puzzle leads
+with is not there. An app that has no animal for a kind leaves it out, and nothing else changes.
 
 ## `notification.json`
 

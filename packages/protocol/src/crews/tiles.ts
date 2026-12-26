@@ -108,6 +108,63 @@ export function paintingOf(
   };
 }
 
+/** The rarest title of a room, for whoever sees its tile. No line and no clue: those are for people who
+ * were there (INV-6). */
+export interface CrewLead {
+  /** A title's kind. A string, since an app may be older than the kind. */
+  readonly kind: string;
+  /** Who it is for, as indexes into the tile's `people`. Empty for a moment of the whole room. */
+  readonly by: readonly number[];
+  /** The last square of what they did. Null for a title with no squares. */
+  readonly cell: number | null;
+}
+
+/** A title beside a painting: whoever it is for who placed no square joins the painting's people. */
+export function withLead(
+  painting: Painting,
+  title: {
+    readonly kind: string;
+    readonly userIds: readonly string[];
+    readonly cells: readonly number[];
+  } | null,
+): { readonly painting: Painting; readonly lead: CrewLead | null } {
+  if (title === null) return { painting, lead: null };
+  const ids = [
+    ...new Set([
+      ...painting.people.map((person) => person.userId),
+      ...title.userIds,
+    ]),
+  ];
+  return {
+    painting: {
+      ...painting,
+      people: ids.map(
+        (userId, i) => painting.people[i] ?? { userId, slot: null },
+      ),
+    },
+    lead: {
+      kind: title.kind,
+      by: title.userIds.map((userId) => ids.indexOf(userId)),
+      cell: title.cells.at(-1) ?? null,
+    },
+  };
+}
+
+/**
+ * Which laid puzzle each kind of animal stands on: one of each, on the last of the first `shown` that leads
+ * with it. `leads` are the kinds in the order laid. By kind, the puzzle's number.
+ */
+export function standingOn(
+  leads: readonly (string | null)[],
+  shown: number = leads.length,
+): ReadonlyMap<string, number> {
+  const on = new Map<string, number>();
+  leads.slice(0, shown).forEach((kind, i) => {
+    if (kind !== null) on.set(kind, i + 1);
+  });
+  return on;
+}
+
 /** A painting for the people of a crew, who are the only ones it names. */
 export function paintingFor(
   painting: Painting,

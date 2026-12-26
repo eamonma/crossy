@@ -1,0 +1,36 @@
+{
+  "purpose": "Which of a crew's laid puzzles each animal stands on: one of each kind, on the last puzzle whose rarest title is that kind (PROTOCOL.md section 12d, 'Puzzles laid out'). The rule is in README.md.",
+  "standing": [
+    {
+      "name": "each kind stands on the puzzle that earned it",
+      "given": { "leads": ["closer", "sprinter", null], "shown": 3 },
+      "then": { "closer": 1, "sprinter": 2 }
+    },
+    {
+      "name": "one of each: a kind earned again has moved to the later puzzle",
+      "given": {
+        "leads": ["sprinter", "closer", "sprinter", "owl"],
+        "shown": 4
+      },
+      "then": { "closer": 2, "owl": 4, "sprinter": 3 }
+    },
+    {
+      "name": "turned back, it stands where it stood then",
+      "given": {
+        "leads": ["sprinter", "closer", "sprinter", "owl"],
+        "shown": 2
+      },
+      "then": { "closer": 2, "sprinter": 1 }
+    },
+    {
+      "name": "turned back to before the first, there is none",
+      "given": { "leads": ["sprinter"], "shown": 0 },
+      "then": {}
+    },
+    {
+      "name": "a crew whose rooms earned no title has none",
+      "given": { "leads": [null, null], "shown": 2 },
+      "then": {}
+    }
+  ]
+}
