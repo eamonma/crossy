@@ -10,6 +10,9 @@ import type { Answers, Screen } from "../crews/crews.test-util";
 import { createMockIdentity } from "../identity";
 import { free, USAGE } from "../plan/plan.test-util";
 import { dropDraft } from "./draft";
+import { EXAMPLES } from "./poster/examples";
+import { AIR } from "./poster/setting";
+import { typeset } from "./say";
 import { ROOM, signedInAs, TOKEN, waiting } from "./slop.test-util";
 
 const CONFIG = {
@@ -243,6 +246,33 @@ describe.each([
     await page.press(MAKE);
     expect(page.text()).toContain("You’ve asked for a lot of puzzles.");
     expect(said).toMatch(/crew/);
+  });
+});
+
+describe.each([
+  ["a wide screen", false],
+  ["a phone", true],
+])("the empty field, on %s", (_, onPhone) => {
+  it("shows one example, says to a screen reader that it is one, and has none once there are words", async () => {
+    phone = onPhone;
+    const { page } = await open("/slop");
+    // A phone's poster has the example until the field is pressed, and nothing here has pressed it.
+    const cast = () =>
+      page.host.querySelector(".sp-cast > b")!.textContent!.replace("​", "");
+    const shown = cast();
+    expect(EXAMPLES.map(typeset)).toContain(shown);
+    expect(field()!.getAttribute("aria-label")).toBe(
+      "What should the puzzle be about?",
+    );
+    expect(field()!.placeholder).toBe(`For example, ${shown}`);
+    expect(field()!.value).toBe("");
+    // The letters are faint, so they have air between them; what is typed is as it was.
+    const air = () =>
+      page.host.querySelector<HTMLElement>(".sp-cast")!.style.letterSpacing;
+    expect(air()).toBe(`${AIR}em`);
+    await type("shrimp law");
+    expect(cast()).toBe("shrimp law");
+    expect(air()).toBe("");
   });
 });
 
