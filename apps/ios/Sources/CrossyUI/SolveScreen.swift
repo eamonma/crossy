@@ -1569,7 +1569,7 @@ public struct SolveScreen: View {
     /// slot (the board is the star during the wash; the count is its caption, at the line
     /// the eye already reads). The slot is the layout's constant frame.
     private func voteStatusCapsule(_ text: String, layout: SolveLayout) -> some View {
-        CheckVoteStatusCapsule(text: text, ground: ground)
+        NoticeCapsule(text: text, ground: ground)
             .position(x: layout.clueSlot.midX, y: layout.clueSlot.minY - 32)
             .transition(.opacity)
     }

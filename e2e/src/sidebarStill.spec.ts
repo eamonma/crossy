@@ -1,5 +1,5 @@
 // The desk sidebar's icons hold still while the rail opens and closes. The brand mark, the nav
-// icons (New game, Search, Puzzles), the recents' icons, the footer card's icons and the rail's
+// icons (New game, Search, Puzzles), the recents' icons, the profile row's icons and the rail's
 // avatar chip each sit at one position in both states and at every frame between, and the
 // wordmark fades in place rather than tucking (a per-frame max-width/margin walk is what made it
 // shiver). Measured frame by frame: a requestAnimationFrame loop records every target's box from
@@ -102,8 +102,8 @@ async function signIn(reducedMotion: "reduce" | "no-preference") {
 
 type Target = [string, ElementHandle<Element>];
 
-/** Every target the spec holds still, by name, resolved once while the rail is open (the card's
- * controls leave the accessibility tree when it closes). */
+/** Every target the spec holds still, by name, resolved once while the rail is open (the profile
+ * row leaves the accessibility tree when it closes). */
 async function targets(page: Page): Promise<Target[]> {
   const sidebar = page.locator('[data-slot="sidebar"]');
   const home = sidebar.getByRole("button", { name: "Crossy home" });
@@ -116,11 +116,11 @@ async function targets(page: Page): Promise<Target[]> {
     ["Search", row(/^Search/)],
     ["Puzzles", row(/^Puzzles/)],
     [
-      "footer card avatar",
+      "profile row avatar",
       page.locator('[data-slot="sidebar-footer"] [data-slot="avatar"]').first(),
     ],
     [
-      "footer card menu",
+      "profile row menu",
       page
         .locator('[data-slot="sidebar-footer"]')
         .getByRole("button", { name: "Account" })

@@ -1,0 +1,299 @@
+{
+  "purpose": "The line each personality is said with: every key of keys.json, from a personality's facts.",
+  "cases": [
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "cameo",
+        "facts": { "count": 1, "clue": { "number": 23, "direction": "across" } }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "cameo",
+        "name": { "key": "cameo.name", "args": {} },
+        "line": {
+          "key": "cameo.line",
+          "args": {
+            "count": { "count": 1 },
+            "amount": { "numeral": 1 },
+            "clue": { "clue": { "number": 23, "direction": "across" } }
+          }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "regular",
+        "facts": { "sittings": 2 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "regular",
+        "name": { "key": "regular.name", "args": {} },
+        "line": { "key": "regular.lineBoth", "args": {} }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "regular",
+        "facts": { "sittings": 3 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "regular",
+        "name": { "key": "regular.name", "args": {} },
+        "line": {
+          "key": "regular.line",
+          "args": { "count": { "count": 3 }, "amount": { "numeral": 3 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "homebody",
+        "facts": { "here": 11, "count": 15 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "homebody",
+        "name": { "key": "homebody.name", "args": {} },
+        "line": {
+          "key": "homebody.line",
+          "args": { "part": { "number": 11 }, "count": { "count": 15 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "homebody",
+        "facts": { "here": 8, "count": 8 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "homebody",
+        "name": { "key": "homebody.name", "args": {} },
+        "line": {
+          "key": "homebody.lineAll",
+          "args": { "count": { "count": 8 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "steady-hand",
+        "facts": { "count": 12 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "steady-hand",
+        "name": { "key": "steadyHand.name", "args": {} },
+        "line": {
+          "key": "steadyHand.line",
+          "args": { "count": { "count": 12 }, "amount": { "numeral": 12 } }
+        }
+      }
+    },
+    {
+      "given": { "userId": "u1", "kind": "metronome", "facts": { "each": 4 } },
+      "then": {
+        "userId": "u1",
+        "kind": "metronome",
+        "name": { "key": "metronome.name", "args": {} },
+        "line": {
+          "key": "metronome.line",
+          "args": { "count": { "count": 4 }, "amount": { "numeral": 4 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "scribbler",
+        "facts": { "letters": 61 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "scribbler",
+        "name": { "key": "scribbler.name", "args": {} },
+        "line": {
+          "key": "scribbler.line",
+          "args": { "count": { "count": 61 }, "amount": { "numeral": 61 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "late-bloomer",
+        "facts": { "after": 10, "count": 16 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "late-bloomer",
+        "name": { "key": "lateBloomer.name", "args": {} },
+        "line": {
+          "key": "lateBloomer.line",
+          "args": { "part": { "number": 10 }, "count": { "count": 16 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "late-bloomer",
+        "facts": { "after": 9, "count": 9 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "late-bloomer",
+        "name": { "key": "lateBloomer.name", "args": {} },
+        "line": {
+          "key": "lateBloomer.lineAll",
+          "args": { "count": { "count": 9 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "early-bird",
+        "facts": { "before": 9, "count": 14 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "early-bird",
+        "name": { "key": "earlyBird.name", "args": {} },
+        "line": {
+          "key": "earlyBird.line",
+          "args": { "part": { "number": 9 }, "count": { "count": 14 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "early-bird",
+        "facts": { "before": 9, "count": 9 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "early-bird",
+        "name": { "key": "earlyBird.name", "args": {} },
+        "line": {
+          "key": "earlyBird.lineAll",
+          "args": { "count": { "count": 9 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "workhorse",
+        "facts": { "count": 62 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "workhorse",
+        "name": { "key": "workhorse.name", "args": {} },
+        "line": {
+          "key": "workhorse.line",
+          "args": { "count": { "count": 62 }, "amount": { "numeral": 62 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "opening-act",
+        "facts": { "answers": 6 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "opening-act",
+        "name": { "key": "openingAct.name", "args": {} },
+        "line": {
+          "key": "openingAct.line",
+          "args": { "count": { "count": 6 }, "amount": { "numeral": 6 } }
+        }
+      }
+    },
+    {
+      "given": { "userId": "u1", "kind": "meddler", "facts": { "answers": 5 } },
+      "then": {
+        "userId": "u1",
+        "kind": "meddler",
+        "name": { "key": "meddler.name", "args": {} },
+        "line": {
+          "key": "meddler.line",
+          "args": { "count": { "count": 5 }, "amount": { "numeral": 5 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "wanderer",
+        "facts": { "rows": 13, "count": 15 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "wanderer",
+        "name": { "key": "wanderer.name", "args": {} },
+        "line": {
+          "key": "wanderer.line",
+          "args": { "part": { "number": 13 }, "count": { "count": 15 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "wanderer",
+        "facts": { "rows": 15, "count": 15 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "wanderer",
+        "name": { "key": "wanderer.name", "args": {} },
+        "line": { "key": "wanderer.lineAll", "args": {} }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "top-billing",
+        "facts": { "answers": 3 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "top-billing",
+        "name": { "key": "topBilling.name", "args": {} },
+        "line": {
+          "key": "topBilling.line",
+          "args": { "count": { "count": 3 }, "amount": { "numeral": 3 } }
+        }
+      }
+    },
+    {
+      "given": {
+        "userId": "u1",
+        "kind": "all-rounder",
+        "facts": { "answers": 12 }
+      },
+      "then": {
+        "userId": "u1",
+        "kind": "all-rounder",
+        "name": { "key": "allRounder.name", "args": {} },
+        "line": {
+          "key": "allRounder.line",
+          "args": { "count": { "count": 12 }, "amount": { "numeral": 12 } }
+        }
+      }
+    }
+  ]
+}
