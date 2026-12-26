@@ -56,6 +56,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -198,14 +199,15 @@ internal fun SlopPosterPage(model: SlopPosterModel, plan: PlanModel, focus: Focu
             BoxWithConstraints(
                 Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { middle = (it.positionInRoot().y + it.size.height / 2f) / page },
             ) {
-                // Nothing can be typed while they cannot ask, so no room is kept for the first letter.
-                val low = if (ask.isBlocked) 0.dp else {
-                    (SlopPoster.Room(maxWidth.value - 32, maxHeight.value).most * SlopPoster.line(SlopPoster.Face.WIDE)).dp
-                }
+                // Nothing can be typed while they cannot ask, so there is no example and no room for one.
+                val example = if (ask.isBlocked) null else SlopWords.typeset(model.example)
+                val type = rememberSlopType()
+                val room = SlopPoster.Room(maxWidth.value - 32, maxHeight.value, LocalDensity.current.fontScale)
+                val low = remember(example, room) { example?.let { SlopPoster.example(it, room, type::advance).tall + 12 } ?: 0f }.dp
                 androidx.compose.animation.AnimatedVisibility(
                     ask.words.isEmpty(), Modifier.align(Alignment.TopCenter), enter = fadeIn(tween(200)), exit = fadeOut(tween(120)),
                 ) {
-                    val free = maxHeight - low - 6.dp
+                    val free = maxHeight - low - 10.dp
                     // With no keyboard there is more room than the rows can use, and they stay together.
                     val tall = minOf(free, maxWidth * 0.76f)
                     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = maxOf(0.dp, (free - tall) / 2)).height(maxOf(1.dp, tall))) {
@@ -217,7 +219,7 @@ internal fun SlopPosterPage(model: SlopPosterModel, plan: PlanModel, focus: Focu
                 SlopPosterField(
                     ask.words, { ask.words = it }, focus, Copy.slop.ask.words, Modifier.fillMaxSize(),
                     foot = if (isTyping && foot is SlopPoster.Foot.Count) 28.dp else 0.dp,
-                    isReadOnly = ask.isBlocked || ask.isOpening, isAtRest = !isTyping, onNext = ::goOn,
+                    example = example, isReadOnly = ask.isBlocked || ask.isOpening, isAtRest = !isTyping, onNext = ::goOn,
                     // Pressing the prompt under the whole poster is going back to typing.
                     onFocus = { if (it && model.step == SlopPosterModel.Step.CHOOSING) model.goBack() },
                 )

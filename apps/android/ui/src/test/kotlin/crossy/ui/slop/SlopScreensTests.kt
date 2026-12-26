@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
@@ -132,7 +133,7 @@ class SlopScreensTests {
         return slop
     }
 
-    private val prompt get() = compose.onNodeWithContentDescription(Copy.slop.ask.words)
+    private val prompt get() = compose.onNodeWithContentDescription(Copy.slop.ask.words, substring = true)
     private val make get() = compose.onNodeWithText(Copy.slop.ask.make)
     private fun systemBack() = scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }.also { compose.waitForIdle() }
 
@@ -150,6 +151,24 @@ class SlopScreensTests {
             val words = laid.single().layoutInput.text.text
             assertEquals(words, laid.single().multiParagraph.height, prompt.fetchSemanticsNode().size.height.toFloat(), 1.5f)
         }
+    }
+
+    /** It is said to be an example, it is not what was typed, and it is gone at the first letter. */
+    @Test
+    fun theEmptyPosterHasAnExample_untilTheFirstLetter() {
+        showAsking()
+        fun said() = prompt.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        val label = Copy.slop.ask.words
+        assertTrue(said(), said() in SlopExamples.all.map { "$label ${Copy.slop.ask.exampleSaid(words = SlopWords.typeset(it))}" })
+        assertEquals("", prompt.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+        compose.onNodeWithText(Copy.slop.ask.next).assertIsNotEnabled()
+        prompt.performImeAction()
+        make.assertDoesNotExist()
+        prompt.performTextInput("h")
+        assertEquals(label, said())
+        compose.onNodeWithText(Copy.slop.ask.next).assertIsEnabled()
+        prompt.performTextClearance()
+        assertTrue(said(), said() != label)
     }
 
     @Test
@@ -277,6 +296,7 @@ class SlopScreensTests {
         plans.answer = PlanMade.usage(left = 0)
         showAsking()
         prompt.assertIsNotEnabled()
+        assertEquals(listOf(Copy.slop.ask.words), prompt.fetchSemanticsNode().config[SemanticsProperties.ContentDescription])
         compose.onNodeWithText(Copy.slop.ask.next).assertIsNotEnabled()
         compose.onNodeWithText(Copy.plan.title).performClick()
         assertEquals(listOf("plan"), went)
