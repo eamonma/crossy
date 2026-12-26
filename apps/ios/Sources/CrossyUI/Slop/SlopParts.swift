@@ -119,7 +119,11 @@
                     .font(.system(size: side * 0.46, weight: .bold))
                     .foregroundStyle(Color(rgb: ground.initialInk(on: color)))
                 if let url = person.avatarUrl, let picture = cache?.image(for: url) {
-                    picture.resizable().scaledToFill().frame(width: side, height: side).clipShape(shape)
+                    let rim = PersonRim.width(side)
+                    picture.resizable().scaledToFill().frame(width: side - rim * 2, height: side - rim * 2)
+                        .clipShape(
+                            RoundedRectangle(
+                                cornerRadius: isYou ? side * 0.26 - rim : side / 2, style: .continuous))
                 }
             }
             .frame(width: side, height: side)

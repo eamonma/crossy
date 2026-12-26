@@ -227,6 +227,12 @@ public struct SolveScreen: View {
     /// with, not the current one.
     @State private var flareQuiet = false
     @State private var sceneAway = false
+    /// Everyone round the board, a step back from it, and your colour there (Around/).
+    @State private var around = AroundModel()
+    @State private var yourColour = YourColour()
+    @State private var aroundOpened = false
+    @State private var aroundRemoving: RosterMember?
+    @Environment(\.aroundRoom) private var aroundRoom
     @Environment(\.scenePhase) private var scenePhase
     /// The chosen theme in the system's mode (ThemeEnvironment).
     @Environment(\.gridGround) private var systemGround
@@ -350,7 +356,7 @@ public struct SolveScreen: View {
     /// The room: its layers and chrome (`roomBase`), then its observers in three small
     /// groups, so no one expression asks the type checker for the whole chain at once.
     private var room: some View {
-        roomLifecycle(flareObservers(roomObservers(roomBase)))
+        roomLifecycle(flareObservers(aroundObservers(roomObservers(roomBase))))
     }
 
     private var roomBase: some View {
@@ -494,13 +500,8 @@ public struct SolveScreen: View {
                     selfUserId: store.selfUserId,
                     onJoinIn: onJoinIn,
                     onKick: onKick,
-                    onGoTo: { member in
-                        guard let cursor = member.cursor else { return }
-                        dismissTransients()
-                        model.jump(
-                            to: GridSelection(
-                                cell: cursor.cell, isAcross: cursor.isAcross))
-                    },
+                    onGoTo: goTo,
+                    onStepBack: aroundPress,
                     // No room surface reads a bar item's frame anymore: the melt
                     // and the board both stand on the layout (Home Row).
                     reportFrame: { _, _ in }))
@@ -772,6 +773,11 @@ public struct SolveScreen: View {
                     .accessibilitySortPriority(1)
             }
 
+            if !opening && postGame.keepsTheSlot, let person = aroundPicked, flareLine == nil {
+                aroundLine(person, layout: layout)
+                    .accessibilitySortPriority(0.5)
+            }
+
             // Someone called the room (FLARE.md F11): the line in the slot's frame, outside
             // the board and the keys, moving nothing. VoiceOver reaches it right after the
             // slot (F18).
@@ -799,6 +805,9 @@ public struct SolveScreen: View {
             // system presentations, so the system owns their stage, dismissal and
             // stacking; nothing custom stands here for them.
         }
+        .onChange(of: aroundKey(layout), initial: true) { _, key in measureAround(key) }
+        .onChange(of: opening) { measureAround(aroundKey(layout)) }
+        .animation(.easeOut(duration: 0.16), value: aroundPicked?.userId)
         // The endgame room's clue list (18.5.4), resting in the record's space.
         .sheet(isPresented: $clueListPresented) { endgameClueList(layout: layout) }
         // The withheld birth's settle beat (the one-host arrival) rides one spring for
@@ -827,12 +836,15 @@ public struct SolveScreen: View {
             onDismissTransients: dismissTransients,
             // A row lands where the next and previous keys would (17.4): the word's
             // first empty cell, its first cell when full.
-            onJump: { model.jump(to: ClueBrowserList.rowTapTarget($0, filled: filledCells)) },
+            onJump: {
+                around.close()
+                model.jump(to: ClueBrowserList.rowTapTarget($0, filled: filledCells))
+            },
             deviceClass: layout.deviceClass,
             slotType: layout.slotType,
             labelColumn: clueLabelColumn(layout.slotType),
             slotAccessibility: slotAccessibility,
-            yieldsToLine: flareLine != nil)
+            yieldsToLine: flareLine != nil || aroundPicked != nil)
     }
 
     /// The clue slot as VoiceOver's hub (SlotAccessibility): the word as the value, the
@@ -851,9 +863,9 @@ public struct SolveScreen: View {
         }
         return SlotAccessibility(
             value: value, isAcross: selection.isAcross,
-            onNext: { model.swipe(.nextWord) },
-            onPrevious: { model.swipe(.previousWord) },
-            onSwitchDirection: { model.swipe(.toggleDirection) },
+            onNext: { act(.nextWord) },
+            onPrevious: { act(.previousWord) },
+            onSwitchDirection: { act(.toggleDirection) },
             onRebus: { if composes { model.press(.rebus) } })
     }
 
@@ -959,13 +971,14 @@ public struct SolveScreen: View {
             // the swipe still navigates.
             onSwipe: { intent in
                 dismissTransients()
-                model.swipe(intent)
+                act(intent)
             },
             onPlaceCursor: { cell in
                 dismissTransients()
                 model.tap(cell: cell)
             }
         )
+        .around(aroundOffered || around.isShown ? aroundBoard : nil)
         .overlay {
             // Reconnecting dims the room (DESIGN.md §8): a paper wash,
             // never a modal, never a spinner. Input stays live; the
@@ -979,6 +992,12 @@ public struct SolveScreen: View {
         .animation(.crossyChrome, value: weather.boardDimmed)
         // The entry's speech, haptics, first-time line and room rules (RebusRoomEffects).
         .modifier(effects)
+    }
+
+    /// A step or a turn on the board, which is somebody back at it.
+    private func act(_ intent: SwipeIntent) {
+        around.close()
+        model.swipe(intent)
     }
 
     /// A hold on a playable square (R2): panels yield as under any touch, and an entry opens.
@@ -1492,6 +1511,191 @@ public struct SolveScreen: View {
             soloRoom: isSoloRoom)
     }
 
+    // MARK: - Everyone round the board (Around/)
+
+    /// Whether the board can be stepped back from: while it is solved on, with somebody else in the room
+    /// and room round it. A finished board is the endgame's, and its faces keep their menu.
+    private var aroundOffered: Bool {
+        !opening && roomStatus == .ongoing && around.canStep && aroundClear
+    }
+
+    /// What a press on the faces does. The faces' own menu changes how it is pressed with this, so it
+    /// waits for the bar to have settled (the mid-transition paint finding, DESIGN.md §4) and then changes
+    /// only with who is in the room, never with what is over the board.
+    private var aroundPress: (() -> Void)? {
+        guard barSettled, !opening, roomStatus == .ongoing, around.canStep else { return nil }
+        return { if aroundClear { around.toggle() } }
+    }
+
+    /// Nothing stands over the board that has to be seen through.
+    private var aroundClear: Bool {
+        !factsPresented && !chrome.isBrowserOpen && !voteCardStanding && !clueListPresented
+    }
+
+    private var aroundPeople: [RosterMember] {
+        AroundBoard.people(rosterMembers, selfUserId: store.selfUserId)
+    }
+
+    private var aroundPicked: RosterMember? {
+        guard around.isOpen, let picked = around.picked else { return nil }
+        return aroundPeople.first { $0.userId == picked }
+    }
+
+    private var aroundBoard: AroundBoard {
+        AroundBoard(
+            model: around, people: aroundPeople, selfUserId: store.selfUserId, free: yourColour.free,
+            take: takeColour)
+    }
+
+    /// Where the board stands and who stands round it: what the small board is measured for.
+    private struct AroundKey: Equatable {
+        let layout: SolveLayout
+        let puzzle: GridPuzzle
+        let people: [AroundOne]
+        let free: [Int]
+    }
+
+    private func aroundKey(_ layout: SolveLayout) -> AroundKey {
+        AroundKey(
+            layout: layout, puzzle: puzzle,
+            people: aroundPeople.map { AroundOne(id: $0.userId, stands: AroundBoard.stands($0)) },
+            free: yourColour.free)
+    }
+
+    private func measureAround(_ key: AroundKey) {
+        let layout = key.layout
+        let board = GridCamera.initial(
+            viewport: layout.gridViewport.size, rows: puzzle.rows, cols: puzzle.cols,
+            occlusion: layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols)
+        ).frame(rows: puzzle.rows, cols: puzzle.cols)
+        guard !opening else { return }
+        around.measure(board: board, room: layout.boardBand, people: key.people, free: key.free)
+    }
+
+    /// What decides how the room opens, asked again as any of it changes until it has been settled.
+    private struct AroundReady: Equatable {
+        let isLive: Bool
+        let isClear: Bool
+        let canStep: Bool
+        let isOver: Bool
+    }
+
+    private var aroundReady: AroundReady {
+        AroundReady(
+            // And everybody the room said is here has been given a place, or there is none to give.
+            isLive: store.sync == .live && !opening && around.isMeasured
+                && around.people.count == aroundPeople.count, isClear: aroundClear, canStep: around.canStep,
+            isOver: roomStatus != .ongoing)
+    }
+
+    private func openAround() {
+        guard !aroundOpened else { return }
+        let room = aroundRoom?.opensAs
+        let ready = aroundReady
+        let how = AroundOpening.of(
+            isLive: ready.isLive, isClear: ready.isClear, isOver: ready.isOver, canStep: ready.canStep,
+            hasLooked: room.map(AroundLooked.has) ?? true,
+            isHost: RosterList.selfIsHost(rosterMembers, selfUserId: store.selfUserId),
+            hasStarted: store.firstFillAt != nil,
+            // A picture of who is here is nothing to a screen reader, which has the board itself.
+            isAllowed: room != nil && !voiceOverRunning)
+        guard how != .notYet else { return }
+        aroundOpened = true
+        guard how != .never, let room else { return }
+        AroundLooked.set(room)
+        around.open(how)
+    }
+
+    /// The squares whoever is pressed has filled, and the one they are on.
+    private var aroundLit: AroundLit? {
+        guard let person = aroundPicked else { return nil }
+        var cells = aroundSquares(person)
+        if let cursor = person.cursor { cells.insert(cursor.cell) }
+        if person.userId == store.selfUserId { cells.insert(model.selection.cell) }
+        return AroundLit(
+            userId: person.userId, cells: cells, color: ground.rosterColor(person.identity), ground: ground)
+    }
+
+    private func aroundSquares(_ person: RosterMember) -> Set<Int> {
+        Set(CrossyGridView.sequencedWriters(store: store, puzzle: puzzle).filter { $0.value == person.userId }.keys)
+    }
+
+    private func aroundObservers(_ content: some View) -> some View {
+        content
+        .onChange(of: aroundReady, initial: true) { openAround() }
+        .onChange(of: aroundLit) { _, lit in around.lit(lit) }
+        .onChange(of: reduceMotion, initial: true) { _, still in around.reduceMotion = still }
+        // A finish is a finish on this board, so it is back at once. A card or a list over it brings it
+        // back the way a press does.
+        .onChange(of: roomStatus) { around.drop() }
+        .onChange(of: aroundClear) { _, clear in if !clear { around.close() } }
+        // Your own place: what is free is asked as it is pressed, and again as anybody's colour changes.
+        .task(id: aroundColourKey) {
+            guard aroundColourKey != nil else { return yourColour.close() }
+            await yourColour.open()
+        }
+        .onChange(of: yourColour.heard) { _, heard in if let heard { announce(heard) } }
+        .onAppear {
+            around.leave = { model.commitRebus() }
+            around.onSettledAway = { SolveHaptics.shared.play(.travelTick) }
+        }
+        // The room brings its colours once it has loaded.
+        .onChange(of: aroundRoom == nil, initial: true) { yourColour.port = aroundRoom?.colours }
+        .onDisappear { around.drop() }
+        // The host's Remove, from their place (the roster menu's own question).
+        .confirmationDialog(
+            aroundRemoving.map(RosterList.removeTitle) ?? "",
+            isPresented: Binding(get: { aroundRemoving != nil }, set: { if !$0 { aroundRemoving = nil } }),
+            titleVisibility: .visible, presenting: aroundRemoving
+        ) { member in
+            Button(Copy.room.roster.remove.confirm, role: .destructive) { onKick(member.userId) }
+            Button(Copy.room.roster.remove.cancel, role: .cancel) {}
+        } message: { _ in
+            Text(verbatim: Copy.room.roster.remove.body)
+        }
+    }
+
+    /// Nil unless your own place is pressed in a room whose colours can still change.
+    private var aroundColourKey: [Int]? {
+        guard let person = aroundPicked, person.userId == store.selfUserId, roomStatus == .ongoing else {
+            return nil
+        }
+        return aroundPeople.map { IdentityRoster.slot(forWireColor: $0.wireColor) ?? -1 }
+    }
+
+    private func takeColour(_ slot: Int) {
+        guard let me = aroundPeople.first(where: { $0.userId == store.selfUserId }) else { return }
+        let had = IdentityRoster.slot(forWireColor: me.wireColor) ?? IdentityRoster.slot(for: me.userId)
+        SolveHaptics.shared.play(.travelTick)
+        Task {
+            await yourColour.take(slot, from: had) { store.recolour(userId: me.userId, color: RoomColour.wire($0)) }
+        }
+    }
+
+    private func goTo(_ member: RosterMember) {
+        guard let cursor = member.cursor else { return }
+        dismissTransients()
+        around.close()
+        model.jump(to: GridSelection(cell: cursor.cell, isAcross: cursor.isAcross))
+    }
+
+    private func aroundLine(_ person: RosterMember, layout: SolveLayout) -> some View {
+        let isSelf = person.userId == store.selfUserId
+        let slot = IdentityRoster.slot(forWireColor: person.wireColor) ?? IdentityRoster.slot(for: person.userId)
+        let isHost = RosterList.selfIsHost(rosterMembers, selfUserId: store.selfUserId)
+        return AroundLine(
+            person: person, isSelf: isSelf, squares: aroundSquares(person).count,
+            yours: yourColour.says(slot: slot, you: store.selfUserId), ground: ground,
+            slotType: layout.slotType, size: layout.clueSlot.size,
+            goTo: !isSelf && RosterList.canJump(person) ? { goTo(person) } : nil,
+            remove: !isSelf && isHost ? { aroundRemoving = person } : nil,
+            joinIn: isSelf && person.isSpectator ? onJoinIn : nil
+        )
+        .id(person.userId)
+        .position(x: layout.clueSlot.midX, y: layout.clueSlot.midY)
+        .transition(.opacity)
+    }
+
     // MARK: - The check vote (PROTOCOL.md §10, D32; Wave 15.10)
 
     /// The card layer. A live multiplayer vote presents the blocking card over its scrim
@@ -1797,6 +2001,7 @@ public struct SolveScreen: View {
             return true
         default:
             dismissTransients()
+            around.close()
             return model.perform(action)
         }
     }
@@ -2049,6 +2254,7 @@ public struct SolveScreen: View {
         case .go:
             if let target = flares.go(from: model.selection, at: now) {
                 dismissTransients()
+                around.close()
                 // Exactly as if the viewer had put the cursor there: the relay sends it.
                 model.jump(to: target)
             }
@@ -2225,6 +2431,7 @@ public struct SolveScreen: View {
                     // A second finger on another key ends a held Backspace.
                     backspaceRepeat.cancel()
                     dismissTransients()
+                    around.close()
                     pressVerb(verb)
                 },
                 onFire: fireReaction,
@@ -2257,6 +2464,7 @@ public struct SolveScreen: View {
     /// Backspace arms its repeat (17.6); any other key, a second finger, ends a held one.
     private func pressDeck(_ key: DeckKey) {
         dismissTransients()
+        around.close()
         model.press(key)
         if key == .backspace {
             backspaceRepeat.down { model.repeatBackspace() }

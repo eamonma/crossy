@@ -114,7 +114,8 @@ struct CrewFace: View {
                 .font(.system(size: size * 0.46, weight: .semibold))
                 .foregroundStyle(Color(rgb: ground.initialInk(on: ground.crewColor(slot))))
             if let avatarUrl, let image = cache?.image(for: avatarUrl) {
-                image.resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle())
+                let photo = size - PersonRim.width(size) * 2
+                image.resizable().scaledToFill().frame(width: photo, height: photo).clipShape(Circle())
             }
         }
         .frame(width: size, height: size)

@@ -214,8 +214,14 @@ the web workstream and then owned by shared ground, not by either client. The vi
 from PROTOCOL.md section 4's example participant and is the owner's default self
 color in mocks, nothing more; your color is whatever the hash says.
 
+A photo keeps a rim of its person's color on every small face (`PersonRim`), in the app
+and on the Live Activity, so a photo never hides whose color is whose. A person can take
+another color while the puzzle is being solved (PROTOCOL.md section 12g), and the room, the
+cursors and your own square repaint at once.
+
 Color appears at: cursors, direction arrows, avatar pucks, conflict flashes,
-presence glints (section 4), count badges, the mosaic. Nowhere else. Chrome
+presence glints (section 4), count badges, the mosaic, and everyone's place when the board
+is stepped back. Nowhere else. Chrome
 interactive states are achromatic (weight, size, and specularity carry emphasis).
 
 ## 4. Glass: the chrome
@@ -612,7 +618,8 @@ clean instead. The morph targets:
   line floors at the standing 52, so short clues are untouched. Past three lines
   the ellipsis returns (the pathological clue on the narrowest phone). Reduce
   Motion cuts the height change.
-- Tap the players pill: the roster menu flows out of it, the system's morph
+- Tap the players pill: the board steps back to everyone round it. Hold it, or tap it where
+  there is no board to step back from: the roster menu flows out of it, the system's morph
   (rows carry rendered pucks, names, and the quiet state word; the spectator's
   Join in is a real menu action, and a host's row for anyone else nests a
   destructive Remove from room with one confirm).
@@ -1064,6 +1071,14 @@ reduced-motion equivalent that crossfades instead of moving.
   the faces cross-fade where they stand. Rejected after frame study: a staggered roll
   from the thumb (the glass vanished, then re-formed as uneven blobs that metaballed
   into each other) and glyphs sinking while emoji rose (busy, a slot machine).
+
+- **The board steps back** (`Sources/CrossyUI/Around/`). One number, how far back it is,
+  moves the board and everybody round it: under the fingers exactly, on a 0.36 s spring with
+  no bounce without them, and either can take over at any moment. Three tenths of the way,
+  or a flick, is enough to mean it. People come out from under the board's edges and go back
+  there. One light tick as the board settles away from a person's own press or pinch, and
+  one as a color is taken; nothing else. Reduce Motion: a short fade out and in, and nothing
+  grows, shrinks or travels. The drawing says what the seats are; no word on screen does.
 
 - **The clue list unrolls over the keys** (17.4, `design/solve/UX.md`): the slot's
   glass holds its top edge and its bottom edge travels down to the safe-area bottom on

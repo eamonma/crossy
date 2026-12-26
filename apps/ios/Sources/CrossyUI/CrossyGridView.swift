@@ -98,6 +98,8 @@ public struct CrossyGridView: View {
     /// A press held on a playable square (R2): open an entry there. Nil where this seat cannot
     /// compose (a spectator, a finished room), so the board has no hold.
     private let onHoldSquare: ((Int) -> Void)?
+    /// Stepping back from the board to everyone round it (Around/). Nil where there is no room to.
+    private var around: AroundBoard?
     private let onSwipe: ((SwipeIntent) -> Void)?
     private let onPlaceCursor: (Int) -> Void
 
@@ -112,6 +114,13 @@ public struct CrossyGridView: View {
     /// so the two-finger drag pans the zoom instead of racing it. nil when no
     /// pinch is live; set by whichever of magnify/drag fires first.
     @State private var pinchStartCentroid: CGPoint?
+    /// Whose this pinch is, settled as it begins: the camera's, or the stepping back's, which takes one
+    /// that gets smaller from the whole board. From close up a pinch stops at the whole board, and a new
+    /// one goes on.
+    @State private var pinchOwner: PinchOwner?
+    private enum PinchOwner { case camera, around }
+    /// Two fingers are down. It resets on a system cancel too, where a gesture's end never runs.
+    @GestureState private var isPinching = false
     @State private var flashes = FlashBook()
     /// The board making room (SALIENCE.md): its clock and the entries last linked. Held by
     /// reference, so keeping the entries never renders the board; the tick does, when the clock
@@ -197,6 +206,13 @@ public struct CrossyGridView: View {
         _camera = State(initialValue: initialCamera)
     }
 
+    /// The same board, with everyone round it to step back to.
+    func around(_ around: AroundBoard?) -> CrossyGridView {
+        var view = self
+        view.around = around
+        return view
+    }
+
     public var body: some View {
         GeometryReader { proxy in
             let viewport = proxy.size
@@ -208,6 +224,11 @@ public struct CrossyGridView: View {
                 .clamped(
                     viewport: viewport, rows: puzzle.rows, cols: puzzle.cols,
                     occlusion: occlusion)
+            // Everything on the board is drawn and pressed through this one: the camera, or on its way back
+            // from it (AroundMotion). Fingers on the camera move the camera.
+            let picture = aroundPicture(camera)
+            let drawn = picture.map { camera.steppedBack($0.back, depth: $0.motion.depth, cols: puzzle.cols) } ?? camera
+            let light = around?.model.light
             let stored = GridFrame(
                 store: store, puzzle: puzzle,
                 selection: selection, ground: ground,
@@ -295,7 +316,7 @@ public struct CrossyGridView: View {
                 let now = timeline.date.timeIntervalSinceReferenceDate
                 Canvas { context, size in
                     Self.draw(
-                        frame: frame, camera: camera, ground: ground,
+                        frame: frame, camera: drawn, ground: ground, light: light,
                         flashes: flashes, mosaic: mosaic, wash: wash, now: now,
                         markStyle: markStyle, photos: photos,
                         flare: flare, duck: duck, ownForward: ownForward,
@@ -306,6 +327,13 @@ public struct CrossyGridView: View {
             .task(id: photoUrls) {
                 for url in photoUrls { avatarCache?.load(url) }
             }
+            .opacity(picture?.motion.opacity ?? 1)
+            .background {
+                // Everybody stands under the board, so they come out from its edges and go back there.
+                if let around, let picture {
+                    AroundPeople(around: around, picture: picture, width: viewport.width, ground: ground)
+                }
+            }
             .background(Color(rgb: ground.tokens.canvas))
             // The sticker layer, a view overlay above the whole draw pass (mosaic
             // included, so completed-grid reactions paint over the bloom exactly as
@@ -315,31 +343,30 @@ public struct CrossyGridView: View {
             .overlay {
                 if let reactions {
                     stickerLayer(
-                        reactions, camera: camera, standing: standing, moving: salienceMoving)
+                        reactions, camera: drawn, standing: standing, moving: salienceMoving
+                    )
+                    .opacity(picture?.motion.opacity ?? 1)
                 }
                 if let wake = finishWake?.shown, let startedAt = finishWake?.startedAt {
                     // layer: crosstopher
                     FinishWakeLayer(
-                        wake: wake, startedAt: startedAt, cols: puzzle.cols, camera: camera,
+                        wake: wake, startedAt: startedAt, cols: puzzle.cols, camera: drawn,
                         ground: ground)
                 }
             }
             .gesture(
                 SpatialTapGesture().onEnded { value in
                     // The lift after a hold does nothing more (R2): its tap is the hold's.
-                    guard !hold.takeTap(),
-                        let cell = camera.cell(
-                            at: value.location, rows: puzzle.rows, cols: puzzle.cols),
-                        !puzzle.blocks.contains(cell)
-                    else { return }
-                    onPlaceCursor(cell)
+                    guard !hold.takeTap() else { return }
+                    tapped(value.location, camera: drawn, picture: picture)
                 }
             )
             // Hold a square (design/solve/REBUS.md R2), alongside the tap, pan and pinch: a
             // still press of about 450 ms opens a rebus entry there. Off where this seat
             // cannot compose.
             .simultaneousGesture(
-                holdGesture(camera: camera), including: onHoldSquare == nil ? .none : .all)
+                holdGesture(camera: camera),
+                including: onHoldSquare == nil || picture != nil ? .none : .all)
             // Pinch and pan are ONE gesture, so a two-finger pinch solves scale
             // and centroid-pan together off one frozen base, never two gestures
             // racing the same camera against separate bases. The drag reports the
@@ -353,7 +380,15 @@ public struct CrossyGridView: View {
                     .simultaneously(
                         with: DragGesture(
                             minimumDistance: 1, coordinateSpace: .named(Self.boardSpace)))
+                    .updating($isPinching) { value, pinching, _ in pinching = value.first != nil }
                     .onChanged { value in
+                        if let magnify = value.first, takesPinch(magnify.magnification, camera: camera, viewport: viewport) {
+                            hold.cancel()
+                            around?.model.pinch(magnify.magnification)
+                            return
+                        }
+                        // Away from the board one finger moves nothing.
+                        if picture != nil { return }
                         followTask?.cancel()
                         let base = dragBase ?? camera
                         dragBase = base
@@ -387,8 +422,12 @@ public struct CrossyGridView: View {
                     }
                     .onEnded { value in
                         let base = dragBase
+                        let owner = pinchOwner
                         dragBase = nil
                         pinchStartCentroid = nil
+                        pinchOwner = nil
+                        around?.model.release()
+                        guard owner != .around, picture == nil else { return }
                         // A drag the camera spent is a pan; only a one-finger drag
                         // the clamp held inert (the board fits the viewport) reads
                         // as a swipe, so pan and swipe never double-fire. A pinch
@@ -410,6 +449,12 @@ public struct CrossyGridView: View {
                         onSwipe(intent)
                     }
             )
+            // A pinch the system took away, and one whose first finger has lifted.
+            .onChange(of: isPinching) { _, pinching in
+                guard !pinching else { return }
+                pinchOwner = nil
+                around?.model.release()
+            }
             .onChange(of: viewport) { _, size in
                 self.camera = self.camera?.clamped(
                     viewport: size, rows: puzzle.rows, cols: puzzle.cols,
@@ -493,13 +538,7 @@ public struct CrossyGridView: View {
                     .contentShape(Rectangle())
                     .gesture(
                         SpatialTapGesture().onEnded { value in
-                            guard
-                                let cell = camera.cell(
-                                    at: value.location, rows: puzzle.rows,
-                                    cols: puzzle.cols),
-                                !puzzle.blocks.contains(cell)
-                            else { return }
-                            onPlaceCursor(cell)
+                            tapped(value.location, camera: drawn, picture: picture)
                         }
                     )
             }
@@ -547,6 +586,50 @@ public struct CrossyGridView: View {
     /// interactive pop can (the edge-pop gutter above). Sized to the system's
     /// own edge-gesture band.
     private static let popGutterWidth: CGFloat = 24
+
+    // MARK: - Stepping back (Around/)
+
+    /// The picture while the board is stepped back or on its way; nil with it at its own size.
+    private func aroundPicture(_ camera: GridCamera) -> AroundPicture? {
+        guard let model = around?.model, model.isShown, let back = model.back else { return nil }
+        return AroundPicture(
+            motion: model.motion,
+            board: camera.steppedBack(back, depth: model.motion.depth, cols: puzzle.cols)
+                .frame(rows: puzzle.rows, cols: puzzle.cols), back: back)
+    }
+
+    /// A tap: on the board at its own size a square; away from it whoever is under the finger, and
+    /// anywhere else the way back. The squares are too small there to aim at, so none is chosen.
+    private func tapped(_ point: CGPoint, camera: GridCamera, picture: AroundPicture?) {
+        if let around, let picture, around.model.isOpen {
+            around.press(point, in: picture)
+            return
+        }
+        guard let cell = camera.cell(at: point, rows: puzzle.rows, cols: puzzle.cols),
+            !puzzle.blocks.contains(cell)
+        else { return }
+        onPlaceCursor(cell)
+    }
+
+    /// Whether this pinch is the stepping back's, asked once, as it begins to go one way.
+    private func takesPinch(_ magnification: CGFloat, camera: GridCamera, viewport: CGSize) -> Bool {
+        if let pinchOwner { return pinchOwner == .around }
+        guard magnification != 1 else { return false }
+        guard let around, let back = around.model.back else {
+            pinchOwner = .camera
+            return false
+        }
+        let whole = GridCamera.minScale(
+            viewport: viewport, rows: puzzle.rows, cols: puzzle.cols, occlusion: occlusion)
+        let isTaken = around.model.takesPinch(
+            smaller: magnification < 1, fromWholeBoard: camera.scale <= whole * 1.005)
+        pinchOwner = isTaken ? .around : .camera
+        guard isTaken else { return false }
+        dragBase = nil
+        followTask?.cancel()
+        around.model.hold(ratio: camera.ratio(to: back, cols: puzzle.cols))
+        return true
+    }
 
     /// The hold (design/solve/REBUS.md R2): every sample of one finger feeds SquareHold, and a
     /// timer asks it whether the finger has stood still long enough. A finger that moves more
@@ -678,7 +761,7 @@ extension CrossyGridView {
     /// Everything below draws from plain values. `nonisolated`: the Canvas renderer
     /// closure is not actor-isolated, and the snapshot means it needs nothing that is.
     private nonisolated static func draw(
-        frame: GridFrame, camera: GridCamera, ground: GridGround,
+        frame: GridFrame, camera: GridCamera, ground: GridGround, light: AroundLight?,
         flashes: FlashBook, mosaic: MosaicWash?, wash: CheckWash?, now: TimeInterval,
         markStyle: BoardMarkStyle, photos: [String: Image],
         flare: FlareBoard?, duck: BoardDuck, ownForward: Set<Int>, salience: SalienceFrame?,
@@ -696,6 +779,15 @@ extension CrossyGridView {
             duck.current == nil
             ? { _ in 0 } : { duck.dimming(cell: $0, alsoForward: ownForward, at: now) }
         drawFills(frame, visible, board, markStyle, wash, now, dimming, salience, &context)
+        // One person's squares, while their place round the board is pressed.
+        if let lit = light?.lit, let coat = light?.coat, coat > 0 {
+            for cell in lit.cells where !puzzle.blocks.contains(cell) {
+                // layer: ownerColour
+                context.fill(
+                    Path(GridModule.cellRect(cell, cols: puzzle.cols)),
+                    with: .color(Color(rgb: lit.fill).opacity(coat)))
+            }
+        }
         // The settled record's blurred color field lives UNDER everything that
         // must stay crisp: blocks (redrawn inside the field pass), hairlines,
         // numbers, letters, and the closing frame all draw after it.
@@ -729,7 +821,7 @@ extension CrossyGridView {
                 lineWidth: GridModule.composingRingStroke)
         }
         drawCellContent(
-            frame, visible, ground, photos, flare, now, dimming, salience, markStyle, &context)
+            frame, visible, ground, photos, flare, now, dimming, salience, markStyle, light, &context)
         // The callers' squares (F8): solid over everything a square holds, their own letter
         // and number redrawn on it so nothing they hold is lost.
         if let flare {
@@ -884,9 +976,11 @@ extension CrossyGridView {
         _ frame: GridFrame, _ visible: (rows: Range<Int>, cols: Range<Int>),
         _ ground: GridGround, _ photos: [String: Image], _ flare: FlareBoard?,
         _ now: TimeInterval, _ dimming: (Int) -> Double, _ salience: SalienceFrame?,
-        _ style: BoardMarkStyle, _ context: inout GraphicsContext
+        _ style: BoardMarkStyle, _ light: AroundLight?, _ context: inout GraphicsContext
     ) {
         let puzzle = frame.puzzle
+        // Everything that is not the lit person's steps back.
+        let others = light?.others ?? 1
         let tokens = ground.tokens
         let board = ground.board
         // A pencil letter in the called word deepens just enough to keep 4.5:1 on the wash
@@ -966,6 +1060,19 @@ extension CrossyGridView {
                         linked
                         ? (washed ? linkedPencil?.called : linkedPencil?.plain) ?? board.graphite
                         : (washed ? washPencil : nil) ?? board.graphite
+                    let isLit = light?.lit?.cells.contains(cell) == true
+                    let coat = isLit ? light?.coat ?? 0 : 0
+                    if coat > 0, let lit = light?.lit {
+                        // layer: ownerColour
+                        context.drawSquareValue(
+                            value, side: GridModule.unit,
+                            centre: SquareText.boardCentre(origin: origin),
+                            singleShift: GridModule.glyphShift(marks: marks.count, photo: photo != nil),
+                            narrow: !marks.isEmpty,
+                            weight: Font.Weight(
+                                cssAxis: isPencil ? ground.pencilGlyphWeight : ground.glyphWeight),
+                            color: Color(rgb: lit.ink).opacity(coat))
+                    }
                     // layer: letter, pencilLetter
                     context.drawSquareValue(
                         value, side: GridModule.unit,
@@ -974,16 +1081,20 @@ extension CrossyGridView {
                         narrow: !marks.isEmpty,
                         weight: Font.Weight(
                             cssAxis: isPencil ? ground.pencilGlyphWeight : ground.glyphWeight),
-                        color: Color(rgb: isPencil ? pencilInk : tokens.ink))
+                        color: Color(rgb: isPencil ? pencilInk : tokens.ink)
+                            .opacity(isLit ? 1 - coat : others))
                 }
 
                 // A friend's puck steps back with the board (F9). A caller's own square
                 // carries their mark instead (drawFlareSquares).
                 guard !calledSquares.contains(cell) else { continue }
                 // Where a call and the clue both act, the deeper wins (SALIENCE.md Y17).
+                let isTheirs = marks.contains { $0.userId == light?.lit?.userId }
                 let dim =
                     marks.isEmpty
-                    ? 0 : max(dimming(cell), salience?.yield(.friendPuck, at: cell) ?? 0)
+                    ? 0
+                    : max(
+                        dimming(cell), salience?.yield(.friendPuck, at: cell) ?? 0, isTheirs ? 0 : 1 - others)
                 if dim > 0 {
                     var ducked = context
                     ducked.opacity = 1 - dim

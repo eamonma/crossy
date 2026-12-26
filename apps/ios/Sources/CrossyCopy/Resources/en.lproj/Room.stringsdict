@@ -20,6 +20,23 @@
 			<string>Roster, %1$lld in the room</string>
 		</dict>
 	</dict>
+	<!-- Beside a person's name and colour once their place is pressed. count is how many squares on the board hold a letter of theirs. -->
+	<key>room.around.squares</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld square</string>
+			<key>other</key>
+			<string>%1$lld squares</string>
+		</dict>
+	</dict>
 	<!-- Part of the line under Solved in the room's facts sheet, seen only as the sheet closes because the game was just solved. count is how many letters and erasures the room made over the whole game. The parts sit between dots. -->
 	<key>room.facts.entries</key>
 	<dict>

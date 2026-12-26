@@ -1,6 +1,7 @@
 // The roster puck, the one participant mark the whole app shares: a colored circle in
 // the person's roster color, their initial in the paper's cell tone (ink, on a colour too
-// light for it: GridGround.initialInk), and, when it has resolved, their avatar image clipped to the circle over the top (PROTOCOL.md §4). The
+// light for it: GridGround.initialInk), and, when it has resolved, their avatar image over the top,
+// inside a rim of the colour (PROTOCOL.md §4). The
 // initial is always the floor: a null url, a url still loading, and a url that failed
 // all render as the initial, and the image returns the moment it arrives.
 //
@@ -15,6 +16,14 @@
 
 import CrossyDesign
 import SwiftUI
+
+// MARK: - The rim
+
+/// A photo keeps a rim of its person's colour on every small face, so it never hides whose colour is whose
+/// (docs/design/brand.md, the people's colours). The room's faces, the crews' and the board's all keep it.
+enum PersonRim {
+    static func width(_ diameter: CGFloat) -> CGFloat { max(2.5, diameter * 0.09) }
+}
 
 // MARK: - The puck, pure
 
@@ -45,7 +54,10 @@ struct RosterPuckBody: View {
                 avatar
                     .resizable()
                     .scaledToFill()
-                    .frame(width: diameter, height: diameter)
+                    .frame(
+                        width: diameter - PersonRim.width(diameter) * 2,
+                        height: diameter - PersonRim.width(diameter) * 2
+                    )
                     .clipShape(Circle())
             }
         }

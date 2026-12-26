@@ -148,17 +148,14 @@ struct DemoRoomView: View {
     var typingPrefs: NavigationSettingsStore?
     @State private var fallbackTypingPrefs = NavigationSettingsStore()
     var onBack: () -> Void = {}
-    /// The offline walk's crew room (FixtureCrews): a place for each of the demo's people.
-    var crewArrival: CrewRoomArrival?
 
     /// `arguments` opens the room a launch line would (a debug lab's, PartyRemoteLab); nil reads
     /// the process's own.
     init(
         arguments: [String]? = nil, reactionSets: ReactionSetStore? = nil,
-        typingPrefs: NavigationSettingsStore? = nil, crewArrival: CrewRoomArrival? = nil,
+        typingPrefs: NavigationSettingsStore? = nil,
         onBack: @escaping () -> Void = {}
     ) {
-        self.crewArrival = crewArrival
         let room = arguments.map { DemoRoom(arguments: $0) } ?? DemoRoom()
         _room = State(initialValue: room)
         let notice = RoomNoticeModel()
@@ -239,10 +236,8 @@ struct DemoRoomView: View {
             // The call's quiet lines (design/solve/FLARE.md F3, F5) on the room's notice.
             onNotice: { notice.post($0) }
         )
-        .modifier(
-            CrewRoomOpening(
-                crewArrival, store: room.store, puzzle: room.puzzle, selection: room.selection,
-                avatarCache: avatarCache))
+        // Everyone round the board, and the colours nobody here has, with no server to ask.
+        .environment(\.aroundRoom, room.around)
         // -demoParty (RoomStandIn, debug only): a stand-in room with a TV for the remote.
         .environment(\.roomParty, room.party?.with(me: room.store.selfUserId))
         // -demoScreens (ScreensStandIn, debug only): the share menu's TVs, offline.
@@ -344,8 +339,8 @@ struct RealRoomView: View {
     /// model's shared store, so a Settings edit reaches this room live; the harness
     /// composition passes none and the fallback still reads the cached five.
     private let reactionSets: ReactionSetStore?
-    /// How the person came in, where it was from their crews: the room opens with a place for each of
-    /// the crew, or, started for anyone with the link, with the link to send.
+    /// How the person came in, where it was from their crews: a game started for anyone with the link
+    /// opens with the link to send.
     private let arrival: CrewsArrival?
     /// The Slop waiting room this room has grown out of, which leaves its board standing until this one is there.
     private let landing: SlopLanding?
@@ -373,10 +368,10 @@ struct RealRoomView: View {
     /// The crews' part of the room's finish, for an account that has them.
     private let finish: ((_ crew: CrewBrief?) -> CrewFinishRoom?)?
 
-    /// The crew's places, once the room is known to be a crew's and the person is in it.
-    private var crewArrival: CrewRoomArrival? {
-        guard ready, let arrival, arrival.kind != .byLink, let crew = room.crew else { return nil }
-        return CrewRoomArrival(crew: crew, you: arrival.you, hasStarted: arrival.kind == .started)
+    /// Everyone round the board, and your colour (PROTOCOL.md section 12g). A room that has grown out of
+    /// a waiting room never opens that way: everybody there has been looking at each other.
+    private var aroundRoom: AroundRoom? {
+        ready ? AroundRoom(opensAs: landing == nil ? room.gameId : nil, colours: room.colours) : nil
     }
 
     @Environment(\.gridGround) private var ground
@@ -554,10 +549,7 @@ struct RealRoomView: View {
                     // room to 12 Across" and the hold hint, on the room's notice.
                     onNotice: { room.notice.post($0) }
                 )
-                .modifier(
-                    CrewRoomOpening(
-                        crewArrival, store: room.store, puzzle: room.puzzle, selection: room.selection,
-                        avatarCache: avatarCache))
+                .environment(\.aroundRoom, aroundRoom)
                 .environment(\.crewFinish, ready ? finish?(room.crew) : nil)
                 // The endgame's remote (PROTOCOL.md §9a): the room's playback, and who this
                 // member is once the welcome says. Only the endgame reads it.
