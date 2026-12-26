@@ -179,8 +179,8 @@ def glazed(st, colours, amount=1.0, wipe=None, deeps=None):
 
 def pack(src, out, frames=30):
     """Every kind's shippable set, by kind: the stills at 256 and 512 px without eyes and with the
-    ink dot (the shadow is the same for both), the thrown frames as one 6 by 5 sheet at 256 px, and
-    a manifest. Prints what each part weighs."""
+    ink dot (the shadow is the same for both; the mask is left out, for the apps glaze an animal
+    clear and tint nothing), the thrown frames as one 6 by 5 sheet at 256 px, and a manifest. Prints what each part weighs."""
     import json
     import figures
     weigh = {}
@@ -188,12 +188,10 @@ def pack(src, out, frames=30):
                     thrown=dict(frames=frames, columns=6, px=256), kinds={})
     for animal, fig in figures.FIGURES.items():
         kind = fig["kind"]
-        manifest["kinds"][kind] = dict(animal=animal, wears=fig["wears"], squares=fig["squares"])
+        manifest["kinds"][kind] = dict(animal=animal, glazes=fig["wears"] != "nobody", squares=fig["squares"])
         for look in ("none", "dot"):
             st = stills(f"{src}/{animal}/{look}", f"{src}/{animal}/none")
-            cols = np.nonzero(st["mask"][..., 3].max(0) > 0.05)[0]
-            # Where the glaze lies across the frame, as fractions: the span its bands are cut over.
-            manifest["kinds"][kind]["glazed"] = [round(float(cols[0]) / st["mask"].shape[1], 4), round(float(cols[-1]) / st["mask"].shape[1], 4)]
+            del st["mask"]
             for px in (256, 512):
                 os.makedirs(f"{out}/{kind}/{px}/{look}", exist_ok=True)
                 for name, rgba in st.items():

@@ -37,7 +37,6 @@ const roomOf = (reduced = false): KilnRoom => ({
   blocks: BLOCKS,
   writers,
   colorOf,
-  cast: CAST,
   titles: DAILY,
   reduced,
 });
@@ -62,9 +61,6 @@ const theirs = (ids: readonly string[]) => ids.map(colorOf);
 const anyColour = (f: KilnFrame, ids: readonly string[]): boolean =>
   tiles(f).some(
     (t) => t.glaze > 0 && t.colors.some((c) => theirs(ids).includes(c)),
-  ) ||
-  f.animals.some(
-    (a) => a.glaze > 0 && a.colors.some((c) => theirs(ids).includes(c)),
   );
 
 describe("the finish turns the board to bisque (ruling 56)", () => {
@@ -192,7 +188,14 @@ describe("the animal is thrown from the deed's last tile (ruling 57)", () => {
     const glazed = mine(name + 1)!;
     expect(glazed.glaze).toBe(1);
     expect(glazed.pour).toBeNull();
-    expect(glazed.colors).toEqual(theirs(["ann"]));
+  });
+
+  it("carries no colour: whoever its title names, thrown, glazed and at rest (ruling 57)", () => {
+    const seen = Array.from({ length: 200 }, (_, i) =>
+      frame((seq.restAt * i) / 199),
+    ).flatMap((f) => f.animals);
+    expect(new Set(seen.map((a) => a.title)).size).toBe(DAILY.length);
+    for (const a of seen) expect(JSON.stringify(a)).not.toContain("colour-of-");
   });
 
   it("goes to its black square at four fifths in the gap, and the last tile comes back glazed", () => {
@@ -206,17 +209,18 @@ describe("the animal is thrown from the deed's last tile (ruling 57)", () => {
     expect(tileAt(f, last)!.colors).toEqual(theirs(["ann"]));
   });
 
-  it("a room's moment wears everyone's colours; its squares stay bisque", () => {
-    const hunt = seq.cards[3]!;
-    const a = frame(hunt.end - 0.05).animals.find((x) => x.title === 3)!;
-    expect(a.colors).toEqual(theirs(CAST));
+  it("glazes for a title of one, of several and of the room alike", () => {
+    for (const i of [0, 1, 3]) {
+      const a = frame(seq.cards[i]!.end - 0.05).animals.find(
+        (x) => x.title === i,
+      )!;
+      expect(a.glaze, `title ${i}`).toBe(1);
+    }
   });
 
-  it("a shared title wears its people's colours in bands", () => {
-    const a = frame(seq.cards[1]!.end - 0.05).animals.find(
-      (x) => x.title === 1,
-    )!;
-    expect(a.colors).toEqual(theirs(["bo", "cy"]));
+  it("the veto's stays bisque: it names nobody", () => {
+    const veto = { ...room, titles: [{ ...DAILY[3]!, kind: "veto" }] };
+    expect(restPoses(veto, [{ block: 0 }])[0]!.glaze).toBe(0);
   });
 });
 

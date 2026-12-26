@@ -8,28 +8,26 @@
 // clipped to the tile (one person's flat, or a shared title's people in equal diagonal bands),
 // darkened by the shading at three quarters and lit by the satin.
 //
-// An animal is six stills (assets/animals/<kind>/, the 256 px set with ink-dot eyes): the bisque, the
-// mask where the glaze lies, the shade, the sheen, the shadow, and the Thrown sheet of 30 bisque
-// frames. Its glaze is the colour (or equal bands across the figure, each run a little into the
-// next) under the mask, the deep glaze of that colour under the shade at 0.9, the satin under the
-// sheen, over the bisque; at the name it runs down the figure under a soft edge.
+// An animal is five stills (assets/animals/<kind>/, the 256 px set with ink-dot eyes): the bisque, the
+// shade, the sheen, the shadow, and the Thrown sheet of 30 bisque frames. Its glaze is clear: white
+// porcelain, in no one's colour, run down the figure at the name under a soft edge.
 
 package crossy.ui
 
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
-import crossy.design.Glazes
 import crossy.design.RGBColor
 import crossy.store.endgame.Animals
 import java.util.concurrent.ConcurrentHashMap
@@ -39,10 +37,9 @@ import kotlin.math.roundToInt
 /** The tile's four stills. */
 internal class TileStills(val bisque: Bitmap, val shade: Bitmap, val sheen: Bitmap, val shadow: Bitmap)
 
-/** One animal's six stills, and how its figure stands in them. */
+/** One animal's five stills, and how its figure stands in them. */
 internal class AnimalStills(
     val bisque: Bitmap,
-    val mask: Bitmap,
     val shade: Bitmap,
     val sheen: Bitmap,
     val shadow: Bitmap,
@@ -72,21 +69,21 @@ internal object KilnStills {
         animals[kind]?.let { return it }
         return runCatching {
             fun d(name: String): Bitmap = context.assets.open("animals/$kind/$name.webp").use { BitmapFactory.decodeStream(it) }
-            val mask = d("mask")
-            val (top, span) = extent(mask)
-            AnimalStills(d("bisque"), mask, d("shade"), d("sheen"), d("shadow"), d("thrown"), top, span)
+            val bisque = d("bisque")
+            val (top, span) = extent(bisque)
+            AnimalStills(bisque, d("shade"), d("sheen"), d("shadow"), d("thrown"), top, span)
         }.getOrNull()?.also { animals[kind] = it }
     }
 
-    /** The rows the figure's mask covers, as shares of the still's height. */
-    private fun extent(mask: Bitmap): Pair<Float, Float> {
-        val w = mask.width
-        val h = mask.height
+    /** The rows the figure covers, as shares of the still's height. */
+    private fun extent(still: Bitmap): Pair<Float, Float> {
+        val w = still.width
+        val h = still.height
         val row = IntArray(w)
         var first = -1
         var last = -1
         for (y in 0 until h) {
-            mask.getPixels(row, 0, w, 0, y, w, 1)
+            still.getPixels(row, 0, w, 0, y, w, 1)
             if (row.any { (it ushr 24) > 12 }) {
                 if (first < 0) first = y
                 last = y
@@ -155,7 +152,7 @@ internal class KilnSprites(private val stills: TileStills) {
             }
         }
         c.restore()
-        paint.color = android.graphics.Color.BLACK
+        paint.color = Color.BLACK
         paint.alpha = (255 * g * 0.75f).roundToInt()
         c.drawBitmap(stills.shade, null, dst, paint)
         paint.alpha = (255 * g).roundToInt()
@@ -163,58 +160,17 @@ internal class KilnSprites(private val stills: TileStills) {
         return out
     }
 
-    /** An animal's figure, [px] square, glazed in [colors] (empty: bisque), the glaze run [level]
-     *  twelfths down it. */
-    fun figure(kind: String, a: AnimalStills, colors: List<RGBColor>, level: Int, px: Int): Bitmap {
-        val key = "$kind:${colors.joinToString(",") { it.rgb24.toString() }}@$level#$px"
-        return figures.getOrPut(key) { composeFigure(a, if (colors.isEmpty()) 0 else level, colors, Animals.KINDS.getValue(kind), px) }
-    }
+    /** An animal's figure, [px] square, its clear glaze run [level] twelfths down it (0: bisque). */
+    fun figure(kind: String, a: AnimalStills, level: Int, px: Int): Bitmap =
+        figures.getOrPut("$kind@$level#$px") { composeFigure(a, level, px) }
 
-    private fun composeFigure(a: AnimalStills, level: Int, colors: List<RGBColor>, kind: Animals.Kind, px: Int): Bitmap {
+    private fun composeFigure(a: AnimalStills, level: Int, px: Int): Bitmap {
         val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        val dst = Rect(0, 0, px, px)
-        c.drawBitmap(a.bisque, null, dst, paint)
-        if (level <= 0 || colors.isEmpty()) return out
-        val glaze = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-        val g = Canvas(glaze)
-        g.drawBitmap(a.mask, null, dst, paint)
-        // The colour under the mask: one, or equal bands across the figure, each run into the next.
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN) }
-        if (colors.size == 1) {
-            fill.color = colors[0].argb
-        } else {
-            fill.shader = bandShader(colors.map { it.argb }, kind.glazedFrom.toFloat() * px, kind.glazedTo.toFloat() * px)
-        }
-        g.drawRect(0f, 0f, px.toFloat(), px.toFloat(), fill)
-        // The deep glaze where the shade says, then the satin, both inside the glaze.
-        val deep = if (colors.size == 1) Glazes.deep(colors[0]) else null
-        val atop = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP) }
-        if (deep != null) {
-            atop.colorFilter = PorterDuffColorFilter(deep.argb, PorterDuff.Mode.SRC_IN)
-            atop.alpha = (255 * SHADE).roundToInt()
-            g.drawBitmap(a.shade, null, dst, atop)
-        } else {
-            // Bands: each band's own deep glaze, through the shade.
-            val shaded = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-            val s = Canvas(shaded)
-            s.drawBitmap(a.shade, null, dst, paint)
-            s.drawRect(
-                0f, 0f, px.toFloat(), px.toFloat(),
-                Paint().apply {
-                    xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-                    shader = bandShader(colors.map { Glazes.deep(it).argb }, kind.glazedFrom.toFloat() * px, kind.glazedTo.toFloat() * px)
-                },
-            )
-            atop.colorFilter = null
-            atop.alpha = (255 * SHADE).roundToInt()
-            g.drawBitmap(shaded, 0f, 0f, atop)
-            shaded.recycle()
-        }
-        atop.colorFilter = PorterDuffColorFilter(Glazes.SATIN.argb, PorterDuff.Mode.SRC_IN)
-        atop.alpha = 255
-        g.drawBitmap(a.sheen, null, dst, atop)
+        c.drawBitmap(a.bisque, null, Rect(0, 0, px, px), paint)
+        if (level <= 0) return out
+        val glaze = porcelain(a, px)
         // The pour: the glaze runs down the figure under a soft edge.
         if (level < steps) {
             val pour = level.toFloat() / steps
@@ -222,11 +178,11 @@ internal class KilnSprites(private val stills: TileStills) {
             val span = a.span * px
             val soft = 0.22f * span
             val edge = top + pour * (span + soft)
-            g.drawRect(
+            Canvas(glaze).drawRect(
                 0f, 0f, px.toFloat(), px.toFloat(),
                 Paint().apply {
                     xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
-                    shader = LinearGradient(0f, edge - soft, 0f, edge, android.graphics.Color.BLACK, android.graphics.Color.TRANSPARENT, Shader.TileMode.CLAMP)
+                    shader = LinearGradient(0f, edge - soft, 0f, edge, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP)
                 },
             )
         }
@@ -235,21 +191,41 @@ internal class KilnSprites(private val stills: TileStills) {
         return out
     }
 
-    /** Equal bands across [from] to [to], left to right, each run a little into the next. */
-    private fun bandShader(colors: List<Int>, from: Float, to: Float): Shader {
-        val n = colors.size
-        val stops = arrayListOf(0f)
-        val cs = arrayListOf(colors[0])
-        for (j in 1 until n) {
-            val at = j.toFloat() / n
-            stops += at - SOFT / 2
-            cs += colors[j - 1]
-            stops += at + SOFT / 2
-            cs += colors[j]
-        }
-        stops += 1f
-        cs += colors[n - 1]
-        return LinearGradient(from, 0f, to, 0f, cs.toIntArray(), stops.toFloatArray(), Shader.TileMode.CLAMP)
+    /** A figure under its clear glaze (the web's kilnDraw.ts `porcelain`): the bisque lit up by itself
+     *  (screened, so its ink-dot eyes stay ink), its shading thinned to a grey, the satin white, and no
+     *  wider than the bisque; under it all its rim, so a lit edge stands off a white board. */
+    private fun porcelain(a: AnimalStills, px: Int): Bitmap {
+        val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        val dst = Rect(0, 0, px, px)
+        fun lay(still: Bitmap, mode: PorterDuff.Mode, strength: Float = 1f) = c.drawBitmap(
+            still, null, dst,
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                xfermode = PorterDuffXfermode(mode)
+                alpha = (255 * strength).roundToInt()
+            },
+        )
+        lay(a.bisque, PorterDuff.Mode.SRC_OVER)
+        lay(a.bisque, PorterDuff.Mode.SCREEN)
+        lay(a.shade, PorterDuff.Mode.SRC_OVER, SHADE)
+        lay(a.sheen, PorterDuff.Mode.SRC_OVER)
+        lay(a.bisque, PorterDuff.Mode.DST_IN)
+        // The rim: the figure's outline, blurred, black.
+        val still = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        Canvas(still).drawBitmap(a.bisque, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
+        val at = IntArray(2)
+        val rim = still.extractAlpha(Paint().apply { maskFilter = BlurMaskFilter(RIM_BLUR * px, BlurMaskFilter.Blur.NORMAL) }, at)
+        c.drawBitmap(
+            rim, at[0].toFloat(), at[1].toFloat(),
+            Paint().apply {
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OVER)
+                color = Color.BLACK
+                alpha = (255 * RIM).roundToInt()
+            },
+        )
+        rim.recycle()
+        still.recycle()
+        return out
     }
 
     /** The side of a sprite for a square of [cell] px, at its largest (a tile all the way up). */
@@ -263,9 +239,10 @@ internal class KilnSprites(private val stills: TileStills) {
         const val CORNER = 0.11f
         /** Up, a tile grows toward the eye. */
         const val GROW = 0.12f
-        /** How far the shading runs to the deep glaze. */
-        private const val SHADE = 0.9f
-        /** Where two glazes meet on a figure they run into each other over this much of it. */
-        private const val SOFT = 0.07f
+        /** A glazed figure keeps this much of its shading. */
+        private const val SHADE = 0.35f
+        /** The soft shade round a glazed figure: how dark, and its blur as a share of the still. */
+        private const val RIM = 0.5f
+        private const val RIM_BLUR = 0.026f
     }
 }

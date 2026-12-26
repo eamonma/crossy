@@ -9,171 +9,143 @@
   "kinds": {
     "sprinter": {
       "animal": "hare",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.237, 0.7904]
+      "glazes": true,
+      "squares": true
     },
     "headliner": {
       "animal": "peacock",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.2565, 0.7826]
+      "glazes": true,
+      "squares": true
     },
     "ice-breaker": {
       "animal": "penguin",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.2812, 0.7266]
+      "glazes": true,
+      "squares": true
     },
     "can-opener": {
       "animal": "crab",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.2135, 0.7656]
+      "glazes": true,
+      "squares": true
     },
     "saboteur": {
       "animal": "cat",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.2461, 0.7227]
+      "glazes": true,
+      "squares": true
     },
     "proofreader": {
       "animal": "owl",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.319, 0.6927]
+      "glazes": true,
+      "squares": true
     },
     "referee": {
       "animal": "zebra",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.2396, 0.7578]
+      "glazes": true,
+      "squares": true
     },
     "house-sitter": {
       "animal": "hen",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.2695, 0.7331]
+      "glazes": true,
+      "squares": true
     },
     "bloodhound": {
       "animal": "hound",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.2643, 0.7305]
+      "glazes": true,
+      "squares": true
     },
     "closer": {
       "animal": "tortoise",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.362, 0.7253]
+      "glazes": true,
+      "squares": true
     },
     "safecracker": {
       "animal": "squirrel",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.293, 0.7292]
+      "glazes": true,
+      "squares": true
     },
     "cavalry": {
       "animal": "horse",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.2565, 0.7409]
+      "glazes": true,
+      "squares": true
     },
     "seesaw": {
       "animal": "dachshund",
-      "wears": "shared",
-      "squares": true,
-      "glazed": [0.2148, 0.7839]
+      "glazes": true,
+      "squares": true
     },
     "pillow-fight": {
       "animal": "goose",
-      "wears": "shared",
-      "squares": true,
-      "glazed": [0.3008, 0.7708]
+      "glazes": true,
+      "squares": true
     },
     "jinx": {
       "animal": "parrot",
-      "wears": "shared",
-      "squares": true,
-      "glazed": [0.3568, 0.6667]
+      "glazes": true,
+      "squares": true
     },
     "potluck": {
       "animal": "pelican",
-      "wears": "shared",
-      "squares": true,
-      "glazed": [0.237, 0.7617]
+      "glazes": true,
+      "squares": true
     },
     "hinge": {
       "animal": "butterfly",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.2266, 0.7604]
+      "glazes": true,
+      "squares": true
     },
     "dominoes": {
       "animal": "ladybird",
-      "wears": "one",
-      "squares": true,
-      "glazed": [0.2539, 0.793]
+      "glazes": true,
+      "squares": true
     },
     "all-hands": {
       "animal": "octopus",
-      "wears": "room",
-      "squares": true,
-      "glazed": [0.2109, 0.7878]
+      "glazes": true,
+      "squares": true
     },
     "hunt": {
       "animal": "pig",
-      "wears": "room",
-      "squares": true,
-      "glazed": [0.2383, 0.7565]
+      "glazes": true,
+      "squares": true
     },
     "second-wind": {
       "animal": "whale",
-      "wears": "room",
-      "squares": true,
-      "glazed": [0.25, 0.7917]
+      "glazes": true,
+      "squares": true
     },
     "slow-cooker": {
       "animal": "snail",
-      "wears": "room",
-      "squares": true,
-      "glazed": [0.388, 0.7266]
+      "glazes": true,
+      "squares": true
     },
     "blitz": {
       "animal": "roadrunner",
-      "wears": "room",
-      "squares": true,
-      "glazed": [0.2253, 0.7747]
+      "glazes": true,
+      "squares": true
     },
     "rush-hour": {
       "animal": "bee",
-      "wears": "room",
-      "squares": true,
-      "glazed": [0.2161, 0.7435]
+      "glazes": true,
+      "squares": true
     },
     "wave": {
       "animal": "caterpillar",
-      "wears": "room",
-      "squares": true,
-      "glazed": [0.2174, 0.7799]
+      "glazes": true,
+      "squares": true
     },
     "slow-burn": {
       "animal": "camel",
-      "wears": "room",
-      "squares": true,
-      "glazed": [0.2292, 0.7682]
+      "glazes": true,
+      "squares": true
     },
     "full-house": {
       "animal": "chicks",
-      "wears": "room",
-      "squares": true,
-      "glazed": [0.2305, 0.7682]
+      "glazes": true,
+      "squares": true
     },
     "veto": {
       "animal": "ram",
-      "wears": "nobody",
-      "squares": true,
-      "glazed": [0.2617, 0.7383]
+      "glazes": false,
+      "squares": true
     }
   }
 }

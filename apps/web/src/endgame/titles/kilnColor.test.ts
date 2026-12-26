@@ -1,16 +1,7 @@
-// The kiln's colour rules (kilnColor.ts): the deep glaze a figure's shading runs to, the amber
-// guard, the board's thin glaze and the parse every colour goes through before the canvas.
+// The kiln's colour rules (kilnColor.ts): the amber guard, the board's thin glaze and the parse
+// every colour goes through before the canvas.
 import { describe, expect, it } from "vitest";
-import {
-  BONE,
-  UMBER,
-  deepOf,
-  guardOf,
-  hexOf,
-  mixOklch,
-  parseRgb,
-  thinOf,
-} from "./kilnColor";
+import { BONE, UMBER, guardOf, mixOklch, parseRgb, thinOf } from "./kilnColor";
 
 const dist = (a: readonly number[], b: readonly number[]) =>
   Math.max(...a.map((x, i) => Math.abs(x - b[i]!)));
@@ -21,25 +12,6 @@ describe("parseRgb", () => {
     expect(parseRgb("rgb(255, 128, 0)")).toEqual([1, 128 / 255, 0]);
     expect(parseRgb("rgba(0, 0, 255, 0.5)")).toEqual([0, 0, 1]);
     expect(parseRgb("var(--x)")).toBeNull();
-  });
-});
-
-describe("the deep glaze (Fable's post.deep)", () => {
-  it("is darker and stays in sRGB", () => {
-    const teal = parseRgb("#16C2A5")!;
-    const d = deepOf(teal);
-    for (const x of d) {
-      expect(x).toBeGreaterThanOrEqual(0);
-      expect(x).toBeLessThanOrEqual(1);
-    }
-    const lum = (c: readonly number[]) =>
-      0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
-    expect(lum(d)).toBeLessThan(lum(teal) * 0.6);
-  });
-
-  it("matches the prototype's numbers for the orange it was drawn in", () => {
-    // post.py deep("#FF7A50"), rounded to the byte.
-    expect(hexOf(deepOf(parseRgb("#FF7A50")!))).toBe("#79020c");
   });
 });
 

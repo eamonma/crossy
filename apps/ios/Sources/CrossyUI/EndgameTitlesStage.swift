@@ -180,7 +180,7 @@ struct EndgameTitlesContext {
     @MainActor var kilnScene: EndgameKilnScene {
         let board = EndgameFiring.Board(frame.puzzle)
         let all = run.all.isEmpty ? run.said : run.all
-        let resting = EndgameAnimals.resting(all, board: board, cast: run.cast)
+        let resting = EndgameAnimals.resting(all, board: board)
         let light = EndgameFiring.veil(seq: seq, pos: pos, t: t, reduced: reduced)
         var animals: [EndgameAnimalDraw] = []
         let staged = stageAnimal()
@@ -248,10 +248,9 @@ struct EndgameTitlesContext {
         guard pos.phase == .card || pos.phase == .gap, let card = pos.card,
             let pose = EndgameAnimals.onStage(card, pos: pos, t: t, reduced: reduced), let cell = pose.cell
         else { return nil }
-        let wears = EndgameAnimals.wears(kind: card.titleKind, userIds: card.userIds, cast: run.cast)
         return (
             EndgameAnimalDraw(
-                kind: pose.kind, place: .cell(cell), wears: wears, glaze: pose.glaze, frame: pose.frame,
+                kind: pose.kind, place: .cell(cell), glaze: pose.glaze, frame: pose.frame,
                 shadow: pose.shadow, opacity: pose.opacity, sx: pose.sx, sy: pose.sy),
             pose
         )
@@ -441,9 +440,7 @@ private struct EndgameTitlesSpotlight: View {
         if card.cells.isEmpty, card.titleKind.flatMap({ EndgameAnimals.kinds[$0] }) != nil {
             let side = max(34, min(52, GridModule.unit * ctx.frame.camera.scale))
             EndgameSpareTile(
-                card: card, pos: ctx.pos, t: ctx.t, reduced: ctx.reduced, side: side, cast: ctx.run.cast,
-                colorOf: ctx.glazeColor
-            )
+                card: card, pos: ctx.pos, t: ctx.t, reduced: ctx.reduced, side: side)
             .offset(x: -side * EndgameAnimals.frame * 0.9, y: -side * 0.4)
         }
     }
@@ -580,12 +577,11 @@ struct EndgameTitlesRest: View {
     let model: EndgameModel
     let ground: GridGround
     let frame: EndgameTitlesFrame
-    let cast: [String]
 
     var body: some View {
         let people = model.people
         EndgameKilnCanvas(
-            scene: EndgameTitlesRest.scene(said, board: EndgameFiring.Board(frame.puzzle), cast: cast),
+            scene: EndgameTitlesRest.scene(said, board: EndgameFiring.Board(frame.puzzle)),
             frame: frame, letters: model.letters, ground: ground,
             colorOf: { KilnColor.guarded(people.color($0)) }
         )
@@ -595,12 +591,12 @@ struct EndgameTitlesRest: View {
     }
 
     /// The board at rest: the titles' squares glazed, flush, and every animal standing, glazed.
-    static func scene(_ said: [EndgameTitleSaid], board: EndgameFiring.Board, cast: [String]) -> EndgameKilnScene {
+    static func scene(_ said: [EndgameTitleSaid], board: EndgameFiring.Board) -> EndgameKilnScene {
         EndgameKilnScene(
             tiles: EndgameFiring.glazes(said).sorted { $0.key < $1.key }.map {
                 .init(cell: $0.key, opacity: 1, lift: 0, glaze: 1, coat: .people($0.value), turn: 0)
             },
-            animals: EndgameAnimals.resting(said, board: board, cast: cast).map { $0.draw(opacity: 1) })
+            animals: EndgameAnimals.resting(said, board: board).map { $0.draw(opacity: 1) })
     }
 }
 
