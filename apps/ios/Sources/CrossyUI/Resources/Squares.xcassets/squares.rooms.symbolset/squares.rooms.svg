@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by packages/icons (pnpm icons:gen). Change the shape there. -->
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="3300" height="2200">
+<g id="Notes">
+<rect id="artboard" style="fill:white;opacity:1" width="3300" height="2200" x="0" y="0"/>
+<text id="template-version" style="stroke:none;fill:black;font-size:13" transform="matrix(1 0 0 1 263 1933)">Template v.3.0</text>
+</g>
+<g id="Guides">
+<line id="Baseline-S" style="fill:none;stroke:#27AAE1;stroke-width:0.5" x1="263" x2="3036" y1="696" y2="696"/>
+<line id="Capline-S" style="fill:none;stroke:#27AAE1;stroke-width:0.5" x1="263" x2="3036" y1="625.541" y2="625.541"/>
+<line id="left-margin-Regular-S" style="fill:none;stroke:#27AAE1;stroke-width:0.5" x1="1404.25" x2="1404.25" y1="600.541" y2="721"/>
+<line id="right-margin-Regular-S" style="fill:none;stroke:#27AAE1;stroke-width:0.5" x1="1495.75" x2="1495.75" y1="600.541" y2="721"/>
+<line id="Baseline-M" style="fill:none;stroke:#27AAE1;stroke-width:0.5" x1="263" x2="3036" y1="1126" y2="1126"/>
+<line id="Capline-M" style="fill:none;stroke:#27AAE1;stroke-width:0.5" x1="263" x2="3036" y1="1055.541" y2="1055.541"/>
+<line id="left-margin-Regular-M" style="fill:none;stroke:#27AAE1;stroke-width:0.5" x1="1392.5" x2="1392.5" y1="1030.541" y2="1151"/>
+<line id="right-margin-Regular-M" style="fill:none;stroke:#27AAE1;stroke-width:0.5" x1="1507.5" x2="1507.5" y1="1030.541" y2="1151"/>
+<line id="Baseline-L" style="fill:none;stroke:#27AAE1;stroke-width:0.5" x1="263" x2="3036" y1="1556" y2="1556"/>
+<line id="Capline-L" style="fill:none;stroke:#27AAE1;stroke-width:0.5" x1="263" x2="3036" y1="1485.541" y2="1485.541"/>
+<line id="left-margin-Regular-L" style="fill:none;stroke:#27AAE1;stroke-width:0.5" x1="1376.25" x2="1376.25" y1="1460.541" y2="1581"/>
+<line id="right-margin-Regular-L" style="fill:none;stroke:#27AAE1;stroke-width:0.5" x1="1523.75" x2="1523.75" y1="1460.541" y2="1581"/>
+</g>
+<g id="Symbols">
+<g id="Regular-S" transform="matrix(5.35 0 0 5.35 1407.2 617.971)">
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M8.9 1.75l4.6 3.9a1.4 1.4 0 0 1 .5 1.07v5.88a1.4 1.4 0 0 1-1.4 1.4H10V9.8a.8.8 0 0 0-.8-.8H6.8a.8.8 0 0 0-.8.8V14H3.4A1.4 1.4 0 0 1 2 12.6V6.72a1.4 1.4 0 0 1 .5-1.07l4.6-3.9a1.4 1.4 0 0 1 1.8 0z"/>
+</g>
+<g id="Regular-M" transform="matrix(6.8 0 0 6.8 1395.6 1036.37)">
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M8.9 1.75l4.6 3.9a1.4 1.4 0 0 1 .5 1.07v5.88a1.4 1.4 0 0 1-1.4 1.4H10V9.8a.8.8 0 0 0-.8-.8H6.8a.8.8 0 0 0-.8.8V14H3.4A1.4 1.4 0 0 1 2 12.6V6.72a1.4 1.4 0 0 1 .5-1.07l4.6-3.9a1.4 1.4 0 0 1 1.8 0z"/>
+</g>
+<g id="Regular-L" transform="matrix(8.75 0 0 8.75 1380 1450.771)">
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M8.9 1.75l4.6 3.9a1.4 1.4 0 0 1 .5 1.07v5.88a1.4 1.4 0 0 1-1.4 1.4H10V9.8a.8.8 0 0 0-.8-.8H6.8a.8.8 0 0 0-.8.8V14H3.4A1.4 1.4 0 0 1 2 12.6V6.72a1.4 1.4 0 0 1 .5-1.07l4.6-3.9a1.4 1.4 0 0 1 1.8 0z"/>
+</g>
+</g>
+</svg>
