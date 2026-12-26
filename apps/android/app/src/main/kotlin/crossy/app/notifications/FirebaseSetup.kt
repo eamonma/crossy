@@ -22,7 +22,8 @@ object FirebaseSetup {
 
     /** Before anything can ask for Firebase, and before a message is handed over. */
     fun start(context: Context) {
-        if (!isOn) return
+        // Once in a process, however many applications a test makes in one.
+        if (!isOn || FirebaseApp.getApps(context).isNotEmpty()) return
         FirebaseApp.initializeApp(
             context,
             FirebaseOptions.Builder()
