@@ -175,6 +175,54 @@ describe("a puzzle's versions", () => {
     expect(server.versions.get(id)).toHaveLength(1);
   });
 
+  it("renames and deletes named ones, though every answer is lost once, and leaves the puzzle and the rest alone", async () => {
+    const { id, puzzle, versions } = await begin(lossy());
+    // More than one page of them, so what was asked for with Show older stays.
+    for (let i = 1; i <= 5; i += 1)
+      server.keep(id, "named", drawn(["OLD"]), 1, `Name ${i}`);
+    void versions.refresh();
+    await until(() => expect(versions.read().versions).toHaveLength(4));
+    void versions.more();
+    await until(() => expect(versions.read().versions).toHaveLength(5));
+    const listed = () => versions.read().versions!.map(({ name }) => name);
+    const [, second, , , last] = versions.read().versions!;
+
+    void versions.rename(last!, "  First corner ");
+    expect(versions.read().busy).toBe("changing");
+    await until(() => expect(versions.read().busy).toBeNull());
+    expect(listed()).toEqual([
+      "Name 5",
+      "Name 4",
+      "Name 3",
+      "Name 2",
+      "First corner",
+    ]);
+
+    void versions.choose(second!);
+    await until(() => expect(versions.read().chosen?.document).toBeTruthy());
+    void versions.remove(second!);
+    await until(() => expect(versions.read().busy).toBeNull());
+    expect(listed()).toEqual(["Name 5", "Name 3", "Name 2", "First corner"]);
+    // The deleted one was in the grid.
+    expect(versions.read()).toMatchObject({ chosen: null, stop: null });
+    expect(server.versions.get(id)!.map(({ name }) => name)).toEqual(listed());
+    expect(row(puzzle)).toBe("CAT");
+  });
+
+  it("does not rename one that another device deleted, and lists it no more", async () => {
+    const { id, versions } = await begin();
+    server.keep(id, "named", drawn(["OLD"]), 1, "Before");
+    await versions.refresh();
+    const [before] = versions.read().versions!;
+    server.versions.set(id, []);
+    await versions.rename(before!, "After");
+    expect(versions.read()).toMatchObject({
+      versions: [],
+      stop: "none",
+      busy: null,
+    });
+  });
+
   it("finds the copy that lost a clash, and puts it back", async () => {
     const { id, puzzle, versions } = await begin();
     const kept = account.puzzles.get(id)!;

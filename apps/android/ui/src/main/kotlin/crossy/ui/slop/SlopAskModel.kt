@@ -16,6 +16,8 @@ import crossy.protocol.SlopLevel
 import crossy.protocol.WireTime
 import crossy.slop.AskedWords
 import crossy.slop.SlopDeal
+import crossy.ui.copy.Copy
+import crossy.ui.copy.Copy.slop.ask.examples as Examples
 import crossy.ui.crews.CrewWords
 import crossy.ui.crews.CrewsAnswer
 import crossy.ui.crews.CrewsModel
@@ -143,13 +145,28 @@ internal class SlopAskModel(
     }
 }
 
+/** The website's own examples (apps/web/src/slop/poster/examples.ts), one to a visit. */
+internal object SlopExamples {
+    val all: List<String>
+        get() = listOf(
+            Copy.slop.ask.example, Examples.geese, Examples.sea, Examples.soup, Examples.knight, Examples.bottle, Examples.sofa, Examples.moth,
+            Examples.dracula, Examples.viking, Examples.salmon,
+        )
+
+    fun of(visit: UInt): String = SlopDeal.card(all, visit, 0)
+}
+
 /** Asking on the poster, in two steps. */
 @Stable
 internal class SlopPosterModel(val ask: SlopAskModel, private val known: CrewsModel, private val from: String? = null) {
     enum class Step { TYPING, CHOOSING }
 
-    /** What the poster promises, dealt once: whoever looks at the plan comes back to the same poster. */
-    val promise: List<String> = SlopDeal.card(SlopDecks.promises, Random.nextInt().toUInt(), 0).split('|')
+    /** Deals the promise and the example once: whoever looks at the plan comes back to the same poster. */
+    private val visit = Random.nextInt().toUInt()
+    val promise: List<String> = SlopDeal.card(SlopDecks.promises, visit, 0).split('|')
+
+    /** Something to type, in the empty poster. */
+    val example: String get() = SlopExamples.of(visit)
 
     var step by mutableStateOf(Step.TYPING)
         private set

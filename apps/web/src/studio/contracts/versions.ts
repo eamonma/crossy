@@ -41,6 +41,14 @@ export type NameAnswer =
   | { readonly status: "tooMany" }
   | NotThere
   | NoAnswer;
+export type RenameAnswer =
+  | { readonly status: "renamed"; readonly version: Version }
+  | { readonly status: "none" }
+  | NotThere
+  | NoAnswer;
+export type RemoveAnswer =
+  /** It is not kept any more, whoever deleted it. */
+  { readonly status: "removed" } | NotThere | NoAnswer;
 export type UseAnswer =
   /** The puzzle is at this revision now: the one named, when it was that version already. */
   | { readonly status: "used"; readonly revision: number }
@@ -57,6 +65,10 @@ export interface VersionsPort {
   open(id: string, versionId: string): Promise<VersionAnswer>;
   /** Keep what the account holds at `revision`, under a name. */
   name(id: string, revision: number, name: string): Promise<NameAnswer>;
+  /** For a named version. */
+  rename(id: string, versionId: string, name: string): Promise<RenameAnswer>;
+  /** Delete a named version for good. */
+  remove(id: string, versionId: string): Promise<RemoveAnswer>;
   /** Make a version the puzzle again. What it replaces, at `from`, is kept as a version. */
   use(id: string, versionId: string, from: number): Promise<UseAnswer>;
 }
@@ -86,7 +98,8 @@ export interface VersionsState {
   /** There are older ones, for `more`. */
   readonly older: boolean;
   readonly chosen: ChosenVersion | null;
-  readonly busy: "naming" | "using" | null;
+  /** Changing: a named version is being renamed or deleted. */
+  readonly busy: "naming" | "using" | "changing" | null;
   /** The version just named, until something else is done. */
   readonly named: Version | null;
   readonly stop: VersionStop | null;
@@ -108,6 +121,10 @@ export interface Versions {
   use(): Promise<void>;
   /** Keep what is here now, under a name. */
   name(name: string): Promise<void>;
+  /** Give a named version another name. */
+  rename(version: Version, name: string): Promise<void>;
+  /** Delete a named version for good. */
+  remove(version: Version): Promise<void>;
   wake(): void;
   close(): void;
 }

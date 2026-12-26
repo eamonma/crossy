@@ -69,11 +69,14 @@ export function ContinueAnotherWay({
   identity,
   turnstileSiteKey,
   align = "center",
+  className,
 }: {
   identity: Identity;
   turnstileSiteKey?: string | undefined;
   /** Centred under a card's buttons, or at the start of a left-aligned page. */
   align?: "center" | "start";
+  /** On the link, where a line of its own is not what it stands in. */
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -100,7 +103,7 @@ export function ContinueAnotherWay({
       >
         <button
           type="button"
-          className={QUIET_LINK}
+          className={cn(QUIET_LINK, className)}
           onClick={() => setOpen(true)}
         >
           {A.welcome.anotherWay}
@@ -242,7 +245,9 @@ function EmailFlow({
     setState(toSending(email));
     // Set the same-browser marker BEFORE sending, so a magic-link finish (even one that outraces
     // this resolve) finds the marker and verifies silently on /auth/confirm.
-    setOtpFlowMarker(email);
+    // It keeps this page too, invite and all, for the link to come back to.
+    const { pathname, search } = window.location;
+    setOtpFlowMarker(email, Date.now(), `${pathname}${search}`);
     const result = await identity.sendEmailOtp(
       email,
       token !== null ? { captchaToken: token } : undefined,

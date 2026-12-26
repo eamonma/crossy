@@ -257,7 +257,7 @@ export const arrival = {
       sendFailed: "Couldn’t send the code. Check the address and try again.",
       /**
        * Too many tries just now. Wait a moment, then try again.
-       * Note: Shown on the email or code step when the person sent or tried codes too often in a short time.
+       * Note: Shown on the email or code step when the person sent or tried codes too often in a short time. Also when somebody tried to join rooms too often, by a link or in Join with code.
        */
       rateLimited: "Too many tries just now. Wait a moment, then try again.",
     },
@@ -878,6 +878,13 @@ export const common = {
      */
     noServer: "No server is configured. Set API_BASE and reload.",
   },
+  page: {
+    /**
+     * This page didn't load
+     * Note: Heading shown in place of a page of the web app that broke or whose files could not be loaded, beside Crosstopher. Try again (join.failed.retry) and Back to start (join.failed.back) follow; without a connection the sentence for that comes between.
+     */
+    loadFailed: "This page didn’t load",
+  },
   /**
    * {cols} × {rows}
    * Note: A crossword grid's size. cols is its width in squares, rows its height. × reads "by". Shown in the puzzle library and when starting a game.
@@ -1110,31 +1117,21 @@ export const create = {
    */
   first: "Add your first puzzle",
   /**
-   * Your puzzles
-   * Note: Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game. On web, also the spoken name of the row of puzzles.
+   * Change puzzle
+   * Note: Button under the name of the chosen puzzle. It opens a list of every puzzle the person has, with a search.
    */
-  yourPuzzles: "Your puzzles",
+  change: "Change puzzle",
   all: {
     /**
-     * Show all puzzles
-     * Note: Button beside the row of puzzles. It opens every puzzle the person has, with a search.
-     */
-    show: "Show all puzzles",
-    /**
      * Close puzzles
-     * Note: Button that closes the list Show all puzzles opened.
+     * Note: Spoken label of the small × that closes the list Change puzzle opened.
      */
     close: "Close puzzles",
   },
   search: {
     /**
-     * Search your puzzles
-     * Note: Spoken label of the search field over every puzzle.
-     */
-    label: "Search your puzzles",
-    /**
      * Search puzzles
-     * Note: Shown in the empty search field. The search looks at titles, authors and sizes.
+     * Note: Shown in the empty search field over the list, and the field's spoken label. The search looks at titles, authors and sizes.
      */
     placeholder: "Search puzzles",
     /**
@@ -1147,6 +1144,11 @@ export const create = {
      * Note: Button under No puzzle matches. It empties the search field.
      */
     clear: "Clear search",
+    /**
+     * Make a puzzle about “{words}”
+     * Note: Button under No puzzle matches, for an account with Slop. It opens Slop with the words already typed. words is what the person looked for.
+     */
+    make: (args: { words: string }): string => "Make a puzzle about “" + args.words + "”",
   },
   /**
    * Couldn't load the rest of your puzzles.
@@ -1182,26 +1184,26 @@ export const create = {
   missing: "The puzzle you opened isn’t in your puzzles. If you just added the puzzle, check which account you’re signed in to.",
   add: {
     /**
-     * Add a puzzle
-     * Note: Button beside the row of puzzles. It opens the ways to add one, a file, pasted text or the browser extension. Also the spoken name of that place.
+     * New puzzle
+     * Note: Button beside Change puzzle. It opens a menu of the ways to get another puzzle, making one with Slop, a file, pasted text or the browser extension.
      */
-    show: "Add a puzzle",
+    show: "New puzzle",
     /**
-     * Close Add a puzzle
-     * Note: Spoken label of the small × that closes the ways to add a puzzle.
+     * Make a puzzle with Slop
+     * Note: In the menu New puzzle opens, for an account with Slop. It opens Slop, where someone types a few words and gets a crossword. Slop is a name; keep the name as is.
      */
-    close: "Close Add a puzzle",
+    slop: "Make a puzzle with Slop",
+    /**
+     * Drop a puzzle file here
+     * Note: On the empty board, for someone who has no puzzles, over Choose JSON file. Shown only where there is room to drag a file.
+     */
+    drop: "Drop a puzzle file here",
     /**
      * Adding puzzle…
      * Note: Shown while a dropped, chosen or pasted puzzle is being added.
      */
     adding: "Adding puzzle…",
     file: {
-      /**
-       * Add a file
-       * Note: Heading of the first way to add a puzzle.
-       */
-      title: "Add a file",
       /**
        * Choose JSON file
        * Note: Button that opens the computer's file picker. JSON is a file format; keep it as is.
@@ -1221,29 +1223,24 @@ export const create = {
     paste: {
       /**
        * Paste a puzzle
-       * Note: Heading of the way to add a puzzle by pasting text.
+       * Note: Label over the field for a puzzle's text.
        */
       title: "Paste a puzzle",
       /**
        * Paste puzzle JSON
-       * Note: Button that opens a field for the pasted text.
+       * Note: In the menu New puzzle opens. It opens a field for the pasted text. JSON is a file format; keep it as is.
        */
       show: "Paste puzzle JSON",
       /**
-       * Puzzle JSON
-       * Note: Spoken label of the field for the pasted text.
+       * Close Paste a puzzle
+       * Note: Spoken label of the small × that closes the field for the pasted text.
        */
-      label: "Puzzle JSON",
+      close: "Close Paste a puzzle",
       /**
        * Add pasted puzzle
        * Note: Button under the pasted text. It adds the puzzle.
        */
       submit: "Add pasted puzzle",
-      /**
-       * Cancel pasting
-       * Note: Button beside Add pasted puzzle. It closes the field and forgets the text.
-       */
-      cancel: "Cancel pasting",
     },
     site: {
       /**
@@ -1253,7 +1250,7 @@ export const create = {
       title: "Use the browser extension",
       /**
        * On a crossword site, press the Crossy button.
-       * Note: Line under Use the browser extension. The Crossy button is the extension's, in the browser's toolbar and on the page.
+       * Note: Line under Use the browser extension, and by itself at the end of the menu New puzzle opens. Never shown on a phone or a tablet. The Crossy button is the extension's, in the browser's toolbar and on the page.
        */
       body: "On a crossword site, press the Crossy button.",
     },
@@ -4166,6 +4163,11 @@ export const endgame = {
 
 export const join = {
   /**
+   * Invite code or link
+   * Note: Label of the field for the room's invite code. A pasted invite link works too. On iOS and Android the field is a row of eight squares and this is its spoken label; on web it stands over a plain field, in Join with code.
+   */
+  field: "Invite code or link",
+  /**
    * Join
    * Note: Button that joins the room whose code is in the field.
    */
@@ -4178,7 +4180,7 @@ export const join = {
     notFound: "That link doesn’t match any room.",
     /**
      * That isn't a code Crossy recognizes.
-     * Note: Shown when the server could not read what was sent as a code.
+     * Note: Shown when what was sent could not be read as a code, and on web also when no room has the code that was typed.
      */
     invalidCode: "That isn’t a code Crossy recognizes.",
     /**
@@ -4205,12 +4207,12 @@ export const join = {
     title: "This room won’t open",
     /**
      * Try again
-     * Note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
+     * Note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again. Also under This page didn't load, where it loads the page again.
      */
     retry: "Try again",
     /**
      * Back to start
-     * Note: Button under This room won't open. It goes to the home page.
+     * Note: Button under This room won't open, and under This page didn't load. It goes to the home page.
      */
     back: "Back to start",
   },
@@ -4245,6 +4247,11 @@ export const join = {
      * Note: Quiet link under Get the Crossy app. It opens this room in the app on this iPhone or iPad. Also on the page behind a Slop waiting room's link, where it opens that link in the app.
      */
     openApp: "Already have the app? Open Crossy",
+    /**
+     * Nothing happened? Update Crossy, or carry on here.
+     * Note: Appears under Already have the app? Open Crossy on the pages behind a crew's link and a Slop waiting room's link, about two seconds after a press that left the page where it was. An app from before crews or Slop does nothing with such a link. Crossy is the app's name; here is this page, which has the same way in.
+     */
+    openAppNothing: "Nothing happened? Update Crossy, or carry on here.",
     /**
      * or solve on the web
      * Note: Words set in a dashed rule between the app buttons and the sign-in buttons, which solve in the browser. Hidden from screen readers.
@@ -5780,7 +5787,7 @@ export const rooms = {
   loading: "Loading your rooms…",
   /**
    * Couldn't load your rooms.
-   * Note: Shown in place of the list, on the home page and in the sidebar, when it failed to load. A Try again button follows.
+   * Note: Shown in place of the list, on the home page and in the sidebar, when it failed to load. A Try again button follows. Also over the list, when it could not be brought up to date and the rooms from before are still there, and by Show older rooms when those could not be loaded.
    */
   loadFailed: "Couldn’t load your rooms.",
   /**
@@ -5788,6 +5795,11 @@ export const rooms = {
    * Note: Button under Couldn't load your rooms. It loads the list again.
    */
   retry: "Try again",
+  /**
+   * Show older rooms
+   * Note: Button under the rooms on the home page, when there are more than the fifty made most recently. It adds fifty more to the page.
+   */
+  showOlder: "Show older rooms",
   /**
    * No rooms yet. Start a game and share the link.
    * Note: Shown in place of the list when the person is in no rooms. A Join button sits at the top of the screen.
@@ -5981,7 +5993,7 @@ export const rooms = {
   },
   /**
    * Join with code
-   * Note: Opens a form to enter an invite code.
+   * Note: Opens a form to enter an invite code or paste an invite link, and is the form's title.
    */
   joinCode: "Join with code",
 } as const;
@@ -6060,6 +6072,11 @@ export const settings = {
      * Note: Second line of the Reactions page, telling the person how to send a reaction during a game.
      */
     howToSend: "Press / in a game to open them. ! and ? send the first two.",
+    /**
+     * To send an emoji, tap one under the grid in a game.
+     * Note: Second line of the Reactions section on a phone or tablet, where there may be no keyboard. The five stand in a row under the grid of every game.
+     */
+    howToSendTouch: "To send an emoji, tap one under the grid in a game.",
     /**
      * Click one to replace it.
      * Note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
@@ -6540,10 +6557,10 @@ export const settings = {
        */
       title: "Delete your account?",
       /**
-       * This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.
-       * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
+       * This can't be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.
+       * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
        */
-      body: "This can’t be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.",
+      body: "This can’t be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.",
       /**
        * Delete account
        * Note: Destructive button in the confirmation dialog.
@@ -7482,14 +7499,9 @@ export const slop = {
   newGame: {
     /**
      * Make a puzzle
-     * Note: Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword.
+     * Note: Button in New game that opens Slop, where someone types a few words and gets a crossword.
      */
     make: "Make a puzzle",
-    /**
-     * Type a few words
-     * Note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
-     */
-    title: "Type a few words",
   },
   link: {
     /**

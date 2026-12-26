@@ -1,6 +1,7 @@
 // Dev-mode connect path: wire a GameStore to a real session-service socket. Nothing
 // in the test suite requires this; end-to-end against apps/session is Wave 2.2's
 // exit gate. The demo boards run on the fake session (src/demo) instead.
+import type { ErrorCode } from "@crossy/protocol";
 import { GameStore } from "../store/gameStore";
 import { WsTransport } from "./wsTransport";
 
@@ -17,6 +18,8 @@ export function connectToGame(options: {
    * out. The real path passes identity.getAccessToken; the ?token= override passes a
    * provider that returns the fixed dogfood/smoke string. */
   getToken: () => Promise<string | null>;
+  /** The room will not have this person, and the connection has stopped trying. */
+  onRefused: (code: ErrorCode) => void;
 }): GameConnection {
   let storeRef: GameStore | null = null;
   const transport = new WsTransport({
@@ -24,6 +27,7 @@ export function connectToGame(options: {
     getToken: options.getToken,
     onMessage: (message) => storeRef?.receive(message),
     onConnectionLost: () => storeRef?.connectionLost(),
+    onRefused: options.onRefused,
   });
   const store = new GameStore({ transport });
   storeRef = store;

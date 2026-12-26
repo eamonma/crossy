@@ -86,6 +86,23 @@ internal object SlopPoster {
         return !rows.isBroken && rows.count * line(set.face) * set.em <= room.tall
     }
 
+    /** Between the letters of an example, in ems. They are faint, and without it the dark edge that keeps an I from
+     *  its neighbours is too faint to. */
+    const val AIR = 0.05f
+
+    /** An example, as it stands in the empty poster. [tall]: what its rows take. [wide]: the narrowest they can be. */
+    data class Example(val setting: Setting, val tall: Float, val wide: Float)
+
+    /** An example has the lower part of the poster, and the promise has the rest. The least it is set at is large at
+     *  any text size, and the example is always whole. */
+    fun example(text: String, room: Room, advance: (Face, String) -> Float): Example {
+        val airy = { face: Face, letter: String -> advance(face, letter) + AIR }
+        val part = Room(room.width, room.height * 0.46f)
+        val set = setting(text, part, advance = airy)
+        val rows = rows(words(text) { airy(set.face, it) }, airy(set.face, " "), part.wide / set.em)
+        return Example(set, rows.count * line(set.face) * set.em, balanced(text, set, part, airy))
+    }
+
     /** What a reader calls letters. */
     fun letters(text: String): List<String> = ends(text).zipWithNext { from, to -> text.substring(from, to) }
 

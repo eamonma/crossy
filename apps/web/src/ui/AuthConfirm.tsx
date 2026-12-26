@@ -10,7 +10,7 @@
 // guidance leads with a crossy:// hand-off into the app and keeps signing in here second.
 //
 // Success lands through identity.onChange like every other sign-in, so the marker is cleared and
-// the app is sent home; nothing reads a session from the verify return (types.ts).
+// the person goes back to the page they asked for the link on, or home when this browser did not ask; nothing reads a session from the verify return (types.ts).
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Identity } from "../identity";
 import type { Navigate } from "../nav";
@@ -19,7 +19,11 @@ import { Button } from "@/components/ui/button";
 import { SIGN_IN_CTA } from "./AuthBar";
 import { SceneControls, SceneIntro, SceneShell } from "./scene/SceneShell";
 import type { AppConfig } from "../config/config";
-import { clearOtpFlowMarker, hasOtpFlowMarker } from "./otpFlowMarker";
+import {
+  clearOtpFlowMarker,
+  hasOtpFlowMarker,
+  readOtpFlowMarker,
+} from "./otpFlowMarker";
 import { otpErrorOf } from "./otpModalMachine";
 import { Copy } from "@crossy/copy/web";
 import { buildConfirmAppLink } from "../domain/confirm";
@@ -71,14 +75,15 @@ export function AuthConfirm({
   // "guidance" and waits for the explicit escape hatch instead.
   const autoVerify = useRef(state.step === "verifying");
 
-  // A verified session sends the app home. onChange is the single success path (OAuth and email
+  // A verified session goes back to where the link was asked for. onChange is the single success path (OAuth and email
   // both), so this is where the confirm route leaves for the app, clearing the marker on the way.
   useEffect(
     () =>
       identity.onChange((session) => {
         if (session !== null) {
+          const from = readOtpFlowMarker()?.from;
           clearOtpFlowMarker();
-          navigate(homeHref(params));
+          navigate(from ?? homeHref(params));
         }
       }),
     [identity, navigate, params],
