@@ -115,7 +115,7 @@ internal fun CrewFace(initial: String, avatarUrl: String?, slot: Int, size: Dp, 
             fontSize = with(LocalDensity.current) { (size * 0.46f).toSp() },
             lineHeight = with(LocalDensity.current) { size.toSp() },
             fontWeight = FontWeight.SemiBold,
-            color = if (ground.isDark) Color.Black.copy(alpha = 0.85f) else Color.White,
+            color = ground.initialInk(CrewColors.person(ground, slot)).toColor(),
         )
         if (avatar != null) {
             Image(avatar, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(CircleShape))

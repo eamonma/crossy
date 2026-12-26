@@ -19,7 +19,7 @@ enum MakeRoomPicture {
     static let named = [4, 9, 14, 19]
     static let number = 5
     static let friends: [(color: IdentityColor, square: Int)] = [
-        (IdentityRoster.violet, 7), (IdentityRoster.poppy, 13), (IdentityRoster.teal, 16),
+        (IdentityRoster.violet, 7), (IdentityRoster.orange, 13), (IdentityRoster.teal, 16),
     ]
     /// The strength friends keep when the switch is on. The board leaves a half.
     static let friendsLeft: Double = 0.3

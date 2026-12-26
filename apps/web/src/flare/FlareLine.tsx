@@ -11,6 +11,7 @@ import { ArrowLeftIcon, Cross2Icon } from "@radix-ui/react-icons";
 import type { Direction } from "@crossy/engine";
 import { Copy } from "@crossy/copy/web";
 import { identityColor } from "../ui/identityRoster";
+import { initialInk } from "../ui/initialInk";
 import { cn } from "@/lib/utils";
 import { callerNames, hereLine, wordName, wordTag } from "./lines";
 import { onCalledWord } from "./model";
@@ -59,20 +60,24 @@ export function FlareLine({
   const content = (
     <>
       <span className="flex shrink-0 -space-x-1" aria-hidden>
-        {shown.callers.map((c, i) => (
-          <span
-            key={c.userId}
-            className="flex size-5 items-center justify-center rounded-2 text-caption font-medium text-white ring-2 ring-panel"
-            style={{
-              background:
-                c.color === null
-                  ? "var(--color-sand-9)"
-                  : identityColor(c.color, isDark),
-            }}
-          >
-            {initialOf(names[i] ?? "")}
-          </span>
-        ))}
+        {shown.callers.map((c, i) => {
+          const colour =
+            c.color === null
+              ? "var(--color-sand-9)"
+              : identityColor(c.color, isDark);
+          return (
+            <span
+              key={c.userId}
+              className="flex size-5 items-center justify-center rounded-2 text-caption font-medium ring-2 ring-panel"
+              style={{
+                background: colour,
+                color: initialInk(colour, isDark),
+              }}
+            >
+              {initialOf(names[i] ?? "")}
+            </span>
+          );
+        })}
       </span>
       <span className="min-w-0 truncate font-semibold text-text">
         {hereLine(shown)}

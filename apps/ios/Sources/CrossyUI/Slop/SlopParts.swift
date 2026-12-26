@@ -40,9 +40,10 @@
         var quiet: Color { ink.opacity(0.68) }
         var paper: Color { Color(rgb: ground.tokens.cell) }
         var seed: UInt32 { SlopDeal.seed(wait.ask.askId) }
-        func color(_ userId: String) -> Color {
-            Color(rgb: ground.rosterColor(IdentityRoster.colors[model.slots[userId] ?? 0]))
+        func rgb(_ userId: String) -> CrossyDesign.RGBColor {
+            ground.rosterColor(IdentityRoster.colors[model.slots[userId] ?? 0])
         }
+        func color(_ userId: String) -> Color { Color(rgb: rgb(userId)) }
         var yourColor: Color { color(model.you) }
     }
 
@@ -104,7 +105,7 @@
     /// A person, in the colour the room will give them.
     struct SlopFaceMark: View {
         let person: SlopPerson
-        let color: Color
+        let color: CrossyDesign.RGBColor
         let ground: GridGround
         var isYou = false
         private let side: CGFloat = 30
@@ -113,10 +114,10 @@
         var body: some View {
             let shape = RoundedRectangle(cornerRadius: isYou ? side * 0.26 : side / 2, style: .continuous)
             ZStack {
-                shape.fill(color)
+                shape.fill(Color(rgb: color))
                 Text(verbatim: PersonName.initial(of: SlopWords.name(person)))
                     .font(.system(size: side * 0.46, weight: .bold))
-                    .foregroundStyle(Color(rgb: ground.tokens.cell))
+                    .foregroundStyle(Color(rgb: ground.initialInk(on: color)))
                 if let url = person.avatarUrl, let picture = cache?.image(for: url) {
                     picture.resizable().scaledToFill().frame(width: side, height: side).clipShape(shape)
                 }
@@ -152,7 +153,7 @@
             ForEach(parts.wait.people, id: \.userId) { person in
                 let isYou = person.userId == parts.model.you
                 HStack(spacing: 7) {
-                    SlopFaceMark(person: person, color: parts.color(person.userId), ground: parts.ground, isYou: isYou)
+                    SlopFaceMark(person: person, color: parts.rgb(person.userId), ground: parts.ground, isYou: isYou)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: isYou ? Copy.crews.you : SlopWords.name(person)).font(.subheadline.weight(.semibold))
                             .foregroundStyle(parts.ink)
@@ -170,7 +171,7 @@
             ForEach(parts.model.toCome, id: \.userId) { person in
                 let one = SlopPerson(userId: person.userId, name: person.name, avatarUrl: person.avatarUrl, here: false)
                 HStack(spacing: 7) {
-                    SlopFaceMark(person: one, color: parts.color(one.userId), ground: parts.ground)
+                    SlopFaceMark(person: one, color: parts.rgb(one.userId), ground: parts.ground)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: SlopWords.name(one)).font(.subheadline.weight(.semibold))
                         Text(verbatim: Copy.slop.wait.notYet).font(.caption)

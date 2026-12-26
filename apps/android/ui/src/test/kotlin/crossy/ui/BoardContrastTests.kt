@@ -102,9 +102,25 @@ class BoardContrastTests {
                 }
             }
         }
-        // Ochre and coral on a light ground, in every theme; nothing by night.
-        val allowed = GridGround.entries.filter { !it.isDark }.flatMap { listOf("$it.ochre", "$it.coral") }.toSet()
+        // The five lighter colours on a light ground, in every theme; nothing by night.
+        val light = listOf("orange", "pink", "gold", "green", "sky")
+        val allowed = GridGround.entries.filter { !it.isDark }.flatMap { ground -> light.map { "$ground.$it" } }.toSet()
         assertTrue(allowed.containsAll(deepened), "unexpected deepening: $deepened")
+    }
+
+    // 3:1 by day, where white is kept wherever it holds, and 4.5:1 by night.
+    @Test
+    fun anInitialReadsOnItsPersonsColour_everyRosterColor_everyGround() {
+        for (ground in GridGround.entries) {
+            val dark = mutableListOf<String>()
+            for (identity in IdentityRoster.colors) {
+                val color = ground.rosterColor(identity)
+                val ink = ground.initialInk(color)
+                assertTrue(contrast(ink, color) >= if (ground.isDark) 4.5 else 3.0, "$ground ${identity.name}: initial")
+                if (ink != ground.tokens.cell) dark += identity.name
+            }
+            assertEquals(if (ground.isDark) emptyList() else listOf("orange", "gold", "sky"), dark, "$ground")
+        }
     }
 
     @Test

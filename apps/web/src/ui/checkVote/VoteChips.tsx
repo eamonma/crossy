@@ -13,10 +13,12 @@ import { Copy } from "@crossy/copy/web";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { ElectorChip } from "./voteView";
 import { identityColor } from "../identityRoster";
+import { initialInk } from "../initialInk";
 import { useTheme } from "../useTheme";
 
 function Chip({ chip }: { chip: ElectorChip }) {
   const isDark = useTheme().theme === "dark";
+  const color = identityColor(chip.color, isDark);
   return (
     <li
       className="relative leading-none"
@@ -47,8 +49,8 @@ function Chip({ chip }: { chip: ElectorChip }) {
           )}
           <AvatarFallback
             style={{
-              backgroundColor: identityColor(chip.color, isDark),
-              color: "#fff",
+              backgroundColor: color,
+              color: initialInk(color, isDark),
             }}
           >
             {chip.initial}

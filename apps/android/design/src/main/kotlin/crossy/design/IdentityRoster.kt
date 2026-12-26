@@ -1,8 +1,8 @@
 // Mirrors apps/ios/Sources/CrossyDesign/IdentityRoster.swift. The twelve-color identity
 // roster (apps/ios/DESIGN.md §3, ID-8): the only color in the system. Each color is a
 // light-ground/dark-ground pair, tuned to hold on bone and on void, distinct at 12 px in
-// the corner of a cell. Values are a starting set pending the on-device contrast pass; the
-// structure (12, paired per ground, hash-indexed) does not move.
+// the corner of a cell. The values may be tuned, and then every client's copy moves with
+// vectors/identity/roster.json; the structure (12, paired per ground, hash-indexed) does not move.
 //
 // Ratification status: the hash (IdentityHash.fnv1a32) is the ratified cross-client
 // contract (root DESIGN.md §8; canonical code apps/session/src/color.ts). The roster and
@@ -21,25 +21,25 @@ data class IdentityColor(
 )
 
 object IdentityRoster {
-    val violet = IdentityColor("violet", RGBColor(0x6F66D4), RGBColor(0x9D95FF))
-    val poppy = IdentityColor("poppy", RGBColor(0xDE5722), RGBColor(0xFF7A50))
-    val teal = IdentityColor("teal", RGBColor(0x17917F), RGBColor(0x3BC7B4))
-    val magenta = IdentityColor("magenta", RGBColor(0xC2497D), RGBColor(0xE06B9E))
-    val ochre = IdentityColor("ochre", RGBColor(0xC98A1B), RGBColor(0xE0A93E))
-    val cobalt = IdentityColor("cobalt", RGBColor(0x3D6BD6), RGBColor(0x6E93E8))
-    val moss = IdentityColor("moss", RGBColor(0x6B8F3C), RGBColor(0x90B45E))
-    val rust = IdentityColor("rust", RGBColor(0xB0503C), RGBColor(0xD97862))
-    val plum = IdentityColor("plum", RGBColor(0x8A4E9E), RGBColor(0xB278C6))
-    val cyan = IdentityColor("cyan", RGBColor(0x2596A8), RGBColor(0x4FBCCE))
-    val coral = IdentityColor("coral", RGBColor(0xE06A5A), RGBColor(0xF4917F))
-    val slate = IdentityColor("slate", RGBColor(0x5E6B8C), RGBColor(0x8C99BA))
+    val violet = IdentityColor("violet", RGBColor(0x8B68E8), RGBColor(0xC0A8FF))
+    val orange = IdentityColor("orange", RGBColor(0xF56C2A), RGBColor(0xFF7C00))
+    val teal = IdentityColor("teal", RGBColor(0x01887E), RGBColor(0x16C2A5))
+    val pink = IdentityColor("pink", RGBColor(0xE5619D), RGBColor(0xFF8CC0))
+    val gold = IdentityColor("gold", RGBColor(0xC29C0C), RGBColor(0xE9B12C))
+    val blue = IdentityColor("blue", RGBColor(0x0A6ADB), RGBColor(0x5295FE))
+    val green = IdentityColor("green", RGBColor(0x599D33), RGBColor(0x93C850))
+    val brown = IdentityColor("brown", RGBColor(0x98551B), RGBColor(0xB98963))
+    val plum = IdentityColor("plum", RGBColor(0x883498), RGBColor(0xC56ED6))
+    val sky = IdentityColor("sky", RGBColor(0x37A5D3), RGBColor(0x68C3ED))
+    val red = IdentityColor("red", RGBColor(0xD32C3B), RGBColor(0xFC596C))
+    val slate = IdentityColor("slate", RGBColor(0x485570), RGBColor(0x9698BA))
 
     /// The roster in slot order, exactly the apps/ios/DESIGN.md §3 table order. Slot order
     /// is part of the (proposed) cross-client contract: reordering reassigns everyone's
     /// color.
     val colors: List<IdentityColor> = listOf(
-        violet, poppy, teal, magenta, ochre, cobalt,
-        moss, rust, plum, cyan, coral, slate,
+        violet, orange, teal, pink, gold, blue,
+        green, brown, plum, sky, red, slate,
     )
 
     /// Roster slot for a user: `fnv1a32(user_id) mod 12`. Deterministic and

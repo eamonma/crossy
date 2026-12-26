@@ -1156,7 +1156,7 @@ fun RoomScreen(
     val callKey = if (pencilKeyShown && selfId != null && render.sync != SyncState.CONNECTING) {
         CallKey(
             initial = DisplayName.initialOf(self?.displayName ?: ""),
-            colour = ground.rosterColor(puckIdentity(selfId, self?.color)).toColor(),
+            colour = ground.rosterColor(puckIdentity(selfId, self?.color)),
             button = flareButton,
             now = { flareNow() },
             onDown = {
