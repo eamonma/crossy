@@ -5,7 +5,6 @@ import { Copy } from "@crossy/copy/studio";
 import { Copy as SiteCopy } from "@crossy/copy/web";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Navigate } from "../nav";
-import { InShell } from "./inShell";
 import { studioDevice } from "./device";
 import type { StudioDevice, StudioServer } from "./device";
 import { PuzzleList } from "./home/PuzzleList";
@@ -36,49 +35,48 @@ function usePrivatePage(): void {
 export interface StudioProps {
   /** The open puzzle; absent on the list of them. */
   puzzleId: string | undefined;
+  /** The page a new puzzle is started on, for somebody who has some. */
+  starting?: boolean | undefined;
   params: URLSearchParams;
   navigate: Navigate;
   /** Where a maker's account is kept. */
   server?: StudioServer;
-  /** It stands inside the app, beside its sidebar. */
-  inShell?: boolean;
   /** The browser, for tests. */
   device?: StudioDevice;
 }
 
 export default function Studio({
   puzzleId,
+  starting = false,
   params,
   navigate,
   server,
-  inShell = false,
   device = studioDevice(server),
 }: StudioProps) {
   usePrivatePage();
   return (
-    <InShell value={inShell}>
-      <TooltipProvider delayDuration={150}>
-        <div className="st-root ph-no-capture bg-background text-text">
-          {puzzleId === undefined ? (
-            <PuzzleList
-              repository={device.repository}
-              account={device.account}
-              publishing={device.online?.publishing}
-              params={params}
-              navigate={navigate}
-              now={device.now}
-            />
-          ) : (
-            <PuzzlePage
-              key={puzzleId}
-              puzzleId={puzzleId}
-              device={device}
-              params={params}
-              navigate={navigate}
-            />
-          )}
-        </div>
-      </TooltipProvider>
-    </InShell>
+    <TooltipProvider delayDuration={150}>
+      <div className="st-root ph-no-capture bg-background text-text">
+        {puzzleId === undefined ? (
+          <PuzzleList
+            repository={device.repository}
+            account={device.account}
+            publishing={device.online?.publishing}
+            params={params}
+            navigate={navigate}
+            starting={starting}
+            now={device.now}
+          />
+        ) : (
+          <PuzzlePage
+            key={puzzleId}
+            puzzleId={puzzleId}
+            device={device}
+            params={params}
+            navigate={navigate}
+          />
+        )}
+      </div>
+    </TooltipProvider>
   );
 }

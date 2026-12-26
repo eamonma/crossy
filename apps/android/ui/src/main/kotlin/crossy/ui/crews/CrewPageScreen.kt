@@ -111,6 +111,7 @@ fun CrewPageScreen(
     var isRefreshing by remember { mutableStateOf(false) }
     var isNaming by remember { mutableStateOf(false) }
 
+    LaunchedEffect(model) { crews.comesBack(model.crewId) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(model) {
         // Nothing is asked from behind.
@@ -128,8 +129,9 @@ fun CrewPageScreen(
         model.heard()
     }
 
-    val link = model.link?.address
-    val share: (() -> Unit)? = link?.let { { onShareLink(it) } }
+    // A new crew has no link until somebody wants it.
+    val share: (() -> Unit)? =
+        if (model.isMade && model.link == null) null else ({ scope.launch { model.linkToShare()?.let(onShareLink) } })
     Scaffold(
         containerColor = ground.tokens.canvas.toColor(),
         topBar = {
@@ -141,7 +143,7 @@ fun CrewPageScreen(
                 actions = {
                     if (model.crew != null && model.load != CrewPageModel.Load.MISSING) {
                         if (share != null) {
-                            IconButton(share) { Icon(Icons.Filled.Share, contentDescription = Copy.crews.settings.shareLink) }
+                            IconButton(share, enabled = !model.isBusy) { Icon(Icons.Filled.Share, contentDescription = Copy.crews.settings.shareLink) }
                         }
                         CrewSettingsMenu(model) { isNaming = true }
                     }
@@ -153,7 +155,12 @@ fun CrewPageScreen(
                 ),
             )
         },
-        snackbarHost = { CrewSaidBar(said?.let { CrewMessage(it) }, onUndo = {}) },
+        snackbarHost = {
+            Column {
+                CrewLeftBars(crews)
+                CrewSaidBar(said?.let { CrewMessage(it) }, onUndo = {})
+            }
+        },
         bottomBar = { CrewBanner(crews, Modifier.navigationBarsPadding()) },
     ) { inner ->
         val crew = model.crew
@@ -188,9 +195,12 @@ fun CrewPageScreen(
 
     if (isNaming) NameCrewDialog(model) { isNaming = false }
     model.question?.let { question ->
-        CrewQuestionDialog(question, onDismiss = { model.question = null }) {
-            scope.launch { if (model.confirm(question)) onHome() }
-        }
+        CrewQuestionDialog(
+            question,
+            onDismiss = { model.question = null },
+            onInstead = { scope.launch { model.instead() } },
+            onYes = { scope.launch { if (model.confirm(question)) onHome() } },
+        )
     }
 }
 
@@ -207,12 +217,14 @@ private fun CrewSettingsMenu(model: CrewPageModel, onName: () -> Unit) {
                 act()
             }
             DropdownMenuItem({ Text(model.nameTitle) }, onClick = pick(onName))
-            DropdownMenuItem({ Text(Copy.crews.settings.newLink) }, onClick = pick { model.ask(CrewQuestion.Act.NewLink) })
-            HorizontalDivider()
-            DropdownMenuItem(
-                { Text(Copy.crews.settings.leave, color = MaterialTheme.colorScheme.error) },
-                onClick = pick { model.ask(CrewQuestion.Act.Leave) },
-            )
+            if (model.isMade) {
+                DropdownMenuItem({ Text(Copy.crews.settings.newLink) }, onClick = pick { model.ask(CrewQuestion.Act.NewLink) })
+                HorizontalDivider()
+                DropdownMenuItem(
+                    { Text(Copy.crews.settings.leave, color = MaterialTheme.colorScheme.error) },
+                    onClick = pick { model.ask(CrewQuestion.Act.Leave) },
+                )
+            }
         }
     }
 }
@@ -256,18 +268,30 @@ private fun NameCrewDialog(model: CrewPageModel, onDone: () -> Unit) {
 }
 
 @Composable
-private fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, onYes: () -> Unit) {
+private fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, onInstead: () -> Unit, onYes: () -> Unit) {
+    val yes = @Composable {
+        TextButton(onYes) {
+            val isPlain = question.act == CrewQuestion.Act.NewLink
+            Text(question.yes, color = if (isPlain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+        }
+    }
+    val cancel = @Composable { TextButton(onDismiss) { Text(Copy.crews.settings.cancel) } }
+    val instead = question.instead
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(question.title) },
         text = { Text(question.body, color = CrewColors.quiet(currentGround())) },
-        confirmButton = {
-            TextButton(onYes) {
-                val isPlain = question.act == CrewQuestion.Act.NewLink
-                Text(question.yes, color = if (isPlain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+        // Three do not fit on a phone's line, and a line that wraps would part them anyhow.
+        confirmButton = if (instead == null) yes else {
+            {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                    yes()
+                    TextButton(onInstead) { Text(instead) }
+                    cancel()
+                }
             }
         },
-        dismissButton = { TextButton(onDismiss) { Text(Copy.crews.settings.cancel) } },
+        dismissButton = cancel.takeIf { instead == null },
     )
 }
 
@@ -315,7 +339,7 @@ private fun CrewPageBody(
                 }
             }
         }
-        if (crew.people.size > 1) InvitationsSwitch(model, g)
+        if (model.hasSwitch) InvitationsSwitch(model, g)
         val games = model.games
         if (games != null && games.games.isNotEmpty()) {
             SettingsGroup(g, header = Copy.crews.page.together.title) {
@@ -352,8 +376,8 @@ private fun MakingRow(model: CrewPageModel, crew: Crew, making: CrewMaking, onEn
     }
 }
 
-private fun enterTitle(inRoom: Boolean): String = if (inRoom) Copy.crews.page.openPuzzle else Copy.crews.page.joinPuzzle
-private val CrewPuzzleOn.enterTitle: String get() = enterTitle(inRoom)
+internal fun enterTitle(inRoom: Boolean): String = if (inRoom) Copy.crews.page.openPuzzle else Copy.crews.page.joinPuzzle
+internal val CrewPuzzleOn.enterTitle: String get() = enterTitle(inRoom)
 
 @Composable
 private fun CrewHead(
@@ -381,7 +405,7 @@ private fun CrewHead(
             modifier = Modifier.semantics { contentDescription = table },
             showsNames = chairsAreNamed,
             menuLabel = { Copy.crews.person.show(name = it.spoken) },
-            menu = { chair, dismiss -> crew.people.firstOrNull { it.userId == chair.id }?.let { PersonMenu(it, crew, model, dismiss) } },
+            menu = if (!model.isMade) null else { chair, dismiss -> crew.people.firstOrNull { it.userId == chair.id }?.let { PersonMenu(it, crew, model, dismiss) } },
         ) {
             if (on != null) CrewPuzzlePicture(on.face, size * 0.29f)
         }
@@ -403,11 +427,14 @@ private fun CrewHead(
                 fontSize = 13.sp, lineHeight = 18.sp, color = CrewColors.quiet(ground), textAlign = TextAlign.Center,
             )
         }
-        Box(Modifier.padding(top = 12.dp)) {
+        Column(Modifier.padding(top = 12.dp)) {
             when {
                 on != null -> CrewMainButton(on.enterTitle, enabled = !model.isBusy) { onEnter(on) }
-                // Alone, the link is the next thing to do.
-                crew.people.size < 2 -> if (onShare != null) CrewMainButton(Copy.crews.settings.shareLink, onClick = onShare)
+                // Alone, the link is the next thing to do, and a puzzle can wait there for whoever comes.
+                crew.people.size < 2 -> {
+                    if (onShare != null) CrewMainButton(Copy.crews.settings.shareLink, enabled = !model.isBusy, onClick = onShare)
+                    CrewOtherButton(crew.startTitle, enabled = !model.isBusy) { onStart(crew.crewId) }
+                }
                 else -> CrewMainButton(crew.startTitle) { onStart(crew.crewId) }
             }
         }

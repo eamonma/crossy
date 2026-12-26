@@ -94,10 +94,10 @@ function publishingFor(puzzle: OpenedPuzzle) {
       presses,
       newKey: () => "k1",
       now: Date.now,
+      signIn: () => {},
     },
     {
       saveToAccount: () => {},
-      signInHref: "/",
       inviteHref: () => "/",
       roomHref: () => "/",
     },

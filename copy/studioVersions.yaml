@@ -38,6 +38,20 @@ messages:
   studioVersions.yesterday:
     text: "Yesterday"
     note: "Heading over the versions of yesterday."
+  # The menu on a named version: Rename and Delete, in the words of a puzzle's own menu
+  studioVersions.rename.title:
+    text: "Rename version"
+    note: "Heading of the box that changes a named version's name."
+  studioVersions.delete.title:
+    text: "Delete the version “{name}”?"
+    args: { name: string }
+    note: "Heading of the question before a named version is deleted. name is the version's name."
+  studioVersions.delete.body:
+    text: "You can't get a deleted version back. Your puzzle stays as it is."
+    note: "Under that heading."
+  studioVersions.delete.confirm:
+    text: "Delete version"
+    note: "Button that deletes the version."
   studioVersions.why.automatic:
     text: "Saved as you worked"
     note: "Why a version was kept: by itself, every ten minutes or so."
@@ -149,7 +163,7 @@ messages:
     text: "Another device's copy was just kept as a version. Look at that copy, then try again."
     note: "When two devices changed the same part at that moment."
   studioVersions.stopped.tooMany:
-    text: "This puzzle has 200 named versions, the most it can have."
+    text: "This puzzle has 200 named versions, the most it can have. Delete a version you don't need, then try again."
     note: "When a version can't be named."
   studioVersions.stopped.none:
     text: "That version isn't kept any more."

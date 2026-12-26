@@ -54,7 +54,7 @@ final class SlopStruckType {
 
     func strike(
         _ name: String, _ kind: SlopMetalKind, _ letters: [SlopStruck], flies: Bool, isStill: Bool,
-        clip: ClosedRange<CGFloat>?
+        clip: ClosedRange<CGFloat>?, alpha: Float = 1
     ) {
         guard let cast = SlopPress.shared.cast(kind) else { return }
         let index = groups.firstIndex { $0.name == name }
@@ -98,6 +98,7 @@ final class SlopStruckType {
             }
             made.append(next)
         }
+        for i in made.indices { made[i].alpha = alpha }
         let group = Group(
             name: name, kind: kind, capHeight: cast.capHeight, letters: made,
             clip: clip.map { Float($0.lowerBound)...Float($0.upperBound) }, flies: flies)

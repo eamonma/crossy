@@ -3,6 +3,7 @@ import type {
   NameVersionRequest,
   PuzzleSaved,
   PuzzleVersion,
+  RenameVersionRequest,
   RestoreRequest,
   VersionList,
   VersionOpened,
@@ -27,6 +28,9 @@ const versionOf = ({
   filled: progress.filled,
 });
 
+const hasGone = (why: Awaited<ReturnType<typeof whyNot>>): boolean =>
+  why.status === "refused" && why.code === "VERSION_NOT_FOUND";
+
 export function httpVersions(account: string, deps: HttpDeps): VersionsPort {
   const ask = askAs(account, deps);
   const at = (id: string): string => `/studio/puzzles/${id}`;
@@ -48,9 +52,7 @@ export function httpVersions(account: string, deps: HttpDeps): VersionsPort {
           return { status: "opened", document };
         }
         const why = await whyNot(response);
-        return why.status === "refused" && why.code === "VERSION_NOT_FOUND"
-          ? { status: "none" }
-          : orOffline(why);
+        return hasGone(why) ? { status: "none" } : orOffline(why);
       }),
     name: (id, revision, name) => {
       const request: NameVersionRequest = { name, revision };
@@ -70,6 +72,32 @@ export function httpVersions(account: string, deps: HttpDeps): VersionsPort {
         },
       );
     },
+    rename: (id, versionId, name) => {
+      const request: RenameVersionRequest = { name };
+      return ask(
+        `${at(id)}/versions/${versionId}`,
+        json("PATCH", request),
+        async (response) => {
+          if (response.ok)
+            return {
+              status: "renamed",
+              version: versionOf((await response.json()) as PuzzleVersion),
+            };
+          const why = await whyNot(response);
+          return hasGone(why) ? { status: "none" } : orOffline(why);
+        },
+      );
+    },
+    remove: (id, versionId) =>
+      ask(
+        `${at(id)}/versions/${versionId}`,
+        { method: "DELETE" },
+        async (response) => {
+          if (response.ok) return { status: "removed" };
+          const why = await whyNot(response);
+          return hasGone(why) ? { status: "removed" } : orOffline(why);
+        },
+      ),
     use: (id, versionId, from) => {
       const request: RestoreRequest = { versionId };
       const init = json("POST", request);

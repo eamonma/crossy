@@ -23,7 +23,7 @@ import {
 } from "./format";
 import type { Layout, PanelBook } from "./format";
 import { RETIRED, broughtToSteps, isRecord } from "./earlier";
-import { PRESETS, asShipped, isStep, presetById } from "./presets";
+import { PRESETS, isStep, presetById } from "./presets";
 import { readSizes, sizesAfter, withSizes } from "./sizes";
 import type { StepSizes } from "./sizes";
 
@@ -187,7 +187,7 @@ export function createLayoutStore({
 }: LayoutStoreDeps): LayoutStore {
   const listeners = createListeners();
   const shipped: Shipped = new Map(
-    PRESETS.map((preset) => [preset.id, asShipped(preset, panels)]),
+    PRESETS.map(({ id, layout }) => [id, layout]),
   );
   /** False once the browser refuses to read or write: what is in hand is then all there is. */
   let keeping = storage !== null;

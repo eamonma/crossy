@@ -12,8 +12,10 @@ import crossy.slop.WaitScreen
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
 import crossy.ui.crews.CrewsAnswer
+import crossy.ui.crews.CrewsFailure
 import crossy.ui.crews.CrewsModel
 import crossy.ui.crews.CrewsStandIn
+import crossy.ui.crews.NEW_CREW
 import crossy.ui.crews.Sample
 import crossy.ui.plan.PersonClock
 import java.time.ZoneId
@@ -200,6 +202,30 @@ class SlopModelsTests {
         from.goOn()
         from.make()
         assertNull(server.asked.last().crewId)
+    }
+
+    @Test
+    fun `asking for a new crew makes the crew, and a second try is for the same one`() = runTest {
+        val port = CrewsStandIn()
+        port.made = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.CREW_LIMIT))
+        val crews = CrewsModel(port, backgroundScope)
+        crews.account("priya", listOf("crews"))
+        runCurrent()
+        val poster = poster("shrimp law", crews = crews, from = NEW_CREW)
+        poster.goOn()
+        assertEquals(Copy.crews.new, poster.crewName)
+        assertEquals(listOf(NEW_CREW), poster.crews.map { it.crewId })
+        assertEquals(emptyList<String>(), port.calls("make"))
+        // No crew, and nothing asked of Slop.
+        poster.make()
+        assertEquals(Copy.crews.error.limit, poster.ask.problem(clock))
+        assertTrue(server.asked.isEmpty())
+        port.made = CrewsAnswer.Got(Sample.crew("made", name = null))
+        server.asks = SlopAnswer.Failed(code(APIErrorCode.SLOP_BUSY))
+        poster.make()
+        poster.make()
+        assertEquals(2, port.calls("make").size)
+        assertEquals(listOf<String?>("made", "made"), server.asked.map { it.crewId })
     }
 
     /** Nobody is asked whose name is not on the screen. */

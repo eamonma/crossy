@@ -4,6 +4,8 @@
 package crossy.ui.crews
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,19 +19,28 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -110,21 +121,50 @@ internal fun CrewCloseButton(label: String, modifier: Modifier = Modifier, onCli
 /** One line said after a press whose own control has gone, with Undo where there is one. */
 @Composable
 fun CrewSaidBar(message: CrewMessage?, onUndo: (String) -> Unit, modifier: Modifier = Modifier) {
-    if (message == null) return
+    if (message != null) SaidBar(message.text, message.undo?.let { { onUndo(it) } }, modifier)
+}
+
+/** A line for each crew just left, with the time to undo it. A finger or the keyboard on the line stops the
+ *  time, and a line swiped away leaves nothing to undo. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CrewLeftBars(crews: CrewsModel) {
+    for (left in crews.left) key(left.crewId) {
+        val swipe = rememberSwipeToDismissBoxState(
+            confirmValueChange = { to -> (to != SwipeToDismissBoxValue.Settled).also { if (it) crews.putAway(left.crewId) } },
+        )
+        DisposableEffect(crews) { onDispose { crews.hold(left.crewId, false) } }
+        SwipeToDismissBox(
+            swipe, backgroundContent = {},
+            modifier = Modifier
+                .onFocusChanged { crews.hold(left.crewId, it.hasFocus) }
+                .pointerInput(crews) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        crews.hold(left.crewId, true)
+                        do { val fingers = awaitPointerEvent(PointerEventPass.Final).changes } while (fingers.any { it.pressed })
+                        crews.hold(left.crewId, false)
+                    }
+                },
+        ) { SaidBar(Copy.crews.said.left(crew = left.called), onUndo = { crews.stay(left.crewId) }) }
+    }
+}
+
+@Composable
+private fun SaidBar(text: String, onUndo: (() -> Unit)?, modifier: Modifier = Modifier) {
     val tokens = currentGround().tokens
-    val undo = message.undo
     Snackbar(
         modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
         containerColor = tokens.ink.toColor(),
         contentColor = tokens.canvas.toColor(),
-        action = if (undo == null) null else {
+        action = if (onUndo == null) null else {
             {
-                TextButton({ onUndo(undo) }, colors = ButtonDefaults.textButtonColors(contentColor = tokens.canvas.toColor())) {
+                TextButton(onUndo, colors = ButtonDefaults.textButtonColors(contentColor = tokens.canvas.toColor())) {
                     Text(Copy.crews.said.undo, fontWeight = FontWeight.SemiBold)
                 }
             }
         },
-    ) { Text(message.text) }
+    ) { Text(text) }
 }
 
 /** A page with nothing to show: what happened, and the one way on. */

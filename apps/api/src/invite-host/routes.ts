@@ -19,7 +19,7 @@
 //
 // INV-6 / DESIGN.md §7: the code is shape-gated against the CHECK alphabet BEFORE any DB lookup,
 // so garbage never probes the index; a malformed or unknown code is bounced to the web home, never
-// an oracle 404; and no board state or solution is ever read or rendered here. The host is read
+// an oracle 404, at one address for both, by which home says that the link names no room; and no board state or solution is ever read or rendered here. The host is read
 // from the request URL (`new URL(c.req.url).hostname`), which @hono/node-server builds from the
 // incoming Host header in production and a test sets by passing an absolute URL; the `Host` header
 // itself is a forbidden header the Fetch layer will not let a test set.
@@ -276,6 +276,8 @@ export function inviteHostMiddleware(deps: AppDeps): MiddlewareHandler<ApiEnv> {
   }
 
   const home = `${webOrigin}/`;
+  // Home, told that a link named no room (linkUnknown in apps/web/src/nav.ts).
+  const lost = `${home}?link=unknown`;
   const tv = tvPage(webOrigin);
   const limiter = createRateLimiter({
     limit: CODE_LIMIT_PER_WINDOW,
@@ -321,12 +323,12 @@ export function inviteHostMiddleware(deps: AppDeps): MiddlewareHandler<ApiEnv> {
 
     const code = normalizeInviteCode(decodeURIComponent(segment));
     // Shape-gate before any DB touch: a code that cannot be a real code never probes the index.
-    if (!INVITE_CODE_PATTERN.test(code)) return c.redirect(home, 302);
+    if (!INVITE_CODE_PATTERN.test(code)) return c.redirect(lost, 302);
 
     const found = await findGameByInviteCode(deps.db, code);
     // Unknown code bounces to the web home, not a 404: the code is the lookup key, so there is no
     // game existence to protect, and a home redirect gives no valid-vs-invalid oracle a 404 would.
-    if (found === null) return c.redirect(home, 302);
+    if (found === null) return c.redirect(lost, 302);
 
     const shortUrl = `https://${inviteHost}/${found.inviteCode}`;
     const gameUrl = `${webOrigin}/game/${encodeURIComponent(found.gameId)}?code=${found.inviteCode}`;

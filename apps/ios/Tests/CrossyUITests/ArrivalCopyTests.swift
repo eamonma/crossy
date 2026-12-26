@@ -32,6 +32,7 @@ final class ArrivalCopyTests: XCTestCase {
             "FULL_ACCOUNT_REQUIRED": Copy.common.errors.fullAccountRequired,
             "VALIDATION": Copy.join.error.invalidCode,
             "INTERNAL": Copy.common.errors.unknown,
+            "NOT_PARTICIPANT": Copy.join.error.inviteRequired,
         ]
         for (code, message) in expected {
             XCTAssertEqual(ArrivalCopy.sentence(forCode: code), message, code ?? "nil")

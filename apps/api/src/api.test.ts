@@ -1700,7 +1700,7 @@ describe("invite host GET /{code} (PROTOCOL.md §12 Invite links)", () => {
       headers: { "sec-fetch-mode": "navigate" },
     });
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe(`${WEB_ORIGIN}/`);
+    expect(res.headers.get("location")).toBe(`${WEB_ORIGIN}/?link=unknown`);
   });
 });
 

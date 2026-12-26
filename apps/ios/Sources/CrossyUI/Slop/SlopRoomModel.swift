@@ -80,12 +80,6 @@ public final class SlopRoomModel {
     var hasBoard: Bool { played?.mask != nil && !(screen?.line.isOver ?? true) }
     /// The pattern the puzzle has, once it stands on this screen.
     var pattern: SlopPattern? { isSettled ? wait?.ask.mask.map(SlopPattern.init(mask:)) : nil }
-    /// The words, as far as a joke or a picture may know them: never private ones, not even for whoever typed
-    /// them, since theirs may not be the only eyes on the screen, and none once there is no puzzle.
-    var wordsForArt: String? {
-        guard let ask = wait?.ask, !ask.wordsPrivate, screen?.line.isOver == false else { return nil }
-        return ask.words
-    }
     /// The colour each person will have in the room.
     var slots: [String: Int] {
         let crew = wait?.crew.map { Dictionary($0.people.map { ($0.userId, $0.slot) }, uniquingKeysWith: { a, _ in a }) } ?? [:]

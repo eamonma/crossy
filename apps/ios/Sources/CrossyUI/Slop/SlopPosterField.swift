@@ -88,6 +88,10 @@
         var onFocus: (Bool) -> Void = { _ in }
         /// Room kept clear at its foot, for what stands there over the poster.
         var foot: CGFloat = 0 { didSet { if foot != oldValue { arrange() } } }
+        /// Something to type, while nothing is typed. It is on the poster and never in the field.
+        var example: String? { didSet { if example != oldValue { arrange() } } }
+        /// Where the field is on the screen. It can move there without another size.
+        var place = CGRect.zero { didSet { if place != oldValue { arrange() } } }
         /// Nobody is typing, and the rows can be made even.
         var isAtRest = false { didSet { if isAtRest != oldValue { arrange() } } }
         private(set) var setting = SlopPoster.Setting(face: .wide, em: 90)
@@ -96,6 +100,8 @@
         private var isArranging = false
         private var arranged = CGSize.zero
         private var isWaitingForMetal = false
+        /// Where the caret stands before an example.
+        private var before: CGRect?
 
         init() {
             _ = SlopFace.ready
@@ -179,6 +185,32 @@
             if textContainerInset != insets { textContainerInset = insets }
             if !setting.scrolls, contentOffset != .zero { contentOffset = .zero }
             strike(metal)
+            show(text.isEmpty ? example : nil)
+        }
+
+        /// Puts the example on the poster, once all of it is metal, or takes it off.
+        private func show(_ words: String?) {
+            let was = before
+            defer {
+                if before != was {
+                    for case let selection as UITextSelectionDisplayInteraction in interactions { selection.setNeedsSelectionUpdate() }
+                }
+            }
+            before = nil
+            guard let stage, window != nil else { return }
+            guard let words else { return stage.print("example", .gold, [], alpha: 0) }
+            let example = SlopExample(words, in: bounds.size, advance: Self.advance) { Self.faces[$0]!.capHeight / 100 }
+            let kind = Self.kind(example.setting.face)
+            let sheet = SlopPress.shared.isReady ? SlopPress.shared.cast(kind) : nil
+            let missing = Set(example.letters.map(\.letter).filter { sheet?.ready($0) == nil })
+            guard missing.isEmpty else {
+                stage.print("example", kind, [], alpha: 0)
+                return cast(missing, kind)
+            }
+            before = example.caret
+            stage.print(
+                "example", kind,
+                example.letters.map { SlopStruck(letter: $0.letter, pen: onPage($0.pen), em: example.setting.em) }, alpha: 0.5)
         }
 
         /// Gives every character its ink, and answers which of them are metal.
@@ -215,16 +247,15 @@
             }
             textStorage.endEditing()
             manager.ensureLayout(for: textContainer)
-            if !missing.isEmpty { cast(missing) }
+            if !missing.isEmpty { cast(missing, Self.kind(setting.face)) }
             return metal
         }
 
         /// Has these cast away from the main thread, and sets the prompt again once they are. A letter the sheet
         /// has no more room for stays in ink.
-        private func cast(_ letters: Set<Character>) {
+        private func cast(_ letters: Set<Character>, _ kind: SlopMetalKind) {
             guard !isWaitingForMetal else { return }
             isWaitingForMetal = true
-            let kind = Self.kind(setting.face)
             Task { [weak self] in
                 guard await SlopPress.shared.isWarm(), let sheet = SlopPress.shared.cast(kind) else { return }
                 let isAny = await Task.detached(priority: .userInitiated) {
@@ -235,6 +266,7 @@
             }
         }
 
+        private func onPage(_ point: CGPoint) -> CGPoint { convert(point, to: stage?.page) }
         private func strike(_ metal: [(at: Int, letter: Character)]) {
             guard let stage, window != nil else { return }
             let shift = CGPoint(x: textContainerInset.left, y: textContainerInset.top)
@@ -244,9 +276,9 @@
                 let at = manager.location(forGlyphAt: glyph)
                 return SlopStruck(
                     letter: one.letter,
-                    pen: convert(CGPoint(x: row.x + at.x + shift.x, y: row.y + at.y + shift.y), to: nil), em: setting.em)
+                    pen: onPage(CGPoint(x: row.x + at.x + shift.x, y: row.y + at.y + shift.y)), em: setting.em)
             }
-            let frame = convert(bounds, to: nil)
+            let frame = convert(bounds, to: stage.page)
             stage.strike(
                 "prompt", Self.kind(setting.face), letters, clip: setting.scrolls ? frame.minY...(frame.maxY - foot) : nil)
         }
@@ -254,6 +286,7 @@
         // MARK: Laying out
 
         override func caretRect(for position: UITextPosition) -> CGRect {
+            if let before, !hasText { return before }
             let row = super.caretRect(for: position)
             let (wide, tall) = (max(3, setting.em * 0.055), cap * setting.em * 1.2)
             return CGRect(x: row.midX - wide / 2, y: row.midY - tall / 2, width: wide, height: tall)
@@ -415,6 +448,10 @@
         var foot: CGFloat = 0
         var isReadOnly = false
         var isAtRest = false
+        /// Something to type, shown while nothing is.
+        var example: String?
+        /// Where this is on the screen.
+        var place = CGRect.zero
         let onReturn: () -> Void
         let label: String
 
@@ -422,7 +459,8 @@
             let view = SlopPosterTextView()
             view.stage = stage
             view.returnKeyType = .next
-            view.accessibilityLabel = label
+            // What is said to press it by voice is the question alone.
+            view.accessibilityUserInputLabels = [label]
             return view
         }
         func updateUIView(_ view: SlopPosterTextView, context: Context) {
@@ -433,6 +471,9 @@
             view.isAtRest = isAtRest
             view.isEditable = !isReadOnly
             view.take(words)
+            view.example = example
+            view.place = place
+            view.accessibilityLabel = SlopExamples.label(label, example: example, words: words)
             // After this update, or SwiftUI is told of a change while it makes one.
             Task { @MainActor in view.wantsKeys = isTyping }
         }

@@ -7,14 +7,13 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CommandMenuProvider } from "../commands/CommandMenuProvider";
-import { NavPrefsProvider } from "../ui/useNavPrefs";
-import { ThemeProvider } from "../ui/useTheme";
+import { AccountUnreachable } from "./contracts";
 import { fakeServices } from "./contracts/fakes";
 import type { StudioDevice } from "./device";
 import Studio from "./Studio";
 import { createDeviceRepository } from "./storage/deviceRepository";
 import { fakeLocks, tabRow } from "./storage/testTabs";
+import { InApp } from "./inApp.test-util";
 import { createUnsavedStore } from "./storage/unsaved";
 
 /** `act`, on only while it runs: a save lands whenever it lands, and that is not a mistake here. */
@@ -90,21 +89,18 @@ async function show(): Promise<void> {
   const id = at.split("/")[2];
   await doing(async () =>
     root.render(
-      <ThemeProvider>
-        <NavPrefsProvider>
-          <CommandMenuProvider>
-            <Studio
-              puzzleId={id}
-              params={new URLSearchParams()}
-              device={device}
-              navigate={(to) => {
-                at = to;
-                void show();
-              }}
-            />
-          </CommandMenuProvider>
-        </NavPrefsProvider>
-      </ThemeProvider>,
+      <InApp>
+        <Studio
+          puzzleId={id === "new" ? undefined : id}
+          starting={id === "new"}
+          params={new URLSearchParams()}
+          device={device}
+          navigate={(to) => {
+            at = to;
+            void show();
+          }}
+        />
+      </InApp>,
     ),
   );
 }
@@ -174,11 +170,17 @@ const reads = (letters: string): Promise<void> =>
     );
   });
 
+/** The box that makes a puzzle of any size, from the page a new one is started on. */
+async function anySize(): Promise<void> {
+  await find(/^(New puzzle|Create puzzle)$/, "button");
+  if (named("New puzzle", "button") !== undefined) await press("New puzzle");
+  await press("Another size", "button");
+}
 async function newPuzzle(theme = ""): Promise<void> {
   await show();
-  await press("New puzzle");
+  await anySize();
   if (theme !== "") await type("Theme entries (optional)", theme);
-  await press("Create puzzle");
+  await press("Create puzzle", '[role="dialog"] button');
   await find(/crossword|grid/i, '[role="grid"]');
   await vi.waitFor(async () => {
     await doing(async () => {});
@@ -186,7 +188,7 @@ async function newPuzzle(theme = ""): Promise<void> {
   });
 }
 
-describe("your puzzles", () => {
+describe("the first page", () => {
   it("makes one, and finds it again with what was typed and its title", async () => {
     await newPuzzle();
     expect(at).toBe("/studio/p1");
@@ -204,13 +206,13 @@ describe("your puzzles", () => {
     });
     await reload();
     await reads("CAT");
-    await press("Your puzzles");
-    await find(/Pets.*1% filled/, "a");
+    await press("Studio", ".st-root button");
+    await find(/Pets.*1% filled/, "li");
   });
 
   it("deletes with Undo, and keeps what was deleted", async () => {
     await newPuzzle();
-    await press("Your puzzles");
+    await press("Studio", ".st-root button");
     const menu = await find("Options for Untitled");
     await doing(async () => {
       menu.focus();
@@ -223,18 +225,19 @@ describe("your puzzles", () => {
     await press(/Show 1 deleted puzzle/);
     await find("Restore Untitled");
     await press("Undo");
-    await find(/Untitled.*filled/, "a");
+    await find("Untitled", "a");
     expect(named("Restore Untitled")).toBeUndefined();
   });
 
   it("asks for a size that fits before it makes one", async () => {
     await show();
-    await press("New puzzle");
-    const custom = await find("Another size", "label");
-    await doing(async () => custom.querySelector("input")!.click());
+    await anySize();
     await type("Columns", "40");
     expect(text()).toContain("Use a number from 3 to 25.");
-    const create = (await find("Create puzzle")) as HTMLButtonElement;
+    const create = (await find(
+      "Create puzzle",
+      '[role="dialog"] button',
+    )) as HTMLButtonElement;
     expect(create.disabled).toBe(true);
     await type("Columns", "7");
     expect(create.disabled).toBe(false);
@@ -246,11 +249,80 @@ describe("your puzzles", () => {
     await find("This browser isn’t saving puzzles.", "h2");
   });
 
+  it("holds the page's frame while a puzzle comes, says so once it is slow, and lets the maker leave", async () => {
+    await newPuzzle();
+    const { repository } = device;
+    let arrive = (): void => {};
+    const slow = new Promise<void>((resolve) => (arrive = resolve));
+    device = {
+      ...device,
+      repository: {
+        ...repository,
+        open: (id) => slow.then(() => repository.open(id)),
+      },
+    };
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await reload();
+      expect(document.querySelector(".st-editor > .st-bar")).not.toBeNull();
+      const line = () => named("Opening the puzzle…", "p")!;
+      // A screen reader hears it at once.
+      expect(line().closest('[role="status"]')).not.toBeNull();
+      expect(line().className).toBe("sr-only");
+      await doing(async () => void vi.advanceTimersByTime(2_900));
+      expect(line().className).toBe("sr-only");
+      await doing(async () => void vi.advanceTimersByTime(200));
+      expect(line().className).not.toBe("sr-only");
+    } finally {
+      vi.useRealTimers();
+    }
+    arrive();
+    await find(/crossword|grid/i, '[role="grid"]');
+    expect(named("Opening the puzzle…", "p")).toBeUndefined();
+
+    device.repository = {
+      ...repository,
+      open: () => new Promise(() => {}),
+    };
+    await reload();
+    await press("Studio", ".st-root button");
+    expect(at).toBe("/studio");
+  });
+
+  it("says a deleted puzzle was deleted at its own address, and brings it back there", async () => {
+    await newPuzzle();
+    await device.repository.remove("p1");
+    await reload();
+    await find("This puzzle was deleted.", "h1");
+    expect(text()).not.toContain("in this browser");
+    await press("Restore puzzle");
+    await find(/crossword|grid/i, '[role="grid"]');
+    expect(at).toBe("/studio/p1");
+    expect(await device.repository.listDeleted()).toEqual([]);
+  });
+
+  it("says why a deleted puzzle could not be restored, and leaves the way to the others", async () => {
+    await newPuzzle();
+    await device.repository.remove("p1");
+    device = {
+      ...device,
+      repository: {
+        ...device.repository,
+        restore: () => Promise.reject(new AccountUnreachable()),
+      },
+    };
+    await reload();
+    await press("Restore puzzle");
+    await find(/^Your account can’t be reached/, '[role="alert"]');
+    await press("Studio", ".st-root button");
+    expect(at).toBe("/studio");
+  });
+
   it("says plainly when a puzzle is not here", async () => {
     at = "/studio/lost";
     await show();
     await find("This puzzle isn’t in this browser.", "h1");
-    await press("Your puzzles");
+    await press("Studio", ".st-root button");
     expect(at).toBe("/studio");
   });
 });
@@ -279,7 +351,7 @@ describe("the frame", () => {
     await newPuzzle();
     await find("Fill, 30 left", '[role="radio"][aria-checked="true"]');
     expect(panel("todo").hidden).toBe(false);
-    await press("Your puzzles");
+    await press("Studio", ".st-root button");
     await newPuzzle("lighthouse\nsea glass");
     await find("Theme, 2 left", '[role="radio"][aria-checked="true"]');
     expect(panel("themeEntries").hidden).toBe(false);

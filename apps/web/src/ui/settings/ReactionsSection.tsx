@@ -91,7 +91,10 @@ export function ReactionsSection({
       intro={
         <>
           <p className="m-0">{COPY.intro}</p>
-          <p className="m-0">{COPY.howToSend}</p>
+          <p className="m-0 pointer-coarse:hidden">{COPY.howToSend}</p>
+          <p className="m-0 hidden pointer-coarse:block">
+            {COPY.howToSendTouch}
+          </p>
         </>
       }
       footer={session.isAnonymous ? COPY.guestFooter : COPY.footer}

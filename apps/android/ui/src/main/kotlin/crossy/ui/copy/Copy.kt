@@ -773,7 +773,7 @@ object Copy {
     object create {
         /**
          * Your puzzles
-         * Note: Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game. On web, also the spoken name of the row of puzzles.
+         * Note: Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game.
          */
         val yourPuzzles: String get() = CopyRuntime.string(R.string.create_your_puzzles)
 
@@ -3537,6 +3537,12 @@ object Copy {
         val typeInstead: String get() = CopyRuntime.string(R.string.join_type_instead)
 
         /**
+         * Your invite is waiting.
+         * Note: On a bar over a room or a page, when somebody opens a room's invite link while they are in it. They are not taken away; Join a room (join.title), the button beside this line, leads to the invite.
+         */
+        val held: String get() = CopyRuntime.string(R.string.join_held)
+
+        /**
          * Enter the invite code a host shared with you.
          * Note: Line under the title when the device has no camera to scan with, so the field is the only way in.
          */
@@ -3544,7 +3550,7 @@ object Copy {
 
         /**
          * Invite code or link
-         * Note: Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label.
+         * Note: Label of the field for the room's invite code. A pasted invite link works too. On iOS and Android the field is a row of eight squares and this is its spoken label; on web it stands over a plain field, in Join with code.
          */
         val field: String get() = CopyRuntime.string(R.string.join_field)
 
@@ -3574,6 +3580,26 @@ object Copy {
             fun factor(factor: String): String = CopyRuntime.string(R.string.join_zoom_factor, factor)
         }
 
+        object scanned {
+            /**
+             * This code puts a room on a TV. Open the room first, then choose Show on a TV.
+             * Note: Line under the code's squares in Join a room, when the camera reads the QR code a TV shows while it waits to show a room. Show on a TV is the row in the room's share menu (remote.tv.show) and must match it.
+             */
+            val tv: String get() = CopyRuntime.string(R.string.join_scanned_tv)
+
+            /**
+             * This code opens a finished puzzle, not a room. To see the puzzle, scan the code with the phone's own camera.
+             * Note: Line under the code's squares in Join a room, when the camera reads the QR code of a finished puzzle, from a TV or a finished room's share menu. The phone's own camera opens the puzzle's page in the browser.
+             */
+            val finished: String get() = CopyRuntime.string(R.string.join_scanned_finished)
+
+            /**
+             * This code is for installing Crossy. Scan a room's code to join.
+             * Note: Line under the code's squares in Join a room, when the camera reads the QR code on the page for installing the app. Crossy is the app's name.
+             */
+            val app: String get() = CopyRuntime.string(R.string.join_scanned_app)
+        }
+
         /**
          * Join
          * Note: Button that joins the room whose code is in the field.
@@ -3601,7 +3627,7 @@ object Copy {
 
             /**
              * That isn't a code Crossy recognizes.
-             * Note: Shown when the server could not read what was sent as a code.
+             * Note: Shown when what was sent could not be read as a code, and on web also when no room has the code that was typed.
              */
             val invalidCode: String get() = CopyRuntime.string(R.string.join_error_invalid_code)
         }
@@ -3806,6 +3832,12 @@ object Copy {
             val show: String get() = CopyRuntime.string(R.string.remote_tv_show)
 
             /**
+             * On the TV, open {address}, then scan or type the code shown there.
+             * Note: The line under the title of Show on a TV, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three, and a QR code of them.
+             */
+            fun openOnTv(address: String): String = CopyRuntime.string(R.string.remote_tv_open_on_tv, address)
+
+            /**
              * Code on the TV
              * Note: Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label.
              */
@@ -3846,6 +3878,26 @@ object Copy {
              * Note: Error under the code field when the code is unknown, expired or already used. One message for all three, on purpose.
              */
             val invalid: String get() = CopyRuntime.string(R.string.remote_tv_invalid)
+
+            object scanned {
+                /**
+                 * This code invites people to a room. Scan the code on a TV that isn't showing a room yet.
+                 * Note: Line under the code's squares in Show on a TV, when the camera reads a room's invite QR code. A TV that already shows a room may show one.
+                 */
+                val invite: String get() = CopyRuntime.string(R.string.remote_tv_scanned_invite)
+
+                /**
+                 * This code opens a finished puzzle. Scan the code on a TV that isn't showing a room yet.
+                 * Note: Line under the code's squares in Show on a TV, when the camera reads the QR code of a finished puzzle. A TV that shows a finished room has one.
+                 */
+                val finished: String get() = CopyRuntime.string(R.string.remote_tv_scanned_finished)
+
+                /**
+                 * This code is for installing Crossy. Scan the code on the TV.
+                 * Note: Line under the code's squares in Show on a TV, when the camera reads the QR code on the page for installing the app. Crossy is the app's name.
+                 */
+                val app: String get() = CopyRuntime.string(R.string.remote_tv_scanned_app)
+            }
 
             /**
              * {max, plural, one {This room is already on # TV.} other {This room is already on # TVs.}}
@@ -4527,7 +4579,7 @@ object Copy {
             val intro: String get() = CopyRuntime.string(R.string.settings_reactions_intro)
 
             /**
-             * Tap or hold the reaction button in a game to send one.
+             * In a game, tap or hold the reaction key, bottom left of the keyboard, to send one.
              * Note: Second line of the Reactions page, telling the person how to send a reaction during a game.
              */
             val howToSend: String get() = CopyRuntime.string(R.string.settings_reactions_how_to_send)
@@ -5118,8 +5170,8 @@ object Copy {
                 val title: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_title)
 
                 /**
-                 * This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.
-                 * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
+                 * This can't be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.
+                 * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
                  */
                 val body: String get() = CopyRuntime.string(R.string.settings_account_delete_confirm_body)
 
@@ -5215,6 +5267,74 @@ object Copy {
              * Note: Shown in the empty field as an example of what to type. Lower case, as people type. Any small, particular, slightly silly subject works; naming a thing in particular is the point.
              */
             val example: String get() = CopyRuntime.string(R.string.slop_ask_example)
+
+            /**
+             * For example, {words}
+             * Note: What a screen reader says of the example in the empty field, after the field's label, so nobody takes the example for words already typed. words is one of the examples, for example "For example, an opera about soup".
+             */
+            fun exampleSaid(words: String): String = CopyRuntime.string(R.string.slop_ask_example_said, words)
+
+            object examples {
+                /**
+                 * a wedding with too many geese
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val geese: String get() = CopyRuntime.string(R.string.slop_ask_examples_geese)
+
+                /**
+                 * one star reviews of the sea
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val sea: String get() = CopyRuntime.string(R.string.slop_ask_examples_sea)
+
+                /**
+                 * an opera about soup
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val soup: String get() = CopyRuntime.string(R.string.slop_ask_examples_soup)
+
+                /**
+                 * a knight's laundry day
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val knight: String get() = CopyRuntime.string(R.string.slop_ask_examples_knight)
+
+                /**
+                 * the crew of a ship in a bottle
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val bottle: String get() = CopyRuntime.string(R.string.slop_ask_examples_bottle)
+
+                /**
+                 * things lost in the sofa
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val sofa: String get() = CopyRuntime.string(R.string.slop_ask_examples_sofa)
+
+                /**
+                 * a moth in a lamp shop
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val moth: String get() = CopyRuntime.string(R.string.slop_ask_examples_moth)
+
+                /**
+                 * dracula at the dentist
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val dracula: String get() = CopyRuntime.string(R.string.slop_ask_examples_dracula)
+
+                /**
+                 * a viking at the library
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val viking: String get() = CopyRuntime.string(R.string.slop_ask_examples_viking)
+
+                /**
+                 * a salmon's morning commute
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val salmon: String get() = CopyRuntime.string(R.string.slop_ask_examples_salmon)
+            }
 
             /**
              * AI writes the puzzle from your words. Nobody sees the answers, including you.
@@ -5769,13 +5889,13 @@ object Copy {
         object newGame {
             /**
              * Make a puzzle
-             * Note: Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword.
+             * Note: Button in New game that opens Slop, where someone types a few words and gets a crossword.
              */
             val make: String get() = CopyRuntime.string(R.string.slop_new_game_make)
 
             /**
              * Type a few words
-             * Note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
+             * Note: Beside Make a puzzle in New game, saying what Make a puzzle asks for.
              */
             val title: String get() = CopyRuntime.string(R.string.slop_new_game_title)
         }

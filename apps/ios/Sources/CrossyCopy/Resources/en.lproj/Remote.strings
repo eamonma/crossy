@@ -9,6 +9,9 @@
 /* Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares. */
 "remote.tv.show" = "Show on a TV";
 
+/* The line under the title of Show on a TV, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three, and a QR code of them. */
+"remote.tv.openOnTv" = "On the TV, open %1$@, then scan or type the code shown there.";
+
 /* Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label. */
 "remote.tv.codeLabel" = "Code on the TV";
 
@@ -29,6 +32,15 @@
 
 /* Error under the code field when the code is unknown, expired or already used. One message for all three, on purpose. */
 "remote.tv.invalid" = "That code didn't work. Check the TV and try again.";
+
+/* Line under the code's squares in Show on a TV, when the camera reads a room's invite QR code. A TV that already shows a room may show one. */
+"remote.tv.scanned.invite" = "This code invites people to a room. Scan the code on a TV that isn't showing a room yet.";
+
+/* Line under the code's squares in Show on a TV, when the camera reads the QR code of a finished puzzle. A TV that shows a finished room has one. */
+"remote.tv.scanned.finished" = "This code opens a finished puzzle. Scan the code on a TV that isn't showing a room yet.";
+
+/* Line under the code's squares in Show on a TV, when the camera reads the QR code on the page for installing the app. Crossy is the app's name. */
+"remote.tv.scanned.app" = "This code is for installing Crossy. Scan the code on the TV.";
 
 /* Error under the code field after too many codes in a short time. */
 "remote.tv.rateLimited" = "Too many tries. Wait a few minutes, then try again.";

@@ -136,7 +136,6 @@ final class SlopRoomModelTests: XCTestCase {
         await room.look()
         await room.keepWords(true)
         XCTAssertEqual(room.wait?.ask.wordsPrivate, true)
-        XCTAssertNil(room.wordsForArt, "private words are in no picture, not even for whoever typed them")
         server.kept = .failure(SlopFailure(.offline))
         await room.keepWords(false)
         XCTAssertEqual(room.wait?.ask.wordsPrivate, true)
@@ -220,7 +219,6 @@ final class SlopRoomModelTests: XCTestCase {
         await theirs.look()
         XCTAssertEqual(theirs.line, .unfinished)
         XCTAssertEqual(theirs.scenes?.now.step, yours.scenes?.now.step)
-        XCTAssertNil(yours.wordsForArt)
     }
 
     func test_longerThanUsual_isSaidOfWhatThisScreenWatched_andOnlyWhenTheServerMeasured() async {

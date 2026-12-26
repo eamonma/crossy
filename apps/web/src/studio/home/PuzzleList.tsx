@@ -1,8 +1,10 @@
-// Your puzzles: everything being made in this browser and in the maker's account, newest first, with what was deleted in the
-// last 30 days a press away.
+// The Studio's first page: everything being made in this browser and in the maker's account, newest first,
+// with what was deleted in the last 30 days a press away. With no puzzles it is the start of one, and so is
+// the page New puzzle opens.
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { DotsHorizontalIcon, PlusIcon } from "@radix-ui/react-icons";
+import { PlusIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/studio";
+import { Copy as SiteCopy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,36 +13,36 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apply, migrate } from "@crossy/studio";
-import { studioHref } from "../../nav";
+import { studioHref, studioNewHref } from "../../nav";
 import type { Navigate } from "../../nav";
-import { relativeTime } from "../../ui/homeData";
+import { ErrorLine } from "../../ui/ErrorLine";
+import { PanelError } from "../../ui/PanelError";
+import { readSkeletonCount, writeSkeletonCount } from "../../ui/skeletonCount";
 import type { MakerPuzzles } from "../account/makerPuzzles";
-import { AccountUnreachable, StorageFailed } from "../contracts";
 import type {
   PublishingPort,
   PuzzleRepository,
   PuzzleSummary,
+  StudioDocument,
 } from "../contracts";
 import { DeletePublished } from "../publishing/DeletePublished";
 import { Notice, useNotices } from "../Notice";
-import { KEEP_DELETED_MS } from "../storage/deviceRepository";
-import { GridPicture } from "./GridPicture";
+import { useKeptFocus } from "../useKeptFocus";
+import { DeletedPuzzles } from "./DeletedPuzzles";
 import { ListPage } from "./ListPage";
 import { NewPuzzleDialog } from "./NewPuzzleDialog";
 import { makePuzzle } from "./newPuzzle";
+import { PuzzleRows, PuzzleRowsLoading, titleOf } from "./PuzzleRows";
+import { reasonOf } from "./reasons";
+import { startPuzzle } from "./startGrids";
+import { StartPage } from "./StartPage";
 
 const words = Copy.studio.list;
-const DAY_MS = 24 * 60 * 60 * 1000;
+/** Lines drawn before the list is here: last visit's count, and a screenful at most. */
+const LOADING = { cap: 12, fallback: 3 };
 
 type Shelf =
   | { state: "loading" }
@@ -49,16 +51,27 @@ type Shelf =
       state: "ready";
       puzzles: readonly PuzzleSummary[];
       deleted: readonly PuzzleSummary[];
+      /** What the account has said of its own (MakerPuzzles.listing). */
+      account: ReturnType<MakerPuzzles["listing"]>;
     };
 
-function useShelf(repository: PuzzleRepository): [Shelf, () => void] {
+function useShelf(
+  repository: PuzzleRepository,
+  account: MakerPuzzles | undefined,
+): [Shelf, () => void] {
   const [shelf, setShelf] = useState<Shelf>({ state: "loading" });
   const load = useCallback(() => {
     Promise.all([repository.list(), repository.listDeleted()]).then(
-      ([puzzles, deleted]) => setShelf({ state: "ready", puzzles, deleted }),
+      ([puzzles, deleted]) =>
+        setShelf({
+          state: "ready",
+          puzzles,
+          deleted,
+          account: account?.listing() ?? null,
+        }),
       () => setShelf({ state: "failed" }),
     );
-  }, [repository]);
+  }, [repository, account]);
   useEffect(() => {
     load();
     return repository.subscribe(load);
@@ -66,15 +79,6 @@ function useShelf(repository: PuzzleRepository): [Shelf, () => void] {
   return [shelf, load];
 }
 
-const titleOf = (puzzle: PuzzleSummary): string =>
-  puzzle.title === "" ? words.untitled : puzzle.title;
-/** Why something could not be saved, in words. */
-const reasonOf = (error: unknown): string =>
-  error instanceof StorageFailed && error.reason === "full"
-    ? Copy.studio.storage.full
-    : error instanceof AccountUnreachable
-      ? words.unreachable
-      : words.failed;
 const never = (): (() => void) => () => {};
 
 export function PuzzleList({
@@ -83,6 +87,7 @@ export function PuzzleList({
   publishing,
   params,
   navigate,
+  starting,
   now,
 }: {
   repository: PuzzleRepository;
@@ -90,21 +95,23 @@ export function PuzzleList({
   publishing?: PublishingPort | undefined;
   params: URLSearchParams;
   navigate: Navigate;
+  /** The page New puzzle opens. */
+  starting: boolean;
   now: () => number;
 }) {
-  const [shelf, load] = useShelf(repository);
+  const [shelf, load] = useShelf(repository, account);
+  const kept = useKeptFocus<HTMLDivElement>({ lines: true });
   const inAccount = useSyncExternalStore(
     account?.onSession ?? never,
     () => account?.isKeeping() ?? false,
   );
-  const [making, setMaking] = useState(false);
+  /** The box for any size is open, with the word it was opened with. */
+  const [making, setMaking] = useState<{ word: string } | null>(null);
   const [makeError, setMakeError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<PuzzleSummary | null>(null);
   /** A published puzzle whose deletion has a question first. */
   const [asking, setAsking] = useState<PuzzleSummary | null>(null);
-  const [showDeleted, setShowDeleted] = useState(false);
   const notices = useNotices();
-  const open = (id: string): void => navigate(studioHref(params, id));
 
   /** Do something to the shelf, and say so if it fails. */
   const attempt = async (work: () => Promise<unknown>): Promise<boolean> => {
@@ -152,132 +159,128 @@ export function PuzzleList({
     });
   };
 
-  const newButton = (
-    <Button size="lg" onClick={() => setMaking(true)}>
-      <PlusIcon />
-      {words.new}
-    </Button>
+  /** Make the puzzle and open it, or say why not. */
+  const create = async (document: StudioDocument): Promise<void> => {
+    setMakeError(null);
+    try {
+      const id = await repository.create(document);
+      // Going back from a puzzle made on the page for one skips that page.
+      navigate(studioHref(params, id), { replace: starting });
+    } catch (error) {
+      setMakeError(reasonOf(error));
+    }
+  };
+
+  const ready = shelf.state === "ready" ? shelf : null;
+  const none = ready !== null && ready.puzzles.length === 0;
+  /** An empty list says nothing until the account has said what it has. */
+  const waits =
+    shelf.state === "loading" || (none && ready.account === "asking");
+  const missing = ready?.account === "unreachable";
+  const isEmpty = none && !waits && !missing;
+  useEffect(() => {
+    if (ready !== null && !waits && !missing)
+      writeSkeletonCount("studio", ready.puzzles.length);
+  }, [ready, waits, missing]);
+  const line = inAccount ? null : words.kept;
+  const deleted = ready !== null && (
+    <DeletedPuzzles
+      puzzles={ready.deleted}
+      now={now()}
+      onRestore={({ id }) => void attempt(() => repository.restore(id))}
+    />
   );
-  const empty = shelf.state === "ready" && shelf.puzzles.length === 0;
+  const startsHere = isEmpty || (starting && shelf.state !== "failed");
+
   return (
     <ListPage
-      title={words.title}
-      line={inAccount ? null : words.kept}
-      action={shelf.state === "ready" && !empty && newButton}
-      params={params}
-      navigate={navigate}
+      kept={kept}
+      title={startsHere ? null : words.title}
+      line={line}
+      action={
+        ready !== null &&
+        !waits && (
+          <Button size="lg" onClick={() => navigate(studioNewHref(params))}>
+            <PlusIcon />
+            {words.new}
+          </Button>
+        )
+      }
     >
-      {shelf.state === "loading" && (
-        <div role="status" aria-busy aria-label={words.loading} />
-      )}
-      {shelf.state === "failed" && (
-        <section className="flex flex-col items-start gap-3" role="alert">
-          <h2 className="m-0 text-lead font-medium">
-            {Copy.studio.storage.unavailable.title}
-          </h2>
-          <p className="st-prose m-0 text-ui text-text-muted">
-            {Copy.studio.storage.unavailable.body}
-          </p>
-          <Button variant="secondary" size="lg" onClick={load}>
-            {Copy.studio.storage.retry}
-          </Button>
-        </section>
-      )}
-      {empty && (
-        <section className="flex flex-col items-start gap-3">
-          <h2 className="m-0 text-lead font-medium">{words.empty}</h2>
-          {newButton}
-        </section>
-      )}
-      {shelf.state === "ready" && shelf.puzzles.length > 0 && (
-        <ul className="st-cards">
-          {shelf.puzzles.map((puzzle) => (
-            <PuzzleCard
-              key={puzzle.id}
-              puzzle={puzzle}
+      {startsHere ? (
+        <StartPage
+          line={line}
+          onBack={isEmpty ? undefined : () => navigate(studioHref(params))}
+          onCreate={(size, word) => create(startPuzzle(size, word))}
+          onAnotherSize={(word) => {
+            setMakeError(null);
+            setMaking({ word });
+          }}
+          error={making === null ? makeError : null}
+        >
+          {isEmpty && deleted}
+        </StartPage>
+      ) : shelf.state === "failed" ? (
+        <PanelError
+          label={Copy.studio.storage.unavailable.title}
+          body={Copy.studio.storage.unavailable.body}
+          retryLabel={Copy.studio.storage.retry}
+          onRetry={load}
+        />
+      ) : none && missing ? (
+        <PanelError
+          label={SiteCopy.puzzles.loadFailed}
+          body={words.unreachable}
+          retryLabel={Copy.studio.storage.retry}
+          onRetry={() => account?.askAgain()}
+        />
+      ) : (
+        <div className="flex flex-col gap-5 px-4 pt-4">
+          {ready === null || waits ? (
+            <PuzzlesLoading />
+          ) : (
+            <PuzzleRows
+              puzzles={ready.puzzles}
               now={now()}
-              href={studioHref(params, puzzle.id)}
-              onOpen={() => open(puzzle.id)}
-              onRename={() => setRenaming(puzzle)}
-              onDuplicate={() => void attempt(() => duplicate(puzzle))}
-              onDelete={() =>
-                puzzle.published && publishing !== undefined
-                  ? setAsking(puzzle)
-                  : void remove(puzzle)
-              }
-              onSaveToAccount={
-                puzzle.canSaveToAccount && account !== undefined
-                  ? () => void attempt(() => account.saveToAccount(puzzle.id))
-                  : undefined
-              }
+              actions={{
+                href: (id) => studioHref(params, id),
+                onOpen: ({ id }) => navigate(studioHref(params, id)),
+                onRename: setRenaming,
+                onDuplicate: (puzzle) => void attempt(() => duplicate(puzzle)),
+                onDelete: (puzzle) =>
+                  puzzle.published && publishing !== undefined
+                    ? setAsking(puzzle)
+                    : void remove(puzzle),
+                onSaveToAccount: ({ id }) =>
+                  void attempt(() => account!.saveToAccount(id)),
+              }}
             />
-          ))}
-        </ul>
-      )}
-      {shelf.state === "ready" && shelf.deleted.length > 0 && (
-        <section className="mt-6 flex flex-col items-start gap-3">
-          <Button
-            variant="quietLink"
-            aria-expanded={showDeleted}
-            onClick={() => setShowDeleted(!showDeleted)}
-          >
-            {showDeleted
-              ? Copy.studio.trash.hide
-              : Copy.studio.trash.show({ count: shelf.deleted.length })}
-          </Button>
-          {showDeleted && (
-            <ul className="st-trash" aria-label={Copy.studio.trash.title}>
-              {shelf.deleted.map((puzzle) => (
-                <li key={puzzle.id} className="flex items-center gap-3 py-2">
-                  <GridPicture puzzle={puzzle} className="st-trash-picture" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-ui font-medium">
-                      {titleOf(puzzle)}
-                    </span>
-                    <span className="text-caption text-text-muted">
-                      {Copy.studio.trash.left({
-                        days: Math.max(
-                          1,
-                          Math.ceil(
-                            (puzzle.deletedAt! + KEEP_DELETED_MS - now()) /
-                              DAY_MS,
-                          ),
-                        ),
-                      })}
-                    </span>
-                  </span>
-                  <Button
-                    variant="secondary"
-                    aria-label={Copy.studio.trash.restoreNamed({
-                      title: titleOf(puzzle),
-                    })}
-                    onClick={() =>
-                      void attempt(() => repository.restore(puzzle.id))
-                    }
-                  >
-                    {Copy.studio.trash.restore}
-                  </Button>
-                </li>
-              ))}
-            </ul>
           )}
-        </section>
+          {missing && (
+            <div className="flex flex-col items-start gap-3">
+              <ErrorLine>{words.unreachable}</ErrorLine>
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={() => account?.askAgain()}
+              >
+                {Copy.studio.storage.retry}
+              </Button>
+            </div>
+          )}
+          {deleted}
+        </div>
       )}
 
       <NewPuzzleDialog
-        open={making}
+        open={making !== null}
+        word={making?.word ?? ""}
         error={makeError}
-        onOpenChange={(next) => {
-          setMaking(next);
+        onOpenChange={(open) => {
+          if (!open) setMaking(null);
           setMakeError(null);
         }}
-        onCreate={async (puzzle) => {
-          try {
-            open(await repository.create(makePuzzle(puzzle)));
-          } catch (error) {
-            setMakeError(reasonOf(error));
-          }
-        }}
+        onCreate={(puzzle) => create(makePuzzle(puzzle))}
       />
       <RenameDialog
         key={renaming?.id}
@@ -306,97 +309,10 @@ export function PuzzleList({
   );
 }
 
-function PuzzleCard({
-  puzzle,
-  now,
-  href,
-  onOpen,
-  onRename,
-  onDuplicate,
-  onDelete,
-  onSaveToAccount,
-}: {
-  puzzle: PuzzleSummary;
-  now: number;
-  href: string;
-  onOpen: () => void;
-  onRename: () => void;
-  onDuplicate: () => void;
-  onDelete: () => void;
-  onSaveToAccount: (() => void) | undefined;
-}) {
-  const title = titleOf(puzzle);
-  const percent = Math.floor(
-    (100 * puzzle.filled.length) / Math.max(1, puzzle.openSquares),
-  );
-  const facts = [
-    words.size({ cols: puzzle.cols, rows: puzzle.rows }),
-    words.filled({ percent: String(percent) }),
-  ].join(" · ");
-  return (
-    <li className="st-card">
-      <GridPicture puzzle={puzzle} className="st-card-picture" />
-      <div className="flex items-start gap-1">
-        <a
-          href={href}
-          className="st-card-link"
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-            e.preventDefault();
-            onOpen();
-          }}
-        >
-          <span className="block truncate text-body font-semibold">
-            {title}
-          </span>
-          <span className="block text-caption text-text-muted">{facts}</span>
-          <span className="block text-caption text-text-muted">
-            {words.saved({
-              ago: relativeTime(
-                new Date(puzzle.savedAt).toISOString(),
-                new Date(now),
-              ),
-            })}
-          </span>
-          {puzzle.goneFromAccount && (
-            <span className="block text-caption text-text-muted">
-              {words.goneFromAccount}
-            </span>
-          )}
-        </a>
-        <div className="st-card-menu">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={words.options({ title })}
-              >
-                <DotsHorizontalIcon />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuItem onSelect={onRename}>
-                {words.rename}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={onDuplicate}>
-                {words.duplicate}
-              </DropdownMenuItem>
-              {onSaveToAccount !== undefined && (
-                <DropdownMenuItem onSelect={onSaveToAccount}>
-                  {Copy.studio.account.save}
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-                {words.delete}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-    </li>
-  );
+/** The count is read once, as the wait begins. */
+function PuzzlesLoading() {
+  const [count] = useState(() => readSkeletonCount("studio", LOADING));
+  return <PuzzleRowsLoading count={count} />;
 }
 
 function RenameDialog({
@@ -426,10 +342,11 @@ function RenameDialog({
             <Label htmlFor="studio-rename">{Copy.studio.rename.label}</Label>
             <Input
               id="studio-rename"
-              autoFocus
               autoComplete="off"
               maxLength={200}
               value={title}
+              // The box puts the keyboard here itself as it opens. `autoFocus` comes before it has seen
+              // where the keyboard was, and it could not put the keyboard back.
               onFocus={(e) => e.target.select()}
               onChange={(e) => setTitle(e.target.value)}
             />

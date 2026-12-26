@@ -94,6 +94,7 @@ describe("the catalog's shape", () => {
     expect(shortcut("commandMenu").chords).toEqual([SHELL_CHORDS.commandMenu]);
     expect(shortcut("sidebar").chords).toEqual([SHELL_CHORDS.sidebar]);
     expect(shortcut("shortcuts").chords).toEqual([SHELL_CHORDS.shortcuts]);
+    expect(shortcut("settings").chords).toEqual([SHELL_CHORDS.settings]);
   });
 });
 
@@ -102,6 +103,12 @@ describe("keycaps render per platform", () => {
     expect(keycaps(SHELL_CHORDS.shortcuts, true)).toEqual(["⌘", "/"]);
     expect(keycaps(SHELL_CHORDS.shortcuts, false)).toEqual(["Ctrl", "/"]);
     expect(keycaps(SHELL_CHORDS.commandMenu, true)).toEqual(["⌘", "K"]);
+    expect(keycaps(SHELL_CHORDS.settings, true)).toEqual(["⌘", "⇧", ","]);
+    expect(keycaps(SHELL_CHORDS.settings, false)).toEqual([
+      "Ctrl",
+      "Shift",
+      ",",
+    ]);
   });
 
   it("draws Shift as ⇧ on a Mac and as a word elsewhere, ahead of the key", () => {
@@ -188,22 +195,26 @@ describe("every key a handler takes is listed (probe over every key)", () => {
 
   it("the shell: the only modifier chords anything takes are the listed ones", () => {
     for (const mac of [true, false])
-      for (const key of ALL_KEYS) {
-        const e = {
-          key,
-          metaKey: mac,
-          ctrlKey: !mac,
-          altKey: false,
-          shiftKey: false,
-        };
-        const taken =
-          isCommandMenuKey(e, mac) ||
-          Object.values(SHELL_CHORDS).some((c) => matchesChord(e, c, mac));
-        if (taken)
-          expect(covers("anywhere", key, { mod: true }), `mod ${key}`).toBe(
-            true,
-          );
-      }
+      for (const shift of [false, true])
+        for (const code of [undefined, "Comma"])
+          for (const key of ALL_KEYS) {
+            const e = {
+              key,
+              ...(code === undefined ? {} : { code }),
+              metaKey: mac,
+              ctrlKey: !mac,
+              altKey: false,
+              shiftKey: shift,
+            };
+            const taken =
+              isCommandMenuKey(e, mac) ||
+              Object.values(SHELL_CHORDS).some((c) => matchesChord(e, c, mac));
+            if (taken)
+              expect(
+                covers("anywhere", key, { mod: true, shift, code }),
+                `mod ${shift ? "shift " : ""}${key} (${code})`,
+              ).toBe(true);
+          }
   });
 });
 
@@ -304,6 +315,56 @@ describe("every listed key is taken by its handler", () => {
           mac,
         ),
       ).toBe(false);
+    }
+  });
+
+  it("Settings: the comma key with Shift and the modifier, whatever character the browser calls it", () => {
+    for (const mac of [true, false]) {
+      const press = {
+        code: "Comma",
+        metaKey: mac,
+        ctrlKey: !mac,
+        altKey: false,
+        shiftKey: true,
+      };
+      const opens = (over: object) =>
+        matchesChord(
+          { ...press, key: "<", ...over },
+          SHELL_CHORDS.settings,
+          mac,
+        );
+      // A US keyboard, one that keeps the comma while Command is held, and a German one.
+      for (const key of [",", "<", ";"]) {
+        expect(opens({ key }), key).toBe(true);
+        expect(opens({ key, metaKey: false, ctrlKey: false }), key).toBe(false);
+        expect(opens({ key, shiftKey: false }), key).toBe(false);
+        expect(opens({ key, altKey: true }), key).toBe(false);
+        expect(opens({ key, metaKey: !mac, ctrlKey: mac }), key).toBe(false);
+        // No other shell chord wants the press.
+        for (const [id, chord] of Object.entries(SHELL_CHORDS))
+          if (id !== "settings")
+            expect(matchesChord({ ...press, key }, chord, mac), id).toBe(false);
+      }
+      // A comma that sits on another key is a comma all the same.
+      expect(opens({ key: ",", code: "KeyM" })).toBe(true);
+      // Where that key types a letter (Dvorak's W, Bépo's G), the press is the letter's.
+      expect(opens({ key: "W" })).toBe(false);
+      expect(opens({ key: "g" })).toBe(false);
+      // The next key along is not it.
+      expect(opens({ key: ">", code: "Period" })).toBe(false);
+    }
+  });
+
+  it("Settings leaves a solved room its < and ,: those are taken bare, this one only with the modifier", () => {
+    for (const key of [",", "<"]) {
+      expect(covers("endgame", key)).toBe(true);
+      expect(covers("endgame", key, { mod: true, shift: true })).toBe(false);
+      expect(covers("anywhere", key, { shift: true, code: "Comma" })).toBe(
+        false,
+      );
+      expect(
+        covers("anywhere", key, { mod: true, shift: true, code: "Comma" }),
+      ).toBe(true);
     }
   });
 });

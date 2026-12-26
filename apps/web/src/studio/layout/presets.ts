@@ -5,7 +5,7 @@
 // at once. A preset never changes: a person's version of one is kept beside it.
 import { Copy } from "@crossy/copy/studio";
 import type { KeyBinding, PanelId, PresetId, StepId } from "../contracts";
-import { LAYOUT_VERSION, collapsePanel, panelsIn } from "./format";
+import { LAYOUT_VERSION } from "./format";
 import type { Layout, LayoutColumn, PanelBook } from "./format";
 
 export interface Preset {
@@ -74,12 +74,6 @@ export const isStep = (id: string): id is StepId =>
   STEPS.some((step) => step.id === id);
 export const presetById = (id: string): Preset | undefined =>
   PRESETS.find((p) => p.id === id);
-
-/** A preset as it opens: panels still being made are collapsed to their names. */
-export const asShipped = ({ layout }: Preset, panels: PanelBook): Layout =>
-  panelsIn(layout)
-    .filter((id) => panels.get(id)?.notReady === true)
-    .reduce((next, id) => collapsePanel(next, id) ?? next, layout);
 
 /** Where each panel's tab stands on a phone: the order of work, then what is looked at now and
  * then. */

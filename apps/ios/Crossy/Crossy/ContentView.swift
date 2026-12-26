@@ -15,6 +15,7 @@
 //  Ground follows system appearance inside every screen (ID-3).
 //
 
+import CrossyCopy
 import CrossyDesign
 import CrossyProtocol
 import CrossyStore
@@ -312,6 +313,10 @@ struct RealRoomView: View {
     private let onBack: () -> Void
     private let onExit: () -> Void
     @State private var ready = false
+    /// Why the room is not on the screen (RealRoom.fatal, which nothing observes).
+    @State private var fatal: RoomOpenFailureMessage?
+    /// How many times a room that would not open has been tried again.
+    @State private var retries = 0
     /// The push's settle beat (the mid-transition paint finding, DESIGN.md §4): bar
     /// item content hosted or re-hosted while the zoom push is in flight is measured
     /// but never composited — the capsules stand hollow until the next whole-bar
@@ -422,13 +427,17 @@ struct RealRoomView: View {
 
     var body: some View {
         Group {
-            if let fatal = room.fatal, pushSettled {
+            if let fatal, pushSettled {
                 // The failure branch keeps a way out (DESIGN.md §4, the live-data birth
                 // rule): OUR back button stands so a room that cannot open is never a
                 // dead end. A seeded room stands its identity-true players and share
                 // pills here too (the goo has something to land on even when the room
                 // then fails); the timer stays welcome-gated, so it never appears.
-                RoomOpenFailure(message: fatal, dark: colorScheme == .dark)
+                RoomOpenFailure(message: fatal, dark: colorScheme == .dark) {
+                    self.fatal = nil
+                    ready = false
+                    retries += 1
+                }
                     .modifier(
                         RoomOpeningToolbarHost(
                             ground: ground, seed: openingSeed, onBack: onBack))
@@ -572,12 +581,14 @@ struct RealRoomView: View {
         // The room's notice under the bar (RoomNotice), on either branch: a seeded room that
         // cannot open still offers Copy link and the host's remove.
         .roomNotice(room.notice, ground: ground)
-        .task {
+        .task(id: retries) {
             await room.run(onReady: {
                 if let start = landing?.start { room.selection.jump(to: start) }
+                fatal = room.fatal
                 ready = true
                 landing?.arrived(failed: room.fatal != nil)
             })
+            fatal = room.fatal
         }
         // The settle clock starts with the push (this view mounts when the zoom
         // begins). 0.8s clears the zoom's ~0.6s run with margin; a slow network
@@ -619,25 +630,43 @@ struct CrewsArrival: Equatable {
 private struct RoomOpenFailure: View {
     let message: RoomOpenFailureMessage
     let dark: Bool
+    let onRetry: () -> Void
+
+    private var ground: Color {
+        dark
+            ? Color(red: 0.07, green: 0.067, blue: 0.094)
+            : Color(red: 0.949, green: 0.945, blue: 0.925)
+    }
+    private var ink: Color {
+        dark
+            ? Color(red: 0.929, green: 0.918, blue: 0.886)
+            : Color(red: 0.114, green: 0.106, blue: 0.094)
+    }
 
     var body: some View {
         ZStack {
-            (dark
-                ? Color(red: 0.07, green: 0.067, blue: 0.094)
-                : Color(red: 0.949, green: 0.945, blue: 0.925))
-                .ignoresSafeArea()
+            ground.ignoresSafeArea()
             VStack(spacing: 8) {
                 Text(verbatim: message.title)
                     .font(.system(size: 17, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
                 Text(verbatim: message.sentence)
                     .font(.system(size: 16, weight: .medium))
+                if message.canRetry {
+                    Button(action: onRetry) {
+                        Text(verbatim: Copy.join.failed.retry)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(ground)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    .tint(ink)
+                    .padding(.top, 14)
+                }
             }
             .multilineTextAlignment(.center)
-            .foregroundStyle(
-                dark
-                    ? Color(red: 0.929, green: 0.918, blue: 0.886)
-                    : Color(red: 0.114, green: 0.106, blue: 0.094))
+            .foregroundStyle(ink)
             .padding(32)
         }
     }

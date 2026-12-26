@@ -34,6 +34,14 @@ class RoomNoticeTests {
         assertEquals(Copy.room.share.copied, RoomNotice.LINK_COPIED.text)
     }
 
+    // Join in says why it did not happen: no connection, or the server's no.
+    @Test
+    fun aFailedJoinInReadsTheSentenceOfItsFailure_ID5() {
+        assertEquals(Copy.common.errors.network, RoomNotice.joinInFailed(ArrivalFailure.offline).text)
+        assertEquals(Copy.common.errors.unknown, RoomNotice.joinInFailed(ArrivalFailure("INTERNAL")).text)
+        assertTrue(RoomNotice.joinInFailed(ArrivalFailure.offline).durationMs >= 3_000)
+    }
+
     // A failure stands long enough to read a sentence; the copy confirmation is a blink.
     @Test
     fun aFailureStandsLongerThanTheCopyConfirmation_ID5() {

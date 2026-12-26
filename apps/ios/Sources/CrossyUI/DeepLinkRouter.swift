@@ -17,8 +17,9 @@ public enum DeepLinkRoute: Equatable, Sendable {
     case play(puzzleId: String)
     /// Any invite shape InviteScan recognizes (https or `crossy://game/...`).
     case invite(code: String)
-    /// `crossy://room/<gameId>`: a tapped Live Activity returning to its room
-    /// (SolveActivityLink). The person is already a member; no code rides it.
+    /// `crossy://room/<gameId>`: a tapped Live Activity returning to its room (SolveActivityLink).
+    /// Also a room's address with no invite in it, `https://crossy.party/game/<gameId>`, as a
+    /// browser's address bar has it. No code rides either; the room says so to a non-member.
     case room(gameId: String)
     /// `https://crossy.party/crew/<token>`, or `crossy://crew/<token>` from its page on the web: a crew's
     /// link (PROTOCOL.md section 12d). The token is a secret and does not print.
@@ -56,10 +57,18 @@ public enum DeepLinkRouter {
         if let code = InviteScan.code(fromPayload: url.absoluteString) {
             return .invite(code: code)
         }
+        if let gameId = roomAddress(url) { return .room(gameId: gameId) }
         // Last of all, so a link that meant something before these means it still.
         return secret(url, of: "crew") { CrewToken($0).map(DeepLinkRoute.crew) }
             ?? secret(url, of: "slop") { SlopToken($0).map(DeepLinkRoute.slop) }
             ?? .ignore
+    }
+
+    private static func roomAddress(_ url: URL) -> String? {
+        let path = url.pathComponents.filter { $0 != "/" }
+        guard url.scheme == "https", url.host == "crossy.party", path.count == 2, path[0] == "game"
+        else { return nil }
+        return path[1]
     }
 
     /// The link of a crew or a waiting room, `kind`. One of the web's that is not whole is the web page's

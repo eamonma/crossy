@@ -120,10 +120,25 @@ enum SlopPoster {
         }
         return high
     }
+    /// The rows a prompt is broken into, as `rows` counts them.
+    static func broken(_ text: String, _ setting: Setting, wide: CGFloat, advance: (Face, Character) -> CGFloat) -> [String] {
+        var words = text.split(separator: " ").map(String.init)
+        if tied(text) != nil { words.replaceSubrange(0...1, with: [words[0] + " " + words[1]]) }
+        return words.reduce(into: []) { made, word in
+            guard let last = made.last else { return made.append(word) }
+            let both = "\(last) \(word)"
+            if both.reduce(0, { $0 + advance(setting.face, $1) }) > wide / setting.em - edge {
+                made.append(word)
+            } else {
+                made[made.count - 1] = both
+            }
+        }
+    }
+    /// A little to spare in every row: the dark edge of the metal is wider than its letter.
+    private static let edge: CGFloat = 0.16
     /// The rows some words take in a measure, and whether one is wider than all of it.
     private static func rows(_ words: [CGFloat], space: CGFloat, measure: CGFloat) -> (Int, isBroken: Bool) {
-        // A little to spare: the dark edge of the metal is wider than its letter.
-        let measure = measure - 0.16
+        let measure = measure - edge
         var (rows, used, isBroken) = (1, CGFloat(0), false)
         for (i, word) in words.enumerated() {
             if i > 0, used + space + word > measure, used > 0 {

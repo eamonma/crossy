@@ -77,8 +77,8 @@ final class RealRoom {
     var puzzleTitle: String? { puzzleFacts.title }
 
     /// A fatal wiring failure (no room, the view fetch refused, an unusable endpoint),
-    /// surfaced plainly rather than papered over: the heading and the lobby's code-keyed
-    /// sentence, never the raw code. Nil on the happy path.
+    /// or a refusal of the socket that is final, surfaced plainly rather than papered over: the
+    /// heading and the lobby's code-keyed sentence, never the raw code. Nil on the happy path.
     private(set) var fatal: RoomOpenFailureMessage?
 
     /// The room's id (PROTOCOL.md §12). Exposed so the composition root can
@@ -212,7 +212,9 @@ final class RealRoom {
     /// dial-run-sleep-redial loop (AD-6). `onReady` fires once the puzzle is mapped so
     /// the view rebuilds against the real geometry; the store's `connecting` state
     /// governs the board until the welcome lands.
+    /// Run again to try a room that would not open.
     func run(onReady: @MainActor @escaping () -> Void) async {
+        fatal = nil
         let view: GameView
         do {
             view = try await api.game(gameId)
@@ -280,7 +282,13 @@ final class RealRoom {
         // ContentView `.task` owns this task's lifetime: when the room leaves the
         // screen the task is cancelled, driver.run() returns, and the live socket
         // closes with 1000 (SessionDriver teardown; PROTOCOL.md §2).
-        await driver.run()
+        switch await driver.run() {
+        case .stopped: break
+        // Told by the first dial after a sleep, or as it happened (onKicked): one screen for both.
+        case .removed: chrome.kicked = true
+        case .refused(let code):
+            fatal = RoomOpenFailureMessage(ArrivalFailure(code: code.rawValue))
+        }
     }
 
     /// End the game (host abandon, `POST /games/{id}/abandon`; PROTOCOL.md §12).
@@ -328,7 +336,7 @@ final class RealRoom {
     /// the server seats this member as a solver, and the store reflects the confirmed seat at
     /// once (GameStore.joinIn), so the spectator edge gives way to the deck. A refusal (a guest's
     /// FULL_ACCOUNT_REQUIRED; iOS signs in with full accounts only) or a dropped request leaves
-    /// the seat as it was and is logged.
+    /// the seat as it was, and the room's notice says so (RoomNotice.joinInFailed).
     func joinIn() {
         Task { @MainActor in
             do {
@@ -337,6 +345,7 @@ final class RealRoom {
                 }
             } catch {
                 logRESTGap("role", error)
+                notice.post(.joinInFailed(ArrivalFailure(digesting: error)))
             }
         }
     }

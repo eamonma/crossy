@@ -80,7 +80,13 @@ export function listWith(
       row.account.saved === row.revision &&
       newer.revision > (row.account.revision ?? 0)
       ? [plain(newer)]
-      : [{ ...summary, ...(newer?.published && { published: true }) }];
+      : [
+          {
+            ...summary,
+            // Until the account has listed it, what this device last heard.
+            ...((newer ?? row.account).published && { published: true }),
+          },
+        ];
   });
   const latest = (p: PuzzleSummary): number => p.deletedAt ?? p.savedAt;
   return [

@@ -30,7 +30,8 @@ final class SlopArtTests: XCTestCase {
             $0.split(separator: ":").first.map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
         }
         XCTAssertGreaterThan(banned.count, 8)
-        let jokes = SlopDecks.boasts.values.flatMap(\.self) + SlopDecks.promises
+        let news = SlopNews.lines.values.flatMap(\.self) + SlopNews.stories.flatMap(\.chapters.values)
+        let jokes = SlopDecks.boasts.values.flatMap(\.self) + SlopDecks.promises + news
         for joke in jokes {
             let words = " " + joke.lowercased().map { $0.isLetter ? String($0) : " " }.joined() + " "
             for word in banned { XCTAssertFalse(words.contains(" \(word) "), "\(joke): \(word)") }

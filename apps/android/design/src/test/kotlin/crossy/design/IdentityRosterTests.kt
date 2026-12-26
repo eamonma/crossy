@@ -105,6 +105,13 @@ class IdentityRosterTests {
 
     // Hex digits fold bytewise, case-insensitive (INV-1: ASCII-only, no locale).
     @Test
+    fun wireSlot_isTheSlotOfTheColourTheServerGives() {
+        // A user of IdentityHashTests, and the colour they have on the wire.
+        assertEquals(IdentityRoster.slotForWireColor("#83471A"), IdentityRoster.wireSlot("9f46807f-c1c5-4b8d-8302-2e1dfb51e30f"))
+        assertEquals(IdentityRoster.slotForWireColor("#EF8704"), IdentityRoster.wireSlot("d4c3b2a1-f6e5-4d8c-a9b8-c7d6e5f40312"))
+    }
+
+    @Test
     fun slotForWireColor_acceptsBothHexCases_INV1() {
         assertEquals(
             IdentityRoster.slotForWireColor("#a1b2c3"),

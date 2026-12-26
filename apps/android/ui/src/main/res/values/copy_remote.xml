@@ -7,6 +7,8 @@
     <string name="remote_word_again_label">Show %1$s on the TV again</string>
     <!-- Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares. -->
     <string name="remote_tv_show">Show on a TV</string>
+    <!-- The line under the title of Show on a TV, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three, and a QR code of them. -->
+    <string name="remote_tv_open_on_tv">On the TV, open %1$s, then scan or type the code shown there.</string>
     <!-- Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label. -->
     <string name="remote_tv_code_label">Code on the TV</string>
     <!-- Line under the code field. The TV shows six letters and numbers in two groups of three, and a QR code of them. -->
@@ -21,6 +23,12 @@
     <string name="remote_tv_malformed">Type the six characters the TV shows.</string>
     <!-- Error under the code field when the code is unknown, expired or already used. One message for all three, on purpose. -->
     <string name="remote_tv_invalid">That code didn\'t work. Check the TV and try again.</string>
+    <!-- Line under the code's squares in Show on a TV, when the camera reads a room's invite QR code. A TV that already shows a room may show one. -->
+    <string name="remote_tv_scanned_invite">This code invites people to a room. Scan the code on a TV that isn\'t showing a room yet.</string>
+    <!-- Line under the code's squares in Show on a TV, when the camera reads the QR code of a finished puzzle. A TV that shows a finished room has one. -->
+    <string name="remote_tv_scanned_finished">This code opens a finished puzzle. Scan the code on a TV that isn\'t showing a room yet.</string>
+    <!-- Line under the code's squares in Show on a TV, when the camera reads the QR code on the page for installing the app. Crossy is the app's name. -->
+    <string name="remote_tv_scanned_app">This code is for installing Crossy. Scan the code on the TV.</string>
     <!-- Error under the code field when the room has as many TVs as it may. max is that limit (4 today). -->
     <plurals name="remote_tv_limit">
         <item quantity="one">This room is already on %1$,d TV.</item>

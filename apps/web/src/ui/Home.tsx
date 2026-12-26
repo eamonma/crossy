@@ -12,10 +12,11 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { IdentitySession } from "../identity";
 import { cx, CapsLabel } from "./primitives";
+import { LIST_ROW, LIST_ROW_ART, LIST_ROW_NAME } from "./listRow";
 import { PageFrame, PanelShell } from "./PagePanel";
+import { PanelError } from "./PanelError";
 import { Silhouette } from "./Silhouette";
-import { lostKind } from "./arrivals/arrivals";
-import { LostPlinth } from "./arrivals/LostPlinth";
+import { ErrorLine } from "./ErrorLine";
 import { QuietAlcove } from "./arrivals/QuietAlcove";
 import { useResource } from "./useResource";
 import type { Resource } from "./useResource";
@@ -27,6 +28,7 @@ import {
   writeSkeletonCount,
 } from "./skeletonCount";
 import {
+  ROOMS_PAGE,
   featureLabels,
   fetchPuzzles,
   gameTitle,
@@ -58,6 +60,12 @@ import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
 export type HomeSurface = "games" | "puzzles";
 
+/** The way to rooms older than the ones shown. */
+export interface OlderRooms {
+  readonly state: "rest" | "reading" | "failed";
+  readonly show: () => void;
+}
+
 export function Home({
   surface,
   playIntent = null,
@@ -65,6 +73,7 @@ export function Home({
   bearer,
   session,
   games,
+  olderRooms = null,
   reloadGames,
   onOpenGame,
   onNewGame,
@@ -82,6 +91,8 @@ export function Home({
   session: IdentitySession | null;
   /** The games read is shared with the sidebar (one GET /games, owned by the Router). */
   games: Resource<GameSummary[]>;
+  /** Null when every room is shown. */
+  olderRooms?: OlderRooms | null;
   reloadGames: () => void;
   onOpenGame: (gameId: string) => void;
   /** To New game, with a puzzle from the library chosen. */
@@ -99,6 +110,7 @@ export function Home({
           apiBase={apiBase}
           bearer={bearer}
           state={games}
+          older={olderRooms}
           reload={reloadGames}
           session={session}
           onOpen={onOpenGame}
@@ -160,28 +172,6 @@ function ShelfLoading({
   );
 }
 
-/** A list that won't load: the Lost Plinth in the panel (docs/design/brand.md, 2026-12-14). */
-function PanelError({
-  label,
-  retryLabel,
-  onRetry,
-}: {
-  label: string;
-  retryLabel: string;
-  onRetry: () => void;
-}) {
-  const offline =
-    typeof navigator !== "undefined" && navigator.onLine === false;
-  return (
-    <LostPlinth
-      kind={lostKind({ retryable: true, offline })}
-      title={label}
-      body={offline ? Copy.common.errors.network : undefined}
-      retry={{ label: retryLabel, onClick: onRetry }}
-    />
-  );
-}
-
 function PanelEmpty({
   sentence,
   actionLabel,
@@ -222,6 +212,7 @@ function GamesPanel({
   apiBase,
   bearer,
   state,
+  older,
   reload,
   session,
   onOpen,
@@ -233,6 +224,7 @@ function GamesPanel({
   apiBase: string;
   bearer: Bearer;
   state: Resource<GameSummary[]>;
+  older: OlderRooms | null;
   reload: () => void;
   session: IdentitySession | null;
   onOpen: (gameId: string) => void;
@@ -280,6 +272,17 @@ function GamesPanel({
       <div className="slop-home px-3 pt-3 empty:hidden md:px-5 md:pt-4">
         {making}
       </div>
+      {/* The rooms below are what there was: the older ones say so by their own button. */}
+      {state.phase === "ready" &&
+        state.stale === true &&
+        older?.state !== "failed" && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pt-3 md:px-5 md:pt-4">
+            <ErrorLine>{Copy.rooms.loadFailed}</ErrorLine>
+            <Button variant="quietLink" onClick={reload}>
+              {Copy.rooms.retry}
+            </Button>
+          </div>
+        )}
       {crewsLead && crews}
       {state.phase === "error" && (
         <PanelError
@@ -296,6 +299,7 @@ function GamesPanel({
             games={state.phase === "ready" ? state.data : null}
             selfId={session?.userId}
             onOpen={onOpen}
+            older={older}
           />
         )
       )}
@@ -397,9 +401,7 @@ export function RoomCard({
     "data-testid": "room-card",
     onClick: () => onOpen(game.gameId),
   };
-  const name = (
-    <span className="block truncate text-ui font-semibold">{title}</span>
-  );
+  const name = <span className={LIST_ROW_NAME}>{title}</span>;
   if (kind === "recent" && game.completedAt) {
     const time = Copy.rooms.card.finished({
       time: roomAge(game.completedAt, now),
@@ -435,7 +437,7 @@ export function RoomCard({
     <div className="relative min-w-0">
       <button {...props} aria-label={label} className={row ? ROW : LIVE}>
         {row ? (
-          <Silhouette mask={game.puzzle.mask} className="size-7 shrink-0" />
+          <Silhouette mask={game.puzzle.mask} className={LIST_ROW_ART} />
         ) : (
           <span className={FACE}>
             <Silhouette
@@ -509,8 +511,7 @@ const LIVE =
   "flex h-54 w-full flex-col overflow-hidden rounded-3 border border-border bg-panel text-left hover:border-border-strong md:h-62";
 const FACE =
   "flex h-34 shrink-0 items-center justify-center border-b border-border bg-sand-2 p-2 md:h-36";
-const ROW =
-  "flex h-11 w-full items-center gap-2 border-b border-border text-left hover:bg-sand-2 md:gap-3";
+const ROW = `${LIST_ROW} hover:bg-sand-2`;
 const RECENT =
   "flex h-36 w-68 shrink-0 snap-start flex-col justify-between rounded-3 border border-gold-6 bg-panel-feature p-3 text-left hover:border-gold-8 md:w-auto md:min-w-0";
 const GRID = "grid grid-cols-2 gap-2 md:gap-4 lg:grid-cols-3";
@@ -521,10 +522,12 @@ function GamesList({
   games,
   onOpen,
   selfId,
+  older,
 }: {
   games: readonly GameSummary[] | null;
   onOpen: (id: string) => void;
   selfId: string | undefined;
+  older: OlderRooms | null;
 }) {
   const now = useRoomClock();
   const phone = useIsMobile();
@@ -535,7 +538,8 @@ function GamesList({
   );
   const { live, recent, archive, ended } = homeShelves(games ?? [], now, limit);
   useEffect(() => {
-    if (!games) return;
+    // The next visit opens on the newest rooms alone, however far down this one went.
+    if (!games || games.length > ROOMS_PAGE) return;
     writeRoomsShelf({
       live: live.length,
       solved: recent.length + archive.length,
@@ -617,6 +621,20 @@ function GamesList({
               </summary>
               {cards(ended, endedCount, "row")}
             </details>
+          )}
+        </div>
+      )}
+      {older !== null && (
+        <div className="flex flex-col items-start gap-2">
+          <Button
+            variant="quietLink"
+            disabled={older.state === "reading"}
+            onClick={older.show}
+          >
+            {Copy.rooms.showOlder}
+          </Button>
+          {older.state === "failed" && (
+            <ErrorLine>{Copy.rooms.loadFailed}</ErrorLine>
           )}
         </div>
       )}
