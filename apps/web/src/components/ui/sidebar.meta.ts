@@ -3,7 +3,7 @@ import type { ComponentMeta } from "./component-meta";
 export const sidebarMeta = {
   component: "Sidebar",
   whenNotToUse: [],
-  // Abridged from the call site: one menu item, comments and the footer card left out.
+  // Abridged from the call site: one menu item, comments and the profile row left out.
   example: `<Sidebar collapsible="icon">
   <SidebarHeader className="gap-3 px-2 py-3">
     <SidebarMenu>
@@ -26,8 +26,6 @@ export const sidebarMeta = {
       <SidebarGroupContent>{recents}</SidebarGroupContent>
     </SidebarGroup>
   </SidebarContent>
-  <SidebarFooter className="overflow-hidden px-2 py-3">
-    {userCard}
-  </SidebarFooter>
+  <SidebarFooter className="overflow-hidden">{accountRow}</SidebarFooter>
 </Sidebar>`,
 } satisfies ComponentMeta;

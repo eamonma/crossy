@@ -29,10 +29,10 @@ import type {
   StudioDocument,
 } from "../contracts";
 import { DeletePublished } from "../publishing/DeletePublished";
-import { Notice, useNotices } from "../Notice";
 import { useKeptFocus } from "../useKeptFocus";
 import { DeletedPuzzles } from "./DeletedPuzzles";
 import { ListPage } from "./ListPage";
+import { useListToasts } from "./listToasts";
 import { NewPuzzleDialog } from "./NewPuzzleDialog";
 import { makePuzzle } from "./newPuzzle";
 import { PuzzleRows, PuzzleRowsLoading, titleOf } from "./PuzzleRows";
@@ -111,7 +111,7 @@ export function PuzzleList({
   const [renaming, setRenaming] = useState<PuzzleSummary | null>(null);
   /** A published puzzle whose deletion has a question first. */
   const [asking, setAsking] = useState<PuzzleSummary | null>(null);
-  const notices = useNotices();
+  const say = useListToasts();
 
   /** Do something to the shelf, and say so if it fails. */
   const attempt = async (work: () => Promise<unknown>): Promise<boolean> => {
@@ -119,7 +119,7 @@ export function PuzzleList({
       await work();
       return true;
     } catch (error) {
-      notices.say({ text: reasonOf(error) });
+      say.failed(reasonOf(error));
       return false;
     }
   };
@@ -153,10 +153,10 @@ export function PuzzleList({
   };
   const remove = async (puzzle: PuzzleSummary): Promise<void> => {
     if (!(await attempt(() => repository.remove(puzzle.id)))) return;
-    notices.say({
-      text: words.deleted({ title: titleOf(puzzle) }),
-      undo: () => void attempt(() => repository.restore(puzzle.id)),
-    });
+    say.deleted(
+      words.deleted({ title: titleOf(puzzle) }),
+      () => void attempt(() => repository.restore(puzzle.id)),
+    );
   };
 
   /** Make the puzzle and open it, or say why not. */
@@ -304,7 +304,6 @@ export function PuzzleList({
           }}
         />
       )}
-      <Notice notices={notices} />
     </ListPage>
   );
 }

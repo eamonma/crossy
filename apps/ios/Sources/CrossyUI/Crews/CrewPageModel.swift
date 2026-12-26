@@ -39,8 +39,6 @@ final class CrewPageModel {
     private(set) var load: Load
     private(set) var games: CrewGames?
     private(set) var link: CrewLink?
-    /// What the last press came to, where its control does not show it.
-    private(set) var said: String?
     private(set) var isBusy = false
     var question: CrewQuestion?
 
@@ -123,7 +121,7 @@ final class CrewPageModel {
         await working {
             var why = isMade ? nil : await keep()
             if why == nil { why = await fetch() }
-            if let why { said = CrewWords.whyNot(why) }
+            if let why { crews.say(CrewWords.whyNot(why), as: .failure) }
         }
         return link?.address
     }
@@ -133,7 +131,7 @@ final class CrewPageModel {
         await working {
             switch await crews.port.crewGames(crewId, before: before) {
             case .success(let more): self.games = games.with(older: more)
-            case .failure(let failure): said = CrewWords.whyNot(failure)
+            case .failure(let failure): crews.say(CrewWords.whyNot(failure), as: .failure)
             }
         }
     }
@@ -142,9 +140,9 @@ final class CrewPageModel {
 
     func setInvitations(on: Bool) async {
         switched = on
-        said = nil
+        crews.dismissMessage()
         if case .failure(let failure) = await crews.port.updateMe(crewId, .invitations(on: on)) {
-            said = CrewWords.whyNot(failure)
+            crews.say(CrewWords.whyNot(failure), as: .failure)
         }
         await changed()
         switched = nil
@@ -155,13 +153,13 @@ final class CrewPageModel {
         let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard name != (crew?.name ?? "") else { return }
         guard isMade else {
-            await working { if let why = await keep(named: name) { said = CrewWords.whyNot(why) } }
+            await working { if let why = await keep(named: name) { crews.say(CrewWords.whyNot(why), as: .failure) } }
             return await reload()
         }
         await working {
             switch await crews.port.nameCrew(crewId, name.isEmpty ? nil : name) {
             case .success(let crew): read = crew
-            case .failure(let failure): said = CrewWords.whyNot(failure)
+            case .failure(let failure): crews.say(CrewWords.whyNot(failure), as: .failure)
             }
         }
         await crews.reload()
@@ -221,17 +219,18 @@ final class CrewPageModel {
                     CrewWords.calledAtTable(crew?.people ?? [])[person.userId] ?? Copy.common.someone
                 switch await crews.port.remove(person.userId, from: crewId) {
                 case .success:
-                    said =
+                    crews.say(
                         person.asked
-                        ? Copy.crews.said.takenBack(name: who) : Copy.crews.said.removed(name: who)
-                case .failure(let failure): said = CrewWords.whyNot(failure)
+                            ? Copy.crews.said.takenBack(name: who) : Copy.crews.said.removed(name: who),
+                        as: .done)
+                case .failure(let failure): crews.say(CrewWords.whyNot(failure), as: .failure)
                 }
             case .newLink:
                 switch await crews.port.newLink(crewId) {
                 case .success(let next):
                     link = next
-                    said = Copy.crews.said.newLink
-                case .failure(let failure): said = CrewWords.whyNot(failure)
+                    crews.say(Copy.crews.said.newLink, as: .done)
+                case .failure(let failure): crews.say(CrewWords.whyNot(failure), as: .failure)
                 }
             }
         }
@@ -246,7 +245,7 @@ final class CrewPageModel {
         await working {
             switch await crews.port.joinPuzzle(puzzle.face.gameId, of: crewId) {
             case .success(let gameId): room = gameId
-            case .failure(let failure): said = CrewWords.whyNotIn(failure)
+            case .failure(let failure): crews.say(CrewWords.whyNotIn(failure), as: .failure)
             }
         }
         if room == nil { await changed() }
@@ -261,7 +260,7 @@ final class CrewPageModel {
         await working {
             switch await crews.port.joinMaking(making.waitingRoomId, of: crewId) {
             case .success(let joined): to = CrewDestination(joined)
-            case .failure(let failure): said = CrewWords.whyNotIn(failure)
+            case .failure(let failure): crews.say(CrewWords.whyNotIn(failure), as: .failure)
             }
         }
         if to == nil { await changed() }
@@ -270,7 +269,7 @@ final class CrewPageModel {
 
     private func working(_ body: () async -> Void) async {
         isBusy = true
-        said = nil
+        crews.dismissMessage()
         await body()
         isBusy = false
     }
