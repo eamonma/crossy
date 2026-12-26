@@ -12,10 +12,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
-import type { Place } from "@crossy/protocol";
+import type { Invitations, Place } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { toast } from "@/components/ui/sonner";
 import { pageMoments } from "../net/moments";
+import type { Answer } from "./api";
 import { useCrewsDesk } from "./desk";
 import { leavings } from "./leaving";
 import { InvitationStore } from "./invitationStore";
@@ -29,6 +30,11 @@ export interface InvitationsDesk {
   readonly join: (id: string) => Promise<void>;
   /** Not now, with six seconds to change it. */
   readonly pass: (id: string) => void;
+  /** Answer something home says once about a crew. */
+  readonly answerNotice: (
+    notice: Invitations["notices"][number],
+    keepShowing: boolean,
+  ) => void;
 }
 
 const Desk = createContext<InvitationsDesk | null>(null);
@@ -74,6 +80,9 @@ export function InvitationsProvider({
     });
     const refuse = (message: string): void =>
       toast({ id: "crew", tone: "error", message });
+    const said = (answer: Answer<true>): void => {
+      if (!answer.ok) refuse(sayWhyNot(answer));
+    };
     return {
       store,
       you,
@@ -113,13 +122,13 @@ export function InvitationsProvider({
           duration: UNDO_MS,
           action: {
             label: Copy.crews.said.undo,
-            onPress: () => void store.undo(id),
+            onPress: () => void store.undo(id).then(said),
           },
         });
-        void store.pass(id).then((answer) => {
-          if (!answer.ok) refuse(sayWhyNot(answer));
-        });
+        void store.pass(id).then(said);
       },
+      answerNotice: (notice, keepShowing) =>
+        void store.answerNotice(notice, keepShowing).then(said),
     };
   }, [api, you]);
 
