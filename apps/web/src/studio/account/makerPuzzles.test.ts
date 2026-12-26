@@ -137,6 +137,73 @@ describe("a maker's puzzles", () => {
   });
 });
 
+describe("a puzzle the account refuses", () => {
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 50));
+  /** The puzzles sent, in order. Every new one is refused while this has a reason. */
+  function refusing(reason: "tooLarge" | "tooMany") {
+    const sent: string[] = [];
+    const now: { reason: typeof reason | null } = { reason };
+    const port = account.port;
+    account.port = (...of) => {
+      const real = port(...of);
+      return {
+        ...real,
+        create(id, document) {
+          sent.push(id);
+          return now.reason === null
+            ? real.create(id, document)
+            : Promise.resolve({ status: "refused", reason: now.reason });
+        },
+      };
+    };
+    return { sent, now };
+  }
+
+  it("is sent once, and again only when it has changed", async () => {
+    const { sent } = refusing("tooLarge");
+    const { puzzles, tell } = browser();
+    const id = await puzzles.create(CAT);
+    await vi.waitFor(() => expect(sent).toEqual([id]));
+    for (const moment of ["tick", "look", "online"] as const) {
+      await pause();
+      tell(moment);
+    }
+    await pause();
+    expect(sent).toEqual([id]);
+    await puzzles.save(id, DOG, 1);
+    await vi.waitFor(() => expect(sent).toEqual([id, id]));
+  });
+
+  it("INV-S6: goes to an account that was full once a puzzle there is deleted, here or elsewhere", async () => {
+    const { puzzles, tell } = browser();
+    const kept = [await puzzles.create(CAT), await puzzles.create(CAT)];
+    await vi.waitFor(() => expect(account.puzzles.size).toBe(2));
+    // Reads the account's list, so that a shorter one is news.
+    tell("look");
+    await pause();
+    const { sent, now } = refusing("tooMany");
+    const id = await puzzles.create(CAT);
+    await vi.waitFor(() => expect(sent).toEqual([id]));
+    await puzzles.remove(kept[0]!);
+    await vi.waitFor(() => expect(sent).toEqual([id, id]));
+    account.puzzles.get(kept[1]!)!.deletedAt = Date.now();
+    now.reason = null;
+    tell("look");
+    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+  });
+
+  it("is sent when its maker asks for it to be saved to their account", async () => {
+    const { puzzles, signIn } = browser(NOBODY);
+    const { sent } = refusing("tooLarge");
+    const id = await puzzles.create(CAT);
+    signIn(ME);
+    await puzzles.saveToAccount(id);
+    await vi.waitFor(() => expect(sent).toEqual([id]));
+    await puzzles.saveToAccount(id);
+    await vi.waitFor(() => expect(sent).toEqual([id, id]));
+  });
+});
+
 describe("whose puzzle it is", () => {
   it("INV-S10: keeps a puzzle made signed out on the device until its maker says otherwise, and then for them alone", async () => {
     const { puzzles, signIn, device } = browser(NOBODY);
