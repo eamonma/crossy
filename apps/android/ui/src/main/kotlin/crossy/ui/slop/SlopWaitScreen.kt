@@ -45,7 +45,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -75,8 +74,6 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -99,6 +96,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.repeatOnLifecycle
 import crossy.slop.SlopDeal
 import crossy.slop.SlopScenes
+import crossy.slop.SlopSuit
 import crossy.slop.SnakeWay
 import crossy.slop.WaitScreen
 import crossy.ui.GridSelection
@@ -338,6 +336,9 @@ private fun BoxScope.SlopBar(model: SlopRoomModel, turn: SlopTurn, onLeave: () -
 
 // MARK: The room, standing
 
+/** Over the news and under it, in dp. */
+private const val NEWS_AIR = 8f
+
 @Composable
 private fun SlopStanding(
     model: SlopRoomModel, turn: SlopTurn, failure: String?, game: SnakeGame?, hasSnake: Boolean, isAwake: Boolean, isFoiled: Boolean,
@@ -369,7 +370,6 @@ private fun SlopStanding(
         val under = if (foil) card.standing else next
         Drive(model, card, sheets, next, foil, isAwake)
 
-        var stub by remember { mutableFloatStateOf(layout.clueSlot.bottom + 60f) }
         val isTurned = turn != SlopTurn.WAITING
         val focus = remember { FocusRequester() }
         // The arrow keys of a keyboard steer too.
@@ -387,8 +387,12 @@ private fun SlopStanding(
                 Offset(0.5f, board.center.y / layout.screenHeight), if (model.hasBoard) 0.5f else 0.3f,
                 Modifier.fillMaxSize().graphicsLayer { alpha = 1 - torn }, isAwake,
             )
-            val space = Rect(10f, layout.clueSlot.bottom + 6, layout.screenWidth - 10, maxOf(layout.clueSlot.bottom + 6, stub - 6))
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1 - torn; if (!isStill) translationY = torn * 120 * density.density }) { SlopTail(model, space) }
+            // The stub never comes up over the news, so there is always a band for it.
+            val news = Rect(0f, layout.clueSlot.bottom + NEWS_AIR, layout.screenWidth, layout.clueSlot.bottom + NEWS_AIR + SlopNewsSizes.tall(density.fontScale))
+            SlopNewsStrip(
+                SlopSuit.of(model.line), wait.ask.askId, isStill, isAwake,
+                Modifier.layoutFrame(news).graphicsLayer { alpha = 1 - torn; if (!isStill) translationY = torn * 120 * density.density },
+            )
             if (under is SlopUnder.Board && model.hasBoard) SlopPlay(model, board, game, isAwake)
             if (under is SlopUnder.Joke) SlopJoke(under, board)
             if (foil || !card.isOff || card.gone < 1f) SlopFoil(card, sheets, Modifier.layoutFrame(board), isAwake)
@@ -409,7 +413,7 @@ private fun SlopStanding(
             // The board's lower part is where a thumb steers, and a swipe from its edge is not a way back.
             if (game != null) Box(Modifier.layoutFrame(board).systemGestureExclusion())
             SlopStub(
-                model, layout.clueSlot.bottom + 8, bottom.value, game, hasSnake, isAwake, failure, onShare = { onShare(wait.link) }, onSnake, onChange, onOpen,
+                model, news.bottom + NEWS_AIR, bottom.value, game, hasSnake, isAwake, failure, onShare = { onShare(wait.link) }, onSnake, onChange, onOpen,
                 Modifier.graphicsLayer {
                     // Off along the holes from the left, then down. With less motion it fades where it is.
                     if (isStill) alpha = 1 - torn else {
@@ -418,7 +422,7 @@ private fun SlopStanding(
                         translationY = torn * this.size.height * 1.3f
                     }
                 },
-            ) { if (!isTurned) stub = it / density.density }
+            )
             SlopTruth(model, layout.slotType, game?.hasMoved, Modifier.layoutFrame(layout.clueSlot).zIndex(1f))
         }
     }
@@ -529,28 +533,6 @@ private fun SlopJoke(joke: SlopUnder.Joke, board: Rect) {
     }
 }
 
-/** Between the line and the stub, in [space]: one more joke over a board, or what the crossword is about. Words
- *  that cannot be cast, or are too long to be read at this size, are on the stub in plain letters and nowhere
- *  else. */
-@Composable
-private fun SlopTail(model: SlopRoomModel, space: Rect) {
-    val wait = model.wait ?: return
-    if (space.height <= 26) return
-    val scene = model.scenes?.now
-    val rows = when {
-        model.hasBoard && scene != null -> listOf(SlopDecks.boast(scene, SlopDeal.seed(wait.ask.askId)).joinToString(" "))
-        model.line.isOver -> return
-        else -> buildList {
-            add("for one crossword")
-            val words = model.wordsForArt
-            if (wait.ask.wordsPrivate) add("about a secret")
-            else if (words != null && words.length <= 34 && SlopPoster.canCast(words)) add("about $words")
-        }
-    }
-    val tall = minOf(space.height, 44f * rows.size)
-    SlopRows(rows, SlopMetalKind.GOLD, Modifier.layoutFrame(Rect(space.left, space.center.y - tall / 2, space.right, space.center.y + tall / 2)))
-}
-
 // MARK: The stub
 
 private fun pose(model: SlopRoomModel): SlopPose = when (model.line) {
@@ -570,12 +552,12 @@ private fun pose(model: SlopRoomModel): SlopPose = when (model.line) {
 @Composable
 private fun BoxScope.SlopStub(
     model: SlopRoomModel, top: Float, bottom: Float, game: SnakeGame?, hasSnake: Boolean, isAwake: Boolean, failure: String?, onShare: () -> Unit,
-    onSnake: () -> Unit, onChange: () -> Unit, onOpen: (() -> Unit)?, modifier: Modifier, onTop: (Float) -> Unit,
+    onSnake: () -> Unit, onChange: () -> Unit, onOpen: (() -> Unit)?, modifier: Modifier,
 ) {
     val ground = currentGround()
     Box(Modifier.fillMaxSize().padding(top = top.dp), contentAlignment = Alignment.BottomCenter) {
         Column(
-            modifier.onGloballyPositioned { onTop(it.positionInRoot().y) }.fillMaxWidth().shadow(12.dp, SlopHoles)
+            modifier.fillMaxWidth().shadow(12.dp, SlopHoles)
                 .background(ground.tokens.cell.toColor(), SlopHoles).verticalScroll(rememberScrollState()).padding(top = 20.dp, bottom = maxOf(bottom, 16f).dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
