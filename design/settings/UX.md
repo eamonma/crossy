@@ -34,7 +34,7 @@ Settings
 ├── Your plan          web and iOS, for an account with something that is counted; a section in place
 ├── Reactions          trailing: the five emoji
 ├── Solving            (no trailing value)
-├── Live Activity      iOS only; a switch in place, no page
+├── Live Activity      iOS, and Live Updates on Android; a switch in place, no page
 ├── App icon           iOS only; trailing: the current icon's name and picture
 ├── Appearance         web: a section; iOS and Android: the Colours row, trailing: the theme painting now
 ├── Account            trailing: provider ("Discord", "Apple", "Email", "Hisbaan") or "Guest"
@@ -44,7 +44,7 @@ Settings
 ```
 
 Groups on iOS and Android: Profile | Reactions, Solving | Account | Privacy, Terms, then the
-version footer; iOS adds Your plan as its own group after Profile, Live Activity as its own group after Reactions, Solving, and App icon
+version footer; iOS adds Your plan as its own group after Profile, Live Activity (Live Updates on Android) as its own group after Reactions, Solving, and App icon
 as its own group after that. The root
 carries no scope hints; each page states its own scope in a footer, because the root would
 otherwise describe four scopes at once.
@@ -66,6 +66,7 @@ renders as one column (below).
 | Outline cursors, words   | This device (touch only)   | UserDefaults / SharedPreferences `board.outlinedMarks`, default off |
 | Theme (web)              | This browser               | localStorage, now tri-state                                         |
 | Live Activity (iOS)      | This device                | UserDefaults `liveActivity.enabled`, default on                     |
+| Live Updates (Android)   | This device                | `crossy.liveRoom.settings`, `wanted`, default on                    |
 
 No wire changes. The backspace key (`nav.backspaceIntoPreviousWord` on iOS and Android,
 `crossy:nav:backspace-into-previous-word` on web) landed with its engine rule, ahead of its
@@ -248,7 +249,7 @@ Make room for cross-references.
 
 The page runs a little past one screen and scrolls. That is accepted.
 
-### Live Activity (iOS only)
+### Live Activity (iOS), Live Updates (Android)
 
 Owner ask 2026-12-13: the Live Activity can be turned off from Settings. One switch,
 "Live Activity", in its own group on the root, after Reactions, Solving and before
@@ -269,6 +270,11 @@ leave it. Per device, never the account: an island lives on one phone's Lock Scr
 
 One pure gate (`LiveActivityGate`) resolves the stored choice with iOS's switch; the
 row draws it and the island's controller starts only through it.
+
+On Android the same switch is called Live Updates, Android's own name, and rules the notification that
+keeps a room somebody has left. The same three states, with one more way to be off: a phone whose person
+has not been asked about notifications yet. The switch then reads off, and turning it on brings Android's
+question.
 
 ### Your plan (iOS)
 

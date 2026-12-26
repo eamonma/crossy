@@ -65,11 +65,13 @@ class AndroidNotifications(
 
     // MARK: Permission
 
+    override fun takesInvitations(): Boolean =
+        manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+
     /** Android 13 and later ask, up to twice. Before that notifications are on until somebody turns them off,
-     *  and nothing is asked. Android's settings have a switch for the app and one for Invitations. */
+     *  and nothing is asked. */
     override fun permission(): NotificationPermission {
-        val isOff = manager.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
-        if (manager.areNotificationsEnabled() && !isOff) return NotificationPermission.ALLOWED
+        if (manager.areNotificationsEnabled()) return NotificationPermission.ALLOWED
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return NotificationPermission.REFUSED
         if (context.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED) return NotificationPermission.REFUSED
         // Said no once, and Android would ask again.

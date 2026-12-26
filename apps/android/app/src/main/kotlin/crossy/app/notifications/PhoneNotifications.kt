@@ -37,6 +37,9 @@ enum class NotificationPermission {
 interface PhonePort {
     fun permission(): NotificationPermission
 
+    /** Android's own switch for this kind of notification is on. */
+    fun takesInvitations(): Boolean
+
     /** Ask Firebase for messages. The token comes to [PhoneNotifications.gave]. False when nothing came of it. */
     suspend fun register(): Boolean
 
@@ -68,10 +71,21 @@ class PhoneNotifications(
     var permission by mutableStateOf(NotificationPermission.UNKNOWN)
         private set
     val canAsk: Boolean get() = permission == NotificationPermission.NOT_ASKED
-    val isRefused: Boolean get() = permission == NotificationPermission.REFUSED
+
+    /** Somebody has turned them off in Android's settings, all of them or invitations alone. */
+    val isRefused: Boolean get() = areRefused || !takesInvitations
+
+    /** All of them. */
+    val areRefused: Boolean get() = permission == NotificationPermission.REFUSED
+    private var takesInvitations by mutableStateOf(true)
 
     /** A press the shell has still to act on. A launch from a notification has it before there is a screen. */
     var pending by mutableStateOf<CrewNotification.Answer?>(null)
+        private set
+
+    /** What Firebase knows this phone by, while somebody is signed in and notifications are allowed. */
+    @Volatile
+    var token: PushToken? = null
         private set
 
     /** Firebase has been asked for this phone's token since somebody signed in. */
@@ -95,6 +109,7 @@ class PhoneNotifications(
     private fun settle() {
         if (user.value == null) {
             hasAskedFirebase = false
+            token = null
             pending = null
             registrar.signedOut()
             phone.takeAway(phone.shown())
@@ -102,10 +117,17 @@ class PhoneNotifications(
             return
         }
         permission = phone.permission()
+        val took = takesInvitations
+        takesInvitations = phone.takesInvitations()
         if (permission != NotificationPermission.ALLOWED) {
             hasAskedFirebase = false
+            token = null
             registrar.signedOut()
-        } else if (!hasAskedFirebase && isInFront()) {
+            return
+        }
+        // Without invitations a phone can still be sent the room it has left.
+        if (!takesInvitations) registrar.signedOut() else if (!took) token?.let(registrar::signedIn)
+        if (!hasAskedFirebase && isInFront()) {
             // On a launch, and not each time a message starts the process.
             hasAskedFirebase = true
             // Another try the next time the app is in front.
@@ -116,7 +138,9 @@ class PhoneNotifications(
     /** Firebase gave this phone a token: the first, the same again, or another. */
     fun gave(token: PushToken) {
         scope.launch {
-            if (user.value != null && phone.permission() == NotificationPermission.ALLOWED) registrar.signedIn(token)
+            if (user.value == null || phone.permission() != NotificationPermission.ALLOWED) return@launch
+            this@PhoneNotifications.token = token
+            if (phone.takesInvitations()) registrar.signedIn(token)
         }
     }
 

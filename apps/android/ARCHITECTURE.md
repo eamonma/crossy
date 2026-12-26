@@ -115,8 +115,11 @@ Android main looper (it is JVM-pure), so confinement is the composition root's j
   removed on the owner's call (PARITY.md). Native Google Sign-In still needs owner
   console work (the Android analog of the Apple Developer owner-held actions) and
   lands as its own track.
-- **AAD-4 No Live Activity analog in v1.** Android 16 Live Updates are the closest
-  cousin and much weaker; recorded as post-v1, not scaffolded.
+- **AAD-4 The Live Activity's counterpart is a notification** (2026-12-25; before, none in v1). A room
+  left running is an ongoing notification, which Android 16 can promote to a Live Update. The rules are
+  `LiveRooms`, tested on the JVM; `LiveRoomNotification` draws it with the system's own styles, since a Live
+  Update may have no layout of ours. The first release of Android 16 promotes only a colorized notification
+  and every one since refuses those, so there it is an ordinary one.
 - **AAD-5 Identity placeholders.** `applicationId` is `dev.crossy.android` until the
   owner mints the Play identity; signing stays debug-only until then (first-time
   provisioning exception).

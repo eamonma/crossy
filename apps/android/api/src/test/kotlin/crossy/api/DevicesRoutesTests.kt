@@ -60,4 +60,20 @@ class DevicesRoutesTests : MockServerTest() {
         assertEquals(DeviceOutcome.LATER, client().forgetDevice(token))
         assertEquals(DeviceOutcome.LATER, client(nobody).registerDevice(token))
     }
+
+    @Test
+    fun followingARoom_andLeavingIt_carryTheTokenInTheBody_PROTOCOL12a(): Unit = runBlocking {
+        repeat(2) { server.enqueue(MockResponse().setResponseCode(204)) }
+        client().followRoom("g-1", token)
+        client().forgetRoom("g-1", token)
+        for ((path, body) in listOf(
+            "/games/g-1/live-activity-tokens" to """{"token":"${token.value}","platform":"android"}""",
+            "/games/g-1/live-activity-tokens/forget" to """{"token":"${token.value}"}""",
+        )) {
+            val sent = server.takeRequest()
+            assertEquals("POST $path", "${sent.method} ${sent.path}")
+            assertEquals("Bearer test-token", sent.getHeader("Authorization"))
+            assertEquals(json(body), json(sent.body.readUtf8()))
+        }
+    }
 }

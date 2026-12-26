@@ -167,6 +167,20 @@ public suspend fun CrossyApiClient.forgetDevice(token: PushToken): DeviceOutcome
         ),
     )
 
+// MARK: - A room, while its person is away (PROTOCOL.md section 12a, "On an Android phone")
+
+private fun room(gameId: String, vararg more: String) = listOf("games", gameId, "live-activity-tokens", *more)
+
+/** `POST /games/{id}/live-activity-tokens`: this phone follows this room, and no other. */
+public suspend fun CrossyApiClient.followRoom(gameId: String, token: PushToken) {
+    sendNoContent(Endpoint("POST", room(gameId), body = encode(RegisterDeviceRequest.serializer(), RegisterDeviceRequest.of(token)), secret = true))
+}
+
+/** `POST /games/{id}/live-activity-tokens/forget`: it no longer does. */
+public suspend fun CrossyApiClient.forgetRoom(gameId: String, token: PushToken) {
+    sendNoContent(Endpoint("POST", room(gameId, "forget"), body = encode(ForgetDeviceRequest.serializer(), ForgetDeviceRequest.of(token)), secret = true))
+}
+
 private suspend fun CrossyApiClient.tell(endpoint: Endpoint): DeviceOutcome =
     try {
         sendNoContent(endpoint)

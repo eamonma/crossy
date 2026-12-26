@@ -17,6 +17,7 @@ camerax = "1.4.2"
 zxing = "3.5.3"
 coreSplashscreen = "1.0.1"
 firebaseMessaging = "26.0.3"
+androidxCore = "1.17.0"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -51,6 +52,8 @@ camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = 
 camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
+# Live Updates (NotificationCompat.ProgressStyle and a promoted notification) come with 1.17; :app alone.
+androidx-core = { module = "androidx.core:core", version.ref = "androidxCore" }
 # Messages from the server while the app is closed (:app only, notifications/). Set up in code: no
 # Google-services plugin and no Analytics. It needs Google Play services on the phone, and does nothing without.
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging" }

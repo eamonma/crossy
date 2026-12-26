@@ -621,6 +621,39 @@ export const liveActivityTokens = pgTable(
 );
 
 /**
+ * `android_live_rooms` (writer: API). The room each Android phone follows while its person is away
+ * (PROTOCOL.md section 12a, "On an Android phone"), beside `live_activity_tokens` and read by the
+ * session's emitter in the same way and inside the same twelve hours.
+ *
+ * Firebase gives an app one ID and not one for each notification, so the phone is the key and follows one
+ * room at a time. It is not a column of `android_devices`, which is an account's, for invitations: a guest
+ * follows a room too, and the session may read nothing there.
+ */
+export const androidLiveRooms = pgTable(
+  "android_live_rooms",
+  {
+    // The Firebase installation ID, as on `android_devices`.
+    installationId: text("installation_id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.gameId, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      "android_live_rooms_installation_id",
+      sql`octet_length(${t.installationId}) BETWEEN 1 AND 512`,
+    ),
+    index("android_live_rooms_game_id_idx").on(t.gameId),
+  ],
+);
+
+/**
  * `share_tokens` (writer: API). The public completion share link (design/post-game/SHARE.md wave
  * S2, PROTOCOL.md §12). A completed game mints an unguessable token that fronts the public share
  * page (`/s/{token}`) and its server-rendered OpenGraph card. API-owned: only a member can mint one

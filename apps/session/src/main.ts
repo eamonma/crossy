@@ -76,10 +76,9 @@ async function main(): Promise<void> {
       ? Number(internalPortRaw)
       : undefined;
 
-  // The Live Activity push emitter (PROTOCOL.md "Live Activity push"). Built only when the APNs
-  // env is complete (APNS_TEAM_ID, APNS_KEY_ID, APNS_PRIVATE_KEY); with any absent the emitter is
-  // INERT with one startup log line, so dev machines and CI run the session identically. The
-  // bundle id is a code constant (com.eamonma.Crossy), never env.
+  // Apple, for iPhones. With any of APNS_TEAM_ID, APNS_KEY_ID and APNS_PRIVATE_KEY absent it is not built
+  // and an iPhone is sent nothing, so dev machines and CI run the session identically. The bundle id is a
+  // code constant (com.eamonma.Crossy), never env.
   const apnsCreds = readApnsCredentials(process.env);
   // One sender for the Live Activity and for an invitation's notification (D39): Apple limits how
   // often a team signs a provider token, and the sender keeps one.
@@ -87,14 +86,11 @@ async function main(): Promise<void> {
     apnsCreds === null
       ? null
       : new ApnsAdapter(apnsCreds, createHttp2Transport());
-  const pushEmitter: ActivityPushEmitter =
-    apns === null
-      ? (console.log(
-          "APNs env incomplete (APNS_TEAM_ID / APNS_KEY_ID / APNS_PRIVATE_KEY): " +
-            "Live Activity push emitter is INERT and invitations are not sent to iPhones",
-        ),
-        createInertEmitter())
-      : new LiveActivityPushEmitter({ pool, adapter: apns });
+  if (apns === null)
+    console.log(
+      "APNs env incomplete (APNS_TEAM_ID / APNS_KEY_ID / APNS_PRIVATE_KEY): " +
+        "nothing is sent to iPhones",
+    );
 
   // Firebase, for Android phones. With any of its three absent it is not built, and an Android phone is
   // sent nothing.
@@ -105,6 +101,16 @@ async function main(): Promise<void> {
         "nothing is sent to Android phones",
     );
   const fcm = fcmCreds === null ? null : new FcmAdapter(fcmCreds);
+  // A room on a phone while its person is away (PROTOCOL.md section 12a), for whichever kinds of phone there
+  // is a key for; with neither the emitter is inert.
+  const pushEmitter: ActivityPushEmitter =
+    apns === null && fcm === null
+      ? createInertEmitter()
+      : new LiveActivityPushEmitter({
+          pool,
+          ...(apns === null ? {} : { adapter: apns }),
+          ...(fcm === null ? {} : { android: fcm }),
+        });
 
   // Product analytics (posthog-node behind the src/analytics port). Absent POSTHOG_TOKEN
   // selects the noop and the SDK is never constructed, so dev machines and CI capture

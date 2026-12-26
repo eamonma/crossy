@@ -4,12 +4,15 @@
 //
 //   adb shell am start -n dev.crossy.android/crossy.app.NotificationsLabActivity --es show puzzle
 //     --es show   puzzle | unnamed | wait | crew   the notification, drawn by the app's own code
+//     --es room   left | alone | hour | solved      the room left running, at 34 of 78, or --ei filled 60
 //     --es ask    crew | invitation                the sheet
 //     --ez firebase true                           register, and log what came of it (tag CrossyFirebase)
 //   Allow notifications first: adb shell pm grant dev.crossy.android android.permission.POST_NOTIFICATIONS
 
 package crossy.app
 
+import android.app.NotificationManager
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -19,8 +22,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import com.google.firebase.messaging.FirebaseMessaging
+import crossy.app.liveroom.LiveRoom
 import crossy.app.notifications.FirebaseSetup
 import crossy.protocol.CrewNotification
+import crossy.protocol.PushToken
 import crossy.ui.CrossyTheme
 import crossy.ui.crews.CrewsAnswer
 import crossy.ui.crews.NotificationAskSheet
@@ -35,6 +40,7 @@ class NotificationsLabActivity : ComponentActivity() {
         val app = application as CrossyApplication
         // After the app has come to the front with nobody signed in, which takes every invitation away.
         intent.getStringExtra("show")?.let { which -> window.decorView.postDelayed({ app.phone.show(invitation(which)) }, 1_500) }
+        intent.getStringExtra("room")?.let { which -> window.decorView.postDelayed({ showRoom(app, which) }, 1_500) }
         if (intent.getBooleanExtra("firebase", false)) registerWithFirebase()
         val ask = intent.getStringExtra("ask")
         val crews = runBlocking { (FixtureCrews("three").crews() as CrewsAnswer.Got).value }
@@ -49,6 +55,23 @@ class NotificationsLabActivity : ComponentActivity() {
                 }
                 if (reason != null) NotificationAskSheet(reason, FixtureCrews.YOU, onTurnOn = ::finish, onNotNow = ::finish)
             }
+        }
+    }
+
+    private fun showRoom(app: CrossyApplication, which: String) {
+        val now = System.currentTimeMillis()
+        app.liveRoomPhone.show(
+            LiveRoom(
+                gameId = "g", title = "Tuesday Mini", firstFillAt = now - if (which == "hour") 74 * 60_000L else 12 * 60_000L + 34_000L,
+                you = "you", names = mapOf("maya" to "Maya Lindqvist", "theo" to "Theo Adeyemi"), token = PushToken("lab"), leftAt = now,
+                at = null, here = if (which == "alone") emptyList() else listOf("maya", "theo"), filled = intent.getIntExtra("filled", 34),
+                total = 78, isSolved = which == "solved",
+            ),
+            alerts = which == "solved", until = now + 10 * 60_000L,
+        )
+        val drawn = getSystemService(NotificationManager::class.java).activeNotifications.map { it.notification }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            Log.i("CrossyRoom", "promotable ${drawn.map { it.hasPromotableCharacteristics() }}, flags ${drawn.map { it.flags.toString(16) }}")
         }
     }
 

@@ -63,13 +63,14 @@ as a hint.
 
 ## Live Activity push (`src/push/`)
 
-The session pushes iOS Live Activity updates over APNs as a game progresses (PROTOCOL.md
-"Live Activity push"). The emitter (`emitter.ts`) turns actor events into frames, `roster.ts`
+The session keeps a room current on a phone its person has put away: an iPhone's Live Activity
+over APNs, and an Android phone's notification over Firebase (PROTOCOL.md section 12a). One policy
+decides for both; `live-update.ts` says a decision in Firebase's shape. The emitter (`emitter.ts`) turns actor events into frames, `roster.ts`
 tracks the registered per-activity update tokens for a game, `policy.ts` decides when a frame
-is worth a push (rate and change gating), `tokens.ts` reads the tokens the API registered, and
-`apns.ts` is the APNs adapter over HTTP/2. It is built only when the APNs env is complete;
-otherwise the emitter is inert and the rest of the service runs unchanged, so dev and CI never
-touch APNs.
+is worth a push (rate and change gating), `tokens.ts` reads the phones the API registered, and
+`apns.ts` is the APNs adapter over HTTP/2. Each sender is built only when its env is complete;
+with neither the emitter is inert and the rest of the service runs unchanged, so dev and CI never
+touch Apple or Google.
 
 An invitation's notification (`invitation.ts`, PROTOCOL.md section 12d) goes to an iPhone through the
 same adapter and to an Android phone through `fcm.ts`, the Firebase Cloud Messaging HTTP v1 API. That
@@ -144,7 +145,7 @@ Read only in `main.ts` (12-factor), passed to `createSessionServer`:
 | `INTERNAL_BEARER_TOKEN`                                   | no       | Enables the internal endpoints (membership-changed, live-activity-registered); unset disables them.                                                                             |
 | `PORT` / `HOST`                                           | no       | Listen address (defaults 8081 / 0.0.0.0).                                                                                                                                       |
 | `INTERNAL_PORT`                                           | no       | Separate private port for `/internal` (Railway deploy); unset serves `/internal` on the public `PORT`.                                                                          |
-| `APNS_TEAM_ID` / `APNS_KEY_ID` / `APNS_PRIVATE_KEY`       | no       | APNs credentials for the Live Activity push emitter; with any absent the emitter is inert.                                                                                      |
+| `APNS_TEAM_ID` / `APNS_KEY_ID` / `APNS_PRIVATE_KEY`       | no       | APNs credentials; with any absent nothing is sent to iPhones.                                                                                                                   |
 | `FCM_PROJECT_ID` / `FCM_CLIENT_EMAIL` / `FCM_PRIVATE_KEY` | no       | A Google service account that may send Firebase messages (`project_id`, `client_email` and `private_key` in its JSON file); with any absent, nothing is sent to Android phones. |
 | `PASSIVATE_AFTER_MS`                                      | no       | Override the idle-passivation window (DESIGN.md section 15); unset uses the server default.                                                                                     |
 | `POSTHOG_TOKEN`                                           | no       | Enables product analytics (posthog-node); unset selects a noop and the SDK is never constructed.                                                                                |

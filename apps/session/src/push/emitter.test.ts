@@ -12,7 +12,9 @@ import type { LiveActivityContentState } from "@crossy/protocol";
 import { LIVE_ACTIVITY_MAX_PUCKS, colorForUser } from "@crossy/protocol";
 import type { MemberRow } from "../repo";
 import { ROSTER_DARK_GROUND } from "./roster";
-import type { ApnsAdapter, ApnsRequest, ApnsResult } from "./apns";
+import type { Pool } from "pg";
+import type { AlertResult, ApnsAdapter, ApnsRequest, ApnsResult } from "./apns";
+import type { DataMessage } from "./fcm";
 import {
   BUNDLE_ID,
   LiveActivityPushEmitter,
@@ -21,7 +23,7 @@ import {
   createInertEmitter,
   readApnsCredentials,
 } from "./emitter";
-import type { BoardFacts } from "./emitter";
+import type { BoardFacts, EmitterDeps } from "./emitter";
 import {
   ANNOUNCE_MS,
   CLOCK_PUSH_EXPIRATION_S,
@@ -84,6 +86,8 @@ interface Fixture {
     userId: string;
     environment: "sandbox" | "production";
   }[];
+  /** Android phones following the room. */
+  phones?: { token: string; userId: string; since?: Date }[];
 }
 function fakePool(fx: Fixture): {
   query: (sql: string, params: unknown[]) => Promise<unknown>;
@@ -107,6 +111,15 @@ function fakePool(fx: Fixture): {
             token: t.token,
             user_id: t.userId,
             apns_environment: t.environment,
+          })),
+        });
+      }
+      if (/from android_live_rooms/i.test(sql)) {
+        return Promise.resolve({
+          rows: (fx.phones ?? []).map((p) => ({
+            installation_id: p.token,
+            user_id: p.userId,
+            created_at: p.since ?? new Date(0),
           })),
         });
       }
@@ -802,5 +815,142 @@ describe("§12a emitter: the clock push rides the same per-game timer as the deb
     armed!();
     await settle();
     expect(sent).toHaveLength(2);
+  });
+});
+
+describe("§12a emitter: Android phones, by the same decisions", () => {
+  function fakeGoogle(respond: () => AlertResult = () => ({ as: "sent" })) {
+    const sent: DataMessage[] = [];
+    const android = {
+      send(message: DataMessage): Promise<AlertResult> {
+        sent.push(message);
+        return Promise.resolve(respond());
+      },
+    };
+    return { android, sent };
+  }
+  const members = [member({ userId: "maya" }), member({ userId: "theo" })];
+  const emitter = (
+    fx: Partial<Fixture>,
+    deps: Partial<EmitterDeps>,
+    now: () => number = () => 1_000,
+  ) =>
+    new LiveActivityPushEmitter({
+      pool: fakePool({ members, tokens: [], ...fx }) as unknown as Pool,
+      now,
+      setTimer: () => ({ cancel: () => {} }),
+      ...deps,
+    });
+
+  it("sends each kind of phone its own, from one policy", async () => {
+    const { adapter, sent: apple } = fakeAdapter();
+    const { android, sent } = fakeGoogle();
+    const e = emitter(
+      {
+        tokens: [{ token: "aa", userId: "maya", environment: "sandbox" }],
+        phones: [{ token: "fid", userId: "theo" }],
+      },
+      { adapter, android },
+    );
+    e.onPresence("g1", facts({ connectedUserIds: new Set(["maya"]) }));
+    await settle();
+    expect(apple).toHaveLength(1);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({
+      token: "fid",
+      priority: "HIGH",
+      ttlS: 30,
+      data: { about: "room", gameId: "g1", event: "update" },
+    });
+    // The very state an iPhone is sent.
+    expect(JSON.parse(sent[0]!.data["state"]!)).toEqual(
+      (JSON.parse(apple[0]!.body) as { aps: Record<string, unknown> }).aps[
+        "content-state"
+      ],
+    );
+  });
+
+  it("follows a decision to the phones it is for: a removed person's ends, and the rest go on", async () => {
+    const { android, sent } = fakeGoogle();
+    const e = emitter(
+      {
+        phones: [
+          { token: "fid-maya", userId: "maya" },
+          { token: "fid-theo", userId: "theo" },
+        ],
+      },
+      { android },
+    );
+    e.onKick("g1", "theo", facts());
+    await settle();
+    expect(sent.map((m) => [m.token, m.data["event"]])).toEqual([
+      ["fid-theo", "end"],
+      ["fid-maya", "update"],
+    ]);
+  });
+
+  it("works with Google's key alone, and asks for no iPhone", async () => {
+    const { android, sent } = fakeGoogle();
+    const pool = {
+      query: (sql: string) =>
+        /live_activity_tokens/.test(sql)
+          ? Promise.reject(new Error("asked for iPhones"))
+          : fakePool({
+              members,
+              tokens: [],
+              phones: [{ token: "fid", userId: "theo" }],
+            }).query(sql, []),
+    };
+    const e = emitter({}, { android, pool: pool as unknown as Pool });
+    e.onTerminal("g1", facts({ status: "abandoned" }));
+    await settle();
+    expect(sent.map((m) => m.data["event"])).toEqual(["end"]);
+  });
+
+  it("does not send again to a phone that is gone, until it has registered since", async () => {
+    let now = 1_000;
+    const phone = { token: "fid", userId: "theo", since: new Date(0) };
+    const { android, sent } = fakeGoogle(() => ({ as: "dead" }));
+    const e = emitter({ phones: [phone] }, { android }, () => now);
+    e.onPresence("g1", facts());
+    await settle();
+    now = 2_000;
+    e.onPresence("g1", facts({ filled: 11 }));
+    await settle();
+    expect(sent).toHaveLength(1);
+    phone.since = new Date(1_500);
+    e.onPresence("g1", facts({ filled: 12 }));
+    await settle();
+    expect(sent).toHaveLength(2);
+  });
+
+  it("holds up nothing of Apple's when Google is slow, and says a code and no token when it refuses", async () => {
+    const { adapter, sent: apple } = fakeAdapter();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const never = { send: () => new Promise<AlertResult>(() => {}) };
+    const fx = {
+      tokens: [
+        { token: "aa", userId: "maya", environment: "sandbox" as const },
+      ],
+      phones: [{ token: "fid-SECRET", userId: "theo" }],
+    };
+    const slow = emitter(fx, { adapter, android: never });
+    slow.onPresence("g1", facts());
+    slow.onPresence("g1", facts({ filled: 11 }));
+    await settle();
+    expect(apple).toHaveLength(2);
+
+    const { android } = fakeGoogle(() => ({
+      as: "failed",
+      why: "403 SENDER_ID_MISMATCH",
+    }));
+    emitter(fx, { android }).onPresence("g1", facts());
+    await settle();
+    expect(warn.mock.calls).toEqual([
+      [
+        "live-update push to a phone for game g1 failed: 403 SENDER_ID_MISMATCH",
+      ],
+    ]);
+    warn.mockRestore();
   });
 });

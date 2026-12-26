@@ -4,8 +4,9 @@ status: normative
 
 # Live Activity content-state vectors
 
-Normative fixtures for the iOS Live Activity content-state payload (PROTOCOL.md
-"Live Activity push"). One JSON object travels inside the APNs Live Activity
+Normative fixtures for a room on a phone while its person is away: the iOS Live Activity
+content-state payload (PROTOCOL.md "Live Activity push"), and the message that carries the same
+state to an Android phone. One JSON object travels inside the APNs Live Activity
 envelope as `aps.content-state`. The TypeScript emitter (a later slice in
 `apps/session`) encodes it; the Swift widget's `Codable` decodes it. These vectors
 pin the shape both sides agree on, byte for byte.
@@ -31,6 +32,8 @@ vectors/
   live-activity/
     content-state.json
     clock-schedule.json
+    android-sent.json
+    android-read.json
 ```
 
 - One JSON file per behavior cluster, kebab-case basename, `.json` extension. Each
@@ -39,6 +42,11 @@ vectors/
   literal payload the emitter encodes and the widget decodes.
 - `clock-schedule.json` cases are `{ name, ageSeconds, register, reading? }` and pin
   the elapsed-clock register schedule (below).
+
+- `android-sent.json` cases are `{ name, given, then }`: one decision of the push policy, and the
+  message an Android phone is sent for it.
+- `android-read.json` cases are `{ name, input, then }`: a message's `data`, and what the app takes
+  from it, null for one that changes nothing.
 
 ## The payload
 
@@ -101,3 +109,24 @@ straddle (3599/3600) as the boundary it guarantees a render for: a register chan
 applies only when the widget renders, so when no organic update has been pushed
 since the boundary passed, the server sends a clock push that re-asserts the last
 content-state and causes the flip (PROTOCOL.md 12a).
+
+The Android app reads the same schedule (`apps/android`, `LiveRoomMessageTests`): its notification ticks by
+the system's own chronometer under an hour and shows `reading` after.
+
+## Android
+
+`given` is a decision: its `event`, `priority` and `contentState`, `expirationSeconds` where the policy
+sets one, `alerts` on the one that makes a sound, and `dismissSeconds` on an `end`. `at` is when it is
+sent.
+
+`then.data` is the message's `data`, whole. Firebase takes only text for a value, so on the wire `state`
+is the content-state as JSON text; the files hold it as the object, and a runner writes it out or reads it
+in. `event` is `finish` for the decision that alerts, else the decision's own. `until`, on an `end`, is
+`at` plus `dismissSeconds`.
+
+`ttlSeconds` is the policy's `expirationSeconds`, or 30, as for an iPhone. An `end` has the twelve hours a
+room can be followed: it is true however late it lands, and an Android phone keeps a notification until
+something takes it away.
+
+In `android-read.json`, `here` is the `userId` of each puck that is connected, in order, null for one
+without; `until` is null when there is none.

@@ -757,6 +757,56 @@ describe("android_devices: the API's alone (0028; INV-7; DESIGN.md D39)", () => 
   });
 });
 
+describe("android_live_rooms: the API writes, the session reads (0029; INV-7; PROTOCOL.md 12a)", () => {
+  const id = "fJq3xT0kR2m_Zb-9aLwQeY";
+
+  it("INV-7: lets the api role move a phone to another room and take it off", async () => {
+    await asRole("crossy_api", async (c) => {
+      for (let i = 0; i < 2; i += 1) {
+        await c.query(
+          "delete from android_live_rooms where installation_id = $1",
+          [id],
+        );
+        await c.query(
+          "insert into android_live_rooms (installation_id, user_id, game_id) values ($1, $2, $3)",
+          [id, seed.userId, seed.gameId],
+        );
+      }
+    });
+    const { rows } = await asRole("crossy_session", (c) =>
+      c.query("select installation_id, game_id from android_live_rooms"),
+    );
+    expect(rows).toEqual([{ installation_id: id, game_id: seed.gameId }]);
+  });
+
+  it("INV-7: gives the session no write, and a browser's own role nothing", async () => {
+    for (const [role, statement] of [
+      ["crossy_session", "delete from android_live_rooms"],
+      ["crossy_session", "update android_live_rooms set created_at = now()"],
+      ["authenticated", "select 1 from android_live_rooms"],
+    ] as const)
+      await expect(
+        asRole(role, (c) => c.query(statement)),
+        `${role}: ${statement}`,
+      ).rejects.toThrow(/permission denied/i);
+    await asRole("crossy_api", (c) =>
+      c.query("delete from android_live_rooms"),
+    );
+  });
+
+  it("goes with its game, and keeps a deleted account's id (§8)", async () => {
+    const { rows } = await pool.query<{ attname: string; confdeltype: string }>(
+      `select a.attname, c.confdeltype
+         from pg_constraint c
+         join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+        where c.contype = 'f' and c.conrelid = 'android_live_rooms'::regclass`,
+    );
+    expect(
+      Object.fromEntries(rows.map((r) => [r.attname, r.confdeltype])),
+    ).toEqual({ game_id: "c", user_id: "a" });
+  });
+});
+
 describe("share_tokens: API single writer, no session grant (0013; INV-7; DESIGN.md §9)", () => {
   it("gives the table its SHARE.md S2 key columns", async () => {
     const { rows } = await pool.query<{ column_name: string }>(

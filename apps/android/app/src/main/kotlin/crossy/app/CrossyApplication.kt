@@ -12,6 +12,10 @@ import android.os.Bundle
 import crossy.api.PushRegistrar
 import crossy.api.forgetDevice
 import crossy.api.registerDevice
+import crossy.app.liveroom.LiveRoomNotification
+import crossy.app.liveroom.LiveRooms
+import crossy.app.liveroom.PrefsLiveRoomShelf
+import crossy.app.liveroom.RealLiveRoomServer
 import crossy.app.notifications.AndroidNotifications
 import crossy.app.notifications.FirebaseSetup
 import crossy.app.notifications.PhoneNotifications
@@ -57,13 +61,31 @@ class CrossyApplication : Application() {
         )
     }
 
+    /** The system's side of [liveRooms], and its switch. */
+    val liveRoomPhone: LiveRoomNotification by lazy { LiveRoomNotification(this) }
+
+    val liveRooms: LiveRooms by lazy {
+        LiveRooms(
+            scope, session.user, token = { notifications.token }, phone = liveRoomPhone, shelf = PrefsLiveRoomShelf(this),
+            server = RealLiveRoomServer(session.api), isInFront = { front.isOn },
+        )
+    }
+
     override fun onCreate() {
         super.onCreate()
         CopyRuntime.install(this)
         FirebaseSetup.start(this)
         registerActivityLifecycleCallbacks(front)
-        front.onChange = { isOn -> if (isOn) notifications.cameToFront() }
+        front.onChange = { isOn ->
+            if (isOn) {
+                notifications.cameToFront()
+                liveRooms.cameToFront()
+            } else {
+                liveRooms.left()
+            }
+        }
         notifications.start()
+        liveRooms.start()
     }
 }
 
