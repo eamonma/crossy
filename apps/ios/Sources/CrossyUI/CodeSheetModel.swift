@@ -192,6 +192,7 @@ public final class CodeSheetModel {
     @ObservationIgnored private let incomplete: String?
     @ObservationIgnored private let source: CodeCamera?
     @ObservationIgnored private let doneHold: Duration
+    @ObservationIgnored private let other: @MainActor (CrossyCode) -> String?
     @ObservationIgnored private let send: @MainActor (String) async -> CodeAnswer
     @ObservationIgnored private let onDone: @MainActor () -> Void
     @ObservationIgnored private let wait: @MainActor (Duration) async -> Void
@@ -208,6 +209,7 @@ public final class CodeSheetModel {
     /// - Parameters:
     ///   - incomplete: what return says on a short code; nil where the sheet has no words for it.
     ///   - standing: a code that arrives already refused.
+    ///   - other: what to say of a code of Crossy's that this sheet has no use for.
     ///   - doneHold: how long an accepted code is shown before the sheet closes itself.
     ///   - send: send the code; the answer is the sheet's to show.
     ///   - onDone: close the sheet.
@@ -216,6 +218,7 @@ public final class CodeSheetModel {
         incomplete: String?,
         standing: Standing? = nil,
         camera: CodeCamera? = nil,
+        other: @escaping @MainActor (CrossyCode) -> String? = { _ in nil },
         doneHold: Duration,
         send: @escaping @MainActor (String) async -> CodeAnswer,
         onDone: @escaping @MainActor () -> Void,
@@ -223,6 +226,7 @@ public final class CodeSheetModel {
     ) {
         self.rule = rule
         self.incomplete = incomplete
+        self.other = other
         self.doneHold = doneHold
         self.send = send
         self.onDone = onDone
@@ -277,9 +281,18 @@ public final class CodeSheetModel {
         }
     }
 
-    /// The camera read a payload. Anything that carries no code is passed over without a word.
+    /// The camera read a payload. A code of Crossy's that is not the one asked for is said to be so,
+    /// unless a hand is writing; anything else that carries no code is passed over without a word.
     public func scanned(_ payload: String) {
         guard phase != .sending, phase != .done else { return }
+        if let sentence = CrossyCode.read(payload).flatMap(other) {
+            guard code.isEmpty || stale else { return }
+            code = ""
+            stale = false
+            // The camera reads what is in front of it again and again.
+            if phase != .refused(sentence) { phase = .refused(sentence) }
+            return
+        }
         guard let read = rule.read(payload), read != lastScanned, dead[read] == nil else { return }
         lastScanned = read
         locks += 1

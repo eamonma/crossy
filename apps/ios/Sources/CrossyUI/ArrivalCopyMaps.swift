@@ -18,6 +18,8 @@ extension ArrivalCopy {
         // On a join the denylist is the only cause.
         case "DENIED": return Copy.common.removedByHost
         case "UNAUTHORIZED": return Copy.common.errors.unauthorized
+        // A room opened by its address, by somebody who is not in the room.
+        case "NOT_PARTICIPANT": return Copy.join.error.inviteRequired
         case "FULL_ACCOUNT_REQUIRED": return Copy.common.errors.fullAccountRequired
         case "VALIDATION": return Copy.join.error.invalidCode
         default: return Copy.common.errors.unknown

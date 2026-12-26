@@ -24,6 +24,15 @@
 /* The reason iOS shows under its own question, the first time Join a room or Show on a TV opens the camera, asking whether Crossy may use the camera. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters. Android's permission dialog has no app text. */
 "join.scanPermission" = "Crossy uses the camera to scan a room's invite code or the code on a TV.";
 
+/* Line under the code's squares in Join a room, when the camera reads the QR code a TV shows while it waits to show a room. Show on a TV is the row in the room's share menu (remote.tv.show) and must match it. */
+"join.scanned.tv" = "This code puts a room on a TV. Open the room first, then choose Show on a TV.";
+
+/* Line under the code's squares in Join a room, when the camera reads the QR code of a finished puzzle, from a TV or a finished room's share menu. The phone's own camera opens the puzzle's page in the browser. */
+"join.scanned.finished" = "This code opens a finished puzzle, not a room. To see the puzzle, scan the code with the phone's own camera.";
+
+/* Line under the code's squares in Join a room, when the camera reads the QR code on the page for installing the app. Crossy is the app's name. */
+"join.scanned.app" = "This code is for installing Crossy. Scan a room's code to join.";
+
 /* Button that joins the room whose code is in the field. */
 "join.submit" = "Join";
 
@@ -36,8 +45,14 @@
 /* Shown when what was sent could not be read as a code, and on web also when no room has the code that was typed. */
 "join.error.invalidCode" = "That isn't a code Crossy recognizes.";
 
+/* Shown when someone opens a room's address without the invite code a link carries, and they are not in the room yet. */
+"join.error.inviteRequired" = "You need an invite link to join this room.";
+
 /* Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads the page beside Crosstopher (in the signed-in app, a card); on iOS it fills the screen under the room's back arrow. */
 "join.failed.title" = "This room won't open";
+
+/* Button under This room won't open, on web above Back to start, when the reason was the network or the server, not the link. It tries to open the room again. On web also under This page didn't load, where it loads the page again. */
+"join.failed.retry" = "Try again";
 
 /* The title in the link preview of an invite link, and the heading of the plain page behind it. The apps supply it to the share sheet with the same picture (og-invite.jpg, bundled), so the sheet's header, and on iOS the bubble Messages sends, draw at once with no fetch of the page. Spoken by whoever sent the link, to the person they sent it to; the preview's picture shows the seat, a gold square pulled out of a wall of crossword squares like a chair from a table. Generic on purpose; the link never reveals the room's name or puzzle. Previews cut titles past about 60 characters. */
 "join.link.title" = "Saved you a seat";

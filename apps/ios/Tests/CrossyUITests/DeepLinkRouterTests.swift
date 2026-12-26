@@ -182,10 +182,24 @@ final class DeepLinkRouterTests: XCTestCase {
         }
     }
 
+    /// A room's address copied from a browser: a member goes back to the room, and the room itself says
+    /// to anybody else that an invite link is needed.
+    func test_aRoomsAddressWithNoCodeReturnsToTheRoom() {
+        XCTAssertEqual(route("https://crossy.party/game/g-1"), .room(gameId: "g-1"))
+        XCTAssertEqual(route("https://crossy.party/game/g-1/"), .room(gameId: "g-1"))
+        XCTAssertEqual(route("https://crossy.party/game/g-1?party=1"), .room(gameId: "g-1"))
+        // A code that is no code is no invite.
+        XCTAssertEqual(route("https://crossy.party/game/g-1?code=nope"), .room(gameId: "g-1"))
+        // With one, the link is the invite it always was.
+        XCTAssertEqual(route("https://crossy.party/game/g-1?code=AB23CD45"), .invite(code: "AB23CD45"))
+        XCTAssertEqual(route("https://crossy.party/game"), .ignore)
+        XCTAssertEqual(route("https://crossy.party/game/g-1/more"), .ignore)
+        XCTAssertEqual(route("https://example.com/game/g-1"), .ignore)
+    }
+
     func test_anythingElseIsIgnored() {
         XCTAssertEqual(route("https://crossy.party/"), .ignore)
         XCTAssertEqual(route("https://crossy.party/puzzles"), .ignore)
-        XCTAssertEqual(route("https://crossy.party/game/g-1"), .ignore)
         XCTAssertEqual(route("crossy://game/g-1"), .ignore)
         XCTAssertEqual(route("https://example.com/about"), .ignore)
     }

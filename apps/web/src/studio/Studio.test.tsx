@@ -91,7 +91,8 @@ async function show(): Promise<void> {
     root.render(
       <InApp>
         <Studio
-          puzzleId={id}
+          puzzleId={id === "new" ? undefined : id}
+          starting={id === "new"}
           params={new URLSearchParams()}
           device={device}
           navigate={(to) => {
@@ -169,11 +170,17 @@ const reads = (letters: string): Promise<void> =>
     );
   });
 
+/** The box that makes a puzzle of any size, from the page a new one is started on. */
+async function anySize(): Promise<void> {
+  await find(/^(New puzzle|Create puzzle)$/, "button");
+  if (named("New puzzle", "button") !== undefined) await press("New puzzle");
+  await press("Another size", "button");
+}
 async function newPuzzle(theme = ""): Promise<void> {
   await show();
-  await press("New puzzle");
+  await anySize();
   if (theme !== "") await type("Theme entries (optional)", theme);
-  await press("Create puzzle");
+  await press("Create puzzle", '[role="dialog"] button');
   await find(/crossword|grid/i, '[role="grid"]');
   await vi.waitFor(async () => {
     await doing(async () => {});
@@ -181,7 +188,7 @@ async function newPuzzle(theme = ""): Promise<void> {
   });
 }
 
-describe("your puzzles", () => {
+describe("the first page", () => {
   it("makes one, and finds it again with what was typed and its title", async () => {
     await newPuzzle();
     expect(at).toBe("/studio/p1");
@@ -199,13 +206,13 @@ describe("your puzzles", () => {
     });
     await reload();
     await reads("CAT");
-    await press("Your puzzles");
-    await find(/Pets.*1% filled/, "a");
+    await press("Studio", ".st-root button");
+    await find(/Pets.*1% filled/, "li");
   });
 
   it("deletes with Undo, and keeps what was deleted", async () => {
     await newPuzzle();
-    await press("Your puzzles");
+    await press("Studio", ".st-root button");
     const menu = await find("Options for Untitled");
     await doing(async () => {
       menu.focus();
@@ -218,18 +225,19 @@ describe("your puzzles", () => {
     await press(/Show 1 deleted puzzle/);
     await find("Restore Untitled");
     await press("Undo");
-    await find(/Untitled.*filled/, "a");
+    await find("Untitled", "a");
     expect(named("Restore Untitled")).toBeUndefined();
   });
 
   it("asks for a size that fits before it makes one", async () => {
     await show();
-    await press("New puzzle");
-    const custom = await find("Another size", "label");
-    await doing(async () => custom.querySelector("input")!.click());
+    await anySize();
     await type("Columns", "40");
     expect(text()).toContain("Use a number from 3 to 25.");
-    const create = (await find("Create puzzle")) as HTMLButtonElement;
+    const create = (await find(
+      "Create puzzle",
+      '[role="dialog"] button',
+    )) as HTMLButtonElement;
     expect(create.disabled).toBe(true);
     await type("Columns", "7");
     expect(create.disabled).toBe(false);
@@ -277,7 +285,7 @@ describe("your puzzles", () => {
       open: () => new Promise(() => {}),
     };
     await reload();
-    await press("Your puzzles");
+    await press("Studio", ".st-root button");
     expect(at).toBe("/studio");
   });
 
@@ -306,7 +314,7 @@ describe("your puzzles", () => {
     await reload();
     await press("Restore puzzle");
     await find(/^Your account can’t be reached/, '[role="alert"]');
-    await press("Your puzzles");
+    await press("Studio", ".st-root button");
     expect(at).toBe("/studio");
   });
 
@@ -314,7 +322,7 @@ describe("your puzzles", () => {
     at = "/studio/lost";
     await show();
     await find("This puzzle isn’t in this browser.", "h1");
-    await press("Your puzzles");
+    await press("Studio", ".st-root button");
     expect(at).toBe("/studio");
   });
 });
@@ -343,7 +351,7 @@ describe("the frame", () => {
     await newPuzzle();
     await find("Fill, 30 left", '[role="radio"][aria-checked="true"]');
     expect(panel("todo").hidden).toBe(false);
-    await press("Your puzzles");
+    await press("Studio", ".st-root button");
     await newPuzzle("lighthouse\nsea glass");
     await find("Theme, 2 left", '[role="radio"][aria-checked="true"]');
     expect(panel("themeEntries").hidden).toBe(false);

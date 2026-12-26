@@ -271,4 +271,85 @@ final class SessionDriverTests: XCTestCase {
         XCTAssertEqual(script.made.count, 1, "one attempt, then a deliberate stop")
         XCTAssertEqual(clock.sleeps, [], "no backoff sleep: this is a stop, not a retry")
     }
+
+    // MARK: - A refusal that asking again cannot change (PROTOCOL.md §2, §11)
+
+    private func refusal(_ code: ErrorCode, fatal: Bool = true) -> ServerMessage {
+        .error(ErrorMessage(code: code, message: "refused", fatal: fatal))
+    }
+
+    /// One dial that is answered with `frames` and closed, and what the driver made of it.
+    private func end(after frames: ServerMessage...) async -> (end: SessionEnd, dials: Int) {
+        let live = ScriptedTransport()
+        let (driver, _, clock, script) = makeDriver(transports: [live])
+        for frame in frames { live.deliver(frame) }
+        live.finish()
+        let end = await ending(of: driver, clock)
+        return (end, script.made.count)
+    }
+
+    /// Run the driver out: one that redials parks on its backoff, is let go on, and ends when the
+    /// script has no transport left.
+    private func ending(of driver: SessionDriver, _ clock: FakeClock) async -> SessionEnd {
+        var end: SessionEnd?
+        let task = Task { end = await driver.run() }
+        while end == nil {
+            if clock.waiterCount > 0 { clock.resumeNext() }
+            await Task.yield()
+        }
+        await task.value
+        return end ?? .stopped
+    }
+
+    func test_somebodyRemovedWhileAsleepIsToldOnTheNextDial_andTheDiallingStops_PROTOCOL11() async {
+        // Asleep: the `kicked` notice went to a socket this phone no longer held. The redial is
+        // the first word of it, as DENIED.
+        let asleep = ScriptedTransport()
+        let refused = ScriptedTransport()
+        let (driver, _, clock, script) = makeDriver(transports: [asleep, refused])
+        asleep.deliver(welcome())
+        asleep.finish()
+        refused.deliver(refusal(.denied))
+        refused.finish()
+
+        let end = await ending(of: driver, clock)
+        XCTAssertEqual(end, .removed)
+        XCTAssertEqual(script.made.count, 2, "no dial after the refusal")
+    }
+
+    func test_somebodyRemovedWhileAwakeIsNotDialledForAgain_PROTOCOL6() async {
+        let told = await end(after: welcome(), .kicked(KickedMessage(reason: "kicked")))
+        XCTAssertEqual(told.end, .removed)
+        XCTAssertEqual(told.dials, 1)
+    }
+
+    func test_everyFinalRefusalStopsTheDialling_PROTOCOL11() async {
+        for code in [ErrorCode.notParticipant, .gameNotFound, .protocolVersionUnsupported] {
+            let told = await end(after: refusal(code))
+            XCTAssertEqual(told.end, .refused(code))
+            XCTAssertEqual(told.dials, 1, code.rawValue)
+        }
+    }
+
+    func test_aRefusalThatMayPassIsAskedAgain_PROTOCOL11() async {
+        // INTERNAL fatal means reconnect (section 11), and the next dial takes a fresh token.
+        for code in [ErrorCode.internalError, .unauthorized] {
+            let told = await end(after: refusal(code))
+            XCTAssertEqual(told.end, .stopped)
+            XCTAssertEqual(told.dials, 2, "\(code.rawValue): dialled again")
+        }
+    }
+
+    func test_aConnectionLostAfterAnEarlierRefusalStillRedials_PROTOCOL7() async {
+        // A refusal belongs to the connection it closed, never to the next one's drop.
+        let faulted = ScriptedTransport()
+        let dropped = ScriptedTransport()
+        let (driver, _, clock, script) = makeDriver(transports: [faulted, dropped])
+        faulted.deliver(refusal(.internalError))
+        faulted.finish()
+        dropped.finish()
+        let end = await ending(of: driver, clock)
+        XCTAssertEqual(end, .stopped)
+        XCTAssertEqual(script.made.count, 3)
+    }
 }
