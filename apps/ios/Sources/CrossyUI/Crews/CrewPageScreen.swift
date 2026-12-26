@@ -53,6 +53,7 @@ public struct CrewPageScreen: View {
             .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
             .environment(\.avatarImageCache, avatarCache)
             .toolbar { bar }
+            .onAppear { model.opened() }
             .task(id: scene) {
                 // Who is solving changes while the page is open. Nothing is asked from behind.
                 while scene != .background, !Task.isCancelled {
@@ -71,6 +72,9 @@ public struct CrewPageScreen: View {
             ) { question in
                 Button(question.yes, role: question.act == .newLink ? nil : .destructive) {
                     Task { if await model.confirm(question) { onHome() } }
+                }
+                if let instead = question.instead {
+                    Button(instead) { Task { await model.instead() } }
                 }
             } message: { question in
                 Text(verbatim: question.body)
@@ -107,7 +111,7 @@ public struct CrewPageScreen: View {
                 .listRowInsets(EdgeInsets())
             if !crew.making.isEmpty { making(crew) }
             if crew.on.count > 1 { inProgress(crew) }
-            if crew.people.count > 1 { switchSection }
+            if model.hasSwitch { switchSection }
             solved(crew)
         }
         #if os(iOS)

@@ -118,8 +118,15 @@ public final class CrewsModel {
     /// The account has crews. False draws and asks for nothing.
     public private(set) var isOn = false
     public private(set) var you = ""
-    /// Most recently played first, as the server sends them.
-    public private(set) var crews: Crews = .loading
+    /// Every crew the server says the reader is in.
+    private var all: Crews = .loading
+    /// Most recently played first, as the server sends them, without any the reader has just left.
+    public var crews: Crews {
+        guard case .ready(let crews) = all, !leavings.hidden.isEmpty else { return all }
+        return .ready(crews.filter { !leavings.hidden.contains($0.crewId) })
+    }
+    /// The crews just left, each with a line and a while to undo it.
+    var left: [CrewLeft] { leavings.lines }
     /// Where things go on the screen the person is on. Nil until the first answer.
     public private(set) var placement: Placement?
     /// How many invitations wait for an answer.
@@ -141,9 +148,12 @@ public final class CrewsModel {
     /// This account has answered about notifications on this phone, and is not asked again.
     private var answeredNotifications = false
 
-    private let unmade = NewCrew()
+    @ObservationIgnored private let unmade = NewCrew()
+    @ObservationIgnored private let leavings: CrewLeavings
+    /// Something to say that came while the app was behind another.
+    @ObservationIgnored private var owed: String?
     /// What the reader is called, and their picture, for the chair of a crew that is not made yet.
-    private var me: (name: String?, avatarUrl: String?) = (nil, nil)
+    @ObservationIgnored private var me: (name: String?, avatarUrl: String?) = (nil, nil)
 
     // MARK: Where things lead (the shell sets these once)
 
@@ -159,6 +169,7 @@ public final class CrewsModel {
     @ObservationIgnored public var homeAtTop = true
     @ObservationIgnored private var pressedAt: Int64?
 
+    /// The server. A crew is made and joined through this model, which first tells it of any just left.
     @ObservationIgnored let port: any CrewsPort
     @ObservationIgnored private let now: () -> Int64
     @ObservationIgnored private let lessMotion: () -> Bool
@@ -192,13 +203,24 @@ public final class CrewsModel {
         port: any CrewsPort,
         now: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         lessMotion: @escaping () -> Bool = { false },
-        messageFor: @escaping () -> Duration = { .seconds(10) }, shelf: CrewsShelfStore = CrewsShelfStore()
+        messageFor: @escaping () -> Duration = { .seconds(10) },
+        undoFor: @escaping () -> Duration = { .seconds(8) },
+        stayAwake: @escaping () -> () -> Void = { {} },
+        sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        shelf: CrewsShelfStore = CrewsShelfStore()
     ) {
         self.shelf = shelf
         self.port = port
         self.now = now
         self.lessMotion = lessMotion
         self.messageFor = messageFor
+        leavings = CrewLeavings(undoFor: undoFor, stayAwake: stayAwake, sleep: sleep) { await port.leave($0) }
+        leavings.onTold = { [weak self] in self?.told(of: $0, isGone: $1) }
+        leavings.onHidden = { [weak self] in
+            self?.settle()
+            // What is on screen is ahead of the list the server last sent.
+            self?.feed(.acted)
+        }
     }
 
     // MARK: - The account
@@ -255,12 +277,13 @@ public final class CrewsModel {
         // The app is where it was, whoever is signed in.
         _ = timing.handle(.inFront(front), at: now())
         _ = timing.handle(.screen(screen.name, solvedAt: nil), at: now())
-        (isOn, you, crews, placement, home, rows, notices, message, busy) =
+        (isOn, you, all, placement, home, rows, notices, message, busy) =
             (false, "", .loading, nil, nil, [:], [], nil, [])
         (list, finish, undone, done, marked) = (nil, nil, nil, [], [])
         (hidesCard, answeredNotifications, blanks, expected, went) = (false, false, nil, "", [:])
-        me = (nil, nil)
+        (me, owed) = ((nil, nil), nil)
         unmade.forget()
+        leavings.forget()
         reading += 1
     }
 
@@ -268,6 +291,12 @@ public final class CrewsModel {
 
     public func inFront(_ front: Bool) {
         self.front = front
+        if front {
+            if let owed { say(owed) }
+            owed = nil
+        } else {
+            leavings.sendAll()
+        }
         feed(.inFront(front))
         if front, isOn { Task { await reload() } }
     }
@@ -336,15 +365,17 @@ public final class CrewsModel {
     }
 
     private func read(_ mine: Int) async {
+        let gone = leavings.gone()
         let answer = await port.crews()
         guard mine == reading else { return }
         switch answer {
         case .success(let read):
-            crews = .ready(read)
+            all = .ready(read)
+            leavings.readSince(gone)
             blanks = nil
-            shelf.remember(read.count, for: you)
+            shelf.remember(known.count, for: you)
         // What is on screen is not taken away by one read that failed.
-        case .failure: if case .ready = crews {} else { crews = .failed }
+        case .failure: if case .ready = all {} else { all = .failed }
         }
     }
 
@@ -375,7 +406,69 @@ public final class CrewsModel {
         shelf.hideCard(for: you)
     }
 
-    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<Crew> { await port.makeCrew(body) }
+    // Being in too many crews is judged by the server, and it has to know of the ones just left.
+
+    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<Crew> {
+        await leavings.sendNow()
+        return await port.makeCrew(body)
+    }
+
+    /// Answers the crew's id, also for somebody already in.
+    func joinCrew(_ token: CrewToken) async -> CrewsAnswer<String> {
+        await leavings.sendNow()
+        return await port.joinCrew(token)
+    }
+
+    // MARK: - Leaving a crew
+
+    /// Leave a crew, with a while to undo it.
+    func leave(_ crew: Crew, link: CrewLink?) {
+        if unmade.crew?.crewId == crew.crewId { unmade.forget() }
+        leavings.leave(
+            CrewLeft(
+                crewId: crew.crewId, called: CrewWords.name(crew.brief, you: you),
+                token: link?.address.split(separator: "/").last.map(String.init)))
+    }
+
+    /// Undo was pressed on the line.
+    func stay(_ crewId: String) {
+        guard let called = left.first(where: { $0.crewId == crewId })?.called, leavings.undo(crewId) else { return }
+        say(Copy.crews.said.stayed(crew: called))
+    }
+
+    /// Whoever has just left this crew and comes to its page has thought again.
+    func comesBack(to crewId: String) { leavings.undo(crewId) }
+
+    /// The same for whoever opens a crew's link.
+    func comesBack(by link: CrewToken) { leavings.undo(by: link) }
+
+    /// A finger is on the line, or has gone from it.
+    func hold(_ crewId: String, _ isHeld: Bool) { leavings.hold(crewId, isHeld) }
+
+    /// The line was swiped away.
+    func putAway(_ crewId: String) { leavings.send(crewId) }
+
+    /// Before signing out, while there is still somebody to say it for. A server that does not answer keeps
+    /// nobody signed in.
+    public func sendLeavings() async { await leavings.sendNow(within: .seconds(3)) }
+
+    /// Deleting an account leaves its crews, and a request after it would bring some of the account back.
+    /// `delete` answers why the account is still there, or nil.
+    public func whileDeleting<Failure>(_ delete: () async -> Failure?) async -> Failure? {
+        leavings.isSilent = true
+        let failure = await delete()
+        if failure != nil { leavings.isSilent = false }
+        return failure
+    }
+
+    private func told(of crew: CrewLeft, isGone: Bool) {
+        if isGone {
+            list = list?.outside([crew.crewId])
+            return
+        }
+        let sentence = Copy.crews.error.notLeft(crew: crew.called)
+        if front { say(sentence) } else { owed = sentence }
+    }
 
     // MARK: - A new crew
 
@@ -487,6 +580,7 @@ public final class CrewsModel {
         busy.insert(id)
         defer { busy.remove(id) }
         message = nil
+        if case .crew = rows[id]?.invitation.subject { await leavings.sendNow() }
         feed(.acting)
         let answer = await port.joinInvitation(id)
         // Not shown here: Rooms keeps the card until the room has grown out of it.
@@ -637,9 +731,10 @@ public final class CrewsModel {
         if let list { show(list) }
     }
 
-    private func show(_ next: Invitations) {
+    private func show(_ whole: Invitations) {
         guard isOn else { return }
-        list = next
+        list = whole
+        let next = whole.outside(leavings.hidden)
         for row in next.waiting { rows[row.invitation.invitationId] = .waiting(row) }
         for row in next.passed { rows[row.invitation.invitationId] = .passed(row) }
         for row in next.ended { rows[row.invitation.invitationId] = .ended(row) }
@@ -730,6 +825,15 @@ extension Invitations {
         Invitations(
             waiting: waiting.filter { $0.invitation.invitationId != id },
             passed: passed.filter { $0.invitation.invitationId != id }, ended: ended, notices: notices)
+    }
+
+    /// Without what these crews say.
+    func outside(_ crewIds: Set<String>) -> Invitations {
+        guard !crewIds.isEmpty else { return self }
+        func stays(_ invitation: Invitation) -> Bool { !crewIds.contains(invitation.crew.crewId) }
+        return Invitations(
+            waiting: waiting.filter { stays($0.invitation) }, passed: passed.filter { stays($0.invitation) },
+            ended: ended.filter { stays($0.invitation) }, notices: notices.filter { !crewIds.contains($0.crewId) })
     }
 
     /// How long a question answered with Not now is kept (`QUESTION_KEPT_MS`, vectors/crews/state.json).

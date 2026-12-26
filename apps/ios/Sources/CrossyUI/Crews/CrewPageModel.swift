@@ -7,7 +7,7 @@ import CrossyProtocol
 import Foundation
 import Observation
 
-/// Something asked before it is done, because it cannot be undone.
+/// Something asked before it is done, because it is grave.
 struct CrewQuestion: Equatable {
     enum Act: Equatable {
         case leave
@@ -19,6 +19,8 @@ struct CrewQuestion: Equatable {
     let body: String
     let yes: String
     let act: Act
+    /// A quieter thing the person may have come for, beside the answer.
+    var instead: String?
 }
 
 @MainActor
@@ -43,6 +45,7 @@ final class CrewPageModel {
     var question: CrewQuestion?
 
     private var read: Crew?
+    @ObservationIgnored private var hasOpened = false
     /// The switch as the person put it, until the server has answered.
     private var switched: Bool?
     @ObservationIgnored let crews: CrewsModel
@@ -60,6 +63,8 @@ final class CrewPageModel {
     var you: String { crews.you }
     var crew: Crew? { isMade ? read ?? crews.crew(crewId) : crews.theNewCrew }
     var name: String { crew.map { CrewWords.name($0.brief, you: you) } ?? "" }
+    /// Somebody alone in a crew has nobody to be invited by.
+    var hasSwitch: Bool { (crew?.people.count ?? 0) > 1 }
     var invitationsAreOn: Bool { switched ?? (crew?.you.invitations == .on) }
 
     /// Under the switch, only while it is not doing what it says: off, or stopped by the server.
@@ -70,6 +75,13 @@ final class CrewPageModel {
         case .quiet: return Copy.crews.settings.invitationsQuiet
         default: return nil
         }
+    }
+
+    /// The page is on screen. Only the first time counts: whoever leaves from here sees it once more, going.
+    func opened() {
+        guard !hasOpened else { return }
+        hasOpened = true
+        crews.comesBack(to: crewId)
     }
 
     func reload() async {
@@ -169,7 +181,9 @@ final class CrewPageModel {
                     ? words.leave.last
                     : [words.leave.body, after.map { words.leave.successor(name: $0) }]
                         .compactMap { $0 }.joined(separator: " "),
-                yes: words.leave.yes, act: act)
+                yes: words.leave.yes, act: act,
+                // Where the page has the switch, and the switch is on.
+                instead: hasSwitch && invitationsAreOn ? words.leave.instead : nil)
         case .remove(let person):
             let who = called[person.userId] ?? Copy.common.someone
             question =
@@ -187,17 +201,21 @@ final class CrewPageModel {
         }
     }
 
+    /// Turn the crew's invitations off, which may be all that somebody leaving wants.
+    func instead() async {
+        question = nil
+        await setInvitations(on: false)
+    }
+
     /// Do what was asked. True when the reader has left, and the page has nobody to show itself to.
     func confirm(_ question: CrewQuestion) async -> Bool {
-        var hasLeft = false
-        let crewName = name
+        if question.act == .leave, let crew {
+            crews.leave(crew, link: link)
+            return true
+        }
         await working {
             switch question.act {
-            case .leave:
-                switch await crews.port.leave(crewId) {
-                case .success: hasLeft = true
-                case .failure(let failure): said = CrewWords.whyNot(failure)
-                }
+            case .leave: break
             case .remove(let person):
                 let who =
                     CrewWords.calledAtTable(crew?.people ?? [])[person.userId] ?? Copy.common.someone
@@ -217,13 +235,8 @@ final class CrewPageModel {
                 }
             }
         }
-        if hasLeft {
-            await crews.reload()
-            crews.say(Copy.crews.said.left(crew: crewName))
-        } else {
-            await changed()
-        }
-        return hasLeft
+        await changed()
+        return false
     }
 
     /// Into a puzzle of the crew's, with or without an invitation. Answers the room, or nil.

@@ -31,6 +31,9 @@ final class CrewsStandIn: CrewsPort {
     var beforeCrews: (Int) async -> Void = { _ in }
     /// Runs before `POST /crews` answers.
     var beforeMade: () async -> Void = {}
+    var leaves: CrewsAnswer<Void> = .success(())
+    /// Runs before leaving is answered.
+    var beforeLeft: () async -> Void = {}
 
     func crews() async -> CrewsAnswer<[Crew]> {
         note("crews")
@@ -64,7 +67,8 @@ final class CrewsStandIn: CrewsPort {
     }
     func leave(_ crewId: String) async -> CrewsAnswer<Void> {
         note("leave \(crewId)")
-        return changed
+        await beforeLeft()
+        return leaves
     }
     func remove(_ userId: String, from crewId: String) async -> CrewsAnswer<Void> {
         note("remove \(userId)")

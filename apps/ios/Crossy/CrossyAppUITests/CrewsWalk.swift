@@ -173,10 +173,15 @@ final class CrewsWalk: XCTestCase {
         still("53-crew-muted")
         press("Crew settings")
         press("Leave crew…")
+        misses("Turn off invitations")
         still("54-crew-leave")
         press("Leave crew")
         sees("You left Sunday crew two.")
+        misses("Open Sunday crew two")
         still("55-rooms-left")
+        press("Undo")
+        sees("You're still in Sunday crew two.")
+        XCTAssertTrue(button("Open Sunday crew two").exists)
     }
 
     func test_aCrewOfTwelve_andOneWithAPuzzleOn() {

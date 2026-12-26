@@ -590,6 +590,7 @@ struct ArrivalRootView: View {
                         onOpenSettings: { sheets.settings = true },
                         crews: crewsOnRooms
                     )
+                    .safeAreaInset(edge: .bottom) { CrewLeftLines(crews: model.crews) }
                     .safeAreaInset(edge: .bottom) { planCard }
                     // The Rooms nav bar is VISIBLE but title-less now (the
                     // toolbar-adoption ruling, DESIGN.md §4): the screen keeps
@@ -669,6 +670,7 @@ struct ArrivalRootView: View {
                     // navigation bar stays hidden (the RoomsScreen pattern); the room
                     // hides its own bar in the destination.
                     .toolbar(.hidden, for: .navigationBar)
+                    .safeAreaInset(edge: .bottom) { CrewLeftLines(crews: model.crews) }
                     .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews) }
                     .safeAreaInset(edge: .bottom) { planCard }
                     .navigationDestination(for: ArrivalRoute.self) { route in
@@ -996,6 +998,7 @@ struct ArrivalRootView: View {
         )
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) { CrewLeftLines(crews: model.crews) }
         .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews) }
     }
 
@@ -1257,10 +1260,13 @@ private struct SettingsSheet: View {
                 appVersion: model.appVersion,
                 appBuild: model.appBuild,
                 onSignOut: {
-                    Task { await model.session.signOut() }
+                    Task {
+                        await model.crews.sendLeavings()
+                        await model.session.signOut()
+                    }
                 },
                 onDeleteAccount: {
-                    await model.session.deleteAccount()
+                    await model.crews.whileDeleting { await model.session.deleteAccount() }
                 },
                 // The Profile page's name editor: PATCH /me digested to the typed outcome
                 // the row keys on. On success the model adopts the canonical name into

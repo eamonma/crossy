@@ -979,15 +979,17 @@ final class ArrivalModel {
         self.rooms = LoadingHold.wrap(rooms)
         self.puzzles = LoadingHold.wrap(puzzles)
         self.profile = profile
+        func stands(_ seconds: Int) -> Duration {
+            // -i3Slow (evidence only): a walk presses as slowly as a reader who moves by swipes.
+            let isSlow =
+                UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
+                || LaunchFacts.flag("i3Slow")
+            return .seconds(isSlow ? 60 : seconds)
+        }
         self.crews = CrewsModel(
             port: crews, lessMotion: { UIAccessibility.isReduceMotionEnabled },
-            messageFor: {
-                // -i3Slow (evidence only): a walk presses as slowly as a reader who moves by swipes.
-                let isSlow =
-                    UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning
-                    || LaunchFacts.flag("i3Slow")
-                return .seconds(isSlow ? 60 : 10)
-            })
+            messageFor: { stands(10) }, undoFor: { stands(8) },
+            stayAwake: { BackgroundTime.ask(for: "crew-leaving") })
         self.slop = SlopModel(port: slop)
         self.plan = PlanModel(port: plan)
         self.slop.onAsked = { [plan = self.plan] in Task { await plan.refresh() } }
