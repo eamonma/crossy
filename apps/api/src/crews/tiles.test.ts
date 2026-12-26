@@ -3,7 +3,7 @@
 // Over a real Postgres.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PICKER_VERSION, TITLES_VERSION } from "@crossy/endgame";
-import { assignRoomSlots, nextPlace } from "@crossy/protocol";
+import { assignRoomSlots, layStones, nextPlace } from "@crossy/protocol";
 import type { CrewTile, CrewTiles } from "@crossy/protocol";
 import {
   BOOT_TIMEOUT_MS,
@@ -56,7 +56,10 @@ const read = (who: Person, crewId: string, before?: number) =>
     `/crews/${crewId}/tiles${before === undefined ? "" : `?before=${before}`}`,
   );
 const placesOf = ({ tiles }: CrewTiles) =>
-  new Map(tiles.map((t) => [t.gameId, [t.number, t.at.x, t.at.y]]));
+  new Map(tiles.map((t) => [t.gameId, [t.number, t.at, t.stone]]));
+/** The harness's puzzle as a stone. */
+const SIZE = { cols: FACE.cols, rows: FACE.rows };
+const spot = ({ x, y }: { x: number; y: number }) => ({ x, y });
 
 /** A puzzle the crew started, solved by the people in it. */
 async function solved(
@@ -114,6 +117,7 @@ describe("GET /crews/{id}/tiles", () => {
       gameId,
       number: 2,
       at: nextPlace(crewId, [{ x: 0, y: 1 }]),
+      stone: spot(layStones(crewId, [], [SIZE, SIZE])[1]!),
       completedAt: expect.any(String) as string,
       seconds: 60,
       by: [maya!.id, theo!.id],
@@ -194,7 +198,81 @@ describe("GET /crews/{id}/tiles", () => {
     expect(placesOf(second).get(old)![0]).toBeGreaterThan(3);
     expect(await read(maya!, crewId)).toMatchObject({
       places: second.places,
+      stones: second.stones,
     });
+    expect(second.stones!.slice(0, 3)).toEqual(first.stones);
+  });
+
+  it("puzzles laid before there were stones are given theirs together, in their order, once", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    const { crewId } = await h.crew(maya!, theo!);
+    // Of three sizes, so that the order they are laid in tells.
+    for (const [cols, rows] of [
+      [15, 15],
+      [5, 5],
+      [21, 21],
+      [15, 15],
+    ] as const) {
+      const gameId = await solved(crewId, [maya!, theo!]);
+      await h.admin.query(
+        `update games set puzzle_snapshot = puzzle_snapshot
+           || jsonb_build_object('rows', $2::int, 'cols', $3::int) where game_id = $1`,
+        [gameId, rows, cols],
+      );
+    }
+    const before = await read(maya!, crewId);
+    await h.admin.query(
+      "update crew_tiles set stone_x = null, stone_y = null where crew_id = $1",
+      [crewId],
+    );
+    const all = await Promise.all(
+      Array.from({ length: 5 }, (_, i) =>
+        read(i % 2 === 0 ? maya! : theo!, crewId),
+      ),
+    );
+    // One at a time or all at once, they come to the same.
+    for (const one of all) expect(one).toEqual(before);
+    expect(before.stones).toEqual(
+      layStones(
+        crewId,
+        [],
+        before.stones!.map(({ cols, rows }) => ({ cols, rows })),
+      ).map((stone, i) => ({ number: i + 1, ...stone })),
+    );
+    expect(before.stones!.map(({ cols }) => cols)).toEqual([3, 15, 5, 21, 15]);
+
+    // And one that code from before stones lays while this runs is given its own, and moves none.
+    const late = await solved(crewId, [maya!, theo!]);
+    await read(maya!, crewId);
+    await h.admin.query(
+      "update crew_tiles set stone_x = null, stone_y = null where game_id = $1",
+      [late],
+    );
+    const after = await read(maya!, crewId);
+    expect(after.stones!.slice(0, 5)).toEqual(before.stones);
+    expect(after.stones![5]).toMatchObject({ number: 6, ...SIZE });
+  });
+
+  it("every stone is its own size, off the table and one empty square from the next", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    const { crewId } = await h.crew(maya!, theo!);
+    for (let i = 0; i < 8; i += 1) await solved(crewId, [maya!, theo!]);
+    const { tiles, stones } = await read(maya!, crewId);
+    for (const t of tiles)
+      expect(stones!.find((s) => s.number === t.number)).toEqual({
+        number: t.number,
+        ...t.stone,
+        cols: t.cols,
+        rows: t.rows,
+      });
+    for (const [i, a] of stones!.entries())
+      for (const b of stones!.slice(i + 1))
+        expect(
+          a.x > b.x + b.cols ||
+            b.x > a.x + a.cols ||
+            a.y > b.y + b.rows ||
+            b.y > a.y + a.rows,
+        ).toBe(true);
   });
 
   it("two people asking at once lay each puzzle once", async () => {
@@ -420,6 +498,10 @@ describe("GET /crews/{id}/tiles", () => {
     );
     expect(third.nextBefore).toBeNull();
     expect(third.places).toEqual(first.places);
+    expect(third.stones).toEqual(first.stones);
+    expect(first.stones!.map((s) => s.number)).toEqual(
+      Array.from({ length: 120 }, (_, i) => i + 1),
+    );
     const all = [...first.tiles, ...second.tiles, ...third.tiles];
     expect(new Set(all.map((t) => `${t.at.x},${t.at.y}`)).size).toBe(120);
     for (const wrong of ["x", "-1", "1.5"])

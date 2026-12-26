@@ -45,6 +45,8 @@ final class CrewVectorTests: XCTestCase {
                 "quiet.json",
                 // The web's, until this app lays a crew's puzzles out.
                 "standing.json", "state.json",
+                // The API's alone: where each of a crew's puzzles lies as a stone of its own size.
+                "stones.json",
                 "table.json",
             ])
     }

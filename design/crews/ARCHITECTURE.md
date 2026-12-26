@@ -43,7 +43,7 @@ a room's screen once its puzzle is solved.
 | `crew_removals`    | `(crew_id, user_id)` | `removed_by`, `removed_at`, `told_at`                                                                                                                                                                               |
 | `crew_invitations` | `invitation_id`      | `crew_id`, `game_id` (null for a question), `user_id`, `asked_by`, `from_game_id`, `slot` (a question's), `asked_at`, `aside_at`, `passed_at`, `joined_at`, `ended_at` (taken back, left or removed), `told_at`     |
 | `crew_waits`       | `invitation_id`      | An invitation while its puzzle is being made: `crew_id`, `room_id` (the waiting room, null once it is deleted), `user_id`, `asked_by`, `from_game_id`, `asked_at`, `aside_at`, `passed_at`, `joined_at`, `ended_at` |
-| `crew_tiles`       | `game_id`            | A solved puzzle where it lies round the table, and as colours: `crew_id`, `number`, `x`, `y`, `people`, `squares`, `placed`                                                                                         |
+| `crew_tiles`       | `game_id`            | A solved puzzle where it lies round the table, and as colours: `crew_id`, `number`, `x`, `y`, `stone_x`, `stone_y`, `people`, `squares`, `placed`                                                                   |
 
 On `games`: `crew_id`, null for a room of no crew, and `crew_slots`, a small JSON map of user id to
 slot, copied from the crew's chairs when the game starts (section 6).
@@ -61,8 +61,9 @@ Rules the database holds:
   are null, for the list every open app reads, and one on `(user_id, asked_at)` where `game_id` is null,
   for the rule about asking again.
 - `crew_waits`: unique `(room_id, user_id)`, so one waiting room asks one person once.
-- `crew_tiles`: unique `(crew_id, number)` and `(crew_id, x, y)`, and never the table's own place. No UPDATE
-  is granted: a tile is written once and lies where it lies.
+- `crew_tiles`: unique `(crew_id, number)`, `(crew_id, x, y)` and `(crew_id, stone_x, stone_y)`, and never the
+  table's own place. UPDATE is granted on `stone_x` and `stone_y` alone, and the API writes them only where
+  they are null, to give a stone to a puzzle laid before there were any. The rest of a tile is written once.
 - `games`: an index on `(crew_id, created_at)` where `crew_id` is set, for "Puzzles together".
 - `slot` is between 0 and 11.
 
@@ -477,6 +478,19 @@ asks after a puzzle is solved. The place could not be worked out again: a room f
 join its puzzles late, and by date it would push every later one along. The colours could be, from the
 room's log, but a log is read once and a page is read often. The logs are read before the crew is locked;
 the places are chosen under the lock, so two people who ask at once lay each puzzle once.
+
+**Each is a stone as large as it is.** The first floor gave every puzzle one square of a grid, so a mini
+swam in a white border and the whole had an edge that was ruled. Now one square of a crossword is one unit
+everywhere (`stone_x`, `stone_y`), a mini is a small stone and a Sunday a large one, and the edge is one that
+grew. The rule is `vectors/crews/stones.json`, and what it weighs is in the README there: near the table, close
+against the others and in line with them, no slivers left that nothing fills, and the whole in balance, so
+that five lie round the table and not in a heap on one side. It is in whole numbers, because a place is kept
+for good and every platform would have to come to the same one. Only the server works it out. Up and down
+counts for less than across, which makes a floor the shape of a phone.
+
+It is worked out from the sizes of all the puzzles before it, which is why the old ones are laid by the API
+the next time anyone asks, under the crew's lock, and not by the migration. All of a crew's two hundred take
+the API about a sixth of a second, once, and one more about two thousandths.
 
 **The colours are what the room wore.** `assignRoomSlots` over the room's seats with the crew's colours
 given, as every other reader of a finished room works them out, frozen when the puzzle is laid. So a slab
