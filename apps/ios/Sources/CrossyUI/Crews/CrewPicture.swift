@@ -22,9 +22,11 @@ extension GridGround {
     static let chairYours = CrossyDesign.RGBColor(0xD9A43A)
 
     /// Second lines on the crews screens. The paper's number ink is under 4.5:1 on the canvas.
-    var crewQuiet: Color { Color(rgb: isDark ? RGB(0xA3A9B4) : RGB(0x66625A)) }
+    var crewQuiet: Color { Color(rgb: crewQuietTone) }
+    var crewQuietTone: CrossyDesign.RGBColor { isDark ? RGB(0xA3A9B4) : RGB(0x66625A) }
     /// Where an invitation speaks: a step up from the page in either light.
-    var crewBubble: Color { isDark ? Color(rgb: RGB(0x1D222C)) : Color(rgb: tokens.cell) }
+    var crewBubble: Color { Color(rgb: crewBubbleTone) }
+    var crewBubbleTone: CrossyDesign.RGBColor { isDark ? RGB(0x1D222C) : tokens.cell }
 
     fileprivate var tableLit: Color { Color(rgb: isDark ? RGB(0x2B313C) : RGB(0xFFFFFF)) }
     fileprivate var tableTurned: Color { Color(rgb: isDark ? RGB(0x181C24) : RGB(0xEEEBDF)) }

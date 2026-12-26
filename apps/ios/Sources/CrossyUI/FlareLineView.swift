@@ -2,6 +2,7 @@
 // and the keys, moving nothing. On iOS the one place outside both on every phone is the clue
 // slot, a constant frame (design/solve/UX.md, Home Row), so the line stands in the slot's
 // frame for the flare's life the way a rebus entry does, and the clue returns when it goes.
+// The slot is glass and the line is a message that passes, so the line brings its own paper.
 // It is people moving under L3, not chrome: it arrives on its own, and leaves on its own.
 //
 // Two rows, set like the slot's own words: the callers' pucks and "Mara is here", then the
@@ -24,7 +25,7 @@ struct FlareLineView: View {
     let onDismiss: () -> Void
 
     private var ink: Color { Color(rgb: ground.tokens.ink) }
-    private var quiet: Color { Color(rgb: ground.tokens.number) }
+    private var quiet: Color { ground.crewQuiet }
 
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
@@ -45,6 +46,13 @@ struct FlareLineView: View {
             dismiss
         }
         .frame(width: size.width, height: size.height)
+        .background {
+            // Touches beside the words still reach the slot.
+            Color.clear.modifier(
+                NoticePaper(ground: ground, cornerRadius: ChromeLayout.clueSlotCornerRadius)
+            )
+            .allowsHitTesting(false)
+        }
         // One element after the clue slot (F18): the announcement's whole sentence as its
         // label, the go or the way back as its action, and Dismiss.
         .accessibilityElement(children: .ignore)
