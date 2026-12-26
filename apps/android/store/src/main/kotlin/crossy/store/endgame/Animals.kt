@@ -4,10 +4,9 @@
 // out. :ui draws the stills (ui/src/main/assets/animals/, the 256 px dot-eyed set) in KilnCanvas.
 //
 // The arrival is Thrown: the deed's last tile is pulled up into the animal as on a wheel, turning,
-// 30 bisque frames; it stands in bisque through the beat; at the name the glaze runs down it. One
-// person's title glazes it in their colour; a shared title in each named person's colour in equal
-// bands; the room's moment in everyone's colours, its squares left bisque; the veto glazes nobody. A
-// title with no squares brings its own spare tile to the caption band and is thrown from that.
+// 30 bisque frames; it stands in bisque through the beat; at the name a clear glaze runs down it and it
+// is white porcelain, in no one's colour, whoever its title names. The veto names nobody, so its animal
+// stays bisque. A title with no squares brings its own spare tile to the caption band and is thrown from that.
 //
 // At rest each animal stands at four fifths size on the free black square nearest its deed's last
 // square (the nearest to the middle for a squareless title), in the order the titles played, a tie to
@@ -21,48 +20,40 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 object Animals {
-    /** Whom an animal wears. */
-    enum class Wears { ONE, SHARED, ROOM, NOBODY }
-
-    /** One kind's animal, as the shipped manifest says: what it wears, whether its title has squares,
-     *  and the span of the figure its glaze covers, left to right, for the bands. */
-    data class Kind(val animal: String, val wears: Wears, val squares: Boolean, val glazedFrom: Double, val glazedTo: Double)
-
-    private fun k(animal: String, wears: Wears, squares: Boolean, from: Double, to: Double) = Kind(animal, wears, squares, from, to)
-    private val ONE = Wears.ONE
-    private val SHARED = Wears.SHARED
-    private val ROOM = Wears.ROOM
+    /** One kind's animal, as the shipped manifest says: whether its title has squares, and whether the
+     *  clear glaze runs down it at its name. */
+    data class Kind(val animal: String, val squares: Boolean, val glazes: Boolean = true)
 
     /** Every title kind's animal. Held to `animals/manifest.json` by AnimalsTests. */
     val KINDS: Map<String, Kind> = mapOf(
-        "sprinter" to k("hare", ONE, true, 0.237, 0.7904),
-        "headliner" to k("peacock", ONE, true, 0.2565, 0.7826),
-        "ice-breaker" to k("penguin", ONE, true, 0.2812, 0.7266),
-        "can-opener" to k("crab", ONE, true, 0.2135, 0.7656),
-        "saboteur" to k("cat", ONE, true, 0.2461, 0.7227),
-        "proofreader" to k("owl", ONE, true, 0.319, 0.6927),
-        "referee" to k("zebra", ONE, true, 0.2396, 0.7578),
-        "house-sitter" to k("hen", ONE, true, 0.2695, 0.7331),
-        "bloodhound" to k("hound", ONE, true, 0.2643, 0.7305),
-        "closer" to k("tortoise", ONE, true, 0.362, 0.7253),
-        "safecracker" to k("squirrel", ONE, true, 0.293, 0.7292),
-        "cavalry" to k("horse", ONE, true, 0.2565, 0.7409),
-        "seesaw" to k("dachshund", SHARED, true, 0.2148, 0.7839),
-        "pillow-fight" to k("goose", SHARED, true, 0.3008, 0.7708),
-        "jinx" to k("parrot", SHARED, true, 0.3568, 0.6667),
-        "potluck" to k("pelican", SHARED, true, 0.237, 0.7617),
-        "hinge" to k("butterfly", ONE, true, 0.2266, 0.7604),
-        "dominoes" to k("ladybird", ONE, true, 0.2539, 0.793),
-        "all-hands" to k("octopus", ROOM, true, 0.2109, 0.7878),
-        "hunt" to k("pig", ROOM, true, 0.2383, 0.7565),
-        "second-wind" to k("whale", ROOM, true, 0.25, 0.7917),
-        "slow-cooker" to k("snail", ROOM, true, 0.388, 0.7266),
-        "blitz" to k("roadrunner", ROOM, true, 0.2253, 0.7747),
-        "rush-hour" to k("bee", ROOM, true, 0.2161, 0.7435),
-        "wave" to k("caterpillar", ROOM, true, 0.2174, 0.7799),
-        "slow-burn" to k("camel", ROOM, true, 0.2292, 0.7682),
-        "full-house" to k("chicks", ROOM, true, 0.2305, 0.7682),
-        "veto" to k("ram", Wears.NOBODY, true, 0.2617, 0.7383),
+        "sprinter" to Kind("hare", squares = true),
+        "headliner" to Kind("peacock", squares = true),
+        "ice-breaker" to Kind("penguin", squares = true),
+        "can-opener" to Kind("crab", squares = true),
+        "saboteur" to Kind("cat", squares = true),
+        "proofreader" to Kind("owl", squares = true),
+        "referee" to Kind("zebra", squares = true),
+        "house-sitter" to Kind("hen", squares = true),
+        "bloodhound" to Kind("hound", squares = true),
+        "closer" to Kind("tortoise", squares = true),
+        "safecracker" to Kind("squirrel", squares = true),
+        "cavalry" to Kind("horse", squares = true),
+        "seesaw" to Kind("dachshund", squares = true),
+        "pillow-fight" to Kind("goose", squares = true),
+        "jinx" to Kind("parrot", squares = true),
+        "potluck" to Kind("pelican", squares = true),
+        "hinge" to Kind("butterfly", squares = true),
+        "dominoes" to Kind("ladybird", squares = true),
+        "all-hands" to Kind("octopus", squares = true),
+        "hunt" to Kind("pig", squares = true),
+        "second-wind" to Kind("whale", squares = true),
+        "slow-cooker" to Kind("snail", squares = true),
+        "blitz" to Kind("roadrunner", squares = true),
+        "rush-hour" to Kind("bee", squares = true),
+        "wave" to Kind("caterpillar", squares = true),
+        "slow-burn" to Kind("camel", squares = true),
+        "full-house" to Kind("chicks", squares = true),
+        "veto" to Kind("ram", squares = true, glazes = false),
     )
 
     /** The stills' frame: 1.6 squares across, centred on the square. */
@@ -87,18 +78,8 @@ object Animals {
     /** At rest the animals come up over this long as the board settles. */
     const val REST_UP = 0.6
 
-    /** Whom [kind]'s animal wears: its title's people, everyone for the room's, nobody for the veto. */
-    fun wears(kind: String?, userIds: List<String>, members: List<String>): List<String> = when (KINDS[kind]?.wears) {
-        Wears.NOBODY -> emptyList()
-        Wears.ROOM -> members
-        else -> userIds.ifEmpty { members }
-    }
-
-    /** One band of a shared glaze, as a share of the glazed span, left to right. */
-    data class Band(val from: Double, val to: Double)
-
-    /** Equal bands, one a person. */
-    fun bands(n: Int): List<Band> = (0 until maxOf(0, n)).map { Band(it.toDouble() / n, (it + 1).toDouble() / n) }
+    /** Whether [kind]'s animal is glazed at its name: every one but the veto's. */
+    fun glazes(kind: String?): Boolean = KINDS[kind]?.glazes == true
 
     // At rest
 
@@ -165,37 +146,35 @@ object Animals {
         val shadow: Double,
         /** How far the glaze has run down it, 0 bisque to 1 glazed. */
         val pour: Double,
-        /** Whose colours the glaze is, in bands; empty stays bisque. */
-        val wears: List<String>,
         /** Its little landing squash as the glaze lands. */
         val sx: Double,
         val sy: Double,
     )
 
     /** [card]'s animal at [t] on the reveal's clock, or null while it is not on the stage. */
-    fun arrival(seq: Reveal.Sequence, card: Reveal.Card, t: Double, members: List<String>, reduced: Boolean): Arrival? {
+    fun arrival(seq: Reveal.Sequence, card: Reveal.Card, t: Double, reduced: Boolean): Arrival? {
         if (card.kind != Reveal.CardKind.TITLE || card.titleKind !in KINDS) return null
         val pos = Reveal.position(seq, t)
         if (pos.card !== card || (pos.phase != Reveal.Phase.CARD && pos.phase != Reveal.Phase.GAP)) return null
         val out = if (pos.phase == Reveal.Phase.GAP) (if (reduced) 0.0 else 1 - Reveal.easeOut(pos.progress * 1.4)) else 1.0
         if (out <= 0) return null
         val cell = card.cells.lastOrNull()
-        val wears = wears(card.titleKind, card.userIds, members)
+        val glazes = glazes(card.titleKind)
         val landing = card.steps.last().start
         if (reduced) {
             if (t < landing) return null
             val k = Reveal.clamp01((t - landing) / CROSS)
-            return Arrival(cell, null, k * out, k * out, 1.0, wears, 1.0, 1.0)
+            return Arrival(cell, null, k * out, k * out, if (glazes) 1.0 else 0.0, 1.0, 1.0)
         }
         val r = (t - riseAt(card)) / RISE_FOR
         if (r <= 0) return null
-        val pour = if (wears.isEmpty()) 0.0 else Reveal.clamp01((t - pourAt(card)) / POUR)
+        val pour = if (!glazes) 0.0 else Reveal.clamp01((t - pourAt(card)) / POUR)
         if (r < 1) {
             val frame = min(FRAMES - 1, (r * (FRAMES - 1)).roundToInt())
-            return Arrival(cell, frame, out, Reveal.easeOut(r) * out, pour, wears, 1.0, 1.0)
+            return Arrival(cell, frame, out, Reveal.easeOut(r) * out, pour, 1.0, 1.0)
         }
         val land = if (t > landing) Reveal.bump(t - pourAt(card) - 0.3, 0.24, 0.06) else 0.0
-        return Arrival(cell, null, out, out, pour, wears, 1 + 0.03 * land, 1 - 0.05 * land)
+        return Arrival(cell, null, out, out, pour, 1 + 0.03 * land, 1 - 0.05 * land)
     }
 
     /** How much of the deed's last tile still shows as the animal is made from it. */

@@ -3,7 +3,6 @@
 
 package crossy.app
 
-import android.app.Application
 import android.content.res.Configuration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class, qualifiers = "w411dp-h860dp-port-notnight-mdpi")
+@Config(sdk = [35], application = CrossyApplication::class, qualifiers = "w411dp-h860dp-port-notnight-mdpi")
 class MainActivityTests {
     private fun change(what: String, edit: Configuration.() -> Unit) {
         Robolectric.buildActivity(MainActivity::class.java).setup().use { controller ->

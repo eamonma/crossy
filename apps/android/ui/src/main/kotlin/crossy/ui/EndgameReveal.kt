@@ -121,7 +121,7 @@ internal class RestScene(val tiles: List<Kiln.Tile>, val animals: List<AnimalAt>
     companion object {
         val NONE = RestScene(emptyList(), emptyList())
 
-        fun of(said: List<SaidTitle>, members: List<String>, board: Kiln.Board): RestScene {
+        fun of(said: List<SaidTitle>, board: Kiln.Board): RestScene {
             val shown = said.take(Reveal.MOST)
             val tiles = Reveal.restTiles(shown).map { Kiln.Tile(it.cell, 1.0, 0.0, 1.0, Kiln.Coat.Worn(it.who), 0.0) }
             val places = Animals.rest(shown.map { it.title.kind to it.title.cells }, board)
@@ -131,8 +131,8 @@ internal class RestScene(val tiles: List<Kiln.Tile>, val animals: List<AnimalAt>
                     is Animals.Place.Shelf -> AnimalSpot.OnShelf(p.index)
                 }
                 AnimalAt(
-                    t.title.kind, spot, frame = null, opacity = 1.0, shadow = 1.0, pour = 1.0,
-                    wears = Animals.wears(t.title.kind, t.title.userIds, members),
+                    t.title.kind, spot, frame = null, opacity = 1.0, shadow = 1.0,
+                    pour = if (Animals.glazes(t.title.kind)) 1.0 else 0.0,
                     scale = Animals.REST_SCALE, sit = Animals.REST_SIT,
                 )
             }
@@ -217,7 +217,7 @@ internal fun rememberTitlesReveal(staging: TitlesStaging?, members: List<String>
             )
         }
     }
-    val rest = remember(said, members, board) { RestScene.of(said, members, board) }
+    val rest = remember(said, board) { RestScene.of(said, board) }
     val state = remember(seq, said, rest) { TitlesRevealState(seq, scene, staging?.me, said, rest, members, solo) }
     val holdAt = staging?.holdAt
     state.holdAt = holdAt
@@ -375,10 +375,10 @@ private fun animalsAt(ctx: RevealCtx, restSince: Double?, bandTop: Dp, density: 
         return out
     }
     val card = ctx.pos.card ?: return out
-    val a = Animals.arrival(ctx.seq, card, ctx.t, ctx.seq.members, ctx.reduced) ?: return out
+    val a = Animals.arrival(ctx.seq, card, ctx.t, ctx.reduced) ?: return out
     val kind = card.titleKind ?: return out
     val spot = a.cell?.let { AnimalSpot.OnSquare(it) } ?: spareSpot(bandTop, density)
-    out += AnimalAt(kind, spot, a.frame, a.opacity, a.shadow, a.pour, a.wears, a.sx, a.sy)
+    out += AnimalAt(kind, spot, a.frame, a.opacity, a.shadow, a.pour, a.sx, a.sy)
     return out
 }
 
@@ -444,7 +444,7 @@ private fun StagedReveal(
                 .graphicsLayer { alpha = boardCover }.background(ctx.canvas),
         )
         val coats = remember(seq, ctx.owners, geometry) { coatsOf(seq, ctx.owners, geometry.cols * geometry.rows) }
-        val kinds = remember(seq) { seq.cards.mapNotNull { c -> c.titleKind?.let { it to Animals.wears(it, c.userIds, seq.members) } } }
+        val kinds = remember(seq) { seq.cards.mapNotNull { c -> c.titleKind } }
         val restSince = if (pos.phase == Reveal.Phase.REST) pos.since else null
         KilnCanvas(
             geometry, ctx.ground, ctx.people, letters,
@@ -513,7 +513,7 @@ private fun QuietReveal(
     Box(Modifier.fillMaxSize()) {
         MineWash(ctx)
         val coats = remember(seq, ctx.owners, geometry) { coatsOf(seq, ctx.owners, geometry.cols * geometry.rows) }
-        val kinds = remember(ctx.rest) { ctx.rest.animals.map { it.kind to it.wears } }
+        val kinds = remember(ctx.rest) { ctx.rest.animals.map { it.kind } }
         KilnCanvas(
             geometry, ctx.ground, ctx.people, letters,
             boardX = with(density) { frame.boardX.toPx() }, boardY = with(density) { frame.boardY.toPx() }, cellPx = cellPx,
@@ -724,7 +724,7 @@ internal fun RestKiln(rest: RestScene, geometry: GridGeometry, ground: GridGroun
     if (rest.empty) return
     BoxWithConstraints(modifier) {
         val cellPx = with(LocalDensity.current) { (maxWidth / geometry.cols).toPx() }
-        val kinds = remember(rest) { rest.animals.map { it.kind to it.wears } }
+        val kinds = remember(rest) { rest.animals.map { it.kind } }
         val coats = remember(rest) { rest.tiles.map { it.coat }.toSet() }
         val picture = remember(rest) { KilnPicture(Kiln.Frame(rest.tiles, emptyList()), boardAlpha = 0f, animals = rest.animals) }
         KilnCanvas(geometry, ground, people, letters, 0f, 0f, cellPx, coats, kinds, Modifier.fillMaxSize()) { picture }
