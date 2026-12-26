@@ -15,9 +15,9 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-// SlopVectorTests reads vectors/slop off disk by path, outside the classpath Gradle fingerprints, and
-// SlopPurityTest reads this build file and the sources. Declared as inputs so a change to either reruns the
-// suite instead of being answered UP-TO-DATE or FROM-CACHE.
+// SlopVectorTests reads vectors/slop off disk by path, outside the classpath Gradle fingerprints, SlopNewsTests
+// reads the website's lines, and SlopPurityTest reads this build file and the sources. Declared as inputs so a
+// change to any of them reruns the suite instead of being answered UP-TO-DATE or FROM-CACHE.
 tasks.test {
     useJUnitPlatform()
     inputs.file(project.file("build.gradle.kts"))
@@ -25,5 +25,8 @@ tasks.test {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(rootProject.file("../../vectors/slop"))
         .withPropertyName("slopVectors")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootProject.file("../../apps/web/src/slop/looks/kit/news/lines.ts"))
+        .withPropertyName("slopNewsLines")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
