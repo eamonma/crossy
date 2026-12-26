@@ -57,6 +57,11 @@ internal class CrewsStandIn : CrewsPort {
     /** Runs before `GET /crews` answers, to hold one read while another overtakes it. */
     var beforeCrews: suspend (Int) -> Unit = {}
 
+    var leaves: CrewsAnswer<Unit> = CrewsAnswer.Got(Unit)
+
+    /** Runs before leaving is answered. */
+    var beforeLeft: suspend () -> Unit = {}
+
     /** Runs before `POST /crews` answers. */
     var beforeMade: suspend () -> Unit = {}
 
@@ -82,7 +87,11 @@ internal class CrewsStandIn : CrewsPort {
     override suspend fun nameCrew(crewId: String, name: String?): CrewsAnswer<Crew> = made.also { note("name ${name ?: "none"}") }
     override suspend fun updateMe(crewId: String, body: CrewMeRequest): CrewsAnswer<Unit> =
         changed.also { note("me $crewId ${body.invitations ?: "seen ${body.seen}"}") }
-    override suspend fun leave(crewId: String): CrewsAnswer<Unit> = changed.also { note("leave $crewId") }
+    override suspend fun leave(crewId: String): CrewsAnswer<Unit> {
+        note("leave $crewId")
+        beforeLeft()
+        return leaves
+    }
     override suspend fun remove(userId: String, crewId: String): CrewsAnswer<Unit> = changed.also { note("remove $userId") }
     override suspend fun newLink(crewId: String): CrewsAnswer<CrewLink> =
         CrewsAnswer.Got(CrewLink("https://crossy.party/crew/new")).also { note("link") }

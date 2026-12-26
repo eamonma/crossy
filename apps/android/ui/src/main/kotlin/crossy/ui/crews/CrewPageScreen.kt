@@ -111,6 +111,7 @@ fun CrewPageScreen(
     var isRefreshing by remember { mutableStateOf(false) }
     var isNaming by remember { mutableStateOf(false) }
 
+    LaunchedEffect(model) { crews.comesBack(model.crewId) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(model) {
         // Nothing is asked from behind.
@@ -154,7 +155,12 @@ fun CrewPageScreen(
                 ),
             )
         },
-        snackbarHost = { CrewSaidBar(said?.let { CrewMessage(it) }, onUndo = {}) },
+        snackbarHost = {
+            Column {
+                CrewLeftBars(crews)
+                CrewSaidBar(said?.let { CrewMessage(it) }, onUndo = {})
+            }
+        },
         bottomBar = { CrewBanner(crews, Modifier.navigationBarsPadding()) },
     ) { inner ->
         val crew = model.crew
@@ -189,9 +195,12 @@ fun CrewPageScreen(
 
     if (isNaming) NameCrewDialog(model) { isNaming = false }
     model.question?.let { question ->
-        CrewQuestionDialog(question, onDismiss = { model.question = null }) {
-            scope.launch { if (model.confirm(question)) onHome() }
-        }
+        CrewQuestionDialog(
+            question,
+            onDismiss = { model.question = null },
+            onInstead = { scope.launch { model.instead() } },
+            onYes = { scope.launch { if (model.confirm(question)) onHome() } },
+        )
     }
 }
 
@@ -259,18 +268,30 @@ private fun NameCrewDialog(model: CrewPageModel, onDone: () -> Unit) {
 }
 
 @Composable
-private fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, onYes: () -> Unit) {
+private fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, onInstead: () -> Unit, onYes: () -> Unit) {
+    val yes = @Composable {
+        TextButton(onYes) {
+            val isPlain = question.act == CrewQuestion.Act.NewLink
+            Text(question.yes, color = if (isPlain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+        }
+    }
+    val cancel = @Composable { TextButton(onDismiss) { Text(Copy.crews.settings.cancel) } }
+    val instead = question.instead
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(question.title) },
         text = { Text(question.body, color = CrewColors.quiet(currentGround())) },
-        confirmButton = {
-            TextButton(onYes) {
-                val isPlain = question.act == CrewQuestion.Act.NewLink
-                Text(question.yes, color = if (isPlain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+        // Three do not fit on a phone's line, and a line that wraps would part them anyhow.
+        confirmButton = if (instead == null) yes else {
+            {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                    yes()
+                    TextButton(onInstead) { Text(instead) }
+                    cancel()
+                }
             }
         },
-        dismissButton = { TextButton(onDismiss) { Text(Copy.crews.settings.cancel) } },
+        dismissButton = cancel.takeIf { instead == null },
     )
 }
 
@@ -318,7 +339,7 @@ private fun CrewPageBody(
                 }
             }
         }
-        if (crew.people.size > 1) InvitationsSwitch(model, g)
+        if (model.hasSwitch) InvitationsSwitch(model, g)
         val games = model.games
         if (games != null && games.games.isNotEmpty()) {
             SettingsGroup(g, header = Copy.crews.page.together.title) {

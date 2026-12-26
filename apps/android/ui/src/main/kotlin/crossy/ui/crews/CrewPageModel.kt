@@ -18,8 +18,9 @@ import crossy.protocol.CrewPerson
 import crossy.protocol.CrewPuzzleOn
 import crossy.ui.copy.Copy
 
-/** Something asked before it is done, because it cannot be undone. */
-data class CrewQuestion(val title: String, val body: String, val yes: String, val act: Act) {
+/** Something asked before it is done, because it is grave. [instead]: a quieter thing the person may have come
+ *  for, beside the answer. */
+data class CrewQuestion(val title: String, val body: String, val yes: String, val act: Act, val instead: String? = null) {
     sealed interface Act {
         data object Leave : Act
         data class Remove(val person: CrewPerson) : Act
@@ -67,6 +68,9 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
     val you: String get() = crews.you
     val crew: Crew? get() = if (isMade) read ?: crews.crew(crewId) else crews.theNewCrew
     val name: String get() = crew?.let { CrewWords.name(it.brief, you) }.orEmpty()
+
+    /** Somebody alone in a crew has nobody to be invited by. */
+    val hasSwitch: Boolean get() = (crew?.people?.size ?: 0) > 1
     val invitationsAreOn: Boolean get() = switched ?: (crew?.you?.invitations == CrewInvitations.On)
 
     /** Under the switch, only while it is not doing what it says: off, or stopped by the server. */
@@ -173,7 +177,11 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
                 val after = if (crew.canRemove == you) next?.let { called[it] } else null
                 val body = if (next == null) Copy.crews.confirm.leave.last
                 else listOfNotNull(Copy.crews.confirm.leave.body, after?.let { Copy.crews.confirm.leave.successor(name = it) }).joinToString(" ")
-                CrewQuestion(Copy.crews.confirm.leave.title(crew = name), body, Copy.crews.confirm.leave.yes, act)
+                CrewQuestion(
+                    Copy.crews.confirm.leave.title(crew = name), body, Copy.crews.confirm.leave.yes, act,
+                    // Where the page has the switch, and the switch is on.
+                    instead = Copy.crews.confirm.leave.instead.takeIf { hasSwitch && invitationsAreOn },
+                )
             }
             is CrewQuestion.Act.Remove -> {
                 val who = called[act.person.userId] ?: Copy.common.someone
@@ -191,14 +199,21 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
         }
     }
 
+    /** Turn the crew's invitations off, which may be all that somebody leaving wants. */
+    suspend fun instead() {
+        question = null
+        setInvitations(false)
+    }
+
     /** Do what was asked. True when the reader has left, and the page has nobody to show itself to. */
     suspend fun confirm(question: CrewQuestion): Boolean {
         this.question = null
-        var hasLeft = false
-        val crewName = name
         working {
             when (val act = question.act) {
-                CrewQuestion.Act.Leave -> crews.port.leave(crewId).orSay { hasLeft = true }
+                CrewQuestion.Act.Leave -> {
+                    crew?.let { crews.leave(it, link) }
+                    return true
+                }
                 is CrewQuestion.Act.Remove -> {
                     val who = CrewWords.calledInCrew(crew?.people.orEmpty())[act.person.userId] ?: Copy.common.someone
                     crews.port.remove(act.person.userId, crewId).orSay {
@@ -211,13 +226,8 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
                 }
             }
         }
-        if (hasLeft) {
-            crews.reload()
-            crews.say(Copy.crews.said.left(crew = crewName))
-        } else {
-            changed()
-        }
-        return hasLeft
+        changed()
+        return false
     }
 
     /** Into a puzzle of the crew's, with or without an invitation. Answers the room, or null. */

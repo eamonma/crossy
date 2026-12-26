@@ -157,6 +157,7 @@ import crossy.ui.crews.CrewBanner
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.CrewDestination
 import crossy.ui.crews.CrewFinishRoom
+import crossy.ui.crews.CrewLeftBars
 import crossy.ui.crews.CrewLinkSheet
 import crossy.ui.crews.CrewLinkSignIn
 import crossy.ui.crews.CrewSaidBar
@@ -656,7 +657,9 @@ fun CrossyApp(
                         colours = themeStore,
                         plan = remember(plan) { PlanOnSettings(plan, ::openOwnGame) },
                         onBack = { screen = s.from },
+                        deleteAccount = { crews.whileDeleting { session.api.deleteAccount() } },
                         onSignOut = {
+                            crews.sendLeavings()
                             scope.launch { runCatching { session.auth.signOut() } }
                             session.clearSession()
                             signedOut()
@@ -733,6 +736,7 @@ fun CrossyApp(
             isBusy = linkProvider != null, onProvider = { linkProvider = it }, onOther = { linkWaits = true },
         )
         pendingLinks.crew?.takeIf { showsCrewLink }?.let { token ->
+            LaunchedEffect(token) { crews.comesBackBy(token) }
             CrewLinkSheet(
                 token = token,
                 port = crews.port,
@@ -874,7 +878,10 @@ internal fun ShellFrame(
             }
         },
         snackbarHost = {
-            CrewSaidBar(crews.message, onUndo = { id -> scope.launch { crews.undo(id) } })
+            Column {
+                CrewLeftBars(crews)
+                CrewSaidBar(crews.message, onUndo = { id -> scope.launch { crews.undo(id) } })
+            }
         },
     ) { inner ->
         // A quiet crossfade between tabs (chrome, not choreography): the tab bar holds still while the
@@ -1485,6 +1492,7 @@ private fun SettingsHost(
     colours: ColoursControl,
     plan: PlanOnSettings,
     onBack: () -> Unit,
+    deleteAccount: suspend () -> Unit,
     onSignOut: () -> Unit,
     onDeleted: () -> Unit,
     onReactionSetChanged: (List<String>?) -> Unit,
@@ -1539,7 +1547,7 @@ private fun SettingsHost(
         }
         return
     }
-    SettingsContent(session, loaded, colours, plan, onBack, onSignOut, onDeleted, onReactionSetChanged, onMeChanged)
+    SettingsContent(session, loaded, colours, plan, onBack, deleteAccount, onSignOut, onDeleted, onReactionSetChanged, onMeChanged)
 }
 
 @Composable
@@ -1549,6 +1557,7 @@ private fun SettingsContent(
     colours: ColoursControl,
     plan: PlanOnSettings,
     onBack: () -> Unit,
+    deleteAccount: suspend () -> Unit,
     onSignOut: () -> Unit,
     onDeleted: () -> Unit,
     onReactionSetChanged: (List<String>?) -> Unit,
@@ -1587,7 +1596,7 @@ private fun SettingsContent(
         // A rejection carries its §12 code back for the inline sentence (INV-11: never a lockout).
         onDeleteAccount = {
             try {
-                session.api.deleteAccount()
+                deleteAccount()
                 session.auth.purgeForAccountDeletion()
                 session.clearSession()
                 onDeleted()
