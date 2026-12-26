@@ -6,7 +6,7 @@
 // - The thin glaze: the closing wave glazes each square in its first solver's colour thinned over
 //   the bone body, three fifths colour (color-mix in oklch, c 60%, bone), so the titles' squares,
 //   glazed full, still stand out.
-// - The amber guard: ochre fires toward umber (68%), so its satin never reads as the house gold.
+// - The amber guard: the gold player's colour fires toward umber (68%), so its satin never reads as the house gold.
 // - The deep glaze: an animal's shading deepens toward a darker glaze of the same hue, half the
 //   lightness and 12 degrees warmer (oklch(from c calc(l * 0.5) c calc(h - 12))), its chroma drawn
 //   in until it fits sRGB, as a browser does. Black under amber reads as mustard.
@@ -25,7 +25,7 @@ object Glazes {
     val INK = RGBColor(0x17161A)
     /** The brand's bone: the body a thin glaze shows through. */
     val BONE = RGBColor(0xEDEAE2)
-    /** What the amber guard fires ochre toward. */
+    /** What the amber guard fires the gold player's colour toward. */
     val UMBER = RGBColor(0x5A2E0E)
     /** The house gold, the one colour a glaze must never read as. */
     val GOLD = RGBColor(0xD9A43A)
@@ -34,7 +34,7 @@ object Glazes {
 
     /** How much of a person's colour the closing wave's thin glaze keeps. */
     const val THIN = 0.6
-    /** How much of ochre the amber guard keeps. */
+    /** How much of that colour the amber guard keeps. */
     const val AMBER = 0.68
 
     /** color-mix(in oklch, [a] [amount], [b]): lightness, chroma and hue (the shorter way round) run
@@ -54,9 +54,9 @@ object Glazes {
     /** A square's own glaze under the closing wave: its solver's colour, thin over bone. */
     fun thin(c: RGBColor): RGBColor = mix(c, BONE, THIN)
 
-    /** The amber guard: ochre fired deeper, toward umber; every other colour as it is. */
+    /** The amber guard: the gold player's colour fired deeper, toward umber; every other colour as it is. */
     fun amberGuard(identity: IdentityColor?, c: RGBColor): RGBColor =
-        if (identity == IdentityRoster.ochre) mix(c, UMBER, AMBER) else c
+        if (identity == IdentityRoster.gold) mix(c, UMBER, AMBER) else c
 
     /** The deep glaze of a colour, for an animal's hollows. */
     fun deep(c: RGBColor): RGBColor {

@@ -205,6 +205,6 @@ class SettingsBoardSectionTests {
     }
 
     private companion object {
-        val TINT = IdentityRoster.cobalt
+        val TINT = IdentityRoster.blue
     }
 }

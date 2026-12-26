@@ -155,7 +155,7 @@
     },
     {
       "id": "people.distinct-from-the-paper",
-      "note": "Magenta and plum included.",
+      "note": "Pink and plum included.",
       "metric": "distanceKept",
       "a": "$roster",
       "b": "board.square",

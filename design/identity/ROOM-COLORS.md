@@ -15,9 +15,9 @@ assignment below and was written before the implementation.
 Each participant's `color` is a stateless FNV-1a hash of `user_id` emitted as `#RRGGBB`.
 Every client buckets that value mod 12 into the frozen 12-slot identity roster and paints
 the slot's ground variant. Nothing is room-aware, so two players in one room can land on
-the same slot (identical color) or on perceptually adjacent slots (poppy next to coral
-next to rust, teal next to cyan, cobalt next to slate). The owner cannot tell players
-apart on the grid.
+the same slot (identical color) or on perceptually adjacent slots (in the palette of the
+day, poppy next to coral next to rust, teal next to cyan, cobalt next to slate). The owner
+cannot tell players apart on the grid.
 
 ## Shape
 
@@ -47,7 +47,12 @@ Web, iOS, and the Live Activity push keep bucketing mod 12; `roster.json` stays 
 5. **Distance** is a precomputed 12x12 table of pairwise OKLab deltaE between the
    light-ground roster hexes (`vectors/identity/roster.json`), scaled to integers so
    ordering is exact in any port. Computed offline; the table is committed as a constant
-   in `packages/protocol` with its provenance noted.
+   in `packages/protocol` with its provenance noted. The table is of the first palette's
+   hexes and stays as it is: the roster's hexes changed on 2026-12-25 and it did not follow.
+   Assignment recomputes on every read, so a table worked out again would move people to
+   another slot in rooms that already exist. It now only says who gets which slot, and a test
+   holds it still. How far apart the colours are is held on the palette itself: no two closer
+   than 0.12 in OKLab on either ground.
 6. **Wire emission.** A kept preferred slot emits today's exact hash bytes, so the common
    case is byte-identical to the old emitter. A reassigned slot emits the hash minimally
    adjusted so `(value % 12) == slot`: `value - value % 12 + slot`, minus 12 if that
