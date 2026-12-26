@@ -773,7 +773,7 @@ object Copy {
     object create {
         /**
          * Your puzzles
-         * Note: Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game. On web, also the spoken name of the row of puzzles.
+         * Note: Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game.
          */
         val yourPuzzles: String get() = CopyRuntime.string(R.string.create_your_puzzles)
 
@@ -5751,13 +5751,13 @@ object Copy {
         object newGame {
             /**
              * Make a puzzle
-             * Note: Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword.
+             * Note: Button in New game that opens Slop, where someone types a few words and gets a crossword.
              */
             val make: String get() = CopyRuntime.string(R.string.slop_new_game_make)
 
             /**
              * Type a few words
-             * Note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
+             * Note: Beside Make a puzzle in New game, saying what Make a puzzle asks for.
              */
             val title: String get() = CopyRuntime.string(R.string.slop_new_game_title)
         }
