@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { assignRoomSlots, crewTitle, initialOf } from "@crossy/protocol";
 import type { CrewBrief } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
+import { Cross2Icon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -107,9 +108,14 @@ export function FinishOffer({
   you,
   onNext,
   onCrew,
+  hidden,
+  onHide,
 }: {
   room: FinishedRoom;
   you: string;
+  /** The reader has hidden the offer. An invitation that follows this finish still shows. */
+  hidden: boolean;
+  onHide: () => void;
   /** To New game, with a crew chosen, the people of this room, or the first with the second beside it. */
   onNext: (withWhom: { crewId?: string; afterGameId?: string }) => void;
   onCrew: (crewId: string) => void;
@@ -132,6 +138,8 @@ export function FinishOffer({
         />
       </section>
     );
+
+  if (hidden) return null;
 
   // To offer a crew before it is known which ones there are could be to offer a second of the same.
   const crews = crewsKnown(desk, room.crew);
@@ -169,6 +177,7 @@ export function FinishOffer({
           you={you}
           late={refused}
           onNext={onNext}
+          onHide={onHide}
           onNewCrew={() => {
             setRefused(null);
             setKeeping(true);
@@ -210,6 +219,7 @@ export function FinishOffer({
           />
         }
         refused={refused}
+        onHide={onHide}
       >
         <Button
           size="lg"
@@ -245,6 +255,7 @@ function CrewOffer({
   you,
   late,
   onNext,
+  onHide,
   onNewCrew,
 }: {
   desk: CrewsDesk;
@@ -255,6 +266,7 @@ function CrewOffer({
   /** Why the dialog that makes a crew closed without one. */
   late: string | null;
   onNext: (withWhom: { crewId?: string; afterGameId?: string }) => void;
+  onHide: () => void;
   onNewCrew: () => void;
 }) {
   const { crew, crewId } = near;
@@ -368,6 +380,7 @@ function CrewOffer({
         />
       }
       refused={refused ?? late}
+      onHide={onHide}
     >
       {count > 0 && (
         <Button
@@ -425,6 +438,7 @@ function Offer({
   body,
   table,
   refused = null,
+  onHide,
   children,
 }: {
   title: string;
@@ -432,6 +446,7 @@ function Offer({
   body: string;
   table: React.ReactNode;
   refused?: string | null;
+  onHide: () => void;
   children: React.ReactNode;
 }) {
   const heading = useId();
@@ -450,6 +465,16 @@ function Offer({
           {refused !== null && <ErrorLine role="alert">{refused}</ErrorLine>}
         </div>
         <div className="crew-ticket-buttons">{children}</div>
+      </div>
+      <div className="crew-finish-hide">
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          aria-label={C.close}
+          onClick={onHide}
+        >
+          <Cross2Icon />
+        </Button>
       </div>
     </section>
   );
