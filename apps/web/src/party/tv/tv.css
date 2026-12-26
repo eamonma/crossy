@@ -366,6 +366,48 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* What each was like, under the name once the names are up (PeopleStrip.tsx): one line across the
+   strip, level whoever's name took two. It hangs into the frame's foot, so nothing over it moves. */
+.tv-strip[data-said] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  grid-template-rows: auto auto auto;
+  align-items: start;
+  row-gap: 0;
+  height: calc(var(--u) * 8.85);
+}
+.tv-strip[data-said] .tv-person {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  justify-items: center;
+}
+.tv-strip[data-said] .tv-name {
+  margin-top: calc(var(--u) * 0.6);
+}
+.tv-was {
+  margin-top: calc(var(--u) * 0.2);
+  font-size: calc(var(--u) * 1.5);
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--tv-muted);
+  animation: tv-arrive 600ms ease-out both;
+}
+/* A full room stands closer and a step smaller, so a name keeps its words whole. */
+.tv-strip[data-many] {
+  gap: 0;
+}
+.tv-strip[data-many] .tv-person {
+  width: calc(var(--u) * 9.4);
+  min-width: 0;
+}
+.tv-strip[data-many] .tv-name {
+  font-size: calc(var(--u) * 1.4);
+}
+.tv-strip[data-many] .tv-was {
+  font-size: calc(var(--u) * 1.3);
+}
 /* How each face is lit (strip.ts Glow). */
 .tv-person[data-glow="on"] .tv-face,
 .tv-person[data-glow="check"] .tv-face {

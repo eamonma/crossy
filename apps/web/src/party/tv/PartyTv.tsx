@@ -61,6 +61,8 @@ import { connectionLine, roomTitle } from "../../ui/roomLines";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
 import { useWakeLock } from "../../ui/useWakeLock";
 import { usePartySound } from "../sound/usePartySound";
+import { sayPersonalities } from "../../endgame/personalities/reader";
+import type { WirePersonality } from "../../endgame/personalities/reader";
 import { sayTitles } from "../../endgame/titles/reader";
 import type { WireTitle } from "../../endgame/titles/reader";
 import { KilnFinish } from "../../endgame/titles/KilnFinish";
@@ -103,7 +105,14 @@ import {
   tvPhase,
 } from "./phase";
 import type { TvPhase } from "./phase";
-import { castOf, herePeople, roomCredits, strip } from "./strip";
+import {
+  FINISH_CAP,
+  STRIP_CAP,
+  castOf,
+  herePeople,
+  roomCredits,
+  strip,
+} from "./strip";
 import { NO_ACTIVITY, activeAt, cursorMoves, noteActive } from "./activity";
 import type { Activity } from "./activity";
 import { openClues, solveMode } from "./openClues";
@@ -134,6 +143,7 @@ export function PartyTv({
   note = null,
   solvedShareLink,
   titles: projectorTitles,
+  personalities: projectorPersonalities,
 }: {
   store: GameStore;
   puzzle: Puzzle;
@@ -158,6 +168,8 @@ export function PartyTv({
   /** The room's titles on a member's projector, read with the member's bearer; a paired TV has
    * them in its screening. */
   titles?: readonly WireTitle[] | undefined;
+  /** What everyone was like, read the same way (PERSONALITIES.md). */
+  personalities?: readonly WirePersonality[] | undefined;
 }) {
   // The screen is meant to stay lit for hours.
   useWakeLock(true);
@@ -318,14 +330,31 @@ export function PartyTv({
   const resting = new Set(
     words.filter((w) => !lit.has(w.userId)).map((w) => w.userId),
   );
-  const row = strip({
-    phase,
-    participants: people,
-    selfUserId: store.selfUserId,
-    active: activeWords,
-    writers: writerSet,
-    vote: store.checkVote,
-  });
+  // What everyone was like (PERSONALITIES.md): everyone who placed a square is in the strip then, the
+  // few whose letters were all typed over since among them.
+  const wirePersonalities =
+    screening?.personalities ?? projectorPersonalities ?? NO_PERSONALITIES;
+  const personalities = useMemo(
+    () =>
+      new Map(
+        sayPersonalities(wirePersonalities).map((p) => [p.userId, p.name]),
+      ),
+    [wirePersonalities],
+  );
+  const row = strip(
+    {
+      phase,
+      participants: people,
+      selfUserId: store.selfUserId,
+      active: activeWords,
+      writers:
+        personalities.size === 0
+          ? writerSet
+          : new Set([...writerSet, ...personalities.keys()]),
+      vote: store.checkVote,
+    },
+    personalities.size === 0 ? STRIP_CAP : FINISH_CAP,
+  );
 
   const markedPuzzle = useMemo(() => {
     void version;
@@ -445,6 +474,12 @@ export function PartyTv({
     titles.length > 0 && (scene === null || run?.done === true)
       ? { titles, letters: fills, colorOf, cast: credits }
       : null;
+  // The names are up: the ceremony is over here, or the finish has done drawing where there is none.
+  const namesUp =
+    solved &&
+    (scene === null
+      ? phase === "rest" && bloom === "gone"
+      : run?.done === true || shot !== null);
   // The finish with titles to stage: the board turns to clay in the bloom's place (ENDGAME.md
   // ruling 56), until the stage's curtain covers it.
   const clay =
@@ -758,6 +793,7 @@ export function PartyTv({
               members={row.members}
               extra={row.extra}
               colorOf={onNight}
+              said={namesUp && personalities.size > 0 ? personalities : null}
             />
           )}
         </div>
@@ -871,6 +907,7 @@ function SolvedShare({
 const NO_SUBSCRIBE = (): (() => void) => () => {};
 const noop = (): void => {};
 const NO_TITLES: readonly WireTitle[] = [];
+const NO_PERSONALITIES: readonly WirePersonality[] = [];
 
 /** A QR of `url`: dark modules on the white plate tv.css gives it, whatever the ground. */
 function qrMarkup(url: string): string {

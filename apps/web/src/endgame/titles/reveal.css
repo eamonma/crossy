@@ -303,6 +303,25 @@
   --tr-tile-ink: #17161a;
 }
 
+/* The room's own page draws the tiles and the animals apart, so everyone else's tiles can step back
+   while one person's squares are lit (endgame/personalities). */
+.tr-layer {
+  position: absolute;
+  inset: 0;
+  transition: opacity 250ms ease-out;
+}
+.tr-layer[data-away] {
+  opacity: 0;
+}
+.tr-layer[data-lit] {
+  animation: tr-layer-in 250ms ease-out both;
+}
+@keyframes tr-layer-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* The board, its porcelain and the animals: one canvas over the whole stage (KilnCanvas.tsx). */
 .tr-kiln {
   position: absolute;

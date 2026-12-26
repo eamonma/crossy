@@ -15,7 +15,7 @@ const typing = (e: KeyboardEvent) => {
   );
 };
 const onButton = (e: KeyboardEvent) =>
-  (e.target as HTMLElement | null)?.tagName === "BUTTON";
+  !!(e.target as HTMLElement | null)?.closest?.("button, [role=button]");
 /** The board handles its own keys while it has focus the person gave it. The focus it takes
  * quietly as the endgame opens (`data-quiet-focus`) leaves them to the room, so the arrows step
  * the moments until the person clicks the board or tabs into it. */

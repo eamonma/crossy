@@ -943,7 +943,7 @@ export interface EndgameFixture {
 // different identity colour (ui/identityRoster.ts buckets a wire colour modulo twelve).
 const wireColor = (slot: number): string =>
   `#0000${slot.toString(16).padStart(2, "0")}`;
-const SLOTS = [2, 1, 5, 3, 4, 8, 6, 9];
+const SLOTS = [2, 1, 5, 3, 4, 8, 6, 9, 0, 7, 10, 11];
 
 const P = (
   name: string,
@@ -1140,6 +1140,50 @@ export function endgameFixtures(): readonly EndgameFixture[] {
         eraseRate: 0.75,
       },
       ["written-over", "run"],
+    ),
+    room(
+      "two",
+      "Two people, one sitting: what each was like, with one other to read",
+      "Sunday for two",
+      {
+        seed: 2262,
+        solved: MOSAIC_15_FOUR,
+        players: [
+          P("Mara", 30, 0.2, 0.3, [0.5, 0.4]),
+          P("Ivo", 34, 0.34, 0.5, [0.85, 0.85], { joinAfter: 260 }),
+        ],
+        pauses: [{ atFill: 0.55, seconds: 140 }],
+        eraseRate: 0.3,
+        fixRate: 0.2,
+      },
+      ["silence", "run"],
+    ),
+    room(
+      "twelve",
+      "Twelve people, as many as a room has colours for, one of them for a moment",
+      "The whole office",
+      {
+        seed: 1212,
+        solved: MOSAIC_15,
+        players: [
+          P("Mara", 80, 0.2, 0.3, [0.2, 0.2]),
+          P("Ivo", 90, 0.3, 0.5, [0.25, 0.8]),
+          P("Sena", 95, 0.16, 0.2, [0.8, 0.25]),
+          P("Dario", 100, 0.26, 0.4, [0.8, 0.8]),
+          P("Lux", 110, 0.2, 0.3, [0.5, 0.5]),
+          P("Wen", 105, 0.2, 0.3, [0.5, 0.15], { joinAfter: 40 }),
+          P("Aiko", 120, 0.1, 0.2, [0.15, 0.5], { joinAfter: 60 }),
+          P("Bartholomew Featherstone", 98, 0.3, 0.6, [0.85, 0.5]),
+          P("Noor", 115, 0.2, 0.3, [0.5, 0.85], { joinAfter: 90 }),
+          P("Tomasz", 90, 0.24, 0.3, [0.35, 0.35], { joinAfter: 120 }),
+          P("Jules", 100, 0.5, 0.8, [0.65, 0.65], { joinAfter: 150 }),
+          P("Theo", 130, 0.2, 0.2, [0.7, 0.4], { joinAfter: 380 }),
+        ],
+        pauses: [{ atFill: 0.7, seconds: 90 }],
+        eraseRate: 0.25,
+        fixRate: 0.25,
+      },
+      ["silence", "run"],
     ),
   ];
   return cache;

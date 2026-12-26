@@ -12,7 +12,7 @@
 // square and Enter opens what its preview shows. Pointer and keys ask the engine's one rule
 // (`actionAt`), so a preview cannot disagree with the click.
 import { Copy } from "@crossy/copy/web";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { StageBoard } from "./StageBoard";
 import type { StageBoardApi } from "./StageBoard";
 import { ReactionStickers } from "../reactions/ReactionStickers";
@@ -24,6 +24,7 @@ import { clockDigits } from "./sentences";
 import { focusStart, moveFocus } from "./boardFocus";
 import { useEngine, useFrame, useSnap } from "./playerContext";
 import { useRoomBits } from "./roomBits";
+import { usePersonalities } from "./personalities/usePersonalities";
 import { GlazedRest, useRestGlaze } from "./titles/GlazedRest";
 
 const HOLD_AFTER = 250;
@@ -284,6 +285,13 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
     engine.openFan("press", cell, ev.clientX, ev.clientY);
   };
 
+  // One person's squares, lit from the sentence under the board, while it rests on the finish.
+  const person = usePersonalities()?.light ?? null;
+  const light = snap.atRestOnFinish ? person : null;
+  useLayoutEffect(() => {
+    api.current?.light(light?.cells ?? null, light?.color);
+  }, [light, engine]);
+
   const colorOf = useMemo(
     () => (id: string | null) => engine.people.colorOf(id),
     // The people change with the theme; the controller keeps them.
@@ -349,7 +357,9 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
       />
       {/* The earned squares stay glazed on the finished board, and only there: play, a step
           or a word's view shows the board as it stood. */}
-      {snap.atRestOnFinish && <GlazedRest puzzle={puzzle} glaze={glaze} />}
+      {snap.atRestOnFinish && (
+        <GlazedRest puzzle={puzzle} glaze={glaze} light={light} />
+      )}
       {preview !== null && (
         <span
           className="er-preview"

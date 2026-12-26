@@ -7,8 +7,8 @@ verified: 5392b751
 
 Companion: `ENDGAME.md` section 5.9 owns the ceremony's titles; `FIRST-CORRECT.md` owns who a
 square belongs to; `SITTINGS.md` owns a sitting. `vectors/endgame/personalities/` pins this
-document and outranks it. The rules, the choice and the lines are built. No route sends them
-and no screen shows them yet.
+document and outranks it. `GET /games/{id}/picks` sends them (`PROTOCOL.md` section 12), the web, the
+TV and the share card show them, and the iPhone and Android apps do not yet.
 
 ## What one is
 
@@ -112,7 +112,8 @@ A name, and one counted line under it. `copy/personality.yaml` holds them;
 - An all-rounder's line counts answers. A workhorse's counts squares, and two people's squares one
   under the other would be a ranking.
 - Yours is a sentence: "You were a wanderer tonight." That holds on the evening of the finish.
-  At any other time it reads "You were a wanderer in this puzzle."
+  At any other time it reads "You were a wanderer in this puzzle." The evening is the reader's own,
+  from five in the afternoon to four in the morning (`tonight.json`).
 
 **No name means two things.** `names.json` lists every title name, its alternates and the kinds kept
 for later, and a test holds the two sets apart, wire kinds included. That is why a headliner's
@@ -120,7 +121,36 @@ kind is `top-billing`: `headliner` is the ceremony's kind for The one-liner. One
 left: `steady-hand` is also a kind kept for the hidden achievements, for the same deed at twenty
 squares. It takes another name if it is ever built.
 
-Nine of these names are also on the share card, which still prints the older titles
-(`TITLES.md`) under other rules. In one game the card can call a person The wanderer and this
-document call them a homebody. The two sets must not be on screen together, and the card
-follows before or with the first screen that shows a personality.
+Nine of these names are also older titles (`TITLES.md`), given under other rules: in one game they
+can call a person The wanderer and this document call them a homebody. The two sets must not be on
+screen together, so the share card says these. The older ones are left to the Analysis panels
+that had them.
+
+## Kept once
+
+They are stored with the room's picks and titles in `game_picks`, as kinds and facts with
+`PERSONALITIES_VERSION`, on the first read after the finish. Names and lines are chosen on read, so
+wording can improve. A change to a rule raises the version and changes no stored room: unlike
+titles, a room's are read under every version up to the running one, because a kind and its facts are
+append-only. Everything a rule reads is still in the log of a room finished before them, so such a
+room is given its own the first time its row is read, by the rules of that day, and keeps them.
+
+## Where they show
+
+- **On a page** (`apps/web/src/endgame/personalities/`), once the ceremony is over there, and on every
+  later visit. Yours is the sentence with its counted line. Everyone, or the other person's name in a
+  room of two, opens the whole sentence: you, then everyone by first square, each part washed in that
+  person's board colour. A part is a button: it lights their squares and says their line. One
+  person's line is on screen at a time.
+- **The light** gives a person's squares their colour at more than half strength, with the ink that
+  reads on it, and steps every other white square back, letter and all. The titles' tiles step back
+  with them, but for the ones the person earned on squares they placed. The animals stand on black
+  squares and stay. Just after the ceremony the reader's own are lit; playing, stepping or opening
+  a word puts the board back.
+- **Someone who placed nothing**, a later joiner among them, reads everyone else's at once. They can
+  light people's squares too, from the owners the analysis bundle already gives every member.
+- **A quiet phone** shows nothing until its reveal is over, and nothing while a TV plays the room.
+- **On the TV** each name in the strip gets one line, "a wanderer", once the names are up. No
+  numbers and no sentence.
+- **On the share card** each credit is the name and "a wanderer", at every size, with no counted line:
+  a card sets everyone one under another, and two counts there would read as a ranking.

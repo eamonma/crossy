@@ -1147,7 +1147,9 @@ The colours come back at rest. The reveal's own colour at the phone owner's name
 The room's bar and toolbar keep their avatars: they say who is in the room, not who earned what.
 
 **What a person was like** is a separate thing, with its own rules and its own document:
-`PERSONALITIES.md`. It never plays in the ceremony, and it has no animal and no stage.
+`PERSONALITIES.md`. It never plays in the ceremony, and it has no animal and no stage. It is kept in
+the room's `game_picks` row with the titles, and shows once the ceremony is over and on every
+later visit.
 
 **Watching them again.** After the reveal, or in a room opened afterwards, the board rests on its
 glazed squares and its animals, and the Marquee heads the room. The room's clue list keeps the titles: whenever the reveal is not playing it opens
@@ -1717,12 +1719,12 @@ tune, for a function with one implementation, would only make tuning expensive. 
 **Storage.** The keepsake is which moments were chosen. They are stored once per room
 in an API-owned table, so a retune cannot change an old room behind its back (rule 11).
 
-| `game_picks`     |                                                                      |
-| ---------------- | -------------------------------------------------------------------- |
-| `game_id`        | uuid, primary key, references `games`, `ON DELETE CASCADE`           |
-| `picker_version` | integer, not null                                                    |
-| `picks`          | jsonb, not null: `{ windowSeconds, picks, titlesVersion?, titles? }` |
-| `computed_at`    | timestamptz, not null, default `now()`                               |
+| `game_picks`     |                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `game_id`        | uuid, primary key, references `games`, `ON DELETE CASCADE`                                                  |
+| `picker_version` | integer, not null                                                                                           |
+| `picks`          | jsonb, not null: `{ windowSeconds, picks, titlesVersion?, titles?, personalitiesVersion?, personalities? }` |
+| `computed_at`    | timestamptz, not null, default `now()`                                                                      |
 
 - Migration 0016, the shape of `share_tokens` (0013). Single writer: the API (INV-7).
   Grants: `SELECT, INSERT, DELETE` to `crossy_api`, none to the session. No `UPDATE`: a
@@ -1752,6 +1754,10 @@ in an API-owned table, so a retune cannot change an old room behind its back (ru
   command, run on purpose after version 2 deploys: delete the rows version 1 stored
   (`DELETE FROM game_picks WHERE picker_version = 1`), and each room's next read picks it
   under version 2.
+- Personalities (`PERSONALITIES.md`) joined the row on 2026-12-26. A row from before them is given
+  them on its next read: taken out and put back whole in one transaction, since there is no
+  `UPDATE`, its picks, titles, versions and `computed_at` as they were. It is the one thing a read
+  adds to a stored row.
 - Nothing letter-shaped is stored (INV-6).
 
 The stored pick. Every pick has `slot`, `kind`, `atSeconds`, `fromSeconds`,
@@ -1821,13 +1827,13 @@ chosen clue opens that word's Story (ENDGAME-WEB-ROOM-PROTO.md, "Promoted").
 
 **Picks are the one source of "what mattered".** The bundle's `moments` and `titles`
 are the old story, and they retire with the old panels: nothing new reads them. The
-share card is their last reader. Re-basing the card on picks is a named follow-up,
-outside this phase; the two-route split is what makes it possible.
+share card was their last new reader, and since 2026-12-26 it says each person's personality from the
+picks row instead (`SHARE.md`). The bundle's `titles` are read only by the old panels.
 
 **The bundle stays whole until then.** `GET /games/{id}/analysis` loses no field in this
 phase. Shipped iOS and Android builds read `owners`, `momentum`, `moments`, `sequence`,
 `titles` and `sittings` for the panel they still have. The server's card and share page
-read `owners`, `titles`, `sequence`, `momentum.durationSeconds` and `sittings.count`,
+read `owners`, `sequence`, `momentum.durationSeconds` and `sittings.count`,
 and web builds its card from the same bundle. Removing a field is a later contract
 step, taken once no shipped reader remains.
 
@@ -1885,7 +1891,7 @@ owner's signature blocks 18.4 and nothing else.**
   keys and tests. `ANALYSIS.md`, `REPLAY.md` and `TITLES.md` shrink to what the bundle
   and the share card still need. The bundle is not touched.
 
-Named follow-up, outside this phase: the share card re-based on picks.
+The share card's titles are re-based on the picks row (`PERSONALITIES.md`, 2026-12-26).
 
 ## 11. Open questions for the owner
 

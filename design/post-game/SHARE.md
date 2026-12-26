@@ -5,8 +5,8 @@ status: normative
 # The completion share card
 
 Status: plan of record. Date: 2026-07-17.
-Companion: `ANALYSIS.md` owns the bundle every card is built from; `TITLES.md` owns the
-superlatives the credits render; `SITTINGS.md` owns the active-time axis the stats cite.
+Companion: `ANALYSIS.md` owns the bundle every card is built from; `PERSONALITIES.md` owns
+what the credits say of each person; `SITTINGS.md` owns the active-time axis the stats cite.
 This document owns the share artifact: the mosaic card, its layout contract, and the
 three waves that ship it. The ratified mosaic-card mock is the visual spec; this
 document is the durable statement of its rules.
@@ -16,13 +16,14 @@ document is the durable statement of its rules.
 When a room finishes, a solver can share a card: the finished grid as a mosaic, every
 square colored by WHO first solved it, painted in the room's own identity roster. The
 card carries the Crossy lockup, the puzzle's title and byline, the solve's headline
-numbers, and each solver's post-game title as a film-credits block. It is a poster of
+numbers, and what each solver was like as a film-credits block. It is a poster of
 the room, not of the puzzle.
 
 ## No letters, ever
 
 The card spoils nothing, structurally. Its inputs are the analysis bundle (owners,
-titles, stats, sequence: userIds, cells, keys, and numbers only, INV-6 by shape) plus
+stats, sequence) and the room's personalities (userIds, cells, keys, and numbers only, INV-6
+by shape) plus
 display metadata (names, puzzle title and author, a date). No board letter is accepted
 as input, so none can render; the builder's tests pin that every text run comes from an
 allowed field, adversarial input included. This is what makes the card safe to post
@@ -44,8 +45,9 @@ capitalizes its labels itself. Web fills them from `@crossy/copy/web`, the API f
 summary's two counts (`OgCardData`), which the catalog ships to the server alone.
 
 The web assembly (`apps/web/src/share/`) feeds it: owners and stats from the analysis
-bundle, names and ground-paired hexes through the shared identity roster, title copy
-verbatim from the Titles panel's `TITLE_COPY` (never forked), the masthead from the
+bundle, names and ground-paired hexes through the shared identity roster, what each person
+was like in the words every screen says (`endgame/personalities/reader.ts`, never forked), the
+masthead from the
 game view's additive `puzzleTitle`/`puzzleAuthor` (PROTOCOL §12) with the room name and
 then `share.card.untitled` ("15 × 15 crossword") as fallback. The fonts (Newsreader 500 and its italic, Schibsted
 Grotesk 400/500/600, Geist Mono 500) ride a lazy module as inlined data URIs, so the
@@ -58,9 +60,9 @@ Three variants, one visual system:
 - **portrait, 1080x1620**: the flagship. Lockup header with the date on the right,
   puzzle title and byline, the owners mosaic, a three-cell stats strip, the credits.
 - **og, 1200x630**: the unfurl. Grid left, text right; the stats compress to one mono
-  line and the credits compress to titles only (in Discord this preview IS the share).
-- **solo**: portrait geometry, no credits. Below two writers the engine awards no
-  titles (the TITLES.md solo rule) and a one-color quilt says nothing, so the mosaic
+  line and each credit to a line (in Discord this preview IS the share).
+- **solo**: portrait geometry, no credits. Below two writers nobody has a personality
+  (they are how someone solved beside others) and a one-color quilt says nothing, so the mosaic
   repaints by fill order from the replay sequence: pale at the first square, brand gold
   at the last, with a first/last ramp key where the credits would sit. The stats swap
   SOLVERS for SITTINGS.
@@ -106,11 +108,11 @@ The rules that make it Crossy:
 - **The wash.** An open cell is the owner's roster hex mixed 80% into the card face
   (pure-TS mix, both grounds): full-strength hex is a loud quilt that buries the type.
   A tuning dial, not a law.
-- **Credits keep wire order.** Titles arrive ladder-ranked (TITLES.md); the card
-  renders them in that order like every other client surface, then unranked owners in
-  room order. Each credit: color chip, name in Schibsted 600, the title in Newsreader
-  italic on the same line, the evidence line small under it. Two columns, at most
-  eight entries; overflow is dropped, never squeezed.
+- **Credits keep wire order.** Personalities arrive by each person's first square and never
+  by a number; the card renders them in that order, then any other owner in room order. Each
+  credit: color chip, name in Schibsted 600, "a wanderer" in Newsreader italic on the same
+  line, and no counted line (PERSONALITIES.md). Everyone is seated, up to the twelve a room
+  has colors for: two columns on the portrait, one on the og, whose lines tighten past seven.
 - **Stats strip.** ACTIVE TIME (M:SS, or H:MM:SS past an hour; "N sittings" as a quiet
   sub-line at 2+), SOLVERS, SQUARES; three cells, hairline-separated, digits in Geist
   Mono 500.
@@ -257,6 +259,18 @@ revoked_at IS NULL`, so the mint is idempotent (mint-or-return-existing). A revo
   unrecognized value falls into the shell's soft 404 (no distinct 400 oracle, no named bad
   param), and the `immutable` cache posture holds for every variant/ground combination,
   since a completed card never changes for any shape.
+
+## The card says what each person was like (2026-12-26)
+
+The credits printed the superlatives of `TITLES.md`. They now say each person's personality, kept in
+the room's `game_picks` row (`PERSONALITIES.md`), so the card and the room agree. This replaces the
+title copy of S1, S2 and Wave 14.4 above. The names ship to the server in `@crossy/copy/server`;
+the counted lines do not.
+
+A link posted before opens as it did, and its page and its card are drawn from the same row: a room
+finished before personalities is given them on that read. A card already saved or posted is a picture
+and keeps the old names. So does a copy of `card.png` a chat or a cache took before the change, for as
+long as it keeps it: the card is served `immutable` for a year, and the address did not change.
 
 ## Native clients consume the server card
 

@@ -43,6 +43,10 @@ import { useMaybeEngine, useSnap } from "./playerContext";
 import { plainPeople } from "./people";
 import { RoomContext, useRoomBits } from "./roomBits";
 import type { SolveHandover } from "./roomBits";
+import {
+  PersonalitiesContext,
+  usePersonalities,
+} from "./personalities/usePersonalities";
 import { StageBoard } from "./StageBoard";
 import { GlazedRest, useRestGlaze } from "./titles/GlazedRest";
 import { useEndgameKeys } from "./useEndgameKeys";
@@ -187,6 +191,7 @@ export function EndgameRoom({
 }) {
   const engine = useMaybeEngine();
   const glaze = useRestGlaze();
+  const people = usePersonalities();
   const bits = useRoomBits();
   const { options } = bits;
   const shown = useMemo(
@@ -205,6 +210,8 @@ export function EndgameRoom({
   // moment, whatever the endgame's data took to arrive.
   const showBloom =
     solve !== undefined && handover !== "solve" && bloom.phase !== "gone";
+  // Nothing of what everyone was like until the finish has done drawing, titles or none.
+  const said = showSolve || showBloom ? null : people;
   // Decided as the bloom starts to draw, then held: it never changes colour while it plays.
   const [heldPlain, setHeldPlain] = useState<boolean | null>(null);
   const bloomIsPlain = bloomPlain(heldPlain, showBloom, quietFinish);
@@ -217,101 +224,118 @@ export function EndgameRoom({
 
   return (
     <RoomContext.Provider value={shown}>
-      <SolveFrame
-        shape={shape}
-        className="er-room"
-        data-testid="endgame"
-        data-form={form}
-        data-handover={handover}
-        data-bloom={bloom.phase}
-        data-replayed={replayed ? "" : undefined}
-        data-plain={plain ? "" : undefined}
-        style={
-          {
-            "--er-handover": `${HANDOVER_MS}ms`,
-            "--er-lift": `${LIFT_MS}ms`,
-          } as CSSProperties
-        }
-      >
-        {engine ? (
-          <EngineBand engine={engine} onList={openClues} />
-        ) : (
-          <Band clue={initialClue} />
-        )}
-        <div className="solve-flow er-grid flex-1 min-h-0">
-          <div
-            data-place="stage"
-            className="board-stage h-full min-h-0 overflow-auto p-3 flex flex-col er-stage"
-            style={
-              {
-                "--board-cols": puzzle.cols,
-                "--board-aspect": `${puzzle.cols} / ${puzzle.rows}`,
-              } as CSSProperties
-            }
-          >
+      <PersonalitiesContext.Provider value={said}>
+        <SolveFrame
+          shape={shape}
+          className="er-room"
+          data-testid="endgame"
+          data-form={form}
+          data-handover={handover}
+          data-bloom={bloom.phase}
+          data-replayed={replayed ? "" : undefined}
+          data-plain={plain ? "" : undefined}
+          style={
+            {
+              "--er-handover": `${HANDOVER_MS}ms`,
+              "--er-lift": `${LIFT_MS}ms`,
+            } as CSSProperties
+          }
+        >
+          {engine ? (
+            <EngineBand engine={engine} onList={openClues} />
+          ) : (
+            <Band clue={initialClue} />
+          )}
+          <div className="solve-flow er-grid flex-1 min-h-0">
             <div
-              data-place="board"
-              className="board-fit board-scroll er-fit"
-              style={{ aspectRatio: `${puzzle.cols} / ${puzzle.rows}` }}
+              data-place="stage"
+              className="board-stage h-full min-h-0 overflow-auto p-3 flex flex-col er-stage"
+              style={
+                {
+                  "--board-cols": puzzle.cols,
+                  "--board-aspect": `${puzzle.cols} / ${puzzle.rows}`,
+                } as CSSProperties
+              }
             >
-              {engine ? (
-                <EndgameBoard cursor={cursor} />
-              ) : form === "list" && picks !== null ? (
-                <div className="relative">
-                  <ListBoard
-                    puzzle={puzzle}
-                    letters={letters}
-                    picks={picks}
-                    chosen={chosen}
-                  />
-                  {chosen === -1 && (
+              <div
+                data-place="board"
+                className="board-fit board-scroll er-fit"
+                style={{ aspectRatio: `${puzzle.cols} / ${puzzle.rows}` }}
+              >
+                {engine ? (
+                  <EndgameBoard cursor={cursor} />
+                ) : form === "list" && picks !== null ? (
+                  <div className="relative">
+                    <ListBoard
+                      puzzle={puzzle}
+                      letters={letters}
+                      picks={picks}
+                      chosen={chosen}
+                    />
+                    {chosen === -1 && (
+                      <GlazedRest
+                        puzzle={puzzle}
+                        glaze={glaze}
+                        light={said?.light ?? null}
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <div className="board-wrap relative">
+                    <StageBoard
+                      puzzle={puzzle}
+                      log={null}
+                      letters={letters}
+                      colorOf={noColor}
+                      dots={NO_DOTS}
+                      interactive={false}
+                      label={Copy.solve.grid.name({
+                        cols: puzzle.cols,
+                        rows: puzzle.rows,
+                      })}
+                    />
                     <GlazedRest puzzle={puzzle} glaze={glaze} />
-                  )}
+                  </div>
+                )}
+                {showBloom && (
+                  // Today's drawing, in the board's place: the room's own CompletedMosaic, unchanged.
+                  <div
+                    className="er-bloom"
+                    data-lifting={bloom.phase === "lifting" ? "" : undefined}
+                    aria-hidden
+                  >
+                    {finish !== null ? (
+                      finish(bloom.onSettled)
+                    ) : (
+                      <div className="board-wrap relative">
+                        {solve.bloom(bloom.onSettled, bloomIsPlain === true)}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {showSolve && (
+                  <div className="er-handover er-handover-grid" aria-hidden>
+                    <div className="board-wrap relative">{solve.grid}</div>
+                  </div>
+                )}
+              </div>
+              {/* The tray's row. On desktop it stays, empty, so the board stays centred where it was;
+              on a phone the tray only fades where it stood, over the column. */}
+              {desktop && marquee !== null ? (
+                <div data-place="tray" className="er-under">
+                  <div
+                    className={`${TRAY_ROW} er-trayslot`}
+                    data-gone={showSolve ? undefined : ""}
+                    aria-hidden
+                    inert
+                  >
+                    <ReactionTray options={options} onReact={() => {}} />
+                  </div>
+                  {!showSolve && <div className="er-marquee">{marquee}</div>}
                 </div>
               ) : (
-                <div className="board-wrap relative">
-                  <StageBoard
-                    puzzle={puzzle}
-                    log={null}
-                    letters={letters}
-                    colorOf={noColor}
-                    dots={NO_DOTS}
-                    interactive={false}
-                    label={Copy.solve.grid.name({
-                      cols: puzzle.cols,
-                      rows: puzzle.rows,
-                    })}
-                  />
-                  <GlazedRest puzzle={puzzle} glaze={glaze} />
-                </div>
-              )}
-              {showBloom && (
-                // Today's drawing, in the board's place: the room's own CompletedMosaic, unchanged.
                 <div
-                  className="er-bloom"
-                  data-lifting={bloom.phase === "lifting" ? "" : undefined}
-                  aria-hidden
-                >
-                  {finish !== null ? (
-                    finish(bloom.onSettled)
-                  ) : (
-                    <div className="board-wrap relative">
-                      {solve.bloom(bloom.onSettled, bloomIsPlain === true)}
-                    </div>
-                  )}
-                </div>
-              )}
-              {showSolve && (
-                <div className="er-handover er-handover-grid" aria-hidden>
-                  <div className="board-wrap relative">{solve.grid}</div>
-                </div>
-              )}
-            </div>
-            {/* The tray's row. On desktop it stays, empty, so the board stays centred where it was;
-              on a phone the tray only fades where it stood, over the column. */}
-            {desktop && marquee !== null ? (
-              <div data-place="tray" className="er-under">
-                <div
+                  data-place="tray"
                   className={`${TRAY_ROW} er-trayslot`}
                   data-gone={showSolve ? undefined : ""}
                   aria-hidden
@@ -319,54 +343,43 @@ export function EndgameRoom({
                 >
                   <ReactionTray options={options} onReact={() => {}} />
                 </div>
-                {!showSolve && <div className="er-marquee">{marquee}</div>}
-              </div>
-            ) : (
-              <div
-                data-place="tray"
-                className={`${TRAY_ROW} er-trayslot`}
-                data-gone={showSolve ? undefined : ""}
-                aria-hidden
-                inert
-              >
-                <ReactionTray options={options} onReact={() => {}} />
-              </div>
-            )}
+              )}
+            </div>
+            <EndgameColumn
+              form={form}
+              desktop={desktop}
+              picks={picks}
+              chosen={chosen}
+              onChoose={setChosen}
+              fading={handover === "fading"}
+              cluesOpen={cluesOpen}
+              onClues={openClues}
+              onCloseClues={closeClues}
+              head={desktop || showSolve ? null : marquee}
+              foot={showSolve ? null : foot}
+            />
           </div>
-          <EndgameColumn
-            form={form}
-            desktop={desktop}
-            picks={picks}
-            chosen={chosen}
-            onChoose={setChosen}
-            fading={handover === "fading"}
-            cluesOpen={cluesOpen}
-            onClues={openClues}
-            onCloseClues={closeClues}
-            head={desktop || showSolve ? null : marquee}
-            foot={showSolve ? null : foot}
-          />
-        </div>
-        <Side>
-          {engine ? (
-            <EndgameSide />
-          ) : form !== "loading" ? (
-            <PlainSide puzzle={puzzle} />
-          ) : null}
-        </Side>
-        {showSolve && (
-          <div className="er-handover" aria-hidden inert>
-            {solve.clues}
-          </div>
-        )}
-        {showSolve && solve.keyboard !== null && (
-          <div className="er-handover er-handover-keys" aria-hidden>
-            {solve.keyboard}
-          </div>
-        )}
-        {engine && <Keys engine={engine} />}
-        {overlay}
-      </SolveFrame>
+          <Side>
+            {engine ? (
+              <EndgameSide />
+            ) : form !== "loading" ? (
+              <PlainSide puzzle={puzzle} />
+            ) : null}
+          </Side>
+          {showSolve && (
+            <div className="er-handover" aria-hidden inert>
+              {solve.clues}
+            </div>
+          )}
+          {showSolve && solve.keyboard !== null && (
+            <div className="er-handover er-handover-keys" aria-hidden>
+              {solve.keyboard}
+            </div>
+          )}
+          {engine && <Keys engine={engine} />}
+          {overlay}
+        </SolveFrame>
+      </PersonalitiesContext.Provider>
     </RoomContext.Provider>
   );
 }

@@ -22,6 +22,12 @@ import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import { useTheme } from "../ui/useTheme";
 import { EndgameRoom } from "./EndgameRoom";
 import type { EndgameForm } from "./roomBits";
+import { sayPersonalities } from "./personalities/reader";
+import { isTonight } from "./personalities/tonight";
+import {
+  PersonalitiesContext,
+  usePersonalitiesState,
+} from "./personalities/usePersonalities";
 import { peopleOf } from "./people";
 import type { RosterMember } from "./people";
 import { EndgamePlayer } from "./player";
@@ -82,6 +88,10 @@ export interface EndgameProps {
   onTitles?: ((playing: boolean) => void) | undefined;
   /** A TV is showing the room: it stages the titles, and this page stays quiet. */
   tvInRoom?: boolean | undefined;
+  /** The server's finish time: whether the reader's own sentence may say tonight. */
+  finishedAt?: string | null | undefined;
+  /** Who placed each square, for a person without the keystrokes, which say so themselves. */
+  owners?: ReadonlyMap<number, string> | null | undefined;
 }
 
 export function Endgame(props: EndgameProps) {
@@ -263,6 +273,21 @@ export function Endgame(props: EndgameProps) {
           />
         )
       : null;
+  // What everyone was like (PERSONALITIES.md), once the ceremony is over on this page, or on the TV
+  // for a quiet phone; and again after the titles are watched again.
+  const wireSaid =
+    data.kind === "play" || data.kind === "list"
+      ? data.personalities
+      : undefined;
+  const said = useMemo(() => sayPersonalities(wireSaid ?? []), [wireSaid]);
+  const personalities = usePersonalitiesState({
+    people: said,
+    self: props.selfId ?? null,
+    owners: writers ?? props.owners ?? null,
+    colorOf: people.colorOf,
+    tonight: isTonight(props.finishedAt ?? null, new Date()),
+    live,
+  });
   // The Marquee: the titles as credits in the room's head once the ceremony is over (ruling 55),
   // standing through a replay of them.
   const credits = useMemo(
@@ -312,21 +337,25 @@ export function Endgame(props: EndgameProps) {
               <RestGlazeContext.Provider value={restGlaze}>
                 <RestingTitlesContext.Provider value={resting}>
                   {props.head}
-                  <EndgameRoom
-                    form={form}
-                    puzzle={puzzle}
-                    letters={props.letters}
-                    picks={data.kind === "list" ? data.picks : null}
-                    solve={handover}
-                    cursor={props.cursor}
-                    initialClue={initialClue}
-                    overlay={reveal}
-                    plain={plain}
-                    quietFinish={live && props.tvInRoom === true}
-                    finish={finish}
-                    marquee={marquee}
-                    foot={revealing ? null : (props.foot ?? null)}
-                  />
+                  <PersonalitiesContext.Provider
+                    value={revealing ? null : personalities}
+                  >
+                    <EndgameRoom
+                      form={form}
+                      puzzle={puzzle}
+                      letters={props.letters}
+                      picks={data.kind === "list" ? data.picks : null}
+                      solve={handover}
+                      cursor={props.cursor}
+                      initialClue={initialClue}
+                      overlay={reveal}
+                      plain={plain}
+                      quietFinish={live && props.tvInRoom === true}
+                      finish={finish}
+                      marquee={marquee}
+                      foot={revealing ? null : (props.foot ?? null)}
+                    />
+                  </PersonalitiesContext.Provider>
                   {/* The finish wake in the replay: every time play runs the game through to the finish,
             the black square beside the last square opens its eyes, as on a live finish
             (crosstopher/replayWake.ts). A layer over the board, never in it. */}

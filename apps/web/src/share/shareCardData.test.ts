@@ -1,6 +1,6 @@
 // The share card assembly's contract (design/post-game/SHARE.md): wire-ordered
-// credits, both-ground colors off the shared identity roster, the Titles panel's own
-// copy (never forked strings), the solo rule, and the masthead fallback chain. The
+// credits, both-ground colors off the shared identity roster, each person's personality
+// in the screens' own words (never forked strings), the solo rule, and the masthead fallback chain. The
 // no-letters guarantee itself is pinned in @crossy/share-card (INV-6-cited there);
 // this suite pins that web feeds it only ids, counts, and display metadata.
 import { describe, expect, it } from "vitest";
@@ -15,7 +15,7 @@ import {
 } from "./shareCardData";
 import { formatShareDate } from "./shareDate";
 import { identityColor } from "../ui/identityRoster";
-import { TITLE_COPY } from "../ui/titlesReadout";
+import type { WirePersonality } from "../endgame/personalities/reader";
 import type { AnalysisResponse } from "../ui/completionAttribution";
 
 const NOW = new Date(2026, 6, 17); // Jul 17, 2026 (month is 0-indexed)
@@ -40,9 +40,16 @@ function bundle(overrides: Partial<AnalysisResponse> = {}): AnalysisResponse {
   };
 }
 
+const said = (userId: string, stem: string): WirePersonality => ({
+  userId,
+  name: { key: `${stem}.name`, args: {} },
+  line: { key: "wanderer.lineAll", args: {} },
+});
+
 function input(overrides: Partial<ShareCardInput> = {}): ShareCardInput {
   return {
     bundle: bundle(),
+    personalities: [said("u-brin", "scribbler"), said("u-ada", "wanderer")],
     members: [
       { userId: "u-ada", name: "Ada", color: "#3e63dd" },
       { userId: "u-brin", name: "Brin", color: "#e5484d" },
@@ -58,8 +65,8 @@ function input(overrides: Partial<ShareCardInput> = {}): ShareCardInput {
   };
 }
 
-describe("credits order and identity (TITLES.md: wire order IS ladder order; never sorted here)", () => {
-  it("lists titled solvers in wire order, then untitled owners in room order", () => {
+describe("credits order and identity (PERSONALITIES.md: the wire's order, by first square; never sorted here)", () => {
+  it("lists everyone with a personality in wire order, then any other owner in room order", () => {
     const withCleo = input({
       bundle: bundle({
         owners: { 0: "u-ada", 1: "u-brin", 2: "u-cleo", 3: "u-brin" },
@@ -71,7 +78,7 @@ describe("credits order and identity (TITLES.md: wire order IS ladder order; nev
       ],
     });
     const { data } = assembleShareCard(withCleo, NOW);
-    // Brin leads (rank 1 on the wire), Ada second, then untitled Cleo.
+    // Brin placed the first square, Ada hers next; Cleo has nothing on this wire.
     expect(data.solvers.map((s) => s.name)).toEqual(["Brin", "Ada", "Cleo"]);
   });
 
@@ -100,19 +107,18 @@ describe("credits order and identity (TITLES.md: wire order IS ladder order; nev
   });
 });
 
-describe("title copy rides the Titles panel's own words (TITLE_COPY, no forked strings)", () => {
-  it("labels and evidence lines equal the panel copy byte for byte", () => {
+describe("each credit says what the person was like, in the screens' words", () => {
+  it("is the name alone, never a counted line and never one of the bundle's older titles", () => {
     const { data } = assembleShareCard(input(), NOW);
-    const brin = data.solvers.find((s) => s.name === "Brin")!;
-    expect(brin.title?.label).toBe(TITLE_COPY.saboteur.label);
-    expect(brin.title?.detail).toBe(TITLE_COPY.saboteur.detail(3)!);
+    expect(data.solvers.map((s) => [s.name, s.title])).toEqual([
+      ["Brin", { label: Copy.personality.scribbler.name }],
+      ["Ada", { label: Copy.personality.wanderer.name }],
+    ]);
   });
 
-  it("ignores an unknown title key (PROTOCOL §12 MUST-ignore) but still credits the solver", () => {
+  it("ignores a key it does not know (PROTOCOL §12) but still credits the solver", () => {
     const future = input({
-      bundle: bundle({
-        titles: [{ userId: "u-brin", title: "time-traveler", evidence: 9 }],
-      }),
+      personalities: [said("u-brin", "stargazer")],
     });
     const { data } = assembleShareCard(future, NOW);
     const brin = data.solvers.find((s) => s.name === "Brin")!;
@@ -121,7 +127,7 @@ describe("title copy rides the Titles panel's own words (TITLE_COPY, no forked s
 });
 
 describe("the solo rule (TITLES.md: a superlative is social; below two writers, fill order)", () => {
-  it("builds the solo variant from the replay sequence when titles are empty", () => {
+  it("builds the solo variant from the replay sequence when one person placed every square", () => {
     const solo = input({
       bundle: bundle({
         owners: { 0: "u-ada", 1: "u-ada", 2: "u-ada", 3: "u-ada" },
