@@ -591,6 +591,7 @@ struct ArrivalRootView: View {
                         crews: crewsOnRooms
                     )
                     .safeAreaInset(edge: .bottom) { CrewLeftLines(crews: model.crews) }
+                    .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews, isRooms: true) }
                     .safeAreaInset(edge: .bottom) { planCard }
                     // The Rooms nav bar is VISIBLE but title-less now (the
                     // toolbar-adoption ruling, DESIGN.md §4): the screen keeps
@@ -946,8 +947,8 @@ struct ArrivalRootView: View {
         case .room(let gameId, _): return .room(gameId)
         case .fixtureRoom: return .room("fixture")
         case .crew(let crewId): return .elsewhere("crew \(crewId)", covered: isCovered)
-        case .slopAsk: return .elsewhere("slop", covered: isCovered)
-        case .slopWait: return openGame.map(CrewsScreen.room) ?? .elsewhere("slop", covered: isCovered)
+        case .slopAsk: return .elsewhere(CrewsScreen.slop, covered: isCovered)
+        case .slopWait: return openGame.map(CrewsScreen.room) ?? .elsewhere(CrewsScreen.slop, covered: isCovered)
         case nil:
             if tab == .rooms, !isCovered { return .home }
             return .elsewhere(tab == .rooms ? "rooms" : CrewsScreen.puzzles, covered: isCovered)

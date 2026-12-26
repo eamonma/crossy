@@ -101,13 +101,13 @@ final class NewCrewTests: XCTestCase {
         server.made = .failure(CrewsFailure(.code(.crewLimit)))
         let none = await page.linkToShare()
         XCTAssertNil(none)
-        XCTAssertEqual(page.said, Copy.crews.error.limit)
+        XCTAssertEqual(page.crews.message?.text, Copy.crews.error.limit)
         XCTAssertFalse(page.isMade)
         XCTAssertFalse(page.isBusy)
         server.made = .success(made)
         let some = await page.linkToShare()
         XCTAssertEqual(some, link)
-        XCTAssertNil(page.said)
+        XCTAssertNil(page.crews.message?.text)
     }
 
     func test_aLinkThatCouldNotBeRead_isSaid_andTheNextPressAsksForItAgain() async {
@@ -115,7 +115,7 @@ final class NewCrewTests: XCTestCase {
         server.page = .failure(CrewsFailure(.offline))
         let none = await page.linkToShare()
         XCTAssertNil(none)
-        XCTAssertEqual(page.said, Copy.common.errors.network)
+        XCTAssertEqual(page.crews.message?.text, Copy.common.errors.network)
         // The crew is there all the same.
         XCTAssertTrue(page.isMade)
         server.page = madePage

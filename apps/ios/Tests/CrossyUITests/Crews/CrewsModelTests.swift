@@ -163,17 +163,139 @@ final class CrewsModelTests: XCTestCase {
 
     // MARK: Answers
 
+    private let hands = HandClock()
+
+    /// A model whose messages stand by the test's own clock, and what a screen reader was told.
+    private func timed(slow: Bool = false) -> () -> [String] {
+        let heard = Heard()
+        model.forget()
+        model = CrewsModel(
+            port: server, now: { [unowned self] in self.clock },
+            stands: { .seconds(slow ? 60 : $0) }, sleep: hands.sleep,
+            announce: { text, isUrgent in heard.said.append((isUrgent ? "now: " : "") + text) }, shelf: shelf)
+        return { heard.said }
+    }
+
+    /// The website's times for the same words (apps/web/src/components/ui/sonner.tsx).
+    func test_aMessage_standsAsLongAsOnTheWebsite() async {
+        _ = timed()
+        for (tone, seconds) in [(CrewMessage.Tone.done, 2.0), (.plain, 3.2), (.failure, 4)] {
+            model.say("Said", as: tone)
+            await hands.pass(.seconds(seconds) - .milliseconds(1))
+            XCTAssertEqual(model.message?.text, "Said", "\(tone)")
+            await hands.pass(.milliseconds(1))
+            XCTAssertNil(model.message, "\(tone)")
+        }
+        model.say("Said", as: .plain, undo: "p1")
+        await hands.pass(.milliseconds(5_999))
+        XCTAssertEqual(model.message, CrewMessage("Said", undo: "p1"))
+        await hands.pass(.milliseconds(1))
+        XCTAssertNil(model.message)
+    }
+
     /// Somebody who moves by swipes or a switch needs longer than a hand does to reach Undo.
     func test_aMessage_standsForAsLongAsItsReaderNeeds() async {
-        var slow = false
-        model = CrewsModel(port: server, messageFor: { slow ? .seconds(60) : .zero }, shelf: shelf)
-        model.say("Said", undo: "p1")
-        await settle()
-        XCTAssertNil(model.message)
-        slow = true
-        model.say("Said", undo: "p1")
-        await settle()
+        _ = timed(slow: true)
+        model.say("Said", as: .plain, undo: "p1")
+        await hands.pass(.seconds(59))
         XCTAssertEqual(model.message, CrewMessage("Said", undo: "p1"))
+        await hands.pass(.seconds(1))
+        XCTAssertNil(model.message)
+    }
+
+    func test_aMessage_waitsUnderAFinger_andGoesWhenSwipedAway() async {
+        _ = timed()
+        model.say("Said", as: .done)
+        await hands.pass(.seconds(1))
+        model.holdMessage(true)
+        await hands.pass(.seconds(60))
+        XCTAssertNotNil(model.message)
+        model.holdMessage(false)
+        await hands.pass(.milliseconds(1_999))
+        XCTAssertNotNil(model.message)
+        await hands.pass(.milliseconds(1))
+        XCTAssertNil(model.message)
+
+        model.say("Said", as: .done)
+        model.holdMessage(true)
+        model.dismissMessage()
+        XCTAssertNil(model.message)
+        // The finger that swiped one message away does not hold the next.
+        model.say("Next", as: .done)
+        await hands.pass(.seconds(2))
+        XCTAssertNil(model.message)
+    }
+
+    /// Over the tabs a message goes first, and the invitation is there again after it.
+    func test_aMessage_hidesAnInvitationOnlyWhileItStands() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        let heard = timed()
+        await open(.elsewhere("puzzles", covered: false))
+        XCTAssertEqual(model.overTabs, .invitation(.one(id: "p1")))
+        model.say("Said", as: .failure)
+        XCTAssertEqual(model.overTabs, .message(CrewMessage("Said")))
+        await hands.pass(.seconds(4))
+        XCTAssertEqual(model.overTabs, .invitation(.one(id: "p1")))
+        XCTAssertEqual(heard().count, 2)
+        XCTAssertEqual(server.calls("mark"), [])
+    }
+
+    // MARK: Out loud
+
+    func test_anInvitationThatArrives_isAnnouncedOnce() async {
+        let heard = timed()
+        await open(.elsewhere("puzzles", covered: false))
+        XCTAssertEqual(heard(), [])
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        model.online()
+        await settle()
+        let said = model.rows["p1"]!.said(you: "priya").spoken
+        XCTAssertEqual(heard(), [said])
+        model.stand(at: .elsewhere("crew sun", covered: false))
+        await settle()
+        XCTAssertEqual(heard(), [said])
+        server.list = Sample.list(waiting: [
+            Sample.waiting(Sample.puzzle("p1")), Sample.waiting(Sample.puzzle("p2")),
+        ])
+        model.online()
+        await settle()
+        XCTAssertEqual(heard(), [said, Copy.crews.waiting.many(count: 2)])
+    }
+
+    func test_anInvitationThatArrivesUnderAMessage_isAnnouncedAfterIt() async {
+        let heard = timed()
+        await open(.elsewhere("puzzles", covered: false))
+        model.say("Said", as: .failure)
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        model.online()
+        await settle()
+        XCTAssertEqual(heard(), ["now: Said"])
+        await hands.pass(.seconds(4))
+        XCTAssertEqual(heard(), ["now: Said", model.rows["p1"]!.said(you: "priya").spoken])
+    }
+
+    func test_anInvitationWithNoBannerToShowIt_isAnnouncedWhereThereIsOne() async {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        let heard = timed()
+        await open(.elsewhere(CrewsScreen.slop, covered: false))
+        XCTAssertEqual(heard(), [])
+        model.stand(at: .elsewhere("puzzles", covered: false))
+        await settle()
+        XCTAssertEqual(heard().count, 1)
+    }
+
+    func test_onRooms_aCardThatArrivesIsAnnounced_andOneTheReaderBroughtBackIsNot() async {
+        let heard = timed()
+        await open()
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p1"))])
+        model.online()
+        await settle()
+        let said = model.rows["p1"]!.said(you: "priya").spoken
+        XCTAssertEqual(heard(), [said])
+        await model.notNow("p1")
+        await model.undo("p1")
+        await settle()
+        XCTAssertEqual(heard(), [said, "now: " + Copy.crews.said.passed])
     }
 
     func test_notNow_movesTheInvitationBelowTheRoomsAtOnce_andUndoBringsItBack() async {
@@ -383,4 +505,9 @@ final class CrewsModelTests: XCTestCase {
         model.stand(at: .room("other"))
         XCTAssertNil(model.placement?.card)
     }
+}
+
+@MainActor
+private final class Heard {
+    var said: [String] = []
 }
