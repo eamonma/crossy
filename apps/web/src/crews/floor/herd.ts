@@ -98,6 +98,11 @@ export class Herd {
     animal.vy = hand.vy * keep;
     if (animal.pressed) animal.highV = 1.5;
   }
+  /** Its porcelain has only now come, so it comes up in its place and is not suddenly there. */
+  standUp(kind: string): void {
+    const animal = this.animals.get(kind);
+    if (animal !== undefined) animal.here = 0;
+  }
   hop(kind: string): void {
     const animal = this.animals.get(kind);
     if (animal !== undefined) animal.highV = 1.5;

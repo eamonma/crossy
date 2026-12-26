@@ -156,6 +156,7 @@ export class Stage {
     void loadFigure(kind).then((figure) => {
       if (figure === null || this.off.signal.aborted) return;
       this.painter.addFigure(figure);
+      this.world.herd.standUp(kind);
       this.wake();
     });
   }
