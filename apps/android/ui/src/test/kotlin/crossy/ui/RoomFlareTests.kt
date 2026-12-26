@@ -40,6 +40,9 @@ import crossy.protocol.WelcomeMessage
 import crossy.store.GameStore
 import crossy.ui.copy.Copy
 import crossy.ui.copy.EnglishCopy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -57,6 +60,7 @@ import org.robolectric.annotation.Config
 class RoomFlareTests {
     @get:Rule val compose = createEmptyComposeRule()
 
+    private val scope = CoroutineScope(Dispatchers.Main)
     private var scenario: ActivityScenario<ComponentActivity>? = null
 
     @Before
@@ -71,6 +75,7 @@ class RoomFlareTests {
     @After
     fun tearDown() {
         scenario?.close()
+        scope.cancel()
     }
 
     // MARK: Sending
@@ -112,6 +117,42 @@ class RoomFlareTests {
         hold(callKey(), millis = 60)
         assertTrue(flares(store).isEmpty())
         compose.onNode(hasText(Copy.room.flare.holdHint)).assertExists()
+    }
+
+    // One capsule and one clock: the newest line is the one that stands.
+    @Test
+    fun theCallsLineTakesThePlaceOfTheRoomsNotice_F5() {
+        val notices = RoomNoticeModel(scope)
+        open(notices = notices)
+        openFan()
+        compose.runOnIdle { notices.post(RoomNotice.END_GAME_FAILED) }
+        step()
+        compose.onNode(hasText(Copy.room.endGame.failed)).assertExists()
+        activate(callKey())
+        step()
+        compose.onNode(hasText(Copy.room.flare.sent(label = "1 Across"))).assertExists()
+        compose.onNode(hasText(Copy.room.endGame.failed)).assertDoesNotExist()
+        compose.runOnIdle { notices.post(RoomNotice.END_GAME_FAILED) }
+        step()
+        compose.onNode(hasText(Copy.room.endGame.failed)).assertExists()
+        compose.onNode(hasText(Copy.room.flare.sent(label = "1 Across"))).assertDoesNotExist()
+    }
+
+    @Test
+    fun aHeldInviteStandsClearOfTheRoomsNotice_andDoesNotMoveForIt() {
+        var joined = 0
+        val notices = RoomNoticeModel(scope)
+        open(notices = notices, onHeldInvite = { joined += 1 })
+        val invite = compose.onNode(hasText(Copy.join.held))
+        val before = invite.fetchSemanticsNode().boundsInRoot
+        manual()
+        compose.runOnIdle { notices.post(RoomNotice.END_GAME_FAILED) }
+        step(millis = 600)
+        val notice = compose.onNode(hasText(Copy.room.endGame.failed)).fetchSemanticsNode().boundsInRoot
+        assertEquals(before, invite.fetchSemanticsNode().boundsInRoot)
+        assertTrue("$notice is under $before", notice.top >= before.bottom)
+        compose.onNode(hasText(Copy.join.title)).performClick()
+        assertEquals(1, joined)
     }
 
     @Test
@@ -235,7 +276,12 @@ class RoomFlareTests {
 
     // --- Harness ---
 
-    private fun open(role: SeatRole = SeatRole.SOLVER, status: GameStatus = GameStatus.ONGOING): GameStore {
+    private fun open(
+        role: SeatRole = SeatRole.SOLVER,
+        status: GameStatus = GameStatus.ONGOING,
+        notices: RoomNoticeModel? = null,
+        onHeldInvite: (() -> Unit)? = null,
+    ): GameStore {
         val store = GameStore().also {
             it.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity(SELF, role), board(role, status))))
         }
@@ -246,6 +292,8 @@ class RoomFlareTests {
                     puzzle = PUZZLE,
                     roomName = "Flare",
                     flareClock = { compose.mainClock.currentTime / 1000.0 },
+                    notices = notices,
+                    onHeldInvite = onHeldInvite,
                 )
             }
         }

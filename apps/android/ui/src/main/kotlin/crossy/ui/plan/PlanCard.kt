@@ -88,7 +88,7 @@ object PlanCardPlace {
 /** For the plan's card, which waits until the crews have nothing to say. */
 val CrewsModel.standing: PlanCardPlace.Invitations
     get() {
-        if (message != null || notices.isNotEmpty()) return PlanCardPlace.Invitations.WAITING
+        if (message != null || left.isNotEmpty() || notices.isNotEmpty()) return PlanCardPlace.Invitations.WAITING
         if (!isOn) return PlanCardPlace.Invitations.CLEAR
         val placed = placement ?: return PlanCardPlace.Invitations.UNREAD
         return if (placed.count == 0 && placed.band == null && placed.toast == null) PlanCardPlace.Invitations.CLEAR
