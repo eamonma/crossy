@@ -183,3 +183,16 @@ describe("Join in", () => {
     expect(host.textContent).not.toContain(said);
   });
 });
+
+describe("a guest watching", () => {
+  it("is offered every way to sign in, the email code among them", async () => {
+    await open("spectator", true);
+    const another = [...host.querySelectorAll("button")].find(
+      (button) => button.textContent === Copy.arrival.welcome.anotherWay,
+    );
+    await act(async () => another!.click());
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      Copy.arrival.welcome.continueWith({ provider: "email" }),
+    );
+  });
+});

@@ -659,6 +659,7 @@ export function LiveApp({
     <LiveGame
       ready={state.ready}
       identity={identity}
+      turnstileSiteKey={config.turnstileSiteKey}
       navigate={navigate}
       inShell={inShell}
       params={params}
@@ -811,9 +812,12 @@ export function LiveGame({
   inShell,
   params,
   arrival,
+  turnstileSiteKey,
 }: {
   ready: Ready;
   identity: Identity;
+  /** The captcha's key, for a guest who signs in with an email code. */
+  turnstileSiteKey?: string | undefined;
   navigate: Navigate;
   inShell: boolean;
   params: URLSearchParams;
@@ -1742,6 +1746,7 @@ export function LiveGame({
             upgrading={upgrading}
             signingIn={signingIn}
             failed={upgradeFailed}
+            anotherWay={{ identity, turnstileSiteKey }}
           />
         )}
 

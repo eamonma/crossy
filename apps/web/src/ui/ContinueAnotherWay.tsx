@@ -69,11 +69,14 @@ export function ContinueAnotherWay({
   identity,
   turnstileSiteKey,
   align = "center",
+  className,
 }: {
   identity: Identity;
   turnstileSiteKey?: string | undefined;
   /** Centred under a card's buttons, or at the start of a left-aligned page. */
   align?: "center" | "start";
+  /** On the link, where a line of its own is not what it stands in. */
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -100,7 +103,7 @@ export function ContinueAnotherWay({
       >
         <button
           type="button"
-          className={QUIET_LINK}
+          className={cn(QUIET_LINK, className)}
           onClick={() => setOpen(true)}
         >
           {A.welcome.anotherWay}

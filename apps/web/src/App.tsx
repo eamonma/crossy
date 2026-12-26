@@ -574,6 +574,7 @@ function Router({
     return shell(
       <Settings
         identity={identity}
+        config={config}
         apiBase={apiBase}
         bearer={bearer}
         navigate={navigate}
