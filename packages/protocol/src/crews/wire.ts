@@ -9,6 +9,7 @@ import type { Role } from "../board";
 import type { CrewInvitations } from "./quiet";
 import type { InvitationEnd } from "./state";
 import type { CrewBrief } from "./brief";
+import type { Stone } from "./stones";
 import type { CrewLead, CrewPainting, TilePlace } from "./tiles";
 import type { GameSlop, SlopLevel, SlopSize } from "../slop/wire";
 
@@ -123,9 +124,12 @@ export interface CrewGames {
 
 /** One solved puzzle, laid. INV-6: its painting is numbers for people, and no letter. */
 export interface CrewTile extends CrewPuzzleFace, CrewSolve, CrewPainting {
-  /** From 1, in the order laid. Neither this nor `at` ever changes. */
+  /** From 1, in the order laid. Neither this nor `at` nor `stone` ever changes. */
   readonly number: number;
   readonly at: TilePlace;
+  /** Where it lies as a stone of its own size, which is `cols` by `rows`: its top left square.
+   * Null from a server that has no stones. */
+  readonly stone: TilePlace | null;
   readonly completedAt: string;
   /** The caller has a seat in the room and can go in. */
   readonly open: boolean;
@@ -133,11 +137,19 @@ export interface CrewTile extends CrewPuzzleFace, CrewSolve, CrewPainting {
   readonly lead: CrewLead | null;
 }
 
+/** A laid puzzle as a stone: a square of a crossword is one unit, and the table's middle is 0, 0. */
+export interface CrewStone extends Stone {
+  readonly number: number;
+}
+
 /** `GET /crews/{id}/tiles`: solved puzzles where they lie, the last laid first, fifty at a time. */
 export interface CrewTiles {
   readonly tiles: readonly CrewTile[];
   /** Where every tile lies, those of other pages too, in no order. */
   readonly places: readonly TilePlace[];
+  /** Every tile as a stone, those of other pages too, in the order of their numbers.
+   * Null from a server that has no stones: there is no floor to draw. */
+  readonly stones: readonly CrewStone[] | null;
   /** Pass it as `before` for the next page. Null on the last. */
   readonly nextBefore: number | null;
 }

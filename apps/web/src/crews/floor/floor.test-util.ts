@@ -32,6 +32,7 @@ export function tile(over: Partial<CrewTile> = {}): CrewTile {
     mask,
     number: 1,
     at: { x: 0, y: 1 },
+    stone: null,
     completedAt: "2026-12-22T19:41:00.000Z",
     seconds: 2460,
     by: ["maya", "theo"],
@@ -54,6 +55,7 @@ export function laid(count: number, crewId = "c1"): CrewTiles {
       .map((at, i) => tile({ gameId: `g${i + 1}`, number: i + 1, at }))
       .reverse(),
     places,
+    stones: null,
     nextBefore: null,
   };
 }

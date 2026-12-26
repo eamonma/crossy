@@ -964,7 +964,7 @@ No crews route makes a membership in a game that is solved or closed, and every 
 | `POST /crews` | full account with the `crews` feature (section 12) | `{name?, fromGameId?, people?}`; `201 {crew}`, or `200 {crew}` when these people are already one of the caller's crews; "Making a crew" below |
 | `GET /crews/{id}` | in it | `{crew, link, games, nextBefore}`: the crew's page, its link, and its ten latest solved puzzles |
 | `GET /crews/{id}/games?before=` | in it | `{games, nextBefore}`, ten more; `before` is the last page's `nextBefore`, null on the last |
-| `GET /crews/{id}/tiles?before=` | in it | `{tiles, places, nextBefore}`: every solved puzzle as colours, where each one lies, fifty at a time and the last laid first; `before` is the last page's `nextBefore`, null on the last; "Puzzles laid out" below |
+| `GET /crews/{id}/tiles?before=` | in it | `{tiles, places, stones, nextBefore}`: every solved puzzle as colours, where each one lies, fifty at a time and the last laid first; `before` is the last page's `nextBefore`, null on the last; "Puzzles laid out" below |
 | `PATCH /crews/{id}` | in it | `{name}`; null takes the name off; `200 {crew}` |
 | `PATCH /crews/{id}/me` | in it; `seen: "removed"` also from someone removed | `{invitations: "on" \| "muted"}`, or `{seen: "quiet" \| "removed"}` once home has said so; `204` |
 | `DELETE /crews/{id}/me` | full account | leave; `204`, and `204` again when already out |
@@ -1001,24 +1001,28 @@ No crews route makes a membership in a game that is solved or closed, and every 
 
 A solved puzzle in `games` is `{gameId, title, rows, cols, mask, completedAt, seconds, by, others, open, slop}`. `by` is which of the crew's people had a seat in the room when it was solved, `others` how many others did, and `open` whether the caller has a seat and can go in. `seconds` is `stats.activeSolveSeconds`, or `solveTimeSeconds` where that is absent (section 4), or null.
 
-**Puzzles laid out.** A crew's solved puzzles lie round its table, one square to each, in the colours of whoever solved them. `GET /crews/{id}/tiles` is for everyone in the crew, for puzzles they had no seat in too, so it holds colours, squares and an order and never a letter (INV-6).
+**Puzzles laid out.** A crew's solved puzzles lie round its table, each a stone as large as it is, in the colours of whoever solved them. `GET /crews/{id}/tiles` is for everyone in the crew, for puzzles they had no seat in too, so it holds colours, squares and an order and never a letter (INV-6).
 
 ```json
 {
   "tiles": [
-    { "number": 12, "at": { "x": 1, "y": -2 }, "gameId": "...", "title": "Second Breakfast", "rows": 3, "cols": 3, "mask": ["..#", "...", "#.."],
+    { "number": 12, "at": { "x": 1, "y": -2 }, "stone": { "x": 12, "y": -8 }, "gameId": "...", "title": "Second Breakfast", "rows": 3, "cols": 3, "mask": ["..#", "...", "#.."],
       "completedAt": "2026-12-22T19:41:00.000Z", "seconds": 412, "by": ["<userId>"], "others": 1, "open": true,
       "people": [ { "userId": "<userId>", "slot": 0 }, { "userId": null, "slot": 7 } ],
       "squares": [0, 0, null, 1, 0, 0, null, 1, 1], "order": [1, 0, 3, 4, 5, 7, 8],
       "lead": { "kind": "closer", "by": [0], "cell": 8 } }
   ],
   "places": [ { "x": 0, "y": 1 }, { "x": 1, "y": -2 } ],
+  "stones": [ { "number": 1, "x": -7, "y": 12, "cols": 15, "rows": 15 }, { "number": 12, "x": 12, "y": -8, "cols": 3, "rows": 3 } ],
   "nextBefore": 12
 }
 ```
 
-- `at` is the tile's place. The crew's table has `x: 0, y: 0`; `x` grows to the right and `y` toward the reader. A puzzle is laid the first time anyone in the crew asks after it is solved, those waiting in the order they were solved, and is then never moved: `number`, which counts from 1 in the order laid, and `at` are stored with it (`vectors/crews/places.json`). A room from before the crew that joins its puzzles late is laid after the rest.
-- `places` is where every tile lies, on every page and in no order, so an app draws the whole at once and fills in the colours as pages come.
+- `stone` is where the tile lies as a stone of its own size. A square of a crossword is one unit, the same for every puzzle, so a mini is a small stone and a Sunday a large one. `x` grows to the right and `y` toward the reader; the middle of the table's own square is `0, 0`; `stone` is the tile's top left square, and it is `cols` by `rows` squares. The table keeps the squares within 11 of the middle, and between two stones is at least one empty square, which is where the joint is drawn.
+- `stones` is every tile as a stone, on every page and in the order of their numbers, so an app draws the whole at once and fills in the colours as pages come.
+- A puzzle is laid the first time anyone in the crew asks after it is solved, those waiting in the order they were solved, and is then never moved: `number`, which counts from 1 in the order laid, `stone` and `at` are stored with it. The server alone works a place out (`vectors/crews/stones.json`). A room from before the crew that joins its puzzles late is laid after the rest. Puzzles laid before there were stones are given theirs together, in the order of their numbers, the next time anyone asks.
+- `stone` and `stones` are additive. Absent, or null, reads as a server that has none, and an app then draws no floor.
+- `at` and `places` are the same for an app from before stones: one square of a grid to each tile, whatever its size, with the table's at `x: 0, y: 0`, and `places` in no order (`vectors/crews/places.json`).
 - `people` are those who first placed a square, in the order of their first one. `userId` is null for someone with no chair in the crew now, who is not named; two of them are two entries, and so are two people who wore one colour. `slot` is the colour they wore in that room, not the one they have in the crew today, and null when nothing says what it was.
 - `squares` has one entry for each square, row by row: an index into `people`, or null for a black square and for a square nobody is known to have placed. `order` is the squares in the order they were placed. Both are the `owners` and `sequence` of `GET /games/{id}/analysis`, without its times (`vectors/crews/painting.json`).
 - `lead` is the rarest title of the room, the last in `titles.reveal` of `GET /games/{id}/picks`, or null when it earned none. `kind` is that title's; `by` is who it is for, as indexes into `people`, empty for a moment of the whole room; `cell` is the last square of what they did, or null for a title with no squares. Someone it is for who placed no square is put at the end of `people`. There is no line and no clue in it, since those are for people who were there. An app stands the title's animal on the tile, one of each kind (`vectors/crews/standing.json`), and leaves out a kind it does not know. Additive: absent reads as null.

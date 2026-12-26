@@ -45,6 +45,7 @@ export default function CrewFloorLab({ params }: { params: URLSearchParams }) {
         return ok({
           tiles,
           places: all.map((tile) => tile.at),
+          stones: null,
           nextBefore: from.length > PAGE ? tiles.at(-1)!.number : null,
         } satisfies CrewTiles);
       },

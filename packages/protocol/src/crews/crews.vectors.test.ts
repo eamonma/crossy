@@ -37,6 +37,8 @@ import type {
 } from "./state";
 import { chairOrder, longestIn, tableSeats } from "./table";
 import type { ChairFacts, Seat } from "./table";
+import { layStones, nextStone } from "./stones";
+import type { Stone, StoneSize } from "./stones";
 import { nextPlace, paintingFor, paintingOf, standingOn } from "./tiles";
 import type { CrewPainting, TilePlace } from "./tiles";
 
@@ -82,6 +84,7 @@ it("reads every file of vectors/crews", () => {
     "quiet.json",
     "standing.json",
     "state.json",
+    "stones.json",
     "table.json",
   ]);
 });
@@ -220,6 +223,34 @@ each("crews/places.json: run", places.run, 2, ({ given, then }) => {
   const laid: TilePlace[] = [];
   while (laid.length < given.count) laid.push(nextPlace(given.crewId, laid));
   expect(laid).toEqual(then);
+});
+
+const stones = read<{
+  next: Case<
+    { crewId: string; laid: readonly Stone[] } & StoneSize,
+    TilePlace
+  >[];
+  run: Case<
+    { crewId: string; sizes: readonly (readonly [number, number])[] },
+    (readonly [number, number])[]
+  >[];
+}>("stones.json");
+
+each("crews/stones.json: next", stones.next, 15, ({ given, then }) => {
+  const { crewId, laid, cols, rows } = given;
+  expect(nextStone(crewId, laid, { cols, rows })).toEqual(then);
+});
+each("crews/stones.json: run", stones.run, 4, ({ given, then }) => {
+  const sizes = given.sizes.map(([cols, rows]) => ({ cols, rows }));
+  const all = layStones(given.crewId, [], sizes);
+  expect(all.map(({ x, y }) => [x, y])).toEqual(then);
+  // One at a time comes to the same, so none of them moves for one that comes later.
+  const half = Math.floor(sizes.length / 2);
+  const first = layStones(given.crewId, [], sizes.slice(0, half));
+  expect(all.slice(0, half)).toEqual(first);
+  expect(layStones(given.crewId, first, sizes.slice(half))).toEqual(
+    all.slice(half),
+  );
 });
 
 each(

@@ -220,6 +220,15 @@ export const ALLOWLIST = new Map([
       "(PROTOCOL.md section 12g). Added with the migration, for the review of its pull request.",
   ],
   [
+    "0034_crew_stones.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the API's column-level " +
+      "UPDATE grant on crew_tiles, the known false positive of 0033 and those before it. With its GRANT " +
+      "line removed the file trips no rule. It adds two nullable columns, a unique key and a CHECK on " +
+      "them, and that grant; it drops, renames, retypes and backfills nothing. The API needs UPDATE to " +
+      "write down, once, where a puzzle laid before this lies as a stone (PROTOCOL.md section 12d). Added " +
+      "with the migration, for the review of its pull request.",
+  ],
+  [
     "0009_starter_features_backfill.sql",
     "Data-only backfill, deliberately riding the pipeline. The signup starter seed inserted " +
       "the starter puzzle without `features`, landing rows on the column default '{}'::jsonb, " +

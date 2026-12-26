@@ -18,6 +18,7 @@ invitation as a notification. The law is PROTOCOL.md section 12d; the reasons ar
 | `nearest.json`      | at a finish, which of the reader's crews these people are, or nearly are                                                           | web, iOS, Android                                                          |
 | `table.json`        | the order of chairs, where each is drawn, and who has been in longest                                                              | the API (`order`, `longestIn`), web, iOS, Android (`seats`)                |
 | `places.json`       | where a crew's solved puzzles lie, one beside another round the table                                                              | the API                                                                    |
+| `stones.json`       | where they lie as stones of their own size: a puzzle's squares are all one size, and a mini is a small stone                       | the API                                                                    |
 | `painting.json`     | a solved puzzle as colours: who placed each square, in what order, and no letter                                                   | the API                                                                    |
 | `standing.json`     | which laid puzzle each animal stands on, now and with the table turned back                                                        | web                                                                        |
 | `notification.json` | an invitation as a phone's notification: what is sent (`made`, `madeAndroid`), what a phone takes from one (`read`, `readAndroid`) | the session (`made`, `madeAndroid`), iOS (`read`), Android (`readAndroid`) |
@@ -259,6 +260,48 @@ the ASCII of the text, and `crewId` is in small letters. `skewX = h(crewId + ":x
 written in decimal. So the nearest come first, each crew has an outline of its own, and the edge is ragged.
 
 **`run`.** `then` is the first `given.count` places of a crew, in the order they are laid.
+
+## `stones.json`
+
+Where the same puzzles lie when each is as large as it is: a square of a crossword is one unit, the same for
+every puzzle. `x` grows to the right and `y` toward the reader. The middle of the table's own square is
+`0, 0`, and the table keeps every square whose `x^2 + y^2` is at most 121. A stone is `cols` by `rows` squares
+and its place is its top left one. Between two stones is at least one empty square, where the joint is drawn.
+The API works a place out once and keeps it, so only the API reads this file.
+
+**`next`.** `given.laid` are the stones there are, in any order; `then` is the place of the next, which is
+`given.cols` by `given.rows`.
+
+1. With none laid, `x` is `-floor(cols / 2)` and `y` is 12, the foot of the table.
+2. Otherwise every place where the stone covers no square of the table, no square of another stone and none
+   beside one, corners included, and touches something. Of those, the one with the lowest score, then the
+   lowest `y`, then the lowest `x`.
+
+**Looking out.** From each square along each of the stone's four sides, look straight out from that side, one
+square after another and six at most, and stop at the first that is taken. A square of another stone two away
+touches: that is one empty square between. One further away than that wastes the squares it leaves past the
+joint, one for three away up to four for six. A square of the table four away or nearer touches. `touch` and
+`waste` are the sums over all four sides, and a stone touches something when `touch` is not 0.
+
+**The score** is in hundredths of a square and in whole numbers throughout: `floor` rounds down, `trunc` toward
+nought, and `root` is the whole part of a square root. `h` is that of `places.json`, and `crewId` is in small
+letters. `cx = 2x + cols - 1` and `cy = 2y + rows - 1` are twice the stone's middle, `area = cols * rows` and
+`around = 2 * (cols + rows)`. It is the sum of:
+
+- `root(1250 * (2 * cx^2 + cy^2))`: how far off it is. Up and down counts for less, so a floor is taller than
+  it is wide.
+- less `floor(900 * touch / around)`: it lies close against the others.
+- `floor(800 * waste / around)`: it leaves no slivers that nothing will fill.
+- less 150 when its left or its right side is in line with that of a stone beside it, and less 150 again for
+  its top or its bottom. A stone is beside it when each reaches the other with at most one empty square
+  between, corners included.
+- `root(bx^2 + by^2)`, where `bx = trunc(60 * sum(area * cx) / A)` and `by` the same with `cy`, over every stone
+  laid and this one, and `A` is the area of them all and the table's 377: the floor keeps its balance.
+- `h(crewId + ":" + x + "," + y) mod 100`, with `x` and `y` written in decimal: two crews with the same sizes
+  do not lie alike.
+
+**`run`.** `given.sizes` are `[cols, rows]` in the order they are laid, and `then` is `[x, y]` for each. The
+first few of a run are where they are whatever comes after them.
 
 ## `painting.json`
 
