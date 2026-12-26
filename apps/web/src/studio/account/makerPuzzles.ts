@@ -40,6 +40,8 @@ export interface MakerPuzzles extends PuzzleRepository {
   isKeeping(): boolean;
   /** Put a puzzle that is on this device only in the account too. */
   saveToAccount(id: string): Promise<void>;
+  /** Whether people can start a room on a puzzle, heard from publishing it or withdrawing it here. */
+  publishedNow(id: string, published: boolean): void;
   close(): void;
 }
 
@@ -88,6 +90,8 @@ export function createMakerPuzzles({
     deleted: readonly ListedPuzzle[];
   } | null = null;
   let askedAt = -Infinity;
+  /** What publishing has said since the account last listed anything. */
+  const heard = new Map<string, boolean>();
   /** The puzzle being sent from here. */
   let sending: { id: string; sync: RunningSync } | null = null;
   let closed = false;
@@ -115,6 +119,7 @@ export function createMakerPuzzles({
   // ---- the account's list
   async function readList(account: string, port: AccountPort): Promise<void> {
     askedAt = now();
+    const known = new Map(heard);
     const [kept, deleted] = await Promise.all([
       port.list("kept"),
       port.list("deleted"),
@@ -122,6 +127,9 @@ export function createMakerPuzzles({
     if (closed || session.read().account !== account) return;
     if (kept.status !== "listed" || deleted.status !== "listed") return;
     seen = { account, kept: kept.puzzles, deleted: deleted.puzzles };
+    // What was heard while it was asked is later than what it says.
+    for (const [id, published] of known)
+      if (heard.get(id) === published) heard.delete(id);
     for (const row of await device.rows()) {
       const news = isMine(row, account)
         ? trashNews(row, kept.puzzles, deleted.puzzles)
@@ -154,7 +162,8 @@ export function createMakerPuzzles({
         const { status } = await port.restore(id);
         if (status === "restored") await device.accountDeleted(id, false);
         else if (status === "gone") await device.forgetAccount(id);
-        else return false;
+        // A full account may still take what is typed in the puzzles it has.
+        else return status === "refused";
         return true;
       }
       case "save":
@@ -275,7 +284,13 @@ export function createMakerPuzzles({
       : device.listDeleted());
     if (who.account !== null && now() - askedAt > LIST_AGAIN_MS) goRound(true);
     const there = seen !== null && seen.account === who.account ? seen : null;
-    return listWith(here, rows, there?.[which] ?? [], who);
+    return listWith(here, rows, there?.[which] ?? [], who).map((puzzle) => {
+      const published = heard.get(puzzle.id);
+      if (published === undefined) return puzzle;
+      const now = { ...puzzle, published };
+      if (!published) delete (now as { published?: boolean }).published;
+      return now as PuzzleSummary;
+    });
   }
   /** Do it to a puzzle that is in the account and not on this device. */
   async function inAccount(
@@ -288,6 +303,7 @@ export function createMakerPuzzles({
     const { status } = await port[what](id);
     if (status === "offline" || status === "notSignedIn")
       throw new AccountUnreachable();
+    if (status === "refused") throw new Error("the account is full");
     await readList(account, port);
   }
   const rowOf = async (id: string): Promise<DevicePuzzle | undefined> =>
@@ -300,6 +316,7 @@ export function createMakerPuzzles({
     }),
     session.subscribe(() => {
       turn += 1;
+      heard.clear();
       for (const sync of following) sync.stop();
       following.clear();
       sending?.sync.stop();
@@ -345,13 +362,12 @@ export function createMakerPuzzles({
     save: device.save,
     async create(document, copyOf) {
       const who = session.read();
-      // A copy holds someone's work as much as the puzzle did.
-      const owner = allInAccount(who)
-        ? who.account
-        : copyOf && (await device.record(copyOf))?.owner;
-      const id = await device.create(document);
-      if (owner !== undefined) await device.give(id, owner);
-      return id;
+      // A copy holds someone's work as much as the puzzle did, whoever is here by now (INV-S10).
+      const whose = copyOf && (await device.record(copyOf))?.owner;
+      const owner = whose || (allInAccount(who) ? who.account : undefined);
+      return owner === undefined
+        ? device.create(document)
+        : device.createFor(document, owner);
     },
     async remove(id) {
       if ((await rowOf(id)) === undefined) return inAccount("remove", id);
@@ -390,6 +406,10 @@ export function createMakerPuzzles({
       if (!allInAccount(who)) return;
       await device.give(id, who.account);
       goRound();
+    },
+    publishedNow(id, published) {
+      heard.set(id, published);
+      changed.tell();
     },
     close() {
       closed = true;

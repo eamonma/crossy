@@ -149,6 +149,12 @@ export async function openPuzzle(
       }
     unsaved.forget(id);
   }
+  /** Write down what is not saved, in storage that does not wait. */
+  function putBy(): void {
+    if (!loop.dirty()) return;
+    const { document } = store.read();
+    unsaved.keep(id, { after: loop.revisions(), document });
+  }
   function adopt(theirs: StoredPuzzle): void {
     shown = theirs.revision;
     loop.adopt(current(theirs));
@@ -159,6 +165,17 @@ export async function openPuzzle(
     if (closed || latest === null || latest.revision === shown) return;
     // Changes that could not be saved are worth more on screen than the newer copy.
     if (!store.read().editable && !loop.dirty()) adopt(latest);
+  }
+  /** Another tab changed the puzzle this one is editing, as the list does with a new title. Taken
+   * here, unless something was typed since, the next letter goes on from it. */
+  async function takeIn(): Promise<void> {
+    const latest = await repository.open(id).catch(() => null);
+    if (closed || latest === null || loop.dirty()) return;
+    if (
+      lock.state() === "here" &&
+      loop.revisions().every((r) => r < latest.revision)
+    )
+      adopt(latest);
   }
 
   // ---- the account's copy, while this tab is the one that edits
@@ -242,6 +259,9 @@ export async function openPuzzle(
     else if (starting) askAgain = true;
     else if (sync === null || isOutside(sync)) void follow();
   });
+  const stopHearing = channel.listen((message) => {
+    if (message.type === "changed" && message.id === id) void takeIn();
+  });
   const stopSession = account?.onSession(refollow);
 
   return {
@@ -261,10 +281,7 @@ export async function openPuzzle(
         if (lock.state() === "here") store.setEditable(!on);
       },
       leaving() {
-        if (loop.dirty()) {
-          const { document } = store.read();
-          unsaved.keep(id, { after: loop.revisions(), document });
-        }
+        putBy();
         void loop.flush();
         // A phone may stop a hidden page before the quiet that sending waits for.
         sync?.now();
@@ -278,10 +295,13 @@ export async function openPuzzle(
         if (closed) return;
         closed = true;
         stopListening();
+        stopHearing();
         stopSession?.();
         // What is not sent yet goes from the list of puzzles, once the lock is free.
         unfollow();
-        // The last change may be a moment old. Keep the lock until it is saved.
+        // The last change may be a moment old. Keep the lock until it is saved, and what cannot be
+        // saved for the next time the puzzle opens.
+        putBy();
         void loop.flush().finally(() => {
           loop.stop();
           lock.close();

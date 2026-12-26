@@ -2,9 +2,14 @@
 // reaches the account by itself, with IndexedDB (in memory) and a server that is not there.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawing, drawn } from "../contracts/fakes";
-import type { MakerSession } from "../contracts";
+import type {
+  MakerSession,
+  PublishedEdition,
+  PublishingPort,
+} from "../contracts";
 import { ME, NOBODY, openBrowser } from "./browser.test-util";
 import type { Browser } from "./browser.test-util";
+import { hearing } from "./hearing";
 import type { MakerPuzzles } from "./makerPuzzles";
 import { createMemoryAccount } from "./memoryAccount.test-util";
 import type { MemoryAccount } from "./memoryAccount.test-util";
@@ -66,6 +71,43 @@ describe("a maker's puzzles", () => {
     });
   });
 
+  it("lists a puzzle as published from the moment it is, and not once it is withdrawn", async () => {
+    const { puzzles } = browser();
+    const edition: PublishedEdition = {
+      number: 1,
+      puzzleId: "z1",
+      revision: 1,
+      publishedAt: 1,
+      withdrawnAt: null,
+    };
+    const port = hearing(
+      {
+        publish: async () => ({
+          status: "published",
+          edition,
+          unchanged: false,
+        }),
+        withdraw: async () => ({
+          status: "withdrawn",
+          edition: { ...edition, withdrawnAt: 2 },
+        }),
+      } as unknown as PublishingPort,
+      puzzles,
+    );
+    const id = await puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+    const published = async () => (await puzzles.list())[0]!.published === true;
+    // The account's list has been read by now, and is not asked for again for a while.
+    await vi.waitFor(async () => expect(await published()).toBe(false));
+    const heard = vi.fn();
+    puzzles.subscribe(heard);
+    await port.publish(id, 1, "key");
+    expect(heard).toHaveBeenCalled();
+    expect(await published()).toBe(true);
+    await port.withdraw(id, 1);
+    expect(await published()).toBe(false);
+  });
+
   it("INV-S6: keeps working offline, and sends everything once back", async () => {
     const { puzzles, online, tell } = browser();
     online.is = false;
@@ -96,8 +138,8 @@ describe("a maker's puzzles", () => {
 });
 
 describe("whose puzzle it is", () => {
-  it("keeps a puzzle made signed out on the device until its maker says otherwise", async () => {
-    const { puzzles, signIn } = browser(NOBODY);
+  it("INV-S10: keeps a puzzle made signed out on the device until its maker says otherwise, and then for them alone", async () => {
+    const { puzzles, signIn, device } = browser(NOBODY);
     const id = await puzzles.create(CAT);
     expect((await puzzles.list())[0]).not.toHaveProperty("canSaveToAccount");
     signIn(ME);
@@ -110,6 +152,12 @@ describe("whose puzzle it is", () => {
     await puzzles.saveToAccount(id);
     await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
     expect((await puzzles.list())[0]).not.toHaveProperty("canSaveToAccount");
+    // It is theirs now, and no second person who signs in here sees it or can take it.
+    signIn({ account: "other", mayStart: true });
+    expect(await puzzles.list()).toEqual([]);
+    expect(await puzzles.open(id)).toBeNull();
+    await puzzles.saveToAccount(id);
+    expect((await device.record(id))!.owner).toBe("me");
   });
 
   it("does not show one maker's puzzles to another, or to nobody, and drops none", async () => {
@@ -204,6 +252,26 @@ describe("deleting a puzzle that is in the account", () => {
     );
     laptop.tell("look");
     await vi.waitFor(async () => expect(await laptop.titles()).toEqual([id]));
+  });
+
+  it("INV-S6: a full account that takes one puzzle no more still gets the others", async () => {
+    const { puzzles } = browser();
+    const trashed = await puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(trashed)).toBe("CAT"));
+    const typedIn = await puzzles.create(CAT);
+    await vi.waitFor(() => expect(inAccount(typedIn)).toBe("CAT"));
+    await puzzles.remove(trashed);
+    await vi.waitFor(() =>
+      expect(account.puzzles.get(trashed)!.deletedAt).not.toBeNull(),
+    );
+    const port = account.port;
+    account.port = (...of) => ({
+      ...port(...of),
+      restore: () => Promise.resolve({ status: "refused", reason: "tooMany" }),
+    });
+    await puzzles.restore(trashed);
+    await puzzles.save(typedIn, DOG, 1);
+    await vi.waitFor(() => expect(inAccount(typedIn)).toBe("DOG"));
   });
 
   it("deletes and restores one that is only in the account", async () => {

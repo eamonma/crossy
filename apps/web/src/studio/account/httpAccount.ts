@@ -14,6 +14,7 @@ import type {
   AccountSaveAnswer,
   ListedPuzzle,
   NoAnswer,
+  RefusedByAccount,
   StudioDocument,
 } from "../contracts";
 
@@ -88,13 +89,13 @@ export function httpAccount(account: string, deps: HttpDeps): AccountPort {
         return { status: "saved", revision };
       },
     );
-  /** To the trash, or out of it. */
+  /** To the trash, or out of it, which a full account refuses. */
   const move = <T extends "removed" | "restored">(
     path: string,
     method: string,
     done: T,
-  ): Promise<{ readonly status: T | "gone" } | NoAnswer> =>
-    ask<{ readonly status: T | "gone" } | NoAnswer>(
+  ): Promise<{ readonly status: T | "gone" } | RefusedByAccount | NoAnswer> =>
+    ask<{ readonly status: T | "gone" } | RefusedByAccount | NoAnswer>(
       path,
       { method },
       async (response) => {
@@ -102,7 +103,8 @@ export function httpAccount(account: string, deps: HttpDeps): AccountPort {
         const meaning = await meaningOf(response);
         return meaning?.status === "gone" ||
           meaning?.status === "offline" ||
-          meaning?.status === "notSignedIn"
+          meaning?.status === "notSignedIn" ||
+          (meaning?.status === "refused" && meaning.reason === "tooMany")
           ? meaning
           : { status: "offline" };
       },
@@ -175,7 +177,8 @@ export function httpAccount(account: string, deps: HttpDeps): AccountPort {
         // An API older than this page. The puzzle is not gone.
         { status: "offline" },
       ),
-    remove: (id) => move(`/${id}`, "DELETE", "removed"),
+    remove: (id) =>
+      move(`/${id}`, "DELETE", "removed") as ReturnType<AccountPort["remove"]>,
     restore: (id) => move(`/${id}/undelete`, "POST", "restored"),
   };
 }

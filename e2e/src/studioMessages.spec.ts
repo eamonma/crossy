@@ -6,7 +6,8 @@ import { expect, test } from "@playwright/test";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
-import { PINNED, settle } from "./settle";
+import { makerPage } from "./makerPage";
+import { settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -21,14 +22,11 @@ test.afterAll(async () => {
 
 async function open(width: number, height: number): Promise<Page> {
   const phone = width < 768;
-  const context = await browser.newContext({
-    ...PINNED,
-    viewport: { width, height },
-    ...(phone && { isMobile: true, hasTouch: true }),
-    reducedMotion: "reduce",
+  const page = await makerPage(browser, web.url, "/studio", {
+    width,
+    height,
+    phone,
   });
-  const page = await context.newPage();
-  await page.goto(`${web.url}/studio`);
   await page.getByRole("button", { name: "New puzzle" }).click();
   return page;
 }
