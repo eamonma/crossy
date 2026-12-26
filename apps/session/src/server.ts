@@ -117,7 +117,7 @@ import type { ActivityPushEmitter } from "./push/emitter";
 import { readInvitationPush, sendInvitation } from "./push/invitation";
 import type { InvitationPushed, PhoneSenders } from "./push/invitation";
 import { ActorRegistry } from "./registry";
-import type { MemberRow } from "./repo";
+import type { RoomMembers } from "./repo";
 import {
   gameExists,
   loadMembers,
@@ -1071,13 +1071,13 @@ class SeatSocket {
   /** Send the seat's welcome, then start its expiry timer and its re-read. */
   async admitted(actor: GameActor, seatId: string): Promise<void> {
     this.actor = actor;
-    const members = await loadMembers(this.deps.pool, this.gameId);
+    const room = await loadMembers(this.deps.pool, this.gameId);
     if (this.isClosed) return;
     this.sendRaw({
       type: "welcome",
       protocolVersion: PROTOCOL_VERSION,
       self: { kind: "screen", seatId },
-      board: boardFromMembers(members, actor),
+      board: boardFromMembers(room, actor),
     });
     this.welcomed = true;
     this.armExpiry();
@@ -1141,10 +1141,10 @@ class SeatSocket {
     if ("drop" in outcome) return;
     if (frame.type === "requestSync") {
       if (!this.syncLimiter.allow(Date.now())) return;
-      const members = await loadMembers(this.deps.pool, this.gameId);
+      const room = await loadMembers(this.deps.pool, this.gameId);
       this.sendRaw({
         type: "sync",
-        board: boardFromMembers(members, this.actor),
+        board: boardFromMembers(room, this.actor),
       });
       return;
     }
@@ -1248,14 +1248,14 @@ async function buildBoardPayload(
  * await between the actor's snapshot and the send.
  */
 function boardFromMembers(
-  members: readonly MemberRow[],
+  { members, crewSlots }: RoomMembers,
   actor: GameActor,
 ): Board {
   const connected = actor.connectedUserIds();
-  // Room-aware colors (D28): assigned over the full member list, deterministically, so every
-  // snapshot of this room agrees. The fallback is unreachable (the map is built from `members`)
-  // but keeps the expression total.
-  const colors = assignRoomColors(members);
+  // Room-aware colors (D28), a crew's own given first (D37): assigned over the full member list,
+  // deterministically, so every snapshot of this room agrees. The fallback is unreachable (the map
+  // is built from `members`) but keeps the expression total.
+  const colors = assignRoomColors(members, crewSlots);
   const participants: Participant[] = members.map((member) => ({
     userId: member.userId,
     displayName: member.displayName ?? Copy.common.someone,
@@ -1272,17 +1272,17 @@ function boardFromMembers(
  * Build a `playerConnected` notice (PROTOCOL.md §6). Reuses the same `loadMembers` machinery as
  * `buildBoardPayload`, so the display name and avatar (the read grant is display_name and avatar),
  * color, and role match the participant list; the color is assigned over the same full member
- * list (D28), so the notice and the §4 payload agree for one room. The common.someone
- * fallback applies to a null display name, a tombstoned user's included (DESIGN.md §8). If the member row is
- * somehow absent, fall back to the connection's handshake-verified role, a null avatar, and the
- * bare hash color so the notice is still well-formed.
+ * list and crew's colours (D28, D37), so the notice and the §4 payload agree for one room. The
+ * common.someone fallback applies to a null display name, a tombstoned user's included (DESIGN.md
+ * §8). If the member row is somehow absent, fall back to the connection's handshake-verified role, a
+ * null avatar, and the bare hash color so the notice is still well-formed.
  */
 async function buildPlayerConnected(
   pool: Pool,
   gameId: string,
   conn: Connection,
 ): Promise<PlayerConnectedMessage> {
-  const members = await loadMembers(pool, gameId);
+  const { members, crewSlots } = await loadMembers(pool, gameId);
   const member = members.find((m) => m.userId === conn.userId);
   return {
     type: "playerConnected",
@@ -1292,7 +1292,8 @@ async function buildPlayerConnected(
     // row is absent, which matches the initial-avatar fallback clients already render.
     avatarUrl: member?.avatarUrl ?? null,
     color:
-      assignRoomColors(members).get(conn.userId) ?? colorForUser(conn.userId),
+      assignRoomColors(members, crewSlots).get(conn.userId) ??
+      colorForUser(conn.userId),
     role: member?.role ?? conn.role,
   };
 }

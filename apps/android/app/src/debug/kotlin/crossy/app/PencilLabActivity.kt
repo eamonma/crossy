@@ -3,7 +3,7 @@
 // GameStore; the pencil key in the verb row turns pencil on. Not a product surface: the
 // release build never carries it. Dark follows the system (`adb shell cmd uimode night yes`).
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.PencilLabActivity [--es state solved]
+//   adb shell am start -n party.crossy.app/crossy.app.PencilLabActivity [--es state solved]
 
 package crossy.app
 

@@ -52,8 +52,8 @@ function deepened(slot: string, share: number): number {
 
 /**
  * How far the called square's solid colour deepens toward the board's ink (F8): not at all for
- * most roster colours, and just enough for the few mid-tones (poppy, ochre, cyan on the light
- * board) where neither ink would reach 4.5:1 on the colour as it is. The square still reads as
+ * most roster colours, and just enough for the mid-tones (violet, teal, pink and green on the light
+ * board, blue and red by a hair) where neither ink would reach 4.5:1 on the colour as it is. The square still reads as
  * the caller's colour, a shade deeper.
  */
 export function solidDeepen(slot: string, isDark: boolean): number {

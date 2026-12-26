@@ -3,7 +3,7 @@
 // list is empty, and New game under him. Hovering or focusing New game cracks one eye open; a
 // press wakes him, he looks at the gold as it flares, and the new game opens. Reduce Motion: he
 // sleeps still, and a press opens the new game at once.
-import { PlusIcon } from "@radix-ui/react-icons";
+import { SquareIcon } from "../SquareIcon";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { LazyCrosstopher } from "../../crosstopher/LazyCrosstopher";
@@ -50,7 +50,7 @@ export function QuietAlcove({ onStart }: { onStart: () => void }) {
         onBlur={wake.onBlur}
         onClick={wake.onStart}
       >
-        <PlusIcon />
+        <SquareIcon name="new" />
         {Copy.shell.nav.newGame}
       </Button>
     </div>

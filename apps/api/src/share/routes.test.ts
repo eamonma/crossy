@@ -21,12 +21,14 @@ import { applyMigrations } from "@crossy/db";
 import { createFakeAuthProvider } from "@crossy/auth";
 import type { FakeAuthProvider } from "@crossy/auth";
 import { Copy } from "@crossy/copy/server";
+import { SLOT_COUNT, assignRoomSlots, preferredSlot } from "@crossy/protocol";
 import { completionCardSvg } from "@crossy/share-card";
 import { buildApp } from "../app";
 import { createDb } from "../db/client";
 import type { ApiEnv, AppDeps } from "../context";
 import { assembleShareCard } from "./cardData";
 import { CARD_WORDS } from "./cardWords";
+import { IDENTITY_ROSTER } from "./identityRoster";
 import { LOOP_SECONDS } from "./shell";
 import { SHARE_TOKEN_PATTERN } from "./token";
 
@@ -524,6 +526,45 @@ describe("the server card's words come from the catalog, end to end (copy-catalo
     const { svg } = completionCardSvg(card, { ground: "light", variant: "og" });
     expect(svg).toContain(Copy.share.card.solvers({ count: 2 }));
     expect(svg).toContain(Copy.share.card.untitled({ cols: 2, rows: 2 }));
+  });
+
+  it("D37: paints a crew's people in the crew's colours, and a room of no crew as the hash rule does", async () => {
+    const { gameId, hostId, joinerId } = await completedGame();
+    const colours = async (): Promise<Record<string, unknown>> => {
+      const { card } = (await assembleShareCard(deps.db, gameId))!;
+      return Object.fromEntries(
+        card.solvers.map((s) => [s.name, [s.colorLight, s.colorDark]]),
+      );
+    };
+    const drawn = (slot: number): string[] => [
+      IDENTITY_ROSTER[slot]!.light,
+      IDENTITY_ROSTER[slot]!.dark,
+    ];
+    const joined = await adminPool.query<{ user_id: string; joined_at: Date }>(
+      "select user_id, joined_at from memberships where game_id = $1",
+      [gameId],
+    );
+    const own = assignRoomSlots(
+      joined.rows.map((r) => ({
+        userId: r.user_id,
+        joinedAt: r.joined_at.toISOString(),
+      })),
+    );
+    expect(await colours()).toEqual({
+      Ada: drawn(own.get(hostId)!),
+      Grace: drawn(own.get(joinerId)!),
+    });
+
+    // Neither slot is the one the person's own hash asks for.
+    const ada = (preferredSlot(hostId) + 5) % SLOT_COUNT;
+    const grace = [1, 2]
+      .map((step) => (preferredSlot(joinerId) + step) % SLOT_COUNT)
+      .find((slot) => slot !== ada)!;
+    await adminPool.query(
+      "update games set crew_slots = $1::jsonb where game_id = $2",
+      [JSON.stringify({ [hostId]: ada, [joinerId]: grace }), gameId],
+    );
+    expect(await colours()).toEqual({ Ada: drawn(ada), Grace: drawn(grace) });
   });
 
   it("names a member with no display name from the catalog, never the wire's English placeholder (copy-catalog.md §8)", async () => {

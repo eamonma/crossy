@@ -81,8 +81,8 @@ import crossy.ui.copy.Copy
 // MARK: - Motion (the tuned springs, iOS → Compose)
 
 /** SwiftUI `response` maps to a Compose `stiffness` as the natural frequency squared (omega =
- *  2pi/response, stiffness = omega^2); the SwiftUI damping fraction is the Compose dampingRatio. The
- *  WordLoupe chrome-spring translation, here for the card's three registers. */
+ *  2pi/response, stiffness = omega^2); the SwiftUI damping fraction is the Compose dampingRatio. For the
+ *  card's three registers. */
 private fun stiffnessFor(responseMs: Int): Float {
     val response = responseMs / 1000.0
     val omega = 2.0 * Math.PI / response

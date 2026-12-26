@@ -13,6 +13,7 @@ import { GROUP_CAP, GROUP_PAST, canJump } from "./roster";
 import { ClueText } from "./ClueText";
 import { CapsLabel, cx } from "./primitives";
 import { identityColor } from "./identityRoster";
+import { initialInk } from "./initialInk";
 import { useTheme } from "./useTheme";
 import { presenceSummary, watchingLine } from "./roomLines";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -54,6 +55,7 @@ function Dot({
   onGoTo?: ((entry: SolverEntry) => void) | undefined;
 }) {
   const isDark = useTheme().theme === "dark";
+  const color = identityColor(entry.color, isDark);
   // Render the avatar when present; null, loading, and load errors fall back to the colored initial
   // (PROTOCOL.md §4). The color-backed fallback keeps the existing look when there is no image.
   const avatar = (
@@ -63,8 +65,8 @@ function Dot({
     >
       {entry.avatarUrl !== null && <AvatarImage src={entry.avatarUrl} alt="" />}
       <AvatarFallback
-        className="text-caption font-bold text-white"
-        style={{ background: identityColor(entry.color, isDark) }}
+        className="text-caption font-bold"
+        style={{ background: color, color: initialInk(color, isDark) }}
       >
         {entry.initial}
       </AvatarFallback>

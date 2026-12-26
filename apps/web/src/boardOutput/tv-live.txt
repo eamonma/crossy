@@ -179,13 +179,13 @@
 </rect>
 </svg>
 <svg class="tv-overlay" viewBox="0 0 216 180" aria-hidden="true">
-<g class="tv-word-of" style="--who:#3BC7B4">
+<g class="tv-word-of" style="--who:#16C2A5">
 <rect class="tv-word-cell" x="39" y="39" width="30" height="30" rx="2.5">
 </rect>
 <rect class="tv-word" x="1.6" y="37.6" width="212.8" height="32.8" rx="4">
 </rect>
 </g>
-<g class="tv-word-of" data-rest="true" style="--who:#9D95FF">
+<g class="tv-word-of" data-rest="true" style="--who:#C0A8FF">
 <rect class="tv-word-cell" x="39" y="75" width="30" height="30" rx="2.5">
 </rect>
 <rect class="tv-word" x="41" y="5" width="26" height="170" rx="4">

@@ -3,7 +3,7 @@
 // EndgameRoom over apps/android/fixtures/endgame, which the debug build packs as assets. Release
 // builds carry neither this activity nor the rooms.
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.EndgameLabActivity \
+//   adb shell am start -n party.crossy.app/crossy.app.EndgameLabActivity \
 //       --es room seven --es form play
 //
 //   room   four | seven | big | solo | sittings          (default four)
@@ -12,7 +12,7 @@
 //
 // The titles reveal over a room of apps/android/fixtures/titles, the finished board at rest:
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.EndgameLabActivity \
+//   adb shell am start -n party.crossy.app/crossy.app.EndgameLabActivity \
 //       --es titles five-quick --es scene tv|remote|solo [--es viewer zoe] [--ef at 12.5]
 //
 //   titles  a room key in titles/rooms.json (solo-daily for a solver alone)
@@ -34,7 +34,7 @@
 // and every movePlayback this phone sends comes straight back as the room's notice, as the session
 // would echo it. Nobody else presses and no TV paces, so a hold at a pick lapses after its wait.
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.EndgameLabActivity --es room seven --es party tv
+//   adb shell am start -n party.crossy.app/crossy.app.EndgameLabActivity --es room seven --es party tv
 //
 // `--es party other` is a room that plays rows this phone does not have.
 //
@@ -82,8 +82,6 @@ import crossy.store.SyncState
 import crossy.store.endgame.EndgameData
 import crossy.store.endgame.OpeningSlot
 import crossy.store.endgame.RoomOpening
-import crossy.ui.AnalysisModel
-import crossy.ui.AnalysisPanel
 import crossy.ui.CrossyTheme
 import crossy.ui.EndgamePerson
 import crossy.ui.EndgameRoom
@@ -197,12 +195,6 @@ class EndgameLabActivity : ComponentActivity() {
                             modifier = Modifier.weight(1f).fillMaxWidth(),
                             onShareCard = {
                                 Toast.makeText(this@EndgameLabActivity, "Share card requested", Toast.LENGTH_SHORT).show()
-                            },
-                            analysisContent = {
-                                AnalysisPanel(
-                                    AnalysisModel.Phase.Absent, emptyList(), members.first().first, ground,
-                                    company = if (members.size == 1) "solo" else "together",
-                                )
                             },
                             onReact = { emoji, cell ->
                                 stickers = ReactionBook.place(stickers, members.first().first, emoji, cell ?: reactionCell, reactionNow())

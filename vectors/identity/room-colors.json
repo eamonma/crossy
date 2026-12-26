@@ -19,7 +19,7 @@
       }
     },
     {
-      "name": "a two-member collision bumps the second joiner to the farthest free slot (both prefer 0 violet; farthest is 4 ochre) with a minimally adjusted wire",
+      "name": "a two-member collision bumps the second joiner to the farthest free slot (both prefer 0 violet; farthest is 4 gold) with a minimally adjusted wire",
       "given": {
         "members": [
           { "userId": "u-fox", "joinedAt": "2026-07-16T00:00:01Z" },
@@ -72,7 +72,7 @@
       }
     },
     {
-      "name": "a thirteen-member wrap: all twelve slots claimed, so the thirteenth (u-uma, prefers 0) duplicates the most isolated slot (4 ochre, the largest nearest-neighbor distance); no earlier member repaints",
+      "name": "a thirteen-member wrap: all twelve slots claimed, so the thirteenth (u-uma, prefers 0) duplicates the most isolated slot (4 gold, the largest nearest-neighbor distance); no earlier member repaints",
       "given": {
         "members": [
           { "userId": "u-ana", "joinedAt": "2026-07-16T00:00:01Z" },
@@ -151,7 +151,7 @@
       }
     },
     {
-      "name": "given first: two given colours stand as given even when they look alike (0 violet and 5 cobalt)",
+      "name": "given first: two given colours stand as given even when they look alike (0 violet and 5 blue)",
       "given": {
         "members": [
           { "userId": "u-fox", "joinedAt": "2026-12-22T20:00:01Z" },
@@ -223,7 +223,7 @@
       }
     },
     {
-      "name": "given first: twelve given, none of them in yet but one: a stranger doubles the most isolated colour (4 ochre)",
+      "name": "given first: twelve given, none of them in yet but one: a stranger doubles the most isolated colour (4 gold)",
       "given": {
         "members": [
           { "userId": "u-uma", "joinedAt": "2026-12-22T20:00:01Z" },
