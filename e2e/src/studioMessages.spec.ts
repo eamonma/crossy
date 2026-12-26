@@ -22,12 +22,11 @@ test.afterAll(async () => {
 
 async function open(width: number, height: number): Promise<Page> {
   const phone = width < 768;
-  const page = await makerPage(browser, web.url, "/studio", {
+  const page = await makerPage(browser, web.url, "/studio/new", {
     width,
     height,
     phone,
   });
-  await page.getByRole("button", { name: "New puzzle" }).click();
   return page;
 }
 const grid = (page: Page) => page.getByRole("grid");
@@ -58,7 +57,8 @@ for (const [width, height] of [
   test(`one message at a time under the grid at ${width} by ${height}`, async () => {
     const page = await open(width, height);
     // Small, for a search that ends at once (studio.spec.ts).
-    await page.getByText("Mini", { exact: true }).click();
+    await page.getByRole("button", { name: "Another size" }).click();
+    await page.getByRole("dialog").getByText("Mini", { exact: true }).click();
     await page.getByLabel("Theme entries").fill("Café");
     await page.getByRole("button", { name: "Create puzzle" }).click();
     await settle(page);

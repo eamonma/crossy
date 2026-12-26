@@ -28,12 +28,11 @@ const asks = (page: Page) => page.getByText(/^Choose an entry to add its name/);
 /** A mini, every square filled, with the clue for 1 Across in hand. */
 async function open(width: number, height: number): Promise<Page> {
   const phone = width < 768;
-  const page = await makerPage(browser, web.url, "/studio", {
+  const page = await makerPage(browser, web.url, "/studio/new", {
     width,
     height,
     phone,
   });
-  await page.getByRole("button", { name: "New puzzle" }).click();
   await page.getByText("Mini", { exact: true }).click();
   await page.getByRole("button", { name: "Create puzzle" }).click();
   await expect(grid(page)).toHaveAttribute("aria-readonly", "false");

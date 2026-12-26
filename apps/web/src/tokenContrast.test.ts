@@ -152,8 +152,8 @@ describe("border-strong is reserved for control boundaries", () => {
     "reactions/Keycap.tsx": 1, // the keycap outline
     "plan/plan.css": 1, // a plan's squares: a puzzle to open, or an outline that is a place's only edge
     "slop/slop.css": 2, // the words' field, and the hover border of the card on home
-    // The Studio: a puzzle card's hover border, the lines that resize panels, a hidden panel's chip.
-    "studio/studio.css": 4,
+    // The Studio: the lines that resize panels, a hidden panel's chip.
+    "studio/studio.css": 3,
     "studio/clues/ClueField.tsx": 1, // the clue field's outline
     "studio/motion/replay/RunLine.tsx": 2, // a replay's slider: its played part and its marks
   };

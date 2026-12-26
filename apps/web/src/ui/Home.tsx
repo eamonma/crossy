@@ -12,11 +12,11 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { IdentitySession } from "../identity";
 import { cx, CapsLabel } from "./primitives";
+import { LIST_ROW, LIST_ROW_ART, LIST_ROW_NAME } from "./listRow";
 import { PageFrame, PanelShell } from "./PagePanel";
+import { PanelError } from "./PanelError";
 import { Silhouette } from "./Silhouette";
 import { ErrorLine } from "./ErrorLine";
-import { lostKind } from "./arrivals/arrivals";
-import { LostPlinth } from "./arrivals/LostPlinth";
 import { QuietAlcove } from "./arrivals/QuietAlcove";
 import { useResource } from "./useResource";
 import type { Resource } from "./useResource";
@@ -169,28 +169,6 @@ function ShelfLoading({
         </div>
       )}
     </div>
-  );
-}
-
-/** A list that won't load: the Lost Plinth in the panel (docs/design/brand.md, 2026-12-14). */
-function PanelError({
-  label,
-  retryLabel,
-  onRetry,
-}: {
-  label: string;
-  retryLabel: string;
-  onRetry: () => void;
-}) {
-  const offline =
-    typeof navigator !== "undefined" && navigator.onLine === false;
-  return (
-    <LostPlinth
-      kind={lostKind({ retryable: true, offline })}
-      title={label}
-      body={offline ? Copy.common.errors.network : undefined}
-      retry={{ label: retryLabel, onClick: onRetry }}
-    />
   );
 }
 
@@ -423,9 +401,7 @@ export function RoomCard({
     "data-testid": "room-card",
     onClick: () => onOpen(game.gameId),
   };
-  const name = (
-    <span className="block truncate text-ui font-semibold">{title}</span>
-  );
+  const name = <span className={LIST_ROW_NAME}>{title}</span>;
   if (kind === "recent" && game.completedAt) {
     const time = Copy.rooms.card.finished({
       time: roomAge(game.completedAt, now),
@@ -461,7 +437,7 @@ export function RoomCard({
     <div className="relative min-w-0">
       <button {...props} aria-label={label} className={row ? ROW : LIVE}>
         {row ? (
-          <Silhouette mask={game.puzzle.mask} className="size-7 shrink-0" />
+          <Silhouette mask={game.puzzle.mask} className={LIST_ROW_ART} />
         ) : (
           <span className={FACE}>
             <Silhouette
@@ -535,8 +511,7 @@ const LIVE =
   "flex h-54 w-full flex-col overflow-hidden rounded-3 border border-border bg-panel text-left hover:border-border-strong md:h-62";
 const FACE =
   "flex h-34 shrink-0 items-center justify-center border-b border-border bg-sand-2 p-2 md:h-36";
-const ROW =
-  "flex h-11 w-full items-center gap-2 border-b border-border text-left hover:bg-sand-2 md:gap-3";
+const ROW = `${LIST_ROW} hover:bg-sand-2`;
 const RECENT =
   "flex h-36 w-68 shrink-0 snap-start flex-col justify-between rounded-3 border border-gold-6 bg-panel-feature p-3 text-left hover:border-gold-8 md:w-auto md:min-w-0";
 const GRID = "grid grid-cols-2 gap-2 md:gap-4 lg:grid-cols-3";

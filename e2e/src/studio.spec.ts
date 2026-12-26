@@ -30,7 +30,7 @@ test("a puzzle made on a phone is all there after a reload, with no server", asy
   const sent: string[] = [];
   // Motion is reduced, so the first search is not played and the letters are in as soon as they are
   // found.
-  const page = await makerPage(browser, web.url, "/studio", {
+  const page = await makerPage(browser, web.url, "/studio/new", {
     width: 390,
     height: 699,
     phone: true,
@@ -48,10 +48,9 @@ test("a puzzle made on a phone is all there after a reload, with no server", asy
   });
   const tab = (name: string) => page.getByRole("tab", { name, exact: true });
 
-  await page.getByRole("button", { name: "New puzzle" }).tap();
   // So small that every search ends at once. A search starts from a new seed each time and has half a
   // minute: at 15 a side, on a busy machine, a poor seed finds no grid in it.
-  await page.getByText("Another size", { exact: true }).tap();
+  await page.getByRole("button", { name: "Another size" }).tap();
   await page.getByLabel("Columns").fill("7");
   await page.getByLabel("Rows").fill("7");
   await page.getByLabel("Theme entries").fill("Café\nice tea");
