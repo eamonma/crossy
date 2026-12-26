@@ -1,5 +1,5 @@
 // Telling people's phones of an invitation: the two ports, and the request that asks the session to send
-// one (DESIGN.md section 6, D39). Apple's key is the session's. A failure is a count and never a throw: a
+// one (DESIGN.md section 6, D39). Apple's key and Google's are the session's. A failure is a count and never a throw: a
 // notification that is lost costs nothing else.
 import type {
   Device,
@@ -7,14 +7,14 @@ import type {
   InvitationToSend,
 } from "@crossy/protocol";
 
-/** Longer than this and it is not known what happened. The session gives Apple less. */
+/** Longer than this and it is not known what happened. The session gives them less. */
 export const PUSH_WAIT_MS = 10_000;
 
 /** What became of one invitation. */
 export interface Pushed {
   readonly sent: number;
   readonly failed: number;
-  /** Tokens Apple says are gone. */
+  /** Tokens Apple or Google says are gone. */
   readonly dead: readonly string[];
 }
 

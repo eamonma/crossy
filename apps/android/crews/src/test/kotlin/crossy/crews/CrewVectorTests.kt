@@ -90,8 +90,8 @@ class CrewVectorTests {
                 "painting.json", "places.json",
                 // The web's, until this app lays a crew's puzzles out.
                 "standing.json",
-                // The session's, and a phone's that is sent notifications. This app is sent none.
-                "notification.json",
+                // The session's, and :protocol's (CrewNotificationTests).
+                "notification.json", "devices.json",
             ),
             folder.list().orEmpty().toSet(),
         )

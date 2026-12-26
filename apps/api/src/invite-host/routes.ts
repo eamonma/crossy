@@ -4,9 +4,11 @@
 // otherwise falls straight through to the core API (rest.crossy.party), so the short-link surface
 // and the REST API never collide even though both are served by this one process.
 //
-// Three endpoints, all public and unauthenticated:
+// Four endpoints, all public and unauthenticated:
 //   GET /.well-known/apple-app-site-association  the AASA claiming the host (`/*`, all but `/tv/*`
 //     and `/s/*`) for the iOS app, so an installed app opens `{invite-host}/{code}` directly as a universal link.
+//   GET /.well-known/assetlinks.json  the same for the Android app (well-known/android.ts); its manifest
+//     says which of this host's links it takes: the codes, and neither `/tv/*` nor `/s/*`.
 //   GET /tv/{code}  where the QR a TV shows while it waits lands a phone's camera (PROTOCOL.md §12b):
 //     a static page that says how to put a room on the TV, the same bytes for every code. See tvPage.
 //   GET /{code}  the smart expander. It resolves the code to a game and serves two audiences from
@@ -32,13 +34,18 @@ import { INVITE_CODE_PATTERN } from "../games/invite-code";
 import { findGameByInviteCode, normalizeInviteCode } from "../games/lookup";
 import { htmlText } from "../http/html";
 import { clientIp, createRateLimiter } from "../http/rate-limit";
+import {
+  ANDROID_CERT_FINGERPRINTS,
+  ASSET_LINKS_PATH,
+  assetLinks,
+} from "../well-known/android";
 
 const AASA_PATH = "/.well-known/apple-app-site-association";
 
 /**
  * Per-IP rate limit for `GET /{code}` (defense in depth; Cloudflare's edge rules are primary). The
- * AASA path is NOT limited: Apple's CDN fetches it and may retry, and throttling it would break
- * universal-link verification. Generous, a cap on flood and the valid-vs-invalid oracle, not brute
+ * AASA and asset links paths are NOT limited: Apple's CDN and Google fetch them and may retry, and
+ * throttling them would break link verification. Generous, a cap on flood and the valid-vs-invalid oracle, not brute
  * force (the code space is 32^8, PROTOCOL.md §12).
  */
 const CODE_LIMIT_PER_WINDOW = 60;
@@ -293,6 +300,14 @@ export function inviteHostMiddleware(deps: AppDeps): MiddlewareHandler<ApiEnv> {
 
     const path = c.req.path;
     if (path === AASA_PATH) return serveAasa(c, deps.appleAppId);
+    if (path === ASSET_LINKS_PATH)
+      return c.body(
+        JSON.stringify(assetLinks(ANDROID_CERT_FINGERPRINTS)),
+        200,
+        {
+          "content-type": "application/json",
+        },
+      );
 
     // The completion share surface (SHARE.md wave S2) lives at `/s/{token}` on this same public host,
     // so its links read `https://{invite-host}/s/{token}`. It is not an invite code (two segments),
@@ -313,7 +328,7 @@ export function inviteHostMiddleware(deps: AppDeps): MiddlewareHandler<ApiEnv> {
     if (segment === "" || segment.includes("/")) return c.redirect(home, 302);
 
     // Per-IP rate limit before any normalization or DB probe (a plain-text 429, since this host
-    // serves HTML/redirects, not the JSON API). The AASA path above is intentionally not limited.
+    // serves HTML/redirects, not the JSON API). The well-known paths above are intentionally not limited.
     const gate = limiter.check(clientIp(c));
     if (!gate.ok) {
       return c.text(Copy.common.page.tooManyRequests, 429, {

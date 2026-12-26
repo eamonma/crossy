@@ -151,7 +151,12 @@ function parseClockCase(raw: unknown, where: string): ClockCase {
 }
 
 /** The family's registered clusters. An unknown .json throws, the closed-registry ethos. */
-const CLUSTERS = ["content-state", "clock-schedule"] as const;
+const CLUSTERS = [
+  "content-state",
+  "clock-schedule",
+  "android-sent",
+  "android-read",
+] as const;
 
 function readCluster(fileName: string): unknown[] {
   const raw: unknown = JSON.parse(

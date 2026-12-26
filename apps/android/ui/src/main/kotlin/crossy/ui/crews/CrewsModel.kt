@@ -92,6 +92,15 @@ sealed interface CrewDestination {
     }
 }
 
+/** Why somebody would want notifications ([CrewsModel.notificationReason]). */
+sealed interface NotificationReason {
+    /** They are in this crew. */
+    data class InCrew(val crew: Crew) : NotificationReason
+
+    /** They are in none, and somebody has invited them. */
+    data object Invited : NotificationReason
+}
+
 /** One line said after a press whose own control has gone. [undo] is the invitation Undo brings back. */
 data class CrewMessage(val text: String, val undo: String? = null)
 
@@ -196,6 +205,9 @@ class CrewsModel(
     var hidesCard by mutableStateOf(false)
         private set
 
+    /** This account has answered about notifications on this phone, and is not asked again. */
+    private var answeredNotifications by mutableStateOf(false)
+
     /** How many crews to hold a place for until the crews are read. Null holds none. */
     var blanks by mutableStateOf<Int?>(null)
         private set
@@ -274,6 +286,7 @@ class CrewsModel(
         you = userId
         isOn = on
         hidesCard = shelf.hidesCard(userId)
+        answeredNotifications = shelf.answeredNotifications(userId)
         blanks = if (on) shelf.count(userId) else null
         if (!on) shelf.remember(null, userId)
         feed(InvitationTiming.Input.Features(features))
@@ -311,6 +324,7 @@ class CrewsModel(
         done.clear()
         marked.clear()
         hidesCard = false
+        answeredNotifications = false
         blanks = null
         owed = null
         reading += 1
@@ -419,6 +433,20 @@ class CrewsModel(
     fun hideCard() {
         hidesCard = true
         shelf.hideCard(you)
+    }
+
+    /** Why this person would want notifications, until they have answered here once: they have a crew, however
+     *  and wherever they came into it, or somebody has invited them. Null asks nothing. */
+    val notificationReason: NotificationReason?
+        get() = when {
+            !isOn || answeredNotifications -> null
+            else -> known.firstOrNull()?.let(NotificationReason::InCrew) ?: NotificationReason.Invited.takeIf { waiting > 0 }
+        }
+
+    /** The question about notifications was answered or put away, whichever way. */
+    fun answerNotifications() {
+        answeredNotifications = true
+        shelf.answerNotifications(you)
     }
 
     // MARK: - A new crew
@@ -539,9 +567,39 @@ class CrewsModel(
 
     // MARK: - Answering
 
-    /** Join an invitation and go where that leads. */
-    suspend fun join(id: String): CrewDestination? {
+    /** Somebody is asked into something, so they have crews, whatever `GET /me` said before. */
+    private fun hasCrews() {
+        if (you.isNotEmpty()) turn(you, listOf(AccountFeature.CREWS))
+    }
+
+    /** Show an invitation by its id, from a notification: on Rooms, where it waits for an answer or says what
+     *  became of it. */
+    suspend fun open(id: String) {
+        message = null
+        hasCrews()
+        onShowInvitations()
+        when (val read = port.invitations(null)) {
+            is CrewsAnswer.Got -> {
+                val listed = (read.value as? InvitationsAnswer.Listed)?.list ?: return
+                show(listed)
+                if (listed.passed.any { it.invitation.invitationId == id }) {
+                    // They said Not now, and want to see the invitation after all.
+                    undo(id)
+                } else if (!listed.names(id)) {
+                    say(Copy.crews.error.withdrawn)
+                }
+            }
+            // No list at all is what somebody has whom nobody is asking into anything.
+            is CrewsAnswer.Failed ->
+                say(if (read.failure.why == CrewsFailure.Why.NotOpen) Copy.crews.error.withdrawn else CrewWords.whyNot(read.failure))
+        }
+    }
+
+    /** Join an invitation and go where that leads. From a notification, one that cannot be joined says why on
+     *  Rooms. */
+    suspend fun join(id: String, fromNotification: Boolean = false): CrewDestination? {
         if (id in busy) return null
+        if (fromNotification) hasCrews()
         busy = busy + id
         message = null
         if (rows[id]?.invitation?.subject is Invitation.ToCrew) leavings.sendNow()
@@ -554,6 +612,7 @@ class CrewsModel(
         val to = when (answer) {
             is CrewsAnswer.Failed -> {
                 say(whyNotIn(answer.failure))
+                if (fromNotification) onShowInvitations()
                 return null
             }
             is CrewsAnswer.Got -> when (val joined = answer.value) {
@@ -763,6 +822,10 @@ internal fun Invitations.without(id: String): Invitations = copy(
     waiting = waiting.filter { it.invitation.invitationId != id },
     passed = passed.filter { it.invitation.invitationId != id },
 )
+
+/** This list has the invitation, wherever in it. */
+internal fun Invitations.names(id: String): Boolean =
+    (waiting.map { it.invitation } + passed.map { it.invitation } + ended.map { it.invitation }).any { it.invitationId == id }
 
 /** Without what these crews say. */
 internal fun Invitations.outside(crewIds: Set<String>): Invitations = if (crewIds.isEmpty()) this else copy(
