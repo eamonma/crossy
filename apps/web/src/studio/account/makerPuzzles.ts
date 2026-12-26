@@ -145,12 +145,22 @@ export function createMakerPuzzles({
     // What was heard while it was asked is later than what it says.
     for (const [id, published] of known)
       if (heard.get(id) === published) heard.delete(id);
+    const listed = new Map(
+      [...kept.puzzles, ...deleted.puzzles].map((puzzle) => [
+        puzzle.id,
+        puzzle,
+      ]),
+    );
     for (const row of await device.rows()) {
-      const news = isMine(row, account)
-        ? trashNews(row, kept.puzzles, deleted.puzzles)
-        : null;
+      if (!isMine(row, account)) continue;
+      const news = trashNews(row, kept.puzzles, deleted.puzzles);
       if (news !== null)
         await device.accountDeleted(row.id, news.deletedAt !== undefined, news);
+      const there = listed.get(row.id);
+      if (there === undefined || heard.has(row.id)) continue;
+      const published = there.published === true;
+      if (published !== (row.account?.published === true))
+        await device.accountPublished(row.id, published);
     }
     changed.tell();
   }
@@ -434,6 +444,8 @@ export function createMakerPuzzles({
     publishedNow(id, published) {
       heard.set(id, published);
       changed.tell();
+      // For a page that starts where the account cannot be asked.
+      void device.accountPublished(id, published).catch(() => {});
     },
     close() {
       closed = true;

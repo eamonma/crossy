@@ -10,8 +10,9 @@ import type {
 import { ME, NOBODY, openBrowser } from "./browser.test-util";
 import type { Browser } from "./browser.test-util";
 import { hearing } from "./hearing";
+import { createMakerPuzzles } from "./makerPuzzles";
 import type { MakerPuzzles } from "./makerPuzzles";
-import { createMemoryAccount } from "./memoryAccount.test-util";
+import { alwaysClash, createMemoryAccount } from "./memoryAccount.test-util";
 import type { MemoryAccount } from "./memoryAccount.test-util";
 
 const CAT = drawn(["CAT"]);
@@ -107,6 +108,71 @@ describe("a maker's puzzles", () => {
     await port.withdraw(id, 1);
     expect(await published()).toBe(false);
   });
+
+  /** The next page in the same browser, with no way to ask the account anything. */
+  function offlinePage(here: Browser): MakerPuzzles {
+    const puzzles = createMakerPuzzles({
+      device: here.device,
+      portOf: (maker) =>
+        account.port(maker, () => Promise.resolve({ status: "offline" })),
+      merge: alwaysClash,
+      session: here.session,
+      moments: here.moments,
+      locks: here.locks,
+      now: Date.now,
+    });
+    open.push({ ...here, puzzles });
+    return puzzles;
+  }
+
+  it.each(["published here", "listed as published by the account"])(
+    "still lists a puzzle %s as published on a page that starts offline, until it is withdrawn",
+    async (how) => {
+      const here = browser();
+      const published = new Set<string>();
+      const port = account.port;
+      account.port = (...of) => {
+        const real = port(...of);
+        return {
+          ...real,
+          list: async (which) => {
+            const answer = await real.list(which);
+            return answer.status !== "listed"
+              ? answer
+              : {
+                  ...answer,
+                  puzzles: answer.puzzles.map((p) =>
+                    published.has(p.id) ? { ...p, published: true } : p,
+                  ),
+                };
+          },
+        };
+      };
+      const isPublished = async (puzzles: MakerPuzzles) =>
+        (await puzzles.list())[0]!.published === true;
+      const id = await here.puzzles.create(CAT);
+      await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
+      const say = (is: boolean): void => {
+        if (is) published.add(id);
+        else published.delete(id);
+        if (how === "published here") here.puzzles.publishedNow(id, is);
+        else here.tell("look");
+      };
+      say(true);
+      await vi.waitFor(async () =>
+        expect(await isPublished(here.puzzles)).toBe(true),
+      );
+      await here.puzzles.save(id, DOG, 1);
+      await vi.waitFor(() => expect(inAccount(id)).toBe("DOG"));
+      await vi.waitFor(async () =>
+        expect(await isPublished(offlinePage(here))).toBe(true),
+      );
+      say(false);
+      await vi.waitFor(async () =>
+        expect(await isPublished(offlinePage(here))).toBe(false),
+      );
+    },
+  );
 
   it("INV-S6: keeps working offline, and sends everything once back", async () => {
     const { puzzles, online, tell } = browser();
