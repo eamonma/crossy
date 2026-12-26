@@ -14,7 +14,7 @@ import {
   SpeakerLoudIcon,
   SpeakerOffIcon,
 } from "@radix-ui/react-icons";
-import { tableSeats } from "@crossy/protocol";
+import { standingOn, tableSeats } from "@crossy/protocol";
 import type { Crew, CrewPerson, CrewTile } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,18 @@ import { onTable } from "../chairs";
 import { puzzleName } from "../words";
 import { cannotDraw } from "./canDraw";
 import "./floor.css";
-import { sayAll, sayPlaced, sayUnderside, sayWhen, sayWho } from "./floorWords";
+import { spotOn } from "./figures";
+import {
+  sayAll,
+  sayEarned,
+  sayNight,
+  sayPlaced,
+  sayPuzzle,
+  sayTitle,
+  sayUnderside,
+  sayWhen,
+  sayWho,
+} from "./floorWords";
 import type { FloorChair } from "./look";
 import { readLook } from "./look";
 import { beside } from "./pages";
@@ -158,8 +169,29 @@ export default function CrewFloor({
   const newest = laid.tiles[0] ?? null;
   const tile =
     laid.tiles.find((one) => one.gameId === looking?.tile?.gameId) ?? newest;
+  const shown = looking?.shown ?? null;
+  const kind = looking?.kind ?? null;
   const closer = looking?.closer === true && tile !== null;
+  const newestNumber = newest?.number ?? 0;
   const placed = looking?.placed ?? null;
+
+  const title = kind === null ? null : sayTitle(kind);
+  const lines =
+    tile === null
+      ? (["", "", ""] as const)
+      : shown !== null
+        ? sayNight(shown, newestNumber, looking?.tile ?? null)
+        : title !== null
+          ? ([
+              title,
+              sayEarned(tile, crew.people, you),
+              sayPuzzle(tile),
+            ] as const)
+          : ([
+              puzzleName(tile),
+              placed === null ? sayWhen(tile) : sayPlaced(tile, placed),
+              sayWho(tile, crew.people, you),
+            ] as const);
 
   const flip = (): void => {
     const next = !sound;
@@ -186,6 +218,30 @@ export default function CrewFloor({
         up={closer ? tile.gameId : null}
         stage={stage}
       />
+      <Titles tiles={laid.tiles} people={crew.people} you={you} stage={stage} />
+      {newest !== null && (
+        <label className="crew-floor-back">
+          <span>{C.goBack}</span>
+          <input
+            type="range"
+            min={0}
+            max={newestNumber}
+            value={shown ?? newestNumber}
+            aria-valuetext={sayNight(
+              shown ?? newestNumber,
+              newestNumber,
+              shown === null ? null : (looking?.tile ?? null),
+            )
+              .filter((line) => line !== "")
+              .join(". ")}
+            onChange={(e) =>
+              stage.current?.turnTo(Number(e.currentTarget.value))
+            }
+            onBlur={() => stage.current?.turnTo(null)}
+            onPointerUp={() => stage.current?.turnTo(null)}
+          />
+        </label>
+      )}
 
       <div className="crew-floor-controls">
         <Button
@@ -221,11 +277,9 @@ export default function CrewFloor({
         {tile !== null && (
           <>
             <div className="crew-floor-said">
-              <h2 className="crew-floor-title">{puzzleName(tile)}</h2>
-              <p data-playing={placed !== null || undefined}>
-                {placed === null ? sayWhen(tile) : sayPlaced(tile, placed)}
-              </p>
-              <p>{sayWho(tile, crew.people, you)}</p>
+              <h2 className="crew-floor-title">{lines[0]}</h2>
+              <p data-playing={placed !== null || undefined}>{lines[1]}</p>
+              <p>{lines[2]}</p>
             </div>
             {closer && (
               <input
@@ -245,7 +299,7 @@ export default function CrewFloor({
               />
             )}
             <div className="crew-floor-buttons">
-              {tile.open && (
+              {tile.open && shown === null && (
                 <Button
                   size="lg"
                   variant="secondary"
@@ -254,15 +308,17 @@ export default function CrewFloor({
                   {Copy.crews.page.openPuzzle}
                 </Button>
               )}
-              <Button
-                size="lg"
-                variant="secondary"
-                onClick={() =>
-                  stage.current?.closer(closer ? null : tile.gameId)
-                }
-              >
-                {closer ? C.back : C.closer}
-              </Button>
+              {shown === null && (
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  onClick={() =>
+                    stage.current?.closer(closer ? null : tile.gameId)
+                  }
+                >
+                  {closer ? C.back : C.closer}
+                </Button>
+              )}
               {closer && (
                 <Button
                   size="lg"
@@ -340,6 +396,71 @@ const Keys = memo(function Keys({
           }
         >
           {sayAll(tile, people, you)}
+        </button>
+      ))}
+    </div>
+  );
+});
+
+/** A button for each animal, which are one to a kind and stand on some of those puzzles. */
+const Titles = memo(function Titles({
+  tiles,
+  people,
+  you,
+  stage,
+}: {
+  tiles: readonly CrewTile[];
+  people: readonly CrewPerson[];
+  you: string;
+  stage: RefObject<Stage | null>;
+}) {
+  const group = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const standing = useMemo(() => {
+    const byNumber = new Map(tiles.map((tile) => [tile.number, tile]));
+    const leads = Array.from({ length: tiles[0]?.number ?? 0 }, (_, i) => {
+      const tile = byNumber.get(i + 1);
+      return tile === undefined || spotOn(tile) === null
+        ? null
+        : tile.lead!.kind;
+    });
+    return [...standingOn(leads)].flatMap(([kind, number]) => {
+      const name = sayTitle(kind);
+      return name === null ? [] : [{ kind, name, tile: byNumber.get(number)! }];
+    });
+  }, [tiles]);
+  if (standing.length === 0) return null;
+  const keyed = Math.min(at, standing.length - 1);
+  return (
+    <div
+      ref={group}
+      className="crew-floor-keys"
+      role="group"
+      aria-label={C.titles}
+      onKeyDown={(e) => {
+        const way = ARROWS[e.key];
+        if (way === undefined) return;
+        e.preventDefault();
+        const to = keyed + way[0] + way[1];
+        if (to < 0 || to >= standing.length) return;
+        setAt(to);
+        group.current?.querySelectorAll("button")[to]?.focus();
+      }}
+    >
+      {standing.map(({ kind, name, tile }, i) => (
+        <button
+          key={kind}
+          type="button"
+          tabIndex={i === keyed ? 0 : -1}
+          onFocus={(e) => {
+            setAt(i);
+            if (e.currentTarget.matches(":focus-visible"))
+              stage.current?.animal(kind);
+          }}
+          onBlur={() => stage.current?.animal(null)}
+          onClick={() => stage.current?.animal(kind, true)}
+        >
+          {[name, sayEarned(tile, people, you), sayPuzzle(tile)].join(". ")}
         </button>
       ))}
     </div>

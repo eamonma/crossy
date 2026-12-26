@@ -4,12 +4,14 @@
 // to finish, and no slab ever leaves its place. No canvas and no clock: a page steps it. Pure.
 import type { CrewTile, TilePlace } from "@crossy/protocol";
 import { clamp } from "./camera";
+import { Herd } from "./herd";
+import type { HerdTold, SpotOf } from "./herd";
+import type { Ground, Hand, Slab } from "./things";
+import { SLAB, TABLE_RADIUS } from "./measures";
+import { ease, spring } from "./motion";
+import { Table } from "./table";
 
 const TAU = Math.PI * 2;
-/** A slab's share of its place. The rest is the joint. */
-export const SLAB = 0.945;
-/** A slab's thickness, as a share of its width. */
-export const THICK = 0.075;
 /** How far a finger goes, in pixels, before it is a drag and not a press. */
 export const DRAG_PX = 7;
 /** How far off square a slab can be left, in radians: 2.6 degrees, and no more. */
@@ -19,80 +21,14 @@ const LINGER = 0.05;
 /** The squares start and end a little in from a slab's edges, so both ends can be reached. */
 const ACROSS = 0.84;
 
-export interface Slab {
-  readonly x: number;
-  readonly y: number;
-  /** Null until its page has come: a white slab in its place. */
-  tile: CrewTile | null;
-  /** How it was set by hand: never quite level, and never the same as the next. */
-  readonly levelX: number;
-  readonly levelY: number;
-  set: number;
-  // How it stands now, and how fast that changes.
-  tiltX: number;
-  tiltY: number;
-  tiltVX: number;
-  tiltVY: number;
-  z: number;
-  zv: number;
-  yaw: number;
-  yawV: number;
-  /** How far into the puzzle it shows, 0 to 1, and where that is going. */
-  at: number;
-  to: number;
-  /** 0 while it is played, its squares sharp; 1 at rest, its colours run together. */
-  settle: number;
-  /** Whoever plays it: a finger, or the slider. */
-  player: string | null;
-  /** Colour a touch has brought up, how long that is kept, and how fast it goes after. */
-  glow: number;
-  keep: number;
-  fade: number;
-  /** The colour it shows, 0 to 1. */
-  colour: number;
-  /** Whose hand it is in, how far up it is, and where it is held. */
-  held: string | null;
-  up: number;
-  upV: number;
-  heldX: number;
-  heldY: number;
-  heldSize: number;
-  /** Where it is drawn, and how large. */
-  drawX: number;
-  drawY: number;
-  size: number;
-  flip: number;
-  flipV: number;
-  flipTo: number;
-  flippedAt: number;
-  /** The ring of whoever moves by keyboard. */
-  ringed: boolean;
-}
-
-/** One finger on the floor, or the mouse. */
-export interface Hand {
-  readonly key: string;
-  x: number;
-  y: number;
-  readonly x0: number;
-  readonly y0: number;
-  vx: number;
-  vy: number;
-  moved: boolean;
-  mode: "slab" | "carry" | "ground";
-  slab: Slab | null;
-  /** Pixels a place, when it came down. */
-  readonly s: number;
-  /** How large a slab is in this hand, and how far over the finger, so the finger does not hide it. */
-  readonly big: number;
-  readonly over: number;
-}
-
 /** What is heard and said. `force` is 0 to 1. */
 export type Told =
   | { readonly what: "press" | "rock" | "skim"; slab: Slab; force: number }
   | { readonly what: "land"; slab: Slab; force: number }
-  | { readonly what: "lift" | "turn"; slab: Slab };
+  | { readonly what: "lift" | "turn"; slab: Slab }
+  /** The table has gone past a puzzle: how many are shown now. */
+  | { readonly what: "night"; shown: number }
+  | HerdTold;
 
 /** A slab held up to be read, by nobody's finger. */
 export interface Pinned {
@@ -119,24 +55,6 @@ const lot = (x: number, y: number, k: number): number => {
   return v - Math.floor(v) - 0.5;
 };
 
-/** A spring, stepped: `hz` how quick, `damp` how much of the swing is taken out. The value, and its speed. */
-function spring(
-  x: number,
-  v: number,
-  to: number,
-  hz: number,
-  damp: number,
-  dt: number,
-): [number, number] {
-  const w = hz * TAU;
-  const speed =
-    (v + w * w * (to - x) * dt) / (1 + 2 * damp * w * dt + w * w * dt * dt);
-  return [x + speed * dt, speed];
-}
-/** Goes to `to` without passing it. */
-const ease = (v: number, to: number, rate: number, dt: number): number =>
-  v + (to - v) * (1 - Math.exp(-dt * rate));
-
 const NEIGHBOURS = [
   [1, 0],
   [-1, 0],
@@ -144,7 +62,7 @@ const NEIGHBOURS = [
   [0, -1],
 ] as const;
 
-export class World {
+export class World implements Ground {
   readonly slabs: Slab[] = [];
   readonly hands = new Map<string, Hand>();
   pinned: Pinned | null = null;
@@ -154,12 +72,26 @@ export class World {
   still = false;
   /** How much colour a slab shows at rest (`colourAtRest`). */
   atRest = 1;
+  readonly table: Table;
+  readonly herd: Herd;
+  /** Pixels a place, now. An animal is never too small to be made out. */
+  scale = 100;
+  /** Seconds since it began. */
+  time = 0;
+  private count = 0;
+  private nights = 0;
   private readonly byPlace = new Map<string, Slab>();
   private skims: Skim[] = [];
-  private t = 0;
   private awake = LINGER;
 
-  constructor(private readonly tell: (told: Told) => void = () => undefined) {}
+  constructor(
+    private readonly tell: (told: Told) => void = () => undefined,
+    /** Where a puzzle's animal stands on it. With none given there are no animals. */
+    spotOf: SpotOf = () => null,
+  ) {
+    this.table = new Table(() => this.count);
+    this.herd = new Herd(this, spotOf, tell);
+  }
 
   /**
    * What is laid now. A place that is new to a floor already on screen has its slab come down into it;
@@ -202,11 +134,18 @@ export class World {
           : last,
       null,
     );
+    this.count = this.newest?.tile?.number ?? 0;
+    this.nights = this.count;
+    this.herd.gather(this.slabs);
     this.wake();
   }
 
+  /** The slab at a place, unless the table is turned back to before it. */
   slabAt(x: number, y: number): Slab | null {
-    return this.byPlace.get(keyOf(Math.round(x), Math.round(y))) ?? null;
+    const slab = this.byPlace.get(keyOf(Math.round(x), Math.round(y)));
+    return slab === undefined || (slab.here < 0.5 && slab.held === null)
+      ? null
+      : slab;
   }
 
   wake(): void {
@@ -215,13 +154,31 @@ export class World {
 
   // Under a hand
 
+  /** What a finger would touch here, at `s` pixels a place: an animal before the table before a slab. */
+  under(
+    x: number,
+    y: number,
+    s: number,
+  ): Pick<Hand, "slab" | "animal"> & {
+    readonly mode: "animal" | "table" | "slab" | "ground";
+  } {
+    const animal = this.herd.at(x, y, s);
+    if (animal !== null) return { mode: "animal", slab: null, animal };
+    // The table is never so small that a finger cannot find it.
+    const far = Math.hypot(x, y + TABLE_RADIUS * 0.17);
+    if (this.count > 0 && far < Math.max(TABLE_RADIUS * 1.12, 20 / s))
+      return { mode: "table", slab: null, animal };
+    const slab = this.slabAt(x, y);
+    return { mode: slab === null ? "ground" : "slab", slab, animal };
+  }
+
   down(
     key: string,
     x: number,
     y: number,
     how: { readonly s: number; readonly big: number; readonly over: number },
   ): Hand {
-    const slab = this.slabAt(x, y);
+    const { mode, slab, animal } = this.under(x, y, how.s);
     const hand: Hand = {
       key,
       x,
@@ -231,12 +188,17 @@ export class World {
       vx: 0,
       vy: 0,
       moved: false,
-      mode: slab === null ? "ground" : "slab",
+      mode,
       slab,
+      animal,
+      wasVX: 0,
       ...how,
     };
     this.hands.set(key, hand);
     if (slab !== null) this.press(hand, slab, 1);
+    if (animal !== null) this.herd.take(animal, hand);
+    if (mode === "table" && !this.table.take(key, Math.atan2(y, x)))
+      hand.mode = "ground";
     this.wake();
     return hand;
   }
@@ -256,6 +218,7 @@ export class World {
       hand.moved = true;
     const dx = x - hand.x;
     Object.assign(hand, { x, y, vx, vy });
+    if (hand.mode === "table") this.table.drag(Math.atan2(y, x));
     if (hand.mode === "slab" && hand.moved) {
       const slab = this.slabAt(x, y);
       if (slab !== hand.slab) {
@@ -317,6 +280,15 @@ export class World {
           slab,
         });
     } else if (hand.mode === "carry" && slab !== null) this.drop(slab);
+    else if (hand.animal !== null) this.herd.letGo(hand.animal, hand, thrown);
+    else if (hand.mode === "table") {
+      const far = Math.max(0.02, hand.x ** 2 + hand.y ** 2);
+      this.table.letGo(
+        thrown && hand.moved && !this.still
+          ? (hand.x * hand.vy - hand.y * hand.vx) / far
+          : 0,
+      );
+    }
     this.wake();
     return hand;
   }
@@ -350,17 +322,17 @@ export class World {
   }
 
   turnOver(slab: Slab): void {
-    if (slab.held === null || this.t - slab.flippedAt < 0.4) return;
-    slab.flippedAt = this.t;
+    if (slab.held === null || this.time - slab.flippedAt < 0.4) return;
+    slab.flippedAt = this.time;
     slab.flipTo += Math.PI;
     this.tell({ what: "turn", slab });
     this.wake();
   }
 
   /** Bring a slab's colour up, as a finger would. */
-  light(slab: Slab): void {
+  light(slab: Slab, wakes = true): void {
     lit(slab);
-    this.wake();
+    if (wakes) this.wake();
   }
 
   private raise(slab: Slab, by: string): void {
@@ -413,9 +385,15 @@ export class World {
   }
 
   private tick(dt: number): void {
-    this.t += dt;
+    this.time += dt;
     let busy = this.skims.length > 0;
     this.skims = this.skims.filter((skim) => this.runOn(skim, dt));
+    busy = this.table.step(dt, this.still) || busy;
+    const nights = Math.floor(this.table.shown + 0.5);
+    if (nights !== this.nights) this.tell({ what: "night", shown: nights });
+    this.nights = nights;
+    for (const slab of this.slabs) slab.wantsOnly = false;
+    busy = this.herd.step(dt, this.scale) || busy;
     for (const slab of this.slabs) busy = this.settle(slab, dt) || busy;
     this.awake = busy ? LINGER : Math.max(0, this.awake - dt);
   }
@@ -537,13 +515,26 @@ export class World {
     slab.keep -= dt;
     if (free && slab.glow > 0) {
       if (slab.keep < 0) slab.glow *= Math.exp(-dt * slab.fade);
-      if (slab.glow < 0.01) slab.glow = 0;
+      // Once it shows no more than it would at rest there is nothing left to fade.
+      if (slab.keep < 0 && slab.glow <= Math.max(0.01, this.atRest))
+        slab.glow = 0;
       busy = true;
     }
+    // A slab whose page has not come is one of the oldest, which the table comes to last.
+    const { tile } = slab;
+    slab.here =
+      tile === null || slab.held !== null
+        ? 1
+        : clamp((this.table.shown - (tile.number - 1) - 0.25) / 0.5, 0, 1);
+    const alone = slab.wantsOnly ? 1 : 0;
+    if (Math.abs(alone - slab.alone) > 0.004) {
+      slab.alone = ease(slab.alone, alone, 11, dt);
+      busy = true;
+    } else slab.alone = alone;
     const want =
-      slab.tile === null
+      tile === null
         ? 0
-        : Math.max(this.atRest, slab.glow, slab === this.newest ? 1 : 0);
+        : Math.max(this.atRest, slab.glow, tile.number === this.nights ? 1 : 0);
     if (Math.abs(want - slab.colour) > 0.002) {
       slab.colour = ease(slab.colour, want, 13, dt);
       busy = true;
@@ -636,6 +627,10 @@ function newSlab(x: number, y: number): Slab {
     flipV: 0,
     flipTo: 0,
     flippedAt: -9,
+    here: 1,
+    only: 0,
+    wantsOnly: false,
+    alone: 0,
     ringed: false,
   };
 }

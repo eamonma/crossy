@@ -40,6 +40,7 @@ export function tile(over: Partial<CrewTile> = {}): CrewTile {
     people,
     squares,
     order: white,
+    lead: null,
     ...over,
   };
 }

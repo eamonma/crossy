@@ -11,6 +11,7 @@ import { ANIMALS } from "./animals";
 import type { AnimalPose, BandTile, KilnFrame, KilnTile } from "./fired";
 import { guardOf, hexOf, parseRgb, thinOf } from "./kilnColor";
 import type { Rgb } from "./kilnColor";
+import { drawPorcelain } from "./porcelain";
 
 /** The tile's render (kiln/tile.py): half its side, its corner, the frame it is drawn in, how it
  * grows and leans up, and where its shadow lies. */
@@ -22,10 +23,7 @@ const LEAN = { x: -0.03, y: -0.06 };
 const CAST = 0.13;
 /** A wave tile's glaze is cached at this many levels. */
 const STEPS = 12;
-/** A glazed figure keeps this much of its shading; its shadow lies at this much. */
-const SHADE = 0.35;
-/** The soft shade round a glazed figure: how dark, and its blur as a share of the still. */
-const RIM = { strength: 0.5, blur: 0.03 };
+/** A figure's shadow lies at this much. */
 const FIGURE_SHADOW = 0.6;
 /** The glaze runs down a figure with a soft edge this share of its height. */
 const POUR_SOFT = 0.22;
@@ -379,10 +377,7 @@ export class KilnPainter {
     return s;
   }
 
-  /** A figure under its clear glaze: white porcelain, whoever its title names. The bisque lit up
-   * by itself (screened, so its ink-dot eyes stay ink), its shading thinned to a grey, the satin
-   * white, and no wider than the bisque. Under it all, its rim: a soft shade close round it, so a
-   * lit edge stands off a white board. */
+  /** A figure under its clear glaze (porcelain.ts), once per size. */
   private porcelain(
     kind: string,
     st: FigureStills,
@@ -392,22 +387,7 @@ export class KilnPainter {
     let s = this.figures.get(k);
     if (s !== undefined) return s;
     s = make(px, px);
-    const g = s.getContext("2d")!;
-    g.imageSmoothingQuality = "high";
-    g.drawImage(st.bisque, 0, 0, px, px);
-    g.globalCompositeOperation = "screen";
-    g.drawImage(st.bisque, 0, 0, px, px);
-    g.globalCompositeOperation = "source-over";
-    g.globalAlpha = SHADE;
-    g.drawImage(st.shade, 0, 0, px, px);
-    g.globalAlpha = 1;
-    g.drawImage(st.sheen, 0, 0, px, px);
-    g.globalCompositeOperation = "destination-in";
-    g.drawImage(st.bisque, 0, 0, px, px);
-    g.globalCompositeOperation = "destination-over";
-    g.shadowColor = `rgb(0 0 0 / ${RIM.strength})`;
-    g.shadowBlur = RIM.blur * px;
-    g.drawImage(st.bisque, 0, 0, px, px);
+    drawPorcelain(s.getContext("2d")!, st, px);
     this.figures.set(k, s);
     return s;
   }

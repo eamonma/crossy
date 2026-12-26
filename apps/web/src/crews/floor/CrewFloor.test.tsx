@@ -45,6 +45,12 @@ vi.mock("./stage", () => ({
     ring(gameId: string | null) {
       stage.calls.push(`ring ${gameId}`);
     }
+    animal(kind: string | null, hops = false) {
+      stage.calls.push(`animal ${kind}${hops ? " hops" : ""}`);
+    }
+    turnTo(shown: number | null) {
+      stage.calls.push(`turn ${shown}`);
+    }
     dress = vi.fn();
     setTable = vi.fn();
     setStill = vi.fn();
@@ -109,8 +115,15 @@ async function openCrew(
     </SidebarProvider>,
   );
   // The picture is loaded on its own.
-  for (let i = 0; i < 40 && stage.events === null && !stage.breaks; i += 1)
-    await open.settle();
+  await vi.waitFor(
+    async () => {
+      await open!.settle();
+      if (stage.events === null && !stage.breaks && it_.lastSolvedAt !== null)
+        throw new Error("not loaded yet");
+    },
+    { timeout: 15_000 },
+  );
+  await open.settle();
   await open.settle();
   await open.settle();
   return { screen: open, ...api };
@@ -147,7 +160,13 @@ describe("a crew's solved puzzles laid out", () => {
     expect(words()).toContain("Second Breakfast");
     expect(words()).not.toContain("Open puzzle");
     expect(words()).toContain("Look closer");
-    await look({ tile: stage.tiles[1]!, placed: null, closer: false });
+    await look({
+      tile: stage.tiles[1]!,
+      placed: null,
+      closer: false,
+      kind: null,
+      shown: null,
+    });
     await screen.press("Open puzzle");
     expect(went.room).toHaveBeenLastCalledWith("mine");
   });
@@ -155,9 +174,21 @@ describe("a crew's solved puzzles laid out", () => {
   it("says how far in while a puzzle is played, and what to do with one held up", async () => {
     const { screen } = await openCrew({ json: laid(1) });
     const one = stage.tiles[0]!;
-    await look({ tile: one, placed: 12, closer: false });
+    await look({
+      tile: one,
+      placed: 12,
+      closer: false,
+      kind: null,
+      shown: null,
+    });
     expect(words()).toContain(`12 of ${one.order.length} squares`);
-    await look({ tile: one, placed: null, closer: true });
+    await look({
+      tile: one,
+      placed: null,
+      closer: true,
+      kind: null,
+      shown: null,
+    });
     await screen.press("Put the puzzle back");
     expect(stage.calls.at(-1)).toBe("closer null");
     expect(screen.find("How much of the puzzle is filled in")).toBeDefined();
@@ -206,9 +237,101 @@ describe("a crew's solved puzzles laid out", () => {
     expect(screen.text()).toContain("Joined");
   });
 
+  describe("its animals and its table", () => {
+    const tiles = [
+      tile({
+        gameId: "g3",
+        number: 3,
+        title: "Salt",
+        lead: { kind: "closer", by: [1], cell: 0 },
+      }),
+      tile({
+        gameId: "g2",
+        number: 2,
+        title: "Low Tide",
+        lead: { kind: "sprinter", by: [0], cell: 3 },
+      }),
+      tile({
+        number: 1,
+        people: [{ userId: null, slot: 4 }],
+        lead: { kind: "closer", by: [0], cell: 1 },
+      }),
+    ];
+    const json = { ...laid(3), tiles };
+
+    it("an animal says its title, whom it was for and the day", async () => {
+      await openCrew({ json });
+      const touch = (one: CrewTile, kind: string) =>
+        look({ tile: one, placed: null, closer: false, kind, shown: null });
+      await touch(stage.tiles[0]!, "closer");
+      expect(words()).toMatch(/^The closerTheoSalt, .*2026/);
+      // Somebody who has left is counted and not named.
+      await touch(stage.tiles[2]!, "closer");
+      expect(words()).toMatch(/^The closer1 otherSecond Breakfast, /);
+    });
+
+    it("the room's own moment is everyone's who was there", async () => {
+      await openCrew({
+        json: {
+          ...laid(1),
+          tiles: [tile({ lead: { kind: "wave", by: [], cell: null } })],
+        },
+      });
+      await look({
+        tile: stage.tiles[0]!,
+        placed: null,
+        closer: false,
+        kind: "wave",
+        shown: null,
+      });
+      expect(words()).toMatch(/^The conga lineYou and Theo/);
+    });
+
+    it("has a button for each kind, once, on the last puzzle that earned it", async () => {
+      const { screen } = await openCrew({ json });
+      const group = document.querySelectorAll(".crew-floor-keys")[1]!;
+      const keys = [...group.querySelectorAll("button")];
+      expect(keys.map((k) => k.textContent!.split(",")[0])).toEqual([
+        "The closer. Theo. Salt",
+        "The sprinter. You. Low Tide",
+      ]);
+      await screen.press(keys[1]!);
+      expect(stage.calls).toContain("animal sprinter hops");
+    });
+
+    it("turned back it says the day, how many there were, and the newest then", async () => {
+      await openCrew({ json });
+      const night = (shown: number, one: CrewTile | null) =>
+        look({ tile: one, placed: null, closer: false, kind: null, shown });
+      await night(2, stage.tiles[1]!);
+      expect(words()).toMatch(/2026.*2 puzzlesLow Tide was the newest\.$/);
+      await night(3, stage.tiles[0]!);
+      expect(words()).toBe("Today3 puzzles");
+      await night(0, null);
+      expect(words()).toBe("Before the first puzzle0 puzzles");
+    });
+
+    it("a title this build has never heard of leaves the puzzle as it is", async () => {
+      await openCrew({
+        json: {
+          ...laid(1),
+          tiles: [tile({ lead: { kind: "marathon", by: [0], cell: 0 } })],
+        },
+      });
+      expect(document.querySelectorAll(".crew-floor-keys")).toHaveLength(1);
+      expect(words()).toContain("Second Breakfast");
+    });
+  });
+
   it("no word on screen calls it a floor, a tile or a table", async () => {
     const { screen } = await openCrew({ json: laid(2) });
-    await look({ tile: stage.tiles[0]!, placed: null, closer: true });
+    await look({
+      tile: stage.tiles[0]!,
+      placed: null,
+      closer: true,
+      kind: null,
+      shown: null,
+    });
     expect(
       `${screen.text()} ${document.body.innerHTML.match(/aria-label="[^"]*"/g)?.join(" ")}`,
     ).not.toMatch(/\b(floor|tiles?|table)\b/i);

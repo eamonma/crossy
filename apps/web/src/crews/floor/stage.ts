@@ -5,7 +5,9 @@
 // always the page's (`touch-action: pan-y`), and the browser takes the finger back the moment it goes that
 // way. Sideways plays a puzzle, and once it has begun it may go anywhere. A finger that keeps still picks
 // a slab up, and then the page stays where it is until the slab is down. Two fingers are the floor's:
-// closer, further and along. Nothing the page needs is ever taken from it.
+// closer, further and along. An animal follows the same rule: sideways or held still it comes up, and up
+// and down is the page. The table alone is turned whichever way the finger goes, since a turn goes every
+// way: that is the one small place a page cannot be scrolled from.
 import type { CrewTile, TilePlace } from "@crossy/protocol";
 import {
   clamp,
@@ -18,12 +20,15 @@ import {
   toScreen,
 } from "./camera";
 import type { Camera, Frame } from "./camera";
+import { loadFigure, spotOn } from "./figures";
 import type { Look, Pressed } from "./look";
 import { Painter } from "./painter";
 import type { Table } from "./painter";
 import { Sound } from "./sound";
-import { SLAB, World, placedAt } from "./world";
-import type { Hand, Slab, Told } from "./world";
+import { SLAB } from "./measures";
+import { World, placedAt } from "./world";
+import type { Hand, Slab } from "./things";
+import type { Told } from "./world";
 
 /** How long a finger keeps still to pick a slab up. */
 const HOLD_MS = 360;
@@ -43,6 +48,10 @@ export interface Looking {
   readonly placed: number | null;
   /** Held up large. */
   readonly closer: boolean;
+  /** An animal of this kind was touched, and `tile` is the puzzle it stands for. */
+  readonly kind: string | null;
+  /** The table is turned back, or was touched: how many puzzles are shown, `tile` the last of them. */
+  readonly shown: number | null;
 }
 
 export interface StageEvents {
@@ -68,8 +77,10 @@ interface Finger {
   vy: number;
   last: number;
   hold: number | undefined;
-  mode: "slab" | "carry" | "ground" | "pair" | "pinned" | "spent";
+  mode: Hand["mode"] | "pair" | "pinned" | "spent";
   dragged: boolean;
+  /** It kept still on an animal, so it may go any way now. */
+  free: boolean;
 }
 interface Pair {
   readonly a: Finger;
@@ -86,6 +97,7 @@ export class Stage {
   private readonly painter: Painter;
   private readonly fingers = new Map<number, Finger>();
   private readonly off = new AbortController();
+  private readonly asked = new Set<string>();
   private pair: Pair | null = null;
   private frame: Frame = { w: 1, h: 1, inset: { l: 0, r: 0, t: 0, b: 0 } };
   private places: readonly TilePlace[] = [];
@@ -101,6 +113,8 @@ export class Stage {
   private near = false;
   private pressed: { at: number; slab: Slab | null } = { at: 0, slab: null };
   private looked: Slab | null = null;
+  /** The words are the table's. */
+  private turning = false;
   private square = -1;
   private raf = 0;
   private then = 0;
@@ -120,7 +134,7 @@ export class Stage {
     this.painter = new Painter(this.canvas);
     host.prepend(this.canvas);
     this.sound = new Sound(sound);
-    this.world = new World((told) => this.heard(told));
+    this.world = new World((told) => this.heard(told), spotOn);
     this.world.still = still;
     this.listen();
   }
@@ -132,7 +146,18 @@ export class Stage {
     this.places = places;
     this.world.lay(places, tiles);
     this.painter.lay(tiles);
+    for (const kind of this.world.herd.animals.keys()) this.fetch(kind);
     this.refit(grew);
+  }
+  /** An animal comes when it comes, and stands up in its place. */
+  private fetch(kind: string): void {
+    if (this.asked.has(kind)) return;
+    this.asked.add(kind);
+    void loadFigure(kind).then((figure) => {
+      if (figure === null || this.off.signal.aborted) return;
+      this.painter.addFigure(figure);
+      this.wake();
+    });
   }
   dress(look: Look): void {
     this.painter.dress(look);
@@ -167,10 +192,44 @@ export class Stage {
 
   private show(slab: Slab | null, placed: number | null = null): void {
     this.looked = slab;
+    this.turning = false;
+    this.world.herd.shown = null;
     this.events.look({
       tile: slab?.tile ?? null,
       placed,
       closer: slab !== null && this.world.pinned?.slab === slab,
+      kind: null,
+      shown: null,
+    });
+  }
+  /** An animal answers for the puzzle it stands for, which keeps only the squares of whoever it is for. */
+  private showAnimal(kind: string): void {
+    const home = this.world.herd.animals.get(kind)?.home;
+    if (home == null) return;
+    this.looked = home;
+    this.turning = false;
+    this.world.herd.shown = kind;
+    this.events.look({
+      tile: home.tile,
+      placed: null,
+      closer: false,
+      kind,
+      shown: null,
+    });
+  }
+  private showNight(): void {
+    const shown = Math.round(this.world.table.shown);
+    this.looked = null;
+    this.turning = true;
+    this.world.herd.shown = null;
+    this.events.look({
+      tile:
+        this.world.slabs.find((slab) => slab.tile?.number === shown)?.tile ??
+        null,
+      placed: null,
+      closer: false,
+      kind: null,
+      shown,
     });
   }
   private slabOf(gameId: string): Slab | null {
@@ -219,6 +278,20 @@ export class Stage {
     this.show(slab, to >= 1 ? null : placedAt(slab.tile, to));
     this.wake();
   }
+  /** An animal, for whoever moves by keyboard: what it stands for, and with `hops` it answers. */
+  animal(kind: string | null, hops = false): void {
+    if (kind === null) this.world.herd.shown = null;
+    else this.showAnimal(kind);
+    if (kind !== null && hops) this.world.herd.hop(kind);
+    this.wake();
+  }
+  /** Hold the table where this many puzzles are shown, or let it wind forward. */
+  turnTo(shown: number | null): void {
+    if (shown === null) {
+      if (this.world.table.hand === "keys") this.world.table.letGo(0);
+    } else this.world.table.hold(shown);
+    this.wake();
+  }
   zoomBy(times: number): void {
     const { w, h, inset } = this.frame;
     const [px, py] = [w / 2, (h - inset.b + inset.t) / 2];
@@ -265,6 +338,17 @@ export class Stage {
   // Sound
 
   private heard(told: Told): void {
+    if (told.what === "night") {
+      const { table } = this.world;
+      this.sound.hear(told, told.shown * 7, 0);
+      // The words go forward with it, unless something else has been touched since.
+      if (this.turning || table.hand !== null) this.showNight();
+      return;
+    }
+    if ("kind" in told) {
+      const animal = this.world.herd.animals.get(told.kind)!;
+      return this.sound.hear(told, told.kind.length, this.panOf(animal));
+    }
     const { tile } = told.slab;
     if (told.what === "lift" && tile !== null) {
       this.painter.press(told.slab, this.events.underside(tile));
@@ -276,8 +360,8 @@ export class Stage {
     }
     this.sound.hear(told, (tile?.number ?? 0) * 7, this.panOf(told.slab));
   }
-  private panOf(slab: Slab): number {
-    const { x } = toScreen(this.frame, this.cam, slab);
+  private panOf(at: TilePlace): number {
+    const { x } = toScreen(this.frame, this.cam, at);
     return (x / this.frame.w) * 1.2 - 0.6;
   }
 
@@ -345,6 +429,8 @@ export class Stage {
       if (
         f.mode === "carry" ||
         f.mode === "pair" ||
+        f.mode === "table" ||
+        f.free ||
         (f.mode === "pinned" && f.dragged) ||
         this.world.hands.get(f.key)?.moved === true
       )
@@ -373,6 +459,7 @@ export class Stage {
       hold: undefined,
       mode: "spent",
       dragged: false,
+      free: false,
     };
     this.fingers.set(e.pointerId, finger);
     const { world, cam } = this;
@@ -393,11 +480,23 @@ export class Stage {
     const hand = world.down(finger.key, at.x, at.y, {
       s: cam.s,
       big,
-      over: finger.touch ? big * 0.5 + 44 / cam.s : 0,
+      over: !finger.touch
+        ? 0
+        : world.herd.at(at.x, at.y, cam.s) !== null
+          ? 62 / cam.s
+          : big * 0.5 + 44 / cam.s,
     });
     finger.mode = hand.mode;
     // A touch may be the page about to scroll, so its words wait until it is not.
     if (!finger.touch && hand.slab !== null) this.show(hand.slab);
+    if (hand.animal !== null && !finger.touch)
+      this.showAnimal(hand.animal.kind);
+    if (hand.animal !== null)
+      finger.hold = window.setTimeout(() => {
+        finger.free = true;
+        this.showAnimal(hand.animal!.kind);
+      }, HOLD_MS);
+    if (hand.mode === "table") this.canvas.style.cursor = "grabbing";
     if (hand.mode === "slab")
       finger.hold = window.setTimeout(() => {
         if (hand.moved || finger.mode !== "slab" || this.pair !== null) return;
@@ -432,7 +531,7 @@ export class Stage {
         const held = toFloor(this.frame, this.cam, x - dx, y - dy);
         this.lookFrom(this.cam.s, x, y, held);
       }
-    } else if (finger.mode === "slab" || finger.mode === "carry")
+    } else if (finger.mode !== "spent" && finger.mode !== "pair")
       this.feed(finger);
     this.wake();
   }
@@ -471,7 +570,9 @@ export class Stage {
   }
 
   /** The words stay on what was touched last. Two quick presses hold a slab up. */
-  private wasOn({ mode, moved, slab }: Hand, now: number): void {
+  private wasOn({ mode, moved, slab, animal }: Hand, now: number): void {
+    if (animal !== null) return this.showAnimal(animal.kind);
+    if (mode === "table") return this.showNight();
     if (slab === null || mode === "ground") return;
     const twice =
       mode === "slab" &&
@@ -490,6 +591,7 @@ export class Stage {
     if (hand === undefined) return;
     const carried = hand.mode === "carry";
     // A slab in the hand stays in sight.
+    const { free } = finger;
     const half = carried
       ? Math.min(frame.w / 2, (hand.big * cam.s) / 2 - 8)
       : 0;
@@ -502,6 +604,8 @@ export class Stage {
     // A touch plays only once it has gone sideways: up and down is the page about to scroll.
     const sideways =
       !finger.touch ||
+      free ||
+      hand.mode === "table" ||
       hand.moved ||
       Math.abs(finger.x - finger.x0) > Math.abs(finger.y - finger.y0);
     world.move(
@@ -516,6 +620,9 @@ export class Stage {
     if (carried) {
       if (Math.abs(finger.vx) > FLICK && hand.slab !== null)
         world.turnOver(hand.slab);
+    } else if (hand.moved && hand.animal !== null) {
+      if (this.world.herd.shown !== hand.animal.kind)
+        this.showAnimal(hand.animal.kind);
     } else if (hand.moved && hand.slab !== null) this.plays(hand.slab);
   }
 
@@ -657,10 +764,14 @@ export class Stage {
   private hover(x: number, y: number): void {
     const { world } = this;
     const at = toFloor(this.frame, this.cam, x, y);
-    const on =
-      this.onPinned(x, y) !== null ||
-      (world.pinned === null && world.slabAt(at.x, at.y) !== null);
-    this.canvas.style.cursor = on ? "pointer" : this.near ? "grab" : "";
+    const held = world.pinned !== null;
+    const thing = held ? "ground" : world.under(at.x, at.y, this.cam.s).mode;
+    this.canvas.style.cursor =
+      this.onPinned(x, y) !== null || thing === "slab"
+        ? "pointer"
+        : thing === "animal" || thing === "table" || (this.near && !held)
+          ? "grab"
+          : "";
   }
 
   // Frames
@@ -696,6 +807,7 @@ export class Stage {
     this.world.atRest = colourAtRest(
       inView(this.frame, this.cam, this.places.length),
     );
+    this.world.scale = this.cam.s;
     const more = this.world.step(dt);
     this.painter.draw(this.world, this.cam, this.frame);
     this.drawn += 1;

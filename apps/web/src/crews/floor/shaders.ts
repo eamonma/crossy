@@ -17,12 +17,13 @@ precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in float aFace;
 layout(location=3) in vec4 iPlace; // x y z size
 layout(location=4) in vec4 iTurn;  // tilt x, tilt y, yaw, flip
-layout(location=5) in vec4 iShows; // how far in, at rest, colour, ring
+layout(location=5) in vec4 iShows; // how far in, at rest, colour, how far alone and 2 more when ringed
 layout(location=6) in vec4 iPuzzle; // layer, first square, columns, rows
-layout(location=7) in vec4 iMore;  // squares placed, how much of the slab it fills, underside's layer, -
+layout(location=7) in vec4 iMore;  // squares placed, how much of the slab it fills, underside's layer, how much of it is there
+layout(location=8) in float iOnly; // whose squares it shows alone, a bit for each
 ${VIEW}
 out vec2 vUv; out vec3 vNor; out vec3 vAt;
-flat out vec4 vShows; flat out vec4 vPuzzle; flat out vec4 vMore; flat out float vFace; flat out vec3 vX; flat out vec3 vY;
+flat out vec4 vShows; flat out vec4 vPuzzle; flat out vec4 vMore; flat out float vOnly; flat out float vFace; flat out vec3 vX; flat out vec3 vY;
 mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0., 0.,c,s, 0.,-s,c);}
 mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s, 0.,1.,0., s,0.,c);}
 mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0., -s,c,0., 0.,0.,1.);}
@@ -30,14 +31,14 @@ void main(){
   mat3 m = rz(iTurn.z)*rx(iTurn.x)*ry(iTurn.y + iTurn.w);
   vec3 at = m*(aPos*iPlace.w) + iPlace.xyz;
   vUv = aPos.xy + .5; vNor = m*aNor; vX = m[0]; vY = m[1]; vAt = at;
-  vShows = iShows; vPuzzle = iPuzzle; vMore = iMore; vFace = aFace;
+  vShows = iShows; vPuzzle = iPuzzle; vMore = iMore; vOnly = iOnly; vFace = aFace;
   gl_Position = project(at);
 }`;
 
 export const SLAB_FS = `#version 300 es
 precision highp float; precision highp sampler2DArray;
 in vec2 vUv; in vec3 vNor; in vec3 vAt;
-flat in vec4 vShows; flat in vec4 vPuzzle; flat in vec4 vMore; flat in float vFace; flat in vec3 vX; flat in vec3 vY;
+flat in vec4 vShows; flat in vec4 vPuzzle; flat in vec4 vMore; flat in float vOnly; flat in float vFace; flat in vec3 vX; flat in vec3 vY;
 uniform sampler2D uSquares; uniform sampler2DArray uField, uBlocks, uUnder;
 uniform vec3 uPeople[13];
 uniform vec3 uPaper, uBlock, uClay, uDeep, uRing;
@@ -51,6 +52,7 @@ void main(){
   vec2 fw0 = fwidth(uv);
   vec3 c;
   float gloss = 1.;
+  float ring = step(1.5, vShows.w), alone = vShows.w - 2.*ring;
   if (vFace > .5 && vFace < 1.5) { // the side: bare clay under a lip of glaze
     c = mix(uDeep, uClay, clamp(.5+.5*dot(n, normalize(vec3(-.5,-.75,.4))),0.,1.));
     gloss = 0.;
@@ -72,7 +74,7 @@ void main(){
     // the four squares round this pixel, weighed so that their edges stay sharp at any size
     vec2 h = g-.5; vec2 f0 = floor(h); vec2 k = clamp((h-f0-.5)/fw+.5, 0., 1.);
     float dark=0., lit=0.; vec3 crisp=vec3(0.);
-    bool played = vShows.y < .999;
+    bool played = vShows.y < .999 || alone > .001;
     ivec2 last = ivec2(size)-1;
     for (int j=0;j<2;j++) for (int i=0;i<2;i++) {
       ivec2 q = clamp(ivec2(f0)+ivec2(i,j), ivec2(0), last);
@@ -83,14 +85,15 @@ void main(){
       else if (played && e.r < 253.5) {
         // in once its turn has come, and the newest few brightest
         float behind = vShows.x*vMore.x - (floor(e.b+.5)*256.+floor(e.a+.5)) - .5;
-        float a = step(0., behind)*(mix(.5,.6,uDark)+.38*clamp(1.-behind/9., 0., 1.));
+        float a = step(0., behind)*(mix(.5,.6,uDark)+.38*clamp(1.-behind/9., 0., 1.)*(1.-vShows.y));
+        a *= mix(1., mod(floor(vOnly/exp2(floor(e.g+.5))+.0001), 2.), alone);
         crisp += w*a*uPeople[int(e.r+.5)]; lit += w*a;
       }
     }
     dark = mix(dark, texture(uBlocks, vec3(b, L)).r, smoothstep(.3,.75,pw))*inside;
     vec4 f = texture(uField, vec3(b, L))*uStrength;
     vec3 rested = uPaper*(1.-f.a)+f.rgb;
-    vec3 face = played ? mix(uPaper*(1.-lit)+crisp, rested, vShows.y) : rested;
+    vec3 face = played ? mix(uPaper*(1.-lit)+crisp, rested, vShows.y*(1.-alone)) : rested;
     face = mix(uPaper, face, vShows.z);
     if (pw < .16) { // a hairline between squares, once they are large enough to have one
       vec2 l = abs(fract(g-.5)-.5)/fw;
@@ -115,11 +118,11 @@ void main(){
   c += roll*max(dif,0.)*mix(vec3(.05),vec3(.16,.18,.23),uDark);
   // by night, one pool of light round the table
   c *= mix(1., mix(1.12,.62,smoothstep(0.,1.,length(vAt.xy)/uPool)), uDark);
-  if (vShows.w > 0. && vFace<.5) { // whoever moves by keyboard is here: ink, and paper inside it to show on ink
+  if (ring > .5 && vFace<.5) { // whoever moves by keyboard is here: ink, and paper inside it to show on ink
     c = mix(c, uPaper, 1.-smoothstep(.062,.068,d));
     c = mix(c, uRing, 1.-smoothstep(.040,.046,d));
   }
-  o = vec4(c, 1.);
+  o = vec4(c, vMore.w);
 }`;
 
 /** Soft shadows on the ground and under a slab in the air. */
@@ -145,6 +148,26 @@ export const PICTURE_FS = `#version 300 es
 precision highp float; precision highp sampler2DArray;
 in vec2 vUv; in vec2 vAt; uniform sampler2DArray uPicture; uniform float uLayer, uTint, uDark, uPool; out vec4 o;
 void main(){ vec4 t = texture(uPicture, vec3(vUv, uLayer)); o=vec4(t.rgb*uTint*mix(1., mix(1.08,.66,smoothstep(0.,1.,length(vAt)/uPool)), uDark), t.a); }`;
+
+/** A picture that faces the reader, standing on the floor: an animal, and its shadow. It turns round where
+ * it is held or stands, so there is a step before the turn and one after. */
+export const FIGURE_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 aPos;
+uniform vec3 uAt; uniform vec2 uSize; uniform float uLeans; uniform vec4 uSteps; // before the turn, after it
+${VIEW}
+out vec2 vUv; out vec2 vAt;
+void main(){
+  vUv = aPos*.5+.5; vAt = uAt.xy;
+  float c = cos(uLeans), s = sin(uLeans);
+  vec2 v = mat2(c,s,-s,c)*(aPos*uSize + uSteps.xy) + uSteps.zw;
+  vec4 p = project(uAt);
+  gl_Position = vec4(p.xy + vec2(v.x, -v.y)*2.*uF/uView, p.zw);
+}`;
+export const FIGURE_FS = `#version 300 es
+precision highp float; precision highp sampler2DArray;
+in vec2 vUv; in vec2 vAt; uniform sampler2DArray uPicture; uniform float uLayer, uAlpha, uDark, uPool; uniform vec3 uTint; out vec4 o;
+void main(){ vec4 t = texture(uPicture, vec3(vUv, uLayer)); o=vec4(t.rgb*uTint*mix(1., mix(1.08,.66,smoothstep(0.,1.,length(vAt)/uPool)), uDark), t.a)*uAlpha; }`;
 
 export const GROUND_VS = `#version 300 es
 precision highp float; layout(location=0) in vec2 aPos; out vec2 vS; void main(){ vS=aPos; gl_Position=vec4(aPos,0.,1.); }`;

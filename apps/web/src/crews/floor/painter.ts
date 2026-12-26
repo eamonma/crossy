@@ -6,9 +6,11 @@ import { BLOCKS, FIELD, blocksOf, fieldOf, fillOf, squaresOf } from "./bake";
 import type { Rgb } from "./bake";
 import { LEAN, focal, toScreen } from "./camera";
 import type { Camera, Frame } from "./camera";
+import { FIGURE, FOOT } from "./figures";
+import type { Figure } from "./figures";
 import {
+  CHAIR,
   PICTURE,
-  TABLE,
   UNDERSIDE,
   drawChair,
   drawTop,
@@ -17,6 +19,8 @@ import {
 } from "./look";
 import type { FloorChair, Look, Pressed } from "./look";
 import {
+  FIGURE_FS,
+  FIGURE_VS,
   GROUND_FS,
   GROUND_VS,
   PICTURE_FS,
@@ -26,19 +30,25 @@ import {
   SLAB_FS,
   SLAB_VS,
 } from "./shaders";
-import { SLAB, THICK } from "./world";
-import type { Slab, World } from "./world";
+import { SLAB, TABLE_HIGH, TABLE_RADIUS, THICK } from "./measures";
+import type { Animal, Slab } from "./things";
+import type { World } from "./world";
 import type { Mask } from "@crossy/protocol";
 
 /** Floats for one slab, and for one shadow. */
-const SLAB_ROW = 20;
+const SLAB_ROW = 24;
 const SHADE_ROW = 8;
 /** Squares in a row of the texture that holds them all. */
 const SQUARES_WIDE = 1024;
 /** Undersides kept at once: one in each hand, one held up, and one on its way down. */
 const UNDERSIDES = 4;
+/** The most kinds of animal there is room for. There are 28. */
+const KINDS = 40;
 /** Chairs, then the top, then what is under it. */
 const CHAIRS = 12;
+
+/** White glaze by moonlight. */
+const MOONLIT: Rgb = [0.83, 0.88, 0.99];
 
 type Gl = WebGL2RenderingContext;
 interface Program {
@@ -60,7 +70,7 @@ export interface Table {
 export class Painter {
   private readonly gl: Gl;
   private readonly programs: Record<
-    "slab" | "shade" | "picture" | "ground",
+    "slab" | "shade" | "picture" | "figure" | "ground",
     Program
   >;
   private readonly quad: WebGLVertexArrayObject;
@@ -69,6 +79,9 @@ export class Painter {
   private readonly corners: number;
   private readonly undersides: WebGLTexture;
   private readonly pictures: WebGLTexture;
+  /** Each kind's porcelain, and its shadow in the layer after. */
+  private readonly figures: WebGLTexture;
+  private readonly layerOf = new Map<string, number>();
   private readonly underOf = new Map<Slab, number>();
   private squares: WebGLTexture | null = null;
   private field: WebGLTexture | null = null;
@@ -94,6 +107,7 @@ export class Painter {
       slab: build(gl, SLAB_VS, SLAB_FS),
       shade: build(gl, SHADE_VS, SHADE_FS),
       picture: build(gl, PICTURE_VS, PICTURE_FS),
+      figure: build(gl, FIGURE_VS, FIGURE_FS),
       ground: build(gl, GROUND_VS, GROUND_FS),
     };
     const mesh = slabMesh();
@@ -105,13 +119,16 @@ export class Painter {
     gl.bindVertexArray(null);
     this.undersides = stack(gl, UNDERSIDE, UNDERSIDES, gl.RGBA8, true);
     this.pictures = stack(gl, PICTURE, CHAIRS + 2, gl.RGBA8, true);
-    const { slab, picture } = this.programs;
+    this.figures = stack(gl, FIGURE, KINDS * 2, gl.RGBA8, true);
+    const { slab, picture, figure } = this.programs;
     gl.useProgram(slab.program);
     ["uSquares", "uField", "uBlocks", "uUnder"].forEach((name, i) =>
       gl.uniform1i(slab.at[name]!, i),
     );
     gl.useProgram(picture.program);
     gl.uniform1i(picture.at["uPicture"]!, 4);
+    gl.useProgram(figure.program);
+    gl.uniform1i(figure.at["uPicture"]!, 5);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     // The floor's `y` goes down the screen, so what faces the reader goes round the other way.
@@ -142,6 +159,16 @@ export class Painter {
     upload(gl, this.pictures, CHAIRS, drawTop(look, table.mask));
     upload(gl, this.pictures, CHAIRS + 1, drawUnderTop(look));
     smaller(gl, this.pictures);
+  }
+
+  /** An animal has come. Until it has, its puzzle stands without it. */
+  addFigure({ kind, body, shadow }: Figure): void {
+    if (this.layerOf.size >= KINDS || this.layerOf.has(kind)) return;
+    const layer = this.layerOf.size * 2;
+    this.layerOf.set(kind, layer);
+    upload(this.gl, this.figures, layer, body);
+    upload(this.gl, this.figures, layer + 1, shadow);
+    smaller(this.gl, this.figures);
   }
 
   /** The puzzles there are. What is there already is left as it is. */
@@ -265,9 +292,9 @@ export class Painter {
       world.slabs.flatMap((s) => groundShade(s, look.dark)),
     );
     this.drawSlabs(world, frame, cam, look, pool, false);
-    this.drawTable(frame, cam, look, pool);
+    this.drawTable(world.table.turn, frame, cam, look, pool);
+    this.drawAnimals(world, frame, cam, look, pool, false);
     const lifted = world.slabs.filter((slab) => slab.up > 0.001);
-    if (lifted.length === 0) return;
     this.shade(
       frame,
       cam,
@@ -275,6 +302,7 @@ export class Painter {
       lifted.flatMap((s) => airShade(s, look.dark)),
     );
     this.drawSlabs(world, frame, cam, look, pool, true);
+    this.drawAnimals(world, frame, cam, look, pool, true);
   }
 
   /** Point a program at the view. */
@@ -316,7 +344,7 @@ export class Painter {
       this.rows = new Float32Array((world.slabs.length + 16) * SLAB_ROW);
     let n = 0;
     for (const slab of world.slabs) {
-      if (slab.up > 0.001 !== lifted) continue;
+      if (slab.up > 0.001 !== lifted || slab.here < 0.01) continue;
       this.rows.set(this.rowOf(slab), n * SLAB_ROW);
       n += 1;
     }
@@ -364,16 +392,17 @@ export class Painter {
     return [
       slab.drawX,
       slab.drawY,
-      slab.z + up * 0.05,
+      // One that comes back with the table comes down into its place.
+      slab.z + up * 0.05 + (1 - slab.here) * 0.5,
       slab.size,
       slab.tiltX + slab.levelX * (1 - up),
       slab.tiltY + slab.levelY * (1 - up),
-      slab.yaw,
+      slab.yaw + (1 - slab.here) * 0.12,
       slab.flip,
       slab.at,
       slab.settle,
       slab.colour,
-      slab.ringed ? 1 : 0,
+      Math.min(1, slab.alone) + (slab.ringed ? 2 : 0),
       laid?.layer ?? -1,
       laid?.first ?? 0,
       cols,
@@ -381,17 +410,27 @@ export class Painter {
       order.length,
       fillOf(Math.max(rows, cols)),
       this.underOf.get(slab) ?? -1,
+      Math.min(1, slab.here * 2.6),
+      slab.only,
+      0,
+      0,
       0,
     ];
   }
 
-  private drawTable(frame: Frame, cam: Camera, look: Look, pool: number): void {
+  private drawTable(
+    turned: number,
+    frame: Frame,
+    cam: Camera,
+    look: Look,
+    pool: number,
+  ): void {
     const { gl } = this;
     const chairs = this.table.chairs.slice(0, CHAIRS);
     // Many people: smaller chairs, so twelve fit round.
-    const width = TABLE.chair * (chairs.length > 7 ? 0.74 : 1);
+    const width = CHAIR * (chairs.length > 7 ? 0.74 : 1);
     const places = chairs.map(({ turn, up }) => {
-      const far = TABLE.radius + (up ? 0.03 : 0.105);
+      const far = TABLE_RADIUS + (up ? 0.03 : 0.105);
       return { turn, x: Math.cos(turn) * far, y: Math.sin(turn) * far };
     });
     this.shade(frame, cam, look, [
@@ -400,7 +439,7 @@ export class Painter {
           ? []
           : [x + 0.012, y + 0.028, -THICK, width * 0.42, 0.028, 0.36, 0, 1],
       ),
-      ...[0.03, 0.075, -THICK, TABLE.radius * 0.97, 0.06],
+      ...[0.03, 0.075, -THICK, TABLE_RADIUS * 0.97, 0.06],
       ...[look.dark ? 0.54 : 0.34, 0, 1],
     ]);
     const { picture } = this.programs;
@@ -441,10 +480,109 @@ export class Painter {
         lay(i, x, y, z, width, turn + Math.PI / 2, tint);
     });
     for (let k = 0; k < 4; k += 1)
-      lay(CHAIRS + 1, 0, 0, TABLE.high - 0.045 + k * 0.012, TABLE.radius * 2);
-    lay(CHAIRS, 0, 0, TABLE.high, TABLE.radius * 2);
+      lay(CHAIRS + 1, 0, 0, TABLE_HIGH - 0.045 + k * 0.012, TABLE_RADIUS * 2);
+    lay(CHAIRS, 0, 0, TABLE_HIGH, TABLE_RADIUS * 2, turned);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.activeTexture(gl.TEXTURE0);
+  }
+
+  /** The far ones first. One in a hand is over everything. */
+  private drawAnimals(
+    world: World,
+    frame: Frame,
+    cam: Camera,
+    look: Look,
+    pool: number,
+    held: boolean,
+  ): void {
+    const { gl } = this;
+    const animals = [...world.herd.animals.values()]
+      .filter((a) => a.here > 0.02 && (a.held !== null) === held)
+      .sort((a, b) => a.y - b.y);
+    if (animals.length === 0) return;
+    const { figure } = this.programs;
+    this.view(figure, frame, cam);
+    gl.uniform1f(figure.at["uDark"]!, look.dark ? 1 : 0);
+    gl.uniform1f(figure.at["uPool"]!, pool);
+    gl.activeTexture(gl.TEXTURE5);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.figures);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindVertexArray(this.quad);
+    for (const animal of animals) {
+      const layer = this.layerOf.get(animal.kind);
+      if (layer !== undefined)
+        this.drawAnimal(world, animal, layer, look, world.herd.width(cam.s));
+    }
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  private drawAnimal(
+    world: World,
+    animal: Animal,
+    layer: number,
+    look: Look,
+    full: number,
+  ): void {
+    const { gl } = this;
+    const { at } = this.programs.figure;
+    const held = animal.held !== null;
+    const wide = full * (0.6 + 0.4 * animal.here);
+    const over = held && Math.hypot(animal.x, animal.y) < TABLE_RADIUS;
+    let z = animal.onTable || over ? TABLE_HIGH : 0;
+    let lean = animal.lean;
+    const slab =
+      held || animal.onTable ? null : world.slabAt(animal.x, animal.y);
+    if (slab !== null) {
+      // It rides the slab it stands on.
+      z +=
+        slab.z +
+        Math.sin(slab.tiltX) * (animal.y - slab.y) -
+        Math.sin(slab.tiltY) * (animal.x - slab.x);
+      lean += slab.tiltY * 0.55;
+    }
+    const put = (
+      which: number,
+      [x, y]: readonly [number, number],
+      [w, h]: readonly [number, number],
+      turn: number,
+      steps: readonly [number, number, number, number],
+      alpha: number,
+      tint: Rgb,
+    ): void => {
+      gl.uniform1f(at["uLayer"]!, which);
+      gl.uniform3f(at["uAt"]!, x, y, z);
+      gl.uniform2f(at["uSize"]!, w / 2, h / 2);
+      gl.uniform1f(at["uLeans"]!, turn);
+      gl.uniform4f(at["uSteps"]!, ...steps);
+      gl.uniform1f(at["uAlpha"]!, alpha);
+      gl.uniform3fv(at["uTint"]!, tint);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+    const { high, here } = animal;
+    const foot = FOOT - 0.5;
+    put(
+      layer + 1,
+      [animal.x + high * 0.3, animal.y + high * 0.36],
+      [wide, wide],
+      0,
+      [0, -wide * foot, 0, 0],
+      (look.dark ? 0.87 : 0.62) * here * (1 - Math.min(0.55, high * 1.4)),
+      [1, 1, 1],
+    );
+    const squash = Math.min(0.3, Math.max(-0.3, animal.squash));
+    // On its feet it leans from them. In a hand it hangs from its back.
+    const hangs = held && world.hands.get(animal.held!)?.moved === true;
+    const pivot = hangs ? 0.27 : 0;
+    put(
+      layer,
+      [animal.x, animal.y],
+      [wide * (1 + squash * 0.5), wide * (1 - squash)],
+      lean,
+      [0, wide * (pivot - foot), 0, -high - wide * pivot],
+      Math.min(1, here * 1.3),
+      look.dark ? MOONLIT : [1, 1, 1],
+    );
   }
 
   /** Give the graphics chip back what this holds. */
@@ -455,10 +593,11 @@ export class Painter {
 
 /** Under a slab in its bed, and the bed itself once the slab is out of it. */
 function groundShade(slab: Slab, dark: boolean): number[] {
+  if (slab.here < 0.01) return [];
   const out = Math.min(1, Math.max(0, slab.up * 3));
   const bed = [
     ...[slab.x + 0.012, slab.y + 0.022, -THICK, SLAB / 2, 0.035],
-    ...[(dark ? 0.64 : 0.34) * (1 - out), slab.yaw, 0.1],
+    ...[(dark ? 0.64 : 0.34) * slab.here ** 2 * (1 - out), slab.yaw, 0.1],
   ];
   return out === 0
     ? bed
