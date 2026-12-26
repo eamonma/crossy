@@ -122,12 +122,24 @@ internal fun resendCodeLabel(secondsLeft: Int): String =
  * shows and the busy/error for each; the screen renders it. `Closed` keeps the OTP path behind the
  * "Continue another way" affordance so the providers stay primary. `Email` collects the address.
  * `Code` collects the code for the address it was sent to, carrying that address for the
- * "we sent a code to {email}" line and the resend.
+ * "we sent a code to {email}" line and the resend, and how many codes went out, which the resend's
+ * countdown runs from.
  */
 sealed interface EmailOtpStep {
     data object Closed : EmailOtpStep
     data class Email(val error: String?) : EmailOtpStep
-    data class Code(val email: String, val error: String?) : EmailOtpStep
+    data class Code(val email: String, val error: String?, val sends: Int = 1) : EmailOtpStep {
+        /** Resend code was answered. One that did not go out starts no wait for the next. */
+        fun resent(isSent: Boolean): Code =
+            if (isSent) copy(error = null, sends = sends + 1) else copy(error = Copy.arrival.email.error.sendFailed)
+    }
+
+    /** The step with [sentence] under its field. Closed has none: the ways in have their own line. */
+    fun saying(sentence: String): EmailOtpStep = when (this) {
+        Closed -> this
+        is Email -> copy(error = sentence)
+        is Code -> copy(error = sentence)
+    }
 }
 
 /** The one-time code length the server issues, read by the field cap and the Verify gate so the two
@@ -342,9 +354,8 @@ private fun WaysIn(
         )
 
         is EmailOtpStep.Code -> CodeEntry(
-            email = step.email,
+            step = step,
             isBusy = otpBusy,
-            error = step.error,
             onVerify = onVerifyCode,
             onResend = onResendCode,
             onUseDifferentEmail = onEmailStep,
@@ -477,20 +488,20 @@ private fun EmailEntry(
  *  error. Verify stays disabled until the code is complete and while a verify is in flight (the
  *  AuthSession re-entrancy contract already no-ops a double call; this keeps the button honest). */
 @Composable
-private fun CodeEntry(
-    email: String,
+internal fun CodeEntry(
+    step: EmailOtpStep.Code,
     isBusy: Boolean,
-    error: String?,
     onVerify: (code: String) -> Unit,
     onResend: () -> Unit,
     onUseDifferentEmail: () -> Unit,
 ) {
+    val email = step.email
+    val error = step.error
     var code by remember(email) { mutableStateOf("") }
-    // The cooldown counts down from a fresh code (keyed on the address) and again on each resend
-    // (the nonce restarts the effect), so the resend cannot outrun GoTrue's send limiter.
-    var resendNonce by remember(email) { mutableStateOf(0) }
+    // The cooldown counts down from each code that went out, so the resend cannot outrun GoTrue's send
+    // limiter; one that failed leaves the resend on offer.
     var secondsLeft by remember(email) { mutableStateOf(RESEND_COOLDOWN_SECONDS) }
-    LaunchedEffect(email, resendNonce) {
+    LaunchedEffect(email, step.sends) {
         secondsLeft = RESEND_COOLDOWN_SECONDS
         while (secondsLeft > 0) {
             delay(1_000)
@@ -523,10 +534,7 @@ private fun CodeEntry(
         modifier = Modifier.fillMaxWidth(),
     ) { Text(verifyCodeLabel(isBusy)) }
     TextButton(
-        onClick = {
-            resendNonce += 1
-            onResend()
-        },
+        onClick = onResend,
         enabled = !isBusy && secondsLeft == 0,
         modifier = Modifier.fillMaxWidth(),
     ) {

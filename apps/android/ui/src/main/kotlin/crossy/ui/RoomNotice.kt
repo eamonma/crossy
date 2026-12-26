@@ -28,6 +28,10 @@ enum class RoomNotice(val durationMs: Long) {
     END_GAME_FAILED(4_000),
     REMOVE_FAILED(4_000),
     SHARE_CARD_FAILED(4_000),
+
+    /** Join in never reached the server, or was refused: the person still watches. */
+    JOIN_IN_UNREACHED(4_000),
+    JOIN_IN_FAILED(4_000),
     LINK_COPIED(1_600),
 
     /** A TV's code was accepted and Show on a TV has closed: the TV will show the room shortly. */
@@ -38,11 +42,17 @@ enum class RoomNotice(val durationMs: Long) {
             END_GAME_FAILED -> Copy.room.endGame.failed
             REMOVE_FAILED -> Copy.room.roster.remove.failed
             SHARE_CARD_FAILED -> Copy.share.card.failed
+            JOIN_IN_UNREACHED -> Copy.common.errors.network
+            JOIN_IN_FAILED -> Copy.common.errors.unknown
             LINK_COPIED -> Copy.room.share.copied
             TV_CONNECTED -> Copy.remote.tv.connected
         }
 
     companion object {
+        /** Why Join in left the person watching. */
+        fun joinInFailed(failure: ArrivalFailure): RoomNotice =
+            if (failure.code == null) JOIN_IN_UNREACHED else JOIN_IN_FAILED
+
         /** The confirmation a Copy link earns on this release. Android 13 (API 33) and later shows its
          *  own confirmation whenever an app copies to the clipboard, so the room adds none there (a
          *  second would double it); earlier releases say nothing, so the room says Copied. */
