@@ -72,10 +72,12 @@ import crossy.api.AuthProvider
 import crossy.api.CrossyApiError
 import crossy.api.EndgameRoutes
 import crossy.api.ShareCard
+import crossy.app.notifications.NotificationsInApp
 import crossy.protocol.AnalysisView
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.CrewBrief
 import crossy.protocol.CreateGameRequest
+import crossy.protocol.CrewNotification
 import crossy.protocol.ErrorCode
 import crossy.protocol.GameSummary
 import crossy.protocol.GameView
@@ -99,6 +101,7 @@ import crossy.ui.DisplayNameOnboardingScreen
 import crossy.ui.DisplayNameOutcome
 import crossy.ui.EmailOtpStep
 import crossy.ui.GridGround
+import crossy.ui.crews.CrewsScreen
 import crossy.ui.currentGround
 import crossy.ui.ColoursControl
 import crossy.ui.groundFor
@@ -160,6 +163,8 @@ import crossy.ui.crews.CrewsOnRooms
 import crossy.ui.crews.NewGameSheet
 import crossy.ui.crews.NewGameModel
 import crossy.ui.crews.NextGame
+import crossy.ui.crews.NotificationAskSheet
+import crossy.ui.crews.NotificationReason
 import crossy.ui.crews.hasChoice
 import crossy.ui.plan.LocalPageFoot
 import crossy.ui.plan.PlanCard
@@ -299,6 +304,7 @@ fun CrossyApp(
     factory: RoomTransportFactory,
     redirects: OAuthRedirects,
     pendingLinks: PendingLinks = PendingLinks(),
+    phone: NotificationsInApp,
 ) {
     // The colours (Settings, Colours), one store for the whole app: Appearance's mode and the day or
     // night theme it picks build the shell's ground, CrossyTheme provides it to every screen, and a
@@ -345,8 +351,11 @@ fun CrossyApp(
     val takesLinks = !linkWaits && screen != Screen.Arrival && screen !is Screen.Onboarding
     val showsCrewLink = pendingLinks.crew != null && takesLinks
     val showsSlopLink = pendingLinks.slop != null && !showsCrewLink && takesLinks
+    // The app's own question about notifications, while it is up.
+    var notificationAsk by remember { mutableStateOf<NotificationReason?>(null) }
     val standsOn = crewsScreen(
-        screen, tab == ShellTab.ROOMS, isCovered = joinPrefill != null || isChoosing || showsCrewLink || showsSlopLink,
+        screen, tab == ShellTab.ROOMS,
+        isCovered = joinPrefill != null || isChoosing || showsCrewLink || showsSlopLink || notificationAsk != null,
     )
     val crews = rememberCrewsModel(session, standsOn)
     val plan = rememberPlanModel(session)
@@ -371,6 +380,7 @@ fun CrossyApp(
         tab = ShellTab.ROOMS
         joinPrefill = null
         nextGame = null
+        notificationAsk = null
         signedInAs(null)
         screen = Screen.SignIn
     }
@@ -482,6 +492,8 @@ fun CrossyApp(
         )
     // A room by its id alone, from a crew: its view first, then the room.
     fun openGame(gameId: String, arrival: CrewsArrival = CrewsArrival.JOINED) {
+        // Already in: its notification was still up.
+        if ((screen as? Screen.Room)?.gameId == gameId) return
         val from = screen.takeIf { it is Screen.Crew } ?: Screen.Shell
         scope.launch {
             runCatching { session.api.game(gameId) }
@@ -530,9 +542,38 @@ fun CrossyApp(
             }
         }
         crews.onShowInvitations = {
+            joinPrefill = null
             tab = ShellTab.ROOMS
             screen = Screen.Shell
         }
+    }
+
+    // A press on an invitation's notification (PROTOCOL.md section 12d): its puzzle's room opens, or the
+    // waiting room of a puzzle being made, or its crew's page, or Rooms, where the invitation is or what became
+    // of it is said. It waits until somebody is signed in and has a name.
+    val isIn = screen !is Screen.SignIn && screen !is Screen.Arrival && screen !is Screen.Onboarding
+    val pressed = phone.notifications.pending
+    LaunchedEffect(pressed, isIn) {
+        if (pressed == null || !isIn) return@LaunchedEffect
+        phone.notifications.took(pressed)
+        scope.launch {
+            when (pressed) {
+                is CrewNotification.Answer.Join -> crews.join(pressed.id, fromNotification = true)
+                is CrewNotification.Answer.Open -> crews.open(pressed.id)
+                is CrewNotification.Answer.NotNow -> Unit
+            }
+        }
+    }
+    val turnOnNotifications = phone.rememberTurnOn()
+    // Somebody with a reason to want notifications has not been asked, and is on Rooms or a crew's page with
+    // nothing over it, the plan's card included. Never in a room. Whatever is still moving finishes first.
+    val asksAboutNotifications = phone.notifications.canAsk && crews.notificationReason != null &&
+        !(PlanCardPlace.stands(standsOn, crews.standing) && plan.card != null) &&
+        (standsOn == CrewsScreen.Home || (screen is Screen.Crew && (standsOn as? CrewsScreen.Elsewhere)?.covered == false))
+    LaunchedEffect(asksAboutNotifications) {
+        if (!asksAboutNotifications) return@LaunchedEffect
+        delay(1_000)
+        notificationAsk = crews.notificationReason
     }
 
     // System back from a room, Join or New game returns to the shell rather than leaving the app.
@@ -678,6 +719,7 @@ fun CrossyApp(
                         onWait = ::openCrewWait,
                         onStart = { choosePuzzle(NextGame(crewId = it)) },
                         onHome = { screen = Screen.Shell },
+                        notifications = phone.onCrewPage(turnOnNotifications),
                     )
 
                     is Screen.SlopAsk -> SlopAskScreen(
@@ -729,6 +771,20 @@ fun CrossyApp(
             exit = fadeOut(),
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 60.dp),
         ) { HeldInviteBar(onJoin = { screen = Screen.Shell }) }
+        notificationAsk?.let { reason ->
+            fun answered() {
+                notificationAsk = null
+                crews.answerNotifications()
+            }
+            NotificationAskSheet(
+                reason, crews.you,
+                onTurnOn = {
+                    answered()
+                    turnOnNotifications()
+                },
+                onNotNow = ::answered,
+            )
+        }
         // Somebody signed out signs in from the sheet of a link.
         val linkSignIn = if (screen != Screen.SignIn) null else CrewLinkSignIn(
             isBusy = linkProvider != null, onProvider = { linkProvider = it }, onOther = { linkWaits = true },

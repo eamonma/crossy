@@ -46,6 +46,16 @@ android {
         // takes this host's codes as App Links. Same in every backend, so it stays in defaultConfig
         // rather than the flavors below.
         buildConfigField("String", "INVITE_HOST", "\"crossy.ing\"")
+
+        // The Firebase project that carries messages to this app, read by FirebaseSetup alone. The four are
+        // what a google-services.json would hold, and with any of them empty the app runs and is sent
+        // nothing. They are in every copy of the app and public by design. The API key says which app is
+        // asking and authorises nothing on its own: sending takes the service account's key, which only the
+        // session service has.
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"party-crossy-app\"")
+        buildConfigField("String", "FIREBASE_SENDER_ID", "\"566998617985\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"1:566998617985:android:f596f096fd2d745da4e280\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"AIzaSyDncJbjwDJLXAoCfspxzr4iVkpePR4Ypfo\"")
     }
 
     // The backend a build dials, selected in Android Studio's Build Variants panel (devDebug ships
@@ -172,6 +182,7 @@ dependencies {
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
     implementation(libs.zxing.core)
+    implementation(libs.firebase.messaging)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     // Test-only: the activity itself on the JVM, JUnit 4 under Robolectric run by the vintage engine, as :ui's.

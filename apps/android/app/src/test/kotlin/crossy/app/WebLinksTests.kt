@@ -3,7 +3,6 @@
 
 package crossy.app
 
-import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import org.junit.Assert.assertEquals
@@ -20,7 +19,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [29, 35], application = Application::class)
+@Config(sdk = [29, 35], application = CrossyApplication::class)
 class WebLinksTests {
     private val context = RuntimeEnvironment.getApplication()
     private val token = "mM3nq0aVt8Lx2cYb7RkQzA"

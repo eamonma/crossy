@@ -122,6 +122,11 @@ Android main looper (it is JVM-pure), so confinement is the composition root's j
   (`app/build.gradle.kts`), and unsigned without one. The app takes the https links of
   crossy.party and crossy.ing once that key's fingerprint is in the hosts' `assetlinks.json`
   (`apps/api/src/well-known/android.ts`).
+- **AAD-7 One session in the process, and no Google-services plugin.** `CrossyApplication` holds the
+  account's session and this phone's notifications, since a message from Firebase and a press on Not now run
+  the app with no activity, and a refresh token is spent once. The activity lends the session its captcha
+  WebView. Firebase is set up in code from the values in `app/build.gradle.kts` (`FirebaseSetup`), so a fresh
+  clone needs no file, and only `:app` knows of it.
 - **AAD-6 Widget/Glance deferred.** The iOS widget extension has no Android twin yet.
 
 ## Engine purity on this side of the fence (INV-9)
