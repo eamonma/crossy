@@ -383,9 +383,6 @@ messages:
   studio.notLoaded.reload:
     text: "Reload"
     note: "Button under that. Reloads the page."
-  studio.panels.notBuilt:
-    text: This panel isn't ready yet.
-    note: Shown in a panel that is still being made.
 
   # Layouts: which panels show, and where
   studio.layouts.theme.name:

@@ -636,11 +636,6 @@ export const studio = {
        */
       tab: "Theme",
     },
-    /**
-     * This panel isn't ready yet.
-     * Note: Shown in a panel that is still being made.
-     */
-    notBuilt: "This panel isn’t ready yet.",
   },
   notLoaded: {
     /**
@@ -4516,11 +4511,6 @@ export const studioPublish = {
      * Note: While a room starts.
      */
     starting: "Starting a room…",
-    /**
-     * Looking for the room…
-     * Note: After the answer to Start a room was lost.
-     */
-    looking: "Looking for the room…",
     /**
      * Link to the room
      * Note: Label of the field that holds the room's link.
