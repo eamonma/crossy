@@ -2,7 +2,15 @@
 // The whole app, from New crew to the first thing worth keeping, and from Leave crew to the last moment
 // it can be undone: what the server is asked, and when.
 import { act } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { Crew } from "@crossy/protocol";
 import { dismissToasts } from "@/components/ui/sonner";
 import { App } from "../App";
@@ -62,6 +70,9 @@ afterEach(async () => {
   vi.restoreAllMocks();
   copied.mockClear();
 });
+// Sonner takes a toast away 200 ms after it is dismissed, page or no page, and would look for a window that
+// is gone.
+afterAll(() => new Promise<void>((done) => setTimeout(done, 250)));
 
 /** The app over a server that keeps crews. */
 async function open(path: string, crews: Crew[], more: Answers = {}) {
