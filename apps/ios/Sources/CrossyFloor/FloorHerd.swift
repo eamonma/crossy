@@ -7,7 +7,7 @@ import simd
 public struct FloorAnimal: Sendable {
     public let kind: String
     /// Its own place, on the puzzle it was earned at.
-    let home: SIMD2<Float>
+    var home: SIMD2<Float>
     public internal(set) var at: SIMD2<Float>
     var speed = SIMD2<Float>(0, 0)
     /// How high it has hopped.
@@ -24,15 +24,30 @@ public struct FloorAnimal: Sendable {
     public internal(set) var here: Float = 0
     var isSliding = false
     var goesHome = false
+    /// It stepped off a puzzle that was taken up, and goes back when that is down.
+    var hasStoodAside = false
+    /// It is not here at the time the table is turned to.
+    var isLeaving = false
 }
 
 extension FloorWorld {
     /// Who stands where. One that is there already stays as it stands.
     public mutating func stand(_ all: [Standing]) {
         let kind = rider.map { herd[$0].kind }
-        herd = all.map { one in
-            herd.first { $0.kind == one.kind && $0.home == one.spot } ?? FloorAnimal(kind: one.kind, home: one.spot, at: one.spot)
+        var next = all.map { one -> FloorAnimal in
+            guard var known = herd.first(where: { $0.kind == one.kind }) else {
+                return FloorAnimal(kind: one.kind, home: one.spot, at: one.spot)
+            }
+            known.isLeaving = false
+            // Another puzzle is where it stands now, so it leaves wherever it was and walks there.
+            if known.home != one.spot { (known.home, known.goesHome) = (one.spot, true) }
+            return known
         }
+        for var gone in herd where !next.contains(where: { $0.kind == gone.kind }) && gone.here > 0.02 {
+            gone.isLeaving = true
+            next.append(gone)
+        }
+        herd = next
         rider = kind.flatMap { kind in herd.firstIndex { $0.kind == kind } }
     }
     /// Its picture has only now come, so it comes up in its place and is not suddenly there.
@@ -92,9 +107,10 @@ extension FloorWorld {
         var isBusy = false
         for index in herd.indices {
             var animal = herd[index]
-            if animal.here < 1 {
+            let there: Float = animal.isLeaving ? 0 : 1
+            if animal.here != there {
                 isBusy = true
-                animal.here = animal.here > 0.99 ? 1 : ease(animal.here, to: 1, rate: 10, dt)
+                animal.here = abs(animal.here - there) < 0.01 ? there : ease(animal.here, to: there, rate: 10, dt)
             }
             let up: Float = index == rider ? 1 : 0
             if animal.up != up {
@@ -113,6 +129,11 @@ extension FloorWorld {
             }
             isBusy = settle(&animal, dt) || isBusy
             herd[index] = animal
+        }
+        if herd.contains(where: { $0.isLeaving && $0.here == 0 }) {
+            let kind = rider.map { herd[$0].kind }
+            herd.removeAll { $0.isLeaving && $0.here == 0 }
+            rider = kind.flatMap { kind in herd.firstIndex { $0.kind == kind } }
         }
         return isBusy
     }
@@ -168,7 +189,7 @@ extension FloorWorld {
     }
 
     /// A hop comes down and gives a little, and a lean swings out.
-    private func settle(_ animal: inout FloorAnimal, _ dt: Float) -> Bool {
+    private mutating func settle(_ animal: inout FloorAnimal, _ dt: Float) -> Bool {
         var isBusy = false
         if animal.high > 0 || animal.highSpeed != 0 {
             isBusy = true
@@ -177,6 +198,7 @@ extension FloorWorld {
             if animal.high <= 0 {
                 let hit = -animal.highSpeed
                 animal.high = 0
+                if hit > 0.5 { told.append(.foot(clamp(hit / 3, 0, 1))) }
                 if hit > 0.5, !isCalm { animal.squashSpeed = hit * 3.2 }
                 animal.highSpeed = hit > 0.9 && !isCalm ? hit * 0.28 : 0
             }

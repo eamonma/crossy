@@ -17,6 +17,19 @@ public enum FloorTold: Equatable, Sendable {
     case climbs
     /// It has shoved an animal, or two animals have met.
     case bump(Float)
+    /// A puzzle comes up into the crystal, turns over in it, and lands where it was.
+    case lifts
+    case turns
+    case lands(Float)
+    /// It gives under a press, or it does not.
+    case gives
+    case stuck
+    /// The table has gone past a puzzle: one more is there, or one fewer.
+    case night
+    /// Another puzzle begins to play.
+    case plays
+    /// An animal comes down on its feet.
+    case foot(Float)
 }
 
 public struct FloorWorld: Sendable {
@@ -51,11 +64,15 @@ public struct FloorWorld: Sendable {
     public var frame = FloorFrame(size: SIMD2(1, 1)) {
         didSet {
             guard frame != oldValue else { return }
-            // Before the view it is measured against changes.
-            let wasWhole = !isNear
-            whole = FloorCamera.whole(plan.edges, in: frame)
-            if wasWhole { camera = whole }
+            fit(plan.edges)
         }
+    }
+    /// The view with all of this in it, for one that was of the whole.
+    mutating func fit(_ edges: FloorBox) {
+        // Before the view it is measured against changes.
+        let wasWhole = !isNear
+        whole = FloorCamera.whole(edges, in: frame)
+        if wasWhole { camera = whole }
     }
     public var camera = FloorCamera(at: .zero, scale: 60)
     public private(set) var whole = FloorCamera(at: .zero, scale: 60)
@@ -74,12 +91,35 @@ public struct FloorWorld: Sendable {
     /// Which of the herd is on the crystal.
     public internal(set) var rider: Int?
     var told: [FloorTold] = []
+    /// Which puzzles have a room this reader may go into.
+    public var canOpen: [Bool] = []
+    /// The puzzle up in the crystal, and the one it is on its way to.
+    public internal(set) var held: FloorHeld?
+    var takes: Int?
+
+    /// The table turned back in time, and how much of each slab is there now.
+    public internal(set) var turning: FloorTurning
+    public internal(set) var here: [Float]
+    /// How many puzzles there are, as the table has it.
+    public var shown: Int { Int((turning.shown + 0.5).rounded(.down)) }
+    /// The whole floor plays.
+    public internal(set) var playing: FloorPerformance?
+    /// How much of the animals is there. They step off while the floor plays.
+    public internal(set) var figures: Float = 1
+    /// The bell on the table's rim: how far up it stands, and how it swings.
+    public internal(set) var bell = FloorBell()
+    /// How far the table is up to be turned, and whether it is to be.
+    var raised: Float = 0
+    var raisedSpeed: Float = 0
+    public internal(set) var isRaised = false
+    /// The edges with so many laid, for the view to come in as the floor is turned back.
+    let edges: [FloorBox]
 
     /// How far the table has come up to hold the crystal.
     private var welcome: Float = 1
     private var welcomeSpeed: Float = 0
     /// The slab the crystal was last over.
-    private var under: Int?
+    var under: Int?
     /// How strong its light is, and how far past its own that goes: 0 its own, 1 the whole floor.
     public private(set) var lamp: Float = 0
     private var lampSpeed: Float = 0
@@ -99,6 +139,9 @@ public struct FloorWorld: Sendable {
     public init(plan: FloorPlan, tones: [SIMD3<Float>?]) {
         self.plan = plan
         self.tones = tones
+        turning = FloorTurning(count: plan.slabs.count)
+        here = [Float](repeating: 1, count: plan.slabs.count)
+        edges = FloorPlan.edges(plan.slabs)
         rocking = plan.slabs.map { slab in
             Rocking(
                 level: SIMD2(lot(slab.middle, 1), lot(slab.middle, 2)) * 0.016, turn: lot(slab.middle, 3) * 0.012)
@@ -136,10 +179,21 @@ public struct FloorWorld: Sendable {
     /// The table at rest, and come up to hold the crystal, with its rim and chairs clear all round.
     private var tableSmall: Float { max(Self.tableRadius, 20 / camera.scale) }
     private var tableLarge: Float { max(tableSmall, seat / 0.6) }
+    /// Up to be turned: large enough for a finger on its rim, on any screen.
+    private var tableUp: Float {
+        max(tableLarge * 1.05, clamp(min(frame.size.x, frame.size.y) * 0.215, 84, 124) / camera.scale)
+    }
 
-    public var table: Table { Table(radius: mix(tableSmall, tableLarge, max(0, welcome))) }
+    public var table: Table {
+        let own = mix(mix(tableSmall, tableLarge, max(0, welcome)), tableUp, max(0, raised))
+        // It makes room for the picture they all make at the end.
+        return Table(radius: own * max(0.001, 1 - (playing?.picture ?? 0) * 1.2))
+    }
     /// The radius of the crystal's foot.
-    public var crystalSize: Float { mix(free, seat, clamp(crystal.seated, 0, 1.04)) }
+    public var crystalSize: Float {
+        let seat = mix(seat, tableUp * 0.6, max(0, raised)) * max(0.001, 1 - (playing?.picture ?? 0) * 1.2)
+        return mix(free, seat, clamp(crystal.seated, 0, 1.04))
+    }
     /// An animal's picture, in places: never so small that it cannot be made out.
     public static func width(scale: Float) -> Float { max(0.86, 36 / scale) }
     var width: Float { Self.width(scale: camera.scale) }
@@ -158,6 +212,7 @@ public struct FloorWorld: Sendable {
 
     /// Any touch at all.
     public mutating func touch() {
+        playing?.stop()
         isLighting = false
         swell = 0
         glide = nil
@@ -165,6 +220,7 @@ public struct FloorWorld: Sendable {
     /// A finger takes the crystal where it stands.
     public mutating func press(at p: SIMD2<Float>) {
         touch()
+        takes = nil
         crystal.goal = nil
         crystal.speed = .zero
         crystal.hold = crystal.at
@@ -172,6 +228,7 @@ public struct FloorWorld: Sendable {
     }
     /// The finger would have it here.
     public mutating func drag(to p: SIMD2<Float>) {
+        if crystal.isOnTable { raiseTable(false) }
         crystal.isOnTable = false
         crystal.isLanding = false
         crystal.hold = p
@@ -198,6 +255,8 @@ public struct FloorWorld: Sendable {
     /// To a puzzle, by itself.
     public mutating func send(to slab: Int) {
         touch()
+        raiseTable(false)
+        takes = nil
         crystal.isOnTable = false
         crystal.isLanding = false
         crystal.hold = nil
@@ -205,6 +264,9 @@ public struct FloorWorld: Sendable {
     }
     /// Back in its place.
     public mutating func sitDown() {
+        takes = nil
+        putBack()
+        raiseTable(false)
         crystal.hold = nil
         crystal.goal = .zero
         crystal.isOnTable = true
@@ -250,6 +312,9 @@ public struct FloorWorld: Sendable {
             let was = (crystal.at, crystal.speed)
             var moves = stepCrystal(dt)
             moves = stepTable(dt) || moves
+            moves = stepHeld(dt) || moves
+            moves = stepTurning(dt) || moves
+            moves = stepPlaying(dt) || moves
             meet(from: was.0, dt)
             moves = stepHerd(dt, shove: (crystal.speed - was.1) / dt) || moves
             moves = stepSlabs(dt) || moves
@@ -291,7 +356,7 @@ public struct FloorWorld: Sendable {
             if simd_length(crystal.speed) * scale < FloorCrystal.settles {
                 if isAtTable {
                     sitDown()
-                } else if let slab = plan.closest(to: crystal.at) {
+                } else if let slab = plan.closest(to: crystal.at), here[slab] > 0.5 {
                     // It stops square on whatever it is nearly on already.
                     crystal.goal = plan.slabs[slab].middle
                 } else {
@@ -341,6 +406,7 @@ public struct FloorWorld: Sendable {
             crystal.high += crystal.highSpeed * dt
             if crystal.high <= top {
                 told.append(.table(clamp(-crystal.highSpeed / 1.4, 0.55, 1)))
+                if !plan.slabs.isEmpty { playing = FloorPerformance(count: plan.slabs.count, isCalm: isCalm) }
                 (crystal.high, crystal.highSpeed, crystal.isLanding) = (top, 0, false)
             }
             return true
@@ -370,12 +436,12 @@ public struct FloorWorld: Sendable {
 
     /// What it goes over, whom it takes along, and whom it shoves aside.
     private mutating func meet(from was: SIMD2<Float>, _ dt: Float) {
-        guard !crystal.isOnTable else {
+        guard !crystal.isOnTable, held == nil else {
             under = nil
             return
         }
         let points = simd_length(crystal.speed) * camera.scale
-        let slab = crystal.high < 0.06 ? plan.slab(at: crystal.at) : nil
+        let slab = crystal.high < 0.06 ? slab(at: crystal.at) : nil
         if let slab, slab != under {
             under = slab
             strike(slab, from: was, force: clamp(points / 1300, 0.12, 0.8))
@@ -388,6 +454,14 @@ public struct FloorWorld: Sendable {
     // MARK: - The slabs
 
     /// It comes on to a slab from here: that tips, and the ones beside it rock.
+    /// It lands in its place, and the ones round it rock.
+    mutating func rock(_ index: Int, force: Float) {
+        let k = force * (isCalm ? 0.12 : 1)
+        push(index, by: SIMD2(lot(plan.slabs[index].middle, 7), lot(plan.slabs[index].middle, 8)), force: k * 5)
+        for next in plan.neighbours[index] {
+            push(next, by: plan.slabs[index].middle - plan.slabs[next].middle, force: k * 2.4)
+        }
+    }
     private mutating func strike(_ index: Int, from p: SIMD2<Float>, force: Float) {
         let k = force * (isCalm ? 0.12 : 1)
         push(index, by: (p - plan.slabs[index].middle), force: k * 7)
@@ -436,7 +510,7 @@ public struct FloorWorld: Sendable {
         var isBusy = swell > 0 || abs(lampSpeed) + abs(lamp - 1) + abs(reachSpeed) + abs(reach - (isWide ? 1 : 0)) > 0.004
         if !isBusy { (lamp, lampSpeed, reach, reachSpeed) = (1, 0, isWide ? 1 : 0, 0) }
 
-        let slab = crystal.isOnTable ? nil : plan.slab(at: crystal.at)
+        let slab = crystal.isOnTable ? nil : slab(at: crystal.at)
         let to = slab.flatMap { tones.indices.contains($0) ? tones[$0] : nil } ?? Self.plain
         tone += (to - tone) * (1 - exp(-dt * 6))
         if simd_reduce_add(simd_abs(to - tone)) > 0.004 { isBusy = true } else { tone = to }
@@ -459,10 +533,14 @@ public struct FloorWorld: Sendable {
             crystal.at.x + lean.x, -crystal.at.y - lean.y, crystal.high + max(0.42, size * 0.55 + wide * all * 0.1))
         return FloorLight(
             isDark: isDark, sun: sun, lampAt: at, lampReach: mix(max(2.3, points / scale), all, wide),
-            lamp: tone * lamp, reach: wide)
+            lamp: tone * lamp * (1 - 0.72 * smooth(0, 0.8, lifted)), reach: wide)
     }
     /// The light in the glass itself.
-    public var glow: SIMD3<Float> { tone * lamp * (1 + reach * 0.8) * (isDark ? 1 : 0.42) }
+    public var glow: SIMD3<Float> {
+        tone * lamp * (1 + reach * 0.8) * (isDark ? 1 : 0.42) * (1 - smooth(0, 0.45, lifted))
+    }
     /// What the crystal does with the sun falls on the floor only while it stands there.
-    public var gathers: Float { 1 - smooth(0.12, 0.5, crystal.high / max(0.2, crystalSize)) }
+    public var gathers: Float {
+        (1 - smooth(0.12, 0.5, crystal.high / max(0.2, crystalSize))) * (1 - smooth(0, 0.25, lifted))
+    }
 }

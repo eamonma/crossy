@@ -103,8 +103,8 @@ final class CrewFloorModelTests: XCTestCase {
     func test_oneAnimalOfEachKind_onTheLastOfItsPuzzles() {
         let tiles = [2: Self.tile(2, kind: "closer"), 5: Self.tile(5, kind: "closer"), 4: Self.tile(4, kind: "unheard-of")]
         let laid = FloorLaid(stones: Self.stones, tiles: tiles)
-        XCTAssertEqual(laid.standing.map(\.kind), ["closer"])
-        XCTAssertEqual(laid.standing.map(\.slab), [4])
+        XCTAssertEqual(laid.standing().map(\.kind), ["closer"])
+        XCTAssertEqual(laid.standing().map(\.slab), [4])
     }
 
     func test_theReaderSitsAtTheFootOfTheTable() {

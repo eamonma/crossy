@@ -9,18 +9,23 @@ struct FloorLaid: Sendable {
     let plan: FloorPlan
     /// In the plan's order. Nil for one whose colours have not come: a white slab in its place.
     let puzzles: [FloorPuzzle?]
-    let standing: [FloorWorld.Standing]
+    /// What each puzzle's animal is and where it would stand, nil for one with none.
+    private let stands: [FloorWorld.Standing?]
 
     /// `known` is a plan of the same stones, to use again.
     init(_ stones: [FloorStone], _ puzzles: [FloorPuzzle?], known: FloorPlan? = nil) {
         let plan = known.flatMap { $0.stones == stones ? $0 : nil } ?? FloorPlan(stones)
         self.plan = plan
         self.puzzles = puzzles
-        let on = standingOn(leads: puzzles.map { $0?.lead?.kind })
-        standing = on.sorted { $0.value < $1.value }.compactMap { kind, number in
-            let index = number - 1
-            return puzzles[index]?.spot(on: plan.slabs[index]).map { .init(kind: kind, slab: index, spot: $0) }
+        stands = puzzles.enumerated().map { index, puzzle in
+            guard let puzzle, let lead = puzzle.lead, let spot = puzzle.spot(on: plan.slabs[index]) else { return nil }
+            return .init(kind: lead.kind, slab: index, spot: spot)
         }
+    }
+
+    /// The animals on the floor with so many of the puzzles shown: one of each kind.
+    func standing(shown: Int? = nil) -> [FloorWorld.Standing] {
+        standingOn(leads: stands.map { $0?.kind }, shown: shown).values.sorted().compactMap { stands[$0 - 1] }
     }
 
     init(stones: [CrewStone], tiles: [Int: CrewTile], known: FloorPlan? = nil) {
@@ -40,7 +45,7 @@ extension FloorPuzzle {
                 guard !isBlack else { return Self.black }
                 return who.map { UInt8(tile.people[$0].slot ?? Self.someone) } ?? Self.nobody
             },
-            lead: tile.lead.map { Lead(kind: $0.kind, cell: $0.cell) })
+            order: tile.order, lead: tile.lead.map { Lead(kind: $0.kind, cell: $0.cell) })
     }
 }
 

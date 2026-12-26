@@ -98,9 +98,9 @@
                 fit()
             }
             world!.paint(laid.puzzles.map { $0 != nil })
-            world!.stand(laid.standing)
+            world!.stand(laid.standing())
             wake()
-            let kinds = laid.standing.map(\.kind).filter { renderer?.has($0) == false }
+            let kinds = laid.standing().map(\.kind).filter { renderer?.has($0) == false }
             Task { [weak self] in
                 for kind in kinds {
                     guard let picture = await Self.picture(kind) else { continue }

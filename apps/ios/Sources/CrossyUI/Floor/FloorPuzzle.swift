@@ -14,6 +14,8 @@ struct FloorPuzzle: Equatable, Sendable {
     let stone: FloorStone
     /// Row by row, one for each square: a roster slot, or one of these two.
     let squares: [UInt8]
+    /// The squares in the order they were placed.
+    var order: [Int] = []
     static let black: UInt8 = 255
     /// A square nobody is known to have placed.
     static let nobody: UInt8 = 254
@@ -68,6 +70,8 @@ struct FloorLook: Equatable {
     let white: SIMD3<Float>
     let notch: SIMD3<Float>
     let seat: SIMD3<Float>
+    /// Words pressed into clay.
+    let pressed: SIMD3<Float>
     /// The roster's twelve on this ground, and last somebody nobody remembers.
     let people: [SIMD3<Float>]
 
@@ -84,7 +88,8 @@ struct FloorLook: Equatable {
             clay = SIMD3(0.5, 0.53, 0.62)
             white = SIMD3(0.84, 0.87, 0.93)
             notch = SIMD3(0.42, 0.45, 0.55)
-            seat = SIMD3(0.1, 0.12, 0.17)
+            seat = SIMD3(0.47, 0.5, 0.6)
+            pressed = SIMD3(0.15, 0.17, 0.22)
             people = roster + [SIMD3(0.41, 0.43, 0.47)]
         } else {
             // A step down from the page, so that the white glaze stands off it.
@@ -96,7 +101,8 @@ struct FloorLook: Equatable {
             clay = SIMD3(0.84, 0.815, 0.76)
             white = SIMD3(0.985, 0.98, 0.965)
             notch = SIMD3(0.73, 0.66, 0.55)
-            seat = SIMD3(0.165, 0.15, 0.125)
+            seat = SIMD3(0.69, 0.66, 0.59)
+            pressed = SIMD3(0.42, 0.37, 0.29)
             people = roster + [SIMD3(0.55, 0.55, 0.53)]
         }
     }

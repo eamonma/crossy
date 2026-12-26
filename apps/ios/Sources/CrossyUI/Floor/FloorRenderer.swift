@@ -17,10 +17,14 @@
             var sun = SIMD4<Float>(), sunColour = SIMD4<Float>(), sky = SIMD4<Float>(), earth = SIMD4<Float>()
             var lamp = SIMD4<Float>(), lampColour = SIMD4<Float>()
             var table = SIMD4<Float>(), gem = SIMD4<Float>(), glow = SIMD4<Float>()
+            var turn = SIMD4<Float>(0, 0, 0, 1), holds = SIMD4<Float>(), picture = SIMD4<Float>(), shows = SIMD4<Float>()
             var ground = SIMD4<Float>(), far = SIMD4<Float>(), shade = SIMD4<Float>(), paper = SIMD4<Float>()
             var block = SIMD4<Float>(), clay = SIMD4<Float>(), notch = SIMD4<Float>(), seat = SIMD4<Float>()
         }
-        private struct SlabRow { var at: SIMD4<Float>, turn: SIMD4<Float>, size: SIMD4<Float> }
+        private struct SlabRow {
+            var at: SIMD4<Float>, turn: SIMD4<Float>, size: SIMD4<Float>
+            var more = SIMD4<Float>(1, 1, 1, 0), light = SIMD4<Float>(0, 0, 0, 1)
+        }
         private struct ShadeRow { var at: SIMD4<Float>, how: SIMD4<Float> }
         private struct SolidRow { var at: SIMD4<Float>, turn: SIMD4<Float>, colour: SIMD4<Float>, inner: SIMD4<Float> }
         private struct FigureRow { var foot: SIMD4<Float>, x: SIMD4<Float>, y: SIMD4<Float>, tint: SIMD4<Float>, from: SIMD4<Float> }
@@ -41,7 +45,7 @@
         let device: MTLDevice
         private let queue: MTLCommandQueue
         private var made: Made?
-        private let slab, table, chair, crystal: Shape
+        private let slab, table, chair, bell, crystal: Shape
         /// The corners of the crystal's shoulder, which are drawn finer than the rest.
         private let shoulder: Range<Int>
         private let nearest: MTLDepthStencilState
@@ -51,6 +55,13 @@
         private var puzzles: [FloorPuzzle?] = []
         private var chairs: [FloorChair] = []
         private var squares: MTLBuffer?
+        private var whens: MTLBuffer?
+        /// The puzzle in the hand, square on, for the crystal to look at, and the words on its back.
+        private let board, boardMany, boardDepth: MTLTexture
+        private let words: MTLTexture
+        private var hasWords = false
+        private static let boardSide = 768
+        private static let wordsSide = FloorPicture.wordsSide
         private var puzzleRows: MTLBuffer?
         private var field: MTLTexture?
         private var blocks: MTLTexture?
@@ -118,18 +129,39 @@
                     corners += [a, a + 1, a + down, a + 1, a + down + 1, a + down]
                 }
             }
+            let square = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: Self.format, width: Self.boardSide, height: Self.boardSide, mipmapped: false)
+            square.usage = [.renderTarget, .shaderRead]
+            square.storageMode = .private
+            let board = device.makeTexture(descriptor: square)
+            square.textureType = .type2DMultisample
+            square.sampleCount = Self.samples
+            square.usage = .renderTarget
+            #if os(iOS)
+                square.storageMode = .memoryless
+            #endif
+            let boardMany = device.makeTexture(descriptor: square)
+            square.pixelFormat = .depth32Float
+            let boardDepth = device.makeTexture(descriptor: square)
+            let page = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: .rgba8Unorm, width: Self.wordsSide, height: Self.wordsSide, mipmapped: true)
+            page.usage = .shaderRead
+            page.storageMode = .shared
+            let words = device.makeTexture(descriptor: page)
             let stand = Self.stack(.rgba8Unorm, side: Self.pictureSide, layers: EndgameAnimals.kinds.count)
             guard let queue = device.makeCommandQueue(), let slab = shape(FloorShapes.slab()),
-                let table = shape(FloorShapes.table()), let chair = shape(FloorShapes.chair()),
+                let table = shape(FloorShapes.table()), let chair = shape(FloorShapes.chair()), let bell = shape(FloorShapes.bell()),
                 let crystal = shape(FloorShapes.crystal()), let nearest = depthState(writes: true),
                 let looksOnly = depthState(writes: false), let caustic, let causticMany, let causticRaw,
+                let board, let boardMany, let boardDepth, let words,
                 let net = device.makeBuffer(bytes: corners, length: corners.count * 4, options: .storageModeShared),
                 let pictures = device.makeTexture(descriptor: stand)
             else { return nil }
             (self.device, self.queue) = (device, queue)
             let parts = FloorShapes.crystal().map(\.part)
             shoulder = (parts.firstIndex(of: 2) ?? 0)..<((parts.lastIndex(of: 2) ?? -1) + 1)
-            (self.slab, self.table, self.chair, self.crystal) = (slab, table, chair, crystal)
+            (self.slab, self.table, self.chair, self.bell, self.crystal) = (slab, table, chair, bell, crystal)
+            (self.board, self.boardMany, self.boardDepth, self.words) = (board, boardMany, boardDepth, words)
             (self.causticMany, self.causticRaw, self.net) = (causticMany, causticRaw, net)
             (self.nearest, self.looksOnly, self.caustic, self.pictures) = (nearest, looksOnly, caustic, pictures)
         }
@@ -213,6 +245,7 @@
             var first = 0
             var rows: [PuzzleRow] = []
             var all: [UInt8] = []
+            var whens: [UInt16] = []
             for puzzle in self.puzzles {
                 guard let puzzle else {
                     rows.append(PuzzleRow(first: 0, cols: 0, rows: 0))
@@ -220,11 +253,15 @@
                 }
                 rows.append(PuzzleRow(first: UInt32(first), cols: UInt32(puzzle.stone.cols), rows: UInt32(puzzle.stone.rows)))
                 all += puzzle.squares
+                var when = [UInt16](repeating: .max, count: puzzle.squares.count)
+                for (index, cell) in puzzle.order.enumerated() where when.indices.contains(cell) { when[cell] = UInt16(clamping: index) }
+                whens += when
                 first += puzzle.squares.count
             }
             guard !rows.isEmpty else { return }
             // A buffer of nothing is no buffer.
-            if all.isEmpty { all = [0] }
+            if all.isEmpty { (all, whens) = ([0], [0]) }
+            self.whens = device.makeBuffer(bytes: whens, length: whens.count * 2, options: .storageModeShared)
             squares = device.makeBuffer(bytes: all, length: all.count, options: .storageModeShared)
             puzzleRows = device.makeBuffer(
                 bytes: rows, length: rows.count * MemoryLayout<PuzzleRow>.stride, options: .storageModeShared)
@@ -246,6 +283,18 @@
             arePicturesFresh = true
         }
         func has(_ kind: String) -> Bool { layers[kind] != nil }
+        /// The words on the back of the puzzle that is up, or none yet.
+        func press(_ picture: Data?) {
+            let side = Self.wordsSide
+            hasWords = picture?.count == side * side * 4
+            guard hasWords else { return }
+            picture?.withUnsafeBytes {
+                words.replace(
+                    region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: side * 4)
+            }
+            areWordsFresh = true
+        }
+        private var areWordsFresh = false
 
         private func size(_ width: Int, _ height: Int) {
             guard scene?.width != width || scene?.height != height else { return }
@@ -282,9 +331,10 @@
             gather(work, made, sun: light.sun)
 
             var page = page(world, light, look)
-            let rows = rows(world, light, look)
             turnOf = (turnOf + 1) % 3
+            let rows = rows(world, light, look)
             let long = MemoryLayout<Page>.stride
+            if world.held != nil { drawBoard(rows, light, look, page, work, made) }
 
             let first = MTLRenderPassDescriptor()
             first.colorAttachments[0].texture = many
@@ -313,14 +363,13 @@
                     pen.setRenderPipelineState(made.drawn["slab"]!)
                     pen.setVertexBuffer(slab.corners, offset: 0, index: 1)
                     pen.setVertexBuffer(rows.buffer, offset: rows.slabs.offset, index: 2)
-                    pen.setFragmentTexture(field, index: 1)
-                    pen.setFragmentTexture(blocks, index: 2)
+                    puzzles(for: pen, field, blocks, look)
                     pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: slab.count, instanceCount: rows.slabs.count)
                 }
                 pen.setCullMode(.none)
                 pen.setRenderPipelineState(made.drawn["solid"]!)
                 let stride = MemoryLayout<SolidRow>.stride
-                for (shape, from, count) in [(table, 0, 1), (chair, 1, chairs.count)] where count > 0 {
+                for (shape, from, count) in [(table, 0, 1), (chair, 1, chairs.count), (bell, 1 + chairs.count, 1)] where count > 0 {
                     pen.setVertexBuffer(shape.corners, offset: 0, index: 1)
                     pen.setVertexBuffer(rows.buffer, offset: rows.solids.offset + from * stride, index: 2)
                     pen.setFragmentBuffer(rows.buffer, offset: rows.solids.offset + from * stride, index: 2)
@@ -345,6 +394,7 @@
                 pen.setVertexBytes(&page, length: long, index: 0)
                 pen.setFragmentBytes(&page, length: long, index: 0)
                 pen.setFragmentTexture(scene, index: 0)
+                pen.setFragmentTexture(board, index: 1)
                 pen.setDepthStencilState(looksOnly)
                 pen.setRenderPipelineState(made.drawn["copy"]!)
                 pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
@@ -364,6 +414,58 @@
             end(work)
             work.commit()
             return true
+        }
+
+        /// What the slabs are painted from.
+        private func puzzles(for pen: MTLRenderCommandEncoder, _ field: MTLTexture, _ blocks: MTLTexture, _ look: FloorLook) {
+            var people = look.people.map { SIMD4($0, 1) }
+            for (index, texture) in [field, blocks, words, pictures].enumerated() { pen.setFragmentTexture(texture, index: index + 1) }
+            pen.setFragmentBuffer(squares, offset: 0, index: 1)
+            pen.setFragmentBuffer(whens, offset: 0, index: 2)
+            pen.setFragmentBuffer(puzzleRows, offset: 0, index: 3)
+            pen.setFragmentBytes(&people, length: people.count * MemoryLayout<SIMD4<Float>>.stride, index: 4)
+        }
+
+        /// The puzzle in the hand by itself, square on and evenly lit, for the crystal to look at.
+        private func drawBoard(
+            _ rows: Rows, _ light: FloorLight, _ look: FloorLook, _ scene: Page, _ work: MTLCommandBuffer, _ made: Made
+        ) {
+            guard rows.held.count > 0, let field, let blocks else { return }
+            var page = scene
+            let focal: Float = 30 / 0.95
+            page.view = simd_float4x4(columns: (
+                SIMD4(2 * focal, 0, 0, 0), SIMD4(0, 2 * focal, 0, 0), SIMD4(0, 0, -2, -1), SIMD4(0, 0, 20, 30)))
+            page.eye = SIMD4(0, 0, 30, focal)
+            page.sun = SIMD4(simd_normalize(SIMD3(-0.4, 0.5, 0.9)), scene.sun.w)
+            if look.isDark { (page.sunColour, page.sky) = (SIMD4(0.75, 0.8, 0.95, 0), SIMD4(0.5, 0.54, 0.66, 0.7)) }
+            page.lamp = SIMD4(0, 0, 1000, 1)
+            page.lampColour = .zero
+            page.table.w = 0
+            page.glow.w = 0
+            page.holds.z = 0
+            page.shows.x = 0
+            let pass = MTLRenderPassDescriptor()
+            pass.colorAttachments[0].texture = boardMany
+            pass.colorAttachments[0].resolveTexture = board
+            pass.colorAttachments[0].loadAction = .clear
+            pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+            pass.colorAttachments[0].storeAction = .multisampleResolve
+            pass.depthAttachment.texture = boardDepth
+            pass.depthAttachment.clearDepth = 1
+            pass.depthAttachment.storeAction = .dontCare
+            guard let pen = work.makeRenderCommandEncoder(descriptor: pass) else { return }
+            pen.setFrontFacing(.counterClockwise)
+            pen.setCullMode(.back)
+            pen.setDepthStencilState(nearest)
+            pen.setRenderPipelineState(made.drawn["slab"]!)
+            pen.setVertexBytes(&page, length: MemoryLayout<Page>.stride, index: 0)
+            pen.setFragmentBytes(&page, length: MemoryLayout<Page>.stride, index: 0)
+            pen.setFragmentTexture(caustic, index: 0)
+            pen.setVertexBuffer(slab.corners, offset: 0, index: 1)
+            pen.setVertexBuffer(rows.buffer, offset: rows.held.offset, index: 2)
+            puzzles(for: pen, field, blocks, look)
+            pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: slab.count)
+            pen.endEncoding()
         }
 
         private func draw(
@@ -402,10 +504,11 @@
                 }
                 isUnpainted = false
             }
-            if arePicturesFresh, let pen = work.makeBlitCommandEncoder() {
-                pen.generateMipmaps(for: pictures)
+            if arePicturesFresh || areWordsFresh, let pen = work.makeBlitCommandEncoder() {
+                if arePicturesFresh { pen.generateMipmaps(for: pictures) }
+                if areWordsFresh { pen.generateMipmaps(for: words) }
                 pen.endEncoding()
-                arePicturesFresh = false
+                (arePicturesFresh, areWordsFresh) = (false, false)
             }
         }
 
@@ -465,7 +568,18 @@
             page.lamp = SIMD4(light.lampAt, light.lampReach)
             page.lampColour = SIMD4(light.lampColour, 0)
             page.table = SIMD4(0, 0, table.top * 0.96, table.radius * 0.97)
-            page.gem = SIMD4(world.crystal.at.x, -world.crystal.at.y, world.crystal.high + 0.004, world.crystalSize)
+            let pose = world.crystalPose
+            page.gem = SIMD4(pose.at, pose.size)
+            page.turn = pose.turn.vector
+            let isUp = (world.held?.up ?? 0) > 0.02
+            page.holds = SIMD4(isUp ? 1 : 0, world.held?.isOver == true ? -1 : 1, world.dim, 0)
+            page.shows = SIMD4(0, 0, hasWords ? 1 : 0, 0)
+            if let playing = world.playing, playing.picture > 0, let star = star(world) {
+                let (at, size) = world.pictured
+                page.picture = SIMD4(
+                    at.x / frame.size.x * 2 - 1, 1 - at.y / frame.size.y * 2, size / frame.size.x, size / frame.size.y)
+                (page.shows.x, page.shows.y) = (playing.picture, Float(star))
+            }
             page.glow = SIMD4(world.glow, world.gathers)
             (page.ground, page.far, page.shade) = (SIMD4(look.ground, 0), SIMD4(look.far, 0), SIMD4(look.shade, 0))
             (page.paper, page.block, page.clay) = (SIMD4(look.paper, 0), SIMD4(look.block, 0), SIMD4(look.clay, 0))
@@ -482,6 +596,7 @@
             }
             let buffer: MTLBuffer
             var shades = Part(), slabs = Part(), solids = Part(), thrown = Part(), figures = Part(), inFront = Part()
+            var held = Part()
         }
 
         private func rows(_ world: FloorWorld, _ light: FloorLight, _ look: FloorLook) -> Rows {
@@ -490,18 +605,40 @@
             var laid: [SlabRow] = []
             shades.reserveCapacity(slabs.count + 1)
             laid.reserveCapacity(slabs.count)
-            for index in slabs.indices {
+            let isUp = (world.held?.up ?? 0) > 0.02
+            var held: [SlabRow] = []
+            for index in slabs.indices where world.here[index] > 0.01 {
                 let (slab, rocking) = (slabs[index], world.rocking[index])
+                let layer = index < puzzles.count && puzzles[index] != nil ? Float(index) : -1
+                let count = index < puzzles.count ? Float(puzzles[index]?.order.count ?? 0) : 0
+                if isUp, let now = world.held, now.slab == index {
+                    // It is in the crystal, and not in its place.
+                    held.append(
+                        SlabRow(
+                            at: SIMD4(0, 0, 0, world.painted[index]), turn: now.isOver ? SIMD4(0, 1, 0, 0) : SIMD4(0, 0, 0, 1),
+                            size: SIMD4(slab.size.x, slab.size.y, layer, 1),
+                            more: SIMD4(1 / max(slab.size.x, slab.size.y), now.along, now.settled, count),
+                            light: SIMD4(world.behind, 0)))
+                    continue
+                }
+                let here = world.here[index]
+                let plays = world.playing?.slab(index)
+                let up = rocking.sink + (1 - here) * 1.4 + (plays?.up ?? 0)
+                var turn = world.turn(of: index)
+                if let plays, plays.turn != 0 { turn = turn * simd_quatf(angle: plays.turn, axis: SIMD3(0, 1, 0)) }
+                let keeps: Float = look.isDark ? 0.86 : 0.8
                 let (x, y) = (slab.middle.x, -slab.middle.y)
                 shades.append(
                     ShadeRow(
                         at: SIMD4(x + 0.02, y - 0.035, -0.074, -rocking.turn),
-                        how: SIMD4(slab.size.x, slab.size.y, 0.045, look.isDark ? 0.7 : 0.42)))
+                        how: SIMD4(slab.size.x, slab.size.y, 0.045, (look.isDark ? 0.7 : 0.42) * max(0, 1 - max(0, up) * 1.6) * here)))
                 laid.append(
                     SlabRow(
-                        at: SIMD4(x, y, rocking.sink, world.painted[index]), turn: world.turn(of: index).vector,
+                        at: SIMD4(x, y, up, world.painted[index]), turn: turn.vector,
                         // Every board keeps its colour away from the light, a little under the glaze.
-                        size: SIMD4(slab.size.x, slab.size.y, index < puzzles.count && puzzles[index] != nil ? Float(index) : -1, look.isDark ? 0.86 : 0.8)))
+                        size: SIMD4(
+                            slab.size.x, slab.size.y, layer, plays == nil || world.playing?.isStopped == true ? keeps : 1),
+                        more: SIMD4(0.25 + 0.75 * here, plays?.along ?? 1, plays?.settled ?? 1, count)))
             }
             let table = world.table
             shades.append(
@@ -509,8 +646,10 @@
 
             var solids = [
                 SolidRow(
-                    at: SIMD4(0, 0, 0, table.radius), turn: SIMD4(0, 0, 0, 1), colour: SIMD4(look.white, 1),
-                    inner: SIMD4(look.white, 0))
+                    at: SIMD4(0, 0, 0, table.radius),
+                    // It is seen to turn, by the notches on it.
+                    turn: simd_quatf(angle: -world.turning.turn, axis: SIMD3(0, 0, 1)).vector, colour: SIMD4(look.white, 1),
+                    inner: SIMD4(look.white, Float(chairs.count)))
             ]
             for chair in chairs {
                 // `turn` goes the way the floor's y does, toward the reader.
@@ -527,16 +666,36 @@
                         turn: SIMD4(0, 0, sin(half), cos(half)), colour: SIMD4(colour, 0),
                         inner: SIMD4(colour * 0.86, 0)))
             }
+            let bell = world.bellPose
+            solids.append(
+                SolidRow(
+                    at: SIMD4(bell.at, bell.size), turn: bell.turn.vector, colour: SIMD4(look.white, 0),
+                    inner: SIMD4(look.white, 0)))
             var (thrown, behind, inFront): ([ThrownRow], [FigureRow], [FigureRow]) = ([], [], [])
             // The far ones first, so that a near one is drawn over them.
             let order = world.herd.indices.sorted { world.foot(of: $0).y < world.foot(of: $1).y }
             for index in order {
-                guard let layer = layers[world.herd[index].kind], world.herd[index].here > 0.02 else { continue }
-                let row = figure(world, index, Float(layer), light, look, &thrown)
-                let isBefore = world.rider == index || world.foot(of: index).y > world.crystal.at.y
+                guard let layer = layers[world.herd[index].kind], world.herd[index].here * world.figures > 0.02 else { continue }
+                var row = figure(world, index, Float(layer), light, look, &thrown)
+                row.x.w *= world.figures
+                row.tint *= SIMD4(repeating: (1 - world.dim).squareRoot())
+                // Only on the floor, where nothing of the table's is before it.
+                let isBefore =
+                    world.rider == index
+                    || (!isUp && world.crystal.high < 0.06 && world.foot(of: index).y > world.crystal.at.y)
                 if isBefore { inFront.append(row) } else { behind.append(row) }
             }
-            return pack(shades, laid, solids, thrown, behind, inFront)
+            return pack(shades, laid, solids, thrown, behind, inFront, held)
+        }
+
+        /// Animals plain enough to be made out in a few hundred squares, for the picture they all make.
+        private static let plain = [
+            "proofreader", "second-wind", "sprinter", "ice-breaker", "slow-cooker", "all-hands", "can-opener", "saboteur",
+            "safecracker", "house-sitter", "potluck", "closer",
+        ]
+        private func star(_ world: FloorWorld) -> Int? {
+            let here = Set(world.herd.map(\.kind))
+            return (Self.plain.first { here.contains($0) && has($0) } ?? here.sorted().first(where: has)).flatMap { layers[$0] }
         }
 
         private func figure(
@@ -570,7 +729,7 @@
                     thrown.append(
                         ThrownRow(
                             foot: SIMD4(hop, layer), way: SIMD4(way, spread),
-                            wide: SIMD4(across * wide * (across.x < 0 ? -1 : 1), dark * animal.here * (1 - min(0.5, plan.z)))))
+                            wide: SIMD4(across * wide * (across.x < 0 ? -1 : 1), dark * animal.here * world.figures * (1 - min(0.5, plan.z)))))
                 }
             }
             // Lit as what it stands on is.
@@ -593,10 +752,10 @@
 
         private func pack(
             _ shades: [ShadeRow], _ slabs: [SlabRow], _ solids: [SolidRow], _ thrown: [ThrownRow], _ behind: [FigureRow],
-            _ inFront: [FigureRow]
+            _ inFront: [FigureRow], _ held: [SlabRow]
         ) -> Rows {
             func long<Row>(_ rows: [Row]) -> Int { (rows.count * MemoryLayout<Row>.stride + 255) / 256 * 256 }
-            let all = long(shades) + long(slabs) + long(solids) + long(thrown) + long(behind) + long(inFront)
+            let all = long(shades) + long(slabs) + long(solids) + long(thrown) + long(behind) + long(inFront) + long(held)
             if (ring[turnOf]?.length ?? 0) < all {
                 ring[turnOf] = device.makeBuffer(length: all + 8192, options: .storageModeShared)
             }
@@ -616,6 +775,7 @@
             out.thrown = put(thrown)
             out.figures = put(behind)
             out.inFront = put(inFront)
+            out.held = put(held)
             return out
         }
     }

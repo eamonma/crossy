@@ -35,11 +35,56 @@
             Still(name: "200-table-night", count: 200, isDark: true),
             Still(name: "200-table-day", count: 200, isDark: false),
         ]
+        static func after(_ seconds: Float, _ change: @escaping (inout FloorWorld) -> Void) -> (inout FloorWorld) -> Void {
+            { world in
+                change(&world)
+                for _ in 0..<Int(seconds * 120) { world.step(1 / 120) }
+            }
+        }
+        static let held: [Still] = [false, true].flatMap { isDark in
+            let light = isDark ? "night" : "day"
+            let takeUp: (inout FloorWorld) -> Void = { $0.takeUp(6) }
+            return [
+                Still(name: "held-rising-\(light)", count: 25, isDark: isDark, pose: after(0.75, takeUp)),
+                Still(name: "held-\(light)", count: 25, isDark: isDark, pose: after(3, takeUp)),
+                Still(name: "held-turning-\(light)", count: 25, isDark: isDark) { world in
+                    after(3, takeUp)(&world)
+                    _ = world.pressHand(at: world.hand.middle)
+                    world.turnHand(by: SIMD2(world.hand.radius * 0.8, 20))
+                    world.step(1 / 120)
+                },
+                Still(name: "held-back-\(light)", count: 25, isDark: isDark) { world in
+                    after(3, takeUp)(&world)
+                    after(3) { $0.turnOver() }(&world)
+                },
+                Still(name: "held-playing-\(light)", count: 25, isDark: isDark) { world in
+                    after(3, takeUp)(&world)
+                    _ = world.pressHand(at: world.hand.middle)
+                    world.turnHand(by: SIMD2(-world.hand.radius * 0.55, 0))
+                    for _ in 0..<60 { world.step(1 / 120) }
+                },
+            ]
+        }
+        static let table: [Still] = [
+            Still(name: "table-up-night", count: 50, isDark: true, pose: after(2) { $0.raiseTable(true); $0.setSound(true) }),
+            Still(name: "table-up-day", count: 200, isDark: false, pose: after(2) { $0.raiseTable(true) }),
+            Still(name: "table-back-day", count: 50, isDark: false, pose: after(3) { $0.turnBack(to: 17) }),
+        ]
+        static let playing: [Still] = [25, 200].flatMap { count in
+            [Float(1.35), 3, 6, 9.5, 12.6].map { seconds in
+                Still(name: "playing-\(count)-\(seconds)", count: count, isDark: count == 25, pose: after(seconds) { world in
+                    world.send(to: 0)
+                    for _ in 0..<600 { world.step(1 / 120) }
+                    world.sitDown()
+                    while world.playing == nil { world.step(1 / 120) }
+                })
+            }
+        }
 
         func test_stills() async throws {
             guard let folder = ProcessInfo.processInfo.environment["FLOOR_STILLS"] else { throw XCTSkip("not asked for") }
             let only = ProcessInfo.processInfo.environment["FLOOR_ONLY"]
-            for still in Self.all where only.map({ still.name.contains($0) }) ?? true {
+            for still in Self.all + Self.held + Self.table + Self.playing where only.map({ still.name.contains($0) }) ?? true {
                 try await draw(still, to: URL(fileURLWithPath: folder))
             }
         }
@@ -67,11 +112,15 @@
             var world = FloorWorld(plan: plan, tones: puzzles.map { $0.tone(look.people) })
             world.frame = Self.frame
             world.isDark = still.isDark
-            world.stand(FloorLaid(puzzles.map(\.stone), puzzles).standing)
+            world.stand(FloorLaid(puzzles.map(\.stone), puzzles).standing())
             for one in world.herd { renderer.add(one.kind, picture: try XCTUnwrap(FloorPicture.porcelain(one.kind))) }
             for _ in 0..<600 where world.step(1 / 120) {}
             still.pose(&world)
-            for _ in 0..<1200 where world.step(1 / 120) {}
+            if Self.all.contains(where: { $0.name == still.name }) { for _ in 0..<1200 where world.step(1 / 120) {} }
+            renderer.press(
+                FloorPicture.words(
+                    FloorPressed(date: "November 30, 2026", names: ["You", "Ivo", "Sena Aydın", "Tomas"], foot: "189 squares"),
+                    look: look))
 
             let image = await FloorGlimpse.image(of: world, by: renderer, scale: 2)
             try write(image, still.name, folder)

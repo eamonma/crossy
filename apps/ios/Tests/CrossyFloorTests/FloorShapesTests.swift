@@ -20,6 +20,7 @@ final class FloorShapesTests: XCTestCase {
     func test_slab() { check(FloorShapes.slab(), "slab") }
     func test_crystal() { check(FloorShapes.crystal(), "crystal") }
     func test_table() { check(FloorShapes.table(), "table") }
+    func test_bell() { check(FloorShapes.bell(), "bell") }
 
     func test_theCrystalIsAsHighAsItsShapeSays_andOneAcross() {
         let corners = FloorShapes.crystal()

@@ -34,6 +34,18 @@ public enum FloorFeel {
                 Tap(after: 0.19, intensity: 0.42, sharpness: 0.35),
             ]
         case .bump(let force): [Tap(intensity: 0.2 + 0.35 * force, sharpness: 0.75)]
+        case .lifts: [Tap(intensity: 0.3, sharpness: 0.4)]
+        case .turns: [Tap(intensity: 0.3, sharpness: 0.7)]
+        case .lands(let force):
+            [
+                Tap(intensity: 0.4 + 0.3 * force, sharpness: 0.4),
+                Tap(after: 0.012, intensity: 0.2 * force, sharpness: 0.15, long: 0.05),
+            ]
+        case .gives: [Tap(intensity: 0.6, sharpness: 0.35)]
+        case .stuck: [Tap(intensity: 0.45, sharpness: 0.2)]
+        case .night: [Tap(intensity: 0.32, sharpness: 0.8)]
+        // Heard, where there is sound, and not felt.
+        case .plays, .foot: []
         }
     }
 }

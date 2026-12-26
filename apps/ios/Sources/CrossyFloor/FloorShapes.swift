@@ -68,6 +68,11 @@ public enum FloorShapes {
                     put(corner, b.part)
                 }
             }
+            // Beneath, for when it is turned over.
+            let (low, down) = (rings[rings.count - 1].points, SIMD3<Float>(0, 0, -1))
+            put((SIMD3(0, 0, -thick), down), 2)
+            put((low[j].0, down), 2)
+            put((low[i].0, down), 2)
         }
         return out
     }
@@ -122,6 +127,17 @@ public enum FloorShapes {
         return thrown(foot + rim + [SIMD2(0.96, tableTop), SIMD2(0, tableTop)], around: 72) { high, far in
             high > 0.56 && far < 0.96 ? 1 : 0
         }
+    }
+
+    /// The bell, one high to its shoulder, its lip at nothing.
+    public static func bell() -> [FloorCorner] {
+        let lip = arc(SIMD2(0.51, 0.015), 0.018, from: -2.2, to: 0.6, steps: 5)
+        let side: [SIMD2<Float>] = [
+            SIMD2(0.46, 0.1), SIMD2(0.4, 0.24), SIMD2(0.365, 0.42), SIMD2(0.345, 0.6), SIMD2(0.3, 0.76), SIMD2(0.2, 0.89),
+            SIMD2(0.09, 0.945), SIMD2(0.055, 0.98), SIMD2(0.06, 1.01),
+        ]
+        let knob = arc(SIMD2(0, 1.1), 0.095, from: -0.9, to: .pi / 2, steps: 8).map { SIMD2(max(0, $0.x), $0.y) }
+        return thrown([SIMD2(0, 0.03), SIMD2(0.45, 0.03), SIMD2(0.49, 0)] + lip + side + knob, around: 40) { _, _ in 0 }
     }
 
     /// The crystal, its shoulder a little rounded. The number is 1 on its foot and 2 on its shoulder.

@@ -31,7 +31,7 @@
                     ? .init(kind: kinds[(index / 3 * 5) % kinds.count], cell: Int(dice.next() * Float(side * side))) : nil
                 return FloorPuzzle(
                     stone: FloorStone(number: index + 1, x: place.x, y: place.y, cols: side, rows: side),
-                    squares: squares, lead: lead)
+                    squares: squares, order: order(squares, side, &dice), lead: lead)
             }
         }
 
@@ -75,6 +75,15 @@
                 }
             }
             return squares
+        }
+
+        /// Placed much as a crossword is: across the grid in runs, here and there at once.
+        private static func order(_ squares: [UInt8], _ side: Int, _ dice: inout Dice) -> [Int] {
+            let starts = (0..<side).map { _ in dice.next() }
+            let when = squares.indices.map { cell -> Float in
+                starts[cell / side] * 0.7 + Float(cell % side) / Float(side) * 0.25 + dice.next() * 0.05
+            }
+            return squares.indices.filter { squares[$0] != FloorPuzzle.black }.sorted { when[$0] < when[$1] }
         }
 
         /// Where each lies: nearest the table and closest against the rest, on one lattice of squares, near a

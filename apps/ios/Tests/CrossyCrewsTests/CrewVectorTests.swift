@@ -44,7 +44,7 @@ final class CrewVectorTests: XCTestCase {
                 // The API's alone: what an invitation is, and who is asked.
                 "quiet.json",
                 "standing.json", "state.json",
-                // The API's alone: where each of a crew's puzzles lies as a stone of its own size.
+                // The API's alone: where a puzzle goes as a stone of its own size.
                 "stones.json",
                 "table.json",
             ])

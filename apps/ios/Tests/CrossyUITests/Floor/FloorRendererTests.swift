@@ -38,7 +38,7 @@
             world.frame = frame
             world.isDark = isDark
             if animals {
-                world.stand(FloorLaid(puzzles.map(\.stone), puzzles).standing)
+                world.stand(FloorLaid(puzzles.map(\.stone), puzzles).standing())
                 for one in world.herd {
                     let picture = try XCTUnwrap(FloorPicture.porcelain(one.kind))
                     renderer.add(one.kind, picture: picture)
@@ -205,7 +205,7 @@
 
         func test_anAnimalIsWhitePorcelainWhereItStands() async throws {
             let (renderer, world) = try await floor(25, isDark: false, animals: true)
-            let (with, without) = (try draw(renderer, world), try draw(renderer, { var w = world; w.stand([]); return w }()))
+            let (with, without) = (try draw(renderer, world), try draw(renderer, { var w = world; w.stand([]); for _ in 0..<240 { w.step(1 / 120) }; return w }()))
             XCTAssertGreaterThan(world.herd.count, 5)
             var seen = 0
             for index in world.herd.indices {

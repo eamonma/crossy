@@ -53,6 +53,8 @@ public struct FloorPlan: Equatable, Sendable {
     /// For each slab, those with no more than a joint between.
     public let neighbours: [[Int]]
     public let edges: FloorBox
+    /// The ground outside the floor. Whatever else is bare is a gap with puzzles all round, and floor too.
+    private let outside: Outside
 
     public static func == (a: FloorPlan, b: FloorPlan) -> Bool { a.stones == b.stones }
 
@@ -73,15 +75,23 @@ public struct FloorPlan: Equatable, Sendable {
                 return i != j && max(apart.x, apart.y) < Self.square * 1.5
             }
         }
-        var edges = FloorBox(left: -Self.clearing, top: -Self.clearing, right: Self.clearing, bottom: Self.clearing)
-        for slab in slabs {
-            let (low, high) = (slab.middle - slab.size / 2, slab.middle + slab.size / 2)
-            edges.left = min(edges.left, low.x)
-            edges.top = min(edges.top, low.y)
-            edges.right = max(edges.right, high.x)
-            edges.bottom = max(edges.bottom, high.y)
-        }
+        let edges = Self.edges(slabs).last!
         self.edges = edges
+        outside = Outside(slabs, edges)
+    }
+
+    /// The floor's edges with none of these laid, with the first, and so on to all of them.
+    static func edges(_ slabs: [Slab]) -> [FloorBox] {
+        var edges = FloorBox(left: -clearing, top: -clearing, right: clearing, bottom: clearing)
+        return [edges]
+            + slabs.map { slab in
+                let (low, high) = (slab.middle - slab.size / 2, slab.middle + slab.size / 2)
+                edges.left = min(edges.left, low.x)
+                edges.top = min(edges.top, low.y)
+                edges.right = max(edges.right, high.x)
+                edges.bottom = max(edges.bottom, high.y)
+                return edges
+            }
     }
 
     /// The slab a point is on. None in a joint, on the table's own squares, or off the floor.
@@ -104,7 +114,7 @@ public struct FloorPlan: Equatable, Sendable {
     public func nearest(to p: SIMD2<Float>) -> SIMD2<Float> {
         let round = Self.clearing + Self.margin
         let far = simd_length(p)
-        if far <= round { return p }
+        if far <= round || outside.isWithin(p) { return p }
         var best = p * (round / far)
         var least = far - round
         for slab in slabs {
@@ -116,5 +126,59 @@ public struct FloorPlan: Equatable, Sendable {
             (best, least) = (simd_clamp(p, slab.middle - half, slab.middle + half), away)
         }
         return best
+    }
+}
+
+extension FloorPlan {
+    /// Whether a point is bare ground that can be reached from beyond the floor, on a coarse net of the ground.
+    private struct Outside: Sendable {
+        private static let step: Float = 0.08
+        private let low: SIMD2<Float>
+        private let wide: Int
+        private let high: Int
+        private let isOut: [Bool]
+
+        init(_ slabs: [Slab], _ edges: FloorBox) {
+            let room = FloorPlan.margin + 3 * Self.step
+            let low = SIMD2(edges.left, edges.top) - room
+            let size = (SIMD2(edges.right, edges.bottom) + room - low) / Self.step
+            let (wide, high) = (Int(size.x) + 2, Int(size.y) + 2)
+            var isFloor = [Bool](repeating: false, count: wide * high)
+            func mark(_ from: SIMD2<Float>, _ to: SIMD2<Float>, where isOn: (SIMD2<Float>) -> Bool) {
+                let (a, b) = ((from - low) / Self.step, (to - low) / Self.step)
+                for y in max(0, Int(a.y))...min(high - 1, max(0, Int(b.y) + 1)) {
+                    for x in max(0, Int(a.x))...min(wide - 1, max(0, Int(b.x) + 1))
+                    where isOn(low + SIMD2(Float(x), Float(y)) * Self.step) { isFloor[y * wide + x] = true }
+                }
+            }
+            let round = FloorPlan.clearing + FloorPlan.margin
+            mark(SIMD2(-round, -round), SIMD2(round, round)) { simd_length($0) <= round }
+            for slab in slabs {
+                let half = slab.size / 2 + FloorPlan.margin
+                mark(slab.middle - half, slab.middle + half) { slab.outside($0, margin: FloorPlan.margin) == .zero }
+            }
+            // From a corner, over everything that is not floor.
+            var isOut = [Bool](repeating: false, count: wide * high)
+            var next = [0]
+            isOut[0] = true
+            while let i = next.popLast() {
+                for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                    let (x, y) = (i % wide + dx, i / wide + dy)
+                    guard x >= 0, y >= 0, x < wide, y < high, !isFloor[y * wide + x], !isOut[y * wide + x] else { continue }
+                    isOut[y * wide + x] = true
+                    next.append(y * wide + x)
+                }
+            }
+            (self.low, self.wide, self.high, self.isOut) = (low, wide, high, isOut)
+        }
+
+        /// A bare point is in a gap when nothing beside it is outside.
+        func isWithin(_ p: SIMD2<Float>) -> Bool {
+            let at = (p - low) / Self.step
+            let (x, y) = (Int(at.x.rounded(.down)), Int(at.y.rounded(.down)))
+            guard x >= 0, y >= 0, x + 1 < wide, y + 1 < high else { return false }
+            return !isOut[y * wide + x] && !isOut[y * wide + x + 1] && !isOut[(y + 1) * wide + x]
+                && !isOut[(y + 1) * wide + x + 1]
+        }
     }
 }

@@ -17,7 +17,7 @@
             do { try await renderer.warm() } catch { return nil }
             renderer.dress(look)
             renderer.lay(laid.puzzles, chairs: chairs)
-            for kind in laid.standing.map(\.kind) {
+            for kind in laid.standing().map(\.kind) {
                 if let picture = await Task.detached(operation: { FloorPicture.porcelain(kind) }).value {
                     renderer.add(kind, picture: picture)
                 }
@@ -29,7 +29,7 @@
             var world = FloorWorld(plan: laid.plan, tones: laid.puzzles.map { $0?.tone(look.people) })
             world.isDark = look.isDark
             world.isCalm = true
-            world.stand(laid.standing)
+            world.stand(laid.standing())
             world.paint(laid.puzzles.map { $0 != nil })
             world.frame = FloorFrame(size: size)
             // Close enough to make out, whatever the size of the floor.
