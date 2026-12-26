@@ -87,7 +87,7 @@ class CrewVectorTests {
                 // The API's alone: what an invitation is, and who is asked.
                 "quiet.json", "state.json",
                 // The API's alone: a solved puzzle as colours, and where each one lies.
-                "painting.json", "places.json",
+                "painting.json", "places.json", "stones.json",
                 // The web's, until this app lays a crew's puzzles out.
                 "standing.json",
                 // The session's, and :protocol's (CrewNotificationTests).
