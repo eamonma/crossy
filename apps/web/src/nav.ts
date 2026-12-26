@@ -28,6 +28,7 @@ export type Navigate = (
  * bench behind `?demo=crosstopher` (demo/CrosstopherLab.tsx); `party-tv-lab` is the party TV's
  * solve screen on a synthetic room behind `?demo=party-tv` (demo/PartyTvLab.tsx); `flare-lab` is
  * a live room on a synthetic store behind `?demo=flare`, for calling the room (demo/FlareLab.tsx);
+ * `around-lab` is a live room to step back from behind `?demo=around` (demo/AroundLab.tsx);
  * `rebus-lab` is the rebus entry's composing directions behind `?demo=rebus` (demo/RebusLab.tsx);
  * `studio-grid-lab` is the Studio's grid behind `?demo=studio-grid`, in development only
  * (demo/StudioGridLab.tsx), and `crew-floor-lab` a crew's page with its solved puzzles laid out, behind
@@ -69,6 +70,7 @@ export type Route =
   | { readonly kind: "flare-lab" }
   | { readonly kind: "rebus-lab" }
   | { readonly kind: "studio-grid-lab" }
+  | { readonly kind: "around-lab" }
   | { readonly kind: "crew-floor-lab" }
   | { readonly kind: "demo" };
 
@@ -242,6 +244,7 @@ function decoded(segment: string | undefined): string | null {
 export function parseRoute(pathname: string, params: URLSearchParams): Route {
   if (params.get("loupe") !== null) return { kind: "loupe-lab" };
   if (params.get("demo") === "endgame") return { kind: "endgame-lab" };
+  if (params.get("demo") === "around") return { kind: "around-lab" };
   if (params.get("demo") === "crosstopher") return { kind: "crosstopher-lab" };
   if (params.get("demo") === "party-tv") return { kind: "party-tv-lab" };
   if (params.get("demo") === "flare") return { kind: "flare-lab" };

@@ -55,6 +55,18 @@ export async function live(page: Page): Promise<void> {
   );
 }
 
+/**
+ * Come to a room as somebody who has been in it already in this tab, so that it opens at the board. The first
+ * time, a room with somebody else in it opens with everyone round the board (apps/web/src/around/). For a
+ * spec that measures the board; any other just presses, since a press goes through to its square.
+ */
+export async function beenBefore(page: Page, gameId: string): Promise<void> {
+  await page.addInitScript(
+    (key) => sessionStorage.setItem(key, "1"),
+    `crossy:looked:${gameId}`,
+  );
+}
+
 /** Open a room, and wait until it is live. `more` goes on the end of the address. */
 export async function openRoom(
   page: Page,

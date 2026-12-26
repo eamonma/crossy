@@ -1,13 +1,13 @@
 // How people are drawn in the room's bar and its panels: everyone else as a round face in their
 // player colour (identityRoster.ts), you as a square, a crossword square in your colour with your
 // initial. The shape alone says which one is you, wherever you appear.
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonAvatar } from "./PersonAvatar";
 import { cx } from "./primitives";
 import type { StackMember } from "./primitives";
 import { identityColor } from "./identityRoster";
 import { initialInk } from "./initialInk";
 
-/** A face in its player colour, round. The away dimming and the stack's ring ride a wrapper, so
+/** A face in its player colour, round, a photo with a rim of it. The away dimming and the stack's ring ride a wrapper, so
  * the Avatar keeps its own shape. */
 export function Face({
   member,
@@ -32,16 +32,13 @@ export function Face({
         className,
       )}
     >
-      <Avatar size="sm" title={member.name}>
-        {member.avatarUrl !== null && (
-          <AvatarImage src={member.avatarUrl} alt="" />
-        )}
-        <AvatarFallback
-          style={{ background: color, color: initialInk(color, isDark) }}
-        >
-          {member.initial}
-        </AvatarFallback>
-      </Avatar>
+      <PersonAvatar
+        title={member.name}
+        initial={member.initial}
+        avatarUrl={member.avatarUrl}
+        color={color}
+        isDark={isDark}
+      />
     </span>
   );
 }

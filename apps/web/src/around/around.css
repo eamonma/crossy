@@ -1,0 +1,295 @@
+/*
+ * Everyone round the board while it is stepped back (useStepBack.tsx). The board is moved by the camera and
+ * keeps its own element; the people stand under it, so that they come out from its edges and go back there,
+ * and what covers the board stands over it.
+ */
+[data-place="board"][style*="--around-lift"] {
+  z-index: 6;
+  box-shadow:
+    0 12px 30px rgb(30 27 20 / calc(var(--around-lift) * 0.18)),
+    0 2px 6px rgb(30 27 20 / calc(var(--around-lift) * 0.16));
+}
+[data-theme="dark"] [data-place="board"][style*="--around-lift"] {
+  box-shadow:
+    0 12px 30px rgb(0 0 0 / calc(var(--around-lift) * 0.55)),
+    0 2px 6px rgb(0 0 0 / calc(var(--around-lift) * 0.45));
+}
+@media (max-width: 47.99rem) {
+  [data-place="board"][style*="--around-lift"] {
+    position: relative;
+  }
+}
+/* Under about 19 pixels a square the numbers are specks. */
+[data-around-small] text.cell-mark {
+  opacity: 0;
+}
+
+/* One person's squares lit on the live board. */
+.board g[data-lit] {
+  .cell-ground {
+    transition: fill 220ms var(--ease-standard);
+  }
+  :is(.cell-letter, .presence) {
+    transition: opacity 220ms var(--ease-standard);
+  }
+}
+.board g[data-lit="off"] :is(.cell-letter, .presence) {
+  opacity: 0.28;
+}
+
+.around,
+.around-over {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.around {
+  z-index: 5;
+  -webkit-tap-highlight-color: transparent;
+}
+.around-over {
+  z-index: 7;
+}
+.around-floor {
+  position: absolute;
+  pointer-events: auto;
+}
+
+/* Their middle is where the camera puts them. */
+.around-one {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+.around-press {
+  --chair-size: var(--around-place);
+  position: absolute;
+  left: calc(var(--around-place) / -2);
+  top: calc(var(--around-place) / -2);
+  display: grid;
+  place-items: center;
+  width: var(--around-place);
+  height: var(--around-place);
+  border-radius: 32%;
+  opacity: var(--around-people);
+  outline: none;
+  touch-action: manipulation;
+}
+.around[data-open] .around-press {
+  pointer-events: auto;
+}
+/* A finger's reach, past the edge of a small place. */
+.around-press::after {
+  position: absolute;
+  inset: min(0px, calc((var(--around-place) - 44px) / 2)) -3px;
+  content: "";
+}
+.around-press:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--color-panel),
+    0 0 0 4px var(--color-focus-ring);
+}
+.around-press > .crew-chair {
+  left: 0;
+  top: 0;
+  transform: rotate(var(--around-turn));
+  filter: drop-shadow(0 2px 3px var(--chair-shadow, rgb(30 27 20 / 0.2)));
+  transition: opacity 220ms var(--ease-standard);
+}
+/* The shadow falls down the page, whichever way the seat is turned. */
+.around .crew-chair-shell,
+.around .crew-chair-seat {
+  transition: fill 250ms var(--ease-standard);
+}
+.around-face {
+  transition: opacity 220ms var(--ease-standard);
+}
+.around-face [data-slot="avatar-fallback"] {
+  transition: background-color 250ms var(--ease-standard);
+}
+
+.around-one[data-stands="away"] {
+  .crew-chair-shell {
+    fill: color-mix(in oklab, var(--person) 62%, var(--color-panel));
+  }
+  .crew-chair-seat {
+    fill: color-mix(in oklab, var(--person) 36%, var(--color-panel));
+  }
+  .around-face {
+    opacity: 0.62;
+  }
+}
+.around-one[data-stands="watching"] {
+  .crew-chair-shell {
+    fill: var(--color-panel);
+    stroke: var(--person);
+    stroke-width: 2.4;
+    stroke-dasharray: 5 4;
+  }
+  .crew-chair-seat {
+    fill: none;
+  }
+  .crew-chair {
+    filter: none;
+  }
+}
+.around-one[data-stands="free"] {
+  .crew-chair {
+    animation: around-out 220ms var(--ease-out) var(--around-turn-in) both;
+  }
+  .around-press {
+    transition: scale 120ms var(--ease-out);
+  }
+  .around-press:active {
+    scale: 0.94;
+  }
+}
+@media (hover: hover) {
+  .around-one[data-stands="free"] .around-press:hover {
+    scale: 1.06;
+  }
+}
+@keyframes around-out {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+/* While one person's squares are lit everybody else steps back. */
+.around-one[data-dim] :is(.crew-chair, .around-face) {
+  opacity: 0.32;
+}
+.around-one[data-dim] .around-name {
+  opacity: calc(var(--around-names) * 0.45);
+}
+
+.around-name {
+  position: absolute;
+  top: calc(var(--around-place) / 2 + 3px);
+  left: 0;
+  /* As wide as the wider of the name and what is under it, so each is centred on the other. */
+  display: grid;
+  grid-template-columns: max-content;
+  justify-content: safe center;
+  justify-items: center;
+  translate: -50% 0;
+  opacity: var(--around-names);
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  line-height: 1.2;
+  text-align: center;
+  letter-spacing: -0.012em;
+
+  b {
+    display: -webkit-box;
+    max-width: var(--around-long);
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+  small {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: var(--text-caption);
+    line-height: 1.2;
+  }
+}
+.around-one[data-edge="1"] .around-name {
+  direction: rtl;
+
+  & > * {
+    direction: ltr;
+  }
+}
+.around-one[data-edge="2"] .around-name {
+  top: auto;
+  bottom: calc(var(--around-place) / 2 + 3px);
+}
+.around[data-tight] .around-name {
+  font-size: var(--text-caption);
+
+  b {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.around-board {
+  position: absolute;
+  outline: none;
+}
+.around-board:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+.around-others {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--color-panel);
+  fill-opacity: 0.74;
+}
+
+/* The line under the board. What stands there steps out from under it and comes back after. */
+[data-around-line] > * {
+  visibility: hidden;
+}
+.around-line {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--spacing-2);
+  background: var(--color-panel);
+  animation: around-line-in 160ms var(--ease-out);
+}
+@keyframes around-line-in {
+  from {
+    opacity: 0;
+  }
+}
+.around-line-in {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  max-width: 34rem;
+  pointer-events: auto;
+}
+.around-line-text {
+  display: grid;
+  min-width: 0;
+  color: var(--color-text);
+  line-height: 1.25;
+
+  b {
+    overflow: hidden;
+    font-size: var(--text-ui);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  small {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.625rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-caption);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .around-line,
+  .around-one[data-stands="free"] .crew-chair {
+    animation: none;
+  }
+  .around-press,
+  .around-press > .crew-chair,
+  .around-face {
+    transition: none;
+  }
+}

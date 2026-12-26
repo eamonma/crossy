@@ -419,6 +419,15 @@ export class GameStore {
    * the reaction: the roster itself is reconciled state, the arrival is not, and only a notice is
    * an arrival. A snapshot's roster (welcome, sync) relays nothing.
    */
+  /** Somebody's colour as this page was just told of it (the answer to a change of your own), ahead of the
+   * notice to the whole room, which says the same. */
+  recolour(userId: string, color: string): void {
+    this.participantsValue = this.participantsValue.map((p) =>
+      p.userId === userId ? { ...p, color } : p,
+    );
+    this.bump();
+  }
+
   subscribePresence(listener: (p: PresenceNotice) => void): () => void {
     this.presenceListeners.add(listener);
     return () => this.presenceListeners.delete(listener);
@@ -722,13 +731,17 @@ export class GameStore {
         const index = this.participantsValue.findIndex(
           (p) => p.userId === message.userId,
         );
+        // Somebody here already whose colour changed (PROTOCOL.md §12g): the room repaints, and nobody
+        // came in.
+        const arrived = this.participantsValue[index]?.connected !== true;
         this.participantsValue =
           index === -1
             ? [...this.participantsValue, joined]
             : this.participantsValue.map((p, i) => (i === index ? joined : p));
         this.bump();
-        for (const listener of this.presenceListeners)
-          listener({ kind: "connected", userId: message.userId });
+        if (arrived)
+          for (const listener of this.presenceListeners)
+            listener({ kind: "connected", userId: message.userId });
         return;
       }
       case "playerDisconnected": {

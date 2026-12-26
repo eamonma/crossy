@@ -4511,6 +4511,11 @@ export const keyboard = {
      */
     hideClues: "Show or hide the clues",
     /**
+     * See everyone round the board
+     * Note: Row for the minus key, in a room with somebody else in it. The board gets smaller with the people in the room round it, and the same key, Escape or the next letter brings the board back.
+     */
+    stepBack: "See everyone round the board",
+    /**
      * Send a reaction
      * Note: Row. / opens a ring of reactions, each sent by its own key; ? and ! send one at once.
      */
@@ -5984,6 +5989,158 @@ export const room = {
        * Note: Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out.
        */
       failed: "Couldn’t remove them. Try again.",
+    },
+  },
+  around: {
+    /**
+     * Change colour
+     * Note: Row in the person's own panel at the top right of a room. Steps back from the board to everyone round it, with the colours nobody has offered as empty places.
+     */
+    changeColour: "Change colour",
+    /**
+     * Everyone in the room
+     * Note: Spoken name of the group of people round the board. Not visible.
+     */
+    label: "Everyone in the room",
+    /**
+     * Back to the board
+     * Note: Spoken label of the small board in the middle of everyone, which a press brings back to its size. Not visible.
+     */
+    back: "Back to the board",
+    /**
+     * {here, select, away {{name}, {colour}, away} other {{name}, {colour}}}
+     * Note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open. Not visible.
+     */
+    person: (args: { here: string; name: string; colour: string }): string => {
+      switch (args.here) {
+        case "away":
+          return args.name + ", " + args.colour + ", away";
+        default:
+          return args.name + ", " + args.colour;
+      }
+    },
+    /**
+     * Away
+     * Note: Under the name of somebody round the board whose connection dropped.
+     */
+    away: "Away",
+    /**
+     * {count, plural, one {# square} other {# squares}}
+     * Note: Beside a person's name and colour once their place is pressed. count is how many squares on the board hold a letter of theirs.
+     */
+    squares: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " square";
+        default:
+          return integer.format(args.count) + " squares";
+      }
+    },
+    /**
+     * Your colour
+     * Note: Over the person's own colour, once they press their own place round the board. The colours nobody has stand round the board to be chosen.
+     */
+    yourColour: "Your colour",
+    /**
+     * {colour}, in {crew} too
+     * Note: Under Your colour in a crew's game, where a change of colour changes the person's colour in the crew as well. colour is room.colour.title; crew is the crew's name, or the names of its other people.
+     */
+    inCrew: (args: { colour: string; crew: string }): string => args.colour + ", in " + args.crew + " too",
+    /**
+     * Take {colour}
+     * Note: Spoken label of an empty place round the board in a colour nobody has. A press makes that colour the person's own. colour is room.colour.name. Shown as its tooltip too.
+     */
+    take: (args: { colour: string }): string => "Take " + args.colour,
+    /**
+     * Your colour is {colour}
+     * Note: Read out after a change of colour. colour is room.colour.name. Not visible.
+     */
+    now: (args: { colour: string }): string => "Your colour is " + args.colour,
+    /**
+     * Somebody else has {colour} now
+     * Note: Under Your colour when somebody took the colour a moment before. colour is room.colour.name. What is still free stays round the board.
+     */
+    taken: (args: { colour: string }): string => "Somebody else has " + args.colour + " now",
+    /**
+     * Your colour did not change. Try again.
+     * Note: Under Your colour when the change did not reach the server.
+     */
+    failed: "Your colour did not change. Try again.",
+    /**
+     * Every colour is taken
+     * Note: Under Your colour in a room where twelve people or more wear all twelve colours.
+     */
+    full: "Every colour is taken",
+    /**
+     * Every colour is taken until somebody leaves {crew}
+     * Note: Under Your colour in the game of a crew of twelve, whose people keep their colours whether they are in the room or not. crew is the crew's name, or the names of its other people.
+     */
+    fullCrew: (args: { crew: string }): string => "Every colour is taken until somebody leaves " + args.crew,
+  },
+  colour: {
+    /**
+     * {colour, select, violet {violet} orange {orange} teal {teal} pink {pink} gold {gold} blue {blue} green {green} brown {brown} plum {plum} sky {sky blue} red {red} other {slate}}
+     * Note: A player's colour inside a sentence. colour is one of the twelve player colours.
+     */
+    name: (args: { colour: string }): string => {
+      switch (args.colour) {
+        case "violet":
+          return "violet";
+        case "orange":
+          return "orange";
+        case "teal":
+          return "teal";
+        case "pink":
+          return "pink";
+        case "gold":
+          return "gold";
+        case "blue":
+          return "blue";
+        case "green":
+          return "green";
+        case "brown":
+          return "brown";
+        case "plum":
+          return "plum";
+        case "sky":
+          return "sky blue";
+        case "red":
+          return "red";
+        default:
+          return "slate";
+      }
+    },
+    /**
+     * {colour, select, violet {Violet} orange {Orange} teal {Teal} pink {Pink} gold {Gold} blue {Blue} green {Green} brown {Brown} plum {Plum} sky {Sky blue} red {Red} other {Slate}}
+     * Note: A player's colour on its own, or at the start of a line. colour is one of the twelve player colours.
+     */
+    title: (args: { colour: string }): string => {
+      switch (args.colour) {
+        case "violet":
+          return "Violet";
+        case "orange":
+          return "Orange";
+        case "teal":
+          return "Teal";
+        case "pink":
+          return "Pink";
+        case "gold":
+          return "Gold";
+        case "blue":
+          return "Blue";
+        case "green":
+          return "Green";
+        case "brown":
+          return "Brown";
+        case "plum":
+          return "Plum";
+        case "sky":
+          return "Sky blue";
+        case "red":
+          return "Red";
+        default:
+          return "Slate";
+      }
     },
   },
   /**

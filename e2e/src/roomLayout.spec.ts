@@ -17,7 +17,7 @@ import type {
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
-import { live } from "./room";
+import { beenBefore, live } from "./room";
 
 interface ShiftEntry {
   value: number;
@@ -313,6 +313,8 @@ async function openRoom(options: BrowserContextOptions): Promise<Room> {
       if (parsed.type === "hello") helloed(ws);
     });
   });
+  // The board stands where it will all along: the look round a room opens with is stepBack.spec.ts's.
+  await beenBefore(page, ROOM);
   await page.goto(
     `${web.url}/game/${ROOM}?api=${encodeURIComponent(API)}` +
       `&token=${encodeURIComponent(TOKEN)}`,

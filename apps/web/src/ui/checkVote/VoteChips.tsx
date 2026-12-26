@@ -10,10 +10,9 @@
 // how many faces are folded, not a vote count.
 import { CheckIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonAvatar } from "../PersonAvatar";
 import type { ElectorChip } from "./voteView";
 import { identityColor } from "../identityRoster";
-import { initialInk } from "../initialInk";
 import { useTheme } from "../useTheme";
 
 function Chip({ chip }: { chip: ElectorChip }) {
@@ -35,27 +34,18 @@ function Chip({ chip }: { chip: ElectorChip }) {
             : "vote-chip--settling"
         }`}
       >
-        <Avatar
-          size="sm"
+        <PersonAvatar
+          initial={chip.initial}
+          avatarUrl={chip.avatarUrl}
+          color={color}
+          isDark={isDark}
           className="ring-2 ring-panel"
           style={
             chip.side === "check"
               ? { boxShadow: "0 0 0 2px var(--color-gold-9)" }
               : undefined
           }
-        >
-          {chip.avatarUrl !== null && (
-            <AvatarImage src={chip.avatarUrl} alt="" />
-          )}
-          <AvatarFallback
-            style={{
-              backgroundColor: color,
-              color: initialInk(color, isDark),
-            }}
-          >
-            {chip.initial}
-          </AvatarFallback>
-        </Avatar>
+        />
       </span>
       {/* The side marker: a check for an approval, a cross for a keep-solving ballot. Undecided
           chips carry none. Anchored bottom-right, clear of the avatar's face. The ring-panel outline

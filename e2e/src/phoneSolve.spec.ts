@@ -15,7 +15,7 @@ import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
-import { live } from "./room";
+import { beenBefore, live } from "./room";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -238,6 +238,7 @@ async function openRoom(
       );
     });
   });
+  await beenBefore(page, ROOM);
   await page.goto(
     `${web.url}/game/${ROOM}?api=${encodeURIComponent(API)}` +
       `&token=${encodeURIComponent(TOKEN)}`,

@@ -81,6 +81,14 @@ export interface FlashEntry {
   nonce: number;
 }
 
+/** One person's squares, lit while the board is stepped back and their place is pressed (around/): the
+ * squares they filled wear their colour, and every other letter and cursor steps back. */
+export interface BoardLit {
+  readonly cells: ReadonlySet<number>;
+  /** As painted on this ground (identityRoster.ts). */
+  readonly color: string;
+}
+
 interface Props {
   puzzle: Puzzle;
   /** Null on read-only surfaces (the party view): no current cell, no active word. */
@@ -107,6 +115,8 @@ interface Props {
   /** The rebus entry being composed (design/solve/REBUS.md R7): its square draws the entry's
    * letters in place of its value, ringed. Null when none is open. */
   rebus?: { readonly cell: number; readonly letters: string } | null;
+  /** One person's squares lit (around/); null at the board's own size. */
+  lit?: BoardLit | null;
   onCellClick: (cell: number) => void;
   /** A press held on a square (REBUS.md R2): opens a rebus entry there. Absent on read-only
    * boards, where a hold is nothing. */
@@ -313,6 +323,7 @@ export function CrosswordGrid({
   duck = null,
   salience = null,
   rebus = null,
+  lit = null,
   onCellClick,
   onCellHold,
   onFlashEnd,
@@ -398,12 +409,14 @@ export function CrosswordGrid({
         />
       );
     };
+    const theirs = lit !== null && lit.cells.has(cell);
     const coat =
       role === "teammate" && here[0] !== undefined
         ? `color-mix(in srgb, ${here[0].color} calc(var(--teammate-coat) * 100%), var(--cell-teammate))`
         : null;
-    const ground =
-      solid !== undefined
+    const ground = theirs
+      ? `color-mix(in srgb, ${lit.color} 62%, var(--cell-default))`
+      : solid !== undefined
         ? solid.fill
         : washed && flare !== null
           ? flare.wash
@@ -427,6 +440,7 @@ export function CrosswordGrid({
         data-ducked={ducked || undefined}
         data-yields={yields || undefined}
         data-linked={linked || undefined}
+        data-lit={lit === null || isBlock ? undefined : theirs ? "on" : "off"}
       >
         <rect
           className="cell-ground"

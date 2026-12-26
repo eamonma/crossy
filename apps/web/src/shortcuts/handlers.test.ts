@@ -47,6 +47,9 @@ const HANDLERS: Record<string, Entry> = {
     // isHideKey, probed in catalog.test.ts: the clues, out of sight and back.
     catalog: [{ scope: "board", keys: ["\\"] }],
   },
+  "around/useStepBack.tsx": {
+    catalog: [{ scope: "board", keys: ["-"] }],
+  },
   "solveLayout/BoardLine.tsx": {
     widget:
       "The line beside the board, a separator: its arrows move it, Enter is the usual size, and Escape lets go of it mid-drag.",

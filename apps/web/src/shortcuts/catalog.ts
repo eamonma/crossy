@@ -13,6 +13,7 @@ import {
   type Chord,
 } from "./chords";
 import { CALL_KEY } from "../flare/callKey";
+import { STEP_KEY } from "../around/stepKey";
 
 /** Where a shortcut works. */
 export type Scope = "anywhere" | "board" | "endgame";
@@ -163,6 +164,14 @@ export const SHORTCUTS: readonly Shortcut[] = [
     scopes: ["board"],
     chords: keys("\\"),
     label: K.shortcut.hideClues,
+  },
+  {
+    // around/useStepBack.tsx: whatever in the room has focus, while somebody else is in it.
+    id: "stepBack",
+    group: "board",
+    scopes: ["board", "endgame"],
+    chords: keys(STEP_KEY),
+    label: K.shortcut.stepBack,
   },
 
   {
