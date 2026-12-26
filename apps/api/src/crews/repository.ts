@@ -28,7 +28,9 @@ import type {
   CrewPuzzleFace,
   CrewSwitch,
   InvitationFacts,
+  Painting,
   Role,
+  TilePlace,
 } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
 import type { CreatedGame } from "../games/create";
@@ -40,6 +42,7 @@ const {
   crewMembers,
   crewRemovals,
   crews,
+  crewTiles,
   crewWaits: waits,
   gameDenylist,
   gameState,
@@ -1154,4 +1157,162 @@ export async function seatOf(
     .from(memberships)
     .where(and(eq(memberships.gameId, gameId), eq(memberships.userId, userId)));
   return rows[0]?.role ?? null;
+}
+
+// Tiles: a crew's solved puzzles laid out round its table (PROTOCOL.md section 12d, "Puzzles laid out")
+
+/** A solved puzzle that has no place yet. */
+export interface Unlaid {
+  readonly gameId: string;
+  readonly crewSlots: Record<string, number>;
+  readonly squares: number;
+}
+
+/** A crew's solved puzzles that are not laid, in the order they were solved. */
+export async function unlaidOf(
+  db: Reader,
+  crewId: string,
+): Promise<readonly Unlaid[]> {
+  const rows = await db
+    .select({
+      gameId: games.gameId,
+      crewSlots: games.crewSlots,
+      rows: faceColumns.rows,
+      cols: faceColumns.cols,
+    })
+    .from(games)
+    .innerJoin(gameState, eq(gameState.gameId, games.gameId))
+    .leftJoin(crewTiles, eq(crewTiles.gameId, games.gameId))
+    .where(
+      and(
+        eq(games.crewId, crewId),
+        isNotNull(gameState.completedAt),
+        isNull(crewTiles.gameId),
+      ),
+    )
+    .orderBy(gameState.completedAt, games.gameId);
+  return rows.map((row) => ({
+    gameId: row.gameId,
+    crewSlots: row.crewSlots ?? {},
+    squares: row.rows * row.cols,
+  }));
+}
+
+/** Everyone with a seat in each room, as the session orders and colours them. */
+export async function seatsOf(
+  db: Reader,
+  gameIds: readonly string[],
+): Promise<
+  ReadonlyMap<
+    string,
+    readonly { readonly userId: string; readonly joinedAt: string }[]
+  >
+> {
+  const byGame = new Map<string, { userId: string; joinedAt: string }[]>(
+    gameIds.map((id) => [id, []]),
+  );
+  if (gameIds.length === 0) return byGame;
+  const rows = await db
+    .select({
+      gameId: memberships.gameId,
+      userId: memberships.userId,
+      joinedAt: memberships.joinedAt,
+    })
+    .from(memberships)
+    .where(inArray(memberships.gameId, [...gameIds]));
+  for (const { gameId, userId, joinedAt } of rows)
+    byGame.get(gameId)!.push({ userId, joinedAt: joinedAt.toISOString() });
+  return byGame;
+}
+
+/** Where a crew's puzzles lie, in the order laid. */
+export async function placesLaid(
+  db: Reader,
+  crewId: string,
+): Promise<readonly (TilePlace & { readonly number: number })[]> {
+  return db
+    .select({ x: crewTiles.x, y: crewTiles.y, number: crewTiles.number })
+    .from(crewTiles)
+    .where(eq(crewTiles.crewId, crewId))
+    .orderBy(crewTiles.number);
+}
+
+export interface NewTile extends TilePlace {
+  readonly gameId: string;
+  readonly number: number;
+  readonly painting: Painting;
+}
+
+/** Lay puzzles for good. The caller holds the crew. */
+export async function addTiles(
+  tx: DbTx,
+  crewId: string,
+  tiles: readonly NewTile[],
+): Promise<void> {
+  if (tiles.length === 0) return;
+  await tx.insert(crewTiles).values(
+    tiles.map(({ gameId, number, x, y, painting }) => ({
+      gameId,
+      crewId,
+      number,
+      x,
+      y,
+      people: painting.people,
+      squares: painting.squares,
+      placed: painting.order,
+    })),
+  );
+}
+
+export interface TileRow extends SolveFacts {
+  readonly number: number;
+  readonly at: TilePlace;
+  readonly face: CrewPuzzleFace;
+  readonly completedAt: string;
+  readonly open: boolean;
+  readonly painting: Painting;
+}
+
+/** A crew's laid puzzles, the last laid first, before a number when one is given. */
+export async function tilesOf(
+  db: Reader,
+  crewId: string,
+  viewer: string,
+  before: number | null,
+  limit: number,
+): Promise<readonly TileRow[]> {
+  const rows = await db
+    .select({
+      ...faceColumns,
+      ...solveColumns,
+      tile: crewTiles,
+      completedAt: gameState.completedAt,
+      open: hasSeat(viewer),
+    })
+    .from(crewTiles)
+    .innerJoin(games, eq(games.gameId, crewTiles.gameId))
+    .innerJoin(puzzles, eq(puzzles.puzzleId, games.puzzleId))
+    .innerJoin(gameState, eq(gameState.gameId, games.gameId))
+    .where(
+      and(
+        eq(crewTiles.crewId, crewId),
+        before === null ? undefined : lt(crewTiles.number, before),
+      ),
+    )
+    .orderBy(desc(crewTiles.number))
+    .limit(limit);
+  return rows.map(({ tile, ...row }) => ({
+    number: tile.number,
+    at: { x: tile.x, y: tile.y },
+    face: faceOf(row),
+    seconds: row.seconds,
+    seated: row.seated,
+    completedAt: row.completedAt!.toISOString(),
+    open: row.open,
+    painting: {
+      people: tile.people as Painting["people"],
+      squares: tile.squares as Painting["squares"],
+      order: tile.placed as Painting["order"],
+    },
+  }));
 }

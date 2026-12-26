@@ -197,6 +197,13 @@
       "when": 1798164818902,
       "tag": "0027_slop_crews",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798297909312,
+      "tag": "0032_crew_tiles",
+      "breakpoints": true
     }
   ]
 }

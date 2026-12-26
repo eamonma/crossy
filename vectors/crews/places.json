@@ -1,0 +1,209 @@
+{
+  "purpose": "Where a crew's solved puzzles lie (PROTOCOL.md section 12d, 'Puzzles laid out'). The rule is in README.md.",
+  "next": [
+    {
+      "name": "the first is at the foot of the table, whoever the crew is",
+      "given": { "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7", "laid": [] },
+      "then": { "x": 0, "y": 1 }
+    },
+    {
+      "name": "and for another crew too",
+      "given": { "crewId": "1710cf53-27ac-435a-ba97-c643656412a9", "laid": [] },
+      "then": { "x": 0, "y": 1 }
+    },
+    {
+      "name": "the second lies beside the table or the first",
+      "given": {
+        "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7",
+        "laid": [{ "x": 0, "y": 1 }]
+      },
+      "then": { "x": 0, "y": -1 }
+    },
+    {
+      "name": "another crew's second lies somewhere else: each crew has its own outline",
+      "given": {
+        "crewId": "1710cf53-27ac-435a-ba97-c643656412a9",
+        "laid": [{ "x": 0, "y": 1 }]
+      },
+      "then": { "x": 1, "y": 0 }
+    },
+    {
+      "name": "one that is missing leaves a hole, and the hole may be the next to be filled",
+      "given": {
+        "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7",
+        "laid": [
+          { "x": 0, "y": 1 },
+          { "x": 0, "y": -1 },
+          { "x": -1, "y": 0 },
+          { "x": 1, "y": 1 },
+          { "x": 1, "y": -1 },
+          { "x": -1, "y": -1 },
+          { "x": 2, "y": -1 },
+          { "x": 2, "y": 0 },
+          { "x": 2, "y": 1 }
+        ]
+      },
+      "then": { "x": 1, "y": 0 }
+    },
+    {
+      "name": "the order the laid ones are given in does not matter",
+      "given": {
+        "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7",
+        "laid": [
+          { "x": 2, "y": 1 },
+          { "x": 2, "y": 0 },
+          { "x": 2, "y": -1 },
+          { "x": -1, "y": -1 },
+          { "x": 1, "y": -1 },
+          { "x": 1, "y": 0 },
+          { "x": 1, "y": 1 },
+          { "x": -1, "y": 0 },
+          { "x": 0, "y": -1 },
+          { "x": 0, "y": 1 }
+        ]
+      },
+      "then": { "x": 0, "y": 2 }
+    },
+    {
+      "name": "never the table's own square, however near",
+      "given": {
+        "crewId": "1710cf53-27ac-435a-ba97-c643656412a9",
+        "laid": [
+          { "x": 0, "y": 1 },
+          { "x": 1, "y": 0 },
+          { "x": -1, "y": 1 },
+          { "x": -1, "y": 0 },
+          { "x": 0, "y": 2 },
+          { "x": 1, "y": 1 },
+          { "x": 0, "y": -1 },
+          { "x": -2, "y": 0 }
+        ]
+      },
+      "then": { "x": 1, "y": -1 }
+    },
+    {
+      "name": "the next after ten",
+      "given": {
+        "crewId": "1710cf53-27ac-435a-ba97-c643656412a9",
+        "laid": [
+          { "x": 0, "y": 1 },
+          { "x": 1, "y": 0 },
+          { "x": -1, "y": 1 },
+          { "x": -1, "y": 0 },
+          { "x": 0, "y": 2 },
+          { "x": 1, "y": 1 },
+          { "x": 0, "y": -1 },
+          { "x": -2, "y": 0 },
+          { "x": 1, "y": -1 },
+          { "x": 2, "y": 1 }
+        ]
+      },
+      "then": { "x": -1, "y": 2 }
+    }
+  ],
+  "run": [
+    {
+      "name": "25 in a row, one crew",
+      "given": {
+        "crewId": "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7",
+        "count": 25
+      },
+      "then": [
+        { "x": 0, "y": 1 },
+        { "x": 0, "y": -1 },
+        { "x": -1, "y": 0 },
+        { "x": 1, "y": 1 },
+        { "x": 1, "y": 0 },
+        { "x": 1, "y": -1 },
+        { "x": -1, "y": -1 },
+        { "x": 2, "y": -1 },
+        { "x": 2, "y": 0 },
+        { "x": 2, "y": 1 },
+        { "x": 0, "y": 2 },
+        { "x": 1, "y": -2 },
+        { "x": 1, "y": 2 },
+        { "x": -1, "y": 2 },
+        { "x": -1, "y": 1 },
+        { "x": -2, "y": 1 },
+        { "x": 2, "y": -2 },
+        { "x": 0, "y": -2 },
+        { "x": -1, "y": -2 },
+        { "x": -2, "y": 0 },
+        { "x": 2, "y": 2 },
+        { "x": -2, "y": -1 },
+        { "x": -2, "y": 2 },
+        { "x": 0, "y": -3 },
+        { "x": -2, "y": -2 }
+      ]
+    },
+    {
+      "name": "60 in a row, another",
+      "given": {
+        "crewId": "1710cf53-27ac-435a-ba97-c643656412a9",
+        "count": 60
+      },
+      "then": [
+        { "x": 0, "y": 1 },
+        { "x": 1, "y": 0 },
+        { "x": -1, "y": 1 },
+        { "x": -1, "y": 0 },
+        { "x": 0, "y": 2 },
+        { "x": 1, "y": 1 },
+        { "x": 0, "y": -1 },
+        { "x": -2, "y": 0 },
+        { "x": 1, "y": -1 },
+        { "x": 2, "y": 1 },
+        { "x": -1, "y": 2 },
+        { "x": -1, "y": -1 },
+        { "x": 2, "y": 0 },
+        { "x": 0, "y": -2 },
+        { "x": 2, "y": -1 },
+        { "x": -2, "y": 1 },
+        { "x": 1, "y": -2 },
+        { "x": 1, "y": 2 },
+        { "x": 2, "y": 2 },
+        { "x": 3, "y": 0 },
+        { "x": 1, "y": 3 },
+        { "x": -2, "y": 2 },
+        { "x": -2, "y": -1 },
+        { "x": 2, "y": -2 },
+        { "x": -1, "y": -2 },
+        { "x": -3, "y": 0 },
+        { "x": 1, "y": -3 },
+        { "x": 0, "y": 3 },
+        { "x": -2, "y": -2 },
+        { "x": 3, "y": 1 },
+        { "x": -1, "y": -3 },
+        { "x": 0, "y": -3 },
+        { "x": -3, "y": -2 },
+        { "x": -1, "y": 3 },
+        { "x": -2, "y": -3 },
+        { "x": 4, "y": 0 },
+        { "x": -1, "y": 4 },
+        { "x": -3, "y": -1 },
+        { "x": 3, "y": -1 },
+        { "x": -3, "y": 1 },
+        { "x": 1, "y": 4 },
+        { "x": 0, "y": 4 },
+        { "x": -3, "y": 2 },
+        { "x": 0, "y": -4 },
+        { "x": -2, "y": 3 },
+        { "x": 3, "y": 2 },
+        { "x": 3, "y": 3 },
+        { "x": -4, "y": 1 },
+        { "x": 2, "y": 3 },
+        { "x": 2, "y": -3 },
+        { "x": 4, "y": -1 },
+        { "x": -3, "y": 3 },
+        { "x": 2, "y": 4 },
+        { "x": -1, "y": -4 },
+        { "x": 3, "y": -2 },
+        { "x": 4, "y": 2 },
+        { "x": 4, "y": 1 },
+        { "x": -4, "y": -1 },
+        { "x": 1, "y": -4 },
+        { "x": -4, "y": 0 }
+      ]
+    }
+  ]
+}

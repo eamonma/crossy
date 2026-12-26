@@ -36,7 +36,9 @@ final class CrewVectorTests: XCTestCase {
             [
                 "README.md", "names.json", "nearest.json",
                 // Its `read` is a phone's, once this app is sent notifications.
-                "notification.json", "placement.json",
+                "notification.json",
+                // The API's alone: a solved puzzle as colours, and where each one lies.
+                "painting.json", "placement.json", "places.json",
                 // The API's alone: what an invitation is, and who is asked.
                 "quiet.json", "state.json",
                 "table.json",

@@ -930,6 +930,7 @@ Every route takes a bearer token and a full account (`FULL_ACCOUNT_REQUIRED`), b
 | which of the crew solved it, how many others, how long it took | nothing to say yet | yes                  | yes                               |
 | clues                                                        | no               | yes                    | **no**                            |
 | any letter, on the live board or the finished one            | no               | yes                    | **no**                            |
+| who placed which square, in what order, as colours           | no               | once it is solved      | yes, to someone in the crew       |
 | the analysis, the play log, the picks                        | no               | yes                    | **no**                            |
 | the room's invite code                                       | no               | yes                    | **no**                            |
 
@@ -943,6 +944,7 @@ No crews route makes a membership in a game that is solved or closed, and every 
 | `POST /crews` | full account with the `crews` feature (section 12) | `{name?, fromGameId?, people?}`; `201 {crew}`, or `200 {crew}` when these people are already one of the caller's crews; "Making a crew" below |
 | `GET /crews/{id}` | in it | `{crew, link, games, nextBefore}`: the crew's page, its link, and its ten latest solved puzzles |
 | `GET /crews/{id}/games?before=` | in it | `{games, nextBefore}`, ten more; `before` is the last page's `nextBefore`, null on the last |
+| `GET /crews/{id}/tiles?before=` | in it | `{tiles, places, nextBefore}`: every solved puzzle as colours, where each one lies, fifty at a time and the last laid first; `before` is the last page's `nextBefore`, null on the last; "Puzzles laid out" below |
 | `PATCH /crews/{id}` | in it | `{name}`; null takes the name off; `200 {crew}` |
 | `PATCH /crews/{id}/me` | in it; `seen: "removed"` also from someone removed | `{invitations: "on" \| "muted"}`, or `{seen: "quiet" \| "removed"}` once home has said so; `204` |
 | `DELETE /crews/{id}/me` | full account | leave; `204`, and `204` again when already out |
@@ -978,6 +980,27 @@ No crews route makes a membership in a game that is solved or closed, and every 
 ```
 
 A solved puzzle in `games` is `{gameId, title, rows, cols, mask, completedAt, seconds, by, others, open, slop}`. `by` is which of the crew's people had a seat in the room when it was solved, `others` how many others did, and `open` whether the caller has a seat and can go in. `seconds` is `stats.activeSolveSeconds`, or `solveTimeSeconds` where that is absent (section 4), or null.
+
+**Puzzles laid out.** A crew's solved puzzles lie round its table, one square to each, in the colours of whoever solved them. `GET /crews/{id}/tiles` is for everyone in the crew, for puzzles they had no seat in too, so it holds colours, squares and an order and never a letter (INV-6).
+
+```json
+{
+  "tiles": [
+    { "number": 12, "at": { "x": 1, "y": -2 }, "gameId": "...", "title": "Second Breakfast", "rows": 3, "cols": 3, "mask": ["..#", "...", "#.."],
+      "completedAt": "2026-12-22T19:41:00.000Z", "seconds": 412, "by": ["<userId>"], "others": 1, "open": true,
+      "people": [ { "userId": "<userId>", "slot": 0 }, { "userId": null, "slot": 7 } ],
+      "squares": [0, 0, null, 1, 0, 0, null, 1, 1], "order": [1, 0, 3, 4, 5, 7, 8] }
+  ],
+  "places": [ { "x": 0, "y": 1 }, { "x": 1, "y": -2 } ],
+  "nextBefore": 12
+}
+```
+
+- `at` is the tile's place. The crew's table has `x: 0, y: 0`; `x` grows to the right and `y` toward the reader. A puzzle is laid the first time anyone in the crew asks after it is solved, those waiting in the order they were solved, and is then never moved: `number`, which counts from 1 in the order laid, and `at` are stored with it (`vectors/crews/places.json`). A room from before the crew that joins its puzzles late is laid after the rest.
+- `places` is where every tile lies, on every page and in no order, so an app draws the whole at once and fills in the colours as pages come.
+- `people` are those who first placed a square, in the order of their first one. `userId` is null for someone with no chair in the crew now, who is not named; two of them are two entries, and so are two people who wore one colour. `slot` is the colour they wore in that room, not the one they have in the crew today, and null when nothing says what it was.
+- `squares` has one entry for each square, row by row: an index into `people`, or null for a black square and for a square nobody is known to have placed. `order` is the squares in the order they were placed. Both are the `owners` and `sequence` of `GET /games/{id}/analysis`, without its times (`vectors/crews/painting.json`).
+- `title`, `mask`, `by`, `others`, `seconds`, `completedAt` and `open` are those of `games`.
 
 **People and chairs.** `people` are the people in the crew and the people asked into it who have not come in, `asked: true` and `joinedAt: null`. Each has a chair, and there are at most twelve. A question holds its chair until its person joins or the question is taken back, whatever they pressed. The order is when each chair was set: when its person was asked, or came in without being asked; an answer does not move it. Each app draws the reader's own chair at the foot of the table and the rest round it in that order. `you.asked` is the people the caller asked who have not come in, whose questions the caller can take back; nobody else is told who asked whom. `canRemove` is whoever has been in longest, by `joinedAt`: the maker, until they leave. `madeBy` may name someone who has left. `vectors/crews/table.json` pins all three.
 
@@ -1515,7 +1538,7 @@ Planned additions under the same fixture: word-bounds cases, next-word (Tab) and
 
 **Flare vectors** (`vectors/flare/`, a top-level family outside `vectors/v1/`): `relay.json` pins what the session does with a `flare` (section 9): the shape, the square, the sender's role, the game's status, the limit of one per user per 5 seconds across their connections, the exact notice and which connections receive it. `receive.json` pins the `flare` notice's shape. `relay.json`'s readers are `packages/protocol` (the codec and `stepFlare`) and the session (the seat gate and a game actor); `receive.json`'s are every decoder, web, iOS and Android. `vectors/flare/README.md` holds every case shape.
 
-**Crew vectors** (`vectors/crews/`, a top-level family outside `vectors/v1/`): `state.json` pins an invitation's state, whether it holds a chair, what Join does and what a person's list holds (section 12d); `quiet.json` who is asked when a puzzle starts, when a crew goes quiet and what starts it again; `placement.json` where each invitation shows, from the list and the place; `names.json` what a crew nobody named is called; `nearest.json` which crew the people of a finished room are, or nearly are; `table.json` the order of chairs, where each is drawn and who has been in longest; `notification.json` an invitation as a phone's notification. `packages/protocol` runs every case. The API imports the first two and the parts of `names.json` and `table.json` it needs; the web imports the rest, and iOS and Android port them, each reading the file by path. `vectors/crews/README.md` holds every case shape and rule.
+**Crew vectors** (`vectors/crews/`, a top-level family outside `vectors/v1/`): `state.json` pins an invitation's state, whether it holds a chair, what Join does and what a person's list holds (section 12d); `quiet.json` who is asked when a puzzle starts, when a crew goes quiet and what starts it again; `placement.json` where each invitation shows, from the list and the place; `names.json` what a crew nobody named is called; `nearest.json` which crew the people of a finished room are, or nearly are; `table.json` the order of chairs, where each is drawn and who has been in longest; `places.json` where a crew's solved puzzles lie; `painting.json` a solved puzzle as colours and no letter; `notification.json` an invitation as a phone's notification. `packages/protocol` runs every case. The API imports the first two, `places.json`, `painting.json` and the parts of `names.json` and `table.json` it needs; the web imports the rest, and iOS and Android port them, each reading the file by path. `vectors/crews/README.md` holds every case shape and rule.
 
 **Slop vectors** (`vectors/slop/`, a top-level family outside `vectors/v1/`): `wait.json` pins what each person is sent at each stage of a wait, who is there, what the link does, what its page is sent, and what a screen draws (section 12e); `words.json` what may be typed and which answers a line gives away; `level.json` a measured board against each level. `packages/protocol` runs every case. The API and the service that makes the puzzles import what they need; iOS and Android port `wait.json`'s `screen`, reading the file by path. `vectors/slop/README.md` holds every case shape and rule.
 

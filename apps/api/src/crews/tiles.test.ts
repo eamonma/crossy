@@ -1,0 +1,318 @@
+// A crew's solved puzzles laid out (PROTOCOL.md section 12d, "Puzzles laid out"): who may read them, that
+// they hold no letter, that nothing laid ever moves, and that they say what the room's own analysis says.
+// Over a real Postgres.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { assignRoomSlots, nextPlace } from "@crossy/protocol";
+import type { CrewTile, CrewTiles } from "@crossy/protocol";
+import {
+  BOOT_TIMEOUT_MS,
+  FACE,
+  MINUTE,
+  SECRETS,
+  startHarness,
+} from "./testing";
+import type { Harness, Person } from "./testing";
+
+let h: Harness;
+beforeAll(async () => {
+  h = await startHarness();
+}, BOOT_TIMEOUT_MS);
+afterAll(() => h?.stop(), 60_000);
+
+/** The harness's puzzle, square by square. */
+const RIGHT: Record<number, string> = {
+  0: "ZQX",
+  1: "JKV",
+  3: "X",
+  4: "J",
+  5: "K",
+  7: "V",
+  8: "A",
+};
+/** What the session would have written: who typed what, a second apart. */
+async function typed(
+  gameId: string,
+  strokes: readonly (readonly [Person, number, string?])[],
+): Promise<void> {
+  for (const [i, [who, cell, value]] of strokes.entries())
+    await h.admin.query(
+      `insert into cell_events (game_id, seq, cell, user_id, value, at)
+       values ($1, $2, $3, $4, $5, $6)`,
+      [
+        gameId,
+        i + 1,
+        cell,
+        who.id,
+        value ?? RIGHT[cell],
+        new Date(h.clock.now + i * 1_000),
+      ],
+    );
+}
+const read = (who: Person, crewId: string, before?: number) =>
+  h.ok<CrewTiles>(
+    who,
+    "GET",
+    `/crews/${crewId}/tiles${before === undefined ? "" : `?before=${before}`}`,
+  );
+const placesOf = ({ tiles }: CrewTiles) =>
+  new Map(tiles.map((t) => [t.gameId, [t.number, t.at.x, t.at.y]]));
+
+/** A puzzle the crew started, solved by the people in it. */
+async function solved(
+  crewId: string,
+  people: readonly Person[],
+  strokes: Parameters<typeof typed>[1] = [],
+): Promise<string> {
+  const { gameId } = await h.start(people[0]!, crewId);
+  for (const who of people.slice(1)) {
+    await h.seat(gameId, who);
+    h.wait(1_000);
+  }
+  await typed(gameId, strokes);
+  h.wait(MINUTE);
+  await h.solve(gameId);
+  return gameId;
+}
+
+describe("GET /crews/{id}/tiles", () => {
+  it("INV-6: someone in the crew who had no seat reads who placed which square, as numbers, and no letter", async () => {
+    const [maya, theo, june] = await h.people("Maya", "Theo", "June");
+    const { crewId } = await h.crew(maya!, theo!, june!);
+    const gameId = await solved(
+      crewId,
+      [maya!, theo!],
+      [
+        [theo!, 4],
+        [maya!, 0, "WRONG"],
+        [maya!, 0],
+        [theo!, 1],
+        [maya!, 3],
+        [maya!, 5],
+        // Written over, and first placed all the same.
+        [theo!, 3],
+        [theo!, 7],
+        [theo!, 8],
+      ],
+    );
+    const text = await (
+      await h.call(june!, "GET", `/crews/${crewId}/tiles`)
+    ).text();
+    for (const secret of [...SECRETS, "WRONG"])
+      expect(text).not.toContain(secret);
+
+    const { tiles } = JSON.parse(text) as CrewTiles;
+    const slots = new Map(
+      (
+        await h.ok<{
+          crew: { people: { userId: string; slot: number }[] };
+        }>(june!, "GET", `/crews/${crewId}`)
+      ).crew.people.map((p) => [p.userId, p.slot]),
+    );
+    expect(tiles.find((t) => t.gameId === gameId)).toEqual({
+      ...FACE,
+      gameId,
+      number: 2,
+      at: nextPlace(crewId, [{ x: 0, y: 1 }]),
+      completedAt: expect.any(String) as string,
+      seconds: 60,
+      by: [maya!.id, theo!.id],
+      others: 0,
+      open: false,
+      people: [
+        { userId: theo!.id, slot: slots.get(theo!.id)! },
+        { userId: maya!.id, slot: slots.get(maya!.id)! },
+      ],
+      squares: [1, 0, null, 1, 0, 1, null, 0, 0],
+      order: [4, 0, 1, 3, 5, 7, 8],
+    } satisfies CrewTile);
+
+    // The room itself says the same.
+    const analysis = await h.ok<{
+      owners: Record<number, string>;
+      sequence: { cell: number }[];
+    }>(maya!, "GET", `/games/${gameId}/analysis`);
+    const tile = tiles.find((t) => t.gameId === gameId)!;
+    expect(tile.order).toEqual(analysis.sequence.map((s) => s.cell));
+    for (const [cell, userId] of Object.entries(analysis.owners))
+      expect(tile.people[tile.squares[Number(cell)]!]!.userId).toBe(userId);
+  });
+
+  it("is nobody else's: one only asked, one who left, a stranger and a guest", async () => {
+    const [maya, theo, stranger] = await h.people("Maya", "Theo", "Stranger");
+    const { crew } = await h.asked(maya!, [theo!]);
+    const path = `/crews/${crew.crewId}/tiles`;
+    for (const who of [theo!, stranger!]) {
+      const res = await h.call(who, "GET", path);
+      expect([res.status, await res.json()]).toEqual([
+        404,
+        expect.objectContaining({ error: "CREW_NOT_FOUND" }),
+      ]);
+    }
+    const guest = await h.person("Guest", "guest");
+    expect((await h.call(guest, "GET", path)).status).toBe(403);
+    expect((await h.call(null, "GET", path)).status).toBe(401);
+    expect((await h.call(maya!, "GET", "/crews/nonsense/tiles")).status).toBe(
+      404,
+    );
+    // Asking laid nothing for any of them.
+    expect(
+      await h.rows("select 1 from crew_tiles where crew_id = $1", [
+        crew.crewId,
+      ]),
+    ).toEqual([]);
+    expect((await read(maya!, crew.crewId)).tiles).toHaveLength(1);
+    await h.ok(maya!, "DELETE", `/crews/${crew.crewId}/me`, undefined, 204);
+    expect((await h.call(maya!, "GET", path)).status).toBe(404);
+  });
+
+  it("nothing laid ever moves, whatever is solved or joins the crew later", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    // Solved before the crew's first puzzle, and not the crew's yet.
+    const old = await h.room([maya!, theo!]);
+    h.wait(MINUTE);
+    const { crewId } = await h.crew(maya!, theo!);
+    await solved(crewId, [maya!]);
+    await solved(crewId, [theo!]);
+    const first = await read(maya!, crewId);
+    expect(first.tiles.map((t) => t.number)).toEqual([3, 2, 1]);
+    // In the order they were solved, since nobody looked between.
+    const times = first.tiles.map((t) => Date.parse(t.completedAt));
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+
+    await h.ok(maya!, "POST", `/crews/${crewId}/people`, {
+      fromGameId: old,
+      people: [],
+    });
+    await solved(crewId, [maya!, theo!]);
+    const second = await read(theo!, crewId);
+    expect(second.tiles).toHaveLength(5);
+    for (const [gameId, where] of placesOf(first))
+      expect(placesOf(second).get(gameId)).toEqual(where);
+    // The older room is laid after what was there.
+    expect(placesOf(second).get(old)![0]).toBeGreaterThan(3);
+    expect(await read(maya!, crewId)).toMatchObject({
+      places: second.places,
+    });
+  });
+
+  it("two people asking at once lay each puzzle once", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    const { crewId } = await h.crew(maya!, theo!);
+    for (let i = 0; i < 6; i += 1) await solved(crewId, [maya!, theo!]);
+    const all = await Promise.all(
+      Array.from({ length: 6 }, (_, i) =>
+        read(i % 2 === 0 ? maya! : theo!, crewId),
+      ),
+    );
+    for (const one of all) expect(placesOf(one)).toEqual(placesOf(all[0]!));
+    expect(all[0]!.tiles.map((t) => t.number)).toEqual([7, 6, 5, 4, 3, 2, 1]);
+  });
+
+  it("someone who left, and someone whose account is gone, keep their squares and their colour with no name", async () => {
+    const [maya, theo, june] = await h.people("Maya", "Theo", "June");
+    const { crewId } = await h.crew(maya!, theo!, june!);
+    const strokes = [
+      [theo!, 0],
+      [june!, 1],
+      [maya!, 3],
+    ] as const;
+    const seen = await solved(crewId, [maya!, theo!, june!], strokes);
+    const before = (await read(maya!, crewId)).tiles.find(
+      (t) => t.gameId === seen,
+    )!;
+    // Solved, and nobody has looked when they go.
+    const unseen = await solved(crewId, [maya!, theo!, june!], strokes);
+    await h.ok(theo!, "DELETE", `/crews/${crewId}/me`, undefined, 204);
+    await h.ok(june!, "DELETE", "/account");
+    const { tiles } = await read(maya!, crewId);
+    for (const gameId of [seen, unseen]) {
+      const tile = tiles.find((t) => t.gameId === gameId)!;
+      expect(tile.people).toEqual([
+        { ...before.people[0], userId: null },
+        { ...before.people[1], userId: null },
+        before.people[2],
+      ]);
+      expect(tile.squares).toEqual(before.squares);
+      expect(JSON.stringify(tile)).not.toContain(theo!.id);
+      expect(JSON.stringify(tile)).not.toContain(june!.id);
+    }
+  });
+
+  it("colours are what the room wore, not what the crew wears today", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    const room = await h.room([theo!, maya!]);
+    await typed(room, [
+      [maya!, 0],
+      [theo!, 1],
+    ]);
+    const seats = await h.rows(
+      "select user_id, joined_at from memberships where game_id = $1",
+      [room],
+    );
+    const wore = assignRoomSlots(
+      seats.map((s) => ({
+        userId: s.user_id as string,
+        joinedAt: (s.joined_at as Date).toISOString(),
+      })),
+    );
+    const { crewId } = await h.crew(maya!, theo!);
+    await h.ok(maya!, "POST", `/crews/${crewId}/people`, {
+      fromGameId: room,
+      people: [],
+    });
+    await h.admin.query(
+      "update crew_members set slot = (slot + 5) % 12 where crew_id = $1 and user_id = $2",
+      [crewId, maya!.id],
+    );
+    const tile = (await read(maya!, crewId)).tiles.find(
+      (t) => t.gameId === room,
+    )!;
+    expect(tile.people).toEqual([
+      { userId: maya!.id, slot: wore.get(maya!.id) },
+      { userId: theo!.id, slot: wore.get(theo!.id) },
+    ]);
+  });
+
+  it("a room with no log is laid as a pattern with nobody in it", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    const { crewId } = await h.crew(maya!, theo!);
+    const [tile] = (await read(maya!, crewId)).tiles;
+    expect(tile).toMatchObject({
+      mask: FACE.mask,
+      people: [],
+      squares: new Array(9).fill(null),
+      order: [],
+      open: true,
+    });
+  });
+
+  it("comes fifty at a time, the last laid first, with every place on every page", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    const { crewId } = await h.crew(maya!, theo!);
+    for (let i = 0; i < 119; i += 1)
+      await h.admin.query("update games set crew_id = $1 where game_id = $2", [
+        crewId,
+        await h.room([maya!]),
+      ]);
+    const first = await read(maya!, crewId);
+    expect(first.places).toHaveLength(120);
+    expect(first.tiles.map((t) => t.number)).toEqual(
+      Array.from({ length: 50 }, (_, i) => 120 - i),
+    );
+    expect(first.nextBefore).toBe(71);
+    const second = await read(maya!, crewId, first.nextBefore!);
+    const third = await read(maya!, crewId, second.nextBefore!);
+    expect(third.tiles.map((t) => t.number)).toEqual(
+      Array.from({ length: 20 }, (_, i) => 20 - i),
+    );
+    expect(third.nextBefore).toBeNull();
+    expect(third.places).toEqual(first.places);
+    const all = [...first.tiles, ...second.tiles, ...third.tiles];
+    expect(new Set(all.map((t) => `${t.at.x},${t.at.y}`)).size).toBe(120);
+    for (const wrong of ["x", "-1", "1.5"])
+      expect(
+        (await h.call(maya!, "GET", `/crews/${crewId}/tiles?before=${wrong}`))
+          .status,
+      ).toBe(400);
+  });
+});

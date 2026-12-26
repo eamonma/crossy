@@ -1182,6 +1182,41 @@ export const crewWaits = pgTable(
 );
 
 /**
+ * `crew_tiles` (writer: API). A crew's solved puzzles where they lie round its table, and each as colours
+ * (PROTOCOL.md section 12d, "Puzzles laid out"). A finished game does not change, so a row is written
+ * once, the first time anyone in the crew asks after the puzzle is solved, and never updated: `number`,
+ * `x` and `y` are where the puzzle lies for good.
+ *
+ * `people` is `[{ userId, slot }]`, those who first placed a square with the colour each wore in that room;
+ * `squares` is an index into it for each square, row by row, or null; `placed` is the squares in the order
+ * they were placed. INV-6: user ids, squares and numbers, and nothing letter-shaped.
+ */
+export const crewTiles = pgTable(
+  "crew_tiles",
+  {
+    // A game belongs to one crew or none, for good, so it is laid once.
+    gameId: uuid("game_id")
+      .primaryKey()
+      .references(() => games.gameId, { onDelete: "cascade" }),
+    crewId: uuid("crew_id")
+      .notNull()
+      .references(() => crews.crewId, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    x: smallint("x").notNull(),
+    y: smallint("y").notNull(),
+    people: jsonb("people").notNull(),
+    squares: jsonb("squares").notNull(),
+    placed: jsonb("placed").notNull(),
+  },
+  (t) => [
+    // Also the index a page is read by.
+    unique("crew_tiles_crew_id_number_key").on(t.crewId, t.number),
+    unique("crew_tiles_crew_id_x_y_key").on(t.crewId, t.x, t.y),
+    check("crew_tiles_not_the_table", sql`${t.x} <> 0 OR ${t.y} <> 0`),
+  ],
+);
+
+/**
  * `device_tokens` (writer: API). The phones that are sent an account's notifications (D39, PROTOCOL.md
  * section 12d, "Notifications").
  *

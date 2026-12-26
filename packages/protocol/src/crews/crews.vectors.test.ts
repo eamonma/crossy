@@ -31,6 +31,8 @@ import type {
 } from "./state";
 import { chairOrder, longestIn, tableSeats } from "./table";
 import type { ChairFacts, Seat } from "./table";
+import { nextPlace, paintingFor, paintingOf } from "./tiles";
+import type { CrewPainting, TilePlace } from "./tiles";
 
 const folder = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -67,7 +69,9 @@ it("reads every file of vectors/crews", () => {
     "names.json",
     "nearest.json",
     "notification.json",
+    "painting.json",
     "placement.json",
+    "places.json",
     "quiet.json",
     "state.json",
     "table.json",
@@ -196,6 +200,44 @@ each("crews/table.json: longestIn", table.longestIn, 6, ({ given, then }) => {
 });
 
 // `read` is what a phone does, so the phones run it.
+const places = read<{
+  next: Case<{ crewId: string; laid: readonly TilePlace[] }, TilePlace>[];
+  run: Case<{ crewId: string; count: number }, TilePlace[]>[];
+}>("places.json");
+
+each("crews/places.json: next", places.next, 8, ({ given, then }) => {
+  expect(nextPlace(given.crewId, given.laid)).toEqual(then);
+});
+each("crews/places.json: run", places.run, 2, ({ given, then }) => {
+  const laid: TilePlace[] = [];
+  while (laid.length < given.count) laid.push(nextPlace(given.crewId, laid));
+  expect(laid).toEqual(then);
+});
+
+each(
+  "crews/painting.json",
+  read<{
+    painting: Case<
+      {
+        squares: number;
+        placed: readonly { cell: number; userId: string }[];
+        slots: Record<string, number>;
+        crew: readonly string[];
+      },
+      CrewPainting
+    >[];
+  }>("painting.json").painting,
+  6,
+  ({ given, then }) => {
+    expect(
+      paintingFor(
+        paintingOf(given.squares, given.placed, given.slots),
+        given.crew,
+      ),
+    ).toEqual(then);
+  },
+);
+
 each(
   "crews/notification.json: made",
   read<{ made: Case<InvitationToSend, CrewNotificationSent>[] }>(

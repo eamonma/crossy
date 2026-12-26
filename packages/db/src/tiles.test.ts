@@ -1,0 +1,126 @@
+// A crew's solved puzzles where they lie, on a real Postgres (migration 0032; PROTOCOL.md section 12d;
+// DESIGN.md section 9): who may write one, that it is written once, and what it goes with. No silent skips
+// (repo rule): with no Docker the suite fails.
+import { randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { Pool } from "pg";
+import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { scanSql } from "../../../deploy/migration-guard.mjs";
+import { applyMigrations, migrationsFolder } from "./migrator";
+import { endPools, stopContainer } from "./testing";
+
+const DENIED = /permission denied/i;
+let container: StartedPostgreSqlContainer;
+let admin: Pool;
+let api: Pool;
+const maya = randomUUID();
+
+beforeAll(async () => {
+  container = await new PostgreSqlContainer("postgres:16-alpine").start();
+  const connectionString = container.getConnectionUri();
+  await applyMigrations(connectionString);
+  admin = new Pool({ connectionString });
+  api = new Pool({ connectionString, options: "-c role=crossy_api" });
+  await admin.query("insert into users (user_id) values ($1)", [maya]);
+}, 180_000);
+afterAll(async () => {
+  await endPools(api, admin);
+  await stopContainer(container);
+}, 60_000);
+
+async function crew(): Promise<string> {
+  const crewId = randomUUID();
+  await admin.query(
+    "insert into crews (crew_id, created_by, created_at) values ($1, $2, now())",
+    [crewId, maya],
+  );
+  return crewId;
+}
+async function game(): Promise<string> {
+  const { rows } = await admin.query<{ game_id: string }>(
+    `with p as (insert into puzzles (data) values ('{}') returning puzzle_id)
+     insert into games (puzzle_id, puzzle_snapshot, invite_code, created_by)
+     select puzzle_id, '{}', $1, $2 from p returning game_id`,
+    [randomBytes(4).toString("hex").toUpperCase(), maya],
+  );
+  return rows[0]!.game_id;
+}
+const lay = (
+  gameId: string,
+  crewId: string,
+  number: number,
+  x: number,
+  y: number,
+) =>
+  api.query(
+    `insert into crew_tiles (game_id, crew_id, number, x, y, people, squares, placed)
+     values ($1, $2, $3, $4, $5, '[]', '[]', '[]')`,
+    [gameId, crewId, number, x, y],
+  );
+
+describe("crew_tiles", () => {
+  it("the migration trips no rule of the guard: no UPDATE is granted", () => {
+    const text = readFileSync(
+      `${migrationsFolder}/0032_crew_tiles.sql`,
+      "utf8",
+    );
+    expect(scanSql(text)).toEqual([]);
+  });
+
+  it("a puzzle is laid once, one to a place, and never on the table", async () => {
+    const [crewId, first] = [await crew(), await game()];
+    await lay(first, crewId, 1, 0, 1);
+    await expect(lay(first, crewId, 2, 1, 1)).rejects.toThrow(
+      "crew_tiles_pkey",
+    );
+    const second = await game();
+    await expect(lay(second, crewId, 2, 0, 1)).rejects.toThrow(
+      "crew_tiles_crew_id_x_y_key",
+    );
+    await expect(lay(second, crewId, 1, 1, 1)).rejects.toThrow(
+      "crew_tiles_crew_id_number_key",
+    );
+    await expect(lay(second, crewId, 2, 0, 0)).rejects.toThrow(
+      "crew_tiles_not_the_table",
+    );
+    // Another crew has a floor of its own.
+    await lay(second, await crew(), 1, 0, 1);
+  });
+
+  it("INV-7: a tile is final for the API, and nobody else reads one", async () => {
+    await expect(api.query("update crew_tiles set x = 5")).rejects.toThrow(
+      DENIED,
+    );
+    for (const role of ["crossy_session", "authenticated"]) {
+      const client = await admin.connect();
+      try {
+        await client.query(`set role ${role}`);
+        await expect(client.query("select 1 from crew_tiles")).rejects.toThrow(
+          DENIED,
+        );
+      } finally {
+        await client.query("reset role");
+        client.release();
+      }
+    }
+  });
+
+  it("goes with its game, and with its crew", async () => {
+    const [crewId, one, two] = [await crew(), await game(), await game()];
+    await lay(one, crewId, 1, 0, 1);
+    await lay(two, crewId, 2, 1, 0);
+    await admin.query("delete from games where game_id = $1", [one]);
+    const left = await admin.query(
+      "select number from crew_tiles where crew_id = $1",
+      [crewId],
+    );
+    expect(left.rows).toEqual([{ number: 2 }]);
+    await admin.query("delete from crews where crew_id = $1", [crewId]);
+    expect(
+      (await admin.query("select 1 from crew_tiles where game_id = $1", [two]))
+        .rows,
+    ).toEqual([]);
+  });
+});

@@ -40,6 +40,8 @@ import type {
   CrewPuzzleSolved,
   CrewQuestion,
   CrewSolve,
+  CrewTile,
+  CrewTiles,
   EndedInvitation,
   InvitationMark,
   Invitations,
@@ -56,6 +58,7 @@ import type {
   WaitingInvitation,
 } from "./wire";
 import type { GameSlop } from "../slop/wire";
+import type { TilePlace } from "./tiles";
 
 function face(o: Fields): CrewPuzzleFace {
   const rowCount = check(o.rows, isCount);
@@ -147,6 +150,59 @@ function games(o: Fields): CrewGames {
     games: rows(o.games, puzzleSolved),
     nextBefore: check(o.nextBefore, orNull(isTime)),
   };
+}
+
+function place(value: unknown): TilePlace {
+  const o = fields(value);
+  return { x: check(o.x, isWhole), y: check(o.y, isWhole) };
+}
+
+const isWhole = (v: unknown): v is number => Number.isSafeInteger(v);
+
+function tile(value: unknown): CrewTile {
+  const o = fields(value);
+  const shape = face(o);
+  const size = shape.rows * shape.cols;
+  if (!Array.isArray(o.people)) throw new Unreadable();
+  // Not `rows`: a square is an index into these, so none may be dropped from between the others.
+  const people = o.people.map((row: unknown) => {
+    const p = fields(row);
+    return {
+      userId: check(p.userId, orNull(isText)),
+      slot: check(p.slot, orNull(isSlot)),
+    };
+  });
+  const list = <T>(v: unknown, is: (one: unknown) => one is T): T[] =>
+    check(v, (all): all is T[] => Array.isArray(all) && all.every(is));
+  const below =
+    (n: number) =>
+    (v: unknown): v is number =>
+      isCount(v) && v < n;
+  const squares = list(o.squares, orNull(below(people.length)));
+  if (squares.length !== size) throw new Unreadable();
+  return {
+    ...shape,
+    ...solve(o),
+    number: check(o.number, isCount),
+    at: place(o.at),
+    completedAt: check(o.completedAt, isTime),
+    open: check(o.open, isFlag),
+    people,
+    squares,
+    order: list(o.order, below(size)),
+  };
+}
+
+/** `GET /crews/{id}/tiles`. */
+export function readCrewTiles(value: unknown): CrewTiles | null {
+  return attempt(() => {
+    const o = fields(value);
+    return {
+      tiles: rows(o.tiles, tile),
+      places: rows(o.places, place),
+      nextBefore: check(o.nextBefore, orNull(isCount)),
+    };
+  });
 }
 
 /** `GET /crews`. */
