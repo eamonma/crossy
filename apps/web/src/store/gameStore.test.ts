@@ -589,6 +589,24 @@ describe("presence notices (PROTOCOL.md section 6), relayed for the header's joi
     expect(left.find((p) => p.userId === "u-friend")?.connected).toBe(false);
   });
 
+  it("repaints somebody here whose colour changed, and says nobody came in (PROTOCOL.md §12g)", () => {
+    const { store } = makeStore(board());
+    const heard: unknown[] = [];
+    store.receive({ type: "playerConnected", ...friend });
+    store.subscribePresence((p) => heard.push(p));
+    store.receive({ type: "playerConnected", ...friend, color: "#000005" });
+    const colour = () =>
+      store.participants.find((p) => p.userId === "u-friend")?.color;
+    expect(colour()).toBe("#000005");
+    store.recolour("u-friend", "#000007");
+    expect(colour()).toBe("#000007");
+    expect(heard).toEqual([]);
+    // One who had gone and is back did come in.
+    store.receive({ type: "playerDisconnected", userId: "u-friend" });
+    store.receive({ type: "playerConnected", ...friend });
+    expect(heard).toHaveLength(2);
+  });
+
   it("stops relaying once unsubscribed", () => {
     const { store } = makeStore(board());
     const heard: unknown[] = [];

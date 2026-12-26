@@ -13,6 +13,7 @@ import { REACTION_KEYS_IDLE, reactionKeyDown } from "../reactions/reactionKeys";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import { endgameKeyAction } from "../endgame/endgameKeyMap";
 import { isCommandMenuKey } from "../commands/hotkey";
+import { STEP_KEY } from "../around/stepKey";
 import { CALL_KEY, takesCallKey } from "../flare/callKey";
 import {
   GROUPS,
@@ -225,6 +226,7 @@ describe("every listed key is taken by its handler", () => {
       if (probe === "/" || probe === "?" || probe === "!") continue; // reactions
       if (probe === CALL_KEY) continue; // the call, below
       if (probe === HIDE_KEY) continue; // the clues, below
+      if (probe === STEP_KEY) continue; // everyone round the board, below
       const taken =
         keyEffect(boardEnv, probe, false) !== null ||
         rebusKeyEffect(boardEnv, new Map(), null, probe, false) !== null ||
@@ -258,6 +260,14 @@ describe("every listed key is taken by its handler", () => {
     expect(press({ ctrlKey: true })).toBe(false);
     expect(press({ repeat: true })).toBe(false);
     expect(keyEffect(boardEnv, HIDE_KEY, false)).toBeNull();
+  });
+
+  it("everyone round the board: - steps back, and nothing on the board or in a solved room wants the key", () => {
+    // What it does is held by around/useStepBack.test.tsx.
+    expect(shortcut("stepBack").chords).toEqual([{ key: STEP_KEY }]);
+    expect(keyEffect(boardEnv, STEP_KEY, false)).toBeNull();
+    for (const story of [true, false])
+      expect(endgameKeyAction(STEP_KEY, { story, onButton: false })).toBeNull();
   });
 
   it("REBUS R12: an open entry lists Enter to write it and Escape to cancel it", () => {

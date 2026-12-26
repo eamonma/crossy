@@ -9,8 +9,9 @@
 //   over the wire, PROTOCOL.md §5/§10), and the host's End game (POST /games/{id}/abandon), quiet
 //   in the panel with its red only in its confirm. Spectators see the facts only. The connection
 //   dot and the solved check ride on the clock.
-// - The group, everyone else's faces in their player colour, opens the people for every member:
-//   here and away, Go to, and the host's Remove (DELETE /games/{id}/members/{userId}).
+// - The group, everyone else's faces in their player colour, steps back from the board to everyone
+//   round it (around/), where a press on somebody has Go to and the host's Remove (DELETE
+//   /games/{id}/members/{userId}). Where there is no room for that they open the same as a list.
 // - The phase slot carries the one action the room's phase calls for: Invite while it fills, a
 //   quiet share mid-solve, Share the solve once solved, nothing once ended.
 // - You, a square in your colour where everyone else is round, open your own panel: your name,
@@ -929,6 +930,7 @@ export function MePanel({
   self,
   isDark,
   spectator,
+  onColour,
   onShortcuts,
   onSettings,
 }: {
@@ -936,6 +938,8 @@ export function MePanel({
   isDark: boolean;
   /** A spectator does not type, so the solving switches stay out. */
   spectator: boolean;
+  /** Steps back from the board to the free colours round it (around/). */
+  onColour?: (() => void) | undefined;
   onShortcuts?: (() => void) | undefined;
   onSettings?: (() => void) | undefined;
 }) {
@@ -955,6 +959,16 @@ export function MePanel({
           </span>
           <span className="text-caption text-text-subtle">{Copy.room.you}</span>
         </span>
+        {onColour !== undefined && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="ml-auto"
+            onClick={onColour}
+          >
+            {Copy.room.around.changeColour}
+          </Button>
+        )}
       </div>
       {!spectator && (
         <>
@@ -1058,7 +1072,7 @@ function GroupStack({
 
 /** The host's Remove, behind its confirmation: DELETE /games/{id}/members/{userId}. Its state
  * lives with the bar, because the people's door closes when Remove is pressed. */
-function useRemove(admin: RoomAdmin | null) {
+export function useRemove(admin: RoomAdmin | null) {
   const [target, setTarget] = useState<StackMember | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1102,7 +1116,11 @@ function useRemove(admin: RoomAdmin | null) {
   };
 }
 
-function RemoveDialog({ remove }: { remove: ReturnType<typeof useRemove> }) {
+export function RemoveDialog({
+  remove,
+}: {
+  remove: ReturnType<typeof useRemove>;
+}) {
   return (
     <Dialog open={remove.target !== null} onOpenChange={remove.onOpenChange}>
       <DialogContent>
@@ -1262,6 +1280,7 @@ export function GameToolbar({
   solvedShareLink,
   pencil = null,
   tvOptions = null,
+  round = null,
   onBack,
 }: {
   title: string;
@@ -1302,6 +1321,13 @@ export function GameToolbar({
   tvOptions?: {
     readonly value: ScreenOptions;
     readonly set: (patch: Partial<ScreenOptions>) => void;
+  } | null;
+  /** Stepping back from the board to everyone round it (around/), which the faces then do in place of
+   * opening their list. Null where there is no board to step back from. */
+  round?: {
+    readonly open: boolean;
+    readonly toggle: (byKeyboard: boolean) => void;
+    readonly yours: (() => void) | null;
   } | null;
   onBack: () => void;
 }) {
@@ -1477,7 +1503,20 @@ export function GameToolbar({
       <div data-part="doors" className={TOOLBAR_DOORS}>
         {/* Everyone else's faces are the people's door, for every member. */}
         <div data-hold="group" className={GROUP_HOLD}>
-          {others.length > 0 && (
+          {others.length > 0 && round !== null && (
+            <button
+              type="button"
+              data-part="presence"
+              aria-label={Copy.room.roster.label({ count: members.length })}
+              aria-expanded={round.open}
+              // A press by the keyboard has no pointer count, and goes on among the people.
+              onClick={(e) => round.toggle(e.detail === 0)}
+              className={cx(FACE_TRIGGER, "rounded-full")}
+            >
+              <GroupStack others={others} isDark={isDark} />
+            </button>
+          )}
+          {others.length > 0 && round === null && (
             <Popover open={door === "people"} onOpenChange={opener("people")}>
               <PopoverTrigger asChild>
                 <button
@@ -1578,6 +1617,14 @@ export function GameToolbar({
                   self={self}
                   isDark={isDark}
                   spectator={spectator}
+                  onColour={
+                    round?.yours == null
+                      ? undefined
+                      : () => {
+                          close();
+                          round.yours?.();
+                        }
+                  }
                   onShortcuts={
                     openShortcuts === null
                       ? undefined

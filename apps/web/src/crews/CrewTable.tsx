@@ -226,9 +226,11 @@ export function ChairFace({
     <span className="crew-face crew-chair-face" aria-hidden>
       <span>{initial}</span>
       {avatarUrl && (
-        <Avatar className="absolute inset-0 size-full">
-          <AvatarImage src={avatarUrl} alt="" />
-        </Avatar>
+        <span className="crew-face-photo">
+          <Avatar className="size-full">
+            <AvatarImage src={avatarUrl} alt="" />
+          </Avatar>
+        </span>
       )}
     </span>
   );

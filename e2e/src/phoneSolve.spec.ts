@@ -15,7 +15,7 @@ import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
-import { live } from "./room";
+import { atBoard, live } from "./room";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -244,6 +244,7 @@ async function openRoom(
   );
   await expect(page.locator(".board-fit svg").first()).toBeVisible();
   await live(page);
+  await atBoard(page);
   await settle(page);
   return page;
 }

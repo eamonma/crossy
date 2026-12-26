@@ -158,6 +158,13 @@
   font-weight: 600;
   line-height: 1;
 }
+/* A photo keeps a rim of its person's colour (ui/PersonAvatar.tsx). */
+.crew-face-photo {
+  position: absolute;
+  inset: max(2px, calc(var(--face) * 0.09));
+  width: auto;
+  height: auto;
+}
 /* A letter is measured by its capitals, which are what there is of it to centre. */
 .crew-face > span:first-child {
   display: block;

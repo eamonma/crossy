@@ -61,7 +61,14 @@ import { ReactionHud } from "./reactions/ReactionHud";
 import { ReactionStickers } from "./reactions/ReactionStickers";
 import type { StackMember } from "./ui/primitives";
 import { Divider } from "./ui/primitives";
-import { GameToolbar, GameToolbarSkeleton } from "./ui/GameToolbar";
+import {
+  GameToolbar,
+  GameToolbarSkeleton,
+  RemoveDialog,
+  useRemove,
+} from "./ui/GameToolbar";
+import { isHost } from "./ui/roomAdmin";
+import { useStepBack } from "./around/useStepBack";
 import { pencilCells, pencilOffered } from "./input/pencil";
 import {
   ActiveClueHeader,
@@ -664,6 +671,7 @@ export function LiveApp({
       inShell={inShell}
       params={params}
       arrival={arrival}
+      opens
     />
   );
 }
@@ -813,6 +821,7 @@ export function LiveGame({
   params,
   arrival,
   turnstileSiteKey,
+  opens = false,
 }: {
   ready: Ready;
   identity: Identity;
@@ -822,6 +831,9 @@ export function LiveGame({
   inShell: boolean;
   params: URLSearchParams;
   arrival?: Arrival | undefined;
+  /** The room opens stepped back, with everyone round the board (around/). Off in the labs, and over a
+   * waiting room's board, where everybody has been looking at each other. */
+  opens?: boolean;
 }) {
   const { connection, puzzle, apiBase, gameId, code, name } = ready;
   const store = connection.store;
@@ -861,6 +873,8 @@ export function LiveGame({
   const { prefs: navPrefs } = useNavPrefs();
   const flashNonce = useRef(0);
   const gridRef = useRef<HTMLDivElement>(null);
+  // The room's own frame: everyone stands round the board in it (around/).
+  const frameRef = useRef<HTMLDivElement>(null);
   // The completed mosaic's own focus target: the interactive grid and the mosaic can both be
   // mounted at once (the Clues tab keeps the grid alive while the mosaic hides), so the mosaic
   // cannot share gridRef and needs its own to take keyboard focus on a cell click.
@@ -1168,6 +1182,8 @@ export function LiveGame({
     togglePencil: () => setPencilMode((on) => !on),
   });
 
+  // Back at the board, from everyone round it. Whatever moves on the board does this.
+  const atBoard = useRef(() => {});
   const handleKey = useCallback(
     (key: string, shift: boolean, repeat = false): boolean => {
       // Lock input until the first welcome: the store also refuses mutations while
@@ -1175,7 +1191,10 @@ export function LiveGame({
       // from advancing over a board that has no authoritative state yet.
       if (isSpectator || awaitingFirstSync) return false;
       // An open rebus entry, or a key that opens one, comes first (REBUS.md R3, R11 to R13).
-      if (rebus.key(key, shift, repeat)) return true;
+      if (rebus.key(key, shift, repeat)) {
+        atBoard.current();
+        return true;
+      }
       const effect = keyEffect(
         { grid, filled, selection, frozen, prefs: navPrefs, pencil: pencilOn },
         key,
@@ -1185,6 +1204,7 @@ export function LiveGame({
       if (effect.togglePencil === true) setPencilMode((on) => !on);
       applyMutations(effect.mutations);
       setSelection(effect.selection);
+      atBoard.current();
       return true;
     },
     [
@@ -1216,6 +1236,7 @@ export function LiveGame({
       !awaitingFirstSync &&
       reactions.handleKeyDown(e.key, selection.cell, e.repeat)
     ) {
+      atBoard.current();
       e.preventDefault();
       return;
     }
@@ -1230,6 +1251,7 @@ export function LiveGame({
   }
 
   function onCellClick(cell: number): void {
+    if (around.pinching()) return;
     gridRef.current?.focus();
     // A click on the square being composed keeps its value to add to (REBUS.md R18); a click
     // anywhere else writes the entry first (R13).
@@ -1243,6 +1265,7 @@ export function LiveGame({
   }
 
   function onCellHold(cell: number): void {
+    if (around.pinching()) return;
     gridRef.current?.focus();
     rebus.hold(cell);
   }
@@ -1268,12 +1291,14 @@ export function LiveGame({
       navPrefs,
     );
     rebus.leave();
+    atBoard.current();
     setSelection({ cell: target.cell, direction: target.direction });
     gridRef.current?.focus();
   }
 
   function jumpToClue(clue: Clue): void {
     rebus.leave();
+    atBoard.current();
     setSelection(clueClick(clue));
     gridRef.current?.focus();
   }
@@ -1285,6 +1310,7 @@ export function LiveGame({
   function goToTeammate(entry: SolverEntry): void {
     if (entry.at === null) return;
     rebus.leave();
+    atBoard.current();
     setSelection({ cell: entry.at.cell, direction: entry.at.direction });
     gridRef.current?.focus();
   }
@@ -1473,6 +1499,10 @@ export function LiveGame({
     });
   }, [inShell, store]);
   const goHome = (): void => navigate(homeHref(params));
+  const admin = useMemo(
+    () => ({ apiBase, gameId, bearer }),
+    [apiBase, gameId, bearer],
+  );
 
   // The Analysis tab's data: fetch GET /games/{id}/analysis once the room is completed. The mosaic
   // already fetches the same (cached) endpoint for its owner map, so this is a cheap cache hit. Gated
@@ -1514,6 +1544,68 @@ export function LiveGame({
   // The endgame's clock in the toolbar's time pill: the solve time of the moment its board
   // shows, or null for the room's own final time. Read only while the endgame is drawn.
   const [endgameClock, setEndgameClock] = useState<number | null>(null);
+
+  // Everyone round the board (around/): the people in the room, and your colour.
+  const remove = useRemove(admin);
+  const hostHere = isHost(members, ready.selfId);
+  // Whose squares are whose: on a finished board whoever was first right in each, as it is painted.
+  const firstRight = useMemo(() => {
+    if (endgame.kind !== "play") return null;
+    return new Map(
+      endgame.keystrokes.events.flatMap((e) =>
+        e.first ? [[e.cell, e.userId] as const] : [],
+      ),
+    );
+  }, [endgame]);
+  const around = useStepBack({
+    frame: frameRef,
+    members,
+    selfId: ready.selfId,
+    live: !awaitingFirstSync,
+    // Not over the titles, nor over anything the panel of a room with no endgame draws on the board.
+    clear: boardCompleted
+      ? showEndgame && !titlesPlaying
+      : !sheetOpen && !voteView.active,
+    over: frozen,
+    painted: boardCompleted,
+    opens:
+      !opens || arrival !== undefined
+        ? null
+        : role === "host" && store.firstFillAt === null
+          ? "wait"
+          : "look",
+    squaresOf: (userId) => {
+      const cells = new Set<number>();
+      for (const cell of fills.keys())
+        if ((firstRight?.get(cell) ?? store.writerOf(cell)) === userId)
+          cells.add(cell);
+      return cells;
+    },
+    lineTaken: flare.line !== null,
+    typed: handleKey,
+    focusBoard: () => gridRef.current?.focus({ preventScroll: true }),
+    leave: rebus.leave,
+    api: admin,
+    crew: ready.crew,
+    recolour: (userId, wire) => store.recolour(userId, wire),
+    rest: {
+      grid: puzzle,
+      goTo,
+      remove: hostHere ? remove.start : null,
+      join:
+        isSpectator && !needsFullAccount
+          ? { run: () => void upgrade(), busy: upgrading }
+          : null,
+    },
+  });
+  atBoard.current = around.close;
+  const litBoard = useMemo(() => {
+    if (around.lit === null || boardCompleted) return null;
+    return {
+      cells: around.lit.cells,
+      color: boardColor(store.participants, around.lit.userId, isDark),
+    };
+  }, [around.lit, boardCompleted, store.participants, isDark]);
 
   const analysis = useGameAnalysis({
     source: analysisSource,
@@ -1669,7 +1761,10 @@ export function LiveGame({
         arrival === undefined ? undefined : arrival.plain ? "plain" : "wall"
       }
     >
-      <div className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border md:rounded-3 md:shadow-sm">
+      <div
+        ref={frameRef}
+        className="relative flex-1 min-h-0 flex flex-col bg-panel overflow-hidden md:border md:border-border md:rounded-3 md:shadow-sm"
+      >
         {/* The finish wake: once per game, on a finish seen live, the black square beside the
             last square opens its eyes (crosstopher/). A layer over the board, never in it. */}
         <WakeMount
@@ -1703,13 +1798,10 @@ export function LiveGame({
           selfId={ready.selfId}
           shareUrl={shareUrl}
           inviteCode={code}
-          admin={{
-            apiBase,
-            gameId,
-            // The same bearer as every other REST call here (useBearer), so the `?token=` override
-            // reaches the room's admin calls too.
-            bearer,
-          }}
+          // The same bearer as every other REST call here (useBearer), so the `?token=` override
+          // reaches the room's admin calls too.
+          admin={admin}
+          round={around.round}
           roomActions={{
             status: store.status,
             spectator: isSpectator,
@@ -1963,6 +2055,7 @@ export function LiveGame({
                       duck={flare.gridDuck}
                       salience={salience}
                       rebus={rebus.entry}
+                      lit={litBoard}
                       onCellClick={onCellClick}
                       onCellHold={onCellHold}
                       onFlashEnd={onFlashEnd}
@@ -2077,6 +2170,10 @@ export function LiveGame({
             )}
           </SolveFrame>
         )}
+
+        {/* Everyone round the board while it is stepped back; nothing at all while it is not. */}
+        {around.layer}
+        <RemoveDialog remove={remove} />
 
         {/* The status pill speaks only to a lost-then-recovering connection: `resyncing`
             (a gap) and `reconnecting` (a post-drop backoff). The honest first connect is

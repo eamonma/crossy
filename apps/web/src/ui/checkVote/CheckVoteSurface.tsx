@@ -15,9 +15,8 @@ import { richParts } from "../richText";
 import type { CheckVoteView } from "./useCheckVote";
 import { VoteChips } from "./VoteChips";
 import { identityColor } from "../identityRoster";
-import { initialInk } from "../initialInk";
 import { useTheme } from "../useTheme";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonAvatar } from "../PersonAvatar";
 import { Button } from "@/components/ui/button";
 
 // The strip caps the chip row so the verbs are never pushed off a 390px screen (U8 mobile; the verb
@@ -77,19 +76,13 @@ function ProposerAvatar({ view }: { view: CheckVoteView }) {
   if (proposer === undefined) return null;
   const color = identityColor(proposer.color, isDark);
   return (
-    <Avatar size="sm" className="shrink-0 ring-2 ring-panel">
-      {proposer.avatarUrl !== null && (
-        <AvatarImage src={proposer.avatarUrl} alt="" />
-      )}
-      <AvatarFallback
-        style={{
-          backgroundColor: color,
-          color: initialInk(color, isDark),
-        }}
-      >
-        {proposer.initial}
-      </AvatarFallback>
-    </Avatar>
+    <PersonAvatar
+      className="shrink-0 ring-2 ring-panel"
+      initial={proposer.initial}
+      avatarUrl={proposer.avatarUrl}
+      color={color}
+      isDark={isDark}
+    />
   );
 }
 

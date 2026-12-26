@@ -87,6 +87,10 @@ repo's, never anything else on those ports.
   share channel, and the button that mints the link.
 - `src/ui/checkVote/` - the check-vote ceremony (PROTOCOL section 10): the
   hold-to-propose button, ballot chips, and board overlay over the store's vote state.
+- `src/around/` - stepping back from the board to everyone round it, and your colour (PROTOCOL.md section
+  12g). `useStepBack.tsx` says when, and hears the keys and a pinch (`pinch.ts`); `places.ts` is where
+  everyone stands, as numbers; `camera.ts` moves the board and them a frame at a time, straight onto the
+  elements, and is nothing at all while the board is at its own size.
 - `src/hooks/` - `useDelayedFlag`, the reconnect-grace engine: a flag that arms on true
   and only shows after the grace window, hiding at once on false.
 - `src/input/` - the spec's keyboard map and pointer paths as pure transforms, every

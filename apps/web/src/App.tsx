@@ -108,6 +108,8 @@ const CrosstopherLab = lazy(() => import("./demo/CrosstopherLab"));
 const PartyTvLab = lazy(() => import("./demo/PartyTvLab"));
 // A live room on a synthetic store, for calling the room, behind `?demo=flare`.
 const FlareLab = lazy(() => import("./demo/FlareLab"));
+// A live room on a synthetic store, for stepping back to everyone round it, behind `?demo=around`.
+const AroundLab = lazy(() => import("./demo/AroundLab"));
 // The rebus entry's composing directions on the real board, behind `?demo=rebus`.
 const RebusLab = lazy(() => import("./demo/RebusLab"));
 // The Studio's grid on its own, behind `?demo=studio-grid`. Development only: a production build
@@ -321,6 +323,14 @@ function Router({
     return (
       <Suspense fallback={null}>
         <FlareLab params={params} />
+      </Suspense>
+    );
+  }
+
+  if (route.kind === "around-lab") {
+    return (
+      <Suspense fallback={null}>
+        <AroundLab params={params} />
       </Suspense>
     );
   }

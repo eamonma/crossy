@@ -99,6 +99,10 @@ messages:
     text: Show or hide the clues
     note: Row for the backslash key. The board and everything else stay where they are.
 
+  keyboard.shortcut.stepBack:
+    text: See everyone round the board
+    note: Row for the minus key, in a room with somebody else in it. The board gets smaller with the people in the room round it, and the same key, Escape or the next letter brings the board back.
+
   # Reactions
 
   keyboard.shortcut.react:

@@ -33,9 +33,11 @@ export function CrewFace({
     >
       <span>{initialOf(name)}</span>
       {person.avatarUrl !== null && !self && !person.asked && (
-        <Avatar className="absolute inset-0 size-full">
-          <AvatarImage src={person.avatarUrl} alt="" />
-        </Avatar>
+        <span className="crew-face-photo">
+          <Avatar className="size-full">
+            <AvatarImage src={person.avatarUrl} alt="" />
+          </Avatar>
+        </span>
       )}
     </span>
   );

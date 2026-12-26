@@ -13,10 +13,9 @@ import { GROUP_CAP, GROUP_PAST, canJump } from "./roster";
 import { ClueText } from "./ClueText";
 import { CapsLabel, cx } from "./primitives";
 import { identityColor } from "./identityRoster";
-import { initialInk } from "./initialInk";
 import { useTheme } from "./useTheme";
 import { presenceSummary, watchingLine } from "./roomLines";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PersonAvatar } from "./PersonAvatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
@@ -59,18 +58,16 @@ function Dot({
   // Render the avatar when present; null, loading, and load errors fall back to the colored initial
   // (PROTOCOL.md §4). The color-backed fallback keeps the existing look when there is no image.
   const avatar = (
-    <Avatar
+    <PersonAvatar
+      size="default"
       aria-hidden={onGoTo === undefined}
       className={cx("h-5 w-5 shrink-0", ring && "ring-2 ring-panel")}
-    >
-      {entry.avatarUrl !== null && <AvatarImage src={entry.avatarUrl} alt="" />}
-      <AvatarFallback
-        className="text-caption font-bold"
-        style={{ background: color, color: initialInk(color, isDark) }}
-      >
-        {entry.initial}
-      </AvatarFallback>
-    </Avatar>
+      letterClass="text-caption font-bold"
+      initial={entry.initial}
+      avatarUrl={entry.avatarUrl}
+      color={color}
+      isDark={isDark}
+    />
   );
   if (onGoTo === undefined || !canJump(entry)) return avatar;
   return (

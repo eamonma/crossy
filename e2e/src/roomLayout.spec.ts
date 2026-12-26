@@ -17,7 +17,7 @@ import type {
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
-import { live } from "./room";
+import { atBoard, live } from "./room";
 
 interface ShiftEntry {
   value: number;
@@ -371,6 +371,9 @@ async function toConnected(room: Room, finished: boolean) {
 
   socket.send(JSON.stringify(welcome(finished, room.now)));
   await live(page);
+  // The board steps back for a look round as the room opens, over everything else standing still, and comes
+  // back to where it was (stepBack.spec.ts).
+  if (!finished) await atBoard(page);
   return { socket, states, shifts };
 }
 
@@ -381,6 +384,7 @@ async function atRest(page: Page): Promise<void> {
     timeout: 15_000,
   });
   await expect(page.locator(".ec-rows [data-row]").first()).toBeVisible();
+  await atBoard(page);
 }
 
 function expectStill(
