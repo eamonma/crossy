@@ -1,7 +1,8 @@
 // The API's map from a wire title key to its film-credit LABEL (design/post-game/TITLES.md;
 // PROTOCOL.md §12). The wire (GET /games/{id}/analysis `titles`) carries only a lowercase-kebab key
-// and an evidence number; the label is the name a surface paints for that key, and the
-// server-rendered share card paints it in its credits block.
+// and an evidence number; the label is the name a surface paints for that key. The share card painted
+// it in its credits until it said each person's personality instead (personalityNames.ts), so nothing
+// in the API reads this map today. It is kept with the titles it words until they are retired.
 //
 // The words are the catalog's (`Copy.titles.*.label`, @crossy/copy/server): this map is wire keys
 // onto accessors and holds no English. vectors/analysis/title-labels.json stays the authority:

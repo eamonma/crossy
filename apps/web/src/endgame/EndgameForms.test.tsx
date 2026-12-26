@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Copy } from "@crossy/copy/web";
 import { describe, expect, it } from "vitest";
 import { endgameFixture } from "../demo/endgameFixtures";
+import { fixturePersonalities } from "../demo/personalitiesFixture";
 import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import type { UseReactions } from "../reactions/useReactions";
 import { joinSeries } from "../ui/listJoin";
@@ -229,4 +230,19 @@ describe("a word row names its words by clue", () => {
     if (first?.kind !== "word") throw new Error("no word row");
     expect(html).toContain(`data-word="${wordKey(first.words[0]!.clue)}"`);
   });
+});
+
+it("nothing of what everyone was like is on the page before its ceremony is known to be over", () => {
+  // The first render of a room: whether titles will play is not decided yet (titles/TitlesReveal.tsx).
+  const personalities = fixturePersonalities(fixture);
+  for (const data of [
+    {
+      kind: "play",
+      keystrokes: fixture.keystrokes,
+      picks: fixture.picks,
+      personalities,
+    },
+    { kind: "list", picks: fixture.picks, personalities },
+  ] as const)
+    expect(render(data)).not.toContain('data-part="personalities"');
 });

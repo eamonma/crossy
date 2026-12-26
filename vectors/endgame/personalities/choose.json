@@ -1,0 +1,44 @@
+{
+  "purpose": "How one kind is chosen from those a person meets, over small tables of its own.",
+  "cases": [
+    {
+      "name": "the rarest kind wins",
+      "intent": "The person meets three kinds. The order they are met in carries no meaning.",
+      "given": {
+        "rates": [
+          ["cameo", 0.02],
+          ["steady-hand", 0.09],
+          ["wanderer", 0.28],
+          ["all-rounder", 1]
+        ],
+        "met": ["all-rounder", "wanderer", "steady-hand"]
+      },
+      "then": "steady-hand"
+    },
+    {
+      "name": "a tie goes to the table's order",
+      "intent": "Two kinds as rare as each other.",
+      "given": {
+        "rates": [
+          ["late-bloomer", 0.2],
+          ["early-bird", 0.2],
+          ["all-rounder", 1]
+        ],
+        "met": ["early-bird", "all-rounder", "late-bloomer"]
+      },
+      "then": "late-bloomer"
+    },
+    {
+      "name": "nothing else met",
+      "intent": "Everyone meets the all-rounder.",
+      "given": {
+        "rates": [
+          ["cameo", 0.02],
+          ["all-rounder", 1]
+        ],
+        "met": ["all-rounder"]
+      },
+      "then": "all-rounder"
+    }
+  ]
+}

@@ -167,10 +167,12 @@
 .tm-credit[data-form] .tm-name {
   line-height: 1.25;
 }
-.tm-credit[data-form] .tm-sep {
+/* Only what is drawn: the unseen copies the form is measured by (Marquee.tsx) keep their width, or a
+   credit within a dot's width of its line changes form on every frame. */
+.tm-credit[data-form] > .tm-who .tm-sep {
   display: none;
 }
-.tm-credit[data-form] .tm-names {
+.tm-credit[data-form] > .tm-who .tm-names {
   margin-left: 1px;
 }
 .tm-who[data-stack] {

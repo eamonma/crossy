@@ -264,7 +264,10 @@ describe("fetching", () => {
         fetch: flaky,
         sleep: noSleep,
       }),
-    ).toEqual({ status: "ok", data: { picks: [PICK], titles: [] } });
+    ).toEqual({
+      status: "ok",
+      data: { picks: [PICK], titles: [], personalities: [] },
+    });
     expect(calls).toBe(3);
 
     calls = 0;
@@ -346,20 +349,21 @@ describe("the picks body carries the room's titles (ENDGAME.md 5.9, section 7.2)
         picks: [PICK],
         titles: { reveal: [TITLE] },
       }),
-    ).toEqual({ picks: [PICK], titles: [TITLE] });
+    ).toEqual({ picks: [PICK], titles: [TITLE], personalities: [] });
   });
 
   it("a room stored before titles reads as none, and its picks stand", () => {
     expect(readPicksBody({ pickerVersion: 3, picks: [PICK] })).toEqual({
       picks: [PICK],
       titles: [],
+      personalities: [],
     });
   });
 
   it("titles that are not the contract's shape cost no pick", () => {
     expect(
       readPicksBody({ picks: [PICK], titles: { reveal: [{ kind: 3 }] } }),
-    ).toEqual({ picks: [PICK], titles: [] });
+    ).toEqual({ picks: [PICK], titles: [], personalities: [] });
     expect(readPicksBody({ titles: { reveal: [TITLE] } })).toBeNull();
   });
 });
@@ -369,6 +373,7 @@ describe("the states of ENDGAME.md section 3", () => {
   const body = (picks: WirePick[], titles: unknown[] = []) => ({
     picks,
     titles: titles as never[],
+    personalities: [],
   });
   const forbidden = { status: "forbidden" } as const;
   const absent = { status: "absent" } as const;
@@ -385,6 +390,7 @@ describe("the states of ENDGAME.md section 3", () => {
       keystrokes: LOG,
       picks: [PICK],
       titles: [],
+      personalities: [],
     });
   });
 
@@ -392,10 +398,12 @@ describe("the states of ENDGAME.md section 3", () => {
     expect(endgameData(ok(LOG), ok(body([PICK], [TITLE])))).toMatchObject({
       kind: "play",
       titles: [TITLE],
+      personalities: [],
     });
     expect(endgameData(forbidden, ok(body([PICK], [TITLE])))).toMatchObject({
       kind: "list",
       titles: [TITLE],
+      personalities: [],
     });
   });
 
@@ -404,6 +412,7 @@ describe("the states of ENDGAME.md section 3", () => {
       kind: "list",
       picks: [PICK],
       titles: [],
+      personalities: [],
     });
   });
 
@@ -412,6 +421,7 @@ describe("the states of ENDGAME.md section 3", () => {
       kind: "list",
       picks: [PICK],
       titles: [],
+      personalities: [],
     });
   });
 
@@ -427,6 +437,7 @@ describe("the states of ENDGAME.md section 3", () => {
       keystrokes: LOG,
       picks: [],
       titles: [],
+      personalities: [],
     });
   });
 });

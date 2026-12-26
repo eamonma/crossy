@@ -58,6 +58,9 @@ export interface StageBoardApi {
     strong?: boolean,
     veil?: boolean,
   ): void;
+  /** Light one person's squares in their colour and step every other white square back, letters and
+   * all (endgame/personalities). Null puts the board back. How it looks is personalities.css. */
+  light(cells: ReadonlySet<number> | null, color?: string): void;
   /** While true, squares change with no fade: the finger is driving. */
   setInstant(on: boolean): void;
   /** At rest the pick dots show; anywhere else they do not. */
@@ -217,6 +220,18 @@ export const StageBoard = memo(
           veil.style.opacity = veiled ? "1" : "0";
           outline.setAttribute("d", outlinePath(p, lit));
           outline.style.opacity = "1";
+        },
+        light(cells, color) {
+          const svg = svgRef.current;
+          if (!svg) return;
+          svg.toggleAttribute("data-lit", cells !== null);
+          if (color !== undefined) svg.style.setProperty("--lit", color);
+          n.wash.forEach((wash, cell) =>
+            wash?.parentElement?.toggleAttribute(
+              "data-on",
+              cells !== null && cells.has(cell),
+            ),
+          );
         },
         setInstant(on) {
           svgRef.current?.toggleAttribute("data-instant", on);

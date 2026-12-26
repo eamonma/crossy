@@ -3,9 +3,12 @@
 // one frame (the margin rule, the times hung before it, the row rhythm). Choosing a pick lights
 // its squares; the board does not change, since who placed what travels only with the keystrokes
 // (INV-6). Nothing here advances by itself and nothing travels.
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { Puzzle } from "../domain/types";
+import { Personalities } from "./personalities/Personalities";
+import { useHeadHeight } from "./personalities/PersonalitiesPlace";
+import { usePersonalities } from "./personalities/usePersonalities";
 import { useRoomBits } from "./roomBits";
 import { clockDigits, renderPicks } from "./sentences";
 import type { RenderedPick } from "./sentences";
@@ -52,6 +55,11 @@ export function ListBoard({
     b.spotlight(pick && pick.pick.cells.length > 0 ? pick.pick.cells : null);
     b.setRest(pick === undefined);
   }, [listed, chosen]);
+  const person = usePersonalities()?.light ?? null;
+  const light = chosen === -1 ? person : null;
+  useLayoutEffect(() => {
+    board.current?.light(light?.cells ?? null, light?.color);
+  }, [light, puzzle, letters]);
   return (
     <div className="board-wrap relative">
       <StageBoard
@@ -82,6 +90,15 @@ export function ListPage({
   const list = useRef<HTMLOListElement>(null);
   const end = listed[listed.length - 1]?.pick.atSeconds ?? 0;
   const items = [...listed.map((_, i) => i), -1];
+  // What everyone was like comes first, and scrolls with the moments. A moment on the board takes a
+  // person's light off it.
+  const people = usePersonalities();
+  const page = useRef<HTMLDivElement>(null);
+  const head = useHeadHeight(page, people !== null);
+  const release = people?.release;
+  useEffect(() => {
+    if (chosen !== -1) release?.();
+  }, [chosen, release]);
 
   // The arrows step through the list, a ring through the finished board, and say where they
   // landed; a pointer or a screen reader chooses a row directly.
@@ -115,11 +132,32 @@ export function ListPage({
   return (
     <>
       <span className="ec-margin" data-full="" aria-hidden />
-      <header className="ec-header">
-        <span className="ec-label eg-caps">{Copy.endgame.moments.name}</span>
-      </header>
-      <div className="ec-page ec-list">
+      {people === null && (
+        <header className="ec-header">
+          <span className="ec-label eg-caps">{Copy.endgame.moments.name}</span>
+        </header>
+      )}
+      <div
+        ref={page}
+        className="ec-page ec-list"
+        data-people={people === null ? undefined : ""}
+        style={people === null ? undefined : { top: head }}
+      >
         <div className="sr-only" aria-live="polite" ref={live} />
+        {people !== null && (
+          <>
+            <Personalities
+              view={{
+                ...people,
+                press: (userId) => {
+                  onChoose(-1);
+                  people.press(userId);
+                },
+              }}
+            />
+            <p className="ps-moments eg-caps">{Copy.endgame.moments.name}</p>
+          </>
+        )}
         <ol
           ref={list}
           className="ec-rows"
