@@ -35,6 +35,8 @@ function usePrivatePage(): void {
 export interface StudioProps {
   /** The open puzzle; absent on the list of them. */
   puzzleId: string | undefined;
+  /** The page a new puzzle is started on, for somebody who has some. */
+  starting?: boolean | undefined;
   params: URLSearchParams;
   navigate: Navigate;
   /** Where a maker's account is kept. */
@@ -45,6 +47,7 @@ export interface StudioProps {
 
 export default function Studio({
   puzzleId,
+  starting = false,
   params,
   navigate,
   server,
@@ -61,6 +64,7 @@ export default function Studio({
             publishing={device.online?.publishing}
             params={params}
             navigate={navigate}
+            starting={starting}
             now={device.now}
           />
         ) : (

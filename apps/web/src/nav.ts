@@ -1,7 +1,7 @@
 // The SPA's path router, kept hand-rolled and small (no react-router): route parsing, link
 // builders, and the one navigation primitive the screens share. Paths select the surface:
 // `/` (home), `/puzzles` (the library, with `?play=<puzzleId>` as the extension's post-ingest
-// play intent, D22), `/new` (create), `/studio` and `/studio/<id>` (the Studio, for making crosswords:
+// play intent, D22), `/new` (create), `/studio`, `/studio/new` and `/studio/<id>` (the Studio, for making crosswords:
 // open to a full account, linked for one with the feature), `/crews` and `/crews/<id>`
 // (your crews and one of them), `/crew/<token>` (a crew's link, which lets whoever has it join: never
 // built here, since only the server's answer holds one), `/slop` (asking Slop for a puzzle) and
@@ -49,7 +49,12 @@ export type Route =
       readonly puzzleId?: string;
     }
   | { readonly kind: "settings" }
-  | { readonly kind: "studio"; readonly puzzleId?: string }
+  | {
+      readonly kind: "studio";
+      readonly puzzleId?: string;
+      /** The page a new puzzle is started on. */
+      readonly starting?: true;
+    }
   | { readonly kind: "crews"; readonly crewId?: string }
   | { readonly kind: "crew-link"; readonly token: string }
   | { readonly kind: "slop"; readonly crewId?: string }
@@ -119,6 +124,12 @@ export function studioHref(params: URLSearchParams, puzzleId?: string): string {
       ? "/studio"
       : `/studio/${encodeURIComponent(puzzleId)}`;
   return `${path}${qs(preservedParams(params))}`;
+}
+
+/** Where a new puzzle is started in the Studio. A puzzle's own id is never this word. */
+const STUDIO_NEW = "new";
+export function studioNewHref(params: URLSearchParams): string {
+  return studioHref(params, STUDIO_NEW);
 }
 
 /** Every crew you are in. */
@@ -249,6 +260,7 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   if (segments[0] === "settings") return { kind: "settings" };
   if (segments[0] === "studio") {
     const puzzleId = decoded(segments[1]);
+    if (puzzleId === STUDIO_NEW) return { kind: "studio", starting: true };
     return puzzleId === null
       ? { kind: "studio" }
       : { kind: "studio", puzzleId };

@@ -514,6 +514,7 @@ function Router({
       >
         <Studio
           puzzleId={route.puzzleId}
+          starting={route.starting}
           params={params}
           navigate={navigate}
           server={{ identity, apiBase }}
