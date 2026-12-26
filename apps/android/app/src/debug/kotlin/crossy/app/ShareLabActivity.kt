@@ -4,7 +4,7 @@
 // ones; only the three screen calls and the room's switches are stood in for. A flip answers at
 // once, as the room's notice would.
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.ShareLabActivity \
+//   adb shell am start -n party.crossy.app/crossy.app.ShareLabActivity \
 //       --es tvs one --es options code
 //
 //   tvs      none | one | two          the room's TVs: none, one put there by Bo, and one of yours

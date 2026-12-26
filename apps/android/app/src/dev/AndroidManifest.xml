@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dev flavor's one difference: http, for the local stack on the emulator's host loopback
+     (10.0.2.2:8790-8792). Every other build is https only. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>

@@ -2,8 +2,8 @@
 // for review and screenshots without a backend (the iOS `-crosstopherLab` twin). Not a product
 // surface: the release build never carries it.
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.CrosstopherLabActivity --es lab welcome [--es moment asleep|waking|watching]
-//   adb shell am start -n dev.crossy.android/crossy.app.CrosstopherLabActivity --es lab wake [--es phase waking|look|live]
+//   adb shell am start -n party.crossy.app/crossy.app.CrosstopherLabActivity --es lab welcome [--es moment asleep|waking|watching]
+//   adb shell am start -n party.crossy.app/crossy.app.CrosstopherLabActivity --es lab wake [--es phase waking|look|live]
 
 package crossy.app
 

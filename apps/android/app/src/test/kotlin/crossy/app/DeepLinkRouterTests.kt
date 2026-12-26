@@ -32,9 +32,7 @@ class DeepLinkRouterTests {
     }
 
     @Test
-    fun `the https confirm shape digests to a MagicLink route (App Links readiness)`() {
-        // The parser is ready for the day the owner points the email template at App Links; the
-        // router carries that shape through with no change.
+    fun `the https confirm shape digests to a MagicLink route`() {
         assertEquals(
             DeepLinkRoute.MagicLink(AuthConfirmLink(tokenHash = "abc123", type = "email")),
             DeepLinkRouter.route("https://crossy.party/auth/confirm?token_hash=abc123&type=email"),

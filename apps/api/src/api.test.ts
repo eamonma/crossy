@@ -3925,6 +3925,93 @@ describe("Live Activity token registry (PROTOCOL.md Live Activity push; DESIGN.m
     resetRecorders();
   });
 
+  it("an Android phone follows one room at a time, by its Firebase ID, and is welcomed (PROTOCOL.md 12a)", async () => {
+    resetRecorders();
+    const hostSub = randomUUID();
+    const host = await auth.mintUpgraded({ sub: hostSub });
+    const puzzleId = await ingestFixture(host);
+    const [one, two] = [
+      await createGame(host, puzzleId),
+      await createGame(host, puzzleId),
+    ];
+    const phone = { token: "fJq3:room_Zb-9", platform: "android" };
+    const follows = async () =>
+      (
+        await adminPool.query<{ game_id: string; user_id: string }>(
+          "select game_id, user_id from android_live_rooms where installation_id = $1",
+          [phone.token],
+        )
+      ).rows;
+    const path = (gameId: string) => `/games/${gameId}/live-activity-tokens`;
+    for (const { gameId } of [one, two, two])
+      expect((await postJson(path(gameId), host, phone)).status).toBe(204);
+    expect(await follows()).toEqual([
+      { game_id: two.gameId, user_id: hostSub },
+    ]);
+    expect(welcomeCalls).toContainEqual({
+      gameId: two.gameId,
+      userId: hostSub,
+    });
+
+    // Coming back to the first room, late, does not take the phone off the second.
+    const forget = (gameId: string, as: string) =>
+      postJson(`${path(gameId)}/forget`, as, { token: phone.token });
+    expect((await forget(one.gameId, host)).status).toBe(204);
+    expect(await follows()).toHaveLength(1);
+    // Nor does anybody else.
+    const stranger = await auth.mintUpgraded({ sub: randomUUID() });
+    expect((await forget(two.gameId, stranger)).status).toBe(204);
+    expect(await follows()).toHaveLength(1);
+    expect((await forget(two.gameId, host)).status).toBe(204);
+    expect(await follows()).toEqual([]);
+    expect((await forget(two.gameId, host)).status).toBe(204);
+  });
+
+  it("an Android phone that is told to forget, or whose account goes, follows nothing", async () => {
+    const host = await auth.mintUpgraded({ sub: randomUUID() });
+    const puzzleId = await ingestFixture(host);
+    const { gameId } = await createGame(host, puzzleId);
+    const phone = { token: "fJq3:quiet_Zb-9", platform: "android" };
+    const follow = () =>
+      postJson(`/games/${gameId}/live-activity-tokens`, host, phone);
+    const rows = async () =>
+      (
+        await adminPool.query(
+          "select 1 from android_live_rooms where installation_id = $1",
+          [phone.token],
+        )
+      ).rows;
+    await follow();
+    const forgotten = await app.request("/devices/forget", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token: phone.token }),
+    });
+    expect(forgotten.status).toBe(204);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("refuses an Android phone with no token or another platform, and a stranger", async () => {
+    const host = await auth.mintUpgraded({ sub: randomUUID() });
+    const puzzleId = await ingestFixture(host);
+    const { gameId } = await createGame(host, puzzleId);
+    const path = `/games/${gameId}/live-activity-tokens`;
+    for (const body of [
+      { platform: "android" },
+      { token: "a b", platform: "android" },
+      { token: "fJq3", platform: "palm" },
+      { token: "fJq3" },
+    ])
+      expect((await postJson(path, host, body)).status).toBe(400);
+    expect((await postJson(`${path}/forget`, host, {})).status).toBe(400);
+    const stranger = await auth.mintUpgraded({ sub: randomUUID() });
+    const res = await postJson(path, stranger, {
+      token: "fJq3",
+      platform: "android",
+    });
+    expect(res.status).toBe(403);
+  });
+
   it("a non-member registration never reaches the welcome notice (gate before the signal)", async () => {
     resetRecorders();
     const host = await auth.mintUpgraded({ sub: randomUUID() });

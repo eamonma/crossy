@@ -3,14 +3,14 @@
 // without a backend. The room is the real RoomScreen over a seeded GameStore and a synthetic puzzle
 // (fixtures/endgame). Not a product surface: the release build never carries it. Dark follows the system.
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.SalienceLabActivity \
+//   adb shell am start -n party.crossy.app/crossy.app.SalienceLabActivity \
 //       [--es clue plain|one|three|starred] [--ez room false] [--ez outlined true] [--ez call true]
 //
 // `room false` is the board with the rule off. `perf` walks the cursor round the 21 by 21 and logs what
 // each move costs the UI thread, under the tag SaliencePerf: `arrow` inside a word, `clue` to the next,
 // and `none`, no move at all, for what the stickers and the clock cost by themselves.
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.SalienceLabActivity --es clue one --es perf clue
+//   adb shell am start -n party.crossy.app/crossy.app.SalienceLabActivity --es clue one --es perf clue
 //   adb logcat -s SaliencePerf
 
 package crossy.app

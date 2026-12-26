@@ -48,6 +48,11 @@
             android:windowSoftInputMode="adjustResize"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The notifications lab (NotificationsLabActivity): an invitation's notification, and Firebase. -->
+        <activity
+            android:name=".NotificationsLabActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy" />
         <!-- The local stack's door (StackSeedActivity): signs in with a token the stack minted. -->
         <activity
             android:name=".StackSeedActivity"

@@ -128,6 +128,8 @@ fun SettingsScreen(
     onSaveDisplayName: (suspend (String) -> DisplayNameOutcome)? = null,
     // The person's plan and the way into a puzzle of theirs, or null where the composition supplies none.
     plan: PlanOnSettings? = null,
+    // The switch for the room left running, or null where the composition supplies none.
+    liveUpdates: LiveUpdateSwitch? = null,
     // The personal reaction set (D25), or null when the composition supplies none: no Reactions row.
     reactions: ReactionSetEditorModel? = null,
     // Open a legal page in a Custom Tab (the composition root owns the browser leg, AAD-2).
@@ -174,6 +176,7 @@ fun SettingsScreen(
                 identity = identity,
                 currentName = currentName,
                 plan = plan,
+                liveUpdates = liveUpdates,
                 reactions = reactions,
                 version = version,
                 avatar = avatar,
@@ -229,6 +232,7 @@ fun SettingsScreen(
 fun SettingsLoading(
     onDone: () -> Unit,
     plan: PlanOnSettings? = null,
+    liveUpdates: LiveUpdateSwitch? = null,
     onOpenLegal: (LegalPage) -> Unit = {},
     version: AppVersion? = null,
     modifier: Modifier = Modifier,
@@ -240,6 +244,7 @@ fun SettingsLoading(
                 identity = null,
                 currentName = null,
                 plan = plan,
+                liveUpdates = liveUpdates,
                 reactions = null,
                 version = version,
                 avatar = null,
@@ -260,6 +265,7 @@ private fun SettingsRoot(
     identity: AccountIdentity?,
     currentName: String?,
     plan: PlanOnSettings?,
+    liveUpdates: LiveUpdateSwitch?,
     reactions: ReactionSetEditorModel?,
     version: AppVersion?,
     avatar: ImageBitmap?,
@@ -355,6 +361,8 @@ private fun SettingsRoot(
                 },
             ) { SettingsLabel(Copy.settings.appearance.palette, g) }
         }
+
+        if (liveUpdates != null) LiveUpdateSection(liveUpdates, g)
 
         val accountValue = when {
             identity == null -> null
