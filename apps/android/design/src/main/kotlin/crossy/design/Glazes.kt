@@ -1,15 +1,12 @@
-// The kiln's colours (design/post-game/ENDGAME.md 5.9; owner rulings 2026-12-19, the board fired
-// late and the animals): what the porcelain board and the animals are glazed in, from a person's
-// colour. The web says these as CSS color-mix and relative oklch; this is the same arithmetic in
+// The kiln's colours (design/post-game/ENDGAME.md 5.9; owner ruling 2026-12-19, the board fired
+// late): what the porcelain board is glazed in, from a person's
+// colour. The web says these as CSS color-mix; this is the same arithmetic in
 // numbers, so the three platforms fire the same pots.
 //
 // - The thin glaze: the closing wave glazes each square in its first solver's colour thinned over
 //   the bone body, three fifths colour (color-mix in oklch, c 60%, bone), so the titles' squares,
 //   glazed full, still stand out.
 // - The amber guard: ochre fires toward umber (68%), so its satin never reads as the house gold.
-// - The deep glaze: an animal's shading deepens toward a darker glaze of the same hue, half the
-//   lightness and 12 degrees warmer (oklch(from c calc(l * 0.5) c calc(h - 12))), its chroma drawn
-//   in until it fits sRGB, as a browser does. Black under amber reads as mustard.
 package crossy.design
 
 import kotlin.math.atan2
@@ -29,8 +26,6 @@ object Glazes {
     val UMBER = RGBColor(0x5A2E0E)
     /** The house gold, the one colour a glaze must never read as. */
     val GOLD = RGBColor(0xD9A43A)
-    /** The satin, and the pale body where an animal's glaze breaks thin: warm white. */
-    val SATIN = RGBColor(0xFFF9F0)
 
     /** How much of a person's colour the closing wave's thin glaze keeps. */
     const val THIN = 0.6
@@ -57,19 +52,6 @@ object Glazes {
     /** The amber guard: ochre fired deeper, toward umber; every other colour as it is. */
     fun amberGuard(identity: IdentityColor?, c: RGBColor): RGBColor =
         if (identity == IdentityRoster.ochre) mix(c, UMBER, AMBER) else c
-
-    /** The deep glaze of a colour, for an animal's hollows. */
-    fun deep(c: RGBColor): RGBColor {
-        val (l, ch, h) = lch(c).toList()
-        var chroma = ch
-        val hue = h - 12.0
-        repeat(60) {
-            val rgb = linearOf(l * 0.5, chroma, hue)
-            if (rgb.all { it >= -1e-4 && it <= 1 + 1e-4 }) return fromLinear(rgb)
-            chroma *= 0.96
-        }
-        return fromLinear(linearOf(l * 0.5, chroma, hue))
-    }
 
     /** The Euclidean distance between two colours in OKLab. */
     fun distance(a: RGBColor, b: RGBColor): Double {

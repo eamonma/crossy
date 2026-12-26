@@ -7,9 +7,8 @@ import XCTest
 @testable import CrossyUI
 
 // The titles' porcelain animals (owner ruling 2026-12-19, ENDGAME.md 5.9): one for each of the 28
-// kinds. Each is thrown from the deed's last tile and glazed at the name: one person's title in
-// their colour, a shared title in each named person's colour in equal bands, the room's in
-// everyone's, the veto in none. A title with no squares brings its own spare tile. At rest each
+// kinds. Each is thrown from the deed's last tile and glazed clear at the name: white porcelain, in
+// no one's colour; the veto stays bisque. A title with no squares brings its own spare tile. At rest each
 // stands at four fifths size on the free black square nearest its deed (the nearest the middle
 // for a title with no squares), never over a letter; with no black square free, on a shelf under
 // the board. The Marquee bills them rarest first.
@@ -29,31 +28,13 @@ final class EndgameAnimalsTests: XCTestCase {
     func test_everyKindHasItsAnimal_asTheManifestSays() {
         XCTAssertEqual(A.kinds.count, 28)
         XCTAssertEqual(A.kinds["proofreader"]?.animal, "owl")
-        XCTAssertEqual(A.kinds["seesaw"]?.wears, .shared)
         XCTAssertEqual(A.kinds["full-house"]?.squares, true, "each person's first square")
         XCTAssertEqual(A.kinds["slow-cooker"]?.squares, true, "each sitting's first square")
         XCTAssertEqual(A.kinds["slow-burn"]?.squares, true, "its longest sitting's first and last")
         XCTAssertEqual(A.kinds["veto"]?.squares, true, "the wrong squares when it was voted down")
         XCTAssertEqual(A.kinds["blitz"]?.squares, true, "the first and last squares")
-        XCTAssertEqual(A.kinds["veto"]?.wears, .nobody)
+        XCTAssertEqual(A.kinds.filter { !$0.value.glazes }.map(\.key), ["veto"])
         XCTAssertNil(A.kinds["a-kind-from-the-future"])
-    }
-
-    func test_whatEachWears_onePerson_sharedInBands_theRoomEveryone_theVetoNone() {
-        let cast = ["u1", "u2", "u3"]
-        XCTAssertEqual(A.wears(title("sprinter", ["u2"], [1]), cast: cast), ["u2"])
-        XCTAssertEqual(A.wears(title("seesaw", ["u3", "u1"], [1, 2]), cast: cast), ["u3", "u1"])
-        XCTAssertEqual(A.wears(title("all-hands", [], [1, 2]), cast: cast), cast)
-        XCTAssertEqual(A.wears(title("veto", [], []), cast: cast), [])
-    }
-
-    func test_bandsAreEqual_eachRunningALittleIntoTheNext() {
-        let w = A.bandWeights(at: 0.5, count: 2)
-        XCTAssertEqual(w.reduce(0, +), 1, accuracy: 1e-9)
-        XCTAssertEqual(w[0], 0.5, accuracy: 1e-9, "the seam is soft, shared at its middle")
-        XCTAssertEqual(A.bandWeights(at: 0.1, count: 2), [1, 0])
-        XCTAssertEqual(A.bandWeights(at: 0.9, count: 2), [0, 1])
-        XCTAssertEqual(A.bandWeights(at: 0.5, count: 3)[1], 1, accuracy: 1e-9)
     }
 
     // MARK: - Where each rests
@@ -127,33 +108,37 @@ final class EndgameAnimalsTests: XCTestCase {
         return (Double(px[0]) * 255 / a, Double(px[1]) * 255 / a, Double(px[2]) * 255 / a, a)
     }
 
-    func test_aSharedTitlesAnimalWearsEachPersonInABand_leftToRight() throws {
-        let red = CrossyDesign.RGBColor(0xE0_3030)
-        let blue = CrossyDesign.RGBColor(0x30_50E0)
-        let sprite = try XCTUnwrap(KilnSprites.shared.animal("seesaw", colors: [red, blue], pour: 1, px: 256))
-        let bisque = try XCTUnwrap(KilnSprites.shared.animal("seesaw", colors: [], pour: 1, px: 256))
-        let span = A.kinds["seesaw"]!.glazed
-        let y = Int(256 * A.foot.y) - 40
-        let left = Int(256 * (span.lowerBound + 0.15 * (span.upperBound - span.lowerBound)))
-        let right = Int(256 * (span.lowerBound + 0.85 * (span.upperBound - span.lowerBound)))
-        // Find glazed pixels on the row near each end: where the glaze moved the bisque.
-        func glazed(near x0: Int) -> (r: Double, g: Double, b: Double, a: Double)? {
-            for dx in -12...12 {
-                let p = pixel(sprite, x0 + dx, y)
-                let q = pixel(bisque, x0 + dx, y)
-                if p.a > 200, abs(p.r - q.r) + abs(p.b - q.b) > 60 { return p }
+    /// Every solid pixel of a sprite, eyes and all.
+    private func solid(_ image: CGImage) -> [(r: Double, g: Double, b: Double)] {
+        var out: [(r: Double, g: Double, b: Double)] = []
+        for y in stride(from: 0, to: image.height, by: 4) {
+            for x in stride(from: 0, to: image.width, by: 4) {
+                let p = pixel(image, x, y)
+                if p.a > 250 { out.append((p.r, p.g, p.b)) }
             }
-            return nil
         }
-        let l = try XCTUnwrap(glazed(near: left), "the figure is glazed at its left")
-        let r = try XCTUnwrap(glazed(near: right), "the figure is glazed at its right")
-        XCTAssertGreaterThan(l.r, l.b, "the first person's colour on the left")
-        XCTAssertGreaterThan(r.b, r.r, "the second person's on the right")
+        return out
     }
 
-    func test_theVetoStaysBisque_andAnUnknownKindDrawsNothing() {
-        XCTAssertEqual(A.wears(title("veto", [], []), cast: ["u1"]), [])
-        XCTAssertNil(KilnSprites.shared.animal("a-kind-from-the-future", colors: [], pour: 0, px: 64))
+    func test_atTheNameAnAnimalTurnsWhite_inNoOnesColour() throws {
+        for kind in ["sprinter", "seesaw", "hunt"] {
+            let bisque = solid(try XCTUnwrap(KilnSprites.shared.animal(kind, pour: 0, px: 128)))
+            let white = solid(try XCTUnwrap(KilnSprites.shared.animal(kind, pour: 1, px: 128)))
+            func mean(_ ps: [(r: Double, g: Double, b: Double)]) -> Double {
+                ps.map { ($0.r + $0.g + $0.b) / 3 }.reduce(0, +) / Double(ps.count)
+            }
+            XCTAssertGreaterThan(mean(white), mean(bisque) + 10, "\(kind) is lit up by its glaze")
+            for p in white {
+                XCTAssertLessThan(max(p.r, p.g, p.b) - min(p.r, p.g, p.b), 32, "\(kind) has a colour")
+            }
+        }
+    }
+
+    func test_theVetoStaysBisque_andAnUnknownKindDrawsNothing() throws {
+        let before = solid(try XCTUnwrap(KilnSprites.shared.animal("veto", pour: 0, px: 64)))
+        let after = solid(try XCTUnwrap(KilnSprites.shared.animal("veto", pour: 1, px: 64)))
+        XCTAssertEqual(before.map(\.r), after.map(\.r))
+        XCTAssertNil(KilnSprites.shared.animal("a-kind-from-the-future", pour: 0, px: 64))
     }
 
     func test_theAmberGuardFiresTheOchrePlayerTowardUmber_neverTheHouseGold() {
@@ -170,6 +155,12 @@ final class EndgameAnimalsTests: XCTestCase {
     private static let catalog: URL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Sources/CrossyUI/Resources/Animals.xcassets")
+
+    func test_theCatalogCarriesNoOtherStill() throws {
+        let sets = try FileManager.default.contentsOfDirectory(atPath: Self.catalog.path)
+            .filter { $0.hasSuffix(".dataset") }
+        XCTAssertEqual(sets.count, A.kinds.count * A.Part.allCases.count)
+    }
 
     func test_theCatalogCarriesEveryKind_256px_andTheThrownSheet() throws {
         for kind in A.kinds.keys {

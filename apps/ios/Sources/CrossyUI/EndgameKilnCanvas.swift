@@ -9,8 +9,7 @@
 // and the shadow, the colour a flat fill clipped to the tile. The glazes (the porcelain board's
 // numbers): a solver's own colour thinned 60% over the bone body for the closing wave; blocks in
 // Crosstopher's ink; the amber guard fires the ochre player toward umber, so a satin ochre never
-// reads as the house gold. An animal's glaze is the figure's (post.py): the colour under its mask,
-// a deeper glaze of the same hue under its shade, the satin over both.
+// reads as the house gold. An animal's glaze is clear: white porcelain, in no one's colour.
 
 import CrossyDesign
 import QuartzCore
@@ -91,8 +90,7 @@ struct EndgameAnimalDraw: Equatable {
 
     let kind: String
     let place: Place
-    /// The people it is glazed in; none stays bisque.
-    let wears: [String]
+    /// How far the clear glaze has run down it, 0 bisque to 1.
     let glaze: Double
     let frame: Int?
     let shadow: Double
@@ -114,8 +112,6 @@ enum KilnColor {
     static let umber = CrossyDesign.RGBColor(0x5A2E0E)
     /// The closing wave's glaze: a solver's colour, this much of it over the bone.
     static let thin = 0.6
-    /// The satin, and the body showing where the glaze breaks thin: warm.
-    static let satin = CrossyDesign.RGBColor(red: 255, green: 249, blue: 240)
 
     /// The amber guard: the ochre player's colour fired toward umber.
     static func guarded(_ c: CrossyDesign.RGBColor) -> CrossyDesign.RGBColor {
@@ -124,23 +120,6 @@ enum KilnColor {
     }
 
     static func thinned(_ c: CrossyDesign.RGBColor) -> CrossyDesign.RGBColor { mix(c, bone, 1 - thin) }
-
-    /// The deep glaze of a colour: darker, a touch warmer, its chroma drawn in until it fits sRGB.
-    static func deep(_ c: CrossyDesign.RGBColor) -> CrossyDesign.RGBColor {
-        let (l, ch, h) = lch(c)
-        var chroma = ch
-        let hue = h - 12 * .pi / 180
-        for _ in 0..<60 {
-            let rgb = linearRGB(lab: (l * 0.5, chroma * cos(hue), chroma * sin(hue)))
-            if rgb.r >= -1e-4, rgb.g >= -1e-4, rgb.b >= -1e-4, rgb.r <= 1 + 1e-4, rgb.g <= 1 + 1e-4,
-                rgb.b <= 1 + 1e-4
-            {
-                return encode(rgb)
-            }
-            chroma *= 0.96
-        }
-        return encode(linearRGB(lab: (l * 0.5, 0, 0)))
-    }
 
     /// `amount` of the way from `a` to `b` in OKLCH, the hue the shorter way round.
     static func mix(_ a: CrossyDesign.RGBColor, _ b: CrossyDesign.RGBColor, _ amount: Double) -> CrossyDesign.RGBColor {
@@ -303,12 +282,12 @@ final class KilnSprites: @unchecked Sendable {
         }.value
     }
 
-    /// One animal, glazed down to `pour` (0 bisque, 1 to its foot) in one colour or several in
-    /// bands across it.
-    func animal(_ kind: String, colors: [CrossyDesign.RGBColor], pour: Double, px: Int) -> CGImage? {
+    /// One animal, its clear glaze run down to `pour` (0 bisque, 1 to its foot). The veto's stays
+    /// bisque.
+    func animal(_ kind: String, pour: Double, px: Int) -> CGImage? {
         guard let stills = EndgameAnimalStills.shared.stills(kind) else { return nil }
-        let p = colors.isEmpty ? 0 : (pour * Self.steps).rounded() / Self.steps
-        let k = "\(kind)@\(Self.key(colors))@\(p)@\(px)"
+        let p = EndgameAnimals.kinds[kind]?.glazes == true ? (pour * Self.steps).rounded() / Self.steps : 0
+        let k = "\(kind)@\(p)@\(px)"
         lock.lock()
         if let s = animals[k] {
             lock.unlock()
@@ -319,22 +298,14 @@ final class KilnSprites: @unchecked Sendable {
         let all = CGRect(x: 0, y: 0, width: px, height: px)
         ctx.interpolationQuality = .high
         ctx.draw(stills.bisque, in: all)
-        if p > 0, let span = EndgameAnimals.kinds[kind]?.glazed {
-            let fill = Self.row(colors, span: span, px: px)
-            let deep = Self.row(colors.map(KilnColor.deep), span: span, px: px)
+        if p > 0, let white = Self.porcelain(stills, px: px) {
             ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-            // The colour where the glaze lies.
-            Self.masked(ctx, stills.mask, fill, all)
-            // The deep glaze where the shade says, then the satin.
-            ctx.setAlpha(0.9)
-            Self.masked(ctx, stills.shade, deep, all)
-            ctx.setAlpha(1)
-            Self.masked(ctx, stills.sheen, nil, all)
+            ctx.draw(white, in: all)
             if p < 1 {
                 // The glaze runs down the figure: what is above the pour's edge, softly.
-                let rows = extent(kind, stills.mask)
-                let top = CGFloat(px) * CGFloat(rows.top) / CGFloat(stills.mask.height)
-                let bottom = CGFloat(px) * CGFloat(rows.bottom) / CGFloat(stills.mask.height)
+                let rows = extent(kind, stills.bisque)
+                let top = CGFloat(px) * CGFloat(rows.top) / CGFloat(stills.bisque.height)
+                let bottom = CGFloat(px) * CGFloat(rows.bottom) / CGFloat(stills.bisque.height)
                 let soft = 0.22 * (bottom - top)
                 let edge = CGFloat(p) * (bottom - top + soft) + top
                 ctx.setBlendMode(.destinationIn)
@@ -359,53 +330,40 @@ final class KilnSprites: @unchecked Sendable {
         return image
     }
 
-    /// A layer of `fill` (a row of colours stretched down the figure; nil the satin's white)
-    /// where `mask`'s alpha says.
-    private static func masked(_ ctx: CGContext, _ mask: CGImage, _ fill: CGImage?, _ all: CGRect) {
-        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-        ctx.draw(mask, in: all)
-        ctx.setBlendMode(.sourceIn)
-        if let fill {
-            ctx.interpolationQuality = .none
-            ctx.draw(fill, in: all)
-            ctx.interpolationQuality = .high
-        } else {
-            ctx.setFillColor(cg(KilnColor.satin))
-            ctx.fill(all)
-        }
+    /// A glazed figure keeps this much of its shading, and has a soft shade close round it: how dark,
+    /// and its blur as a share of the still.
+    private static let shade = 0.35
+    private static let rim = (strength: 0.5, blur: 0.03)
+
+    /// A figure under its clear glaze (the web's kilnDraw.ts `porcelain`): the bisque lit up by itself
+    /// (screened, so its ink-dot eyes stay ink), its shading thinned to a grey, the satin white, and no
+    /// wider than the bisque; under it all its rim, so a lit edge stands off a white board.
+    private static func porcelain(_ stills: EndgameAnimalStills.Stills, px: Int) -> CGImage? {
+        guard let ctx = context(px) else { return nil }
+        let all = CGRect(x: 0, y: 0, width: px, height: px)
+        ctx.interpolationQuality = .high
+        ctx.draw(stills.bisque, in: all)
+        ctx.setBlendMode(.screen)
+        ctx.draw(stills.bisque, in: all)
         ctx.setBlendMode(.normal)
-        ctx.endTransparencyLayer()
+        ctx.setAlpha(shade)
+        ctx.draw(stills.shade, in: all)
+        ctx.setAlpha(1)
+        ctx.draw(stills.sheen, in: all)
+        ctx.setBlendMode(.destinationIn)
+        ctx.draw(stills.bisque, in: all)
+        ctx.setBlendMode(.destinationOver)
+        ctx.setShadow(offset: .zero, blur: rim.blur * CGFloat(px), color: cg(.init(0), rim.strength))
+        ctx.draw(stills.bisque, in: all)
+        return ctx.makeImage()
     }
 
-    /// One row of colour across the figure: one colour, or equal bands over its glazed span.
-    private static func row(_ colors: [CrossyDesign.RGBColor], span: ClosedRange<Double>, px: Int) -> CGImage? {
-        var bytes = [UInt8](repeating: 255, count: px * 4)
-        for x in 0..<px {
-            let t = (Double(x) / Double(px) - span.lowerBound) / (span.upperBound - span.lowerBound)
-            let w = EndgameAnimals.bandWeights(at: t, count: colors.count)
-            var r = 0.0, g = 0.0, b = 0.0
-            for (c, wi) in zip(colors, w) {
-                r += Double(c.red) * wi
-                g += Double(c.green) * wi
-                b += Double(c.blue) * wi
-            }
-            bytes[x * 4] = UInt8(min(255, r.rounded()))
-            bytes[x * 4 + 1] = UInt8(min(255, g.rounded()))
-            bytes[x * 4 + 2] = UInt8(min(255, b.rounded()))
-        }
-        guard let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
-        return CGImage(
-            width: px, height: 1, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: px * 4, space: space,
-            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
-    }
-
-    /// The rows the glaze lies across, top and bottom, in the mask's pixels.
-    private func extent(_ kind: String, _ mask: CGImage) -> (top: Int, bottom: Int) {
+    /// The figure's top and bottom rows, in the still's pixels.
+    private func extent(_ kind: String, _ still: CGImage) -> (top: Int, bottom: Int) {
         lock.lock()
         defer { lock.unlock() }
         if let e = extents[kind] { return e }
-        let w = mask.width, h = mask.height
+        let w = still.width, h = still.height
         var alpha = [UInt8](repeating: 0, count: w * h)
         let e: (top: Int, bottom: Int) = alpha.withUnsafeMutableBytes { raw in
             guard
@@ -413,7 +371,7 @@ final class KilnSprites: @unchecked Sendable {
                     data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
                     space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue)
             else { return (0, h) }
-            ctx.draw(mask, in: CGRect(x: 0, y: 0, width: w, height: h))
+            ctx.draw(still, in: CGRect(x: 0, y: 0, width: w, height: h))
             let p = raw.bindMemory(to: UInt8.self)
             // Rows in memory run top down.
             var top = h, bottom = 0
@@ -645,7 +603,7 @@ struct EndgameKilnCanvas: View {
         if let i = a.frame {
             image = EndgameAnimalStills.shared.frame(a.kind, i)
         } else {
-            image = KilnSprites.shared.animal(a.kind, colors: a.wears.map(colorOf), pour: a.glaze, px: px)
+            image = KilnSprites.shared.animal(a.kind, pour: a.glaze, px: px)
         }
         if let image {
             g.draw(Image(decorative: image, scale: 1), in: rect)
@@ -661,15 +619,12 @@ struct EndgameSpareTile: View {
     let reduced: Bool
     /// The tile's side, the board's own square at least.
     let side: CGFloat
-    let cast: [String]
-    let colorOf: (String) -> CrossyDesign.RGBColor
 
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         let spare = EndgameAnimals.spare(card, pos: pos, t: t, reduced: reduced)
         let pose = EndgameAnimals.onStage(card, pos: pos, t: t, reduced: reduced)
-        let wears = EndgameAnimals.wears(kind: card.titleKind, userIds: card.userIds, cast: cast)
         let span = side * EndgameAnimals.frame
         Canvas { context, size in
             let x = size.width / 2
@@ -698,7 +653,7 @@ struct EndgameSpareTile: View {
             let image =
                 pose.frame.flatMap { EndgameAnimalStills.shared.frame(kind, $0) }
                 ?? KilnSprites.shared.animal(
-                    kind, colors: wears.map(colorOf), pour: pose.glaze,
+                    kind, pour: pose.glaze,
                     px: max(8, Int((span * displayScale).rounded(.up))))
             if let image {
                 g.draw(Image(decorative: image, scale: 1), in: CGRect(x: x - w / 2, y: fy - EndgameAnimals.foot.y * h, width: w, height: h))

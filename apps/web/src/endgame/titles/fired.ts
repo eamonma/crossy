@@ -8,9 +8,10 @@
 //   each title     its deed's squares lift out of the clay, its animal is thrown from the last of
 //                  them, and at its name the squares and the animal take the glaze; in the card's
 //                  gap the last tile comes back glazed and the animal goes to its black square at
-//                  four fifths size (restSpots.ts). The room's own moment leaves its squares in
-//                  bisque (ruling 51) and its animal wears everyone's colours; the veto's stays
-//                  bisque. A title with no squares brings its own spare tile in the caption band.
+//                  four fifths size (restSpots.ts). The squares take their people's colours; the
+//                  animal's glaze is clear, so it turns to white porcelain. The room's own moment
+//                  leaves its squares in bisque (ruling 51); the veto's animal stays bisque too. A
+//                  title with no squares brings its own spare tile in the caption band.
 //   the closing    under the closing line the rest of the clay glazes in one wave, thin, in each
 //                  square's writer's colour, then lets go to the flat mosaic
 //   the rest       the flat mosaic, the titles' squares glazed tiles, the animals on their squares
@@ -40,8 +41,6 @@ export interface KilnRoom {
   /** Who put each square right first, where known: its glaze in the closing wave and its wash. */
   readonly writers: ReadonlyMap<number, string> | null;
   readonly colorOf: (userId: string | null) => string;
-  /** Everyone in the room: the room's own moment's animal wears all their colours. */
-  readonly cast: readonly string[];
   /** The titles as sent, in playing order. */
   readonly titles: readonly KilnTitle[];
   readonly reduced: boolean;
@@ -61,8 +60,7 @@ export interface AnimalPose {
   readonly y: number;
   /** Its size against a square's: 1 on its deed, four fifths at rest. */
   readonly scale: number;
-  /** The glaze it wears, in equal bands; none stays bisque. */
-  readonly colors: readonly string[];
+  /** Its clear glaze: 0 matt bisque, 1 white porcelain. It wears no colour. */
   readonly glaze: number;
   /** While the glaze runs down it, how far, 0 to 1; null when it is not running. */
   readonly pour: number | null;
@@ -255,13 +253,9 @@ function washAt(local: number, room: KilnRoom, amount: number): number {
 
 // ---- the animals ----
 
-/** What an animal wears: the people its title names; the room's own moment, everyone; the veto,
- * nobody (it stays bisque). */
-function colorsOf(room: KilnRoom, title: KilnTitle): string[] {
-  if (ANIMALS.kinds[title.kind]?.wears === "nobody") return [];
-  const ids = title.userIds.length > 0 ? title.userIds : room.cast;
-  return ids.map((id) => room.colorOf(id));
-}
+/** Whether an animal is glazed at its name: every one but the veto's, which stays bisque. */
+const glazes = (title: KilnTitle): boolean =>
+  ANIMALS.kinds[title.kind]?.glazes !== false;
 
 const shelfCount = (spots: readonly (Spot | null)[]): number =>
   spots.reduce((n, s) => n + (s !== null && "shelf" in s ? 1 : 0), 0);
@@ -289,14 +283,12 @@ function restPose(
   const spot = spots[i];
   const title = room.titles[i];
   if (spot === null || spot === undefined || title === undefined) return null;
-  const colors = colorsOf(room, title);
   return {
     title: i,
     kind: title.kind,
     ...footOf(room, spot, shelfCount(spots)),
     scale: REST_SCALE,
-    colors,
-    glaze: colors.length > 0 ? 1 : 0,
+    glaze: glazes(title) ? 1 : 0,
     pour: null,
     frame: null,
     opacity: 1,
@@ -561,7 +553,6 @@ function arrival(
   const landing = card.steps.at(-1)!;
   if (title === undefined || deed === undefined)
     return { animal: null, lastTile: 1, band: null };
-  const colors = colorsOf(room, title);
   const last = card.cells.at(-1);
   const squareless = last === undefined;
   const gap = phase === "gap";
@@ -611,14 +602,13 @@ function arrival(
     landing.start +
     (last === undefined ? 0 : (glazeStarts(card).get(last) ?? 0));
   const pour = clamp01((t - glazeAt) / POUR);
-  const glazed = colors.length > 0 && t >= glazeAt;
+  const glazed = glazes(title) && t >= glazeAt;
   const base: AnimalPose = {
     title: i,
     kind: title.kind,
     x: from.x,
     y: from.y,
     scale: from.scale,
-    colors: glazed ? colors : [],
     glaze: glazed ? 1 : 0,
     pour: glazed && pour < 1 ? pour : null,
     frame:
@@ -658,7 +648,6 @@ function arrival(
       x: from.x + (rest.x - from.x) * k,
       y: from.y + (rest.y - from.y) * k - HOP * Math.sin(Math.PI * k),
       scale: from.scale + (REST_SCALE - from.scale) * k,
-      colors: base.colors,
       glaze: base.glaze,
       over: true,
     },
