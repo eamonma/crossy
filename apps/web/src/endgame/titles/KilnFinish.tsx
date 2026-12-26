@@ -22,7 +22,6 @@ export function KilnFinish({
   letters,
   writers,
   colorOf,
-  cast,
   titles,
   reduced,
   hold,
@@ -32,7 +31,6 @@ export function KilnFinish({
   letters: ReadonlyMap<number, string>;
   writers: ReadonlyMap<number, string> | null;
   colorOf: (userId: string | null) => string;
-  cast: readonly string[];
   titles: readonly SaidTitle[];
   reduced: boolean;
   hold: FinishHold;
@@ -71,11 +69,10 @@ export function KilnFinish({
       blocks: puzzle.blocks,
       writers,
       colorOf,
-      cast,
       titles,
       reduced,
     }),
-    [puzzle, writers, colorOf, cast, titles, reduced],
+    [puzzle, writers, colorOf, titles, reduced],
   );
   const spots = useMemo(
     () => restSpots(puzzle, titles, (k) => ANIMAL_KINDS.has(k)),

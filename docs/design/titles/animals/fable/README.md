@@ -65,7 +65,13 @@ bee's stripes, the ladybird's pips, the goose's bill, the parrot's beak, the wha
 ## How it ships
 
 The same way the reveal's tile does (`apps/web/src/endgame/titles/kiln/`): Blender renders each
-figure once as stills, and the app lays them together and tints them live in any colour.
+figure once as stills, and the app lays them together.
+
+**No animal wears a colour** (owner ruling 2026-12-25, `ENDGAME.md` ruling 57). At the name a clear
+glaze runs down it and it is white porcelain. The app lights the bisque up by itself (screened), lays
+a third of the shade and all of the sheen over it, and a soft shade close round it so its lit edge
+stands off a white board. So the mask no longer ships. The mask, the bands and the deep glaze below
+are how `post.py`, `stage.py` and the demo draw the coloured glaze the animals had until then.
 
 | Still    | What it is                                                       |
 | -------- | ---------------------------------------------------------------- |
@@ -88,12 +94,12 @@ the board with its foot on the square. The shadow is cast by the tile's own key,
 the tiles' shadows do, and is seen by the figure's camera, so it lies under the figure's feet at any
 size. An app lays the shadow still with its centre on the foot, so `post.py` moves the foot there.
 
-`ship.sh` lays the packed assets into the web, Android and iOS and writes each kind's glazed span
-into every place the apps keep it. The apps read the same file names, pixel sizes, frame and foot.
+`ship.sh` lays the packed assets into the web, Android and iOS. The apps read the same file names, pixel sizes, frame and foot.
 
-## What each class wears, and where it arrives
+## What each class wore, and where it arrives
 
-One rule: an animal wears everyone its title names, in equal bands.
+Superseded for the apps, where every animal but the veto's is glazed clear. The rule the pictures here
+were drawn by: an animal wears everyone its title names, in equal bands.
 
 - **One person's** (14 kinds). Made from the last square of the deed. That person's glaze.
 - **Two or more people's** (4 kinds). The same, glazed in every named person's colour at once: equal
@@ -145,8 +151,8 @@ it: each is the field meshed afresh.
 | What                                                  | Each kind             | All 28      |
 | ----------------------------------------------------- | --------------------- | ----------- |
 | Render: stills in two eye looks, and 30 thrown frames | about 29 s, amortised | 13 min 29 s |
-| Five stills at 256 px                                 | 20 KB                 | 0.6 MB      |
-| Five stills at 512 px                                 | 52 KB                 | 1.4 MB      |
+| Stills at 256 px, with the mask                       | 20 KB                 | 0.6 MB      |
+| Stills at 512 px, with the mask                       | 52 KB                 | 1.4 MB      |
 | Thrown: 30 bisque frames at 256 px, one WebP sheet    | 119 KB                | 3.2 MB      |
 
 A phone build carrying every kind's 256 px stills and thrown sheet is about 3.8 MB. The web and the
@@ -182,5 +188,5 @@ Crosstopher's own bone eyes.
 - `post.py`: renders to stills, the rule for laying them together, the bands, the pack.
 - `stage.py`: the reveal's stage in 2D, for the sheet's stills and clips.
 - `render.sh`: all of it.
-- `ship.sh`: the packed assets into the web, Android and iOS, and the glazed spans into their code.
+- `ship.sh`: the packed assets into the web, Android and iOS, stopping if their manifests are not the render's.
 - `demo/`: the penguin's stills at 256 px and the page that glazes it live.
