@@ -22,6 +22,7 @@ import type { PressStore, SentPress } from "./pressStore";
 import { printOf } from "./print";
 
 type Heard<T> = Exclude<T, NoAnswer> | null;
+const NOT_SIGNED_IN: NoAnswer = { status: "notSignedIn" };
 const later: Later = (ms, run) => {
   const timer = setTimeout(run, ms);
   return () => clearTimeout(timer);
@@ -34,6 +35,7 @@ export function openPublishing({
   copy,
   presses,
   newKey,
+  signedIn,
   after = later,
 }: {
   id: string;
@@ -42,6 +44,8 @@ export function openPublishing({
   copy: AccountCopy;
   presses: PressStore;
   newKey: () => string;
+  /** Who is signed in at this moment. */
+  signedIn: () => string | null;
   after?: Later;
 }): Publishing {
   const told = createListeners();
@@ -67,6 +71,15 @@ export function openPublishing({
         put({ trouble: asking.trouble() });
     },
   });
+  /** Ask until there is an answer, in this maker's name alone: the asking may outlast their being
+   * signed in (INV-S10). */
+  const askFor = <T extends { readonly status: string }>(
+    maker: string | null,
+    call: () => Promise<T | NoAnswer>,
+  ): Promise<T | null> =>
+    asking.ask(() =>
+      signedIn() === maker ? call() : Promise.resolve(NOT_SIGNED_IN),
+    );
   const over = (): boolean => closed;
   /** The edition people solve now. */
   const live = (): PublishedEdition | null => {
@@ -142,7 +155,7 @@ export function openPublishing({
   // ---- a press
   async function finish(press: SentPress): Promise<void> {
     put({ publishing: "sent" });
-    const answer = await asking.ask(() =>
+    const answer = await askFor(press.account ?? signedIn(), () =>
       port.publish(id, press.revision, press.key),
     );
     if (answer === null) return; // The next page asks, with the same key.
@@ -202,6 +215,7 @@ export function openPublishing({
       if (state.publishing !== null || closed) return;
       const print = printOf(document);
       const key = newKey();
+      const maker = signedIn();
       put({ publishing: "saving", stop: null });
       const held = await whenSaved(copy, over);
       if (held === null) return;
@@ -209,7 +223,12 @@ export function openPublishing({
         return put({ publishing: null, stop: { why: held } });
       if (printOf(held.document) !== print)
         return put({ publishing: null, stop: { why: "movedOn" } });
-      const press = { key, revision: held.revision, print };
+      const press = {
+        key,
+        ...(maker !== null && { account: maker }),
+        revision: held.revision,
+        print,
+      };
       presses.keepSent(id, press);
       await finish(press);
     },
@@ -217,7 +236,9 @@ export function openPublishing({
       const edition = live();
       if (edition === null || state.withdrawing) return;
       put({ withdrawing: true, stop: null });
-      const answer = await asking.ask(() => port.withdraw(id, edition.number));
+      const answer = await askFor(signedIn(), () =>
+        port.withdraw(id, edition.number),
+      );
       if (answer === null) return;
       put({ withdrawing: false });
       if (answer.status === "withdrawn") show(withEdition(answer.edition));

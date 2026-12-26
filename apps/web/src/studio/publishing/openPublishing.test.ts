@@ -112,6 +112,7 @@ function publishingFor(
       removeItem: (key) => void kept.delete(key),
     }),
     newKey: () => `k${++keys}`,
+    signedIn: () => ME.account,
   });
   open.unshift(publishing);
   return publishing;

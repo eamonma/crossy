@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
-import { signedIn } from "./signedIn";
+import { SESSION_KEY, sessionOf, signedIn } from "./signedIn";
 
 const harness = new SmokeHarness();
 let browser: Browser;
@@ -233,7 +233,7 @@ test("what is typed offline is all in the account after coming back, its page cl
   await other.close();
 });
 
-test("INV-S10: signed out, the account's puzzle is not listed and does not open", async () => {
+test("INV-S10: signed out, the Studio asks for a sign-in, and a second person finds nothing of the first's", async () => {
   const context = await device();
   const [page, id] = await make(context);
   await page.goto(`${harness.webUrl}/settings`);
@@ -242,6 +242,16 @@ test("INV-S10: signed out, the account's puzzle is not listed and does not open"
     .getByRole("button", { name: "Sign out" })
     .click();
   await expect(page.locator("#account")).toBeHidden();
+  for (const path of ["/studio", `/studio/${id}`]) {
+    await page.goto(`${harness.webUrl}${path}`);
+    await says(page, "Continue with Apple");
+    expect(new URL(page.url()).pathname).toBe(path);
+  }
+  const second = sessionOf(await harness.account("Bo"));
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key!, value!),
+    [SESSION_KEY, second],
+  );
   await page.goto(`${harness.webUrl}/studio`);
   await says(page, "No puzzles yet.");
   await page.goto(`${harness.webUrl}/studio/${id}`);

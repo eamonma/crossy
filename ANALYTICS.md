@@ -51,15 +51,16 @@ property that would break this posture does not ship, whatever its analytics val
 
 ## The Studio
 
-The Studio (`/studio`) opens by its address for anyone: signed in, signed out or a guest. The
-sidebar and the command menu link to it only for an account with the `studio` feature ("Feature
-flags" below). It carries `noindex`, and its code loads only there. What someone makes in it stays
+The Studio (`/studio`) opens by its address for any full account. A guest and someone signed out are
+asked to sign in, and come back to the address they opened. The sidebar and the command menu link to
+it only for an account with the `studio` feature ("Feature flags" below). The address carries
+`noindex` for everyone, and the Studio's code loads only once it opens. What someone makes in it stays
 on their device, or in their account, and stays out of analytics (INV-S11):
 
 - The whole page is under `ph-no-capture`, its menus and dialogs included, so autocapture
-  reads nothing on it. For someone signed in the page has the app's sidebar beside it, and the
-  sidebar is under it too: while the Studio is open, a press on it is not read either. The link
-  itself is read on the other pages, as every link there is.
+  reads nothing on it. The app's sidebar beside it is under it too: while the Studio is open, a
+  press on the sidebar is not read either. The link itself is read on the other pages, as every
+  link there is.
 - Pageviews still count visits to `/studio`. The adapter takes a puzzle's id off every address
   before an event is sent, and the page's title never holds a puzzle's.
 - It sends no event of its own. One that does ship says that something was done, never what a
@@ -117,14 +118,14 @@ PostHog holds the rules; the API reads them and nothing else does. Clients read 
 from `GET /me` (PROTOCOL.md section 12, "Features"), so the server and the client agree,
 an ad blocker cannot hide a feature, and the API can refuse a gated route.
 
-| Flag            | Turns on                                                                                                                                                                                                                          |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `studio`        | making a new puzzle in an account, and publishing one for the first time (PROTOCOL.md section 12c). Nothing else on a puzzle that exists asks for it, and the page itself is open to anyone with its address ("The Studio" above) |
-| `crews`         | making a crew (PROTOCOL.md section 12d). Nothing else about crews asks for it                                                                                                                                                     |
-| `slop`          | the gallery and asking for a puzzle (PROTOCOL.md section 12e). Waiting, joining by the link and playing ask for no flag                                                                                                           |
-| `slopunlimited` | not being held to a number of puzzles. The limits on what Slop spends hold for everybody                                                                                                                                          |
-| `slopmaking`    | anything new being made. Off, the gallery stays open and an ask is answered `SLOP_CLOSED`; what is being made finishes                                                                                                            |
-| `deluxe`        | the plan Deluxe, for one account at a time (PROTOCOL.md section 12f). It is not a feature: it is in no list of them and `GET /me` never names it                                                                                  |
+| Flag            | Turns on                                                                                                                                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `studio`        | making a new puzzle in an account, and publishing one for the first time (PROTOCOL.md section 12c). Nothing else on a puzzle that exists asks for it, and the page itself opens for any full account ("The Studio" above) |
+| `crews`         | making a crew (PROTOCOL.md section 12d). Nothing else about crews asks for it                                                                                                                                             |
+| `slop`          | the gallery and asking for a puzzle (PROTOCOL.md section 12e). Waiting, joining by the link and playing ask for no flag                                                                                                   |
+| `slopunlimited` | not being held to a number of puzzles. The limits on what Slop spends hold for everybody                                                                                                                                  |
+| `slopmaking`    | anything new being made. Off, the gallery stays open and an ask is answered `SLOP_CLOSED`; what is being made finishes                                                                                                    |
+| `deluxe`        | the plan Deluxe, for one account at a time (PROTOCOL.md section 12f). It is not a feature: it is in no list of them and `GET /me` never names it                                                                          |
 
 - **Names.** One lowercase word where one will do. But for `deluxe`, the flag's key in PostHog is the
   feature's name in `packages/protocol/src/features.ts`, and a flag is boolean: any value but `true`

@@ -345,10 +345,9 @@ export function createMakerPuzzles({
     save: device.save,
     async create(document, copyOf) {
       const who = session.read();
-      // A copy holds someone's work as much as the puzzle did.
-      const owner = allInAccount(who)
-        ? who.account
-        : copyOf && (await device.record(copyOf))?.owner;
+      // A copy holds someone's work as much as the puzzle did, whoever is here by now (INV-S10).
+      const whose = copyOf && (await device.record(copyOf))?.owner;
+      const owner = whose || (allInAccount(who) ? who.account : undefined);
       const id = await device.create(document);
       if (owner !== undefined) await device.give(id, owner);
       return id;
