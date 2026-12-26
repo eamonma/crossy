@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CheckIcon, CrossCircledIcon, Link2Icon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
+import { writeClipboard } from "../lib/clipboard";
 
 /**
  * A copy-to-clipboard button with the app's quiet confirmed state: the label swaps to a check and
@@ -40,7 +41,8 @@ export function CopyButton({
     if (busy) return;
     setBusy(true);
     try {
-      await navigator.clipboard.writeText(await resolve());
+      // Nothing may come between the press and this: see writeClipboard.
+      await writeClipboard(resolve());
       setOutcome("copied");
     } catch {
       setOutcome("failed");
