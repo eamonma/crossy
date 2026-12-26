@@ -139,7 +139,7 @@ import {
   togglePartyHref,
 } from "./nav";
 import { readGameSlop, initialOf } from "@crossy/protocol";
-import type { CrewBrief } from "@crossy/protocol";
+import type { CrewBrief, ErrorCode } from "@crossy/protocol";
 import type { Arrival } from "./slop/arrival";
 import { FinishOffer, maskOf, useStandAtFinish } from "./crews/FinishOffer";
 import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
@@ -258,6 +258,21 @@ export function joinError(
   }
   if (status === 404) return Copy.join.error.notFound;
   return Copy.common.errors.unknown;
+}
+
+/** Why the room let this person go, after it had opened (PROTOCOL.md section 11). DENIED is a removal
+ * alone here: the denylist holds nobody else. */
+export function refusedError(code: ErrorCode): {
+  message: string;
+  retry: boolean;
+} {
+  if (code === "DENIED")
+    return { message: Copy.common.removedByHost, retry: false };
+  if (code === "NOT_PARTICIPANT")
+    return { message: Copy.join.error.inviteRequired, retry: false };
+  if (code === "GAME_NOT_FOUND")
+    return { message: Copy.join.error.notFound, retry: false };
+  return { message: Copy.common.errors.unknown, retry: true };
 }
 
 /** The account a room is opened for. */
@@ -445,7 +460,14 @@ export function LiveApp({
       // Resolve a fresh token before every hello (reconnects included) so an expired access token
       // never wedges the reconnect loop. The same bearer resolves it: the ?token= override feeds
       // its fixed string straight back, the identity port refreshes near expiry otherwise.
-      connection = connectToGame({ url: wsUrl, getToken: bearer.getToken });
+      connection = connectToGame({
+        url: wsUrl,
+        getToken: bearer.getToken,
+        onRefused: (refusal) => {
+          if (!cancelled)
+            setState({ phase: "error", ...refusedError(refusal) });
+        },
+      });
       if (cancelled) {
         connection.close();
         return;
