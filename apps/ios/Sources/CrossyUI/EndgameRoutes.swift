@@ -80,14 +80,19 @@ public enum EndgameData: Sendable, Equatable {
 }
 
 /// What the two reads add up to, with the titles the picks route carried (ENDGAME.md section 5.9):
-/// none for a room stored before titles, or when the picks did not arrive.
+/// none for a room stored before titles, or when the picks did not arrive; and what everyone was
+/// like (PERSONALITIES.md), none likewise.
 public struct EndgameLoad: Sendable, Equatable {
     public let data: EndgameData
     public let titles: [EndgameTitle]
+    public let personalities: [EndgamePersonality]
 
-    public init(data: EndgameData, titles: [EndgameTitle] = []) {
+    public init(
+        data: EndgameData, titles: [EndgameTitle] = [], personalities: [EndgamePersonality] = []
+    ) {
         self.data = data
         self.titles = titles
+        self.personalities = personalities
     }
 }
 
@@ -111,7 +116,7 @@ public struct EndgameSource: Sendable {
     /// Both routes, read together, added up.
     public func load() async -> EndgameData { await loadTitled().data }
 
-    /// Both routes, read together, added up, and the titles beside the picks.
+    /// Both routes, read together, added up, with what rides beside the picks.
     public func loadTitled() async -> EndgameLoad {
         async let k = EndgameRoute.read(fetch: keystrokes, parse: EndgameWire.readKeystrokes)
         async let p = EndgameRoute.read(fetch: picks, parse: EndgameWire.readPicksBody)
@@ -122,7 +127,9 @@ public struct EndgameSource: Sendable {
             case .forbidden: .forbidden
             case .absent: .absent
             }
-        let titles: [EndgameTitle] = if case .ok(let b) = body { b.titles } else { [] }
-        return EndgameLoad(data: EndgameData.from(keystrokes: await k, picks: picks), titles: titles)
+        let beside: EndgamePicksBody? = if case .ok(let b) = body { b } else { nil }
+        return EndgameLoad(
+            data: EndgameData.from(keystrokes: await k, picks: picks), titles: beside?.titles ?? [],
+            personalities: beside?.personalities ?? [])
     }
 }

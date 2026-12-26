@@ -340,6 +340,12 @@ public struct EndgameSurface: View {
     /// Who put each square right first (`GET /games/{id}/analysis`), nil until it lands: a person
     /// without the keystrokes sees the finished board in its solvers' colours from it.
     let owners: [Int: String]?
+    /// What everyone was like (design/post-game/PERSONALITIES.md), as the picks route sent it; none
+    /// from an older server. `me` is this phone's person in the room and `finishedAt` the room's
+    /// finish, for their own sentence.
+    let personalities: [EndgamePersonality]
+    let me: String?
+    let finishedAt: Date?
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     /// The room's party, where the room is wired (Room/RoomRemote.swift).
@@ -363,6 +369,8 @@ public struct EndgameSurface: View {
     @State private var kilnGone = false
     /// The kiln fires for a quiet phone's reveal: the titles' squares glaze with the rest.
     @State private var kilnQuiet = false
+    /// Whoever's part of the sentence was pressed, and whether everyone's stands.
+    @State private var press = PersonalityPress()
 
     /// `viewport` is the board's viewport and `bay` the record's space (the page's floor where no
     /// page is given), both in this view's own coordinates (the room's screen space); `occlusion`
@@ -375,8 +383,12 @@ public struct EndgameSurface: View {
         reduceMotionOverride: Bool? = nil, command: EndgameCommand? = nil,
         reactions: EndgameReactionKey? = nil, takeOpening: (() -> RoomOpening)? = nil,
         titles: [EndgameTitle] = [], liveFinishAt: TimeInterval? = nil,
-        owners: [Int: String]? = nil
+        owners: [Int: String]? = nil, personalities: [EndgamePersonality] = [], me: String? = nil,
+        finishedAt: Date? = nil
     ) {
+        self.personalities = personalities
+        self.me = me
+        self.finishedAt = finishedAt
         self.owners = owners
         self.titles = titles
         self.liveFinishAt = liveFinishAt
@@ -420,13 +432,13 @@ public struct EndgameSurface: View {
                             occlusion: occlusion, place: page, command: command,
                             reactions: reactions, remote: follower,
                             marquee: EndgameMarquee.make(titlesCredits),
-                            playMoment: { playMoment($0) })
+                            playMoment: { playMoment($0) }, personalities: personalitiesRoom)
                             .transition(.opacity)
                     } else if model.log != nil || !model.picks.isEmpty, isListData {
                         EndgameListForm(
                             model: model, ground: ground, viewport: viewport, occlusion: occlusion,
                             place: page, still: reduceMotion, command: command,
-                            reactions: reactions, remote: follower)
+                            reactions: reactions, remote: follower, personalities: personalitiesRoom)
                             .transition(.opacity)
                     }
                 }
@@ -542,7 +554,8 @@ public struct EndgameSurface: View {
         if !said.isEmpty {
             let resting = (titlesRun == nil || titlesAtRest) && !kilnCovers
             EndgameTitlesRest(
-                said: said, model: model, ground: ground, frame: titlesFrame(model)
+                said: said, model: model, ground: ground, frame: titlesFrame(model),
+                light: personalitiesRoom?.light(model)
             )
             .opacity(resting && boardAtRest && reactions?.fan.wrappedValue.isOpen != true ? 1 : 0)
             .animation(.easeOut(duration: reduceMotion ? 0.2 : 0.6), value: boardAtRest)
@@ -617,6 +630,18 @@ public struct EndgameSurface: View {
         return EndgameTitlesReveal.credits(
             said, running: titlesRun != nil || waiting, name: { model.people.name($0) ?? "" },
             color: model.people.color)
+    }
+
+    /// What everyone was like, once the ceremony is over on this phone, or on the TV and this quiet
+    /// phone's own board has fired: nothing says who while either runs.
+    private var personalitiesRoom: PersonalitiesRoom? {
+        let live = liveFinishAt != nil
+        guard titlesRun == nil, !live || (titlesDecided && kilnGone),
+            let told = PersonalitiesTold(
+                PersonalityWords.said(personalities), me: me,
+                tonight: PersonalityTonight.isTonight(finishedAt: finishedAt, now: Date()))
+        else { return nil }
+        return PersonalitiesRoom(told: told, press: $press, live: live)
     }
 
     /// Start the reveal once the endgame stands, on a finish this phone saw land, when the room has

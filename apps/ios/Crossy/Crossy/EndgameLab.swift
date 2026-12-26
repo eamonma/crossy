@@ -115,7 +115,8 @@ struct EndgameLab: View {
                         command: command,
                         reactions: EndgameReactionKey(
                             fan: $fan, isEnabled: true, cursor: 0, send: { _, _ in }),
-                        owners: owners)
+                        owners: owners, personalities: fixture.personalities,
+                        me: fixture.members.first?.userId, finishedAt: Date())
                     .id("\(roomKey)-\(state.rawValue)")
                 }
                 .frame(width: layout.screen.width, height: layout.screen.height)

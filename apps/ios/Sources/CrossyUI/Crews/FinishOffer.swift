@@ -61,23 +61,35 @@ struct FinishOfferCard: View {
     let finish: CrewFinishRoom
     let model: FinishOfferModel
     let offer: FinishOfferModel.Offer
+    /// The page is short and says what everyone was like over this: the crew's table and the air round
+    /// the words go, and every word stays.
+    var isTight = false
     @State private var isMaking = false
     @Environment(\.gridGround) private var ground
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Whether the offer stands tight in a room: only where it shares the page with what everyone was
+    /// like, and the page is under the height that takes both at ease.
+    static func isTight(page: EndgamePageFrame, says: Bool) -> Bool {
+        says && page.frame.height - page.safeBottom < 340
+    }
+
+    /// The air over it, under the record.
+    static func above(isTight: Bool) -> CGFloat { isTight ? 4 : 8 }
+
     var body: some View {
         let said = model.said(offer, at: room)
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: isTight ? 8 : 10) {
             HStack(alignment: .center, spacing: 12) {
-                if !type.isAccessibilitySize {
+                if !type.isAccessibilitySize, !isTight {
                     CrewTable(
                         chairs: model.chairs(offer, at: room), you: model.crews.you, size: 56, isMark: true
                     ) {}
                     .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: said.title).font(.headline).foregroundStyle(Color(rgb: ground.tokens.ink))
+                    Text(verbatim: said.title).font(isTight ? .subheadline.weight(.semibold) : .headline).foregroundStyle(Color(rgb: ground.tokens.ink))
                     if let line = model.problem ?? said.line {
                         Text(verbatim: line).font(.subheadline).foregroundStyle(ground.crewQuiet)
                     }
@@ -88,7 +100,7 @@ struct FinishOfferCard: View {
             }
             buttons
         }
-        .padding(12)
+        .padding(.horizontal, 12).padding(.vertical, isTight ? 9 : 12)
         .background(ground.crewBubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color(rgb: ground.tokens.gridLine)))
         .overlay(alignment: .topTrailing) {
