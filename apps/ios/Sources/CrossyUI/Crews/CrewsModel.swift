@@ -57,6 +57,13 @@ public enum CrewDestination: Equatable, Sendable {
     /// Where a puzzle is being made (PROTOCOL.md section 12e). It turns into the puzzle's room.
     case waitingRoom(String)
     case crew(crewId: String)
+
+    init(_ joined: JoinedSlop) {
+        switch joined {
+        case .waitingRoom(let roomId): self = .waitingRoom(roomId)
+        case .game(let gameId): self = .room(gameId: gameId)
+        }
+    }
 }
 
 /// One line said after a press whose own control has gone.
@@ -367,13 +374,27 @@ public final class CrewsModel {
         }
     }
 
-    /// Into a crew's puzzle with no invitation, from the crew's picture on Rooms.
+    /// Into a crew's puzzle from the crew's picture on Rooms, with no invitation where the reader has no
+    /// seat yet.
     public func enter(_ puzzle: CrewPuzzleOn, of crewId: String) async {
         message = nil
-        switch await port.joinPuzzle(puzzle.face.gameId, of: crewId) {
-        case .success(let gameId): onGo(.room(gameId: gameId), nil)
+        if puzzle.inRoom { return onGo(.room(gameId: puzzle.face.gameId), nil) }
+        await go(port.joinPuzzle(puzzle.face.gameId, of: crewId).map { .room(gameId: $0) })
+    }
+
+    /// Into the waiting room of a puzzle being made for a crew, from the crew's picture on Rooms, or into
+    /// the puzzle's room when the puzzle has landed since.
+    public func enter(_ making: CrewMaking, of crewId: String) async {
+        message = nil
+        if making.inRoom { return onGo(.waitingRoom(making.waitingRoomId), nil) }
+        await go(port.joinMaking(making.waitingRoomId, of: crewId).map(CrewDestination.init))
+    }
+
+    private func go(_ answer: CrewsAnswer<CrewDestination>) async {
+        switch answer {
+        case .success(let to): onGo(to, nil)
         case .failure(let failure):
-            say(failure.has(.denied) ? Copy.common.removedByHost : CrewWords.whyNot(failure))
+            say(CrewWords.whyNotIn(failure))
             await reload()
         }
     }
@@ -448,8 +469,7 @@ public final class CrewsModel {
             onGo(to, id)
             return to
         case .failure(let failure):
-            // Here it is about a room, not a crew's link.
-            say(failure.has(.denied) ? Copy.common.removedByHost : CrewWords.whyNot(failure))
+            say(CrewWords.whyNotIn(failure))
             if fromNotification { onShowInvitations() }
             return nil
         }

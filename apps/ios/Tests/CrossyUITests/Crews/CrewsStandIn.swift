@@ -167,6 +167,11 @@ enum Sample {
             words: words, here: here, inRoom: inRoom)
     }
 
+    static func on(_ id: String = "g", inRoom: Bool = false) -> CrewPuzzleOn {
+        CrewPuzzleOn(
+            face: face(id), startedBy: "maya", startedAt: "2026-12-22T19:00:00.000Z", here: nil, inRoom: inRoom)
+    }
+
     static func question(
         _ id: String, crew: CrewBrief = brief(), by: Invitation.Asker? = .init(userId: "maya", name: "Maya", inCrew: true)
     ) -> Invitation {

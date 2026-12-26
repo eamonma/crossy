@@ -15,6 +15,8 @@ struct CrewsSection: View {
     let onOpenCrew: (String) -> Void
     /// Into the room of a crew's puzzle.
     let onOpenPuzzle: (Crew, CrewPuzzleOn) -> Void
+    /// Into the waiting room of a puzzle being made for a crew.
+    let onOpenMaking: (Crew, CrewMaking) -> Void
     let onStart: (String) -> Void
     @Environment(\.gridGround) private var ground
     @Environment(\.dynamicTypeSize) private var type
@@ -174,7 +176,8 @@ struct CrewsSection: View {
                 ForEach(visible, id: \.crewId) { crew in
                     CrewPin(
                         crew: crew, you: crews.you, zoom: zoom, onOpen: { onOpenCrew(crew.crewId) },
-                        onOpenPuzzle: { onOpenPuzzle(crew, $0) }, onStart: { onStart(crew.crewId) })
+                        onOpenPuzzle: { onOpenPuzzle(crew, $0) },
+                        onOpenMaking: { onOpenMaking(crew, $0) }, onStart: { onStart(crew.crewId) })
                 }
             }
         }
@@ -207,6 +210,7 @@ private struct CrewPin: View {
     let zoom: RoomZoomSource?
     let onOpen: () -> Void
     let onOpenPuzzle: (CrewPuzzleOn) -> Void
+    let onOpenMaking: (CrewMaking) -> Void
     let onStart: () -> Void
     @Environment(\.gridGround) private var ground
 
@@ -222,13 +226,13 @@ private struct CrewPin: View {
                 // A crew nobody named is called by its people's names.
                 Text(verbatim: name).font(.footnote.weight(.semibold))
                     .foregroundStyle(Color(rgb: ground.tokens.ink))
-                    .lineLimit(3)
                 TimelineView(.periodic(from: .now, by: 60)) { context in
-                    Text(verbatim: CrewWords.line(crew, now: context.date)).font(.caption2)
+                    Text(verbatim: CrewWords.line(crew, you: you, now: context.date)).font(.caption2)
                         .foregroundStyle(ground.crewQuiet)
                 }
             }
-            .lineLimit(2)
+            // A whole name, and what they are doing.
+            .lineLimit(3)
             .multilineTextAlignment(.center)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .frame(maxWidth: .infinity)
@@ -236,13 +240,17 @@ private struct CrewPin: View {
         }
         .buttonStyle(CrewPressStyle())
         .accessibilityLabel(Text(verbatim: Copy.crews.openCrew(crew: name)))
-        .accessibilityValue(Text(verbatim: CrewWords.line(crew, now: .now)))
+        .accessibilityValue(Text(verbatim: CrewWords.line(crew, you: you, now: .now)))
         .contextMenu {
+            if let making = crew.making.first {
+                wayIn(
+                    inRoom: making.inRoom, to: CrewWords.say(making: making, of: crew, you: you).title,
+                    systemImage: "hourglass"
+                ) { onOpenMaking(making) }
+            }
             if let on {
-                Button { onOpenPuzzle(on) } label: {
-                    Label(
-                        on.inRoom ? Copy.crews.page.openPuzzle : Copy.crews.page.joinPuzzle,
-                        systemImage: "arrow.right.circle")
+                wayIn(inRoom: on.inRoom, to: CrewWords.puzzle(on.face), systemImage: "arrow.right.circle") {
+                    onOpenPuzzle(on)
                 }
             }
             Button(action: onStart) {
@@ -250,6 +258,18 @@ private struct CrewPin: View {
                     crew.lastSolvedAt == nil ? Copy.crews.page.startFirst : Copy.crews.page.start,
                     systemImage: "squareshape.split.3x3")
             }
+        }
+    }
+
+    /// Into one of a crew's puzzles, and which one: a crew can be making a puzzle while it solves another.
+    private func wayIn(
+        inRoom: Bool, to which: String, systemImage: String, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            // A menu draws the second line small, under the first.
+            Text(verbatim: CrewWords.enter(inRoom: inRoom))
+            Text(verbatim: which)
+            Image(systemName: systemImage)
         }
     }
 }

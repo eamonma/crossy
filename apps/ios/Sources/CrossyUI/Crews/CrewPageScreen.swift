@@ -170,9 +170,8 @@ public struct CrewPageScreen: View {
     @ViewBuilder
     private func main(_ crew: Crew, _ on: CrewPuzzleOn?) -> some View {
         if let on {
-            CrewMainButton(
-                on.inRoom ? Copy.crews.page.openPuzzle : Copy.crews.page.joinPuzzle, isBusy: model.isBusy
-            ) { enter(on) }
+            CrewMainButton(CrewWords.enter(inRoom: on.inRoom), isBusy: model.isBusy) { enter(on) }
+                .accessibilityHint(Text(verbatim: CrewWords.puzzle(on.face)))
         } else if crew.people.count < 2 {
             // Alone, the link is the next thing to do.
             if let url = linkURL {
@@ -257,8 +256,7 @@ public struct CrewPageScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
                     CrewMainButton(
-                        puzzle.inRoom ? Copy.crews.page.openPuzzle : Copy.crews.page.joinPuzzle,
-                        isWide: false, isBusy: model.isBusy
+                        CrewWords.enter(inRoom: puzzle.inRoom), isWide: false, isBusy: model.isBusy
                     ) { enter(puzzle) }
                     .fixedSize()
                     .accessibilityHint(Text(verbatim: said.title))
@@ -276,10 +274,10 @@ public struct CrewPageScreen: View {
                     Text(verbatim: CrewWords.puzzle(puzzle.face)).font(.body.weight(.semibold))
                     Spacer(minLength: 4)
                     CrewMainButton(
-                        puzzle.inRoom ? Copy.crews.page.openPuzzle : Copy.crews.page.joinPuzzle,
-                        isWide: false, isBusy: model.isBusy
+                        CrewWords.enter(inRoom: puzzle.inRoom), isWide: false, isBusy: model.isBusy
                     ) { enter(puzzle) }
                     .fixedSize()
+                    .accessibilityHint(Text(verbatim: CrewWords.puzzle(puzzle.face)))
                 }
             }
         }

@@ -195,8 +195,7 @@ final class CrewPageModel {
         await working {
             switch await crews.port.joinPuzzle(puzzle.face.gameId, of: crewId) {
             case .success(let gameId): room = gameId
-            case .failure(let failure):
-                said = failure.has(.denied) ? Copy.common.removedByHost : CrewWords.whyNot(failure)
+            case .failure(let failure): said = CrewWords.whyNotIn(failure)
             }
         }
         if room == nil { await changed() }
@@ -210,10 +209,8 @@ final class CrewPageModel {
         var to: CrewDestination?
         await working {
             switch await crews.port.joinMaking(making.waitingRoomId, of: crewId) {
-            case .success(.waitingRoom(let roomId)): to = .waitingRoom(roomId)
-            case .success(.game(let gameId)): to = .room(gameId: gameId)
-            case .failure(let failure):
-                said = failure.has(.denied) ? Copy.common.removedByHost : CrewWords.whyNot(failure)
+            case .success(let joined): to = CrewDestination(joined)
+            case .failure(let failure): said = CrewWords.whyNotIn(failure)
             }
         }
         if to == nil { await changed() }

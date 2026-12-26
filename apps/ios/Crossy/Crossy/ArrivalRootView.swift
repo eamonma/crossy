@@ -948,15 +948,8 @@ struct ArrivalRootView: View {
         CrewsOnRooms(
             model: model.crews,
             onOpenCrew: { path = [.crew($0)] },
-            onOpenPuzzle: { crew, puzzle in
-                Task {
-                    if puzzle.inRoom {
-                        openCrewRoom(puzzle.face.gameId)
-                    } else {
-                        await model.crews.enter(puzzle, of: crew.crewId)
-                    }
-                }
-            },
+            onOpenPuzzle: { crew, puzzle in Task { await model.crews.enter(puzzle, of: crew.crewId) } },
+            onOpenMaking: { crew, making in Task { await model.crews.enter(making, of: crew.crewId) } },
             onStart: startPuzzle(for:))
     }
 
