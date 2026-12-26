@@ -122,6 +122,64 @@ const square = (name: string): Element | undefined =>
 
 const foot = () => document.querySelector(".sp-foot");
 
+/** Press what has the keyboard, as Enter does. */
+async function enter(label: string): Promise<void> {
+  await reads(label);
+  await doing(() => button(label)!.focus());
+  await doing(() => button(label)!.click());
+}
+const keyboardIn = (selector: string): Promise<void> =>
+  vi.waitFor(async () => {
+    await doing(() => {});
+    expect(document.activeElement?.closest(selector)).not.toBeNull();
+  });
+
+describe("the keyboard, when the button that was pressed goes", () => {
+  it("stays at the foot of Errors and warnings: published, a room, withdrawn", async () => {
+    await show();
+    await enter(publish.publish.action);
+    await reads(publish.published.body);
+    await keyboardIn(".sp-foot");
+    await enter(publish.room.start);
+    await reads(publish.room.copy);
+    await keyboardIn(".sp-foot");
+    await enter(publish.withdraw.action);
+    await enter(publish.withdraw.confirm);
+    await reads(publish.published.withdrawnBody);
+    await keyboardIn(".sp-foot");
+  });
+
+  it("stays in the list of versions once one is used", async () => {
+    const { puzzle } = await show();
+    await enter(publish.publish.action);
+    await reads(publish.published.body);
+    await doing(() => puzzle.store.run(says("another clue")));
+    await doing(() => opened!.online.versions.refresh());
+    await reads(versions.why.edition);
+    await doing(() =>
+      [...document.querySelectorAll<HTMLElement>(".sv-row")]
+        .find((row) => row.textContent!.includes(versions.why.edition))!
+        .click(),
+    );
+    await enter(versions.use);
+    await vi.waitFor(() => expect(button(versions.use)).toBeUndefined());
+    await keyboardIn(".sv-list");
+  });
+
+  it("is left alone when it is somewhere else", async () => {
+    await show();
+    await reads(publish.publish.action);
+    const elsewhere = document.body.appendChild(
+      document.createElement("input"),
+    );
+    await doing(() => button(publish.publish.action)!.focus());
+    await doing(() => button(publish.publish.action)!.click());
+    await doing(() => elsewhere.focus());
+    await reads(publish.published.body);
+    expect(document.activeElement).toBe(elsewhere);
+  });
+});
+
 describe("the foot of Errors and warnings", () => {
   it("is empty until nothing is in the way", async () => {
     const { puzzle } = await show(ready(""));
