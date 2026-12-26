@@ -221,10 +221,10 @@ describe("the first page", () => {
       );
     });
     await press("Delete", '[role="menuitem"]');
-    await find("Untitled was deleted.", "span");
+    await find("Untitled was deleted.", ".toast-card span");
     await press(/Show 1 deleted puzzle/);
     await find("Restore Untitled");
-    await press("Undo");
+    await press("Undo", ".toast-action");
     await find("Untitled", "a");
     expect(named("Restore Untitled")).toBeUndefined();
   });
