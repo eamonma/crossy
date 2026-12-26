@@ -432,6 +432,8 @@ actions, in order:
 9. **Verify:**
    `node deploy/verify.mjs --api https://rest.crossy.party --web https://crossy.party --session wss://session.crossy.party`,
    `curl https://crossy.party/.well-known/apple-app-site-association` (appID + `application/json`),
+   `curl https://crossy.party/.well-known/assetlinks.json` and the same on `https://crossy.ing`
+   (the Android app's key fingerprints + `application/json`; an empty list until there is a release key),
    then sign in end to end with both Discord and Apple.
 
 ## What happens on a push to main

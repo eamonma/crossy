@@ -61,7 +61,14 @@ class MainActivity : ComponentActivity() {
         // The cold-start half of every deep-link return: the URI arrived as this launch's intent.
         // Guarded on a fresh instance state so a recreation (a new language) never re-digests the same
         // intent: once per intent, not once per onCreate.
-        if (savedInstanceState == null) dispatchDeepLink(intent)
+        if (savedInstanceState == null) {
+            if (handedToBrowser(intent)) {
+                // Opened only for that link, so nothing of the app stays behind the browser.
+                finishAndRemoveTask()
+                return
+            }
+            dispatchDeepLink(intent)
+        }
         setContent {
             CrossyApp(session = session, factory = factory, redirects = redirects, pendingLinks = pendingLinks)
         }
@@ -71,7 +78,15 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        dispatchDeepLink(intent)
+        if (!handedToBrowser(intent)) dispatchDeepLink(intent)
+    }
+
+    /** A tapped page of ours the app cannot read opens in the browser (WebLinks). False for every other
+     *  intent, for a link that came straight back, and on a phone with no browser: the app opens as usual. */
+    private fun handedToBrowser(intent: Intent?): Boolean {
+        val uri = intent?.data ?: return false
+        val url = uri.toString()
+        return WebLinks.isUnreadable(url) && HandBack.shared.mayOpen(url) && WebLinks.openInBrowser(this, uri)
     }
 
     /** Route one intent's URI. The OAuth callback keeps its own untouched lane into [redirects];
