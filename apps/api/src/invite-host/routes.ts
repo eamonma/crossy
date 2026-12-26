@@ -5,8 +5,8 @@
 // and the REST API never collide even though both are served by this one process.
 //
 // Three endpoints, all public and unauthenticated:
-//   GET /.well-known/apple-app-site-association  the AASA claiming the host (`/*`, all but `/tv/*`)
-//     for the iOS app, so an installed app opens `{invite-host}/{code}` directly as a universal link.
+//   GET /.well-known/apple-app-site-association  the AASA claiming the host (`/*`, all but `/tv/*`
+//     and `/s/*`) for the iOS app, so an installed app opens `{invite-host}/{code}` directly as a universal link.
 //   GET /tv/{code}  where the QR a TV shows while it waits lands a phone's camera (PROTOCOL.md §12b):
 //     a static page that says how to put a room on the TV, the same bytes for every code. See tvPage.
 //   GET /{code}  the smart expander. It resolves the code to a game and serves two audiences from
@@ -49,8 +49,9 @@ const CODE_WINDOW_MS = 60_000;
  * paths are invite links, so an installed app intercepts `{invite-host}/{code}` as a universal
  * link. All but `/tv/*`, the QR a TV shows while it waits (§12b): the camera that scans it opens
  * the page that says what to do. The app reads no code from that path, so it would open on
- * nothing, and it must never pair from a link anyway. Apple matches components in order, so the
- * exclusion comes first. Fail closed with 404 when no app identifier is
+ * nothing, and it must never pair from a link anyway. And all but `/s/*`, the page a finished
+ * puzzle is shared as: the app has no screen for one, and that page is the whole of what was
+ * shared. Apple matches components in order, so the exclusions come first. Fail closed with 404 when no app identifier is
  * configured, exactly as the core AASA does: an unconfigured deploy publishes no association
  * rather than a broken one. Apple's CDN fetches this anonymously and follows no redirect, so it is
  * answered directly with Content-Type application/json.
@@ -65,7 +66,11 @@ function serveAasa(
       details: [
         {
           appIDs: [appleAppId],
-          components: [{ "/": "/tv/*", exclude: true }, { "/": "/*" }],
+          components: [
+            { "/": "/tv/*", exclude: true },
+            { "/": "/s/*", exclude: true },
+            { "/": "/*" },
+          ],
         },
       ],
     },
