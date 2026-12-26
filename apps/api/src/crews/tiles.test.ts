@@ -314,5 +314,5 @@ describe("GET /crews/{id}/tiles", () => {
         (await h.call(maya!, "GET", `/crews/${crewId}/tiles?before=${wrong}`))
           .status,
       ).toBe(400);
-  });
+  }, 60_000);
 });

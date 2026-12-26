@@ -1,7 +1,7 @@
 // A crew's solved puzzles where they lie, on a real Postgres (migration 0032; PROTOCOL.md section 12d;
 // DESIGN.md section 9): who may write one, that it is written once, and what it goes with. No silent skips
 // (repo rule): with no Docker the suite fails.
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Pool } from "pg";
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
@@ -38,12 +38,19 @@ async function crew(): Promise<string> {
   );
   return crewId;
 }
+let codes = 0;
+/** A distinct invite code: eight characters of the code's own alphabet. */
+const inviteCode = (): string =>
+  `CREW${String((codes += 1))
+    .padStart(4, "0")
+    .replaceAll("0", "X")
+    .replaceAll("1", "Y")}`;
 async function game(): Promise<string> {
   const { rows } = await admin.query<{ game_id: string }>(
     `with p as (insert into puzzles (data) values ('{}') returning puzzle_id)
      insert into games (puzzle_id, puzzle_snapshot, invite_code, created_by)
      select puzzle_id, '{}', $1, $2 from p returning game_id`,
-    [randomBytes(4).toString("hex").toUpperCase(), maya],
+    [inviteCode(), maya],
   );
   return rows[0]!.game_id;
 }
