@@ -30,6 +30,9 @@ export type Advance = (face: Face, character: string) => number;
 /** A row's height, in ems. poster.css has the same two. */
 export const LINE: Readonly<Record<Face, number>> = { wide: 1.06, narrow: 1.2 };
 const STEP: Readonly<Record<Face, number>> = { wide: 0.86, narrow: 0.93 };
+/** Between the letters of an example, in ems. They are faint, and without it the dark edge that keeps an I
+ * from its neighbours is too faint to. */
+export const AIR = 0.05;
 /** The dark edge of the metal is wider than its letter. */
 const EDGE = 0.16;
 /** Wide letters under this are hard to read. */
