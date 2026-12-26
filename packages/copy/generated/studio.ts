@@ -16,11 +16,6 @@ export const studio = {
      */
     title: "Your puzzles",
     /**
-     * Back to Crossy
-     * Note: Spoken label of the wordmark on the Studio's first page. It opens Crossy's home page, where people solve.
-     */
-    home: "Back to Crossy",
-    /**
      * Saved in this browser only.
      * Note: Line under the heading of the list of puzzles, for someone whose puzzles do not go to an account. Another browser or device does not show them.
      */

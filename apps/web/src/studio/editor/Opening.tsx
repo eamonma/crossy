@@ -5,7 +5,6 @@ import { ArrowLeftIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/studio";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDelayedFlag } from "../../hooks/useDelayedFlag";
-import { useMain } from "../inShell";
 import { IconButton } from "./TopBar";
 
 /** Most puzzles are here before this. */
@@ -13,10 +12,9 @@ const SAY_AFTER_MS = 3_000;
 const words = Copy.studio.editor;
 
 export function Opening({ onBack }: { onBack: () => void }) {
-  const Main = useMain();
   const slow = useDelayedFlag(true, SAY_AFTER_MS);
   return (
-    <Main className="st-editor" aria-busy>
+    <div className="st-editor" aria-busy>
       <header className="st-bar">
         <IconButton label={words.back} onClick={onBack}>
           <ArrowLeftIcon />
@@ -32,6 +30,6 @@ export function Opening({ onBack }: { onBack: () => void }) {
           {words.loading}
         </p>
       </div>
-    </Main>
+    </div>
   );
 }

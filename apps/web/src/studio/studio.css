@@ -22,30 +22,18 @@
   }
 }
 
-/* ---- Your puzzles ---- */
+/* ---- Your puzzles, and what a puzzle's address says when there is no puzzle ---- */
 .st-home {
-  min-height: 100dvh;
+  min-height: 100%;
   max-width: 72rem;
   margin: 0 auto;
   padding: var(--spacing-4) var(--spacing-4) var(--spacing-9);
 }
-/* Inside the app the page is the app's (ui/PagePanel.tsx), and what a puzzle's address says when there
-   is no puzzle has the room beside the sidebar. */
+/* The page is the app's (ui/PagePanel.tsx), and has the room beside the sidebar. */
 .st-root:has(> .st-editor, > .st-home),
 .st-root:has(.st-home-in-app),
 .st-home-in-app {
   height: 100%;
-}
-[data-slot="sidebar-inset"] .st-home {
-  min-height: 100%;
-}
-.st-home-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--grid-touch-target);
-  border-radius: var(--radius-3);
-  color: inherit;
-  text-decoration: none;
 }
 .st-prose {
   max-width: 60ch;

@@ -3,12 +3,11 @@
 // so they are not in the catalog.
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { CommandMenuProvider } from "../../../commands/CommandMenuProvider";
-import { ThemeProvider } from "../../../ui/useTheme";
 import type { FillPort } from "../../contracts";
 import { drawn } from "../../contracts/fakes";
 import { createStudioDevice } from "../../device";
 import Studio from "../../Studio";
+import { InApp } from "../../inApp.test-util";
 import { makePuzzle } from "../../home/newPuzzle";
 import "../../../styles.css";
 
@@ -95,21 +94,20 @@ const id = await device.repository.create({
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider>
-      <CommandMenuProvider>
-        <Studio
-          puzzleId={id}
-          params={params}
-          navigate={() => {}}
-          device={{
-            ...device,
-            services: {
-              ...device.services,
-              fill: seeded(device.services.fill),
-            },
-          }}
-        />
-      </CommandMenuProvider>
-    </ThemeProvider>
+    <InApp>
+      {" "}
+      <Studio
+        puzzleId={id}
+        params={params}
+        navigate={() => {}}
+        device={{
+          ...device,
+          services: {
+            ...device.services,
+            fill: seeded(device.services.fill),
+          },
+        }}
+      />
+    </InApp>{" "}
   </StrictMode>,
 );

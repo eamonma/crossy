@@ -7,15 +7,13 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CommandMenuProvider } from "../commands/CommandMenuProvider";
-import { NavPrefsProvider } from "../ui/useNavPrefs";
-import { ThemeProvider } from "../ui/useTheme";
 import { AccountUnreachable } from "./contracts";
 import { fakeServices } from "./contracts/fakes";
 import type { StudioDevice } from "./device";
 import Studio from "./Studio";
 import { createDeviceRepository } from "./storage/deviceRepository";
 import { fakeLocks, tabRow } from "./storage/testTabs";
+import { InApp } from "./inApp.test-util";
 import { createUnsavedStore } from "./storage/unsaved";
 
 /** `act`, on only while it runs: a save lands whenever it lands, and that is not a mistake here. */
@@ -91,21 +89,17 @@ async function show(): Promise<void> {
   const id = at.split("/")[2];
   await doing(async () =>
     root.render(
-      <ThemeProvider>
-        <NavPrefsProvider>
-          <CommandMenuProvider>
-            <Studio
-              puzzleId={id}
-              params={new URLSearchParams()}
-              device={device}
-              navigate={(to) => {
-                at = to;
-                void show();
-              }}
-            />
-          </CommandMenuProvider>
-        </NavPrefsProvider>
-      </ThemeProvider>,
+      <InApp>
+        <Studio
+          puzzleId={id}
+          params={new URLSearchParams()}
+          device={device}
+          navigate={(to) => {
+            at = to;
+            void show();
+          }}
+        />
+      </InApp>,
     ),
   );
 }

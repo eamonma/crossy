@@ -8,7 +8,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import { Copy } from "@crossy/copy/studio";
-import { CommandMenu } from "../../commands/CommandMenu";
 import { useCommandMenu } from "../../commands/CommandMenuProvider";
 import { createSource, useSource } from "../../grid/source";
 import { isMacPlatform } from "../../shortcuts/chords";
@@ -28,7 +27,6 @@ import type {
 } from "../contracts";
 import type { StudioDevice } from "../device";
 import { createLayoutStore } from "../layout/layoutStore";
-import { useInShell, useMain } from "../inShell";
 import { useNotices } from "../Notice";
 import type { NoticeMessage } from "../Notice";
 import { useAutofill } from "../autofill";
@@ -171,8 +169,6 @@ export function Editor({
   const [phoneTab, setPhoneTab] = useState<PhoneTab>(
     first === "theme" ? "themeEntries" : "keyboard",
   );
-  const Main = useMain();
-  const inShell = useInShell();
   const main = useRef<HTMLDivElement>(null);
   const typing = useTyping(main, phone);
   const notices = useNotices();
@@ -471,7 +467,7 @@ export function Editor({
   const close = (): void => setDialog(null);
   const { ClashWays } = slots;
   return (
-    <Main ref={main} className="st-editor" data-typing={typing || undefined}>
+    <div ref={main} className="st-editor" data-typing={typing || undefined}>
       <TopBar
         studio={studio}
         account={account}
@@ -603,8 +599,6 @@ export function Editor({
         onAll={() => openCommands(null)}
       />
       <CommandRows context={context} actions={actions} open={menu.open} />
-      {/* The app has one, and these commands are in it. */}
-      {!inShell && <CommandMenu />}
       <SettingsDialog
         open={dialog === "settings"}
         onOpenChange={(open) => !open && close()}
@@ -628,6 +622,6 @@ export function Editor({
         state={layout}
         roomy={!phone}
       />
-    </Main>
+    </div>
   );
 }

@@ -517,7 +517,6 @@ function Router({
           params={params}
           navigate={navigate}
           server={{ identity, apiBase }}
-          inShell
         />
       </Suspense>,
     );

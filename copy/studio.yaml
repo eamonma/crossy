@@ -20,9 +20,6 @@ messages:
   studio.list.title:
     text: Your puzzles
     note: The heading of the Studio's first page, which lists the puzzles the person is making.
-  studio.list.home:
-    text: Back to Crossy
-    note: Spoken label of the wordmark on the Studio's first page. It opens Crossy's home page, where people solve.
   studio.list.kept:
     text: Saved in this browser only.
     note: Line under the heading of the list of puzzles, for someone whose puzzles do not go to an account. Another browser or device does not show them.
