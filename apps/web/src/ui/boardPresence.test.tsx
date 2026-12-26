@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { boardColor, boardPresence } from "./boardPresence";
 import { IDENTITY_ROSTER, identityColor } from "./identityRoster";
+import { INITIAL_INK, initialInk } from "./initialInk";
 import { SolvingNow } from "./SolvingNow";
 import { buildRoster } from "./roster";
 import { VoteChips } from "./checkVote/VoteChips";
@@ -43,6 +44,7 @@ describe("a friend's colour", () => {
       const entry = boardPresence([cursor], [bo], "me", dark).get(3)![0]!;
       expect(entry.color).toBe(dark ? SLOT.dark : SLOT.light);
       expect(boardColor([bo], "bo", dark)).toBe(entry.color);
+      expect(entry.ink).toBe(initialInk(entry.color, dark));
     }
   });
 
@@ -82,6 +84,8 @@ describe("a friend's colour", () => {
     ]) {
       expect(html).toContain(identityColor(WIRE, false).toLowerCase());
       expect(html).not.toContain(WIRE);
+      // White does not read on orange by day, so the initial is dark.
+      expect(html).toContain(`color: ${INITIAL_INK.dark}`);
     }
   });
 });

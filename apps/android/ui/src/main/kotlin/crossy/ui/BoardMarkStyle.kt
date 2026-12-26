@@ -114,6 +114,10 @@ object BoardPaint {
      *  GridGround.rim). */
     const val RIM_FLOOR: Double = 3.0
 
+    /** The least contrast of an initial on its person's colour ([GridGround.initialInk]): bold, drawn
+     *  large in its circle, and never the only thing that says who it is. */
+    const val INITIAL_FLOOR: Double = 3.0
+
     /** dp to module units at the camera's scale (dp per unit), so a 2 dp rim draws 2 dp at any zoom.
      *  Capped at an eighth of the cell so a far zoom-out never lets a rim swallow its square. */
     fun units(dp: Float, scale: Float): Float =

@@ -60,6 +60,15 @@ function member(over: Partial<MemberRow> & { userId: string }): MemberRow {
   };
 }
 
+/** The content-state of a room of these people, with no crew's colours unless a test gives them. */
+function stateOf(
+  members: readonly MemberRow[],
+  boardFacts: BoardFacts,
+  crewSlots: Readonly<Record<string, number>> = {},
+): LiveActivityContentState {
+  return buildContentState({ members, crewSlots }, boardFacts);
+}
+
 // A fake adapter that records requests and returns a scripted result (default: ok).
 function fakeAdapter(
   respond: (req: ApnsRequest) => ApnsResult = () => ({ ok: true, status: 200 }),
@@ -79,6 +88,8 @@ function fakeAdapter(
 // A fake pg Pool: answers loadMembers and loadLiveTokens from in-memory fixtures.
 interface Fixture {
   members: MemberRow[];
+  /** `games.crew_slots`: null, as for a room of no crew, unless a test gives one. */
+  crewSlots?: Record<string, number>;
   tokens: {
     token: string;
     userId: string;
@@ -98,6 +109,7 @@ function fakePool(fx: Fixture): {
             avatar: m.avatarUrl,
             role: m.role,
             joined_at: m.joinedAt,
+            crew_slots: fx.crewSlots ?? null,
           })),
         });
       }
@@ -171,7 +183,7 @@ describe("§12a emitter: content-state build (pucks + counts, INV-6)", () => {
       member({ userId: "bbbb", displayName: "Bea", role: "solver" }),
       member({ userId: "cccc", displayName: "Cal", role: "spectator" }),
     ];
-    const cs = buildContentState(
+    const cs = stateOf(
       members,
       facts({ filled: 34, total: 78, connectedUserIds: new Set(["aaaa"]) }),
     );
@@ -186,7 +198,7 @@ describe("§12a emitter: content-state build (pucks + counts, INV-6)", () => {
   });
 
   it("draws somebody with no name as the room does, by the S of Someone", () => {
-    const cs = buildContentState(
+    const cs = stateOf(
       [member({ userId: "aaaa", displayName: null })],
       facts(),
     );
@@ -195,10 +207,7 @@ describe("§12a emitter: content-state build (pucks + counts, INV-6)", () => {
 
   it("colors a puck by the session's own wire derivation (colorForUser round trip)", () => {
     const userId = "12345678-1234-1234-1234-123456789abc";
-    const cs = buildContentState(
-      [member({ userId, displayName: "Zoe" })],
-      facts(),
-    );
+    const cs = stateOf([member({ userId, displayName: "Zoe" })], facts());
     // The puck color must be the dark-ground slot of colorForUser(userId).
     expect(cs.pucks).toHaveLength(1);
     // A stable, non-throwing color; the exact slot round-trip is pinned in roster.test.ts.
@@ -207,8 +216,8 @@ describe("§12a emitter: content-state build (pucks + counts, INV-6)", () => {
 
   it("D28: two members whose hashes collide mod 12 get distinct slots in one room", () => {
     // u-fox and u-gus both hash to roster slot 0 (violet); the vector's two-member bump case
-    // pins the spread to slot 4 (ochre). The pucks must paint the two distinct dark-ground hexes.
-    const cs = buildContentState(
+    // pins the spread to slot 4. The pucks must paint the two distinct dark-ground hexes.
+    const cs = stateOf(
       [
         member({ userId: "u-fox", joinedAt: "2026-07-16T00:00:01Z" }),
         member({ userId: "u-gus", joinedAt: "2026-07-16T00:00:02Z" }),
@@ -232,8 +241,8 @@ describe("§12a emitter: content-state build (pucks + counts, INV-6)", () => {
   it("D28: a later joiner never changes an earlier member's emitted color", () => {
     const first = member({ userId: "u-fox", joinedAt: "2026-07-16T00:00:01Z" });
     const later = member({ userId: "u-gus", joinedAt: "2026-07-16T00:00:02Z" });
-    const solo = buildContentState([first], facts()).pucks[0]!;
-    const after = buildContentState([first, later], facts()).pucks.find(
+    const solo = stateOf([first], facts()).pucks[0]!;
+    const after = stateOf([first, later], facts()).pucks.find(
       (p) => p.userId === "u-fox",
     )!;
     expect([after.red, after.green, after.blue]).toEqual([
@@ -242,8 +251,8 @@ describe("§12a emitter: content-state build (pucks + counts, INV-6)", () => {
       solo.blue,
     ]);
     // The joiner, not the incumbent, absorbs the collision: alone u-gus would paint slot 0 too.
-    const gusSolo = buildContentState([later], facts()).pucks[0]!;
-    const gusInRoom = buildContentState([first, later], facts()).pucks.find(
+    const gusSolo = stateOf([later], facts()).pucks[0]!;
+    const gusInRoom = stateOf([first, later], facts()).pucks.find(
       (p) => p.userId === "u-gus",
     )!;
     expect([gusSolo.red, gusSolo.green, gusSolo.blue]).toEqual([
@@ -258,11 +267,23 @@ describe("§12a emitter: content-state build (pucks + counts, INV-6)", () => {
     ]);
   });
 
+  it("D37: a crew's colour is given first, over the colour the hash asks for", () => {
+    // u-fox and u-gus both hash to slot 0. The crew keeps u-gus on 0 and u-fox on 7.
+    const people = [
+      member({ userId: "u-fox", joinedAt: "2026-07-16T00:00:01Z" }),
+      member({ userId: "u-gus", joinedAt: "2026-07-16T00:00:02Z" }),
+    ];
+    const cs = stateOf(people, facts(), { "u-fox": 7, "u-gus": 0 });
+    const colour = (userId: string): unknown => {
+      const { red, green, blue } = cs.pucks.find((p) => p.userId === userId)!;
+      return { red, green, blue };
+    };
+    expect(colour("u-fox")).toEqual(ROSTER_DARK_GROUND[7]);
+    expect(colour("u-gus")).toEqual(ROSTER_DARK_GROUND[0]);
+  });
+
   it("carries only counts, never board content (INV-6): fixed key set", () => {
-    const cs = buildContentState(
-      [member({ userId: "u", displayName: "U" })],
-      facts(),
-    );
+    const cs = stateOf([member({ userId: "u", displayName: "U" })], facts());
     expect(Object.keys(cs).sort()).toEqual(
       ["completedAt", "filled", "pucks", "status", "total"].sort(),
     );
@@ -272,7 +293,7 @@ describe("§12a emitter: content-state build (pucks + counts, INV-6)", () => {
     // The build threads the member's opaque id onto the puck; contentStateJson serializes it. It is
     // the §4 participant id, the widget's local avatar-cache key, never solution-bearing.
     const userId = "aaaaaaaa-1111-2222-3333-bbbbbbbbbbbb";
-    const cs = buildContentState(
+    const cs = stateOf(
       [member({ userId, displayName: "Ann", role: "host" })],
       facts({ connectedUserIds: new Set([userId]) }),
     );
@@ -298,7 +319,7 @@ describe("§12a emitter: content-state build (pucks + counts, INV-6)", () => {
     const members = ["Ann", "Bea", "Cal", "Dan", "Eve"].map((n, i) =>
       member({ userId: `u${i}`, displayName: n }),
     );
-    const cs = buildContentState(members, facts());
+    const cs = stateOf(members, facts());
     expect(cs.pucks.length).toBeLessThanOrEqual(LIVE_ACTIVITY_MAX_PUCKS);
     expect(cs.pucks).toHaveLength(4);
   });
@@ -474,6 +495,30 @@ describe("§12a emitter: fire-and-forget dispatch through the adapter", () => {
     await settle();
     expect(sent).toHaveLength(2);
     expect(sent.every((r) => r.priority === 10)).toBe(true);
+  });
+
+  it("D37: the pushed frame carries the colours the room's row holds for its crew", async () => {
+    const pushed = async (
+      crewSlots?: Record<string, number>,
+    ): Promise<unknown> => {
+      const { adapter, sent } = fakeAdapter();
+      const pool = fakePool({
+        members: [member({ userId: "u-fox" })],
+        tokens: [{ token: "t1", userId: "u-fox", environment: "sandbox" }],
+        ...(crewSlots !== undefined && { crewSlots }),
+      });
+      const emitter = new LiveActivityPushEmitter({
+        pool: pool as never,
+        adapter,
+        now: () => 1000,
+      });
+      emitter.onPresence("g1", facts({ connectedUserIds: new Set(["u-fox"]) }));
+      await settle();
+      const [puck] = JSON.parse(sent[0]!.body).aps["content-state"].pucks;
+      return { red: puck.red, green: puck.green, blue: puck.blue };
+    };
+    expect(await pushed()).toEqual(ROSTER_DARK_GROUND[0]);
+    expect(await pushed({ "u-fox": 7 })).toEqual(ROSTER_DARK_GROUND[7]);
   });
 
   it("a kick ends the kicked user's own token and updates the others", async () => {

@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cx } from "./primitives";
 import type { StackMember } from "./primitives";
 import { identityColor } from "./identityRoster";
+import { initialInk } from "./initialInk";
 
 /** A face in its player colour, round. The away dimming and the stack's ring ride a wrapper, so
  * the Avatar keeps its own shape. */
@@ -20,6 +21,7 @@ export function Face({
   ring?: boolean;
   className?: string;
 }) {
+  const color = identityColor(member.color, isDark);
   return (
     <span
       data-shape="round"
@@ -35,8 +37,7 @@ export function Face({
           <AvatarImage src={member.avatarUrl} alt="" />
         )}
         <AvatarFallback
-          className="text-white"
-          style={{ background: identityColor(member.color, isDark) }}
+          style={{ background: color, color: initialInk(color, isDark) }}
         >
           {member.initial}
         </AvatarFallback>
@@ -56,15 +57,16 @@ export function SelfSquare({
   isDark: boolean;
   size?: "sm" | "lg";
 }) {
+  const color = identityColor(member.color, isDark);
   return (
     <span
       aria-hidden
       data-shape="square"
       className={cx(
-        "flex shrink-0 items-center justify-center rounded-2 font-medium text-white shadow-xs",
+        "flex shrink-0 items-center justify-center rounded-2 font-medium shadow-xs",
         size === "sm" ? "size-5 text-caption" : "size-6 text-ui",
       )}
-      style={{ background: identityColor(member.color, isDark) }}
+      style={{ background: color, color: initialInk(color, isDark) }}
     >
       {member.initial}
     </span>

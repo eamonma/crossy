@@ -24,6 +24,7 @@ const friend = (color: string): PresenceEntry => ({
   initial: "A",
   avatarUrl: null,
   color,
+  ink: "var(--cell-block)",
   direction: "across",
 });
 
@@ -44,27 +45,27 @@ function rects(presence: Map<number, PresenceEntry[]>, selectionCell = 0) {
 
 describe("CrosswordGrid: a friend's square takes a coat of their own colour (ID-6)", () => {
   it("paints the friend's colour at --teammate-coat over --cell-teammate", () => {
-    const cells = rects(new Map([[8, [friend("#3BC7B4")]]]));
+    const cells = rects(new Map([[8, [friend("#16C2A5")]]]));
     const square = cells[8]!;
     expect(square).toContain('fill="var(--cell-teammate)"');
     expect(square).toContain(
-      "color-mix(in srgb, #3BC7B4 calc(var(--teammate-coat) * 100%), var(--cell-teammate))",
+      "color-mix(in srgb, #16C2A5 calc(var(--teammate-coat) * 100%), var(--cell-teammate))",
     );
   });
 
   it("two friends in two squares wear two colours", () => {
     const cells = rects(
       new Map([
-        [6, [friend("#9D95FF")]],
-        [8, [friend("#3BC7B4")]],
+        [6, [friend("#C0A8FF")]],
+        [8, [friend("#16C2A5")]],
       ]),
     );
-    expect(cells[6]).toContain("#9D95FF calc(");
-    expect(cells[8]).toContain("#3BC7B4 calc(");
+    expect(cells[6]).toContain("#C0A8FF calc(");
+    expect(cells[8]).toContain("#16C2A5 calc(");
   });
 
   it("leaves every other square to its role's token", () => {
-    const cells = rects(new Map([[8, [friend("#3BC7B4")]]]));
+    const cells = rects(new Map([[8, [friend("#16C2A5")]]]));
     // Square 1 is in your word, 7 is plain paper: no coat on either.
     expect(cells[1]).toContain('fill="var(--cell-word)"');
     expect(cells[7]).toContain('fill="var(--cell-default)"');
@@ -73,7 +74,7 @@ describe("CrosswordGrid: a friend's square takes a coat of their own colour (ID-
   });
 
   it("a friend inside your word keeps your word's paint: the mark you own wins", () => {
-    const cells = rects(new Map([[2, [friend("#3BC7B4")]]]));
+    const cells = rects(new Map([[2, [friend("#16C2A5")]]]));
     expect(cells[2]).toContain('fill="var(--cell-word)"');
     expect(cells[2]).not.toContain("color-mix");
   });

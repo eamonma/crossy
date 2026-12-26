@@ -9,7 +9,7 @@ import CrossyDesign
 // is pure math over elapsed time, so every property pins headlessly.
 
 final class GridFlashTests: XCTestCase {
-    private let red = RGBColor(0xDE5722)
+    private let red = RGBColor(0xF56C2A)
 
     // The envelope spans Motion.Flash's ~300 ms (PROTOCOL.md §8).
     func test_envelopeDurationMatchesMotionTokens() {
@@ -63,7 +63,7 @@ final class GridFlashTests: XCTestCase {
 
     func test_record_latestWriterReplacesTheFlashInFlight() {
         var book = FlashBook()
-        let teal = RGBColor(0x17917F)
+        let teal = RGBColor(0x01887E)
         book.record(cell: 7, color: red, at: 100, colorInMotionEnabled: true)
         book.record(cell: 7, color: teal, at: 100.1, colorInMotionEnabled: true)
         XCTAssertEqual(book.flashes[7], GridFlash(color: teal, startedAt: 100.1))

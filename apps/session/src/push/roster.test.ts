@@ -16,22 +16,22 @@ import {
 import type { RosterMember } from "./roster";
 
 // The twelve dark-ground values, in slot order, verbatim from IdentityRoster.swift's `colors`
-// array: [violet, poppy, teal, magenta, ochre, cobalt, moss, rust, plum, cyan, coral, slate], each
+// array: [violet, orange, teal, pink, gold, blue, green, brown, plum, sky, red, slate], each
 // entry's `darkGround`. If IdentityRoster.swift changes a value, this array must change with it (the
 // port cites the canonical, it does not fork).
 const CANONICAL_DARK_GROUND: readonly [number, number, number][] = [
-  [0x9d, 0x95, 0xff], // violet
-  [0xff, 0x7a, 0x50], // poppy
-  [0x3b, 0xc7, 0xb4], // teal
-  [0xe0, 0x6b, 0x9e], // magenta
-  [0xe0, 0xa9, 0x3e], // ochre
-  [0x6e, 0x93, 0xe8], // cobalt
-  [0x90, 0xb4, 0x5e], // moss
-  [0xd9, 0x78, 0x62], // rust
-  [0xb2, 0x78, 0xc6], // plum
-  [0x4f, 0xbc, 0xce], // cyan
-  [0xf4, 0x91, 0x7f], // coral
-  [0x8c, 0x99, 0xba], // slate
+  [0xc0, 0xa8, 0xff], // violet
+  [0xff, 0x7c, 0x00], // orange
+  [0x16, 0xc2, 0xa5], // teal
+  [0xff, 0x8c, 0xc0], // pink
+  [0xe9, 0xb1, 0x2c], // gold
+  [0x52, 0x95, 0xfe], // blue
+  [0x93, 0xc8, 0x50], // green
+  [0xb9, 0x89, 0x63], // brown
+  [0xc5, 0x6e, 0xd6], // plum
+  [0x68, 0xc3, 0xed], // sky
+  [0xfc, 0x59, 0x6c], // red
+  [0x96, 0x98, 0xba], // slate
 ];
 
 describe("roster port: the twelve dark-ground values (IdentityRoster.swift canonical)", () => {

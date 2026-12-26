@@ -11,7 +11,7 @@ final class EndgameMarqueeTests: XCTestCase {
     private typealias Credits = EndgameTitlesReveal.Credits
 
     private func person(_ id: String, _ name: String) -> Credits.Person {
-        Credits.Person(id: id, name: name, color: RGBColor(0x3BC7B4))
+        Credits.Person(id: id, name: name, color: RGBColor(0x16C2A5))
     }
 
     private var credits: Credits {
