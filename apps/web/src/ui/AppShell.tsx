@@ -89,8 +89,10 @@ import { ShortcutsOpener } from "../shortcuts/opener";
 import { shellCommands } from "./shellCommands";
 import { CommandMenu } from "../commands/CommandMenu";
 import { CommandMenuEntry } from "../commands/CommandMenuEntry";
-import { useCommands } from "../commands/CommandMenuProvider";
+import { useCommandMenu, useCommands } from "../commands/CommandMenuProvider";
 import { ShortcutsDialog } from "../shortcuts/ShortcutsDialog";
+import { SHELL_CHORDS } from "../shortcuts/chords";
+import { useChord } from "../shortcuts/useChord";
 import { isMacPlatform } from "../commands/hotkey";
 import type { GameSummary } from "./homeData";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -203,6 +205,7 @@ export function AppShell({
   const slop = useFeature(identity, "slop");
   const over = overPuzzle(route);
   const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
+  const closeShortcuts = useCallback(() => setShortcutsOpen(false), []);
 
   return (
     <SidebarProvider
@@ -235,6 +238,7 @@ export function AppShell({
             games={games}
             activeGameId={activeGameId}
             onShortcuts={openShortcuts}
+            onLeave={closeShortcuts}
           />
           <CommandMenu />
           {over && <OverPuzzle />}
@@ -278,8 +282,8 @@ export function AppShell({
 }
 
 /** The shell's command menu rows (shellCommands.tsx), live wherever the shell is: the sidebar's
- * places and rooms, the sidebar toggle and the theme. Inside the provider, for the sidebar's
- * state. */
+ * places and rooms, the sidebar toggle and the theme, and the key that opens Settings. Inside the
+ * provider, for the sidebar's state. */
 function ShellCommands({
   route,
   studio,
@@ -288,6 +292,7 @@ function ShellCommands({
   games,
   activeGameId,
   onShortcuts,
+  onLeave,
 }: {
   route: Route;
   /** The account has the Studio. */
@@ -297,8 +302,11 @@ function ShellCommands({
   games: Resource<GameSummary[]>;
   activeGameId: string | null;
   onShortcuts: () => void;
+  /** A key pressed over the shortcuts list goes to another page: close the list. */
+  onLeave: () => void;
 }) {
-  const { open, toggleSidebar } = useSidebar();
+  const { open, toggleSidebar, setOpenMobile } = useSidebar();
+  const { setOpen: setMenuOpen } = useCommandMenu();
   const { preference, setPreference } = useTheme();
   const now = useRoomClock();
   const mac = useMemo(
@@ -306,6 +314,18 @@ function ShellCommands({
       typeof navigator !== "undefined" && isMacPlatform(navigator.userAgent),
     [],
   );
+  const openSettings = useCallback(
+    () => navigate(settingsHref(params)),
+    [navigate, params],
+  );
+  useChord(SHELL_CHORDS.settings, () => {
+    if (route.kind === "settings") return;
+    // The key works over whatever the shell has open, and none of it belongs over Settings.
+    onLeave();
+    setMenuOpen(false);
+    setOpenMobile(false);
+    openSettings();
+  });
   const commands = useMemo(
     () =>
       shellCommands({
@@ -322,7 +342,7 @@ function ShellCommands({
           home: () => navigate(homeHref(params)),
           puzzles: () => navigate(puzzlesHref(params)),
           newGame: () => navigate(createHref(params)),
-          settings: () => navigate(settingsHref(params)),
+          settings: openSettings,
           studio: () => navigate(studioHref(params)),
           room: (gameId) => navigate(gameHref(gameId, params)),
           toggleSidebar,
@@ -341,6 +361,7 @@ function ShellCommands({
       preference,
       navigate,
       params,
+      openSettings,
       toggleSidebar,
       setPreference,
       onShortcuts,

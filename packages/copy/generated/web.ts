@@ -4325,6 +4325,11 @@ export const keyboard = {
      */
     shortcuts: "Show keyboard shortcuts",
     /**
+     * Open Settings
+     * Note: Row. Settings is the page, so it keeps its capital.
+     */
+    settings: "Open Settings",
+    /**
      * Fill the square and move on
      * Note: Row for the letter and digit keys.
      */

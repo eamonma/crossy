@@ -58,6 +58,10 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "Escape closes the sidebar where it has opened over a puzzle in the Studio, as it closes a dialog.",
   },
+  "shortcuts/useChord.ts": {
+    // The one chord it is given: the shell gives it Settings', probed in catalog.test.ts.
+    catalog: [{ scope: "anywhere", keys: [","] }],
+  },
   "shortcuts/ShortcutsDialog.tsx": {
     catalog: [{ scope: "anywhere", keys: ["/"] }],
   },
@@ -248,7 +252,10 @@ describe("every keydown handler is in the catalog or named as a widget's own", (
       for (const { scope, keys } of entry.catalog)
         for (const key of keys) {
           const mod = scope === "anywhere";
-          expect(covers(scope, key, { mod }), `${file}: ${key}`).toBe(true);
+          expect(
+            covers(scope, key, { mod, shift: mod }),
+            `${file}: ${key}`,
+          ).toBe(true);
         }
     }
   });

@@ -1,11 +1,10 @@
 // The signed-in shell's command menu rows, present on every shell surface: the places the
-// sidebar leads to (less the one you are on), your rooms from the sidebar's own read in the
-// sidebar's order (less the room you are in: the first few live rooms, the rest behind More
-// rooms, and the solved and ended rooms each in one folder, every page searchable from the
-// first), the sidebar
-// toggle named for what it will do with its ⌘B, Show keyboard shortcuts with its ⌘/, and the
-// three theme choices. Pure: the shell passes its state and the handlers its sidebar and account
-// menu already call.
+// sidebar leads to (less the one you are on), Settings among them with its ⌘⇧,; your rooms from
+// the sidebar's own read in the sidebar's order (less the room you are in: the first few live
+// rooms, the rest behind More rooms, and the solved and ended rooms each in one folder, every
+// page searchable from the first); the sidebar toggle named for what it will do with its ⌘B, Show
+// keyboard shortcuts with its ⌘/, and the three theme choices. Pure: the shell passes its state
+// and the handlers its sidebar and account menu already call.
 import { Copy } from "@crossy/copy/web";
 import {
   FileTextIcon,
@@ -128,6 +127,7 @@ export function shellCommands(input: ShellCommandInput): Command[] {
       id: "shell.settings",
       label: Copy.command.nav.settings,
       keywords: words(Copy.command.nav.settingsKeywords),
+      shortcut: shortcutLabel(SHELL_CHORDS.settings, input.mac),
       icon: <GearIcon />,
       group: navigateGroup,
       when: routeKind !== "settings",

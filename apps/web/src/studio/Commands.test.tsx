@@ -602,5 +602,6 @@ it("lists the Studio's own keys, the grid's and the commands'", async () => {
   expect(row("Autofill grid")).toContain("Ctrl Enter");
   expect(row("Lock entry")).toContain("Ctrl Shift L");
   expect(row("Go to the first or last square")).toContain("Home, End");
+  expect(row("Open Settings")).toContain("Ctrl Shift ,");
   expect(row("Stop autofill")).toBeUndefined();
 });
