@@ -1,0 +1,126 @@
+// A crew's solved puzzles laid out round its table, for everyone in it (PROTOCOL.md section 12d, "Puzzles
+// laid out"). A puzzle is laid the first time anyone asks after it is solved: its place is chosen, who
+// placed each square is worked out from the room's log, and both are kept for good (`crew_tiles`). So a
+// page reads fifty rows, and a crew that opens its page for the first time with a year behind it waits
+// once.
+//
+// INV-6: most of these people had no seat in some of these rooms. What is kept and what is sent are
+// numbers for people, squares and an order. No letter reaches either.
+import {
+  assignRoomSlots,
+  nextPlace,
+  paintingFor,
+  paintingOf,
+} from "@crossy/protocol";
+import type {
+  CrewTile,
+  CrewTiles,
+  Painting,
+  TilePlace,
+} from "@crossy/protocol";
+import { firstPlaced } from "../archive/painting";
+import type { AppDeps } from "../context";
+import type { Db } from "../db/client";
+import {
+  addTiles,
+  chairsIn,
+  lockCrew,
+  placesLaid,
+  seatsOf,
+  tilesOf,
+  unlaidOf,
+} from "./repository";
+import type { NewTile, Unlaid } from "./repository";
+import { solveOf } from "./view";
+
+const TILES_A_PAGE = 50;
+/** Logs read at once, so one crew's first look leaves the pool to everyone else. */
+const AT_ONCE = 3;
+
+/** A page of a crew's tiles, or null for someone who is not in it, for whom nothing is laid. */
+export async function crewTiles(
+  deps: AppDeps,
+  viewer: string,
+  crewId: string,
+  before: number | null,
+): Promise<CrewTiles | null> {
+  const chairs = await chairsIn(deps.db, crewId);
+  if (!chairs.some((c) => c.userId === viewer && c.joinedAt !== null))
+    return null;
+  await layWhatIsNew(deps.db, crewId);
+  const [places, laid] = await Promise.all([
+    placesLaid(deps.db, crewId),
+    // One more than a page, to know whether there is another.
+    tilesOf(deps.db, crewId, viewer, before, TILES_A_PAGE + 1),
+  ]);
+  const page = laid.slice(0, TILES_A_PAGE);
+  const crew = chairs.map((chair) => chair.userId);
+  return {
+    tiles: page.map((tile): CrewTile => ({
+      ...tile.face,
+      ...solveOf(chairs, tile),
+      ...paintingFor(tile.painting, crew),
+      number: tile.number,
+      at: tile.at,
+      completedAt: tile.completedAt,
+      open: tile.open,
+    })),
+    places: places.map(({ x, y }) => ({ x, y })),
+    nextBefore: laid.length > TILES_A_PAGE ? page.at(-1)!.number : null,
+  };
+}
+
+/** Lay what has been solved since anyone last asked. The logs are read before the crew is held. */
+async function layWhatIsNew(db: Db, crewId: string): Promise<void> {
+  const waiting = await unlaidOf(db, crewId);
+  if (waiting.length === 0) return;
+  const paintings = await paint(db, waiting);
+  await db.transaction(async (tx) => {
+    if ((await lockCrew(tx, crewId)) === null) return;
+    const laid: TilePlace[] = [];
+    let last = 0;
+    for (const { x, y, number } of await placesLaid(tx, crewId)) {
+      laid.push({ x, y });
+      last = Math.max(last, number);
+    }
+    const tiles: NewTile[] = [];
+    // Somebody else may have laid some of them while the logs were read.
+    for (const { gameId } of await unlaidOf(tx, crewId)) {
+      const painting = paintings.get(gameId);
+      if (painting === undefined) continue;
+      const at = nextPlace(crewId, laid);
+      laid.push(at);
+      tiles.push({ gameId, number: (last += 1), ...at, painting });
+    }
+    await addTiles(tx, crewId, tiles);
+  });
+}
+
+async function paint(
+  db: Db,
+  rooms: readonly Unlaid[],
+): Promise<ReadonlyMap<string, Painting>> {
+  const seats = await seatsOf(
+    db,
+    rooms.map((room) => room.gameId),
+  );
+  const paintings = new Map<string, Painting>();
+  for (let i = 0; i < rooms.length; i += AT_ONCE)
+    await Promise.all(
+      rooms.slice(i, i + AT_ONCE).map(async (room) => {
+        // What the room wore, as every reader of it works that out. Someone whose account is gone has no
+        // seat left, and is remembered where the crew's colours were given.
+        const slots = {
+          ...room.crewSlots,
+          ...Object.fromEntries(
+            assignRoomSlots(seats.get(room.gameId)!, room.crewSlots),
+          ),
+        };
+        paintings.set(
+          room.gameId,
+          paintingOf(room.squares, await firstPlaced(db, room.gameId), slots),
+        );
+      }),
+    );
+  return paintings;
+}

@@ -1,7 +1,10 @@
 // A crew's page (`/crews/{id}`): its table, with a chair for each person and the puzzle that is on; its
 // name and its link; what these people have solved together; and what the reader can change. The table
-// stands beside the words where there is room and between them where there is not (crews.css).
-import { useEffect, useRef, useState } from "react";
+// stands beside the words where there is room and between them where there is not (crews.css). Once the
+// crew has solved something, and where the browser can draw it, the table stands among those puzzles, each
+// laid out in the colours of whoever solved it (floor/CrewFloor.tsx), and the list of them is a press away.
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import type { ComponentType } from "react";
 import { SquareIcon } from "../ui/SquareIcon";
 import type {
   Crew,
@@ -27,9 +30,12 @@ import { crewChairs, onTable } from "./chairs";
 import { Confirm } from "./Confirm";
 import type { Question } from "./Confirm";
 import { CrewNameForm } from "./CrewNameForm";
+import { CrewPeople } from "./CrewPeople";
 import { CrewSettings } from "./CrewSettings";
 import { CrewTable } from "./CrewTable";
 import type { CrewsDesk } from "./desk";
+import { canDraw } from "./floor/canDraw";
+import type { CrewFloorProps } from "./floor/CrewFloor";
 import { sayMaking } from "./invitationWords";
 import { leavings } from "./leaving";
 import { MakingMark } from "./MakingMark";
@@ -47,6 +53,15 @@ import {
 } from "./words";
 
 const C = Copy.crews;
+/** The solved puzzles laid out. Loaded only for a crew that has some. One that does not load is one that
+ * cannot be drawn. */
+const CrewFloor = lazy<ComponentType<CrewFloorProps>>(() =>
+  import("./floor/CrewFloor").catch(() => ({ default: NoFloor })),
+);
+function NoFloor({ onFlat }: CrewFloorProps) {
+  useEffect(onFlat);
+  return null;
+}
 /** As long as a name somebody can give a crew. Past it, it is a list of its people's. */
 const LONG_NAME = 40;
 
@@ -114,6 +129,9 @@ export function CrewScreen({
   const [refused, setRefused] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
   const [notMade, setNotMade] = useState<string | null>(null);
+  /** The solved puzzles cannot be laid out here, so the page is its table and a list. */
+  const [flat, setFlat] = useState(() => !canDraw());
+  const [listed, setListed] = useState(false);
   /** How many links this page has replaced. */
   const [links, setLinks] = useState(0);
   // Whoever has just left this crew and comes to its page has thought again.
@@ -147,6 +165,21 @@ export function CrewScreen({
   const on = onTable(crew);
   const name = crewName(crew, you);
   const called = calledAtTable(crew.people);
+  const laidOut = !flat && crew.lastSolvedAt !== null;
+  /** The puzzles in progress that are not on the table with their own way in. */
+  const onHere = laidOut ? crew.on : crew.on.slice(1);
+  const personDetails = (id: string, close: () => void) => (
+    <PersonDetails
+      crew={crew}
+      userId={id}
+      you={you}
+      now={now}
+      onRemove={() => {
+        close();
+        remove(id);
+      }}
+    />
+  );
   /** The page and the lists beside it both show this crew. */
   const changed = (): void => {
     refresh();
@@ -294,7 +327,13 @@ export function CrewScreen({
             <p className="crew-words m-0 mt-2 text-body text-text">
               {crewPageLine(crew, you)}
             </p>
-            <div className="mt-3">
+            <div className="mt-3 flex flex-wrap gap-2">
+              {laidOut && on === null && (
+                <Button size="lg" onClick={() => onStart(crewId)}>
+                  <SquareIcon name="new" />
+                  {C.page.start}
+                </Button>
+              )}
               <CopyButton
                 key={links}
                 resolve={() => (link === "" ? linkOfNew() : link)}
@@ -308,57 +347,62 @@ export function CrewScreen({
             )}
           </header>
 
-          <div className="crew-page-table">
-            <CrewTable
-              size="full"
-              names
-              label={C.page.table}
-              you={you}
-              chairs={crewChairs(
-                crew.people,
-                you,
-                on === null ? null : on.here,
-              )}
-              middle={
-                <TableMiddle
-                  on={on}
-                  busy={joining}
-                  first={crew.lastSolvedAt === null}
-                  onStart={() => onStart(crewId)}
-                  onEnter={(puzzle) => void enter(puzzle)}
+          {laidOut ? (
+            <div className="crew-page-table" data-laid>
+              <Suspense fallback={null}>
+                <CrewFloor
+                  crew={crew}
+                  you={you}
+                  api={api}
+                  epoch={`${crew.lastSolvedAt} ${state.page.games[0]?.gameId}`}
+                  onRoom={onRoom}
+                  onFlat={() => setFlat(true)}
                 />
-              }
-              chairDetails={
-                crewId === NEW_CREW
-                  ? undefined
-                  : (id, close) => (
-                      <PersonDetails
-                        crew={crew}
-                        userId={id}
-                        you={you}
-                        now={now}
-                        onRemove={() => {
-                          close();
-                          remove(id);
-                        }}
-                      />
-                    )
-              }
-            />
-            {crew.people.length > 7 && (
-              <p className="crew-page-names">
-                {sayPeople(
-                  crew.people.map((person) => person.userId),
-                  called,
+              </Suspense>
+            </div>
+          ) : (
+            <div className="crew-page-table">
+              <CrewTable
+                size="full"
+                names
+                label={C.page.table}
+                you={you}
+                chairs={crewChairs(
+                  crew.people,
                   you,
-                  crew.people.length,
+                  on === null ? null : on.here,
                 )}
-              </p>
-            )}
-            {refused !== null && <ErrorLine role="alert">{refused}</ErrorLine>}
-          </div>
+                middle={
+                  <TableMiddle
+                    on={on}
+                    busy={joining}
+                    first={crew.lastSolvedAt === null}
+                    onStart={() => onStart(crewId)}
+                    onEnter={(puzzle) => void enter(puzzle)}
+                  />
+                }
+                chairDetails={crewId === NEW_CREW ? undefined : personDetails}
+              />
+              {crew.people.length > 7 && (
+                <p className="crew-page-names">
+                  {sayPeople(
+                    crew.people.map((person) => person.userId),
+                    called,
+                    you,
+                    crew.people.length,
+                  )}
+                </p>
+              )}
+              {refused !== null && (
+                <ErrorLine role="alert">{refused}</ErrorLine>
+              )}
+            </div>
+          )}
 
           <div className="crew-page-rest">
+            {laidOut && refused !== null && (
+              <ErrorLine role="alert">{refused}</ErrorLine>
+            )}
             {crew.making.length > 0 && (
               <section>
                 <h2 className="text-body font-semibold">{C.page.making}</h2>
@@ -394,11 +438,11 @@ export function CrewScreen({
                 </ul>
               </section>
             )}
-            {crew.on.length > 1 && (
+            {onHere.length > 0 && (
               <section>
                 <h2 className="text-body font-semibold">{C.page.onNow}</h2>
                 <ul className="crew-rows">
-                  {crew.on.slice(1).map((puzzle) => (
+                  {onHere.map((puzzle) => (
                     <li key={puzzle.gameId} className="crew-row">
                       <Silhouette
                         mask={puzzle.mask}
@@ -423,7 +467,20 @@ export function CrewScreen({
                 </ul>
               </section>
             )}
-            {state.page.games.length > 0 && (
+            {laidOut && (
+              <CrewPeople crew={crew} you={you} details={personDetails} />
+            )}
+            {laidOut && (
+              <Button
+                variant="quietLink"
+                className="self-start"
+                aria-expanded={listed}
+                onClick={() => setListed(!listed)}
+              >
+                {listed ? C.laid.hideList : C.laid.list}
+              </Button>
+            )}
+            {state.page.games.length > 0 && (!laidOut || listed) && (
               <PuzzlesTogether
                 games={state.page}
                 people={crew.people}

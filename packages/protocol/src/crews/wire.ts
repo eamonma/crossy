@@ -9,6 +9,7 @@ import type { Role } from "../board";
 import type { CrewInvitations } from "./quiet";
 import type { InvitationEnd } from "./state";
 import type { CrewBrief } from "./brief";
+import type { CrewPainting, TilePlace } from "./tiles";
 import type { GameSlop, SlopLevel, SlopSize } from "../slop/wire";
 
 /** The most chairs a crew has: its people and the questions not yet answered. */
@@ -118,6 +119,25 @@ export interface CrewGames {
   readonly games: readonly CrewPuzzleSolved[];
   /** Pass it as `before` for the next page. Null on the last. */
   readonly nextBefore: string | null;
+}
+
+/** One solved puzzle, laid. INV-6: its painting is numbers for people, and no letter. */
+export interface CrewTile extends CrewPuzzleFace, CrewSolve, CrewPainting {
+  /** From 1, in the order laid. Neither this nor `at` ever changes. */
+  readonly number: number;
+  readonly at: TilePlace;
+  readonly completedAt: string;
+  /** The caller has a seat in the room and can go in. */
+  readonly open: boolean;
+}
+
+/** `GET /crews/{id}/tiles`: solved puzzles where they lie, the last laid first, fifty at a time. */
+export interface CrewTiles {
+  readonly tiles: readonly CrewTile[];
+  /** Where every tile lies, those of other pages too, in no order. */
+  readonly places: readonly TilePlace[];
+  /** Pass it as `before` for the next page. Null on the last. */
+  readonly nextBefore: number | null;
 }
 
 /** `GET /crews/{id}`: the crew's page. */

@@ -158,6 +158,63 @@ messages:
   crews.page.together.more:
     text: Show older puzzles
     note: Button under a crew's solved puzzles. It adds ten more to the list.
+  # A crew's solved puzzles laid out round its table, each in the colours of whoever solved it. No text here
+  # calls them tiles or a floor.
+  crews.laid.label:
+    text: "Solved puzzles. Arrow keys move from one to the next, and Enter brings one closer."
+    platforms: [web]
+    note: Spoken label of the group of a crew's solved puzzles, laid out in a picture. One of them has the keyboard at a time.
+  crews.laid.solvedOn:
+    text: "{date}, in {time}"
+    args: { date: string, time: string }
+    platforms: [web]
+    note: Line under a solved puzzle's name. date is the day it was solved, as "22 December 2026", and time how long it took, as "41 minutes".
+  crews.laid.squares:
+    text: "{placed} of {count} squares"
+    args: { placed: number, count: number }
+    platforms: [web]
+    note: The same line while a puzzle is played back. placed is how many squares are filled in so far.
+  crews.laid.all:
+    text: "{count, plural, one {# square} other {# squares}}"
+    args: { count: number }
+    platforms: [web]
+    note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
+  crews.laid.closer:
+    text: Look closer
+    platforms: [web]
+    note: Button under a solved puzzle's name. It brings the puzzle up large, to be played back slowly.
+  crews.laid.back:
+    text: Put the puzzle back
+    platforms: [web]
+    note: The same button once the puzzle is up.
+  crews.laid.turn:
+    text: Turn the puzzle over
+    platforms: [web]
+    note: Button while a solved puzzle is up. Its back has the date and who was there.
+  crews.laid.play:
+    text: How much of the puzzle is filled in
+    platforms: [web]
+    note: Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square.
+  crews.laid.zoomIn:
+    text: Zoom in
+    platforms: [web]
+    note: Spoken label of the button that brings a crew's solved puzzles closer.
+  crews.laid.zoomOut:
+    text: Zoom out
+    platforms: [web]
+    note: Spoken label of the button beside it.
+  crews.laid.sound:
+    text: Sound
+    platforms: [web]
+    note: Spoken label of a button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered in this browser.
+  crews.laid.list:
+    text: Show a list of solved puzzles
+    platforms: [web]
+    note: Button on a crew's page. The list has the same puzzles as the picture beside it.
+  crews.laid.hideList:
+    text: Hide the list
+    platforms: [web]
+    note: The same button while the list is shown.
   crews.page.onNow:
     text: In progress
     note: Heading over a crew's puzzles that are being solved, when there is more than the one shown on the table.

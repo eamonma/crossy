@@ -1,0 +1,123 @@
+/*
+ * A crew's solved puzzles laid out (CrewFloor.tsx): what the canvas is painted with, and what stands over
+ * it. The canvas reads the colours from here (look.ts), so each theme's floor is that theme's.
+ */
+.crew-floor-stage {
+  --floor-far: color-mix(in srgb, var(--floor-ground), black 5%);
+  --floor-paper: var(--cell-default);
+  --floor-block: var(--cell-block);
+  --floor-clay: var(--color-gold-5);
+  --floor-deep: var(--color-gold-8);
+  --floor-ring: var(--color-text);
+  --floor-shade: rgb(58 50 35);
+  --floor-top: var(--table-lit);
+  --floor-edge: var(--table-edge);
+  --floor-under: var(--color-gold-7);
+  --floor-nobody: var(--color-sand-9);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--floor-far);
+}
+[data-theme="dark"] .crew-floor-stage {
+  --floor-far: color-mix(in srgb, var(--floor-ground), black 34%);
+  --floor-clay: var(--color-sand-8);
+  --floor-deep: var(--color-sand-6);
+  --floor-shade: black;
+  --floor-under: var(--color-sand-3);
+}
+
+/* A finger that goes up or down is the page's. Every other way it is the floor's (stage.ts). */
+.crew-floor-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A button for each puzzle, for a keyboard and a screen reader. What has the keyboard is ringed in the
+   picture and said in the words under it. */
+.crew-floor-keys > button {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.crew-floor-controls {
+  position: absolute;
+  top: var(--spacing-3);
+  right: var(--spacing-3);
+  display: flex;
+  gap: var(--spacing-2);
+}
+
+.crew-floor-words {
+  position: absolute;
+  inset: auto var(--spacing-3) var(--spacing-3);
+  display: grid;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4) var(--spacing-4);
+  border-radius: var(--radius-6);
+  background: var(--color-panel);
+  box-shadow: var(--shadow-lg);
+}
+.crew-floor-words:empty {
+  display: none;
+}
+.crew-floor-said {
+  min-width: 0;
+}
+.crew-floor-title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+  line-height: var(--text-lead--line-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crew-floor-said > p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-ui);
+  line-height: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crew-floor-said > p[data-playing] {
+  font-variant-numeric: tabular-nums;
+}
+.crew-floor-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+.crew-floor-slider {
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  accent-color: var(--color-text);
+  cursor: pointer;
+}
+@container crew-page (min-width: 56rem) {
+  .crew-floor-controls {
+    top: var(--spacing-4);
+    right: var(--spacing-4);
+  }
+  .crew-floor-words {
+    inset: auto auto var(--spacing-5) var(--spacing-5);
+    width: 24rem;
+  }
+}

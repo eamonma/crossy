@@ -1614,6 +1614,80 @@ export const crews = {
      */
     startFirst: "Start the first puzzle",
   },
+  laid: {
+    /**
+     * Solved puzzles. Arrow keys move from one to the next, and Enter brings one closer.
+     * Note: Spoken label of the group of a crew's solved puzzles, laid out in a picture. One of them has the keyboard at a time.
+     */
+    label: "Solved puzzles. Arrow keys move from one to the next, and Enter brings one closer.",
+    /**
+     * {date}, in {time}
+     * Note: Line under a solved puzzle's name. date is the day it was solved, as "22 December 2026", and time how long it took, as "41 minutes".
+     */
+    solvedOn: (args: { date: string; time: string }): string => args.date + ", in " + args.time,
+    /**
+     * {placed} of {count} squares
+     * Note: The same line while a puzzle is played back. placed is how many squares are filled in so far.
+     */
+    squares: (args: { placed: number; count: number }): string => integer.format(args.placed) + " of " + integer.format(args.count) + " squares",
+    /**
+     * {count, plural, one {# square} other {# squares}}
+     * Note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
+     */
+    all: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " square";
+        default:
+          return integer.format(args.count) + " squares";
+      }
+    },
+    /**
+     * Look closer
+     * Note: Button under a solved puzzle's name. It brings the puzzle up large, to be played back slowly.
+     */
+    closer: "Look closer",
+    /**
+     * Put the puzzle back
+     * Note: The same button once the puzzle is up.
+     */
+    back: "Put the puzzle back",
+    /**
+     * Turn the puzzle over
+     * Note: Button while a solved puzzle is up. Its back has the date and who was there.
+     */
+    turn: "Turn the puzzle over",
+    /**
+     * How much of the puzzle is filled in
+     * Note: Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square.
+     */
+    play: "How much of the puzzle is filled in",
+    /**
+     * Zoom in
+     * Note: Spoken label of the button that brings a crew's solved puzzles closer.
+     */
+    zoomIn: "Zoom in",
+    /**
+     * Zoom out
+     * Note: Spoken label of the button beside it.
+     */
+    zoomOut: "Zoom out",
+    /**
+     * Sound
+     * Note: Spoken label of a button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered in this browser.
+     */
+    sound: "Sound",
+    /**
+     * Show a list of solved puzzles
+     * Note: Button on a crew's page. The list has the same puzzles as the picture beside it.
+     */
+    list: "Show a list of solved puzzles",
+    /**
+     * Hide the list
+     * Note: The same button while the list is shown.
+     */
+    hideList: "Hide the list",
+  },
   time: {
     /**
      * under a minute

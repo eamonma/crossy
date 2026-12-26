@@ -14,6 +14,7 @@ import {
   readCrewList,
   readCrewMe,
   readCrewPage,
+  readCrewTiles,
   readInvitations,
   readJoinCrew,
   readJoinedInvitation,
@@ -31,6 +32,7 @@ import type {
   CrewLinkView,
   CrewList,
   CrewPage,
+  CrewTiles,
   GameCrewName,
   Invitations,
   JoinedInvitation,
@@ -43,6 +45,7 @@ type Answers =
   | CrewList
   | CrewPage
   | CrewGames
+  | CrewTiles
   | CrewAnswer
   | CrewLink
   | CrewLinkView
@@ -73,6 +76,8 @@ type Allowed =
   | ("game" | "gameId" | "title" | "rows" | "cols" | "mask")
   | ("startedBy" | "startedAt" | "here" | "inRoom" | "role")
   | ("completedAt" | "seconds" | "by" | "others" | "open" | "solve")
+  // the same laid out: where each lies, and who placed which square, as numbers and colours
+  | ("tiles" | "places" | "number" | "at" | "x" | "y" | "squares" | "order")
   // invitations
   | ("waiting" | "passed" | "ended" | "notices" | "invitations")
   | ("invitationId" | "kind" | "askedAt" | "askedBy" | "fromGameId")
@@ -135,6 +140,7 @@ describe("INV-6: a crews answer has nowhere to put a letter, a clue or a room's 
       [readCrewList, { crews: [CREW] }],
       [readCrewPage, PAGE],
       [readCrewGames, PAGE],
+      [readCrewTiles, TILES],
       [readCrewLinkView, LINK_VIEW],
       [readInvitations, INVITATIONS],
     ] as const) {
@@ -216,6 +222,30 @@ const PAGE = {
   ],
   nextBefore: null,
 };
+const TILE = {
+  ...FACE,
+  number: 2,
+  at: { x: -1, y: 1 },
+  completedAt: "2026-12-22T19:41:00.000Z",
+  seconds: null,
+  by: ["maya"],
+  others: 1,
+  open: false,
+  people: [
+    { userId: "maya", slot: 0 },
+    { userId: null, slot: null },
+  ],
+  squares: [1, null],
+  order: [0],
+};
+const TILES = {
+  tiles: [TILE],
+  places: [
+    { x: 0, y: 1 },
+    { x: -1, y: 1 },
+  ],
+  nextBefore: 2,
+};
 const LINK_VIEW = {
   name: "Sunday crew",
   people: [
@@ -289,6 +319,7 @@ describe("reading answers (PROTOCOL.md section 12d)", () => {
   it("reads each as it was sent", () => {
     expect(readCrewList({ crews: [CREW] })).toEqual({ crews: [CREW] });
     expect(readCrewPage(PAGE)).toEqual(PAGE);
+    expect(readCrewTiles(TILES)).toEqual(TILES);
     expect(readCrewAnswer({ crew: CREW })).toEqual(CREW);
     expect(readCrewLink({ link: PAGE.link })).toBe(PAGE.link);
     expect(readCrewLinkView(LINK_VIEW)).toEqual(LINK_VIEW);
@@ -298,6 +329,22 @@ describe("reading answers (PROTOCOL.md section 12d)", () => {
       gameId: "g2",
       role: "solver",
     });
+  });
+
+  it("a tile whose squares point at nobody, or are not the grid's, is dropped alone", () => {
+    for (const wrong of [
+      { squares: [2, null] },
+      { squares: [1] },
+      { squares: ["A", null] },
+      { order: [2] },
+      { people: [{ userId: "maya", slot: 0 }, null] },
+      { people: [{ userId: "maya", slot: SLOT_COUNT }] },
+      { at: { x: 0.5, y: 1 } },
+    ])
+      expect(
+        readCrewTiles({ ...TILES, tiles: [{ ...TILE, ...wrong }, TILE] })
+          ?.tiles,
+      ).toEqual([TILE]);
   });
 
   it("reads a server that does not say whom the caller asked as having said nobody", () => {
