@@ -40,25 +40,19 @@ struct CrewsSection: View {
         if crews.isOn {
             VStack(alignment: .leading, spacing: 10) {
                 heading
-                if let message = crews.message { CrewMessageLine(message: message, crews: crews) }
                 ForEach(crews.notices, id: \.id) { CrewNoticeCard(notice: $0, crews: crews) }
                 invitations
                 body(of: crews.crews)
             }
             .animation(CrewMotion.settle(reduceMotion), value: crews.home)
-            .animation(CrewMotion.settle(reduceMotion), value: crews.message)
             .animation(CrewMotion.settle(reduceMotion), value: crews.hidesCard)
             .padding(.bottom, 8)
-        } else {
-            // What became of an invitation pressed on the lock screen, before or without any crews.
-            if let message = crews.message { CrewMessageLine(message: message, crews: crews) }
-            if let blanks = crews.blanks, blanks > 0 {
-                VStack(alignment: .leading, spacing: 10) {
-                    heading.disabled(true)
-                    blank(blanks)
-                }
-                .padding(.bottom, 8)
+        } else if let blanks = crews.blanks, blanks > 0 {
+            VStack(alignment: .leading, spacing: 10) {
+                heading.disabled(true)
+                blank(blanks)
             }
+            .padding(.bottom, 8)
         }
     }
 
@@ -483,28 +477,6 @@ private struct CrewInvitationLine: View {
 }
 
 // MARK: - Said once
-
-struct CrewMessageLine: View {
-    let message: CrewMessage
-    let crews: CrewsModel
-    @Environment(\.gridGround) private var ground
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Text(verbatim: message.text).font(.subheadline).foregroundStyle(ground.crewQuiet)
-            Spacer(minLength: 0)
-            if let undo = message.undo {
-                Button(Copy.crews.said.undo) { Task { await crews.undo(undo) } }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color(rgb: ground.tokens.ink))
-                    .buttonStyle(.plain)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-        }
-        .frame(minHeight: 44)
-        .onAppear { AccessibilityNotification.Announcement(message.text).post() }
-        .onChange(of: message) { AccessibilityNotification.Announcement(message.text).post() }
-    }
-}
 
 /// What a crew's switch did by itself, and being removed.
 private struct CrewNoticeCard: View {
