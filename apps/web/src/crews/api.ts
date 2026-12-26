@@ -9,6 +9,7 @@ import {
   readCrewLinkView,
   readCrewList,
   readCrewPage,
+  readCrewTiles,
   readInvitations,
   readJoinedInvitation,
 } from "@crossy/protocol";
@@ -21,6 +22,7 @@ import type {
   CrewLinkView,
   CrewMeRequest,
   CrewPage,
+  CrewTiles,
   InvitationMark,
   Invitations,
   JoinedCrew,
@@ -87,6 +89,8 @@ export interface CrewsApi {
   list(): Promise<Answer<readonly Crew[]>>;
   page(crewId: string): Promise<Answer<CrewPage>>;
   olderGames(crewId: string, before: string): Promise<Answer<CrewGames>>;
+  /** Solved puzzles as colours, where they lie. `before` is the last page's `nextBefore`, null for the first. */
+  tiles(crewId: string, before: number | null): Promise<Answer<CrewTiles>>;
   /** A crew of one with a link to send, or of the people from a finished room. */
   make(request?: MakeCrewRequest): Promise<Answer<Crew>>;
   /** Ask people from a finished room into a crew. Whoever could not be asked is not in the answer. */
@@ -173,6 +177,12 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
         "GET",
         `${crew(id)}/games?before=${encodeURIComponent(before)}`,
         readCrewGames,
+      ),
+    tiles: (id, before) =>
+      ask(
+        "GET",
+        `${crew(id)}/tiles${before === null ? "" : `?before=${before}`}`,
+        readCrewTiles,
       ),
     make: (request = {}) =>
       leavingFirst(() => ask("POST", "/crews", readCrewAnswer, request)),

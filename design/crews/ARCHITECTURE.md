@@ -459,3 +459,38 @@ The answer is data and the words are each app's. `crewTitle` gives the names to 
 named, and each app joins them by its own list rules and has its own words for "Someone", "2 more" and a
 crew of one. `tableSeats` gives an angle for each chair, and each app draws the table. Which chair is
 pulled up, how a card moves and what a toast looks like belong to the platform.
+
+## 10. The solved puzzles, laid out
+
+A crew's solved puzzles lie round its table, one slab to each, in the colours of whoever solved them
+(PROTOCOL.md section 12d, "Puzzles laid out"). Everyone in the crew sees all of them, the ones they missed
+too, as colours and an order and never a letter.
+
+**A place is stored, and so are the colours.** `crew_tiles` gets a row the first time anyone in the crew
+asks after a puzzle is solved. The place could not be worked out again: a room from before the crew can
+join its puzzles late, and by date it would push every later one along. The colours could be, from the
+room's log, but a log is read once and a page is read often. The logs are read before the crew is locked;
+the places are chosen under the lock, so two people who ask at once lay each puzzle once.
+
+**The colours are what the room wore.** `assignRoomSlots` over the room's seats with the crew's colours
+given, as every other reader of a finished room works them out, frozen when the puzzle is laid. So a slab
+stays as it was when somebody leaves, deletes their account or takes another colour. When a room comes to
+keep its own colours, `paint` in `apps/api/src/crews/tiles.ts` is the one place to read them from instead.
+
+**On the web** (`apps/web/src/crews/floor/`) the picture stands where the table's own picture stood, once
+the crew has solved something, and is loaded only then. It is WebGL 2 with no library.
+
+- **One finger, two owners.** On a phone the page scrolls and the picture is dragged. Up and down is always
+  the page's. Sideways plays the puzzle under the finger, and once that has begun the finger may go
+  anywhere. A finger that keeps still lifts the slab, and the page then holds still until the slab is down.
+  Two fingers come closer, go back and move along. A wheel is the page's until the reader has come closer,
+  and Control with a wheel stays the browser's zoom, told from a trackpad's pinch by whether the key is down.
+- **Many are calm.** Up to about thirty in view every slab has its colours. Past about fifty they are white,
+  but for the newest, and a finger brings colour up where it goes. It follows what is in view and not age.
+- **Nothing is drawn while nothing moves,** under a finger that keeps still too.
+- **Where it cannot be drawn** (no WebGL 2, only a processor to draw with, the canvas taken away, or the
+  puzzles not coming) the page is the table and the list, as for a crew that has solved nothing.
+- **For a keyboard and a screen reader** each puzzle is a button, laid out the same way under the arrow keys
+  and said whole, and the list is a press away.
+
+`?demo=crew-floor` in development lays out a made-up crew's; `count`, `people` and `on` change it.
