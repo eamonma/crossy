@@ -577,26 +577,42 @@ struct EndgameTitlesRest: View {
     let model: EndgameModel
     let ground: GridGround
     let frame: EndgameTitlesFrame
+    /// One person's squares, lit on the board under this: the other tiles step away with their squares.
+    var light: PersonalityLight? = nil
 
     var body: some View {
-        let people = model.people
-        EndgameKilnCanvas(
-            scene: EndgameTitlesRest.scene(said, board: EndgameFiring.Board(frame.puzzle)),
-            frame: frame, letters: model.letters, ground: ground,
-            colorOf: { KilnColor.guarded(people.color($0)) }
-        )
+        let board = EndgameFiring.Board(frame.puzzle)
+        ZStack(alignment: .topLeading) {
+            // Keyed on who is lit, so one person's tiles fade into another's as the board under them
+            // does.
+            canvas(EndgameKilnScene(tiles: Self.tiles(said, light: light)))
+                .id(light?.userId)
+                .transition(.opacity)
+            canvas(EndgameKilnScene(tiles: [], animals: Self.animals(said, board: board)))
+        }
+        .animation(.easeOut(duration: PersonalityLight.fade), value: light?.userId)
         .offset(x: frame.viewport.minX, y: frame.viewport.minY)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
-    /// The board at rest: the titles' squares glazed, flush, and every animal standing, glazed.
-    static func scene(_ said: [EndgameTitleSaid], board: EndgameFiring.Board) -> EndgameKilnScene {
-        EndgameKilnScene(
-            tiles: EndgameFiring.glazes(said).sorted { $0.key < $1.key }.map {
-                .init(cell: $0.key, opacity: 1, lift: 0, glaze: 1, coat: .people($0.value), turn: 0)
-            },
-            animals: EndgameAnimals.resting(said, board: board).map { $0.draw(opacity: 1) })
+    private func canvas(_ scene: EndgameKilnScene) -> some View {
+        let people = model.people
+        return EndgameKilnCanvas(
+            scene: scene, frame: frame, letters: model.letters, ground: ground,
+            colorOf: { KilnColor.guarded(people.color($0)) })
+    }
+
+    /// The titles' squares at rest: glazed, flush.
+    static func tiles(_ said: [EndgameTitleSaid], light: PersonalityLight?) -> [EndgameFiring.Tile] {
+        PersonalityLight.glazes(EndgameFiring.glazes(said), light: light).sorted { $0.key < $1.key }.map {
+            .init(cell: $0.key, opacity: 1, lift: 0, glaze: 1, coat: .people($0.value), turn: 0)
+        }
+    }
+
+    /// Every animal standing, glazed. They stand on black squares, and stay whoever is lit.
+    static func animals(_ said: [EndgameTitleSaid], board: EndgameFiring.Board) -> [EndgameAnimalDraw] {
+        EndgameAnimals.resting(said, board: board).map { $0.draw(opacity: 1) }
     }
 }
 

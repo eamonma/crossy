@@ -101,7 +101,7 @@ extension DemoFixture {
         let keystrokes = keystrokesJSON(fixture.keystrokes)
         // -demoEndgameTitles none: the room as one stored before titles.
         let untitled = ProcessInfo.processInfo.arguments.contains("-demoEndgameTitles")
-        let picks = picksJSON(fixture.picks, titles: untitled ? [] : fixture.titles)
+        let picks = picksJSON(fixture.picks, titles: untitled ? [] : fixture.titles, people: fixture.personalities)
         return EndgameSource(
             keystrokes: {
                 try? await Task.sleep(for: .milliseconds(250))
@@ -136,7 +136,9 @@ extension DemoFixture {
         return (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
     }
 
-    private static func picksJSON(_ picks: [EndgamePick], titles: [EndgameTitle]) -> Data {
+    private static func picksJSON(
+        _ picks: [EndgamePick], titles: [EndgameTitle], people: [EndgamePersonality]
+    ) -> Data {
         func value(_ json: EndgameJSON) -> Any {
             switch json {
             case .string(let s): return s
@@ -160,6 +162,9 @@ extension DemoFixture {
                 ]
             },
         ]
+        body["personalities"] = people.map { p -> [String: Any] in
+            ["userId": p.userId, "kind": p.kind, "name": sentence(p.name), "line": sentence(p.line)]
+        }
         if !titles.isEmpty {
             body["titles"] = [
                 "reveal": titles.map { t -> [String: Any] in

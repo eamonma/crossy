@@ -7,8 +7,8 @@ verified: 5392b751
 
 Companion: `ENDGAME.md` section 5.9 owns the ceremony's titles; `FIRST-CORRECT.md` owns who a
 square belongs to; `SITTINGS.md` owns a sitting. `vectors/endgame/personalities/` pins this
-document and outranks it. `GET /games/{id}/picks` sends them (`PROTOCOL.md` section 12), the web, the
-TV and the share card show them, and the iPhone and Android apps do not yet.
+document and outranks it. `GET /games/{id}/picks` sends them (`PROTOCOL.md` section 12). The web, the
+TV, the share card and the iPhone app show them, and the Android app does not yet.
 
 ## What one is
 
@@ -150,6 +150,13 @@ room is given its own the first time its row is read, by the rules of that day, 
 - **Someone who placed nothing**, a later joiner among them, reads everyone else's at once. They can
   light people's squares too, from the owners the analysis bundle already gives every member.
 - **A quiet phone** shows nothing until its reveal is over, and nothing while a TV plays the room.
+- **On an iPhone** (`apps/ios/Sources/CrossyUI/Personalities/`) the sentence takes the page's text
+  column between the running line and the bar, over the log. The reader's own is a part too: washed
+  in their colour and pressed. "Everyone" and a chevron run on at the end of the counted line. The
+  type steps down until the words fit. A sentence longer than its place is drawn along by the finger,
+  and the rest of a drag down goes to the log. Where a page is too short for all of the sentence, the
+  titles' credits and the finish's offer, the offer loses its picture first and then the credits step
+  aside. Later joiners, and everyone under Reduce Motion, read the sentence at the head of the list.
 - **On the TV** each name in the strip gets one line, "a wanderer", once the names are up. No
   numbers and no sentence.
 - **On the share card** each credit is the name and "a wanderer", at every size, with no counted line:

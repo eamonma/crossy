@@ -172,7 +172,9 @@ States, each honest and distinct:
   the endgame takes the board (ROADMAP 18.5; every completed room's since 18.5.6,
   `design/post-game/ENDGAME-SURFACE.md`): the solve plays back on Paper beside a log
   that stops on the picked moments, each word opens as its Story, and a reconnect
-  or a later joiner gets the list. The share card leads the share menu, the clue
+  or a later joiner gets the list. While the board rests, a sentence over the log says what
+  each person was like, and a press on a person lights their squares
+  (`design/post-game/PERSONALITIES.md`). The share card leads the share menu, the clue
   list stands in the bar, and the reaction key leads the endgame's one bar. The
   connection stays open; the room becomes a finished object you can revisit from
   Rooms. One per-device escape hatch stays while the endgame beds in: a link

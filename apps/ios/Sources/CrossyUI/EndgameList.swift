@@ -34,6 +34,8 @@ struct EndgameListForm: View {
     /// The remote (Room/RoomFollower.swift): with a TV paired the steps drive the room, and the
     /// list follows it by pick. Nil, or hidden with no TV: the list is the person's alone.
     var remote: RoomFollower? = nil
+    /// What everyone was like, before the moments, and scrolling with them (Personalities/).
+    var personalities: PersonalitiesRoom? = nil
 
     private let numbers = EndgamePaperNumbers.ios
 
@@ -48,6 +50,8 @@ struct EndgameListForm: View {
     @State private var boardWord = 0
     /// The list following the unseen player while a remote moves it.
     @State private var unfollow: (@MainActor () -> Void)?
+    /// Where the parts of the sentence stand.
+    @State private var wordTargets: [PersonalityTarget.Kind: [CGRect]] = [:]
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
     /// The quiet phone's page while the TV says the names: no one's colour (ruling 52).
     @Environment(\.endgamePlainBoard) private var plain
@@ -81,11 +85,14 @@ struct EndgameListForm: View {
         // Read here so a choice re-renders the timeline's content even while it is paused.
         let chosenNow = chosen ?? list.end
         let detailNow = detail
+        // One person's squares, on the finished board; a moment chosen or a word takes them off it.
+        let light =
+            chosenNow == list.end && detailNow == nil ? personalities?.light(model) : nil
         TimelineView(.animation(minimumInterval: nil, paused: !awake && detailNow?.running != true)) {
             timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
             let parts = detailNow.flatMap { model.story($0.word) }
-            let (pos, snapshot) = frame(at: t, chosen: chosenNow, detail: detailNow, parts: parts)
+            let (pos, snapshot) = frame(at: t, chosen: chosenNow, detail: detailNow, parts: parts, light: light)
             ZStack(alignment: .topLeading) {
                 StageBoard(
                     puzzle: model.puzzle, ground: ground, viewport: viewport, occlusion: occlusion,
@@ -197,6 +204,10 @@ struct EndgameListForm: View {
         }
         .onAppear { followPlayer() }
         .onChange(of: remote == nil) { _, _ in followPlayer() }
+        .onChange(of: light) { _, _ in wake() }
+        .onChange(of: chosenNow == list.end && detailNow == nil) { _, rests in
+            if !rests { personalities?.press.release() }
+        }
         .onChange(of: folded) { _, now in
             guard now, var d = detail, d.running, let parts = model.story(d.word) else { return }
             d.rest(count: parts.count)
@@ -277,6 +288,9 @@ struct EndgameListForm: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    if let personalities {
+                        words(personalities, p: p).id(Self.wordsID)
+                    }
                     ForEach(list.items) { item in
                         listRow(item, p: p, sentence: sentence, chosen: item.id == chosen)
                             .id(item.id)
@@ -302,7 +316,13 @@ struct EndgameListForm: View {
             .scrollBounceBehavior(.basedOnSize)
             .modifier(PageFade(height: 24))
             .frame(width: p.width, height: max(0, p.height - numbers.runningLine))
-            .onAppear { proxy.scrollTo(sighted(chosen), anchor: .bottom) }
+            // What everyone was like comes first where there is any of it, else the last moment.
+            .onAppear {
+                if personalities == nil { proxy.scrollTo(sighted(chosen), anchor: .bottom) }
+            }
+            .onChange(of: personalities == nil) { _, none in
+                if !none, chosen == list.end { proxy.scrollTo(Self.wordsID, anchor: .top) }
+            }
             .onChange(of: chosen) { _, next in
                 // Into sight at once under Reduce Motion; on an ease otherwise. Never centred, so
                 // a row already in sight stays where it is.
@@ -319,6 +339,53 @@ struct EndgameListForm: View {
 
     /// The foot line's place in the list: no row's id, which are never negative.
     private static let footID = -1
+    /// The sentence's.
+    private static let wordsID = -2
+
+    /// The sentence, and the moments' own heading under it. A tap reads the part it lands on.
+    private func words(_ room: PersonalitiesRoom, p: EndgamePaperPage) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PersonalitiesPlaced(
+                told: room.told, open: room.press.isOpen, lit: room.lit, people: people, ground: ground,
+                scale: p.type, width: p.column, room: nil, measured: PersonalityMeasured(),
+                press: pressWords, onTargets: { wordTargets = $0 }, onMeasure: { _ in }
+            )
+            .padding(.leading, p.textX)
+            .padding(.vertical, 8)
+            .frame(width: p.width, alignment: .leading)
+            .contentShape(Rectangle())
+            .coordinateSpace(.named(PersonalityType.space))
+            .onTapGesture(coordinateSpace: .local) { point in
+                if let target = PersonalityTarget.hit(point, in: wordTargets) { pressWords(target) }
+            }
+            if !list.items.isEmpty {
+                Text(verbatim: Copy.endgame.moments.name)
+                    .font(.system(size: EndgameType.time * p.small, weight: .medium))
+                    .foregroundStyle(ink.opacity(EndgameType.quiet))
+                    .padding(.leading, p.textX)
+                    .padding(.top, 14)
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
+    }
+
+    private func pressWords(_ target: PersonalityTarget.Kind) {
+        guard let personalities else { return }
+        // A person's squares are the finished board's.
+        if case .person = target {
+            if chosen != nil, chosen != list.end {
+                chosen = list.end
+                model.player?.browse(to: list.end, at: now, travel: false)
+            }
+            SolveHaptics.shared.play(.travelTick)
+        }
+        var said: String?
+        withAnimation(.easeOut(duration: 0.22)) {
+            said = personalities.pressed(target, nameOf: people.name)
+        }
+        if let said { announce(said) }
+        wake()
+    }
 
     /// What comes into sight for a chosen row: the row, or on the finished board the foot line
     /// under it, so the line clears the bar.
@@ -502,7 +569,8 @@ struct EndgameListForm: View {
     }
 
     private func frame(
-        at t: TimeInterval, chosen: Int, detail: WordDetailState?, parts: EndgameStoryParts?
+        at t: TimeInterval, chosen: Int, detail: WordDetailState?, parts: EndgameStoryParts?,
+        light: PersonalityLight?
     ) -> (Double, StageSnapshot) {
         let index = index(for: chosen)
         if let detail, let parts {
@@ -514,7 +582,8 @@ struct EndgameListForm: View {
         let snapshot = model.memory.take(
             StageFrame(
                 paints: model.board(atIndex: index), lit: lit, strong: false,
-                dots: chosen == list.end ? model.dots : [], instant: false, flashes: [], now: t))
+                dots: chosen == list.end ? model.dots : [], instant: false, flashes: [], now: t,
+                light: light))
         return (Double(index), snapshot)
     }
 

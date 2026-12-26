@@ -231,4 +231,47 @@ final class EndgameWireTests: XCTestCase {
                 data(["picks": [], "titles": ["reveal": [title(["kind": "first"])] + bad + [title(["kind": "last"])]]])))
         XCTAssertEqual(body.titles.map(\.kind), ["first", "last"])
     }
+
+    // MARK: - Personalities (design/post-game/PERSONALITIES.md, the `personalities` of PROTOCOL.md 12)
+
+    private func person(_ over: [String: Any] = [:]) -> [String: Any] {
+        var base: [String: Any] = [
+            "userId": "u1", "kind": "meddler", "name": ["key": "meddler.name", "args": [:]],
+            "line": ["key": "meddler.line", "args": ["count": ["count": 22], "amount": ["numeral": 22]]],
+        ]
+        for (k, v) in over { base[k] = v }
+        return base
+    }
+
+    func test_readsWhatEveryoneWasLike_inTheOrderSent() throws {
+        let body = try XCTUnwrap(
+            EndgameWire.readPicksBody(
+                data(["picks": [pick()], "personalities": [person(), person(["userId": "u2", "kind": "new"])]])))
+        XCTAssertEqual(body.personalities.map(\.userId), ["u1", "u2"])
+        XCTAssertEqual(body.personalities[0].name, EndgameSentence(key: "meddler.name", args: [:]))
+        XCTAssertEqual(body.personalities[0].line.args["amount"], .object(["numeral": .number(22)]))
+        XCTAssertEqual(body.picks.count, 1)
+    }
+
+    func test_aBodyWithoutPersonalitiesHasNone() throws {
+        for odd: Any? in [nil, "soon", NSNull(), ["u1": person()]] {
+            var raw: [String: Any] = ["picks": [pick()]]
+            raw["personalities"] = odd
+            let body = try XCTUnwrap(EndgameWire.readPicksBody(data(raw)))
+            XCTAssertEqual(body.personalities, [], "\(String(describing: odd))")
+            XCTAssertEqual(body.picks.count, 1)
+        }
+    }
+
+    func test_somebodyNotOfTheContractsShapeIsLeftOut_andTheRestStand() throws {
+        var noLine = person()
+        noLine["line"] = nil
+        let bad: [Any] = [
+            person(["userId": 3]), person(["name": "a meddler"]), person(["line": ["key": "meddler.line"]]),
+            noLine, "u1",
+        ]
+        let list: [Any] = [person(["userId": "first"])] + bad + [person(["userId": "last", "kind": 7])]
+        let body = try XCTUnwrap(EndgameWire.readPicksBody(data(["picks": [], "personalities": list])))
+        XCTAssertEqual(body.personalities.map(\.userId), ["first", "last"], "the kind is information")
+    }
 }

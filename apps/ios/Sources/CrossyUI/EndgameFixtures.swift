@@ -62,6 +62,9 @@ public struct EndgameFixture: Sendable {
     public let sittingCount: Int
     /// The titles the picks route carries for it (EndgameTitleFixtures); none for most rooms.
     public internal(set) var titles: [EndgameTitle] = []
+    /// What everyone was like, as the route carries it (PersonalityFixtures); none where one person
+    /// placed every square.
+    public internal(set) var personalities: [EndgamePersonality] = []
 }
 
 public enum EndgameFixtures {
@@ -69,6 +72,7 @@ public enum EndgameFixtures {
     public static let all: [EndgameFixture] = build().map { room in
         var titled = room
         titled.titles = EndgameTitleFixtures.titles(for: room)
+        titled.personalities = PersonalityFixtures.people(for: room)
         return titled
     }
 

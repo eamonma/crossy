@@ -221,7 +221,10 @@ enum EndgameTitleWords {
     }
 
     /// The line, or nil when this build cannot say it.
-    static func say(_ sentence: EndgameSentence) -> String? {
+    static func say(_ sentence: EndgameSentence) -> String? { say(sentence, in: table) }
+
+    /// The same from another table of the catalog: the personalities' (PersonalityWords).
+    static func say(_ sentence: EndgameSentence, in table: [String: Line]) -> String? {
         // An argument this build does not know is as unsayable as a key it does not know.
         guard let line = table[sentence.key],
             sentence.args.keys.allSatisfy({ line.types[$0] != nil })
