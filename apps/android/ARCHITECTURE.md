@@ -117,9 +117,11 @@ Android main looper (it is JVM-pure), so confinement is the composition root's j
   lands as its own track.
 - **AAD-4 No Live Activity analog in v1.** Android 16 Live Updates are the closest
   cousin and much weaker; recorded as post-v1, not scaffolded.
-- **AAD-5 Identity placeholders.** `applicationId` is `dev.crossy.android` until the
-  owner mints the Play identity; signing stays debug-only until then (first-time
-  provisioning exception).
+- **AAD-5 Identity.** `applicationId` is `party.crossy.app`; the Kotlin packages stay `crossy.*`.
+  A release is signed with a key read from the environment or an uncommitted file
+  (`app/build.gradle.kts`), and unsigned without one. The app takes the https links of
+  crossy.party and crossy.ing once that key's fingerprint is in the hosts' `assetlinks.json`
+  (`apps/api/src/well-known/android.ts`).
 - **AAD-6 Widget/Glance deferred.** The iOS widget extension has no Android twin yet.
 
 ## Engine purity on this side of the fence (INV-9)

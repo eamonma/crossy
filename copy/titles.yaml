@@ -9,7 +9,7 @@
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs.
 surface: titles
-platforms: [web, ios, android, server]
+platforms: [web, ios, server]
 banned:
   fastest: People are never scored against each other (ANALYSIS.md, the one law).
   slowest: People are never scored against each other (ANALYSIS.md, the one law).

@@ -19,9 +19,7 @@ import crossy.protocol.WelcomeMessage
 import crossy.store.GameStore
 import crossy.ui.EndgameHost
 import crossy.ui.RoomAnalysis
-import crossy.ui.RoomMomentum
 import java.time.Instant
-import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -52,12 +50,7 @@ internal class CrewsLabRoom(
     )
 
     /** Who put each square right first, as the server's analysis says. */
-    val analysis = EndgameWire.readKeystrokes(keystrokes)!!.let { played ->
-        RoomAnalysis(
-            owners = played.events.filter { it.first }.associate { it.cell to it.userId },
-            momentum = RoomMomentum(played.durationSeconds, List(60) { 0.5 + 0.5 * sin(it / 6.0) }), turningPoint = null, titles = emptyList(),
-        )
-    }
+    val analysis = RoomAnalysis(EndgameWire.readKeystrokes(keystrokes)!!.events.filter { it.first }.associate { it.cell to it.userId })
 
     val store = GameStore().also { store ->
         val letters = HashMap<Int, String>()

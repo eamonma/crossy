@@ -35,15 +35,12 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   ExitIcon,
-  FileTextIcon,
   GearIcon,
   HamburgerMenuIcon,
   MoonIcon,
-  Pencil2Icon,
-  PlusIcon,
   SunIcon,
-  TableIcon,
 } from "@radix-ui/react-icons";
+import { SquareIcon } from "./SquareIcon";
 import { Copy } from "@crossy/copy/web";
 import type { Identity, IdentitySession } from "../identity";
 import type { Navigate, Route } from "../nav";
@@ -494,7 +491,7 @@ function CrossySidebar({
               aria-current={route.kind === "create" ? "page" : undefined}
               className="text-gold-11 hover:bg-gold-3 hover:text-gold-12 active:bg-gold-3 active:text-gold-12"
             >
-              <PlusIcon />
+              <SquareIcon name="new" />
               <span>{Copy.shell.nav.newGame}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -507,7 +504,7 @@ function CrossySidebar({
               aria-current={route.kind === "puzzles" ? "page" : undefined}
               variant="muted"
             >
-              <FileTextIcon />
+              <SquareIcon name="puzzles" />
               <span>{Copy.shell.nav.puzzles}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -520,7 +517,7 @@ function CrossySidebar({
                 aria-current={route.kind === "slop-link" ? "true" : undefined}
                 variant="muted"
               >
-                <TableIcon />
+                <SquareIcon name="slop" />
                 <span>{Copy.slop.name}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -541,7 +538,7 @@ function CrossySidebar({
                 }
                 variant="muted"
               >
-                <Pencil2Icon />
+                <SquareIcon name="studio" />
                 <span>{Copy.shell.nav.studio}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
