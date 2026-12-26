@@ -34,6 +34,31 @@ export function readFcmCredentials(
   return { projectId, clientEmail, privateKeyPem };
 }
 
+/**
+ * The adapter for this environment, or null with a line saying why nothing is sent to Android phones. A key
+ * that cannot be read is one of those: rooms must open whatever was pasted here.
+ */
+export function fcmFrom(
+  env: NodeJS.ProcessEnv,
+  log: (line: string) => void,
+): FcmAdapter | null {
+  const creds = readFcmCredentials(env);
+  if (creds === null) {
+    log(
+      "FCM env incomplete (FCM_PROJECT_ID / FCM_CLIENT_EMAIL / FCM_PRIVATE_KEY): " +
+        "nothing is sent to Android phones",
+    );
+    return null;
+  }
+  try {
+    return new FcmAdapter(creds);
+  } catch {
+    // Never the error itself, which could quote the key.
+    log("FCM_PRIVATE_KEY is not a key: nothing is sent to Android phones");
+    return null;
+  }
+}
+
 /** One message to one phone. */
 export interface DataMessage {
   /** The Firebase installation ID. */
@@ -78,7 +103,7 @@ export class FcmAdapter {
     private readonly fetchImpl: typeof fetch = fetch,
     private readonly now: Clock = () => Date.now(),
   ) {
-    // A bad key fails here, at the start, and not at the first message.
+    // A bad key fails here, at the start (fcmFrom), and not at the first message.
     this.key = createPrivateKey(creds.privateKeyPem);
     this.url = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(creds.projectId)}/messages:send`;
   }
