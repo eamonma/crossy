@@ -184,11 +184,11 @@
       { "number": 62, "direction": "down", "cells": [191, 206, 221] }
     ],
     "people": [
-      { "userId": "zoe", "name": "Zoe", "color": "poppy" },
+      { "userId": "zoe", "name": "Zoe", "color": "orange" },
       { "userId": "ari", "name": "Ari", "color": "teal" },
-      { "userId": "bea", "name": "Bea", "color": "ochre" },
+      { "userId": "bea", "name": "Bea", "color": "gold" },
       { "userId": "cy", "name": "Cy", "color": "violet" },
-      { "userId": "dot", "name": "Dot", "color": "magenta" }
+      { "userId": "dot", "name": "Dot", "color": "pink" }
     ],
     "owners": [
       2, 0, 2, 2, -1, 3, 3, 3, 2, 0, -1, 0, 0, 0, 4, 3, 3, 2, 2, -1, 3, 3, 3, 2,
@@ -441,7 +441,7 @@
       { "number": 62, "direction": "down", "cells": [191, 206, 221] }
     ],
     "people": [
-      { "userId": "ana", "name": "Ana", "color": "poppy" },
+      { "userId": "ana", "name": "Ana", "color": "orange" },
       { "userId": "bo", "name": "Bo", "color": "teal" }
     ],
     "owners": [
@@ -549,9 +549,9 @@
       { "number": 5, "direction": "down", "cells": [5, 10, 15, 20] }
     ],
     "people": [
-      { "userId": "rae", "name": "Rae", "color": "poppy" },
+      { "userId": "rae", "name": "Rae", "color": "orange" },
       { "userId": "sol", "name": "Sol", "color": "teal" },
-      { "userId": "teo", "name": "Teo", "color": "ochre" }
+      { "userId": "teo", "name": "Teo", "color": "gold" }
     ],
     "owners": [
       -1, 1, 0, 2, 0, 2, 2, 0, 2, 0, 2, 2, 2, 0, 0, 1, 2, 0, 1, 0, 1, 1, 1, 1,
@@ -763,7 +763,7 @@
       { "number": 61, "direction": "down", "cells": [186, 201, 216] },
       { "number": 62, "direction": "down", "cells": [191, 206, 221] }
     ],
-    "people": [{ "userId": "june", "name": "June", "color": "poppy" }],
+    "people": [{ "userId": "june", "name": "June", "color": "orange" }],
     "owners": [
       0, 0, 0, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0,
       0, -1, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0,
@@ -1006,9 +1006,9 @@
       { "number": 62, "direction": "down", "cells": [191, 206, 221] }
     ],
     "people": [
-      { "userId": "noor", "name": "Noor", "color": "poppy" },
+      { "userId": "noor", "name": "Noor", "color": "orange" },
       { "userId": "eli", "name": "Eli", "color": "teal" },
-      { "userId": "gus", "name": "Gus", "color": "ochre" },
+      { "userId": "gus", "name": "Gus", "color": "gold" },
       { "userId": "wren", "name": "Wren", "color": "violet" }
     ],
     "owners": [
@@ -1278,9 +1278,9 @@
       { "number": 62, "direction": "down", "cells": [191, 206, 221] }
     ],
     "people": [
-      { "userId": "mara", "name": "Mara", "color": "poppy" },
+      { "userId": "mara", "name": "Mara", "color": "orange" },
       { "userId": "dario", "name": "Dario", "color": "teal" },
-      { "userId": "jules", "name": "Jules", "color": "ochre" },
+      { "userId": "jules", "name": "Jules", "color": "gold" },
       { "userId": "sena", "name": "Sena", "color": "violet" }
     ],
     "owners": [
@@ -1568,7 +1568,7 @@
       {
         "userId": "maximiliana",
         "name": "Maximiliana Oyelaran-Whitcombe",
-        "color": "poppy"
+        "color": "orange"
       },
       {
         "userId": "bartholomew",
@@ -1578,7 +1578,7 @@
       {
         "userId": "anastasiya",
         "name": "Anastasiya Villalobos-Okonkwo",
-        "color": "ochre"
+        "color": "gold"
       },
       {
         "userId": "christabel",
@@ -1588,12 +1588,12 @@
       {
         "userId": "guinevere",
         "name": "Guinevere Montgomery-Achebe",
-        "color": "magenta"
+        "color": "pink"
       },
       {
         "userId": "leopoldina",
         "name": "Leopoldina Szczepanowska-Reyes",
-        "color": "cobalt"
+        "color": "blue"
       }
     ],
     "owners": [

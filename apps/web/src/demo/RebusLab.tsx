@@ -16,6 +16,7 @@ import { Copy } from "@crossy/copy/web";
 import type { Grid } from "@crossy/engine";
 import { CrosswordGrid } from "../ui/CrosswordGrid";
 import type { PresenceEntry } from "../ui/CrosswordGrid";
+import { initialInk } from "../ui/initialInk";
 import { Keyboard } from "../ui/Keyboard";
 import { RebusLens } from "../ui/RebusLens";
 import { rebusFace } from "../grid/parts/rebusFace";
@@ -101,6 +102,7 @@ const FRIEND: PresenceEntry = {
   initial: "S",
   avatarUrl: null,
   color: SOLVERS[2]!.color,
+  ink: initialInk(SOLVERS[2]!.color, false),
   direction: "across",
 };
 

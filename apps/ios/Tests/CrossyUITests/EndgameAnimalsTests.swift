@@ -156,13 +156,13 @@ final class EndgameAnimalsTests: XCTestCase {
         XCTAssertNil(KilnSprites.shared.animal("a-kind-from-the-future", colors: [], pour: 0, px: 64))
     }
 
-    func test_theAmberGuardFiresTheOchrePlayerTowardUmber_neverTheHouseGold() {
-        let ochre = CrossyDesign.IdentityRoster.ochre.darkGround
-        let fired = KilnColor.guarded(ochre)
-        XCTAssertNotEqual(fired, ochre)
-        XCTAssertLessThan(fired.relativeLuminance, ochre.relativeLuminance, "deeper, toward umber")
+    func test_theAmberGuardFiresTheGoldPlayerTowardUmber_neverTheHouseGold() {
+        let gold = CrossyDesign.IdentityRoster.gold.darkGround
+        let fired = KilnColor.guarded(gold)
+        XCTAssertNotEqual(fired, gold)
+        XCTAssertLessThan(fired.relativeLuminance, gold.relativeLuminance, "deeper, toward umber")
         let teal = CrossyDesign.IdentityRoster.teal.darkGround
-        XCTAssertEqual(KilnColor.guarded(teal), teal, "only the ochre player is guarded")
+        XCTAssertEqual(KilnColor.guarded(teal), teal, "only the gold player is guarded")
     }
 
     // MARK: - The assets ship in the catalog

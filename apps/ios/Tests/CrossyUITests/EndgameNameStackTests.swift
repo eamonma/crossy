@@ -122,7 +122,7 @@ final class EndgameMarqueeStackTests: XCTestCase {
             .init(
                 index: 0, name: name,
                 people: people.enumerated().map {
-                    Credits.Person(id: "u\($0.offset)", name: $0.element, color: RGBColor(0x3BC7B4))
+                    Credits.Person(id: "u\($0.offset)", name: $0.element, color: RGBColor(0x16C2A5))
                 })
         ])
     }
