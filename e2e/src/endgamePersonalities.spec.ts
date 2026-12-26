@@ -250,3 +250,63 @@ test("Reduce Motion fades and moves nothing", async () => {
   ).toBe("ec-in");
   await page.context().close();
 });
+
+test("every part reads on its colour, at rest and pressed, in every look", async () => {
+  const LOOKS = {
+    light: ["studio", "pink", "library", "blueprint", "straw", "umber"],
+    dark: [
+      "studio",
+      "pink",
+      "library",
+      "blueprint",
+      "straw",
+      "umber",
+      "oled",
+      "dusk",
+    ],
+  };
+  for (const [theme, palettes] of Object.entries(LOOKS)) {
+    const context = await browser.newContext({
+      ...PINNED,
+      viewport: PHONE,
+      colorScheme: theme as "light" | "dark",
+    });
+    const page = await context.newPage();
+    await page.goto(`${web.url}/?demo=endgame&titles=1&room=twelve`);
+    await panel(page).getByRole("button", { name: "Everyone" }).click();
+    await page.addStyleTag({ content: "*{transition:none!important}" });
+    for (const palette of palettes) {
+      const worst = await page.evaluate((look) => {
+        document.documentElement.setAttribute("data-palette", look);
+        const ctx = document.createElement("canvas").getContext("2d", {
+          willReadFrequently: true,
+        })!;
+        const lum = (color: string): number => {
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data)
+            .slice(0, 3)
+            .map((v) => v / 255)
+            .map((v) =>
+              v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+            ) as [number, number, number];
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        let least = Infinity;
+        for (const pressed of ["false", "true"])
+          for (const el of Array.from(document.querySelectorAll(".ps-part"))) {
+            el.setAttribute("aria-pressed", pressed);
+            const s = getComputedStyle(el);
+            const [a, b] = [lum(s.color), lum(s.backgroundColor)];
+            least = Math.min(
+              least,
+              (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+            );
+          }
+        return least;
+      }, palette);
+      expect.soft(worst, `${palette} by ${theme}`).toBeGreaterThanOrEqual(4.5);
+    }
+    await context.close();
+  }
+});

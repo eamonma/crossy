@@ -372,7 +372,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: auto;
-  grid-template-rows: auto auto auto;
+  grid-template-rows: repeat(3, max-content);
   align-items: start;
   row-gap: 0;
   height: calc(var(--u) * 8.85);
@@ -381,6 +381,7 @@
   display: grid;
   grid-row: span 3;
   grid-template-rows: subgrid;
+  gap: 0;
   justify-items: center;
 }
 .tv-strip[data-said] .tv-name {
