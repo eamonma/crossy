@@ -197,6 +197,14 @@ public final class GameStore {
     /// The last non-fatal rejection, surfaced for the UI (PROTOCOL.md §8: a non-fatal
     /// error clears the matching overlay entry and surfaces the rejection).
     public private(set) var lastRejection: ErrorMessage?
+    /// What the server said as it closed this connection, for whoever decides on the next dial.
+    /// Nil when the connection was only lost, and nil again as the next one starts. It moves no
+    /// state: after any of these the store is `reconnecting` with its overlay whole.
+    @ObservationIgnored public private(set) var parting: Parting?
+    public enum Parting: Equatable, Sendable {
+        case removed
+        case refused(ErrorCode)
+    }
     /// Outbound frames awaiting the transport pump, in send order. Transitions append
     /// synchronously, so the vector suite asserts `then.send` deterministically;
     /// `run(_:)` drains to the transport in the same order.
@@ -647,6 +655,7 @@ public final class GameStore {
                 // commandId: the overlay must survive for the post-reconnect re-send
                 // (PROTOCOL.md §7, §8; the fatal-error vector pins exactly this).
                 sync = .reconnecting
+                parting = .refused(error.code)
                 return
             }
             // A non-fatal error for a pending command clears its overlay entry so the
@@ -756,6 +765,7 @@ public final class GameStore {
             // Followed by close 1008; the transport surfaces the closure. Nothing to
             // reconcile in sequenced state (the notice carries no seq), so the store
             // hands the notice to the composition root's terminal flag and returns.
+            parting = .removed
             onKicked?(notice)
             return
         }
@@ -899,6 +909,7 @@ public final class GameStore {
     /// socket closed), after marking the store `reconnecting`; the session adapter
     /// then consults `nextReconnectDelaySeconds()`, sleeps, and dials (AD-6).
     public func run(_ transport: any Transport) async {
+        parting = nil
         let (wakeups, wake) = AsyncStream<Void>.makeStream()
         outboxWake = wake
         defer { outboxWake = nil }

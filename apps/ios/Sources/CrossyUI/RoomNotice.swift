@@ -22,6 +22,8 @@ public enum RoomNotice: Equatable, Sendable {
     case endGameFailed
     case removeFailed
     case shareCardFailed
+    /// Join in never reached the server, or was refused: the person still watches.
+    case joinInFailed(ArrivalFailure)
     case linkCopied
     /// A TV took the room's code: Show on a TV has closed, and the TV is a moment from showing it.
     case tvConnected
@@ -36,6 +38,8 @@ public enum RoomNotice: Equatable, Sendable {
         case .endGameFailed: return Copy.room.endGame.failed
         case .removeFailed: return Copy.room.roster.remove.failed
         case .shareCardFailed: return Copy.share.card.failed
+        case .joinInFailed(let failure):
+            return failure.code == nil ? Copy.common.errors.network : Copy.common.errors.unknown
         case .linkCopied: return Copy.room.share.copied
         case .tvConnected: return Copy.remote.tv.connected
         case .flareSent(let label): return Copy.room.flare.sent(label: label)

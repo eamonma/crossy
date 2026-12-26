@@ -22,17 +22,21 @@ struct ShowOnTVSheet: View {
     /// Close the sheet, after an accepted code's beat.
     let onDone: @MainActor () -> Void
 
+    /// Where a TV's browser opens Crossy; the web's TV_ADDRESS.
+    static let address = "tv.crossy.party"
+
     var body: some View {
         CodeSheet(
             words: CodeSheetWords(
                 title: Copy.remote.tv.show,
-                hint: Copy.remote.tv.codeHint,
+                hint: Copy.remote.tv.openOnTv(address: Self.address),
                 fieldLabel: Copy.remote.tv.codeLabel,
                 typeInstead: Copy.join.typeInstead,
                 sending: Copy.remote.tv.connecting,
                 done: Copy.remote.tv.connected,
                 cameraOff: Copy.join.scanDenied,
-                openSettings: Copy.join.openSettings),
+                openSettings: Copy.join.openSettings,
+                other: { $0.whereShowingOnTV }),
             rule: .screen,
             ground: ground,
             cursor: screens.cursor,

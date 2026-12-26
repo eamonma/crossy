@@ -111,12 +111,9 @@ public struct RoomsScreen: View {
     private let crews: CrewsOnRooms?
 
     @Environment(\.gridGround) private var ground
-    @State private var rooms: [RoomCardModel] = []
-    @State private var nextBefore: String?
-    @State private var exhausted = false
-    @State private var loaded = false
-    @State private var loadingMore = false
-    @State private var failure: ArrivalFailure?
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var list = PagedList<RoomCardModel>()
+    @State private var front = ReturnToFront()
     /// What the first load draws before the rooms land, planned once when the screen is
     /// born so the blank shelf never reshapes under the eye.
     @State private var blankShelf: RoomsShelfShape
@@ -169,10 +166,14 @@ public struct RoomsScreen: View {
                 // the seeded birth and the goo ride this; a hand never could be
                 // scripted onto the glass. Evidence only; the composition root
                 // passes true only for the rig arg.
-                if autoOpenFirstRoom, let first = rooms.first {
+                if autoOpenFirstRoom, let first = list.rows.first {
                     try? await Task.sleep(nanoseconds: 600_000_000)
                     onOpenRoom(first, .room)
                 }
+            }
+            // A game friends finished while the app was away is finished here too.
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                if front.isBack(.init(phase)) { Task { await reload() } }
             }
     }
 
@@ -229,7 +230,7 @@ public struct RoomsScreen: View {
                         .environment(\.avatarImageCache, avatarCache)
                 }
 
-                if !loaded {
+                if !list.loaded {
                     // The first load (docs/design/loading.md): the shelf the last visit
                     // held, in blank paper, at the loaded shelf's own geometry, so the rooms
                     // land where the cards already stand. One element for VoiceOver, one
@@ -244,20 +245,24 @@ public struct RoomsScreen: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .loadingRegion(Copy.rooms.loading)
                     }
-                } else if let failure, rooms.isEmpty {
-                    stateLine(failure.sentence)
-                } else if rooms.isEmpty {
+                } else if let failure = list.failure {
+                    if list.rows.isEmpty {
+                        stateLine(failure.sentence)
+                    } else {
+                        ListNote(failure.sentence, ground: ground)
+                    }
+                } else if list.rows.isEmpty {
                     stateLine(Copy.rooms.empty)
                 }
 
-                let shelves = HomeShelves(rooms, now: .now)
+                let shelves = HomeShelves(list.rows, now: .now)
                 shelf(
                     live: shelves.live.map(ShelfSlot.room),
                     solved: shelves.archive.map(ShelfSlot.room),
                     ended: shelves.ended.map(ShelfSlot.room),
                     recent: shelves.recent)
-                if !exhausted, let cursor = nextBefore {
-                    Color.clear.frame(height: 1).task(id: cursor) { await loadMore() }
+                if let cursor = list.nextBefore {
+                    Color.clear.frame(height: 1).task(id: cursor) { await list.loadMore(page) }
                 }
             }
             .padding(.horizontal, 16)
@@ -428,40 +433,54 @@ public struct RoomsScreen: View {
     // MARK: - Paging
 
     private func reload() async {
-        failure = nil
-        switch await loadPage(nil) {
-        case .success(let page):
-            // Sort WITHIN the page by activity (PROTOCOL.md §12), the same order the server sends;
-            // the client sort is belt-and-suspenders. Never re-sort across pages: pages are
-            // createdAt-bounded and shown in order (page 2 is below the fold), so appending
-            // preserves the documented "first page fully activity-ordered, deeper pages stable".
-            rooms = RoomCardModel.orderedByActivity(page.rooms)
-            nextBefore = page.nextBefore
-            exhausted = page.nextBefore == nil
-            // The next first load draws this shelf's shape, zero included (rule 4).
-            listShapes.remember(rooms: RoomsShelfShape(rooms: rooms))
-        case .failure(let arrivalFailure):
-            failure = arrivalFailure
-        }
-        loaded = true
+        guard await list.reload(page) else { return }
+        // The next first load draws this shelf's shape, zero included (rule 4).
+        listShapes.remember(rooms: RoomsShelfShape(rooms: list.rows))
     }
 
-    private func loadMore() async {
-        guard !exhausted, !loadingMore, let cursor = nextBefore else { return }
-        loadingMore = true
-        defer { loadingMore = false }
-        switch await loadPage(cursor) {
-        case .success(let page):
-            // An empty page is the §12 end of iteration; appending nothing and
-            // stopping is exactly the cursor contract. The incoming page is activity-ordered
-            // within itself, then appended after the pages already shown (never a global re-sort).
-            rooms.append(contentsOf: RoomCardModel.orderedByActivity(page.rooms))
-            nextBefore = page.nextBefore
-            exhausted = page.rooms.isEmpty || page.nextBefore == nil
-        case .failure:
-            // A failed load-more never blanks what is already on screen; pull to
-            // refresh is the recovery.
-            exhausted = false
+    /// One page, sorted WITHIN itself by activity (PROTOCOL.md §12), the same order the server
+    /// sends; the client sort is belt-and-suspenders. Never re-sort across pages: pages are
+    /// createdAt-bounded and shown in order (page 2 is below the fold), so appending preserves the
+    /// documented "first page fully activity-ordered, deeper pages stable".
+    private func page(_ before: String?) async -> Result<PagedList<RoomCardModel>.Page, ArrivalFailure> {
+        await loadPage(before).map {
+            .init(rows: RoomCardModel.orderedByActivity($0.rooms), nextBefore: $0.nextBefore)
+        }
+    }
+}
+
+/// One line above a list that still has its rows: what went wrong, or what was not found. Read out as
+/// it comes up.
+struct ListNote: View {
+    let text: String
+    let ground: GridGround
+
+    init(_ text: String, ground: GridGround) {
+        self.text = text
+        self.ground = ground
+    }
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.system(size: 14))
+            .foregroundStyle(Color(rgb: ground.tokens.ink))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 6)
+            .onChange(of: text, initial: true) { _, said in
+                #if os(iOS)
+                    AccessibilityNotification.Announcement(said).post()
+                #endif
+            }
+    }
+}
+
+extension ReturnToFront.Phase {
+    init(_ phase: ScenePhase) {
+        switch phase {
+        case .active: self = .front
+        case .background: self = .behind
+        default: self = .glance
         }
     }
 }

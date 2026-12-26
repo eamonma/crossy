@@ -3580,6 +3580,26 @@ object Copy {
             fun factor(factor: String): String = CopyRuntime.string(R.string.join_zoom_factor, factor)
         }
 
+        object scanned {
+            /**
+             * This code puts a room on a TV. Open the room first, then choose Show on a TV.
+             * Note: Line under the code's squares in Join a room, when the camera reads the QR code a TV shows while it waits to show a room. Show on a TV is the row in the room's share menu (remote.tv.show) and must match it.
+             */
+            val tv: String get() = CopyRuntime.string(R.string.join_scanned_tv)
+
+            /**
+             * This code opens a finished puzzle, not a room. To see the puzzle, scan the code with the phone's own camera.
+             * Note: Line under the code's squares in Join a room, when the camera reads the QR code of a finished puzzle, from a TV or a finished room's share menu. The phone's own camera opens the puzzle's page in the browser.
+             */
+            val finished: String get() = CopyRuntime.string(R.string.join_scanned_finished)
+
+            /**
+             * This code is for installing Crossy. Scan a room's code to join.
+             * Note: Line under the code's squares in Join a room, when the camera reads the QR code on the page for installing the app. Crossy is the app's name.
+             */
+            val app: String get() = CopyRuntime.string(R.string.join_scanned_app)
+        }
+
         /**
          * Join
          * Note: Button that joins the room whose code is in the field.
@@ -3812,6 +3832,12 @@ object Copy {
             val show: String get() = CopyRuntime.string(R.string.remote_tv_show)
 
             /**
+             * On the TV, open {address}, then scan or type the code shown there.
+             * Note: The line under the title of Show on a TV, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three, and a QR code of them.
+             */
+            fun openOnTv(address: String): String = CopyRuntime.string(R.string.remote_tv_open_on_tv, address)
+
+            /**
              * Code on the TV
              * Note: Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label.
              */
@@ -3852,6 +3878,26 @@ object Copy {
              * Note: Error under the code field when the code is unknown, expired or already used. One message for all three, on purpose.
              */
             val invalid: String get() = CopyRuntime.string(R.string.remote_tv_invalid)
+
+            object scanned {
+                /**
+                 * This code invites people to a room. Scan the code on a TV that isn't showing a room yet.
+                 * Note: Line under the code's squares in Show on a TV, when the camera reads a room's invite QR code. A TV that already shows a room may show one.
+                 */
+                val invite: String get() = CopyRuntime.string(R.string.remote_tv_scanned_invite)
+
+                /**
+                 * This code opens a finished puzzle. Scan the code on a TV that isn't showing a room yet.
+                 * Note: Line under the code's squares in Show on a TV, when the camera reads the QR code of a finished puzzle. A TV that shows a finished room has one.
+                 */
+                val finished: String get() = CopyRuntime.string(R.string.remote_tv_scanned_finished)
+
+                /**
+                 * This code is for installing Crossy. Scan the code on the TV.
+                 * Note: Line under the code's squares in Show on a TV, when the camera reads the QR code on the page for installing the app. Crossy is the app's name.
+                 */
+                val app: String get() = CopyRuntime.string(R.string.remote_tv_scanned_app)
+            }
 
             /**
              * {max, plural, one {This room is already on # TV.} other {This room is already on # TVs.}}

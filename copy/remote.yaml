@@ -131,8 +131,14 @@ messages:
   remote.tv.openOnTv:
     text: "On the TV, open {address}, then type the code shown there."
     args: { address: string }
-    platforms: [web]
-    note: The line under the title of the web's Show on a TV dialog, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three.
+    note: The line under the title of Show on a TV, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three, and a QR code of them.
+    overrides:
+      ios:
+        text: "On the TV, open {address}, then scan or type the code shown there."
+        why: The iPhone has a camera over the field, so scanning comes first and typing is the fallback.
+      android:
+        text: "On the TV, open {address}, then scan or type the code shown there."
+        why: The phone has a camera over the field, so scanning comes first and typing is the fallback.
   remote.tv.useThisScreen:
     text: Use this screen instead
     platforms: [web]
@@ -166,6 +172,18 @@ messages:
   remote.tv.invalid:
     text: That code didn't work. Check the TV and try again.
     note: Error under the code field when the code is unknown, expired or already used. One message for all three, on purpose.
+  remote.tv.scanned.invite:
+    text: This code invites people to a room. Scan the code on a TV that isn't showing a room yet.
+    platforms: [ios, android]
+    note: Line under the code's squares in Show on a TV, when the camera reads a room's invite QR code. A TV that already shows a room may show one.
+  remote.tv.scanned.finished:
+    text: This code opens a finished puzzle. Scan the code on a TV that isn't showing a room yet.
+    platforms: [ios, android]
+    note: Line under the code's squares in Show on a TV, when the camera reads the QR code of a finished puzzle. A TV that shows a finished room has one.
+  remote.tv.scanned.app:
+    text: This code is for installing Crossy. Scan the code on the TV.
+    platforms: [ios, android]
+    note: Line under the code's squares in Show on a TV, when the camera reads the QR code on the page for installing the app. Crossy is the app's name.
   remote.tv.limit:
     text: "{max, plural, one {This room is already on # TV.} other {This room is already on # TVs.}}"
     args: { max: number }
