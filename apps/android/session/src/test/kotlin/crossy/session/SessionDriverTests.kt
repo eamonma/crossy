@@ -10,6 +10,8 @@ package crossy.session
 
 import crossy.protocol.CellSetMessage
 import crossy.protocol.ClientMessage
+import crossy.protocol.ErrorCode
+import crossy.protocol.ErrorMessage
 import crossy.protocol.HeartbeatMessage
 import crossy.protocol.ServerMessage
 import crossy.store.BackoffSchedule
@@ -219,6 +221,102 @@ class SessionDriverTests {
         clock.resumeNext() // release the post-drop backoff sleep
         advanceUntilIdle()
         job.join()
+    }
+
+    // MARK: - A refusal (PROTOCOL.md §2, §11)
+
+    private fun refusal(code: ErrorCode): ServerMessage =
+        ServerMessage.Error(ErrorMessage(code = code, message = "refused", fatal = true, commandId = null))
+
+    @Test
+    fun aRemovedPersonsRedialIsRefusedOnceAndNeverDialledAgain_PROTOCOL2_PROTOCOL11() = runTest {
+        // The person was asleep when the host removed them, so no `kicked` reached them: the socket had
+        // gone, and the redial is answered DENIED.
+        val live = ScriptedTransport()
+        val refused = ScriptedTransport()
+        val script = TransportScript(listOf(live, refused))
+        val store = GameStore(backoff = BackoffSchedule(random = { 1.0 }))
+        val clock = FakeClock()
+        val refusals = mutableListOf<ErrorCode>()
+        val job = launch { SessionDriver(store, clock, onRefused = { refusals.add(it) }, makeTransport = script::next).run() }
+
+        advanceUntilIdle()
+        live.deliver(welcome())
+        live.finish()
+        advanceUntilIdle()
+        clock.resumeNext()
+        advanceUntilIdle()
+        val slept = clock.sleeps.size
+        refused.deliver(refusal(ErrorCode.DENIED))
+        advanceUntilIdle()
+        job.join()
+
+        assertEquals(listOf(ErrorCode.DENIED), refusals)
+        assertEquals(2, script.made.size, "no dial follows the refusal")
+        assertEquals(slept, clock.sleeps.size, "nor a wait for one")
+        assertEquals(0, clock.waiterCount, "the heartbeat went with the socket")
+        assertEquals(1, refused.closeCalls)
+    }
+
+    @Test
+    fun everyRefusalARedialCannotChangeIsFinal_PROTOCOL11() = runTest {
+        for (code in listOf(
+            ErrorCode.DENIED, ErrorCode.NOT_PARTICIPANT, ErrorCode.GAME_NOT_FOUND, ErrorCode.PROTOCOL_VERSION_UNSUPPORTED,
+        )) {
+            val refused = ScriptedTransport()
+            val script = TransportScript(listOf(refused))
+            val refusals = mutableListOf<ErrorCode>()
+            val job = launch {
+                SessionDriver(GameStore(), FakeClock(), onRefused = { refusals.add(it) }, makeTransport = script::next).run()
+            }
+            refused.deliver(refusal(code))
+            refused.finish()
+            advanceUntilIdle()
+            job.join()
+            assertEquals(listOf(code), refusals)
+            assertEquals(1, script.made.size, "$code")
+        }
+    }
+
+    @Test
+    fun aServerFaultAndAStaleTokenAreDialledAgain_PROTOCOL11() = runTest {
+        // INTERNAL means reconnect, and every dial reads the token afresh.
+        val fault = ScriptedTransport()
+        val stale = ScriptedTransport()
+        val live = ScriptedTransport()
+        val script = TransportScript(listOf(fault, stale, live))
+        val store = GameStore(backoff = BackoffSchedule(random = { 1.0 }))
+        val clock = FakeClock()
+        val refusals = mutableListOf<ErrorCode>()
+        backgroundScope.launch { SessionDriver(store, clock, onRefused = { refusals.add(it) }, makeTransport = script::next).run() }
+
+        testScheduler.runCurrent()
+        for ((transport, code) in listOf(fault to ErrorCode.INTERNAL, stale to ErrorCode.UNAUTHORIZED)) {
+            transport.deliver(refusal(code))
+            transport.finish()
+            testScheduler.runCurrent()
+            clock.resumeNext()
+            testScheduler.runCurrent()
+        }
+        live.deliver(welcome())
+        testScheduler.runCurrent()
+
+        assertEquals(SyncState.LIVE, store.render.value.sync)
+        assertTrue(refusals.isEmpty())
+    }
+
+    @Test
+    fun aLostConnectionIsDialledForEver_PROTOCOL7() = runTest {
+        val script = TransportScript(List(200) { failing() })
+        val clock = FakeClock()
+        val job = launch { SessionDriver(GameStore(), clock, makeTransport = script::next).run() }
+        advanceUntilIdle()
+        repeat(200) {
+            clock.resumeNext()
+            advanceUntilIdle()
+        }
+        job.join() // the exhausted script answers signed-out
+        assertEquals(201, script.made.size)
     }
 
     // MARK: - Deliberate teardown

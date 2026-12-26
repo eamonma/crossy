@@ -121,6 +121,58 @@ const press = (puzzle: OpenedPuzzle, publishing: Publishing): void =>
   void publishing.publish(puzzle.store.read().document);
 const editions = (id: string) => server.editions.get(id) ?? [];
 
+describe("what another device published", () => {
+  it("is heard when the page is looked at again, and so is that device withdrawing it", async () => {
+    const { id, puzzle, publishing } = await begin();
+    await until(() => expect(publishing.read().editions).toEqual([]));
+    const elsewhere = server.publishing();
+    const { revision } = account.puzzles.get(id)!;
+    await elsewhere.publish(id, revision, "elsewhere");
+    publishing.wake();
+    await until(() => expect(publishing.read().editions).toHaveLength(1));
+    await until(() =>
+      expect(publishing.read()).toMatchObject({
+        print: printOf(puzzle.store.read().document),
+        room: { step: "none" },
+      }),
+    );
+    await elsewhere.withdraw(id, 1);
+    publishing.wake();
+    await until(() =>
+      expect(publishing.read().editions![0]!.withdrawnAt).not.toBeNull(),
+    );
+    expect(publishing.read().stop).toBeNull();
+  });
+
+  it("is not asked for twice at once, and an answer from before a press does not undo the press", async () => {
+    const asked: (() => void)[] = [];
+    let slow = false;
+    const real = server.publishing();
+    const port = {
+      ...real,
+      async editions(id: string) {
+        const answer = await real.editions(id);
+        if (slow) await new Promise<void>((resolve) => asked.push(resolve));
+        return answer;
+      },
+    };
+    server.publishing = () => port;
+    const { puzzle, publishing } = await begin();
+    await until(() => expect(publishing.read().editions).toEqual([]));
+    slow = true;
+    publishing.wake();
+    publishing.wake();
+    await until(() => expect(asked).toHaveLength(1));
+    press(puzzle, publishing);
+    await until(() => expect(publishing.read().editions).toHaveLength(1));
+    slow = false;
+    asked[0]!();
+    await pass(200);
+    expect(asked).toHaveLength(1);
+    expect(publishing.read().editions).toHaveLength(1);
+  });
+});
+
 describe("a press of Publish", () => {
   it("waits for what was just typed to be saved, and publishes that", async () => {
     const { id, puzzle, publishing } = await begin();

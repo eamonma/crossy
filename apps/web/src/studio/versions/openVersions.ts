@@ -4,6 +4,9 @@
 import { DocumentUnreadable, SchemaTooNew, migrate } from "@crossy/studio";
 import type {
   AccountCopy,
+  NoAnswer,
+  RemoveAnswer,
+  RenameAnswer,
   Version,
   Versions,
   VersionsPort,
@@ -139,6 +142,22 @@ export function openVersions({
       heed();
     });
 
+  /** Rename or delete a named version. What comes of it is put in the list that is on screen, which may
+   * hold older pages. */
+  async function alter<T extends { readonly status: string }>(
+    call: () => Promise<T | NoAnswer>,
+    done: (answer: T) => Partial<VersionsState>,
+  ): Promise<void> {
+    if (state.busy !== null) return;
+    put({ busy: "changing", stop: null, named: null });
+    const answer = await asking.ask<T>(call);
+    if (answer !== null) put({ busy: null, ...done(answer) });
+  }
+  const without = ({ id }: Version): Partial<VersionsState> => ({
+    versions: state.versions?.filter((version) => version.id !== id) ?? null,
+    ...(state.chosen?.version.id === id && { chosen: null }),
+  });
+
   return {
     read: () => state,
     subscribe: told.subscribe,
@@ -207,6 +226,36 @@ export function openVersions({
       }
       return refresh();
     },
+    async rename(version, name) {
+      const wanted = name.trim();
+      if (wanted === "" || wanted === version.name) return;
+      await alter<Exclude<RenameAnswer, NoAnswer>>(
+        () => port.rename(id, version.id, wanted),
+        (answer) => {
+          if (answer.status !== "renamed")
+            return {
+              stop: answer.status,
+              ...(answer.status === "none" && without(version)),
+            };
+          const { chosen } = state;
+          return {
+            versions:
+              state.versions?.map((each) =>
+                each.id === version.id ? answer.version : each,
+              ) ?? null,
+            ...(chosen?.version.id === version.id && {
+              chosen: { ...chosen, version: answer.version },
+            }),
+          };
+        },
+      );
+    },
+    remove: (version) =>
+      alter<Exclude<RemoveAnswer, NoAnswer>>(
+        () => port.remove(id, version.id),
+        ({ status }) =>
+          status === "removed" ? without(version) : { stop: status },
+      ),
     wake: () => asking.wake(),
     close() {
       closed = true;

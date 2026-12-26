@@ -17,6 +17,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
@@ -65,6 +66,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -79,6 +81,7 @@ import crossy.protocol.AnalysisView
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.CrewBrief
 import crossy.protocol.CreateGameRequest
+import crossy.protocol.ErrorCode
 import crossy.protocol.GameSummary
 import crossy.protocol.GameView
 import crossy.protocol.JoinedSlop
@@ -113,6 +116,7 @@ import crossy.ui.ScreensCall
 import crossy.ui.ScreensModel
 import crossy.ui.ScreensPort
 import crossy.protocol.ScreenSeatView
+import crossy.ui.HeldInviteBar
 import crossy.ui.KickedExit
 import crossy.ui.LegalPage
 import crossy.ui.ReactionSetEditorModel
@@ -135,7 +139,6 @@ import crossy.ui.SelfPuck
 import crossy.store.endgame.RoomOpening
 import crossy.ui.SettingsLoading
 import crossy.ui.SettingsScreen
-import crossy.ui.orderedByActivity
 import crossy.ui.ShareInvite
 import crossy.ui.ShareSheet
 import crossy.ui.ShareSheetLink
@@ -183,6 +186,7 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -252,6 +256,9 @@ internal sealed interface Screen {
     /** A Slop waiting room, over the page it was opened from. */
     data class SlopWait(val roomId: String, val from: Screen = Shell) : Screen
 }
+
+/** How long the bar for a held invite stands, before the reader's own accessibility timeout lengthens it. */
+private const val INVITE_SAID_MS = 10_000L
 
 /** Slop's pages are painted to the edges, and read the insets of the system bars themselves. */
 private val Screen.isPainted: Boolean get() = this is Screen.SlopAsk || this is Screen.SlopWait
@@ -350,6 +357,7 @@ fun CrossyApp(
     // Rooms on sign-out, so the next sign-in lands home.
     var tab by remember { mutableStateOf(ShellTab.ROOMS) }
     val scope = rememberCoroutineScope()
+    val reader = LocalAccessibilityManager.current
     // The caller's personal reaction set (Wave 8.5; D25), held at the shell root so it survives across
     // screens: seeded from GET /me at arrival (null = the default five), updated when Settings saves,
     // and threaded to the room's send fan. Held here rather than in the room so a Settings edit is
@@ -405,6 +413,9 @@ fun CrossyApp(
     }
     LaunchedEffect(session) { session.whenEnded(::signedOut) }
 
+    // An email link that did not sign the person in, for Sign in to say.
+    var linkFailed by remember { mutableStateOf(false) }
+
     // --- Deep-link honoring (parity-deeplinks): three self-contained blocks that consume the
     // PendingLinks slots MainActivity's router fills. Kept narrow and top-level so the tab-shell
     // restructuring landing this wave can reconcile them; nothing here reaches into a screen.
@@ -413,27 +424,43 @@ fun CrossyApp(
     // as a sign-in does (SignInHost.onSignedIn -> Arrival). One stable effect collecting the slot,
     // never keyed on the value: consume() nulls the observed state, and a keyed effect would restart
     // and cancel its own in-flight verify (the OAuthRedirects shape). Never logs the token (type-only
-    // logging, the standing policy). A failed or expired link is swallowed: SignIn already shows its
-    // plain retry for that phase, so a second surface would only double the message (iOS
-    // completePendingMagicLink).
+    // logging, the standing policy). A link that failed, or was used or too old, is said on Sign in, which
+    // is where it leaves the person. False is another sign-in already under way, which speaks for itself.
     LaunchedEffect(pendingLinks) {
         snapshotFlow { pendingLinks.magicLink }.filterNotNull().collect { link ->
             pendingLinks.consumeMagicLink(link)
-            val ok = runCatching { session.completeMagicLink(link.tokenHash, link.type) }
-                .getOrDefault(false)
-            if (ok) screen = Screen.Arrival
+            runCatching { session.completeMagicLink(link.tokenHash, link.type) }
+                .onSuccess { ok -> if (ok) screen = Screen.Arrival }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    android.util.Log.w("CrossyAuth", "email link failed: ${it::class.simpleName}")
+                    if (screen == Screen.SignIn) linkFailed = true
+                }
         }
     }
 
     // The invite (iOS honorPendingInvite): held until signed-in AND arrived (the Shell is the
     // arrived home), then it opens the Join flow prefilled so the code is one tap from joining.
     // Gating on the Shell keeps it from disrupting an active room, a create flow, or the
-    // sign-in/onboarding gates; it waits and honors the moment home is reached.
+    // sign-in/onboarding gates; it waits and honors the moment home is reached. Meanwhile a bar says it
+    // waits, and leads there.
+    var saidInvite by remember { mutableStateOf<PendingInvite?>(null) }
     LaunchedEffect(pendingLinks) {
-        snapshotFlow { pendingLinks.invite to (screen == Screen.Shell) }.collect { (invite, atHome) ->
-            if (invite != null && atHome) {
-                pendingLinks.consumeInvite(invite)
-                joinPrefill = invite.code
+        snapshotFlow { pendingLinks.invite?.let { it to InvitePlace.of(it.code, screen) } }.collectLatest { held ->
+            saidInvite = null
+            val (invite, place) = held ?: return@collectLatest
+            when (place) {
+                InvitePlace.OPENS -> {
+                    pendingLinks.consumeInvite(invite)
+                    joinPrefill = invite.code
+                }
+                InvitePlace.HERE -> pendingLinks.consumeInvite(invite)
+                InvitePlace.SAID -> {
+                    saidInvite = invite
+                    delay(reader?.calculateRecommendedTimeoutMillis(INVITE_SAID_MS, containsText = true, containsControls = true) ?: INVITE_SAID_MS)
+                    saidInvite = null
+                }
+                InvitePlace.WAITS -> Unit
             }
         }
     }
@@ -583,6 +610,8 @@ fun CrossyApp(
                         session, redirects,
                         asked = linkProvider,
                         onAsked = { linkProvider = null },
+                        linkFailed = linkFailed,
+                        onLinkFailedSaid = { linkFailed = false },
                         onSignedIn = { screen = Screen.Arrival },
                     )
 
@@ -728,6 +757,13 @@ fun CrossyApp(
                 }
             }
         }
+        // Under a room's bar, clear of the keys.
+        AnimatedVisibility(
+            visible = saidInvite != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 60.dp),
+        ) { HeldInviteBar(onJoin = { screen = Screen.Shell }) }
         // Somebody signed out signs in from the sheet of a link.
         val linkSignIn = if (screen != Screen.SignIn) null else CrewLinkSignIn(
             isBusy = linkProvider != null, onProvider = { linkProvider = it }, onOther = { linkWaits = true },
@@ -995,6 +1031,9 @@ private fun SignInHost(
     // A provider pressed on the sheet of a crew's link, over this screen.
     asked: SignInProvider?,
     onAsked: () -> Unit,
+    // An email link was refused or never reached the server, and has not been said.
+    linkFailed: Boolean,
+    onLinkFailedSaid: () -> Unit,
     onSignedIn: () -> Unit,
 ) {
     // Which provider's browser trip is out (the tapped button's busy state), and the shared inline
@@ -1061,6 +1100,13 @@ private fun SignInHost(
         onAsked()
     }
 
+    LaunchedEffect(linkFailed) {
+        if (!linkFailed) return@LaunchedEffect
+        val sentence = Copy.arrival.welcome.signInFailed
+        if (otpStep == EmailOtpStep.Closed) error = sentence else otpStep = otpStep.saying(sentence)
+        onLinkFailedSaid()
+    }
+
     SignInScreen(
         busyProvider = busyProvider,
         error = error,
@@ -1085,10 +1131,10 @@ private fun SignInHost(
             val step = otpStep
             if (step is EmailOtpStep.Code) scope.launch {
                 otpBusy = true
-                // A failed resend keeps the code entry standing (the screen's countdown already
-                // restarted); the user still has the prior code and can retry the send.
-                runCatching { session.sendEmailOtp(step.email) }
+                // A failed resend keeps the code entry standing: the person still has the code before it.
+                val sent = runCatching { session.sendEmailOtp(step.email) }.isSuccess
                 otpBusy = false
+                otpStep = step.resent(sent)
             }
         },
         onVerifyCode = { code ->
@@ -1101,7 +1147,7 @@ private fun SignInHost(
                 if (ok) {
                     onSignedIn()
                 } else {
-                    otpStep = EmailOtpStep.Code(step.email, Copy.arrival.code.error.verifyFailed)
+                    otpStep = step.copy(error = Copy.arrival.code.error.verifyFailed)
                 }
             }
         },
@@ -1169,44 +1215,28 @@ private fun RoomsHost(
     val context = LocalContext.current
     val avatars = rememberAvatarImageCache()
     val selfAvatar = rememberAvatarBitmap(avatars, me?.avatarUrl)
-    var games by remember { mutableStateOf<List<GameSummary>>(emptyList()) }
-    // The cursor for the next page ([ApiPage.nextBefore]); null once exhausted. `exhausted` also flips
-    // on an empty page (the §12 end of iteration).
-    var nextBefore by remember { mutableStateOf<String?>(null) }
-    var exhausted by remember { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(true) }
-    var refreshing by remember { mutableStateOf(false) }
-    var loadingMore by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     // The shelf's shape at its last load, read once as this host starts, so the first load draws
     // that many loading cards (docs/design/loading.md rule 4); each landed first page rewrites it.
     val shapes = rememberListShapeStore()
     val rememberedShape = remember { shapes.rooms }
-
-    // The first page (or a refresh): replace the list. Order WITHIN the page by activity (the server
-    // sends this order; the client sort is belt-and-suspenders, iOS reload), never across pages.
-    suspend fun reload() {
-        error = null
-        runCatching { session.api.listGames() }
-            .onSuccess { page ->
-                games = orderedByActivity(page.rows)
-                nextBefore = page.nextBefore
-                exhausted = page.nextBefore == null
-                shapes.rememberRooms(RoomShelfCounts.of(page.rows))
-            }
-            // The §12 code through ArrivalFailure, rendered as one coded sentence; the raw exception
-            // stays out of the UI (INV: no server prose on screen), and its kind goes to the log.
-            .onFailure {
-                android.util.Log.w("CrossyRooms", "rooms failed: ${it::class.simpleName}: ${it.message?.take(160)}")
-                error = it.arrivalFailure().sentence
-            }
+    val rooms = remember(session) {
+        RoomsList(
+            page = { before -> session.api.listGames(before = before) },
+            onFirstPage = { shapes.rememberRooms(RoomShelfCounts.of(it)) },
+            // What is said comes from the §12 code alone (no server prose on screen); the kind goes to the log.
+            onFailed = { android.util.Log.w("CrossyRooms", "rooms failed: ${it::class.simpleName}: ${it.message?.take(160)}") },
+        )
     }
-
-    LaunchedEffect(Unit) {
-        loading = true
-        reload()
-        loading = false
+    LaunchedEffect(rooms) { rooms.load() }
+    // Back in the app: friends played on while the person was away.
+    var hasLeft by remember { mutableStateOf(false) }
+    LifecycleStartEffect(rooms) {
+        val read = if (hasLeft) scope.launch { rooms.returned() } else null
+        onStopOrDispose {
+            hasLeft = true
+            read?.cancel()
+        }
     }
 
     // Open a card's room: as it stands, or with its replay playing (Watch replay). The tapped card
@@ -1216,16 +1246,16 @@ private fun RoomsHost(
         scope.launch {
             runCatching { session.api.game(summary.gameId) }
                 .onSuccess { onOpenGame(it, summary.completedAt, summary.abandonedAt, opening) }
-                .onFailure { error = it.arrivalFailure().sentence }
+                .onFailure { rooms.say(it.arrivalFailure()) }
         }
     }
 
     RoomsListScreen(
-        games = games,
+        games = rooms.rows,
         ground = ground,
-        isLoading = loading,
-        isRefreshing = refreshing,
-        error = error,
+        isLoading = rooms.isLoading,
+        isRefreshing = rooms.isRefreshing,
+        error = rooms.failure?.sentence,
         onOpen = { summary -> open(summary, RoomOpening.ROOM) },
         onReplay = { summary -> open(summary, RoomOpening.REPLAY) },
         inviteHost = AppConfig.inviteHost(),
@@ -1236,32 +1266,10 @@ private fun RoomsHost(
         self = me?.let { SelfPuck(it.userId, it.displayName.orEmpty(), selfAvatar) },
         onOpenSettings = onOpenSettings,
         onRefresh = {
-            scope.launch {
-                refreshing = true
-                reload()
-                crews.model.reload()
-                refreshing = false
-            }
+            scope.launch { rooms.refresh() }
+            scope.launch { crews.model.reload() }
         },
-        onLoadMore = {
-            val cursor = nextBefore
-            if (!exhausted && !loadingMore && cursor != null) {
-                scope.launch {
-                    loadingMore = true
-                    runCatching { session.api.listGames(before = cursor) }
-                        .onSuccess { page ->
-                            // Order the incoming page within itself, then append after the pages
-                            // already shown (never a global re-sort, §12 pagination stability).
-                            games = games + orderedByActivity(page.rows)
-                            nextBefore = page.nextBefore
-                            exhausted = page.rows.isEmpty() || page.nextBefore == null
-                        }
-                        // A failed load-more never blanks what is on screen; pull to refresh recovers.
-                        .onFailure { exhausted = false }
-                    loadingMore = false
-                }
-            }
-        },
+        onLoadMore = { scope.launch { rooms.more() } },
         onJoinByCode = onJoin,
         onCreate = onCreate,
         onOpenDemo = onOpenDemo,
@@ -1800,6 +1808,9 @@ private fun RoomHost(
     // instant a kick lands (wired in the effect below), so no silent reconnect loop runs behind the
     // KickedExit notice.
     var kicked by remember(puzzle) { mutableStateOf(false) }
+    // The server refused a redial for good, so the driver has stopped: the host removed the person while
+    // their phone slept, or the room is not theirs to open any more.
+    var refused by remember(puzzle) { mutableStateOf<ErrorCode?>(null) }
     // The instant the driver's next reconnect dial is due (SessionDriver.onReconnectScheduled). The
     // room bar counts it down while reconnecting; a stale value after the socket returns live is never
     // rendered (the chip gates on sync), so no clear step is needed (DESIGN.md §8).
@@ -1872,6 +1883,7 @@ private fun RoomHost(
                     // The driver owns the clock and hands the root the instant the next dial is due
                     // (DESIGN.md §8): the room bar shows it as the quiet countdown while reconnecting.
                     onReconnectScheduled = { deadline -> reconnectRetryAt = deadline },
+                    onRefused = { refused = it },
                     makeTransport = {
                         WebSocketTransport(
                             url = wsUrl,
@@ -1907,8 +1919,10 @@ private fun RoomHost(
     // so one member's avatar fetches once however many times the sheet opens.
     val avatarCache = rememberAvatarImageCache()
     val avatars = RosterAvatars { url -> rememberAvatarBitmap(avatarCache, url) }
-    if (kicked) {
+    if (kicked || refused == ErrorCode.DENIED) {
         KickedExit(ground = ground, onExit = onExit)
+    } else if (refused != null) {
+        KickedExit(ground = ground, onExit = onExit, sentence = Copy.common.errors.unknown)
     } else {
         RoomScreen(
             store = store,
@@ -1978,7 +1992,10 @@ private fun RoomHost(
                 gameId?.let { id ->
                     scope.launch {
                         runCatching { store.joinIn { session.api.changeRole(id, Role.SOLVER).role } }
-                            .onFailure { android.util.Log.w("CrossyRoom", "role change failed: ${it::class.simpleName}") }
+                            .onFailure {
+                                android.util.Log.w("CrossyRoom", "role change failed: ${it::class.simpleName}")
+                                if (it !is CancellationException) notices.post(RoomNotice.joinInFailed(it.arrivalFailure()))
+                            }
                     }
                 }
             },

@@ -20,7 +20,6 @@ import {
 import { GROUP_ORDER, titleOf } from "../actions/registry";
 import { capsOf } from "../actions/rows";
 import { words } from "../actions/words";
-import { useInShell } from "../inShell";
 import type { ActionContext, KeyBinding, StudioAction } from "../contracts";
 
 const say = words.keys;
@@ -65,7 +64,6 @@ export function ShortcutsDialog({
   actions: readonly StudioAction[];
 }) {
   const mac = useMemo(() => isMacPlatform(navigator.userAgent), []);
-  const inShell = useInShell();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
@@ -106,11 +104,9 @@ export function ShortcutsDialog({
             <Row does={say.commandMenu}>
               <Keys bindings={[SHELL_CHORDS.commandMenu]} mac={mac} />
             </Row>
-            {inShell && (
-              <Row does={solving.sidebar}>
-                <Keys bindings={[SHELL_CHORDS.sidebar]} mac={mac} />
-              </Row>
-            )}
+            <Row does={solving.sidebar}>
+              <Keys bindings={[SHELL_CHORDS.sidebar]} mac={mac} />
+            </Row>
           </Group>
         </div>
       </DialogContent>

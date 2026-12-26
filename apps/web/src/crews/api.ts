@@ -33,6 +33,7 @@ import { answersWith, nothing, WAIT_MS } from "../net/answers";
 import type { Answer as AnswerOf, WhyNotOf } from "../net/answers";
 import { authedFetch } from "../net/authedFetch";
 import type { Bearer } from "../net/authedFetch";
+import { leavings } from "./leaving";
 
 type Code =
   | CrewErrorCode
@@ -92,6 +93,7 @@ export interface CrewsApi {
   addPeople(crewId: string, request: AddPeopleRequest): Promise<Answer<Crew>>;
   name(crewId: string, name: string | null): Promise<Answer<Crew>>;
   me(crewId: string, change: CrewMeRequest): Promise<Answer<true>>;
+  /** The request outlives the page. */
   leave(crewId: string): Promise<Answer<true>>;
   /** Remove a person, or take a question back. */
   remove(crewId: string, userId: string): Promise<Answer<true>>;
@@ -133,15 +135,23 @@ const startedGame = (body: unknown): StartedGame | null => {
     : null;
 };
 
+/** Being in too many crews is judged by the server, and it has to know of the ones just left. */
+const leavingFirst = async <T>(ask: () => Promise<T>): Promise<T> => {
+  await leavings.sendNow();
+  return ask();
+};
+
 export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
   const ask = <T>(
     method: string,
     path: string,
     read: (body: unknown) => T | null,
     body?: unknown,
+    how?: RequestInit,
   ): Promise<Answer<T>> =>
     answerOf(
       authedFetch(bearer, `${apiBase}${path}`, {
+        ...how,
         method,
         signal: AbortSignal.timeout(WAIT_MS),
         ...(body === undefined
@@ -164,12 +174,14 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
         `${crew(id)}/games?before=${encodeURIComponent(before)}`,
         readCrewGames,
       ),
-    make: (request = {}) => ask("POST", "/crews", readCrewAnswer, request),
+    make: (request = {}) =>
+      leavingFirst(() => ask("POST", "/crews", readCrewAnswer, request)),
     addPeople: (id, request) =>
       ask("POST", `${crew(id)}/people`, readCrewAnswer, request),
     name: (id, name) => ask("PATCH", crew(id), readCrewAnswer, { name }),
     me: (id, change) => ask("PATCH", `${crew(id)}/me`, nothing, change),
-    leave: (id) => ask("DELETE", `${crew(id)}/me`, nothing),
+    leave: (id) =>
+      ask("DELETE", `${crew(id)}/me`, nothing, undefined, { keepalive: true }),
     remove: (id, userId) =>
       ask(
         "DELETE",
@@ -177,7 +189,8 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
         nothing,
       ),
     newLink: (id) => ask("POST", `${crew(id)}/link`, readCrewLink),
-    joinByLink: (token) => ask("POST", "/crews/join", joinedCrew, { token }),
+    joinByLink: (token) =>
+      leavingFirst(() => ask("POST", "/crews/join", joinedCrew, { token })),
     joinPuzzle: (id, gameId) =>
       ask(
         "POST",

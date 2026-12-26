@@ -12,11 +12,13 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
-import type { Place } from "@crossy/protocol";
+import type { Invitations, Place } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { toast } from "@/components/ui/sonner";
 import { pageMoments } from "../net/moments";
+import type { Answer } from "./api";
 import { useCrewsDesk } from "./desk";
+import { leavings } from "./leaving";
 import { InvitationStore } from "./invitationStore";
 import type { InvitationsView } from "./invitationStore";
 import { crewName, sayWhyNot } from "./words";
@@ -28,6 +30,11 @@ export interface InvitationsDesk {
   readonly join: (id: string) => Promise<void>;
   /** Not now, with six seconds to change it. */
   readonly pass: (id: string) => void;
+  /** Answer something home says once about a crew. */
+  readonly answerNotice: (
+    notice: Invitations["notices"][number],
+    keepShowing: boolean,
+  ) => void;
 }
 
 const Desk = createContext<InvitationsDesk | null>(null);
@@ -67,16 +74,23 @@ export function InvitationsProvider({
       api,
       moments: pageMoments,
       now: Date.now,
+      left: leavings.hidden,
       lessMotion: () =>
         window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     });
     const refuse = (message: string): void =>
       toast({ id: "crew", tone: "error", message });
+    const said = (answer: Answer<true>): void => {
+      if (!answer.ok) refuse(sayWhyNot(answer));
+    };
     return {
       store,
       you,
       join: async (id) => {
-        const crew = store.getSnapshot().rows.get(id)?.crew;
+        const row = store.getSnapshot().rows.get(id);
+        const crew = row?.crew;
+        // Before joining a crew the server hears of the ones just left (leaving.ts).
+        if (row?.kind === "crew") await leavings.sendNow();
         const answer = await store.join(id);
         if (!answer.ok)
           // Here it is about a room, not a crew's link.
@@ -108,17 +122,25 @@ export function InvitationsProvider({
           duration: UNDO_MS,
           action: {
             label: Copy.crews.said.undo,
-            onPress: () => void store.undo(id),
+            onPress: () => void store.undo(id).then(said),
           },
         });
-        void store.pass(id).then((answer) => {
-          if (!answer.ok) refuse(sayWhyNot(answer));
-        });
+        void store.pass(id).then(said);
       },
+      answerNotice: (notice, keepShowing) =>
+        void store.answerNotice(notice, keepShowing).then(said),
     };
   }, [api, you]);
 
   useEffect(() => desk?.store.start(), [desk]);
+  const left = crews?.left;
+  const was = useRef(left);
+  useEffect(() => {
+    if (left === was.current) return;
+    was.current = left;
+    desk?.store.settle();
+    desk?.store.ask();
+  }, [desk, left]);
   useEffect(() => desk?.store.on(board ? "board" : "elsewhere"), [desk, board]);
   const first = useRef(true);
   useEffect(() => {

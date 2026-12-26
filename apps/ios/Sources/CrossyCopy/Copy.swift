@@ -570,7 +570,7 @@ public enum Copy {
         public static var all: String { CopyTable.string("crews.all", "Crews") }
 
         /// New crew
-        /// Note: Button that makes a crew of one, the person pressing, with a link to send. Also what a crew is called while its maker is alone in it and has not named it.
+        /// Note: Button that opens the page of a new crew, with the reader alone at the table. The crew is made once there is something to keep, which is a name, a copied or shared link, or a puzzle started. Also what a crew is called while its maker is alone in it and has not named it.
         public static var new: String { CopyTable.string("crews.new", "Crews") }
 
         /// Loading your crews…
@@ -729,7 +729,7 @@ public enum Copy {
             public static var making: String { CopyTable.string("crews.page.making", "Crews") }
 
             /// You're making a puzzle
-            /// Note: Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making.
+            /// Note: Name of a row under that heading when the reader is who asked Slop, and the line under the crew's name on home meanwhile. For anyone else both say crews.invitation.making.
             public static var youMake: String { CopyTable.string("crews.page.youMake", "Crews") }
 
             /// {size}, {level}.
@@ -898,8 +898,12 @@ public enum Copy {
                 public static var last: String { CopyTable.string("crews.confirm.leave.last", "Crews") }
 
                 /// Leave crew
-                /// Note: Button that leaves the crew.
+                /// Note: Button that leaves the crew. A line with Undo follows (crews.said.left).
                 public static var yes: String { CopyTable.string("crews.confirm.leave.yes", "Crews") }
+
+                /// Turn off invitations
+                /// Note: Button beside Leave crew, while the crew's invitations are on for the reader. Pressing the button does what the switch does, and leaves the reader in the crew.
+                public static var instead: String { CopyTable.string("crews.confirm.leave.instead", "Crews") }
             }
 
             public enum remove {
@@ -959,9 +963,15 @@ public enum Copy {
 
         public enum said {
             /// You left {crew}.
-            /// Note: Toast on home after leaving a crew.
+            /// Note: On home after leaving a crew, with crews.said.undo beside it for eight seconds, or for as long as the pointer or the keyboard is on the line. The server hears of it only then.
             public static func left(crew: String) -> String {
                 CopyTable.format("crews.said.left", "Crews", crew)
+            }
+
+            /// You're still in {crew}.
+            /// Note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was.
+            public static func stayed(crew: String) -> String {
+                CopyTable.format("crews.said.stayed", "Crews", crew)
             }
 
             /// You're in {crew}.
@@ -991,7 +1001,7 @@ public enum Copy {
             public static var passed: String { CopyTable.string("crews.said.passed", "Crews") }
 
             /// Undo
-            /// Note: Button on that toast. The invitation goes back to the top of home.
+            /// Note: Button on that toast, and on the line that says the reader left a crew. The invitation goes back to the top of home, or the reader is back in the crew.
             public static var undo: String { CopyTable.string("crews.said.undo", "Crews") }
         }
 
@@ -1003,6 +1013,12 @@ public enum Copy {
             /// This crew is full.
             /// Note: Shown when joining a crew, or adding people to one, is refused because it would have more than twelve people.
             public static var full: String { CopyTable.string("crews.error.full", "Crews") }
+
+            /// Couldn't leave {crew}. Try again from the crew's page.
+            /// Note: Shown when leaving a crew failed after the time for Undo had passed. The crew is back in every list.
+            public static func notLeft(crew: String) -> String {
+                CopyTable.format("crews.error.notLeft", "Crews", crew)
+            }
 
             /// Your account can't make crews yet.
             /// Note: Shown when a person who was invited to a crew tries to make one of their own before crews are open to everyone.
@@ -2865,7 +2881,7 @@ public enum Copy {
         public static var typeInstead: String { CopyTable.string("join.typeInstead", "Join") }
 
         /// Invite code or link
-        /// Note: Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label.
+        /// Note: Label of the field for the room's invite code. A pasted invite link works too. On iOS and Android the field is a row of eight squares and this is its spoken label; on web it stands over a plain field, in Join with code.
         public static var field: String { CopyTable.string("join.field", "Join") }
 
         /// The camera's off for Crossy. Type the code, or turn the camera on in Settings.
@@ -2906,7 +2922,7 @@ public enum Copy {
             public static var notFound: String { CopyTable.string("join.error.notFound", "Join") }
 
             /// That isn't a code Crossy recognizes.
-            /// Note: Shown when the server could not read what was sent as a code.
+            /// Note: Shown when what was sent could not be read as a code, and on web also when no room has the code that was typed.
             public static var invalidCode: String { CopyTable.string("join.error.invalidCode", "Join") }
         }
 
@@ -4134,8 +4150,8 @@ public enum Copy {
                 /// Note: Title of the confirmation dialog.
                 public static var title: String { CopyTable.string("settings.account.deleteConfirm.title", "Settings") }
 
-                /// This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.
-                /// Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
+                /// This can't be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.
+                /// Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
                 public static var body: String { CopyTable.string("settings.account.deleteConfirm.body", "Settings") }
 
                 /// Delete account
@@ -4683,11 +4699,11 @@ public enum Copy {
 
         public enum newGame {
             /// Make a puzzle
-            /// Note: Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword.
+            /// Note: Button in New game that opens Slop, where someone types a few words and gets a crossword.
             public static var make: String { CopyTable.string("slop.newGame.make", "Slop") }
 
             /// Type a few words
-            /// Note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
+            /// Note: Beside Make a puzzle in New game, saying what Make a puzzle asks for.
             public static var title: String { CopyTable.string("slop.newGame.title", "Slop") }
         }
 

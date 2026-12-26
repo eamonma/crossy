@@ -163,17 +163,13 @@ describe("/studio", () => {
   it.each([
     ["an account with the feature", MAKER],
     ["an account without it", ACCOUNT],
-  ])(
-    "opens for %s inside the app, with one way home and one title",
-    async (_who, session) => {
-      await openStudio(createMockIdentity({ initialSession: session }));
-      expect(sidebar()).not.toBeNull();
-      expect(rooms()).toHaveLength(1);
-      expect(named("Back to Crossy")).toBeUndefined();
-      expect(host.querySelectorAll("h1")).toHaveLength(1);
-      expect(host.querySelectorAll("main")).toHaveLength(1);
-    },
-  );
+  ])("opens for %s inside the app, with one title", async (_who, session) => {
+    await openStudio(createMockIdentity({ initialSession: session }));
+    expect(sidebar()).not.toBeNull();
+    expect(rooms()).toHaveLength(1);
+    expect(host.querySelectorAll("h1")).toHaveLength(1);
+    expect(host.querySelectorAll("main")).toHaveLength(1);
+  });
 
   it("INV-S11: the sidebar beside it is out of analytics with it", async () => {
     await openStudio(createMockIdentity({ initialSession: MAKER }));

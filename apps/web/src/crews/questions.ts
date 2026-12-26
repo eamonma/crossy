@@ -1,4 +1,4 @@
-// What a crew's page asks before it does something that cannot be undone, and who may do it. Pure: the
+// What a crew's page asks before it does something grave, and who may do it. Pure: the
 // page gives the act.
 import { longestIn } from "@crossy/protocol";
 import type { Crew, CrewPerson } from "@crossy/protocol";
@@ -25,7 +25,14 @@ export const canTakeBack = (
   person.asked &&
   (crew.canRemove === you || crew.you.asked.includes(person.userId));
 
-export function askLeave(crew: Crew, you: string, act: Act): Question {
+/** `turnOff` turns this crew's invitations off, which may be all that somebody leaving wants. It is offered
+ * only while there are any. */
+export function askLeave(
+  crew: Crew,
+  you: string,
+  act: Act,
+  turnOff: Act,
+): Question {
   const words = C.leave;
   const called = calledAtTable(crew.people);
   const rest = crew.people.filter(
@@ -43,6 +50,10 @@ export function askLeave(crew: Crew, you: string, act: Act): Question {
     yes: words.yes,
     grave: true,
     act,
+    instead:
+      crew.you.invitations === "on"
+        ? { yes: words.instead, act: turnOff }
+        : undefined,
   };
 }
 

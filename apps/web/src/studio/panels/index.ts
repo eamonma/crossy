@@ -1,11 +1,9 @@
-// Every panel the Studio has, in the order they are offered. A panel still being made is a named
-// empty place, collapsed in the layouts that have it: give it its `Component` here and it opens.
+// Every panel the Studio has, in the order they are offered.
 import { Copy } from "@crossy/copy/studio";
 import type { PanelDefinition, PanelId } from "../contracts";
 import { laterPanel } from "../later";
 import { panelBook } from "../layout/format";
-import type { PanelBook, PanelFacts } from "../layout/format";
-import { notBuilt } from "./NotBuilt";
+import type { PanelBook } from "../layout/format";
 import { Fill } from "./Fill";
 import { Problems } from "./Problems";
 import { Statistics } from "./Statistics";
@@ -13,14 +11,10 @@ import { ThemeEntries } from "./ThemeEntries";
 import { Todo } from "./Todo";
 import { WordList } from "./WordList";
 
-type Rest = Omit<PanelDefinition, "id" | "title" | "tab" | "Component"> &
-  Partial<Pick<PanelDefinition, "Component">>;
-const define = (id: PanelId, rest: Rest): PanelDefinition & PanelFacts => ({
+type Rest = Omit<PanelDefinition, "id" | "title" | "tab">;
+const define = (id: PanelId, rest: Rest): PanelDefinition => ({
   id,
   ...Copy.studio.panels[id],
-  ...(rest.Component === undefined
-    ? { Component: notBuilt(id), notReady: true }
-    : { Component: rest.Component }),
   ...rest,
 });
 
@@ -28,7 +22,7 @@ const define = (id: PanelId, rest: Rest): PanelDefinition & PanelFacts => ({
 // have one least width, so the grid stands still from step to step in a narrow window too.
 const LIST_WIDTH = 232;
 
-export const PANELS: readonly (PanelDefinition & PanelFacts)[] = [
+export const PANELS: readonly PanelDefinition[] = [
   define("fill", {
     minSize: [300, 240],
     idealSize: "wide",

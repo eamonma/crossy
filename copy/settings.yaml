@@ -109,12 +109,13 @@ messages:
     text: In a game, tap or hold the reaction key, bottom left of the keyboard, to send one.
     note: Second line of the Reactions page, telling the person how to send a reaction during a game.
     overrides:
-      android:
-        text: Tap or hold the reaction button in a game to send one.
-        why: Android still has the floating reaction button that the iOS reaction key replaced. It takes the iOS line when Home Row reaches Android (ROADMAP 17.9).
       web:
         text: Press / in a game to open them. ! and ? send the first two.
-        why: Web sends reactions from the keyboard, so it names the keys. Keep / ! and ? as is.
+        why: Web sends reactions from the keyboard, so it names the keys. Keep / ! and ? as is. On a phone or tablet settings.reactions.howToSendTouch takes its place.
+  settings.reactions.howToSendTouch:
+    text: To send an emoji, tap one under the grid in a game.
+    platforms: [web]
+    note: Second line of the Reactions section on a phone or tablet, where there may be no keyboard. The five stand in a row under the grid of every game.
   settings.reactions.editInstruction:
     text: Tap one to replace it.
     note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
@@ -596,8 +597,8 @@ messages:
     text: Delete your account?
     note: Title of the confirmation dialog.
   settings.account.deleteConfirm.body:
-    text: This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.
-    note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
+    text: This can't be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.
+    note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
   settings.account.deleteConfirm.action:
     text: Delete account
     note: Destructive button in the confirmation dialog.

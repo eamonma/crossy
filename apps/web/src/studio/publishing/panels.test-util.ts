@@ -24,20 +24,30 @@ export async function openPanels(
   while (!puzzle.store.read().editable)
     await new Promise((resolve) => setTimeout(resolve, 0));
   let keys = 0;
+  let refused = false;
+  /** The way there and back, until the account takes no more of this sign-in. */
+  const taken: Carry = async (deliver) =>
+    refused
+      ? { status: "notSignedIn" }
+      : carry === undefined
+        ? deliver()
+        : carry(deliver);
+  /** Times the maker went to sign in. */
+  const signIns = { count: 0 };
   const online = openOnline(
     puzzle,
     {
-      publishing: server.publishing(carry),
-      versions: server.versionsPort(carry),
+      publishing: server.publishing(taken),
+      versions: server.versionsPort(taken),
       session: here.session,
       moments: here.moments,
       presses: createPressStore(null),
       newKey: () => `k${++keys}`,
       now,
+      signIn: () => void (signIns.count += 1),
     },
     {
       saveToAccount: () => void here.puzzles.saveToAccount(id),
-      signInHref: "/",
       inviteHref,
       roomHref: ({ gameId }) => `/game/${gameId}`,
     },
@@ -56,6 +66,8 @@ export async function openPanels(
     puzzle,
     online,
     props,
+    signIns,
+    refuseSignIn: () => void (refused = true),
     close(): void {
       online.close();
       puzzle.close();

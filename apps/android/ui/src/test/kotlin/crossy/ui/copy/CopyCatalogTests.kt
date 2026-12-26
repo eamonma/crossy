@@ -42,7 +42,10 @@ class CopyCatalogTests {
 
     @Test
     fun androidReadsItsOverrideAndItsOwnKeys_copyCatalog() {
-        assertEquals("Tap or hold the reaction button in a game to send one.", Copy.settings.reactions.howToSend)
+        assertEquals(
+            "In a game, tap or hold the reaction key, bottom left of the keyboard, to send one.",
+            Copy.settings.reactions.howToSend,
+        )
         assertEquals("These settings apply to this device only.", Copy.settings.solving.footer)
         assertEquals("Couldn't load Settings.", Copy.settings.loadError.message)
         assertEquals("Delete account…", Copy.settings.account.delete)

@@ -11,11 +11,13 @@
 // only what the session carries (name, avatar, guest flag, provider); entering the page reloads
 // GET /me so the name and reactions shown are the app-DB truth.
 import { useEffect, useState } from "react";
+import type { AppConfig } from "../config/config";
 import type { Identity, IdentitySession } from "../identity";
 import type { Navigate } from "../nav";
 import { gameHref, homeHref } from "../nav";
 import { usePlan } from "../plan/PlanProvider";
 import { PlanSection, showsPlan } from "../plan/PlanSection";
+import { SignInButtons } from "./AuthBar";
 import { type Bearer } from "./homeData";
 import { PageTitle } from "./primitives";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -29,12 +31,15 @@ import { SolvingSection } from "./settings/SolvingSection";
 
 export function Settings({
   identity,
+  config,
   apiBase,
   bearer,
   navigate,
   params,
 }: {
   identity: Identity;
+  /** What a guest signs in with, in Account. */
+  config: AppConfig;
   apiBase: string;
   /** The REST bearer for DELETE /account: resolved at the confirm click, retried once on 401. */
   bearer: Bearer;
@@ -152,6 +157,17 @@ export function Settings({
               {session !== null && (
                 <AccountSection
                   session={session}
+                  signIn={
+                    session.isAnonymous && (
+                      <SignInButtons
+                        identity={identity}
+                        config={config}
+                        allowGuest={false}
+                        align="start"
+                        providerTone="secondary"
+                      />
+                    )
+                  }
                   apiBase={apiBase}
                   bearer={bearer}
                   onSignOut={() => void identity.signOut()}

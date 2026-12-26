@@ -289,10 +289,10 @@
 /* Button in the message slop.card.ready. At most 24 characters. */
 "slop.card.play" = "Open puzzle";
 
-/* Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword. */
+/* Button in New game that opens Slop, where someone types a few words and gets a crossword. */
 "slop.newGame.make" = "Make a puzzle";
 
-/* Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle. */
+/* Beside Make a puzzle in New game, saying what Make a puzzle asks for. */
 "slop.newGame.title" = "Type a few words";
 
 /* Spoken by a screen reader while the page behind a waiting room's link loads. */

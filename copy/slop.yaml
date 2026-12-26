@@ -477,10 +477,11 @@ messages:
     note: Button in the message slop.card.ready. At most 24 characters.
   slop.newGame.make:
     text: Make a puzzle
-    note: Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword.
+    note: Button in New game that opens Slop, where someone types a few words and gets a crossword.
   slop.newGame.title:
     text: Type a few words
-    note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
+    platforms: [ios, android]
+    note: Beside Make a puzzle in New game, saying what Make a puzzle asks for.
 
   # The page behind a waiting room's link
 

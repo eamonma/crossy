@@ -139,7 +139,7 @@ import {
   togglePartyHref,
 } from "./nav";
 import { readGameSlop, initialOf } from "@crossy/protocol";
-import type { CrewBrief } from "@crossy/protocol";
+import type { CrewBrief, ErrorCode } from "@crossy/protocol";
 import type { Arrival } from "./slop/arrival";
 import { FinishOffer, maskOf, useStandAtFinish } from "./crews/FinishOffer";
 import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
@@ -257,7 +257,23 @@ export function joinError(
       : Copy.join.error.linkInvalid;
   }
   if (status === 404) return Copy.join.error.notFound;
+  if (status === 429) return Copy.arrival.email.error.rateLimited;
   return Copy.common.errors.unknown;
+}
+
+/** Why the room let this person go, after it had opened (PROTOCOL.md section 11). DENIED is a removal
+ * alone here: the denylist holds nobody else. */
+export function refusedError(code: ErrorCode): {
+  message: string;
+  retry: boolean;
+} {
+  if (code === "DENIED")
+    return { message: Copy.common.removedByHost, retry: false };
+  if (code === "NOT_PARTICIPANT")
+    return { message: Copy.join.error.inviteRequired, retry: false };
+  if (code === "GAME_NOT_FOUND")
+    return { message: Copy.join.error.notFound, retry: false };
+  return { message: Copy.common.errors.unknown, retry: true };
 }
 
 /** The account a room is opened for. */
@@ -445,7 +461,14 @@ export function LiveApp({
       // Resolve a fresh token before every hello (reconnects included) so an expired access token
       // never wedges the reconnect loop. The same bearer resolves it: the ?token= override feeds
       // its fixed string straight back, the identity port refreshes near expiry otherwise.
-      connection = connectToGame({ url: wsUrl, getToken: bearer.getToken });
+      connection = connectToGame({
+        url: wsUrl,
+        getToken: bearer.getToken,
+        onRefused: (refusal) => {
+          if (!cancelled)
+            setState({ phase: "error", ...refusedError(refusal) });
+        },
+      });
       if (cancelled) {
         connection.close();
         return;
@@ -636,6 +659,7 @@ export function LiveApp({
     <LiveGame
       ready={state.ready}
       identity={identity}
+      turnstileSiteKey={config.turnstileSiteKey}
       navigate={navigate}
       inShell={inShell}
       params={params}
@@ -788,9 +812,12 @@ export function LiveGame({
   inShell,
   params,
   arrival,
+  turnstileSiteKey,
 }: {
   ready: Ready;
   identity: Identity;
+  /** The captcha's key, for a guest who signs in with an email code. */
+  turnstileSiteKey?: string | undefined;
   navigate: Navigate;
   inShell: boolean;
   params: URLSearchParams;
@@ -815,6 +842,7 @@ export function LiveGame({
   );
   const [role, setRole] = useState<Role>(ready.role);
   const [upgrading, setUpgrading] = useState(false);
+  const [upgradeFailed, setUpgradeFailed] = useState<string | null>(null);
   // Guests can never hold solver (server FULL_ACCOUNT_REQUIRED). blockedByAccount also flips on
   // for a stale client the server refuses, so the sign-in gate replaces a raw error in that race.
   const [blockedByAccount, setBlockedByAccount] = useState(false);
@@ -1263,6 +1291,7 @@ export function LiveGame({
 
   async function upgrade(): Promise<void> {
     setUpgrading(true);
+    setUpgradeFailed(null);
     try {
       // Ride the seam: a stale token 401s once, refreshes, and replays (INV-11), so an upgrade
       // near token expiry lands instead of failing silently.
@@ -1281,10 +1310,12 @@ export function LiveGame({
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       if (res.status === 403 && body.error === "FULL_ACCOUNT_REQUIRED") {
         setBlockedByAccount(true);
+        return;
       }
+      setUpgradeFailed(Copy.common.errors.unknown);
     } catch {
-      // authedFetch throws only on a signed-out bearer; the upgrade simply did not happen, so the
-      // spectate banner stays as-is and the player can retry.
+      // Nobody heard. A signed-out bearer throws here too, and its room gives way to the sign-in page.
+      setUpgradeFailed(Copy.common.errors.network);
     } finally {
       setUpgrading(false);
     }
@@ -1714,6 +1745,8 @@ export function LiveGame({
             onAppleSignIn={startAppleSignIn}
             upgrading={upgrading}
             signingIn={signingIn}
+            failed={upgradeFailed}
+            anotherWay={{ identity, turnstileSiteKey }}
           />
         )}
 

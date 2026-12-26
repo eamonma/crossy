@@ -119,9 +119,15 @@ export function sayUntil(nextAt: string): string {
   );
 }
 
+/** Why an ask came to nothing, or why there was no crew to ask for. */
+export type Refused =
+  WhyNot | { readonly why: "noCrew"; readonly said: string };
+
 /** Why nothing was asked, or why something else came to nothing. */
-export function sayWhyNot(problem: WhyNot, forCrew = false): string {
+export function sayWhyNot(problem: Refused, forCrew = false): string {
   switch (problem.why) {
+    case "noCrew":
+      return problem.said;
     case "SLOP_WORDS":
       return S.no[problem.body.no ?? "characters"];
     case "SLOP_DAY_FULL":

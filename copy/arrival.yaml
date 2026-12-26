@@ -131,7 +131,7 @@ messages:
   arrival.email.error.rateLimited:
     text: Too many tries just now. Wait a moment, then try again.
     platforms: [web]
-    note: Shown on the email or code step when the person sent or tried codes too often in a short time.
+    note: Shown on the email or code step when the person sent or tried codes too often in a short time. Also when somebody tried to join rooms too often, by a link or in Join with code.
 
   # Email, step two: the code
 

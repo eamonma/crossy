@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link2Icon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { inviteCodeIn, looksLikeLink } from "../domain/invite";
 import { authedFetch, type Bearer } from "../net/authedFetch";
 
 export function RoomJoin({
@@ -22,9 +24,10 @@ export function RoomJoin({
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const field = useId();
   async function join(value: string) {
-    const code = value.replace(/\s/g, "");
-    if (!/^[2-9A-HJ-NP-Za-hj-np-z]{8}$/.test(code)) {
+    const code = inviteCodeIn(value);
+    if (code === null) {
       setError(Copy.join.error.invalidCode);
       return;
     }
@@ -34,15 +37,19 @@ export function RoomJoin({
       const res = await authedFetch(bearer, apiBase + "/games/join", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ code: code.toUpperCase() }),
+        body: JSON.stringify({ code }),
       });
       if (!res.ok) {
         setError(
           res.status === 403
             ? Copy.common.removedByHost
             : res.status === 404 || res.status === 400
-              ? Copy.join.error.invalidCode
-              : Copy.common.errors.unknown,
+              ? looksLikeLink(value)
+                ? Copy.join.error.notFound
+                : Copy.join.error.invalidCode
+              : res.status === 429
+                ? Copy.arrival.email.error.rateLimited
+                : Copy.common.errors.unknown,
         );
         return;
       }
@@ -71,10 +78,11 @@ export function RoomJoin({
             void join(String(new FormData(e.currentTarget).get("code")));
           }}
         >
+          <Label htmlFor={field}>{Copy.join.field}</Label>
           <Input
+            id={field}
             name="code"
             required
-            aria-label={Copy.rooms.joinCode}
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
