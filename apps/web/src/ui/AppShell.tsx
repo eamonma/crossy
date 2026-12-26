@@ -7,7 +7,7 @@
 // same coalesce rule the shelf uses), a small muted check ahead of any finished one; then a
 // collapsed "Solved" disclosure gathers the finished games out of the main flow (completedAt
 // present, read from the session-owned game_state under the API's read grant, DESIGN.md
-// section 9), so the recents read current. The user card holds the bottom.
+// section 9), so the recents read current. The profile, a plain row, holds the bottom.
 //
 // Collapse model: shadcn's Sidebar gives the icon rail, cmd+B, and the mobile Sheet; this
 // shell controls `open` (railRest.ts). In a room the rail rests collapsed to its icon strip
@@ -25,7 +25,7 @@
 // paint land instantly. The choreography itself: leaving content dissolves at once, the
 // rail glides with every icon holding still inside it, arriving content reveals once
 // there is room.
-// The brand block and user card below are shaped for that: the mark, the trigger, and
+// The brand block and profile row below are shaped for that: the mark, the trigger, and
 // the avatar are single persistent elements (focus survives a toggle), and wide content
 // is pinned to the expanded width so nothing reflows or re-truncates mid-flight.
 import { initialOf } from "@crossy/protocol";
@@ -555,7 +555,7 @@ function CrossySidebar({
       </div>
 
       {/* Recents make no sense at rail width, so the group dissolves with the rail (the
-          content block itself keeps its flex-1 so the user card stays pinned to the foot);
+          content block itself keeps its flex-1 so the profile stays pinned to the foot);
           the icons above stay as the persistent affordances. The group is pinned to the
           expanded width (not w-full) and clipped by SidebarContent, so its rows never
           reflow or re-truncate while the rail moves; visibility rides the fade so the
@@ -582,9 +582,9 @@ function CrossySidebar({
         </SidebarGroup>
       </SidebarContent>
 
-      {/* overflow-hidden clips the pinned-width user card at the rail edge mid-flight. */}
-      <SidebarFooter className="overflow-hidden px-2 py-3">
-        <UserCard
+      {/* overflow-hidden clips the pinned-width profile row at the rail edge mid-flight. */}
+      <SidebarFooter className="overflow-hidden">
+        <AccountRow
           routeKind={route.kind}
           session={session}
           onSignOut={onSignOut}
@@ -850,7 +850,7 @@ function RecentGameRow({
   );
 }
 
-/** The account menu items, shared by the full card and the rail's avatar-only trigger. In a room
+/** The account menu items, shared by the full row and the rail's avatar-only trigger. In a room
  * the theme toggle stands down (accountMenu.ts): the rail's avatar is room chrome there.
  * Personal concerns only: party mode moved to the game toolbar's Share popover (owner ruling,
  * docs/design/room-actions-control.md R3 — the projector is the room's reach, not an account
@@ -901,12 +901,12 @@ function AccountMenu({
   );
 }
 
-/** The v2 user card pinned at the sidebar's foot; at rail width it condenses to the avatar,
- * which becomes the menu trigger itself. The two faces are stacked (the chip overlays the
- * card's bottom-left corner) and crossfade on the dissolve/reveal clocks; the card is
- * pinned to its expanded width so its text never reflows while the rail moves, and the
- * footer clips it at the rail edge. */
-function UserCard({
+/** The profile at the sidebar's foot: one plain row on its ground, the game rows' height, left edge and
+ * hover, and the whole of it opens the account menu. At rail width it condenses to the picture, which
+ * opens the same menu. The two are stacked, centred on one line, and crossfade on the dissolve/reveal
+ * clocks; the row is pinned to its expanded width so its text never reflows while the rail moves, and
+ * the footer clips it at the rail edge. */
+export function AccountRow({
   routeKind,
   session,
   onSignOut,
@@ -918,10 +918,12 @@ function UserCard({
   onSettings: () => void;
 }) {
   const name = session?.displayName ?? Copy.shell.account.you;
+  // A guest with no name is already called Guest.
+  const guest = session?.isAnonymous === true && name !== Copy.common.guest;
   const initial = initialOf(name) || "·";
   const avatarUrl = session?.avatarUrl;
-  const avatar = (
-    <Avatar size="sm">
+  const avatar = (className?: string) => (
+    <Avatar size="sm" className={className} aria-hidden>
       {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
       <AvatarFallback className="bg-gold-4 text-gold-11">
         {initial}
@@ -930,26 +932,22 @@ function UserCard({
   );
   return (
     <div className="relative">
-      {/* Pinned width: the footer gutter is px-2, so the card face is the sidebar width
-          minus 16px in every state. */}
-      <div className="sidebar-dissolve flex w-[calc(var(--sidebar-width)-16px)] items-center justify-between gap-2 rounded-4 border border-border bg-panel p-3 shadow-sm group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0">
-        <div className="flex min-w-0 items-center gap-2">
-          {avatar}
-          <div className="min-w-0 leading-tight">
-            <div className="truncate text-ui font-semibold text-text">
-              {name}
-            </div>
-          </div>
-        </div>
+      {/* Pinned width: the footer gutter is px-2, so the row is the sidebar width minus 16px in
+          every state. */}
+      <div className="sidebar-dissolve w-[calc(var(--sidebar-width)-16px)] group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:opacity-0">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={Copy.shell.account.title}
-            >
-              <HamburgerMenuIcon />
-            </Button>
+            <SidebarMenuButton title={name} className="[&_svg]:size-3.5">
+              {avatar("data-[size=sm]:size-[1.25rem]")}
+              <span className="min-w-0 truncate">{name}</span>
+              {guest && (
+                <span className="shrink-0 text-caption font-normal text-text-subtle">
+                  {Copy.common.guest}
+                </span>
+              )}
+              <HamburgerMenuIcon className="ml-auto text-text-muted group-hover/menu-button:text-text group-data-open/menu-button:text-text" />
+              <span className="sr-only">{Copy.shell.account.title}</span>
+            </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             <AccountMenu
@@ -960,9 +958,9 @@ function UserCard({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      {/* The rail chip: bottom-anchored over the card, centered in the rail's 32px column
-          (48 minus the px-2 gutters), the same column in both states. */}
-      <div className="sidebar-reveal invisible absolute bottom-0 left-0 flex w-6 justify-center opacity-0 group-data-[collapsible=icon]:visible group-data-[collapsible=icon]:opacity-100">
+      {/* The rail's picture: on the row's centre line, centered in the rail's 32px column (48 minus
+          the px-2 gutters), the same column in both states. */}
+      <div className="sidebar-reveal invisible absolute inset-y-0 left-0 flex w-6 items-center justify-center opacity-0 group-data-[collapsible=icon]:visible group-data-[collapsible=icon]:opacity-100">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -970,7 +968,7 @@ function UserCard({
               aria-label={Copy.shell.account.title}
               className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
             >
-              {avatar}
+              {avatar()}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="right" align="end" className="w-52">

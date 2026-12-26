@@ -1486,7 +1486,7 @@ svg[data-lamp="out"] .crossy-lamp {
  *
  * Cost discipline: the fades are opacity/visibility, compositor work. Per-frame layout is
  * confined to the rail width itself (the point of the exercise: the content panel must
- * reflow live). Wide sidebar content (the wordmark, nav labels, recents, the user card) is
+ * reflow live). Wide sidebar content (the wordmark, nav labels, recents, the profile row) is
  * pinned to its open size and clipped, never re-laid-out per frame. e2e/src/
  * sidebarStill.spec.ts holds every icon and the wordmark to one box on every frame.
  */
@@ -1529,7 +1529,7 @@ svg[data-lamp="out"] .crossy-lamp {
       right var(--sidebar-rail-duration) var(--sidebar-rail-ease);
   }
 
-  /* Expanded-only content (recents, the user card, the wordmark): out at once, back
+  /* Expanded-only content (recents, the profile row, the wordmark): out at once, back
      when there is room. Visibility rides the same total time so it flips to hidden
      only after the fade and returns instantly on the way in. */
   [data-slot="sidebar-wrapper"][data-animate="true"] .sidebar-dissolve {
@@ -1604,6 +1604,54 @@ svg[data-lamp="out"] .crossy-lamp {
   [data-slot="sidebar-menu-button"]
   > span:last-child {
   opacity: 0;
+}
+
+/*
+ * A list that fades under its edges (components/ui/edge-fade.ts sets the lengths). The mask is on
+ * the list, so it works on any ground. Each fade is as tall as what is left to scroll, up to its
+ * full height, so there is none at an end or on a list that fits. Over it stand two bands, the rows
+ * under the pointer and the focus, drawn whole. The scroll-padding brings a row that is tabbed to
+ * clear of the fade.
+ */
+.edge-fade {
+  scroll-padding-block: min(44px, 20%) min(68px, 25%);
+  mask-image:
+    linear-gradient(#000 0 0), linear-gradient(#000 0 0),
+    linear-gradient(
+      to bottom,
+      transparent 0,
+      rgb(0 0 0 / 0.18) calc(var(--fade-top, 0px) * 0.25),
+      rgb(0 0 0 / 0.5) calc(var(--fade-top, 0px) * 0.5),
+      rgb(0 0 0 / 0.84) calc(var(--fade-top, 0px) * 0.75),
+      #000 var(--fade-top, 0px),
+      #000 calc(100% - var(--fade-bottom, 0px)),
+      rgb(0 0 0 / 0.84) calc(100% - var(--fade-bottom, 0px) * 0.75),
+      rgb(0 0 0 / 0.5) calc(100% - var(--fade-bottom, 0px) * 0.5),
+      rgb(0 0 0 / 0.18) calc(100% - var(--fade-bottom, 0px) * 0.25),
+      transparent 100%
+    );
+  mask-position:
+    0 var(--fade-hover-top, 0px),
+    0 var(--fade-focus-top, 0px),
+    0 0;
+  mask-size:
+    100% var(--fade-hover-height, 0px),
+    100% var(--fade-focus-height, 0px),
+    100% 100%;
+  mask-repeat: no-repeat;
+}
+
+/* A row the edge cuts rises whole while the pointer is on it. It covers what is under it, so it
+   carries the ground. */
+@media (hover: hover) {
+  .edge-fade li:hover {
+    position: sticky;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    border-radius: var(--radius-3);
+    background: var(--sidebar);
+  }
 }
 
 /*
