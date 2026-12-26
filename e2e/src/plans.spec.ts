@@ -29,7 +29,8 @@ const card = (page: Page) => page.getByTestId("plan-card");
 const plan = (page: Page) => page.locator("#plan");
 const accountMenu = (page: Page) =>
   page
-    .getByRole("button", { name: "Account", exact: true })
+    .locator('[data-slot="sidebar-footer"]')
+    .getByRole("button", { name: "Account" })
     .filter({ visible: true });
 
 test("the card is on both browsers, and closing it on one closes it on the other", async () => {

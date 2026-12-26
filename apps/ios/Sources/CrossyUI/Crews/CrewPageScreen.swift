@@ -135,11 +135,6 @@ public struct CrewPageScreen: View {
                 Text(verbatim: line).font(.subheadline).foregroundStyle(ground.crewQuiet)
             }
             if !chairsAreNamed(crew), crew.people.count > 1 { everyone(crew) }
-            if let said = model.said {
-                Text(verbatim: said).font(.subheadline.weight(.medium))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                    .onAppear { AccessibilityNotification.Announcement(said).post() }
-            }
             main(crew, on).padding(.top, 12)
         }
         .multilineTextAlignment(.center)
