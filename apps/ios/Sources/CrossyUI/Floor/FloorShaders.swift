@@ -34,6 +34,12 @@ enum FloorShaders {
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
     }
 
+    struct Full { float4 at [[position]]; float2 p; };
+    vertex Full page_v(uint i [[vertex_id]]) {
+        float2 q = float2((i << 1) & 2, i & 2);
+        return { float4(q * 2 - 1, 0.9999, 1), float2(q.x, 1 - q.y) };
+    }
+
     // MARK: The light the crystal gathers
     // Light sent through the crystal and landing on the floor beside it: red, green and blue a little apart, and
     // in the last, what it keeps from the floor. It is the crystal's own shape and nothing is added to it.
@@ -42,80 +48,96 @@ enum FloorShaders {
     constant float BALL_R = 2.125, BALL_Z = -1.025;   // the ball the dome is cut from
     constant float ACROSS = 7;                         // how far the picture goes, in its own radii
 
-    struct Ray { float4 at [[position]]; float size [[point_size]]; float4 light [[flat]]; float spread [[flat]]; };
+    // A net of light, let fall. Where its meshes come down small the light is gathered and where they come down
+    // large it is thin, so the picture is smooth however few there are.
+    struct Net { float4 at [[position]]; float2 from; float kind; float light; uint which [[flat]]; };
 
-    vertex Ray caustic_v(uint i [[vertex_id]], constant float4& sun [[buffer(0)]], constant uint2& count [[buffer(1)]]) {
-        Ray none; none.at = float4(9, 9, 0, 1); none.size = 1; none.light = 0; none.spread = 1;
-        uint which = i & 3, ray = i >> 2, n = count.x;
-        float2 cell = float2(ray % n, ray / n);
-        float2 loose = float2(lot(cell + 0.5), lot(cell.yx + 17.3));
-        float step = 2.8 / float(n), texel = ACROSS / float(count.y);
-        float2 ab = (cell + loose) * step - 1.4;
+    vertex Net caustic_v(uint i [[vertex_id]], uint which [[instance_id]], constant float4& sun [[buffer(0)]],
+                         constant uint2& count [[buffer(1)]]) {
+        Net out; out.at = float4(0, 0, 0, 1); out.kind = -1; out.light = 0; out.which = which;
+        uint n = count.x + 1;
+        float2 ab = float2(i % n, i / n) / float(count.x) * 2.8 - 1.4;
+        out.from = ab;
         float3 d = -sun.xyz;
         float3 side = normalize(float3(-d.y, d.x, 0)), up = cross(side, d);
         float3 o = float3(0, 0, HIGH / 2) + side * ab.x + up * ab.y - d * 8;
         // In, by the wall or by the dome.
-        float3 p = 0, face = 0; bool meets = false;
+        float3 p = 0, face = 0; float kind = -1;
         float a = dot(d.xy, d.xy), b = dot(o.xy, d.xy), q = b * b - a * (dot(o.xy, o.xy) - 1);
         if (q > 0) {
             float3 e = o + d * ((-b - sqrt(q)) / a);
-            if (e.z >= 0 && e.z <= WALL) { p = e; face = float3(e.xy, 0); meets = true; }
+            if (e.z >= 0 && e.z <= WALL) { p = e; face = float3(e.xy, 0); kind = 0; }
         }
-        if (!meets) {
+        if (kind < 0) {
             float3 m = o - float3(0, 0, BALL_Z);
             float h = dot(m, d), k = h * h - dot(m, m) + BALL_R * BALL_R;
-            if (k <= 0) return none;
+            if (k <= 0) return out;
             float3 e = o + d * (-h - sqrt(k));
-            if (e.z < WALL) return none;
-            p = e; face = normalize(e - float3(0, 0, BALL_Z));
+            if (e.z < WALL) return out;
+            p = e; face = normalize(e - float3(0, 0, BALL_Z)); kind = 1;
         }
-        float worth = step * step / (texel * texel * abs(d.z));
-        Ray out; out.at = float4(0, 0, 0, 1);
-        float2 land = 0; bool lands = false;
-        if (which == 3) {
-            land = (o - d * (o.z / d.z)).xy; lands = true;
-            out.light = float4(0, 0, 0, worth); out.spread = 2.5;
-        } else {
-            // Glass, a little exaggerated: this is a picture of crystal.
-            float ior = which == 0 ? 1.445 : which == 1 ? 1.49 : 1.54;
-            float through = 1 - (0.04 + 0.96 * pow(1 - abs(dot(face, d)), 5.0));
-            float3 way = refract(d, normalize(face), 1 / ior), at = p;
-            float much = 0;
-            for (int bounce = 0; bounce < 4; bounce++) {
-                float foot = way.z < 0 ? -at.z / way.z : 1e9, away = 1e9; float3 inward = 0;
-                float a2 = dot(way.xy, way.xy);
-                if (a2 > 1e-9) {
-                    float b2 = dot(at.xy, way.xy), q2 = b2 * b2 - a2 * (dot(at.xy, at.xy) - 1);
-                    float t = q2 < 0 ? 1e9 : (-b2 + sqrt(q2)) / a2;
-                    float3 e = at + way * t;
-                    if (t > 1e-3 && e.z <= WALL) { away = t; inward = float3(-e.xy, 0); }
-                }
-                float3 m = at - float3(0, 0, BALL_Z);
-                float h = dot(m, way), t = -h + sqrt(max(0.0, h * h - dot(m, m) + BALL_R * BALL_R));
+        // Glass, a little exaggerated: this is a picture of crystal.
+        float ior = which == 0 ? 1.445 : which == 1 ? 1.49 : 1.54;
+        float through = 1 - (0.04 + 0.96 * pow(1 - abs(dot(face, d)), 5.0));
+        float3 way = refract(d, normalize(face), 1 / ior), at = p;
+        for (int bounce = 0; bounce < 4; bounce++) {
+            float foot = way.z < 0 ? -at.z / way.z : 1e9, away = 1e9; float3 inward = 0; float by = 0;
+            float a2 = dot(way.xy, way.xy);
+            if (a2 > 1e-9) {
+                float b2 = dot(at.xy, way.xy), q2 = b2 * b2 - a2 * (dot(at.xy, at.xy) - 1);
+                float t = q2 < 0 ? 1e9 : (-b2 + sqrt(q2)) / a2;
                 float3 e = at + way * t;
-                if (t > 1e-3 && t < away && e.z >= WALL) { away = t; inward = -normalize(e - float3(0, 0, BALL_Z)); }
-                if (foot < away) { land = (at + way * foot).xy; lands = true; much = 0.8; break; }
-                if (away > 9e8) break;
-                at += way * away; inward = normalize(inward);
-                float3 leaves = refract(way, inward, ior);
-                if (dot(leaves, leaves) > 0.01) {
-                    if (leaves.z < -0.02) { land = (at - leaves * (at.z / leaves.z)).xy; lands = true; much = 0.9; }
-                    break;
-                }
-                way = reflect(way, inward);
+                if (t > 1e-3 && e.z <= WALL) { away = t; inward = float3(-e.xy, 0); by = 1; }
             }
-            float light = worth * through * much;
-            out.light = float4(which == 0 ? light : 0, which == 1 ? light : 0, which == 2 ? light : 0, 0);
-            out.spread = 1.8;
+            float3 m = at - float3(0, 0, BALL_Z);
+            float h = dot(m, way), t = -h + sqrt(max(0.0, h * h - dot(m, m) + BALL_R * BALL_R));
+            float3 e = at + way * t;
+            if (t > 1e-3 && t < away && e.z >= WALL) { away = t; inward = -normalize(e - float3(0, 0, BALL_Z)); by = 2; }
+            float2 land; float much;
+            if (foot < away) {
+                land = (at + way * foot).xy; much = 0.8; kind = kind * 4 + 3;
+            } else {
+                if (away > 9e8) return out;
+                at += way * away; inward = normalize(inward); kind = kind * 4 + by;
+                float3 leaves = refract(way, inward, ior);
+                if (dot(leaves, leaves) < 0.01) { way = reflect(way, inward); continue; }
+                if (leaves.z > -0.02) return out;
+                // Less and less gets out the nearer it comes to being turned back, so the picture ends softly.
+                land = (at - leaves * (at.z / leaves.z)).xy;
+                much = 0.94 * (1 - pow(1 - saturate(dot(leaves, -inward)), 5.0));
+            }
+            out.at = float4(clamp(land * 2 / ACROSS, -3.0, 3.0) * float2(1, -1), 0, 1);
+            out.kind = kind; out.light = through * much;
+            return out;
         }
-        if (!lands) return none;
-        out.at = float4(land.x * 2 / ACROSS, -land.y * 2 / ACROSS, 0, 1);
-        out.size = out.spread * 2;
         return out;
     }
-    fragment float4 caustic_f(Ray in [[stage_in]], float2 on [[point_coord]]) {
-        float2 w = max(1 - abs(on - 0.5) * 2, 0.0);
-        return in.light * w.x * w.y / (in.spread * in.spread);
+    fragment float4 caustic_f(Net in [[stage_in]], constant float4& sun [[buffer(0)]], constant uint2& count [[buffer(1)]]) {
+        // A mesh with one corner that went another way through the glass is torn, and carries nothing.
+        if (in.kind < 0 || fwidth(in.kind) > 1e-3) discard_fragment();
+        float2 x = dfdx(in.from), y = dfdy(in.from);
+        float texel = ACROSS / float(count.y);
+        float light = in.light * abs(x.x * y.y - x.y * y.x) / (texel * texel * sun.z);
+        return float4(in.which == 0 ? light : 0, in.which == 1 ? light : 0, in.which == 2 ? light : 0, 0);
+    }
+    // Torn meshes leave a ragged edge, which is smoothed away.
+    fragment float4 soft_f(Full in [[stage_in]], texture2d<float> net [[texture(0)]]) {
+        float2 e = 0.8 / float2(net.get_width(), net.get_height());
+        float4 c = net.sample(smooth_s, float2(in.p.x, in.p.y)) * 0.2;
+        for (int i = 0; i < 4; i++) c += net.sample(smooth_s, in.p + corner(uint(i)) * e) * 0.125;
+        for (int i = 0; i < 4; i++) c += net.sample(smooth_s, in.p + corner(uint(i)) * e * 2.2) * 0.075;
+        return c;
+    }
+    // What it keeps from the floor, by its own shape: softer the higher up it is kept.
+    fragment float4 kept_f(Full in [[stage_in]], constant float4& sun [[buffer(0)]]) {
+        float2 q = (in.p - 0.5) * ACROSS, slant = -sun.xy / sun.z;
+        float t = clamp(dot(q, slant) / dot(slant, slant), 0.0, WALL);
+        float dark = 1 - smoothstep(-1, 1, (length(q - slant * t) - 1) / (0.02 + 0.07 * t));
+        for (int i = 1; i <= 8; i++) {
+            float z = mix(WALL, HIGH, float(i) / 8.5), r = sqrt(max(0.0, BALL_R * BALL_R - (z - BALL_Z) * (z - BALL_Z)));
+            dark = max(dark, 1 - smoothstep(-1, 1, (length(q - slant * z) - r) / (0.02 + 0.07 * z)));
+        }
+        return float4(0, 0, 0, dark);
     }
     /// How much of the sun is left at a point near the crystal, from (u, v) in the picture.
     static float3 gathered(texture2d<float> caustic, float2 away, float radius, float share) {
@@ -167,11 +189,6 @@ enum FloorShaders {
 
     // MARK: The ground
 
-    struct Full { float4 at [[position]]; float2 p; };
-    vertex Full page_v(uint i [[vertex_id]]) {
-        float2 q = float2((i << 1) & 2, i & 2);
-        return { float4(q * 2 - 1, 0.9999, 1), float2(q.x, 1 - q.y) };
-    }
     fragment float4 ground_f(Full in [[stage_in]], constant Page& page [[buffer(0)]],
                              texture2d<float> caustic [[texture(0)]]) {
         float2 p = in.p * page.see.xy;
@@ -335,7 +352,8 @@ enum FloorShaders {
     vertex ThrownOut thrown_v(uint i [[vertex_id]], uint k [[instance_id]], constant Page& page [[buffer(0)]],
                               device const ThrownRow* rows [[buffer(1)]]) {
         ThrownRow row = rows[k]; ThrownOut out; float2 c = corner(i);
-        float along = c.y * 0.5 + 0.5, w = mix(1.0, row.way.w, along);
+        // It starts a little before the feet, which stand on both sides of that line.
+        float along = c.y * 0.57 + 0.43, w = mix(1.0, row.way.w, max(along, 0.0));
         out.uv = float2(c.x * 0.5 * w, along); out.k = w; out.row = k;
         float3 p = row.foot.xyz + row.way.xyz * along + row.wide.xyz * c.x * 0.5 * w;
         // A little nearer than it is, so it lies on a slab that rocks and not in it.
@@ -347,8 +365,9 @@ enum FloorShaders {
                              device const ThrownRow* rows [[buffer(1)]], texture2d_array<float> pictures [[texture(0)]]) {
         ThrownRow row = rows[in.row];
         float x = in.uv.x / in.k + 0.5, y = 0.6554 * (1 - in.uv.y);
-        float a = pictures.sample(far_s, float2(x, y), uint(row.foot.w), level(mix(1.2, 5.0, in.uv.y))).a;
-        a *= smoothstep(0, 0.08, x) * smoothstep(1, 0.92, x) * smoothstep(0, 0.05, y) * row.wide.w * mix(1.0, 0.35, in.uv.y);
+        float a = pictures.sample(far_s, float2(x, y), uint(row.foot.w), level(mix(1.2, 5.0, max(in.uv.y, 0.0)))).a;
+        a *= smoothstep(0, 0.08, x) * smoothstep(1, 0.92, x) * smoothstep(0, 0.05, y) * row.wide.w * mix(1.0, 0.35, in.uv.y)
+            * smoothstep(-0.14, 0.02, in.uv.y);
         return float4(page.shade.xyz * a, a);
     }
 
@@ -359,7 +378,9 @@ enum FloorShaders {
     fragment float4 copy_f(Full in [[stage_in]], texture2d<float> scene [[texture(0)]]) {
         return float4(scene.sample(smooth_s, in.p).rgb, 1);
     }
-    struct GemOut { float4 at [[position]]; float3 on; float3 way; float3 place; };
+    struct GemOut {
+        float4 at [[position]]; float3 on [[user(on)]]; float3 way [[user(way)]]; float3 place [[user(place)]];
+    };
     vertex GemOut gem_v(uint i [[vertex_id]], constant Page& page [[buffer(0)]], device const Corner* corners [[buffer(1)]]) {
         Corner c = corners[i]; GemOut out;
         out.on = float3(c.place); out.way = float3(c.way);
@@ -412,12 +433,16 @@ enum FloorShaders {
                 d = reflect(d, k); at += d * 1e-3; left *= 0.97;
             }
         }
-        return c;
+        // Turned back and back again, it has seen the whole room, and is not dark.
+        return c + left * (page.sky.xyz + page.sunColour.xyz * 0.35);
     }
-    fragment float4 gem_f(GemOut in [[stage_in]], constant Page& page [[buffer(0)]], texture2d<float> scene [[texture(0)]]) {
-        float3 v = normalize(in.place - page.eye.xyz), n = normalize(in.way);
-        float3 c = float3(through(page, scene, in.on, n, v, 1.472).r, through(page, scene, in.on, n, v, 1.50).g,
-                          through(page, scene, in.on, n, v, 1.53).b);
+    static float4 glass(constant Page& page, texture2d<float> scene, float3 spot, float3 facing, float3 place) {
+        float3 v = normalize(place - page.eye.xyz), n = normalize(facing);
+        // A hair inside the shape itself, which its rounded shoulder is not quite.
+        float2 on = spot.xy * min(1.0, 0.998 / max(length(spot.xy), 1e-4));
+        float3 p = float3(on, min(spot.z, sqrt(BALL_R * BALL_R - dot(on, on)) + BALL_Z - 1e-3));
+        float3 c = float3(through(page, scene, p, n, v, 1.472).r, through(page, scene, p, n, v, 1.50).g,
+                          through(page, scene, p, n, v, 1.53).b);
         float3 r = reflect(v, n);
         float f = 0.018 + 0.86 * pow(1 - saturate(-dot(v, n)), 4.2);
         c = c * (1 - f * 0.85) + around(page, r) * f;
@@ -427,6 +452,17 @@ enum FloorShaders {
         float w = dot(r, normalize(float3(-0.55, 0.62, 0.42)));
         c += page.sky.xyz * smoothstep(0.70, 0.78, w) * (1 - smoothstep(0.93, 0.96, w)) * mix(0.12, 0.3, page.sun.w);
         return float4(seen(c), 1);
+    }
+    fragment float4 gem_f(GemOut in [[stage_in]], constant Page& page [[buffer(0)]], texture2d<float> scene [[texture(0)]]) {
+        return glass(page, scene, in.on, in.way, in.place);
+    }
+    // Its shoulder is thinner than a point and bends everything, so it is worked out four times for each.
+    struct EdgeOut {
+        float3 on [[user(on), sample_perspective]]; float3 way [[user(way), sample_perspective]];
+        float3 place [[user(place), sample_perspective]];
+    };
+    fragment float4 edge_f(EdgeOut in [[stage_in]], constant Page& page [[buffer(0)]], texture2d<float> scene [[texture(0)]]) {
+        return glass(page, scene, in.on, in.way, in.place);
     }
 
     // MARK: Painting the puzzles, once

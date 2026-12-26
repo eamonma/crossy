@@ -42,6 +42,8 @@
         private let queue: MTLCommandQueue
         private var made: Made?
         private let slab, table, chair, crystal: Shape
+        /// The corners of the crystal's shoulder, which are drawn finer than the rest.
+        private let shoulder: Range<Int>
         private let nearest: MTLDepthStencilState
         private let looksOnly: MTLDepthStencilState
 
@@ -61,8 +63,11 @@
         /// The sun the light through the crystal was last worked out for.
         private var causticFor = SIMD3<Float>(0, 0, 0)
         private static let causticSide = 384
-        /// Enough to be smooth. It is by far the dearest thing here when the phone is tipped, so there are no more.
-        private static let causticRays = 256
+        /// Meshes along a side of the net of light. It is by far the dearest thing here when the phone is tipped.
+        private nonisolated static let meshes = 200
+        private let causticMany: MTLTexture
+        private let causticRaw: MTLTexture
+        private let net: MTLBuffer
 
         private var scene: MTLTexture?
         private var many: MTLTexture?
@@ -96,15 +101,36 @@
                 pixelFormat: .rgba16Float, width: Self.causticSide, height: Self.causticSide, mipmapped: false)
             light.usage = [.renderTarget, .shaderRead]
             light.storageMode = .private
+            let caustic = device.makeTexture(descriptor: light)
+            let causticRaw = device.makeTexture(descriptor: light)
+            light.textureType = .type2DMultisample
+            light.sampleCount = Self.samples
+            light.usage = .renderTarget
+            #if os(iOS)
+                light.storageMode = .memoryless
+            #endif
+            let causticMany = device.makeTexture(descriptor: light)
+            var corners: [UInt32] = []
+            corners.reserveCapacity(Self.meshes * Self.meshes * 6)
+            for y in 0..<UInt32(Self.meshes) {
+                for x in 0..<UInt32(Self.meshes) {
+                    let (a, down) = (y * UInt32(Self.meshes + 1) + x, UInt32(Self.meshes + 1))
+                    corners += [a, a + 1, a + down, a + 1, a + down + 1, a + down]
+                }
+            }
             let stand = Self.stack(.rgba8Unorm, side: Self.pictureSide, layers: EndgameAnimals.kinds.count)
             guard let queue = device.makeCommandQueue(), let slab = shape(FloorShapes.slab()),
                 let table = shape(FloorShapes.table()), let chair = shape(FloorShapes.chair()),
                 let crystal = shape(FloorShapes.crystal()), let nearest = depthState(writes: true),
-                let looksOnly = depthState(writes: false), let caustic = device.makeTexture(descriptor: light),
+                let looksOnly = depthState(writes: false), let caustic, let causticMany, let causticRaw,
+                let net = device.makeBuffer(bytes: corners, length: corners.count * 4, options: .storageModeShared),
                 let pictures = device.makeTexture(descriptor: stand)
             else { return nil }
             (self.device, self.queue) = (device, queue)
+            let parts = FloorShapes.crystal().map(\.part)
+            shoulder = (parts.firstIndex(of: 2) ?? 0)..<((parts.lastIndex(of: 2) ?? -1) + 1)
             (self.slab, self.table, self.chair, self.crystal) = (slab, table, chair, crystal)
+            (self.causticMany, self.causticRaw, self.net) = (causticMany, causticRaw, net)
             (self.nearest, self.looksOnly, self.caustic, self.pictures) = (nearest, looksOnly, caustic, pictures)
         }
 
@@ -132,6 +158,7 @@
             for (name, vertex, isMixed) in [
                 ("ground", "page", false), ("shade", "shade", true), ("slab", "slab", false), ("solid", "solid", false),
                 ("thrown", "thrown", true), ("figure", "figure", true), ("copy", "page", false), ("gem", "gem", false),
+                ("edge", "gem", false),
             ] {
                 let how = MTLRenderPipelineDescriptor()
                 how.vertexFunction = library.makeFunction(name: "\(vertex)_v")
@@ -142,12 +169,15 @@
                 if isMixed { mix(how.colorAttachments[0], over: .oneMinusSourceAlpha) }
                 ready.drawn[name] = try await device.makeRenderPipelineState(descriptor: how)
             }
-            let light = MTLRenderPipelineDescriptor()
-            light.vertexFunction = library.makeFunction(name: "caustic_v")
-            light.fragmentFunction = library.makeFunction(name: "caustic_f")
-            light.colorAttachments[0].pixelFormat = .rgba16Float
-            mix(light.colorAttachments[0], over: .one)
-            ready.drawn["caustic"] = try await device.makeRenderPipelineState(descriptor: light)
+            for (name, vertex) in [("caustic", "caustic"), ("kept", "page"), ("soft", "page")] {
+                let how = MTLRenderPipelineDescriptor()
+                how.vertexFunction = library.makeFunction(name: "\(vertex)_v")
+                how.fragmentFunction = library.makeFunction(name: "\(name)_f")
+                how.rasterSampleCount = name == "soft" ? 1 : samples
+                how.colorAttachments[0].pixelFormat = .rgba16Float
+                if name != "soft" { mix(how.colorAttachments[0], over: .one) }
+                ready.drawn[name] = try await device.makeRenderPipelineState(descriptor: how)
+            }
             for name in ["field", "blocks"] {
                 guard let paint = library.makeFunction(name: "\(name)_k") else { continue }
                 ready.painted[name] = try await device.makeComputePipelineState(function: paint)
@@ -306,9 +336,13 @@
                 pen.setRenderPipelineState(made.drawn["copy"]!)
                 pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 pen.setCullMode(.back)
-                pen.setRenderPipelineState(made.drawn["gem"]!)
                 pen.setVertexBuffer(crystal.corners, offset: 0, index: 1)
-                pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: crystal.count)
+                for (name, part) in [
+                    ("gem", 0..<shoulder.lowerBound), ("gem", shoulder.upperBound..<crystal.count), ("edge", shoulder),
+                ] where !part.isEmpty {
+                    pen.setRenderPipelineState(made.drawn[name]!)
+                    pen.drawPrimitives(type: .triangle, vertexStart: part.lowerBound, vertexCount: part.count)
+                }
                 pen.setCullMode(.none)
                 // Whoever stands before the crystal, or on it, is not behind the glass.
                 draw(rows.inFront, "figure", rows.buffer, pen, made)
@@ -364,20 +398,38 @@
 
         /// The light the crystal gathers, worked out again when the sun has moved.
         private func gather(_ work: MTLCommandBuffer, _ made: Made, sun: SIMD3<Float>) {
-            guard simd_distance(sun, causticFor) > 0.005, let state = made.drawn["caustic"] else { return }
+            guard simd_distance(sun, causticFor) > 0.005, let light = made.drawn["caustic"],
+                let kept = made.drawn["kept"], let soft = made.drawn["soft"]
+            else { return }
             causticFor = sun
             let pass = MTLRenderPassDescriptor()
-            pass.colorAttachments[0].texture = caustic
+            pass.colorAttachments[0].texture = causticMany
+            pass.colorAttachments[0].resolveTexture = causticRaw
             pass.colorAttachments[0].loadAction = .clear
             pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-            pass.colorAttachments[0].storeAction = .store
+            pass.colorAttachments[0].storeAction = .multisampleResolve
             guard let pen = work.makeRenderCommandEncoder(descriptor: pass) else { return }
             var from = SIMD4(sun, 0)
-            var count = SIMD2(UInt32(Self.causticRays), UInt32(Self.causticSide))
-            pen.setRenderPipelineState(state)
+            var count = SIMD2(UInt32(Self.meshes), UInt32(Self.causticSide))
             pen.setVertexBytes(&from, length: 16, index: 0)
             pen.setVertexBytes(&count, length: 8, index: 1)
-            pen.drawPrimitives(type: .point, vertexStart: 0, vertexCount: Self.causticRays * Self.causticRays * 4)
+            pen.setFragmentBytes(&from, length: 16, index: 0)
+            pen.setFragmentBytes(&count, length: 8, index: 1)
+            pen.setRenderPipelineState(kept)
+            pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            pen.setRenderPipelineState(light)
+            pen.drawIndexedPrimitives(
+                type: .triangle, indexCount: Self.meshes * Self.meshes * 6, indexType: .uint32, indexBuffer: net,
+                indexBufferOffset: 0, instanceCount: 3)
+            pen.endEncoding()
+            let last = MTLRenderPassDescriptor()
+            last.colorAttachments[0].texture = caustic
+            last.colorAttachments[0].loadAction = .dontCare
+            last.colorAttachments[0].storeAction = .store
+            guard let pen = work.makeRenderCommandEncoder(descriptor: last) else { return }
+            pen.setRenderPipelineState(soft)
+            pen.setFragmentTexture(causticRaw, index: 0)
+            pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             pen.endEncoding()
         }
 

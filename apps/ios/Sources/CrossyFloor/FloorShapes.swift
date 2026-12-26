@@ -124,7 +124,7 @@ public enum FloorShapes {
         }
     }
 
-    /// The crystal, its shoulder a little rounded. The number is 1 on its foot.
+    /// The crystal, its shoulder a little rounded. The number is 1 on its foot and 2 on its shoulder.
     public static func crystal() -> [FloorCorner] {
         let ball = crystalBall
         let from = asin((crystalWall - ball.middle) / ball.radius)
@@ -135,7 +135,9 @@ public enum FloorShapes {
         let low: [SIMD2<Float>] = [
             SIMD2(0, 0), SIMD2(0.97, 0), SIMD2(0.97, 0), SIMD2(1, 0.03), SIMD2(1, 0.03), SIMD2(1, crystalWall - 0.035),
         ]
-        return thrown(low + shoulder + dome.dropFirst(2), around: 112) { high, far in high <= 0 && far < 0.98 ? 1 : 0 }
+        return thrown(low + shoulder + dome.dropFirst(2), around: 112) { high, far in
+            high <= 0 && far < 0.98 ? 1 : high > crystalWall - 0.045 && far > 0.95 ? 2 : 0
+        }
     }
 
     /// A shell chair, its back to -y, about one across. The number is 1 on its seat.
