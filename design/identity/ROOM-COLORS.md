@@ -70,10 +70,12 @@ services are apps and apps never import each other. The FNV-1a hash moves there 
 Every color emitter routes through the shared function: the section 4 board payload, the
 section 6 `playerConnected` notice (assigned against the same full member list, so the
 two payloads agree for one room), and the Live Activity content-state. The API emits no
-participant colors. For a crew it chooses each person's slot with the same function (rule 7).
+participant colors, but its share card works them out with the same call. For a crew the API
+chooses each person's slot with the same function (rule 7), and every caller above passes
+`games.crew_slots` as the colours given first.
 
-Assignment recomputes deterministically on every read from the member list the emitters
-already load. No schema change, no new storage, single writer untouched. Colors carry no
+Assignment recomputes deterministically on every read from the member list and the crew's
+colours the emitters already load. No schema change, no new storage, single writer untouched. Colors carry no
 board content (INV-6 untouched).
 
 ## Cost
