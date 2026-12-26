@@ -193,9 +193,12 @@ fun RoomScreen(
     // previews) a finished room stands at rest.
     endgame: EndgameHost = EndgameHost.NONE,
     // The room's notice (RoomNotice): the line a host action that failed after its sheet closed says,
-    // and the Copy link confirmation, posted by the composition root. Shown under the room bar in the
-    // status capsule and read out by TalkBack. Null (previews) shows nothing.
+    // and the Copy link confirmation, posted by the composition root, and the call's own lines, posted
+    // here. Shown under the room bar in the status capsule and read out by TalkBack. Null (previews)
+    // leaves only the room's own.
     notices: RoomNoticeModel? = null,
+    // An invite to another room waits, and is being said to: the way to it (HeldInviteBar).
+    onHeldInvite: (() -> Unit)? = null,
     gameId: String? = null,
     // The flare's clock in seconds (design/solve/FLARE.md): the call's hold and rest, the marks' five
     // seconds, the duck and the way back all read it. The monotonic clock on a device; a test or a
@@ -370,7 +373,9 @@ fun RoomScreen(
     // The room's notice (RoomNotice): each post is read out through the same polite announcer, once,
     // and the capsule under the bar holds its line until the model takes it down. The last line stays
     // in hand so the capsule's fade-out still reads it.
-    val notice = notices?.current?.collectAsStateWithLifecycle()?.value
+    val noticeScope = rememberCoroutineScope()
+    val roomNotices = remember(puzzle, notices) { notices ?: RoomNoticeModel(noticeScope) }
+    val notice = roomNotices.current.collectAsStateWithLifecycle().value
     var noticeLine by remember(puzzle) { mutableStateOf("") }
     LaunchedEffect(notice) {
         notice?.let {
@@ -895,23 +900,12 @@ fun RoomScreen(
     }
     fun flareClueAnyWay(selection: GridSelection): FlareClue? =
         flareClueAt(selection.cell, selection.isAcross) ?: flareClueAt(selection.cell, !selection.isAcross)
-    // The shelf (what shows), the duck (the board stepping back), the call key's model, and the
-    // sender's quiet line. View state beside the store, never in it: a snapshot cannot carry a flare.
+    // The shelf (what shows), the duck (the board stepping back) and the call key's model. View state
+    // beside the store, never in it: a snapshot cannot carry a flare.
     var shelf by remember(puzzle) { mutableStateOf(FlareShelf()) }
     var duck by remember(puzzle) { mutableStateOf(BoardDuck()) }
     var flareButton by remember(puzzle) { mutableStateOf(FlareButton()) }
-    var flareQuiet by remember(puzzle) { mutableStateOf<FlareQuiet?>(null) }
     var rosterOpen by remember(puzzle) { mutableStateOf(false) }
-    val flareScope = rememberCoroutineScope()
-    fun sayQuietly(text: String, seconds: Double) {
-        val line = FlareQuiet(text, (flareQuiet?.seq ?: 0) + 1)
-        flareQuiet = line
-        hostView.announceForAccessibility(text)
-        flareScope.launch {
-            delay((seconds * 1000).toLong())
-            if (flareQuiet == line) flareQuiet = null
-        }
-    }
     // F16: a flare that arrives while the board is not on screen shows nothing and is not kept. A
     // sheet (the facts, the roster), the clue list, a blocking vote card, or the app away.
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
@@ -1071,7 +1065,7 @@ fun RoomScreen(
         val target = FlareTarget.of(selection) { cell, isAcross -> flareClueAt(cell, isAcross) != null }
         store.flare(target.cell, target.direction)
         haptics.play(SolveHaptic.FLARE_SENT)
-        flareClueAt(target.cell, target.isAcross)?.let { sayQuietly(FlareWords.sent(it), FlareButton.SENT_SECONDS) }
+        flareClueAt(target.cell, target.isAcross)?.let { roomNotices.post(RoomNotice.flareSent(it)) }
         fan = fan.kept(reactionNow())
     }
     // F3: the hold completes on the frame clock, exactly once.
@@ -1106,7 +1100,7 @@ fun RoomScreen(
                 val step = flareButton.released(flareNow())
                 flareButton = step.button
                 when (step.effect) {
-                    FlareButton.Effect.HINT -> sayQuietly(Copy.room.flare.holdHint, FlareButton.HINT_SECONDS)
+                    FlareButton.Effect.HINT -> roomNotices.post(RoomNotice.FLARE_HOLD_HINT)
                     FlareButton.Effect.SEND -> sendFlare()
                     FlareButton.Effect.NONE -> Unit
                 }
@@ -1686,32 +1680,25 @@ fun RoomScreen(
       }
       // The room's notice (RoomNotice; twin of iOS RoomNoticeLayer): the status capsule just under the
       // room bar, where the action that failed came from, fading in and out. It takes no touch, so the
-      // board beneath stays live; TalkBack hears the line through the announcer above.
-      AnimatedVisibility(
-          visible = notice != null,
-          enter = fadeIn(),
-          exit = fadeOut(),
+      // board beneath stays live; TalkBack hears the line through the announcer above. A held invite
+      // stands over it, since the invite has a button and must not move under a finger.
+      Column(
           modifier = Modifier
               .align(Alignment.TopCenter)
-              .padding(top = with(LocalDensity.current) { roomBarHeight.toDp() } + 8.dp)
-              .padding(horizontal = 24.dp),
+              .padding(top = with(LocalDensity.current) { roomBarHeight.toDp() }),
+          horizontalAlignment = Alignment.CenterHorizontally,
       ) {
-          CheckVoteStatusCapsule(text = notice?.notice?.text ?: noticeLine, ground = ground)
-      }
-      // The sender's quiet line and the hold's hint (FLARE.md F3, F5), where the room says its other
-      // quiet lines; a room notice keeps the spot when both would speak.
-      val quietText = remember(puzzle) { arrayOfNulls<String>(1) }
-      flareQuiet?.let { quietText[0] = it.text }
-      AnimatedVisibility(
-          visible = flareQuiet != null && notice == null,
-          enter = fadeIn(),
-          exit = fadeOut(),
-          modifier = Modifier
-              .align(Alignment.TopCenter)
-              .padding(top = with(LocalDensity.current) { roomBarHeight.toDp() } + 8.dp)
-              .padding(horizontal = 24.dp),
-      ) {
-          CheckVoteStatusCapsule(text = flareQuiet?.text ?: quietText[0].orEmpty(), ground = ground)
+          AnimatedVisibility(visible = onHeldInvite != null, enter = fadeIn(), exit = fadeOut()) {
+              HeldInviteBar(onJoin = { onHeldInvite?.invoke() })
+          }
+          AnimatedVisibility(
+              visible = notice != null,
+              enter = fadeIn(),
+              exit = fadeOut(),
+              modifier = Modifier.padding(top = 8.dp).padding(horizontal = 24.dp),
+          ) {
+              CheckVoteStatusCapsule(text = notice?.notice?.text ?: noticeLine, ground = ground)
+          }
       }
       // The line that says someone is here (FLARE.md F11, F12): in the room bar's own frame, after its
       // back chevron, so it covers neither the board nor the keys and moves nothing. A dismiss, a
@@ -1750,9 +1737,6 @@ fun RoomScreen(
 /** The room bar's back chevron and its gap (RoomBar): the line that says someone is here starts after
  *  them, so the way out of the room never leaves. */
 private const val FLARE_LINE_START: Float = 12f + 28f + 6f
-
-/** One quiet line of the call's own (FLARE.md F3, F5); [seq] tells two posts of one line apart. */
-internal data class FlareQuiet(val text: String, val seq: Int)
 
 /** The spectator edge (iOS SolveScreen `watchingZone`; EXPERIENCE.md Watching): the full live room,
  *  read-only, one affordance. The quiet Watching word names the seat and the Join in pill promotes it

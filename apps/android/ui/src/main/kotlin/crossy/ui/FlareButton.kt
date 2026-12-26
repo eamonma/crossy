@@ -61,7 +61,9 @@ data class FlareButton(
     companion object {
         const val HOLD_SECONDS: Double = 0.5
         const val REST_SECONDS: Double = 8.0
-        const val HINT_SECONDS: Double = 2.0
+
+        /** How long the line that teaches the hold stands (F3). */
+        const val HINT_SECONDS: Double = 2.5
 
         /** How long the sender's quiet line stands (F5). */
         const val SENT_SECONDS: Double = 2.5
