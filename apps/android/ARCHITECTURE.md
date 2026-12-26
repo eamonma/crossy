@@ -120,6 +120,11 @@ Android main looper (it is JVM-pure), so confinement is the composition root's j
 - **AAD-5 Identity placeholders.** `applicationId` is `dev.crossy.android` until the
   owner mints the Play identity; signing stays debug-only until then (first-time
   provisioning exception).
+- **AAD-7 One session in the process, and no Google-services plugin.** `CrossyApplication` holds the
+  account's session and this phone's notifications, since a message from Firebase and a press on Not now run
+  the app with no activity, and a refresh token is spent once. The activity lends the session its captcha
+  WebView. Firebase is set up in code from the values in `app/build.gradle.kts` (`FirebaseSetup`), so a fresh
+  clone needs no file, and only `:app` knows of it.
 - **AAD-6 Widget/Glance deferred.** The iOS widget extension has no Android twin yet.
 
 ## Engine purity on this side of the fence (INV-9)

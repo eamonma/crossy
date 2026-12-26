@@ -9,6 +9,7 @@
 //     --es came    room: started (default) | joined; finish: late, after the puzzle was solved
 //     --es endgame 0   finish: as a device that turned the endgame off sees it
 //     --es crew    the crew whose page opens (sun), or new
+//     --es phone   crew: off, as somebody with notifications off sees the page; ask, as one not asked yet
 //     --es token   the link's last letter: R replaced, N not found, F full, D denied on Join
 //     --ez signedOut true   the link as somebody signed out sees it
 //     --es at settings, --es plan   none (default) | new | regular | used | bar | loading | failed
@@ -61,6 +62,7 @@ import crossy.ui.crews.CrewDestination
 import crossy.ui.crews.CrewFinishRoom
 import crossy.ui.crews.CrewLinkSheet
 import crossy.ui.crews.CrewLinkSignIn
+import crossy.ui.crews.CrewPageNotifications
 import crossy.ui.crews.CrewsModel
 import crossy.ui.crews.CrewsOnRooms
 import crossy.ui.crews.CrewsScreen
@@ -84,6 +86,8 @@ import crossy.ui.slop.SlopWaitScreen
 import crossy.ui.slop.SlopWatch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private fun phoneSays(state: String?) = CrewPageNotifications(onTurnOn = if (state == "ask") ({}) else null, onSettings = if (state == "off") ({}) else null)
 
 class CrewsLabActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -245,7 +249,7 @@ class CrewsLabActivity : ComponentActivity() {
                         BackHandler(enabled = page != null) { page = null }
                         val shown = page
                         if (shown != null) {
-                            CrewHost(shown, crews, onRoom = {}, onWait = { waiting = true }, onStart = start, onHome = { page = null })
+                            CrewHost(shown, crews, onRoom = {}, onWait = { waiting = true }, onStart = start, onHome = { page = null }, notifications = phoneSays(intent.getStringExtra("phone")))
                         } else ShellFrame(tab, { tab = it }, crews, plan, PlanCardPlace.stands(stands, crews.standing)) { selected ->
                             if (selected == ShellTab.ROOMS) {
                                 RoomsListScreen(

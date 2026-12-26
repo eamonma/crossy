@@ -436,4 +436,78 @@ class CrewsModelTests {
         model.stand(puzzles())
         assertEquals(InvitationToast.One("p1"), model.placement?.toast)
     }
+
+    // MARK: Notifications
+
+    @Test
+    fun `a crew, or an invitation to somebody in none, is a reason for notifications, until they have answered`() = runTest {
+        server.crewList = CrewsAnswer.Got(emptyList())
+        val model = open()
+        assertNull(model.notificationReason)
+
+        server.list = waits("a")
+        model.online()
+        runCurrent()
+        assertEquals(NotificationReason.Invited, model.notificationReason)
+
+        server.crewList = CrewsAnswer.Got(listOf(Sample.crew("duo")))
+        model.reload()
+        assertEquals("duo", (model.notificationReason as NotificationReason.InCrew).crew.crewId)
+
+        model.answerNotifications()
+        assertNull(model.notificationReason)
+        // Nor the next time the app is opened, but another account on this phone is asked.
+        assertNull(open().notificationReason)
+        val other = model()
+        other.account("theo", listOf("crews"))
+        runCurrent()
+        assertNotNull(other.notificationReason)
+    }
+
+    @Test
+    fun `joining from a notification goes where it leads, for somebody not known to have crews`() = runTest {
+        server.joined = CrewsAnswer.Got(JoinedInvitation.Game(JoinedGame("g-1", Role.SOLVER)))
+        val model = open(features = emptyList())
+        val went = ArrayList<CrewDestination>()
+        model.onGo = { went += it }
+        model.join("a", fromNotification = true)
+        assertEquals(listOf<CrewDestination>(CrewDestination.Room("g-1")), went)
+        assertTrue(model.isOn)
+    }
+
+    @Test
+    fun `one that is over says so on Rooms`() = runTest {
+        server.joined = CrewsAnswer.Failed(CrewsFailure(APIErrorCode.INVITATION_ENDED, "solved", null))
+        val model = open(puzzles())
+        var shown = 0
+        model.onShowInvitations = { shown += 1 }
+        assertNull(model.join("a", fromNotification = true))
+        assertEquals(1, shown)
+        assertNotNull(model.message)
+        // From its own button it is said where the person is.
+        model.join("a")
+        assertEquals(1, shown)
+    }
+
+    @Test
+    fun `a question opened from its notification stands on Rooms, or says what became of it`() = runTest {
+        val model = open(puzzles())
+        var shown = 0
+        model.onShowInvitations = { shown += 1; model.stand(CrewsScreen.Home) }
+        server.list = waits("a")
+        model.open("a")
+        runCurrent()
+        assertEquals(1, shown)
+        assertEquals(listOf("a"), model.drawn)
+        assertNull(model.message)
+
+        model.open("gone")
+        assertEquals(Copy.crews.error.withdrawn, model.message?.text)
+
+        // They said Not now, and want to see it after all.
+        server.list = Sample.list(passed = listOf(PassedInvitation(Sample.puzzle("b"), null)))
+        model.open("b")
+        runCurrent()
+        assertEquals(1, server.calls("mark b waiting").size, server.calls().toString())
+    }
 }
