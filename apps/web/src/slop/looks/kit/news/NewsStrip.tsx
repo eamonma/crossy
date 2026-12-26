@@ -1,7 +1,7 @@
 // The news along the foot of a waiting room, the same in every look. Where there is room for a few headlines
 // they go round. A phone has room for one, which stands long enough to be read whole and then makes way for
-// the next. Once the puzzle is ready there is a second left, so one short headline stands. It goes where art
-// goes (looks/Art.tsx), so a screen reader hears none of it.
+// the next. Once the puzzle is ready there is a second left, so on a phone one short headline stands. It goes
+// where art goes (looks/Art.tsx), so a screen reader hears none of it.
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import type { RoomShown, Step } from "../../look";
@@ -36,7 +36,7 @@ export const News = ({ step, deal, still }: RoomShown) => (
 
 export function NewsStrip(shown: NewsShown) {
   const phone = useSyncExternalStore(hear, isPhone);
-  const stands = shown.still || shown.step === "ready";
+  const stands = shown.still || (phone && shown.step === "ready");
   return (
     <div className="slop-news">
       <strong>

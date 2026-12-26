@@ -94,6 +94,7 @@ export const NEWS: Deck = {
     "Pencil sharpened since morning. No pencil left",
     "Muse arrives, asks where to park",
     "Draft found in writing room. Window shut",
+    "Brackets hold meeting (closed)",
   ],
   checking: [
     "Clue takes the stand",
@@ -137,6 +138,7 @@ export const NEWS: Deck = {
     "Man waiting for pig defends pig",
     "Weather map upside down, weather unaffected",
     "Sport: the octopus is winning",
+    "Weather: yes",
     "We now return to the previous silence",
     "Studio plant promoted to guest",
     "Interview with a wall enters second hour",
@@ -182,7 +184,7 @@ export const NEWS: Deck = {
 };
 
 /** Stories that run through a whole wait, a chapter to a step. Each chapter is a headline by itself, for
- * whoever did not see the one before. The one for `ready` stands for a second, so it is a short one. */
+ * whoever did not see the one before. The one for `ready` stands for a second on a phone, so it is a short one. */
 export const STORIES = {
   ham: {
     ahead: "Ham ordered for queue, queue doubles",

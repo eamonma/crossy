@@ -130,20 +130,23 @@ describe("the strip", () => {
     }
     await page.close();
   });
-  it.each([false, true])(
-    "stands on one short headline once the puzzle is ready, on a phone: %s",
-    async (phone) => {
-      narrow = phone;
-      vi.useFakeTimers({ shouldAdvanceTime: true });
-      const page = await show(strip("ready"));
-      for (let i = 0; i < 2; i += 1) {
-        expect(goRound(page.host)).toEqual([]);
-        expect(headlines(page.host)).toEqual([headlineOf("ready", 5)]);
-        await act(() => vi.advanceTimersByTimeAsync(STANDS_MS + 1));
-      }
-      await page.close();
-    },
-  );
+  it("stands on one short headline on a phone once the puzzle is ready", async () => {
+    narrow = true;
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const page = await show(strip("ready"));
+    for (let i = 0; i < 2; i += 1) {
+      expect(goRound(page.host)).toEqual([]);
+      expect(headlines(page.host)).toEqual([headlineOf("ready", 5)]);
+      await act(() => vi.advanceTimersByTimeAsync(STANDS_MS + 1));
+    }
+    await page.close();
+  });
+  it("goes round once the puzzle is ready where there is room, so more than the story is seen", async () => {
+    const page = await show(strip("ready"));
+    const lines = newsOf("ready", 5);
+    expect(goRound(page.host)).toEqual([...lines, ...lines]);
+    await page.close();
+  });
   it.each([false, true])(
     "with less motion has one headline for each step and never changes, on a phone: %s",
     async (phone) => {
