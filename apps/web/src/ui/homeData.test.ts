@@ -583,18 +583,18 @@ it("INV-4 keeps a week of solves newest first, archiving overflow and separating
   });
   expect(homeShelves(rooms, NOW, 1).archive).toEqual([boundary, old]);
 });
-it("INV-4 only offers a copyable invite in an untouched solo room", () => {
+it("INV-4 offers the invite in a live room you are alone in, played in or not", () => {
   const solo = game({
     memberCount: 1,
     inviteCode: "ABCDEFGH",
     lastActivityAt: null,
   });
   expect(canCopyInvite(solo)).toBe(true);
+  expect(canCopyInvite({ ...solo, lastActivityAt: iso(1) })).toBe(true);
   for (const patch of [
     { memberCount: 0 },
     { memberCount: 2 },
     { inviteCode: "" },
-    { lastActivityAt: iso(1) },
     { completedAt: iso(1) },
     { abandonedAt: iso(1) },
   ])

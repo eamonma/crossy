@@ -375,11 +375,9 @@ export function homeShelves(
   return { live, recent, archive: solved.slice(recent.length), ended };
 }
 
+/** A live room you are alone in is still waiting for its people, whether or not you have started it. */
 export function canCopyInvite(game: GameSummary) {
   return (
-    roomState(game) === "live" &&
-    game.memberCount === 1 &&
-    game.lastActivityAt === null &&
-    !!game.inviteCode
+    roomState(game) === "live" && game.memberCount === 1 && !!game.inviteCode
   );
 }
