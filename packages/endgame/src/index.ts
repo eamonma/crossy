@@ -14,6 +14,11 @@
 //   titleRoom(inputs), chooseTitles(room, bars)
 //                                           -> the candidates, and which of them play
 //   titlesBody(titles)                      -> the titles' names and lines
+//   personalities(inputs)                   -> one for everyone who placed a square, structured
+//                                              (PERSONALITIES.md); no route serves them yet
+//   personalitiesMet(inputs), choosePersonality(kinds)
+//                                           -> every kind each person meets, and which one plays
+//   personalitiesBody(personalities)        -> their names and lines
 //   picksBody(stored)                       -> the picks route's body from a stored row
 export { playLog } from "./play-log";
 export type {
@@ -32,6 +37,8 @@ export type { CheckRow, VoteRow } from "./pick-moments";
 export { picksBody } from "./picks-body";
 export type { PicksBody, PickView, StoredPicks } from "./picks-body";
 export {
+  PERSONALITIES_VERSION,
+  PERSONALITY_RULES,
   PICKER_NUMBERS,
   PICKER_VERSION,
   TITLE_BARS,
@@ -40,6 +47,8 @@ export {
   TITLES_VERSION,
 } from "./numbers";
 export type {
+  PersonalityRule,
+  PersonalityRules,
   PickerNumbers,
   TitleBar,
   TitleBars,
@@ -69,6 +78,23 @@ export type {
   TitleKind,
   Titles,
 } from "./title";
+export {
+  choosePersonality,
+  personalities,
+  personalitiesMet,
+} from "./personalities";
+export type { PersonMet } from "./personalities";
+export {
+  PERSONALITY_KEYS,
+  PERSONALITY_KIND_KEYS,
+  personalitiesBody,
+} from "./personalities-body";
+export type { PersonalityView } from "./personalities-body";
+export type {
+  Personality,
+  PersonalityFacts,
+  PersonalityKind,
+} from "./personality";
 export { SENTENCE_KEYS, sentences, shortLine } from "./sentences";
 export type {
   Sentence,
