@@ -79,6 +79,7 @@ import crossy.protocol.AnalysisView
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.CrewBrief
 import crossy.protocol.CreateGameRequest
+import crossy.protocol.ErrorCode
 import crossy.protocol.GameSummary
 import crossy.protocol.GameView
 import crossy.protocol.JoinedSlop
@@ -1800,6 +1801,9 @@ private fun RoomHost(
     // instant a kick lands (wired in the effect below), so no silent reconnect loop runs behind the
     // KickedExit notice.
     var kicked by remember(puzzle) { mutableStateOf(false) }
+    // The server refused a redial for good, so the driver has stopped: the host removed the person while
+    // their phone slept, or the room is not theirs to open any more.
+    var refused by remember(puzzle) { mutableStateOf<ErrorCode?>(null) }
     // The instant the driver's next reconnect dial is due (SessionDriver.onReconnectScheduled). The
     // room bar counts it down while reconnecting; a stale value after the socket returns live is never
     // rendered (the chip gates on sync), so no clear step is needed (DESIGN.md §8).
@@ -1872,6 +1876,7 @@ private fun RoomHost(
                     // The driver owns the clock and hands the root the instant the next dial is due
                     // (DESIGN.md §8): the room bar shows it as the quiet countdown while reconnecting.
                     onReconnectScheduled = { deadline -> reconnectRetryAt = deadline },
+                    onRefused = { refused = it },
                     makeTransport = {
                         WebSocketTransport(
                             url = wsUrl,
@@ -1907,8 +1912,10 @@ private fun RoomHost(
     // so one member's avatar fetches once however many times the sheet opens.
     val avatarCache = rememberAvatarImageCache()
     val avatars = RosterAvatars { url -> rememberAvatarBitmap(avatarCache, url) }
-    if (kicked) {
+    if (kicked || refused == ErrorCode.DENIED) {
         KickedExit(ground = ground, onExit = onExit)
+    } else if (refused != null) {
+        KickedExit(ground = ground, onExit = onExit, sentence = Copy.common.errors.unknown)
     } else {
         RoomScreen(
             store = store,
