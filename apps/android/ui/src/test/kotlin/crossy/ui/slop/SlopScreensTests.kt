@@ -45,6 +45,7 @@ import crossy.protocol.SlopAsking
 import crossy.protocol.SlopLevel
 import crossy.protocol.SlopLinkView
 import crossy.protocol.SlopState
+import crossy.protocol.SlopTry
 import crossy.ui.CrossyTheme
 import crossy.ui.GridGround
 import crossy.ui.copy.Copy
@@ -356,6 +357,33 @@ class SlopScreensTests {
         assertTrue(watching.isCompleted)
         compose.onNode(hasContentDescription(Copy.slop.card.play, substring = true)).performClick()
         assertEquals(listOf("room w1", "game g1"), went)
+    }
+
+    /** A headline under the line that is true, for as long as the step lasts. It is art, so nothing is said of it. */
+    @Test
+    fun whileAPuzzleIsMadeTheRowHasTheStepsHeadline_andAScreenReaderHearsNone() {
+        val lately = SlopLately(SlopShelf.InMemory()).apply { remember(SlopLatelyRoom("w1", SlopMade.token, mine = true), "mara") }
+        val slop = SlopModel(server, scope, lately).apply { account("mara", listOf("slop")) }
+        server.waits(SlopMade.wait(SlopState.WORDS))
+        scope.launch { slop.watch() }
+        showRow(slop)
+        fun hasHeadline(line: String) = compose.onNode(SemanticsMatcher.expectValue(SlopNewsShown, line), useUnmergedTree = true).assertExists()
+        hasHeadline("Octopus brings eight typewriters, needs one chair")
+        compose.onNode(hasContentDescription("typewriters", substring = true)).assertDoesNotExist()
+        compose.onNode(hasText("typewriters", substring = true, ignoreCase = true)).assertDoesNotExist()
+        // Nothing plays the patterns here, so the row is never left behind at the black squares.
+        server.waits(SlopMade.wait(SlopState.GRID) { ask -> ask.copy(tries = (1..3).map { SlopTry(it, SlopMade.mask) }) })
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
+        compose.waitForIdle()
+        hasHeadline("Ninth typewriter delivered. Octopus counts arms")
+        server.waits(SlopMade.settled(SlopState.CHECKS))
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
+        compose.waitForIdle()
+        hasHeadline("Octopus swears to tell truth, raises every hand")
+        server.waits(SlopMade.settled(SlopState.READY, gameId = "g1"))
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
+        compose.waitForIdle()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SlopNewsShown), useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

@@ -125,6 +125,8 @@ class SlopModel(
 
     /** Takes in what a waiting room has become. True when there is nothing more to watch in it. */
     internal fun tell(model: SlopRoomModel): Boolean {
+        // Puzzles shows no patterns, so its line does not wait for them to be played.
+        model.showLastPattern()
         val gameId = model.gameId
         if (gameId != null) {
             // Finished while nobody was looking, it is among their rooms like any other.

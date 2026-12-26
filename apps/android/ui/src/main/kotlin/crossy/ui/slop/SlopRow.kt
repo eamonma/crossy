@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import crossy.slop.SlopDeal
+import crossy.slop.SlopNews
+import crossy.slop.SlopSuit
 import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.isLargeText
@@ -51,7 +54,8 @@ fun SlopWatch(slop: SlopModel) {
     LaunchedEffect(slop, owner) { owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { slop.watch() } }
 }
 
-private class RowWords(val title: String, val line: String, val spoken: String, val press: () -> Unit)
+/** [news]: a headline under the line, which is art and is never spoken. */
+private class RowWords(val title: String, val line: String, val spoken: String, val news: String? = null, val press: () -> Unit)
 
 private fun rowWords(on: SlopOnPuzzles): RowWords? {
     val slop = on.slop
@@ -68,10 +72,11 @@ private fun rowWords(on: SlopOnPuzzles): RowWords? {
         val title = wait.ask.title?.let(SlopWords::typeset)
         val line = SlopWords.line(making.line, wait, yours = making.isYours, tryNumber = null)
         val spoken = Copy.slop.card.label(title = title ?: Copy.slop.card.untitled)
-        return RowWords(title ?: Copy.slop.card.title, line, "$spoken. $line") { on.onRoom(making.roomId) }
+        val news = SlopNews.headline(SlopSuit.of(making.line), SlopDeal.seed(wait.ask.askId))
+        return RowWords(title ?: Copy.slop.card.title, line, "$spoken. $line", news) { on.onRoom(making.roomId) }
     }
     if (!slop.isOn) return null
-    return RowWords(Copy.slop.newGame.make, Copy.slop.newGame.title, "${Copy.slop.newGame.make}. ${Copy.slop.newGame.title}", on.onAsk)
+    return RowWords(Copy.slop.newGame.make, Copy.slop.newGame.title, "${Copy.slop.newGame.make}. ${Copy.slop.newGame.title}", press = on.onAsk)
 }
 
 @Composable
@@ -94,11 +99,13 @@ internal fun SlopRow(on: SlopOnPuzzles) {
                 )
             }
             Column(
-                Modifier.fillMaxWidth(1 - cut).heightIn(min = 88.dp).padding(start = 14.dp, end = 12.dp, top = 14.dp, bottom = 14.dp).clearAndSetSemantics {},
+                Modifier.fillMaxWidth(1 - cut).heightIn(min = 88.dp).padding(start = 14.dp, end = 12.dp, top = 14.dp, bottom = 14.dp)
+                    .clearAndSetSemantics { words.news?.let { this[SlopNewsShown] = it } },
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
             ) {
                 Text(words.title, color = ground.tokens.ink.toColor(), fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
                 Text(words.line, color = CrewColors.quiet(ground), fontSize = 14.sp, lineHeight = 19.sp)
+                words.news?.let { SlopNewsLine(it, Modifier.padding(top = 3.dp)) }
             }
         }
     }
