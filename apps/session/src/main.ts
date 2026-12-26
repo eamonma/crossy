@@ -25,7 +25,7 @@ import {
   readApnsCredentials,
 } from "./push/emitter";
 import type { ActivityPushEmitter } from "./push/emitter";
-import { FcmAdapter, readFcmCredentials } from "./push/fcm";
+import { fcmFrom } from "./push/fcm";
 import { createSessionServer } from "./server";
 
 // The JWK Set shape the auth port expects, named without importing `jose` (a service never
@@ -92,15 +92,9 @@ async function main(): Promise<void> {
         "nothing is sent to iPhones",
     );
 
-  // Firebase, for Android phones. With any of its three absent it is not built, and an Android phone is
-  // sent nothing.
-  const fcmCreds = readFcmCredentials(process.env);
-  if (fcmCreds === null)
-    console.log(
-      "FCM env incomplete (FCM_PROJECT_ID / FCM_CLIENT_EMAIL / FCM_PRIVATE_KEY): " +
-        "nothing is sent to Android phones",
-    );
-  const fcm = fcmCreds === null ? null : new FcmAdapter(fcmCreds);
+  // Firebase, for Android phones. Without its three variables, or with a key that cannot be read, an Android
+  // phone is sent nothing and the service runs as it did.
+  const fcm = fcmFrom(process.env, (line) => console.log(line));
   // A room on a phone while its person is away (PROTOCOL.md section 12a), for whichever kinds of phone there
   // is a key for; with neither the emitter is inert.
   const pushEmitter: ActivityPushEmitter =

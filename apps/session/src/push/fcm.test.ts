@@ -3,7 +3,12 @@
 // process.
 import { createVerify, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { FcmAdapter, SIGN_IN_AGAIN_MS, readFcmCredentials } from "./fcm";
+import {
+  FcmAdapter,
+  SIGN_IN_AGAIN_MS,
+  fcmFrom,
+  readFcmCredentials,
+} from "./fcm";
 import type { DataMessage } from "./fcm";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", {
@@ -264,5 +269,34 @@ describe("the credentials", () => {
     expect(readFcmCredentials({ ...env, FCM_PRIVATE_KEY: flat })).toEqual(
       CREDS,
     );
+  });
+});
+
+describe("the adapter for an environment", () => {
+  const env = {
+    FCM_PROJECT_ID: CREDS.projectId,
+    FCM_CLIENT_EMAIL: CREDS.clientEmail,
+    FCM_PRIVATE_KEY: PEM,
+  };
+
+  it("is built from three good values, and says nothing", () => {
+    const log = vi.fn();
+    expect(fcmFrom(env, log)).toBeInstanceOf(FcmAdapter);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("is null without them, and says what is missing", () => {
+    const log = vi.fn();
+    expect(fcmFrom({}, log)).toBeNull();
+    expect(log.mock.calls.flat().join()).toContain("FCM_PROJECT_ID");
+  });
+
+  it("is null for a key that cannot be read, so the service still starts, and never repeats the key", () => {
+    const log = vi.fn();
+    const bad =
+      "-----BEGIN PRIVATE KEY-----\nSECRET\n-----END PRIVATE KEY-----";
+    expect(fcmFrom({ ...env, FCM_PRIVATE_KEY: bad }, log)).toBeNull();
+    expect(log).toHaveBeenCalledOnce();
+    expect(log.mock.calls.flat().join()).not.toContain("SECRET");
   });
 });
