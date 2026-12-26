@@ -95,8 +95,9 @@ internal object SlopWords {
     }
 
     /** Why nothing was asked, or why something else came to nothing. */
-    fun whyNot(failure: SlopFailure, now: Long, clock: PersonClock, forCrew: Boolean = false): String = when (failure.why) {
+    fun whyNot(failure: SlopFailure, now: Long, clock: PersonClock, forCrew: Boolean = false): String = when (val why = failure.why) {
         // A crew has a limit of its own.
+        is SlopFailure.Why.NoCrew -> why.said
         SlopFailure.Why.Often -> if (forCrew) Copy.crews.newGame.tooMany else Copy.slop.no.often
         SlopFailure.Why.NotOpen -> Copy.slop.no.notOpen
         SlopFailure.Why.SignedOut -> Copy.common.errors.unauthorized

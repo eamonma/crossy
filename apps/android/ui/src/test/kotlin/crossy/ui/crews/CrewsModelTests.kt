@@ -397,19 +397,6 @@ class CrewsModelTests {
         assertEquals(read + 1, server.calls("crews").size)
     }
 
-    @Test
-    fun `a new crew opens on its page, and a refusal is said`() = runTest {
-        val model = open()
-        val went = ArrayList<CrewDestination>()
-        model.onGo = { went += it }
-        model.newCrew()
-        assertEquals(Copy.crews.error.notYet, model.message?.text)
-        server.made = CrewsAnswer.Got(Sample.crew("new"))
-        model.newCrew()
-        assertEquals(listOf<CrewDestination>(CrewDestination.CrewPage("new")), went)
-        assertNull(model.message)
-    }
-
     /** Somebody the feature is off for joins by a link: they are in a crew now, so they have crews. */
     @Test
     fun `joining by a link turns crews on`() = runTest {

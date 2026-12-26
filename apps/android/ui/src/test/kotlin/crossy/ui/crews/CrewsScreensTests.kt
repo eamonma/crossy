@@ -209,6 +209,30 @@ class CrewsScreensTests {
     }
 
     @Test
+    fun aNewCrewsPageHasOnlyWhatAnUnmadeCrewCan_andItsLinkMakesTheCrew() {
+        val made = Sample.crew("made", name = null, people = listOf(Sample.priya))
+        server.made = CrewsAnswer.Got(made)
+        server.page = CrewsAnswer.Got(CrewPage(made, CrewLink("https://crossy.party/crew/a"), emptyList(), null))
+        show { CrewPageScreen(NEW_CREW, model, {}, {}, { opened += "start $it" }, { opened += it }, {}) }
+        compose.onNodeWithText(Copy.crews.new).assertIsDisplayed()
+        compose.onNodeWithText(Copy.crews.page.startFirst).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(Copy.crews.settings.title).performClick()
+        compose.onNodeWithText(Copy.crews.settings.name).assertIsDisplayed()
+        // No link to replace, and nothing to leave.
+        compose.onNodeWithText(Copy.crews.settings.newLink).assertDoesNotExist()
+        compose.onNodeWithText(Copy.crews.settings.leave).assertDoesNotExist()
+        assertEquals(emptyList<String>(), server.calls("make"))
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.settings.shareLink).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("make alone"), server.calls("make"))
+        assertEquals(listOf("start $NEW_CREW", "https://crossy.party/crew/a"), opened)
+        compose.onNodeWithContentDescription(Copy.crews.settings.title).performClick()
+        compose.onNodeWithText(Copy.crews.settings.leave).assertIsDisplayed()
+    }
+
+    @Test
     fun aPuzzleBeingMadeIsOnThePage_withTheWayIn() {
         showPage(Sample.crew(making = listOf(Sample.making(words = "ham"))))
         compose.onNodeWithText(Copy.crews.page.making).performScrollTo().assertIsDisplayed()

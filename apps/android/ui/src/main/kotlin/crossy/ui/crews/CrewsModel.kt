@@ -21,13 +21,17 @@ import crossy.crews.PLACEMENT_STILL_MS
 import crossy.crews.Placement
 import crossy.crews.ShownAtHome
 import crossy.crews.placeInvitations
+import crossy.design.IdentityRoster
 import crossy.protocol.APIErrorCode
 import crossy.protocol.AccountFeature
 import crossy.protocol.AddPeopleRequest
 import crossy.protocol.Crew
+import crossy.protocol.CrewBrief
+import crossy.protocol.CrewInvitations
 import crossy.protocol.CrewMaking
 import crossy.protocol.CrewMeRequest
 import crossy.protocol.CrewNotice
+import crossy.protocol.CrewPerson
 import crossy.protocol.CrewPuzzleOn
 import crossy.protocol.EndedInvitation
 import crossy.protocol.Invitation
@@ -35,7 +39,6 @@ import crossy.protocol.InvitationMark
 import crossy.protocol.Invitations
 import crossy.protocol.JoinedInvitation
 import crossy.protocol.JoinedSlop
-import crossy.protocol.MakeCrewRequest
 import crossy.protocol.PassedInvitation
 import crossy.protocol.WaitingInvitation
 import crossy.ui.copy.Copy
@@ -184,6 +187,10 @@ class CrewsModel(
     var blanks by mutableStateOf<Int?>(null)
         private set
 
+    private val newCrew = NewCrew(port, scope) { scope.launch { reload() } }
+    private var myName by mutableStateOf<String?>(null)
+    private var myPicture by mutableStateOf<String?>(null)
+
     // MARK: Where things lead (the shell sets these)
 
     var onGo: (CrewDestination) -> Unit = {}
@@ -220,7 +227,9 @@ class CrewsModel(
     // MARK: - The account
 
     /** `MeResponse.features`, each time they are read, and whose they are. */
-    fun account(userId: String, features: List<String>) {
+    fun account(userId: String, features: List<String>, name: String? = null, avatarUrl: String? = null) {
+        myName = name
+        myPicture = avatarUrl
         if (turn(userId, features) && isOn) scope.launch { reload() }
     }
 
@@ -255,6 +264,7 @@ class CrewsModel(
         timing.handle(InvitationTiming.Input.Screen(screen.name), now())
         isOn = false
         you = ""
+        newCrew.forget()
         crews = Crews.Loading
         placement = null
         home = null
@@ -365,16 +375,33 @@ class CrewsModel(
         shelf.hideCard(you)
     }
 
-    /** Make a crew of one, whose page has the name and the link. */
-    suspend fun newCrew() {
+    // MARK: - A new crew
+
+    /** To the page of a crew that is not made yet, where its name and its link are. */
+    fun newCrew() {
         message = null
-        when (val made = port.makeCrew(MakeCrewRequest())) {
-            is CrewsAnswer.Got -> {
-                reload()
-                onGo(CrewDestination.CrewPage(made.value.crewId))
-            }
-            is CrewsAnswer.Failed -> say(CrewWords.whyNot(made.failure))
-        }
+        newCrew.forget()
+        onGo(CrewDestination.CrewPage(NEW_CREW))
+    }
+
+    /** There is something to keep: make the crew, once, and call it [name]. */
+    suspend fun keepNewCrew(name: String? = null): CrewsAnswer<Crew> = newCrew.keep(name)
+
+    /** The new crew as it stands: the crew it became, or the reader alone at the table. */
+    val theNewCrew: Crew
+        get() = newCrew.crew ?: Crew(
+            CrewBrief(NEW_CREW, null, listOf(CrewPerson(you, myName, myPicture, IdentityRoster.wireSlot(you), joinedAt = null, asked = false))),
+            madeBy = you, canRemove = you, Crew.You(CrewInvitations.On, emptyList()), on = emptyList(), lastSolvedAt = null,
+        )
+
+    /** The id of a crew now: the new one has [NEW_CREW] until it is made. */
+    fun idNow(crewId: String): String = if (crewId == NEW_CREW) theNewCrew.crewId else crewId
+
+    /** The crews to choose from on a page that was opened for [crewId]: the new one is among them for whoever
+     *  comes from its page. */
+    fun toChoose(crewId: String?): List<Crew> {
+        val new = theNewCrew.takeIf { crewId == NEW_CREW && known.none { one -> one.crewId == it.crewId } }
+        return listOfNotNull(new) + known
     }
 
     /** Into a crew's puzzle from the crew's picture on Rooms, with no invitation where the reader has no

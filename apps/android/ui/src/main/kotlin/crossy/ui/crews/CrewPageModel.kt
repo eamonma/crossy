@@ -28,7 +28,7 @@ data class CrewQuestion(val title: String, val body: String, val yes: String, va
 }
 
 @Stable
-class CrewPageModel(val crewId: String, private val crews: CrewsModel) {
+class CrewPageModel(opened: String, private val crews: CrewsModel) {
     enum class Load {
         LOADING,
         READY,
@@ -38,7 +38,14 @@ class CrewPageModel(val crewId: String, private val crews: CrewsModel) {
         FAILED,
     }
 
-    var load by mutableStateOf(Load.LOADING)
+    /** Whose page it is. The new crew's becomes the page of the crew that was made, under the reader's hand. */
+    var crewId by mutableStateOf(crews.idNow(opened))
+        private set
+
+    /** False for the new crew while there is nothing to keep: nobody to invite, no link, and nothing to leave. */
+    val isMade: Boolean get() = crewId != NEW_CREW
+
+    var load by mutableStateOf(if (isMade) Load.LOADING else Load.READY)
         private set
     var games by mutableStateOf<CrewGames?>(null)
         private set
@@ -58,7 +65,7 @@ class CrewPageModel(val crewId: String, private val crews: CrewsModel) {
     private var switched by mutableStateOf<Boolean?>(null)
 
     val you: String get() = crews.you
-    val crew: Crew? get() = read ?: crews.crew(crewId)
+    val crew: Crew? get() = if (isMade) read ?: crews.crew(crewId) else crews.theNewCrew
     val name: String get() = crew?.let { CrewWords.name(it.brief, you) }.orEmpty()
     val invitationsAreOn: Boolean get() = switched ?: (crew?.you?.invitations == CrewInvitations.On)
 
@@ -79,6 +86,11 @@ class CrewPageModel(val crewId: String, private val crews: CrewsModel) {
     }
 
     suspend fun reload() {
+        if (isMade) fetch()
+    }
+
+    /** Read the page. Answers why it could not be, or null. */
+    private suspend fun fetch(): CrewsFailure? {
         when (val answer = crews.port.crew(crewId)) {
             is CrewsAnswer.Got -> {
                 val page = answer.value
@@ -88,12 +100,37 @@ class CrewPageModel(val crewId: String, private val crews: CrewsModel) {
                 games = games?.let(newest::readAgainOver) ?: newest
                 load = Load.READY
             }
-            is CrewsAnswer.Failed -> when {
-                answer.failure.has(APIErrorCode.CREW_NOT_FOUND) -> load = Load.MISSING
+            is CrewsAnswer.Failed -> {
                 // What is on the page stays through one read that failed.
-                load != Load.READY -> load = Load.FAILED
+                if (answer.failure.has(APIErrorCode.CREW_NOT_FOUND)) load = Load.MISSING
+                else if (load != Load.READY) load = Load.FAILED
+                return answer.failure
             }
         }
+        return null
+    }
+
+    // MARK: Something to keep
+
+    /** Make the new crew and be its page. Answers why there is no crew, or null. */
+    private suspend fun keep(name: String? = null): CrewsFailure? {
+        val answer = crews.keepNewCrew(name)
+        // A crew that would not take its name is made all the same.
+        crews.theNewCrew.takeIf { it.crewId != NEW_CREW }?.let {
+            read = it
+            crewId = it.crewId
+        }
+        return (answer as? CrewsAnswer.Failed)?.failure
+    }
+
+    /** The crew's link. The new crew is made for it. Null when there is none to share, which is then said. */
+    suspend fun linkToShare(): String? {
+        link?.let { return it.address }
+        working {
+            val why = (if (isMade) null else keep()) ?: fetch()
+            if (why != null) said = CrewWords.whyNot(why)
+        }
+        return link?.address
     }
 
     suspend fun older() {
@@ -119,6 +156,10 @@ class CrewPageModel(val crewId: String, private val crews: CrewsModel) {
     suspend fun rename(text: String) {
         val name = text.trim()
         if (name == crew?.name.orEmpty()) return
+        if (!isMade) {
+            working { keep(name)?.let { said = CrewWords.whyNot(it) } }
+            return reload()
+        }
         working { crews.port.nameCrew(crewId, name.ifEmpty { null }).orSay { read = it } }
         crews.reload()
     }
@@ -216,8 +257,11 @@ class CrewPageModel(val crewId: String, private val crews: CrewsModel) {
     private inline fun working(body: () -> Unit) {
         isBusy = true
         said = null
-        body()
-        isBusy = false
+        try {
+            body()
+        } finally {
+            isBusy = false
+        }
     }
 
     private suspend fun changed() {

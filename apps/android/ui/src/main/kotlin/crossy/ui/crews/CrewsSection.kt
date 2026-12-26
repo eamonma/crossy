@@ -111,16 +111,6 @@ fun CrewsSection(crews: CrewsOnRooms, modifier: Modifier = Modifier) {
     val model = crews.model
     if (!model.isOn) return
     val scope = rememberCoroutineScope()
-    var isMaking by remember { mutableStateOf(false) }
-    val make: () -> Unit = {
-        if (!isMaking) {
-            isMaking = true
-            scope.launch {
-                model.newCrew()
-                isMaking = false
-            }
-        }
-    }
     val cards = model.cards
     val state = model.crews
     // The card for someone in no crew has New crew on it, so the heading has none until the card goes.
@@ -131,7 +121,7 @@ fun CrewsSection(crews: CrewsOnRooms, modifier: Modifier = Modifier) {
         modifier.fillMaxWidth().then(if (reduceMotion) Modifier else Modifier.animateContentSize(crewSettle(false))),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        CrewsHeading(showsNew = !showsCard, enabled = !isMaking, onNew = make)
+        CrewsHeading(showsNew = !showsCard, onNew = model::newCrew)
         for (notice in model.notices) key(notice.id) { CrewNoticeCard(notice, model) }
         when {
             cards.size == 1 -> CrewInvitationBubble(
@@ -145,7 +135,7 @@ fun CrewsSection(crews: CrewsOnRooms, modifier: Modifier = Modifier) {
             CrewsModel.Crews.Loading -> BlankCrews(model.blanks ?: 0)
             CrewsModel.Crews.Failed -> CouldNotLoad { scope.launch { model.reload() } }
             is CrewsModel.Crews.Ready ->
-                if (showsCard) NoCrewsCard(isMaking, make, model::hideCard)
+                if (showsCard) NoCrewsCard(model::newCrew, model::hideCard)
                 else CrewPins(crews, speaking = cards.map { it.invitation.crew.crewId }.toSet())
         }
     }
@@ -153,7 +143,7 @@ fun CrewsSection(crews: CrewsOnRooms, modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CrewsHeading(showsNew: Boolean, enabled: Boolean, onNew: () -> Unit) {
+private fun CrewsHeading(showsNew: Boolean, onNew: () -> Unit) {
     val ink = currentGround().tokens.ink.toColor()
     FlowRow(
         Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -166,7 +156,7 @@ private fun CrewsHeading(showsNew: Boolean, enabled: Boolean, onNew: () -> Unit)
             modifier = Modifier.semantics { heading() },
         )
         if (showsNew) {
-            TextButton(onNew, enabled = enabled, colors = ButtonDefaults.textButtonColors(contentColor = ink)) {
+            TextButton(onNew, colors = ButtonDefaults.textButtonColors(contentColor = ink)) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(Copy.crews.new, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -516,7 +506,7 @@ private fun CrewNoticeCard(notice: CrewNotice, crews: CrewsModel) {
  *  stands where it was, so there is nothing to bring back. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun NoCrewsCard(isMaking: Boolean, onMake: () -> Unit, onClose: () -> Unit) {
+private fun NoCrewsCard(onNew: () -> Unit, onClose: () -> Unit) {
     val ground = currentGround()
     val swipe = rememberSwipeToDismissBoxState(
         confirmValueChange = { to -> (to != SwipeToDismissBoxValue.Settled).also { if (it) onClose() } },
@@ -530,7 +520,7 @@ private fun NoCrewsCard(isMaking: Boolean, onMake: () -> Unit, onClose: () -> Un
             ) {
                 CrewMark(CrewChair.nobody, null, 120.dp)
                 Text(Copy.crews.empty.body, fontSize = 15.sp, lineHeight = 21.sp, color = ground.tokens.ink.toColor(), textAlign = TextAlign.Center)
-                CrewMainButton(Copy.crews.new, enabled = !isMaking, onClick = onMake)
+                CrewMainButton(Copy.crews.new, onClick = onNew)
             }
             CrewCloseButton(Copy.crews.empty.close, Modifier.align(Alignment.TopEnd).padding(4.dp), onClose)
         }

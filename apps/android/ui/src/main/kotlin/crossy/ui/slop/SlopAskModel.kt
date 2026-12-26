@@ -17,7 +17,9 @@ import crossy.protocol.WireTime
 import crossy.slop.AskedWords
 import crossy.slop.SlopDeal
 import crossy.ui.crews.CrewWords
+import crossy.ui.crews.CrewsAnswer
 import crossy.ui.crews.CrewsModel
+import crossy.ui.crews.NEW_CREW
 import crossy.ui.plan.PersonClock
 import kotlin.random.Random
 import kotlinx.coroutines.delay
@@ -122,14 +124,15 @@ internal class SlopAskModel(
         return AskedWords.read(words) is AskedWords.Taken
     }
 
-    suspend fun make() {
+    /** [first] runs before Slop is asked, and answers why Slop cannot be, or null. */
+    suspend fun make(first: suspend () -> SlopFailure? = { null }) {
         hasTried = true
         val taken = AskedWords.read(words) as? AskedWords.Taken ?: return
         if (isOpening || isBlocked) return
         isOpening = true
         refused = null
         try {
-            refused = send(AskSlopRequest(taken.words, size, level, keepsWords = !showsWords, crewId = crewId))
+            refused = first() ?: send(AskSlopRequest(taken.words, size, level, keepsWords = !showsWords, crewId = crewId))
         } finally {
             isOpening = false
         }
@@ -142,7 +145,7 @@ internal class SlopAskModel(
 
 /** Asking on the poster, in two steps. */
 @Stable
-internal class SlopPosterModel(val ask: SlopAskModel, private val known: CrewsModel, fromCrew: String? = null) {
+internal class SlopPosterModel(val ask: SlopAskModel, private val known: CrewsModel, private val from: String? = null) {
     enum class Step { TYPING, CHOOSING }
 
     /** What the poster promises, dealt once: whoever looks at the plan comes back to the same poster. */
@@ -153,17 +156,17 @@ internal class SlopPosterModel(val ask: SlopAskModel, private val known: CrewsMo
 
     /** Whom it is for, null for just this person. Asking a crew notifies its people, so nobody is chosen here
      *  but by the person, or by the crew's page they came from. */
-    private var chosen by mutableStateOf(fromCrew)
+    private var chosen by mutableStateOf(from)
 
     // MARK: Whom for
 
     /** The crews there are to choose from. With none there is nothing to choose. */
-    val crews: List<Crew> get() = known.known
+    val crews: List<Crew> get() = known.toChoose(from)
 
     val you: String get() = known.you
 
     /** The crew that will be asked: one whose name is on the screen, or nobody. */
-    val crew: Crew? get() = chosen?.let(known::crew)
+    val crew: Crew? get() = chosen?.let(known::idNow)?.let { id -> crews.firstOrNull { it.crewId == id } }
     val crewName: String? get() = crew?.let(::name)
     fun name(crew: Crew): String = CrewWords.name(crew.brief, known.you)
     fun choose(crewId: String?) {
@@ -191,8 +194,15 @@ internal class SlopPosterModel(val ask: SlopAskModel, private val known: CrewsMo
     val canMake: Boolean get() = step == Step.CHOOSING && ask.canMake && !ask.isOpening
     suspend fun make() {
         if (!canMake) return
-        ask.crewId = crew?.crewId
-        ask.make()
+        ask.make {
+            var crewId = crew?.crewId
+            if (crewId == NEW_CREW) crewId = when (val made = known.keepNewCrew()) {
+                is CrewsAnswer.Got -> made.value.crewId
+                is CrewsAnswer.Failed -> return@make SlopFailure(SlopFailure.Why.NoCrew(CrewWords.whyNot(made.failure)))
+            }
+            ask.crewId = crewId
+            null
+        }
         // They have left the crew, or been removed from it, since the crews were read.
         if (ask.refused?.has(APIErrorCode.CREW_NOT_FOUND) == true) known.reload()
     }

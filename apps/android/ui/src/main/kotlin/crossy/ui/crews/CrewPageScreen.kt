@@ -128,8 +128,9 @@ fun CrewPageScreen(
         model.heard()
     }
 
-    val link = model.link?.address
-    val share: (() -> Unit)? = link?.let { { onShareLink(it) } }
+    // A new crew has no link until somebody wants it.
+    val share: (() -> Unit)? =
+        if (model.isMade && model.link == null) null else ({ scope.launch { model.linkToShare()?.let(onShareLink) } })
     Scaffold(
         containerColor = ground.tokens.canvas.toColor(),
         topBar = {
@@ -141,7 +142,7 @@ fun CrewPageScreen(
                 actions = {
                     if (model.crew != null && model.load != CrewPageModel.Load.MISSING) {
                         if (share != null) {
-                            IconButton(share) { Icon(Icons.Filled.Share, contentDescription = Copy.crews.settings.shareLink) }
+                            IconButton(share, enabled = !model.isBusy) { Icon(Icons.Filled.Share, contentDescription = Copy.crews.settings.shareLink) }
                         }
                         CrewSettingsMenu(model) { isNaming = true }
                     }
@@ -207,12 +208,14 @@ private fun CrewSettingsMenu(model: CrewPageModel, onName: () -> Unit) {
                 act()
             }
             DropdownMenuItem({ Text(model.nameTitle) }, onClick = pick(onName))
-            DropdownMenuItem({ Text(Copy.crews.settings.newLink) }, onClick = pick { model.ask(CrewQuestion.Act.NewLink) })
-            HorizontalDivider()
-            DropdownMenuItem(
-                { Text(Copy.crews.settings.leave, color = MaterialTheme.colorScheme.error) },
-                onClick = pick { model.ask(CrewQuestion.Act.Leave) },
-            )
+            if (model.isMade) {
+                DropdownMenuItem({ Text(Copy.crews.settings.newLink) }, onClick = pick { model.ask(CrewQuestion.Act.NewLink) })
+                HorizontalDivider()
+                DropdownMenuItem(
+                    { Text(Copy.crews.settings.leave, color = MaterialTheme.colorScheme.error) },
+                    onClick = pick { model.ask(CrewQuestion.Act.Leave) },
+                )
+            }
         }
     }
 }
@@ -381,7 +384,7 @@ private fun CrewHead(
             modifier = Modifier.semantics { contentDescription = table },
             showsNames = chairsAreNamed,
             menuLabel = { Copy.crews.person.show(name = it.spoken) },
-            menu = { chair, dismiss -> crew.people.firstOrNull { it.userId == chair.id }?.let { PersonMenu(it, crew, model, dismiss) } },
+            menu = if (!model.isMade) null else { chair, dismiss -> crew.people.firstOrNull { it.userId == chair.id }?.let { PersonMenu(it, crew, model, dismiss) } },
         ) {
             if (on != null) CrewPuzzlePicture(on.face, size * 0.29f)
         }
@@ -403,11 +406,14 @@ private fun CrewHead(
                 fontSize = 13.sp, lineHeight = 18.sp, color = CrewColors.quiet(ground), textAlign = TextAlign.Center,
             )
         }
-        Box(Modifier.padding(top = 12.dp)) {
+        Column(Modifier.padding(top = 12.dp)) {
             when {
                 on != null -> CrewMainButton(on.enterTitle, enabled = !model.isBusy) { onEnter(on) }
-                // Alone, the link is the next thing to do.
-                crew.people.size < 2 -> if (onShare != null) CrewMainButton(Copy.crews.settings.shareLink, onClick = onShare)
+                // Alone, the link is the next thing to do, and a puzzle can wait there for whoever comes.
+                crew.people.size < 2 -> {
+                    if (onShare != null) CrewMainButton(Copy.crews.settings.shareLink, enabled = !model.isBusy, onClick = onShare)
+                    CrewOtherButton(crew.startTitle, enabled = !model.isBusy) { onStart(crew.crewId) }
+                }
                 else -> CrewMainButton(crew.startTitle) { onStart(crew.crewId) }
             }
         }
