@@ -930,7 +930,11 @@ export const TITLE_BARS: TitleBars = {
   },
 };
 
-/** Which rules chose a room's personalities (PERSONALITIES.md). A change to any of them raises it. */
+/**
+ * Which rules chose a room's personalities (PERSONALITIES.md). Stored beside them in `game_picks` and
+ * never sent. A change to any rule raises it, and a room's personalities, once kept, are never chosen
+ * again. A kind and its facts are append-only, so this build reads every version up to its own.
+ */
 export const PERSONALITIES_VERSION = 1;
 
 /** One kind of personality: how many people meet it, and its rule's fixed numbers. */

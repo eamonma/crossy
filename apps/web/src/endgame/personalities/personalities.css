@@ -1,0 +1,253 @@
+/*
+ * What everyone was like (Personalities.tsx), and the board while it lights one person's squares.
+ * Only the room's tokens. The one chroma is a person's colour, as --c on their part of the sentence
+ * and --lit on the board.
+ */
+
+:root {
+  /* How much of a person's colour their squares and their part wear while lit, and the ink on it. A
+     night ground's identity colours are light, so theirs is dark. */
+  --lit-wash: 58%;
+  --lit-ink: var(--letter);
+}
+:root[data-theme="dark"] {
+  --lit-wash: 88%;
+  --lit-ink: var(--color-sand-1);
+}
+
+/* ---- In the column ---------------------------------------------------------------------- */
+
+/* The pointer goes through to the log everywhere but on the words themselves. */
+.ps-place {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ps-place[data-over] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: auto;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 14px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
+.ps-place[data-over]::-webkit-scrollbar {
+  display: none;
+}
+/* Over the log, the log steps away, still there for a screen reader and for a drag. */
+.er-column-page:has(> .ps-place[data-covers]) .ec-paper .ec-rows {
+  opacity: 0;
+  pointer-events: none;
+}
+.er-column-page:has(> .ps-place[data-covers]) :is(.ec-margin, .ec-tick) {
+  opacity: 0;
+}
+/* Under the log, the margin rule ends with its last row. */
+.er-column-page:has(> .ps-place:not([data-covers])) .ec-margin {
+  bottom: auto;
+  height: calc(var(--c-line) + var(--c-pitch) / 2);
+}
+
+/* ---- The words ---------------------------------------------------------------------------- */
+
+.ps {
+  padding: 14px 16px 12px;
+  color: var(--color-text);
+  animation: ps-in 300ms var(--ease-out) both;
+}
+@media (min-width: 48rem) {
+  .ps {
+    padding-inline: 24px;
+  }
+}
+@keyframes ps-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.ps-mine {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.ps-line {
+  margin: 5px 0 0;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+
+  & b {
+    margin-inline-end: 0.3em;
+    font-weight: 600;
+    color: var(--color-text);
+  }
+}
+.ps-open {
+  animation: ps-in 300ms var(--ease-out) both;
+}
+.ps-say {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+  font-weight: 500;
+  line-height: 1.75;
+  letter-spacing: -0.006em;
+  overflow-wrap: anywhere;
+}
+/* Two lines are kept for whoever is pressed, so nothing under them moves. */
+.ps-under {
+  min-height: calc(var(--text-body) * 2.8);
+}
+/* A sentence longer than its place scrolls, and the line about whoever is pressed stays in sight. */
+.ps-place[data-over] .ps-under[data-said] {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -10px;
+  padding: 8px 10px 10px;
+  background: linear-gradient(to bottom, transparent, var(--color-panel) 8px);
+}
+.ps-place[data-over]:has(.ps-under[data-said]) {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px);
+}
+.ps-part {
+  margin-inline: -3px -1px;
+  padding: 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--c) 28%, var(--cell-default));
+  color: var(--letter);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition:
+    background-color 200ms ease-out,
+    color 200ms ease-out;
+}
+.ps-part[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--c) var(--lit-wash), var(--cell-default));
+  color: var(--lit-ink);
+}
+.ps-part:focus-visible,
+.ps-all:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.ps-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-ui);
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.ps-all::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate 200ms var(--ease-out);
+}
+.ps-all[aria-expanded="true"]::after {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+
+/* In the list's column it comes before the moments and scrolls with them (EndgameList.tsx), so the
+   margin rule is the moments' own. */
+.ec-list[data-people] {
+  & > .ps {
+    padding-bottom: 4px;
+  }
+  & > .ps-moments {
+    margin: 0;
+    padding: 10px var(--c-inset) 10px var(--c-content);
+    border-top: 1px solid var(--color-border);
+  }
+  & > .ec-rows {
+    padding-top: 0;
+  }
+  & > .ec-rows::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--c-margin);
+    width: 1px;
+    background: var(--color-border);
+  }
+}
+.ec-col:has(> .ec-list[data-people]) > .ec-margin {
+  display: none;
+}
+
+/* ---- The board, one person lit ------------------------------------------------------------ */
+
+.eg-board[data-lit] {
+  & .eg-wash[data-wash] {
+    opacity: 0.07 !important;
+    transition: opacity 250ms ease-out;
+  }
+  & .eg-wash[data-wash]:not([fill]) {
+    opacity: 0 !important;
+  }
+  & > g > text {
+    fill: color-mix(in srgb, var(--letter) 50%, var(--cell-default));
+  }
+  & > g[data-on] .eg-wash[data-wash] {
+    fill: var(--lit);
+    opacity: var(--lit-wash) !important;
+    stroke: color-mix(in srgb, var(--lit) 80%, var(--cell-block));
+    stroke-width: 1;
+  }
+  & > g[data-on] > text {
+    fill: var(--lit-ink);
+  }
+  &[data-rest] .eg-dots {
+    opacity: 0;
+  }
+}
+.eg-board > g > text {
+  transition: fill 250ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps,
+  .ps-open {
+    animation-name: ec-in;
+  }
+  .ps-all::after {
+    transition: none;
+  }
+}

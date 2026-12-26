@@ -79,6 +79,10 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "The clue list's own rows: arrows, Home and End move, Escape closes, while focus is in it.",
   },
+  "endgame/personalities/Personalities.tsx": {
+    widget:
+      "A person's part of the sentence under a finished board, a button that wraps across lines: Enter and Space press it.",
+  },
   "endgame/titles/TitlesReveal.tsx": {
     widget:
       "The titles reveal's stage while Play again plays it: Escape steps out of it, on this page only. The finish's ceremony takes no key.",

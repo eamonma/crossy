@@ -552,7 +552,12 @@ personalitiesBody(people)      -> each with its name and line
 `rooms.json` name each case's board (`grid`, `solution`, `words`) in the file's `boards`, since a
 few boards serve every case. In `met.json`, `kinds` is what a case is about and `then` lists who
 meets one of them; a person outside it does not. Every `then` was written by hand from the rules
-before the code existed, and the generator that wrote the logs is not kept.
+before the code existed, and the generator that wrote the logs is not kept. How a stored room's
+personalities reach the wire is `picks/stored.json`'s.
+
+`tonight.json` is a device's, `{ purpose, rule, cases }` as `titles/rest-spots.json` is: whether the
+reader's own sentence says tonight, from two times on their own wall clock. Its readers are the web's
+`endgame/personalities/tonight.test.ts` and, when they come, the iOS and Android ports.
 
 ## Why a separate family, not under `v1/`
 

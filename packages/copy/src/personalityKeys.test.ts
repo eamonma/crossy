@@ -37,7 +37,15 @@ const messagesOf = (surface: string) =>
 const personality = messagesOf("personality");
 const endgame = messagesOf("endgame");
 /** The surface's own words, which no server sends. */
-const OWN = ["personality.yours", "personality.yoursAnyTime"];
+const OWN = [
+  "personality.yours",
+  "personality.yoursAnyTime",
+  "personality.theirs",
+  "personality.others",
+  "personality.everyone",
+  "personality.everyoneName",
+  "personality.light",
+];
 
 describe("personalities: the catalog holds every key of vectors/endgame/personalities/keys.json", () => {
   it.each(vector.keys)("$key exists with its arguments", ({ key, args }) => {
@@ -58,15 +66,19 @@ describe("personalities: the catalog holds every key of vectors/endgame/personal
     else expect(message?.shape.kind).toBe("simple");
   });
 
-  it("has no message besides them and the two sentences for yours", () => {
+  it("has no message besides them and the words a screen puts around them", () => {
     expect([...personality.keys()].sort()).toEqual(
       [...vector.keys.map((k) => `${vector.prefix}.${k.key}`), ...OWN].sort(),
     );
   });
 
-  it("ships to web, iOS and Android, and never to a server", () => {
-    for (const message of personality.values())
-      expect([...message.platforms].sort()).toEqual(["android", "ios", "web"]);
+  it("ships a name everywhere, the server's share card included, and every other word to screens", () => {
+    for (const [key, message] of personality)
+      expect([...message.platforms].sort(), key).toEqual(
+        key.endsWith(".name")
+          ? ["android", "ios", "server", "web"]
+          : ["android", "ios", "web"],
+      );
   });
 
   it("keeps the ruling's words for yours", () => {
