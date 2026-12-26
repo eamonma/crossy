@@ -43,6 +43,7 @@ export class Sound {
     readonly heavy: readonly AudioBuffer[];
     readonly tick: readonly AudioBuffer[];
     readonly small: readonly AudioBuffer[];
+    readonly bell: readonly AudioBuffer[];
   } | null = null;
   private last = 0;
   private voices = 0;
@@ -57,49 +58,53 @@ export class Sound {
       void this.audio.ctx.resume().catch(() => undefined);
   }
 
+  /** The bell on the crew's table rings, or is laid down. */
   set(on: boolean): void {
+    if (!on) this.thud(0.3);
     this.on = on;
     if (!on) return;
     this.start();
-    this.play("slab", 0, 0.4);
+    this.play("bell", 0, 0.5, 0);
   }
 
-  hear(told: Told, note: number, pan: number): void {
+  /** What each puzzle sounds is a note of its own, and so is each animal. */
+  hear(told: Told): void {
     switch (told.what) {
       case "press":
-        return this.play("slab", note, 0.16 + 0.35 * told.force, pan);
+        return this.play("slab", told.slab.number, 0.16 + 0.35 * told.force);
       case "rock":
-        return this.play("slab", note, 0.16 + 0.17 * told.force, pan);
-      case "skim":
-        return this.play("slab", note, 0.16 + 0.3 * told.force, pan);
+        return this.play("slab", told.slab.number, 0.16 + 0.17 * told.force);
       case "land":
-        return this.play("heavy", note, 0.35 + 0.9 * told.force, pan, 0);
+        return this.play("heavy", told.slab.number, 0.35 + 0.9 * told.force, 0);
       case "lift":
-        return this.play("slab", note, 0.3, pan);
+        return this.play("slab", told.slab.number, 0.3);
       case "night":
-        return this.play("slab", note, 0.22);
-      case "pick":
+        return this.play("slab", told.shown, 0.22);
       case "foot":
       case "joint":
       case "bump":
       case "stood":
-      case "off":
-        return this.play("small", note, 0.1 + 0.25 * told.force, pan, 0.02);
-      case "turn":
-        return this.play("slab", note + 2, 0.26, pan);
+        return this.play(
+          "small",
+          told.kind.length,
+          0.1 + 0.25 * told.force,
+          0.02,
+        );
     }
   }
-
   /** One square goes in. Each person in a puzzle has a note of their own. */
-  square(who: number, pan: number): void {
-    this.play("tick", who, 0.16, pan, 0.045);
+  square(who: number): void {
+    this.play("tick", who, 0.16, 0.045);
+  }
+  /** Something heavy meets something that does not give, or gives way to it. */
+  thud(loud: number): void {
+    this.play("heavy", 0, loud, 0.05);
   }
 
   private play(
-    kind: "slab" | "heavy" | "tick" | "small",
+    kind: "slab" | "heavy" | "tick" | "small" | "bell",
     note: number,
     loud: number,
-    pan = 0,
     apart = APART,
   ): void {
     if (!this.on || this.audio === null) return;
@@ -108,13 +113,12 @@ export class Sound {
     if (now - this.last < apart || this.voices >= VOICES) return;
     this.last = now;
     const source = ctx.createBufferSource();
-    source.buffer = this.audio[kind][note % SCALE.length]!;
+    const notes = this.audio[kind];
+    source.buffer = notes[note % notes.length]!;
     source.playbackRate.value = 1 + (Math.random() - 0.5) * 0.012;
     const gain = ctx.createGain();
     gain.gain.value = loud;
-    const side = ctx.createStereoPanner();
-    side.pan.value = Math.max(-0.7, Math.min(0.7, pan));
-    source.connect(gain).connect(side).connect(out);
+    source.connect(gain).connect(out);
     this.voices += 1;
     source.onended = () => (this.voices -= 1);
     source.start();
@@ -180,6 +184,22 @@ function make() {
       0.2,
       2600,
     ),
+    // It has one note, so there is one to make.
+    bell: [
+      plate(
+        ctx,
+        SCALE[3]! * 3,
+        0.95,
+        [
+          [1, 1, 0.24],
+          [1.004, 0.6, 0.2],
+          [2.74, 0.34, 0.1],
+          [5.2, 0.12, 0.04],
+        ],
+        0.12,
+        3200,
+      ),
+    ],
     tick: struck(
       1.5,
       0.07,

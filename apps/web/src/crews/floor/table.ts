@@ -1,7 +1,7 @@
 // The crew's table as a thing to turn. Turned to the left it takes the floor back, twelve puzzles a turn;
 // it is heavy, runs on when let go fast, and then winds itself forward to today. Past today, and before
 // the first puzzle, there is nothing, so it leans that far and no more. Pure.
-import { clamp } from "./camera";
+import { clamp } from "./math";
 
 const TAU = Math.PI * 2;
 /** Puzzles in one turn. */

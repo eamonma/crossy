@@ -1,19 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { laid } from "./floor.test-util";
+import { blank, laid, laidAs } from "./floor.test-util";
 import { World } from "./world";
 import type { Told } from "./world";
 
-const HOW = { s: 100, big: 1.6, over: 0 };
 /** A crew whose puzzles lead with these, in the order laid. */
-function floor(leads: readonly (string | null)[], by: readonly number[] = [1]) {
+function floor(
+  leads: readonly (string | null)[],
+  by: readonly number[] = [1],
+  { stones, tiles } = laid(leads.length),
+) {
   const told: Told[] = [];
-  const { places, tiles } = laid(leads.length);
   const world = new World(
     (one) => void told.push(one),
     (tile) => (tile.lead!.kind === "unheard-of" ? null : { x: 0.1, y: 0.2 }),
   );
   world.lay(
-    places,
+    stones!,
     tiles.map((tile) => {
       const kind = leads[tile.number - 1]!;
       return { ...tile, lead: kind === null ? null : { kind, by, cell: 0 } };
@@ -26,10 +28,8 @@ function floor(leads: readonly (string | null)[], by: readonly number[] = [1]) {
   };
   run(1.5);
   told.length = 0;
-  const slab = (number: number) =>
-    world.slabs.find((one) => one.tile!.number === number)!;
   const of = (kind: string) => world.herd.animals.get(kind)!;
-  return { world, told, run, slab, of };
+  return { world, told, run, of, slab: (n: number) => world.of(n)! };
 }
 
 describe("the animals", () => {
@@ -46,7 +46,7 @@ describe("the animals", () => {
       "sprinter",
     ]);
     expect(of("closer").home).toBe(slab(4));
-    expect(of("closer").x).toBeCloseTo(slab(4).x + 0.0945, 6);
+    expect(of("closer").x).toBeCloseTo(slab(4).x + 0.1, 6);
     expect(of("sprinter").home).toBe(slab(2));
     expect(run(0.5)).toBe(false);
   });
@@ -55,8 +55,6 @@ describe("the animals", () => {
     const { world, run, slab, of } = floor(["closer", "sprinter", "closer"]);
     world.table.hold(2);
     run(1.5);
-    expect(slab(3).here).toBe(0);
-    expect(world.slabAt(slab(3).x, slab(3).y)).toBeNull();
     expect(of("closer").home).toBe(slab(1));
     world.table.hold(0);
     run(1.5);
@@ -64,22 +62,21 @@ describe("the animals", () => {
     world.table.letGo(0);
     run(6);
     expect(of("closer").home).toBe(slab(3));
-    expect(world.slabs.every((one) => one.here === 1)).toBe(true);
   });
 
   it("pressed, it hops and stays, and its puzzle keeps only the squares of whoever it is for", () => {
     const { world, told, run, slab, of } = floor(["closer", null]);
-    const closer = of("closer");
-    const at = [closer.x, closer.y];
-    const hand = world.down("a", closer.x, closer.y - 0.1, HOW);
-    expect([hand.mode, hand.animal]).toEqual(["animal", closer]);
-    run(0.3);
+    const at = [of("closer").x, of("closer").y];
+    world.herd.shown = "closer";
+    world.herd.hop("closer");
+    world.wake();
+    run(0.5);
     expect(slab(1).only).toBe(0b10);
     expect(slab(1).alone).toBeGreaterThan(0.9);
     expect(slab(2).alone).toBe(0);
-    world.up("a");
+    world.herd.shown = null;
     run(2);
-    expect([closer.x, closer.y]).toEqual(at);
+    expect([of("closer").x, of("closer").y]).toEqual(at);
     expect(told.some((one) => one.what === "foot")).toBe(true);
     expect(slab(1).alone).toBe(0);
   });
@@ -92,62 +89,39 @@ describe("the animals", () => {
     expect(slab(1).alone).toBe(0);
   });
 
-  it("carried to another puzzle it stands there, and still answers for its own", () => {
+  it("steps off a puzzle that is taken up, and goes back when that is down", () => {
     const { world, run, slab, of } = floor(["closer", null, null]);
-    const closer = of("closer");
-    world.down("a", closer.x, closer.y - 0.1, HOW);
-    const to = slab(3);
-    world.move("a", to.x, to.y, 0, 0);
-    run(0.5);
-    expect(closer.high).toBeGreaterThan(0.2);
-    world.up("a");
-    run(3);
-    expect(world.slabAt(closer.x, closer.y)).toBe(to);
-    expect(closer.home).toBe(slab(1));
-    expect(run(0.2)).toBe(false);
-  });
-
-  it("over bare ground it walks back, and on the table it turns with the table", () => {
-    const { world, run, slab, of } = floor(["closer", null]);
-    const closer = of("closer");
-    const carry = (x: number, y: number): void => {
-      world.down("a", closer.x, closer.y - 0.1, HOW);
-      world.move("a", x, y, 0, 0);
-      run(0.4);
-      world.up("a");
-      run(3);
-    };
-    carry(6, 6);
-    expect(world.slabAt(closer.x, closer.y)).toBe(slab(1));
-    carry(0.12, 0.05);
-    expect(closer.onTable).toBe(true);
-    const was = Math.atan2(closer.y, closer.x);
-    world.table.hold(1);
+    world.take(slab(1));
     run(1.5);
-    expect(Math.atan2(closer.y, closer.x)).not.toBeCloseTo(was, 1);
+    const next = world.slabAt(of("closer").x, of("closer").y);
+    expect(next).toBe(world.beside(slab(1)));
+    world.setDown();
+    run(3);
+    expect(world.slabAt(of("closer").x, of("closer").y)).toBe(slab(1));
   });
 
-  it("thrown, it slides on the glaze and stays on the floor; with less motion it is put down", () => {
-    for (const still of [false, true]) {
-      const { world, run, of } = floor(
-        Array.from({ length: 50 }, (_, i) => (i === 0 ? "closer" : null)),
-      );
-      world.still = still;
-      const closer = of("closer");
-      world.down("a", closer.x, closer.y - 0.1, HOW);
-      world.move("a", 0, 1.4, 6, 0);
-      run(0.1);
-      const x = closer.x;
-      world.up("a");
-      run(4);
-      expect(closer.x - x > 0.5).toBe(!still);
-      expect(world.slabAt(closer.x, closer.y)).not.toBeNull();
-    }
+  it("shoved, it slides on, stays on the floor and stands where it stops", () => {
+    const { world, run, of } = floor(
+      Array.from({ length: 50 }, (_, i) => (i === 0 ? "closer" : null)),
+    );
+    const closer = of("closer");
+    const { x } = closer;
+    world.herd.shove(closer, 5, 0.5);
+    run(5);
+    expect(closer.x - x).toBeGreaterThan(0.3);
+    expect(world.slabAt(closer.x, closer.y)).not.toBeNull();
+    expect(run(0.3)).toBe(false);
+    // However hard, it does not go off the edge.
+    world.herd.shove(closer, 26, -20);
+    run(6);
+    expect(world.slabAt(closer.x, closer.y)).not.toBeNull();
   });
 
-  it("is never too small to be made out", () => {
-    const { world } = floor(["closer"]);
-    expect(world.herd.width(20) * 20).toBe(36);
+  it("is never too small to be made out, and is small among small puzzles", () => {
+    const { world } = floor(["closer"], [1], laidAs([blank(15)]));
+    expect(world.herd.width(30) * 30).toBe(36);
     expect(world.herd.width(300)).toBeLessThan(1);
+    const minis = floor(["closer"], [1], laidAs([blank(5)]));
+    expect(minis.world.herd.width(300)).toBeLessThan(0.5);
   });
 });

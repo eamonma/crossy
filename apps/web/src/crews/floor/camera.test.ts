@@ -1,22 +1,13 @@
 import { describe, expect, it } from "vitest";
-import {
-  colourAtRest,
-  edgesOf,
-  fit,
-  inView,
-  moveTo,
-  toFloor,
-  toScreen,
-} from "./camera";
+import { fit, moveTo, toFloor, toScreen } from "./camera";
 import type { Frame } from "./camera";
+import { laid } from "./floor.test-util";
+import { edgesOver } from "./ground";
 
 const PHONE: Frame = { w: 440, h: 590, inset: { l: 10, r: 10, t: 14, b: 130 } };
 const WIDE: Frame = { w: 800, h: 900, inset: { l: 40, r: 40, t: 40, b: 130 } };
-const square = (n: number) =>
-  Array.from({ length: n }, (_, i) => ({
-    x: (i % 15) - 7,
-    y: Math.floor(i / 15) - 6,
-  }));
+/** The edges of a floor of so many puzzles. */
+const edgesOf = (count: number) => edgesOver(laid(count).stones!)(count);
 
 describe("the camera", () => {
   it("a point of the floor and its point on the screen lead to each other", () => {
@@ -35,9 +26,8 @@ describe("the camera", () => {
   it.each([1, 3, 10, 25, 50, 200])(
     "all of %i are in sight, clear of what stands over the edges",
     (n) => {
-      const places = n < 5 ? square(200).slice(97, 97 + n) : square(n);
       for (const frame of [PHONE, WIDE]) {
-        const edges = edgesOf(places);
+        const edges = edgesOf(n);
         const cam = fit(frame, edges);
         for (const x of [edges.x0, edges.x1])
           for (const y of [edges.y0, edges.y1]) {
@@ -52,7 +42,7 @@ describe("the camera", () => {
   );
 
   it("coming closer keeps the point under the finger, and going back ends at the whole", () => {
-    const edges = edgesOf(square(200));
+    const edges = edgesOf(200);
     const whole = fit(PHONE, edges);
     const held = toFloor(PHONE, whole, 200, 250);
     const near = moveTo(PHONE, whole, whole, edges, 120, 200, 250, held);
@@ -66,11 +56,8 @@ describe("the camera", () => {
     expect(away.x).toBeLessThan(edges.x1 + 0.3);
   });
 
-  it("thirty in view are in full colour, and past fifty a breath of it is left", () => {
-    expect(colourAtRest(1)).toBe(1);
-    expect(colourAtRest(30)).toBe(1);
-    expect(colourAtRest(56)).toBeCloseTo(0.06, 6);
-    expect(colourAtRest(200)).toBeCloseTo(0.06, 6);
-    expect(inView(PHONE, { x: 0, y: 0, s: 60 }, 200)).toBeLessThan(56);
+  it("a few small puzzles are brought closer than a few large ones", () => {
+    const edges = { x0: -0.6, x1: 0.6, y0: -0.6, y1: 0.6 };
+    expect(fit(PHONE, edges, 1 / 3).s).toBeGreaterThan(fit(PHONE, edges).s);
   });
 });

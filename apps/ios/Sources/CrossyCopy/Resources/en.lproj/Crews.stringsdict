@@ -54,6 +54,57 @@
 			<string>%1$lld others</string>
 		</dict>
 	</dict>
+	<!-- Button over the picture of a crew's solved puzzles on its page. It gives the picture the whole screen. count is how many puzzles the crew has solved. -->
+	<key>crews.laid.see</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>See %1$lld puzzle</string>
+			<key>other</key>
+			<string>See all %1$lld puzzles</string>
+		</dict>
+	</dict>
+	<!-- Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter. -->
+	<key>crews.laid.all</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld square</string>
+			<key>other</key>
+			<string>%1$lld squares</string>
+		</dict>
+	</dict>
+	<!-- Under that date. count is how many puzzles the crew had solved by then. -->
+	<key>crews.laid.shown</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld puzzle</string>
+			<key>other</key>
+			<string>%1$lld puzzles</string>
+		</dict>
+	</dict>
 	<!-- How long a puzzle took, inside a sentence. "Solved 2 days ago, in 41 minutes." -->
 	<key>crews.time.minutes</key>
 	<dict>

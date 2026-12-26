@@ -497,27 +497,42 @@ given, as every other reader of a finished room works them out, frozen when the 
 stays as it was when somebody leaves, deletes their account or takes another colour. When a room comes to
 keep its own colours, `paint` in `apps/api/src/crews/tiles.ts` is the one place to read them from instead.
 
-**On the web** (`apps/web/src/crews/floor/`) the picture stands where the table's own picture stood, once
-the crew has solved something, and is loaded only then. It is WebGL 2 with no library.
+**On the web** (`apps/web/src/crews/floor/`) the picture stands where the table's own picture stood, once the
+crew has solved something, and is loaded only then. It is WebGL 2 with no library.
 
-- **One finger, two owners.** On a phone the page scrolls and the picture is dragged. Up and down is always
-  the page's. Sideways plays the puzzle under the finger, and once that has begun the finger may go
-  anywhere. A finger that keeps still lifts the slab, and the page then holds still until the slab is down.
-  Two fingers come closer, go back and move along. A wheel is the page's until the reader has come closer,
-  and Control with a wheel stays the browser's zoom, told from a trackpad's pinch by whether the key is down.
-- **The animals follow the same rule.** The rarest title of each room stands on its puzzle as its white
-  porcelain animal, one of each kind, on the last that earned it (`vectors/crews/standing.json`), and white
-  everywhere by the recipe the finish draws them with (`endgame/titles/porcelain.ts`). Pressed, an animal
-  says its title, whom it was for and the day, and its puzzle keeps only their squares. It can be carried and
-  put down, and that is told to nobody and forgotten with the page.
-- **The table takes the floor back,** twelve puzzles a turn, and winds forward to today when let go. A turn
-  goes every way, so the table is the one place a finger cannot scroll the page from.
-- **Many are calm.** Up to about thirty in view every slab has its colours. Past about fifty they are white,
-  but for the newest, and a finger brings colour up where it goes. It follows what is in view and not age.
-- **Nothing is drawn while nothing moves,** under a finger that keeps still too.
-- **Where it cannot be drawn** (no WebGL 2, only a processor to draw with, the canvas taken away, or the
-  puzzles not coming) the page is the table and the list, as for a crew that has solved nothing.
-- **For a keyboard and a screen reader** each puzzle is a button, laid out the same way under the arrow keys
-  and said whole, the list is a press away, each animal is a button too, and the table is a slider.
+- **A picture in the page, and the whole screen on a press.** `/crews/{id}/puzzles` is the whole screen, so the
+  browser's own way back leads to the crew's page, and out of a room to where it was opened from. In the page
+  every finger is the page's, and on the whole screen every finger is the picture's: the picture that answered
+  to both had to guess which was meant. It is one `<dialog>`, in the page or over it, so the canvas is never made
+  twice.
+- **The crystal is the one thing to learn** (`crystal.ts`). Pressed in its place on the table, the table comes up
+  large and its rim takes the floor back, twelve puzzles a turn, until it is let go. Slid off the table it goes
+  where it is put and lights what is there; let go fast it slides on. A pressed puzzle is taken up into it.
+  Turned to the left that plays back, turned to the right it shows the date and who was there, and pressed until
+  it gives it opens. Set back on the table the light goes out over all of them and every puzzle plays.
+- **A room is opened on purpose.** Eight tenths of a second of pressing, and a short press says what a long one
+  would do. One the reader had no seat in gives a little and stops, hard.
+- **It hides nothing it does not have to.** In its place the crystal is no larger than its seat, and the table with
+  its chairs keeps to the ground the first puzzle leaves it. Among minis all of it is smaller. When somebody
+  comes the table is up for two seconds with its rim to be seen, and then goes down.
+- **The animals.** The rarest title of each room stands on its puzzle as its white porcelain animal, one of each
+  kind, on the last that earned it (`vectors/crews/standing.json`), and white everywhere by the recipe the finish
+  draws them with (`endgame/titles/porcelain.ts`). Pressed, an animal says its title, whom it was for and the
+  day, and its puzzle keeps only their squares. One the crystal comes upon gently gets up on it and rides, and
+  one it runs into slides off. Where they end up is told to nobody and forgotten with the page.
+- **Pages.** The first answer has every stone, so all of the floor is there from the start, blank, and the colours
+  come in page by page. Nothing moves for it.
+- **Light.** The floor has one sun and one lamp, and the lamp is in the crystal. `glass.ts` sends the sun through
+  the crystal's own shape once and keeps where it comes down; the shader follows each pixel's light through the
+  same shape, red, green and blue a little apart.
+- **Nothing is drawn while nothing moves,** under a finger that keeps still too. Where a chip cannot keep up,
+  fewer pixels are drawn and never fewer frames.
+- **Where it cannot be drawn** (no WebGL 2, only a processor to draw with, the canvas taken away, the puzzles not
+  coming, or a server that does not say where they lie) the page is the table and the list, as for a crew that
+  has solved nothing.
+- **For a keyboard and a screen reader** each puzzle is a button, laid out the same way under the arrow keys and
+  said whole; each animal is one too; all that a finger does has a button or a slider, on screen while the
+  keyboard is on them; and the list is a press away on the crew's page.
 
-`?demo=crew-floor` in development lays out a made-up crew's; `count`, `people` and `on` change it.
+`?demo=crew-floor` in development lays out a made-up crew's; `count`, `people`, `minis`, `on`, `full` and `wait`
+change it.

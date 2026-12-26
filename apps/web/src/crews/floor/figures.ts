@@ -4,16 +4,17 @@ import type { CrewTile } from "@crossy/protocol";
 import { ANIMALS, ANIMAL_KINDS, stillUrl } from "../../endgame/titles/animals";
 import { drawPorcelain } from "../../endgame/titles/porcelain";
 import { boardOf, restSpots } from "../../endgame/titles/restSpots";
-import { fillOf } from "./bake";
-import { clamp } from "./camera";
+import { clamp } from "./math";
+import { SQUARES } from "./measures";
 
 /** Pixels a side of a figure's picture, and where in it its foot is, from the top. */
 export const FIGURE = 256;
 export const FOOT = ANIMALS.foot[1];
 
 /**
- * The black square nearest what the title was for, as on the finished board itself; near the foot of a
- * puzzle that has none. From the slab's middle, in slabs. Null for a kind this build has no animal for.
+ * Where an animal stands on its puzzle, from the slab's middle, in places: the black square nearest what the
+ * title was for, as on the finished board itself, and near the foot of a puzzle that has none. Null for a
+ * kind this build has no animal for.
  */
 export function spotOn(tile: CrewTile): { x: number; y: number } | null {
   if (tile.lead === null || !ANIMAL_KINDS.has(tile.lead.kind)) return null;
@@ -24,15 +25,17 @@ export function spotOn(tile: CrewTile): { x: number; y: number } | null {
     [{ kind, cells: cell === null ? [] : [cell] }],
     () => true,
   );
-  const side = Math.max(rows, cols);
-  const fill = fillOf(side);
-  if (spot == null || "shelf" in spot)
-    return { x: 0, y: (fill * rows) / side / 2 - 0.04 };
+  // Never so near an edge that it stands off the slab.
+  const [across, down] = [
+    Math.max(0, cols / 2 - 3) / SQUARES,
+    Math.max(0, rows / 2 - 1) / SQUARES,
+  ];
+  if (spot == null || "shelf" in spot) return { x: 0, y: down };
   const [c, r] = [spot.block % cols, Math.floor(spot.block / cols)];
-  // On its feet a little below the square's middle, and never so near an edge that it stands off the slab.
+  // On its feet, a little below the square's middle.
   return {
-    x: clamp((((c + 0.5) / cols - 0.5) * fill * cols) / side, -0.27, 0.27),
-    y: clamp((((r + 0.8) / rows - 0.5) * fill * rows) / side, -0.18, 0.42),
+    x: clamp((c + 0.5 - cols / 2) / SQUARES, -across, across),
+    y: clamp((r + 0.8 - rows / 2) / SQUARES, -down, down),
   };
 }
 

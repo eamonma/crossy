@@ -1,7 +1,7 @@
-// What the floor is made of, from the app's own tokens (floor.css), so every theme's floor is that theme's
-// and changes with it. And the pictures drawn on a 2D canvas: the crew's table and chairs, and the words
-// pressed into an underside.
-import type { Mask } from "@crossy/protocol";
+// What the floor is made of. The ground, the squares and the people are the app's own tokens (floor.css), so
+// every palette's floor is that palette's and changes with it. The clay and its glaze are one white thing under
+// whatever light there is, the same in all of them. And the pictures drawn on a 2D canvas: the top of the
+// crew's table, and the words pressed into the back of a slab.
 import type { Rgb } from "./bake";
 import { NO_SLOT } from "./bake";
 import { PER_TURN } from "./table";
@@ -17,10 +17,6 @@ export interface Look {
   readonly deep: Rgb;
   readonly ring: Rgb;
   readonly shade: Rgb;
-  /** The table's top, its edge, and what is under it. */
-  readonly top: Rgb;
-  readonly edge: Rgb;
-  readonly under: Rgb;
   readonly notch: Rgb;
   /** Each roster slot on this ground, and last the colour of somebody nobody remembers. */
   readonly people: readonly Rgb[];
@@ -37,9 +33,6 @@ const NAMES = [
   "deep",
   "ring",
   "shade",
-  "top",
-  "edge",
-  "under",
   "notch",
   "nobody",
 ] as const;
@@ -54,8 +47,8 @@ const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
   a[1] + (b[1] - a[1]) * t,
   a[2] + (b[2] - a[2]) * t,
 ];
-const css = (c: Rgb): string =>
-  `rgb(${c.map((v) => Math.round(v * 255)).join(" ")})`;
+const css = (c: Rgb, alpha = 1): string =>
+  `rgb(${c.map((v) => Math.round(v * 255)).join(" ")} / ${alpha})`;
 
 function square(size: number): CanvasRenderingContext2D {
   const canvas = document.createElement("canvas");
@@ -88,14 +81,39 @@ export function readLook(host: HTMLElement, dark: boolean): Look {
   return { dark, ...colours, people, serif };
 }
 
-// The table
+/** The clay under a light: by day in the sun, and by night in the crystal's. Not from the page's tokens. */
+export interface Clay {
+  readonly glaze: Rgb;
+  /** A blank slab's top, and a black square in it. */
+  readonly paper: Rgb;
+  readonly block: Rgb;
+  /** Clay with no glaze on it: a slab's sides and its back. */
+  readonly bare: Rgb;
+  /** The ground, in the middle and far off. */
+  readonly ground: readonly [Rgb, Rgb];
+}
+export const clayOf = ({ dark, paper, block, ground, far }: Look): Clay =>
+  dark
+    ? {
+        glaze: [0.82, 0.85, 0.93],
+        paper: [0.36, 0.39, 0.47],
+        block: [0.035, 0.035, 0.05],
+        bare: [0.5, 0.53, 0.62],
+        // By lamplight the ground is what the lamp finds there, and not the dark itself.
+        ground: [
+          [0.25, 0.26, 0.31],
+          [0.2, 0.21, 0.26],
+        ],
+      }
+    : {
+        glaze: [0.985, 0.98, 0.965],
+        paper,
+        block,
+        bare: [0.84, 0.815, 0.76],
+        ground: [ground, far],
+      };
 
-/** A chair's width, in places. */
-export const CHAIR = 0.25;
-/** The chairs of the crew's table (CrewTable.tsx, `ShellChair`), in a drawing 72 across. */
-const SHELL =
-  "M5 38C4 16 15 5 36 5s32 11 31 33c-.4 9-2 17-6 23-2 3-5 5-9 5.6-3 .4-6 .4-16 .4s-13 0-16-.4c-4-.6-7-2.6-9-5.6-4-6-5.6-14-6-23z";
-const SEAT = "M13 36a23 23 0 0 1 46 0v25q0 6-6 6H19q-6 0-6-6z";
+// The table
 
 /** A chair at the table on the floor. */
 export interface FloorChair {
@@ -104,81 +122,69 @@ export interface FloorChair {
   readonly turn: number;
   /** Pulled up, or standing back from it. */
   readonly up: boolean;
-  /** Asked and not in the crew: an outline. */
+  /** Asked and not in the crew: seen through. */
   readonly asked: boolean;
 }
 
-export const PICTURE = 256;
+const TOP = 512;
 
-export function drawChair(look: Look, { slot, asked }: FloorChair) {
-  const g = square(PICTURE);
-  const s = PICTURE / 76;
-  g.setTransform(s, 0, 0, s, 2 * s, 2 * s);
-  const colour = look.people[slot] ?? look.people[NO_SLOT]!;
-  if (asked) {
-    g.strokeStyle = css(colour);
-    g.lineWidth = 3;
-    g.setLineDash([6, 5]);
-    g.stroke(new Path2D(SHELL));
-    return g.canvas;
-  }
-  g.fillStyle = css(colour);
-  g.fill(new Path2D(SHELL));
-  g.fillStyle = css(mix(colour, look.dark ? [0, 0, 0] : look.top, 0.3));
-  g.fill(new Path2D(SEAT));
-  return g.canvas;
-}
-
-/** The top, with the puzzle that is on lying on it. */
-export function drawTop(look: Look, mask: Mask | null) {
-  const g = square(PICTURE);
-  const mid = PICTURE / 2;
-  const disc = (r: number, colour: Rgb): void => {
+/**
+ * Its top: twelve notches round the edge, a puzzle to each, and in the middle the seat the crystal stands in,
+ * glazed with the crew's own colours, each from the side its person sits on. The crystal is clear, so this is
+ * what is seen in it while it is in its place.
+ */
+export function drawTop(
+  look: Look,
+  chairs: readonly FloorChair[],
+): HTMLCanvasElement {
+  const g = square(TOP);
+  const mid = TOP / 2;
+  const disc = (r: number, colour: string | CanvasGradient): void => {
     g.beginPath();
-    g.arc(mid, mid, r, 0, 7);
-    g.fillStyle = css(colour);
+    g.arc(mid, mid, r * mid, 0, 7);
+    g.fillStyle = colour;
     g.fill();
   };
-  disc(mid - 2, look.edge);
-  disc(mid - 7, look.top);
-  // Twelve notches, a puzzle to each, so that a turn is seen and can be counted.
-  g.fillStyle = css(look.notch);
+  const { glaze } = clayOf(look);
+  disc(0.985, css(glaze));
+  // So that a turn is seen and can be counted.
+  g.fillStyle = look.dark ? "rgb(107 115 140)" : css(look.notch);
   for (let k = 0; k < PER_TURN; k += 1) {
     const a = (k / PER_TURN) * Math.PI * 2 - Math.PI / 2;
-    const [x, y] = [mid + Math.cos(a) * 103, mid + Math.sin(a) * 103];
+    const [x, y] = [
+      mid + Math.cos(a) * mid * 0.8,
+      mid + Math.sin(a) * mid * 0.8,
+    ];
     g.beginPath();
-    g.arc(x, y, k === 0 ? 8.5 : 4, 0, 7);
+    g.arc(x, y, mid * (k === 0 ? 0.066 : 0.034), 0, 7);
     g.fill();
   }
-  if (mask !== null) {
-    const side = Math.max(mask.length, mask[0]!.length);
-    const s = 116 / side;
-    const [left, top] = [
-      mid - (mask[0]!.length * s) / 2,
-      mid - (mask.length * s) / 2,
-    ];
-    g.fillStyle = css(look.edge);
-    g.fillRect(left - 2, top - 2, mask[0]!.length * s + 4, mask.length * s + 4);
-    g.fillStyle = css(look.paper);
-    g.fillRect(left, top, mask[0]!.length * s, mask.length * s);
-    g.fillStyle = css(look.block);
-    mask.forEach((row, y) =>
-      [...row].forEach((c, x) => {
-        if (c === "#") g.fillRect(left + x * s, top + y * s, s, s);
-      }),
-    );
-  }
-  return g.canvas;
-}
-
-export function drawUnderTop(look: Look) {
-  const g = square(PICTURE);
+  disc(0.6, look.dark ? "rgb(120 128 152)" : "rgb(176 168 150)");
+  disc(0.575, css(glaze));
+  g.save();
   g.beginPath();
-  g.arc(PICTURE / 2, PICTURE / 2, PICTURE / 2 - 2, 0, 7);
-  g.fillStyle = css(look.under);
-  g.fill();
+  g.arc(mid, mid, 0.575 * mid, 0, 7);
+  g.clip();
+  const sit = chairs.filter((chair) => !chair.asked);
+  // Each colour runs in from its own side and into the next, as they do on a board.
+  const wide = mid * mix1(0.62, 0.34, Math.min(1, (sit.length - 1) / 7));
+  for (const { slot, turn } of sit) {
+    const [x, y] = [
+      mid + Math.cos(turn) * mid * 0.4,
+      mid + Math.sin(turn) * mid * 0.4,
+    ];
+    const colour = look.people[slot] ?? look.people[NO_SLOT]!;
+    const run = g.createRadialGradient(x, y, 0, x, y, wide);
+    run.addColorStop(0, css(colour));
+    run.addColorStop(0.45, css(colour, 0.92));
+    run.addColorStop(1, css(colour, 0));
+    g.fillStyle = run;
+    g.fillRect(0, 0, TOP, TOP);
+  }
+  g.restore();
   return g.canvas;
 }
+const mix1 = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 // An underside
 

@@ -1,6 +1,17 @@
 // A made-up crew and what it has solved, for the crew page's lab: the same every time.
-import { nextPlace, paintingFor, paintingOf } from "@crossy/protocol";
-import type { Crew, CrewLead, CrewTile, TilePlace } from "@crossy/protocol";
+import {
+  layStones,
+  nextPlace,
+  paintingFor,
+  paintingOf,
+} from "@crossy/protocol";
+import type {
+  Crew,
+  CrewLead,
+  CrewStone,
+  CrewTile,
+  TilePlace,
+} from "@crossy/protocol";
 
 /** A crew id, for its places. */
 export const LAB_CREW = "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7";
@@ -86,6 +97,38 @@ const SIZES = [
   [15, 15],
 ] as const;
 
+/** A crew that solves minis, and once in a while something larger. */
+const MINIS = [
+  [5, 5],
+  [5, 5],
+  [7, 7],
+  [5, 5],
+  [5, 6],
+  [9, 9],
+  [5, 5],
+  [15, 15],
+  [5, 5],
+  [7, 7],
+] as const;
+
+const sizeOf = (i: number, minis: boolean): readonly [number, number] =>
+  minis
+    ? MINIS[(i * 7) % MINIS.length]!
+    : i === 0
+      ? SIZES[0]
+      : SIZES[(i * 7) % SIZES.length]!;
+
+/** Where so many of them lie, as the server would say. */
+export const labStones = (count: number, minis: boolean): CrewStone[] =>
+  layStones(
+    LAB_CREW,
+    [],
+    Array.from({ length: count }, (_, i) => {
+      const [rows, cols] = sizeOf(i, minis);
+      return { cols, rows };
+    }),
+  ).map((stone, i) => ({ ...stone, number: i + 1 }));
+
 /** The common kinds more often, as they are. One night in seven earns none. */
 const KINDS = [
   ...["sprinter", "closer", "sprinter", "ice-breaker", "closer", "bloodhound"],
@@ -112,13 +155,17 @@ function labLead(
   };
 }
 
-export function labTiles(count: number, people: number): CrewTile[] {
+export function labTiles(
+  count: number,
+  people: number,
+  stones: readonly CrewStone[],
+): CrewTile[] {
   const places: TilePlace[] = [];
   while (places.length < count) places.push(nextPlace(LAB_CREW, places));
   return places
     .map((at, i): CrewTile => {
       const lot = lots(i + 11);
-      const [rows, cols] = i === 0 ? SIZES[0] : SIZES[(i * 7) % SIZES.length]!;
+      const { rows, cols, x, y } = stones[i]!;
       const mask = pattern(rows, cols, lot);
       const there = PEOPLE.slice(0, people).filter(
         (_, k) => k < 2 || lot() < 0.55,
@@ -170,7 +217,7 @@ export function labTiles(count: number, people: number): CrewTile[] {
         mask,
         number: i + 1,
         at,
-        stone: null,
+        stone: { x, y },
         completedAt: new Date(day).toISOString(),
         seconds: Math.round(rows * cols * (4 + lot() * 12)),
         by: there.map(([id]) => id),

@@ -461,24 +461,34 @@ button.crew-row,
   padding: var(--spacing-3) var(--spacing-4);
   --table-size: min(100%, 27.5rem);
 }
-/* With the crew's solved puzzles laid out round it (floor/floor.css) the table's ground is theirs: as wide
-   as the page, and short enough that the page under it is seen to go on. */
+/* With the crew's solved puzzles laid out round it (floor/floor.css) the table's ground is theirs: a picture as
+   wide as the page, and short, since a press gives it the whole screen. */
 .crew-page-table[data-laid] {
   display: block;
   flex: none;
-  height: min(38rem, 72svh);
+  height: min(28rem, 52svh);
   margin-top: var(--spacing-4);
   padding: 0;
   background: var(--floor-ground);
-  /* The room's own colour with the warmth of clay in it, so the white glaze stands off it by day. */
+}
+/* The room's own colour with the warmth of clay in it, so the white glaze stands off it by day. */
+.crew-page-table[data-laid],
+.crew-laid-waits {
   --floor-ground: color-mix(
     in oklab,
     var(--color-sand-4) 45%,
     var(--color-gold-4)
   );
 }
-[data-theme="dark"] .crew-page-table[data-laid] {
+[data-theme="dark"] :is(.crew-page-table[data-laid], .crew-laid-waits) {
   --floor-ground: var(--crew-floor);
+}
+/* What the whole screen is while they are on their way to it. */
+.crew-laid-waits {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  background: var(--floor-ground);
 }
 .crew-people {
   display: flex;

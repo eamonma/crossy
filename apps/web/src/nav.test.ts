@@ -5,6 +5,7 @@ import {
   canonicalHref,
   createHref,
   crewHref,
+  crewPuzzlesHref,
   crewsHref,
   slopHref,
   waitingRoomHref,
@@ -91,6 +92,13 @@ describe("parseRoute (paths select the surface)", () => {
       crewId: "c-1",
     });
     expect(parseRoute("/crews/%", p(""))).toEqual({ kind: "crews" });
+    const laid = crewPuzzlesHref("a/b", p("?api=x&crew=y"));
+    expect(laid).toBe("/crews/a%2Fb/puzzles?api=x");
+    expect(parseRoute("/crews/a%2Fb/puzzles", p("?api=x"))).toEqual({
+      kind: "crews",
+      crewId: "a/b",
+      laid: true,
+    });
     expect(parseRoute("/crew/abc", p(""))).toEqual({
       kind: "crew-link",
       token: "abc",
