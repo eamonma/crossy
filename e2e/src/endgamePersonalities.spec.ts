@@ -242,6 +242,25 @@ test("twelve people and long names stay in their column, and whoever is pressed 
     }
 });
 
+test("the titles' row over it holds still, a name a dot's width too long for its line included", async () => {
+  // At 440 px this room's longest name fits beside its title only without the dot between them.
+  const page = await open("room=seven");
+  await expect(panel(page)).toBeVisible();
+  await settle(page);
+  const heights = await page.evaluate(async () => {
+    const seen = new Set<number>();
+    for (let i = 0; i < 12; i += 1) {
+      await new Promise(requestAnimationFrame);
+      seen.add(
+        document.querySelector<HTMLElement>(".ec-marquee")!.offsetHeight,
+      );
+    }
+    return Array.from(seen);
+  });
+  expect(heights).toHaveLength(1);
+  await page.context().close();
+});
+
 test("Reduce Motion fades and moves nothing", async () => {
   const page = await open("room=four", PHONE, { reducedMotion: "reduce" });
   await expect(panel(page)).toBeVisible();

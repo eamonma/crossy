@@ -24,10 +24,7 @@ import { EndgameRoom } from "./EndgameRoom";
 import type { EndgameForm } from "./roomBits";
 import { sayPersonalities } from "./personalities/reader";
 import { isTonight } from "./personalities/tonight";
-import {
-  PersonalitiesContext,
-  usePersonalitiesState,
-} from "./personalities/usePersonalities";
+import { usePersonalitiesState } from "./personalities/usePersonalities";
 import { peopleOf } from "./people";
 import type { RosterMember } from "./people";
 import { EndgamePlayer } from "./player";
@@ -337,25 +334,22 @@ export function Endgame(props: EndgameProps) {
               <RestGlazeContext.Provider value={restGlaze}>
                 <RestingTitlesContext.Provider value={resting}>
                   {props.head}
-                  <PersonalitiesContext.Provider
-                    value={revealing ? null : personalities}
-                  >
-                    <EndgameRoom
-                      form={form}
-                      puzzle={puzzle}
-                      letters={props.letters}
-                      picks={data.kind === "list" ? data.picks : null}
-                      solve={handover}
-                      cursor={props.cursor}
-                      initialClue={initialClue}
-                      overlay={reveal}
-                      plain={plain}
-                      quietFinish={live && props.tvInRoom === true}
-                      finish={finish}
-                      marquee={marquee}
-                      foot={revealing ? null : (props.foot ?? null)}
-                    />
-                  </PersonalitiesContext.Provider>
+                  <EndgameRoom
+                    form={form}
+                    puzzle={puzzle}
+                    letters={props.letters}
+                    picks={data.kind === "list" ? data.picks : null}
+                    solve={handover}
+                    cursor={props.cursor}
+                    initialClue={initialClue}
+                    overlay={reveal}
+                    plain={plain}
+                    quietFinish={live && props.tvInRoom === true}
+                    finish={finish}
+                    marquee={marquee}
+                    foot={revealing ? null : (props.foot ?? null)}
+                    personalities={revealing ? null : personalities}
+                  />
                   {/* The finish wake in the replay: every time play runs the game through to the finish,
             the black square beside the last square opens its eyes, as on a live finish
             (crosstopher/replayWake.ts). A layer over the board, never in it. */}
