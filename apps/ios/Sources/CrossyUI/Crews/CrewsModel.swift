@@ -68,7 +68,25 @@ public enum CrewDestination: Equatable, Sendable {
 }
 
 /// One line said after a press whose own control has gone.
-public struct CrewMessage: Equatable, Sendable {
+public struct CrewMessage: Hashable, Sendable {
+    /// What the line is, which says how long it stands. The website's times
+    /// (apps/web/src/components/ui/sonner.tsx).
+    enum Tone {
+        case done
+        case plain
+        case failure
+
+        var seconds: Double {
+            switch self {
+            case .done: return 2
+            case .plain: return 3.2
+            case .failure: return 4
+            }
+        }
+    }
+    /// With Undo beside it.
+    static let undoSeconds = 6.0
+
     public let text: String
     /// The invitation Undo brings back.
     public let undo: String?
@@ -79,12 +97,22 @@ public struct CrewMessage: Equatable, Sendable {
     }
 }
 
+/// What the crews have to say over the tabs.
+enum CrewsOverTabs: Equatable {
+    case message(CrewMessage)
+    case invitation(InvitationToast)
+}
+
 /// Where the person is, as the app's shell knows it.
 public enum CrewsScreen: Equatable, Sendable {
     case home
     /// Any other page. `covered`: under a sheet.
     case elsewhere(String, covered: Bool)
     case room(String)
+
+    /// The pages where a puzzle is asked for and waited for, by the name the shell gives them. They have no
+    /// banner.
+    public static let slop = "slop"
 }
 
 /// A room at its finish, as the room itself says.
@@ -139,6 +167,12 @@ public final class CrewsModel {
     public private(set) var rows: [String: CrewInvitation] = [:]
     public private(set) var notices: [CrewNotice] = []
     public private(set) var message: CrewMessage?
+    /// A message goes first. What it covered is there again after it.
+    var overTabs: CrewsOverTabs? {
+        if let message { return .message(message) }
+        guard isOn, let toast = placement?.toast else { return nil }
+        return .invitation(toast)
+    }
     /// The invitations with a press out.
     public private(set) var busy: Set<String> = []
     /// The person closed the card for someone in no crew, on this phone.
@@ -173,8 +207,13 @@ public final class CrewsModel {
     @ObservationIgnored let port: any CrewsPort
     @ObservationIgnored private let now: () -> Int64
     @ObservationIgnored private let lessMotion: () -> Bool
-    /// How long a message and its Undo stand, for whoever is reading now.
-    @ObservationIgnored private let messageFor: () -> Duration
+    /// How long something meant to stand for so many seconds stands, for whoever is reading now.
+    @ObservationIgnored private let stands: (Double) -> Duration
+    @ObservationIgnored private let sleep: @MainActor (Duration) async throws -> Void
+    /// Tells a screen reader. Urgent is what a press came to, which nothing else may talk over.
+    @ObservationIgnored private let announce: @MainActor (_ text: String, _ isUrgent: Bool) -> Void
+    /// The invitations a screen reader has heard of, or found on Rooms.
+    @ObservationIgnored private var announced: Set<String> = []
     @ObservationIgnored private let shelf: CrewsShelfStore
     @ObservationIgnored private var timing = InvitationTiming()
     @ObservationIgnored private var list: Invitations?
@@ -195,6 +234,9 @@ public final class CrewsModel {
     @ObservationIgnored private var tick: Task<Void, Never>?
     @ObservationIgnored private var held: Task<Void, Never>?
     @ObservationIgnored private var quiet: Task<Void, Never>?
+    /// How long the message was meant to stand, and whether a finger is on it.
+    @ObservationIgnored private var messageSeconds = 0.0
+    @ObservationIgnored private var isMessageHeld = false
     /// Counts the reads of the crews, so an old answer never lands over a newer one.
     @ObservationIgnored private var reading = 0
     @ObservationIgnored private var newest: Task<Void, Never>?
@@ -203,18 +245,20 @@ public final class CrewsModel {
         port: any CrewsPort,
         now: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         lessMotion: @escaping () -> Bool = { false },
-        messageFor: @escaping () -> Duration = { .seconds(10) },
-        undoFor: @escaping () -> Duration = { .seconds(8) },
+        stands: @escaping (Double) -> Duration = { .seconds($0) },
         stayAwake: @escaping () -> () -> Void = { {} },
         sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        announce: @escaping @MainActor (_ text: String, _ isUrgent: Bool) -> Void = { _, _ in },
         shelf: CrewsShelfStore = CrewsShelfStore()
     ) {
         self.shelf = shelf
         self.port = port
         self.now = now
         self.lessMotion = lessMotion
-        self.messageFor = messageFor
-        leavings = CrewLeavings(undoFor: undoFor, stayAwake: stayAwake, sleep: sleep) { await port.leave($0) }
+        self.stands = stands
+        self.sleep = sleep
+        self.announce = announce
+        leavings = CrewLeavings(undoFor: { stands(8) }, stayAwake: stayAwake, sleep: sleep) { await port.leave($0) }
         leavings.onTold = { [weak self] in self?.told(of: $0, isGone: $1) }
         leavings.onHidden = { [weak self] in
             self?.settle()
@@ -282,6 +326,7 @@ public final class CrewsModel {
         (list, finish, undone, done, marked) = (nil, nil, nil, [], [])
         (hidesCard, answeredNotifications, blanks, expected, went) = (false, false, nil, "", [:])
         (me, owed) = ((nil, nil), nil)
+        announced = []
         unmade.forget()
         leavings.forget()
         reading += 1
@@ -292,7 +337,7 @@ public final class CrewsModel {
     public func inFront(_ front: Bool) {
         self.front = front
         if front {
-            if let owed { say(owed) }
+            if let owed { say(owed, as: .failure) }
             owed = nil
         } else {
             leavings.sendAll()
@@ -424,16 +469,19 @@ public final class CrewsModel {
     /// Leave a crew, with a while to undo it.
     func leave(_ crew: Crew, link: CrewLink?) {
         if unmade.crew?.crewId == crew.crewId { unmade.forget() }
+        let called = CrewWords.name(crew.brief, you: you)
         leavings.leave(
             CrewLeft(
-                crewId: crew.crewId, called: CrewWords.name(crew.brief, you: you),
+                crewId: crew.crewId, called: called,
                 token: link?.address.split(separator: "/").last.map(String.init)))
+        // The page that was left is still going, and its own words must not take the place of these.
+        announce(Copy.crews.said.left(crew: called), true)
     }
 
     /// Undo was pressed on the line.
     func stay(_ crewId: String) {
         guard let called = left.first(where: { $0.crewId == crewId })?.called, leavings.undo(crewId) else { return }
-        say(Copy.crews.said.stayed(crew: called))
+        say(Copy.crews.said.stayed(crew: called), as: .plain)
     }
 
     /// Whoever has just left this crew and comes to its page has thought again.
@@ -467,14 +515,14 @@ public final class CrewsModel {
             return
         }
         let sentence = Copy.crews.error.notLeft(crew: crew.called)
-        if front { say(sentence) } else { owed = sentence }
+        if front { say(sentence, as: .failure) } else { owed = sentence }
     }
 
     // MARK: - A new crew
 
     /// To the page of a crew that is not made yet, where its name and its link are.
     public func newCrew() {
-        message = nil
+        dismissMessage()
         unmade.forget()
         onGo(.crew(crewId: NewCrew.id), nil)
     }
@@ -516,7 +564,7 @@ public final class CrewsModel {
     /// Into a crew's puzzle from the crew's picture on Rooms, with no invitation where the reader has no
     /// seat yet.
     public func enter(_ puzzle: CrewPuzzleOn, of crewId: String) async {
-        message = nil
+        dismissMessage()
         if puzzle.inRoom { return onGo(.room(gameId: puzzle.face.gameId), nil) }
         await go(port.joinPuzzle(puzzle.face.gameId, of: crewId).map { .room(gameId: $0) })
     }
@@ -524,7 +572,7 @@ public final class CrewsModel {
     /// Into the waiting room of a puzzle being made for a crew, from the crew's picture on Rooms, or into
     /// the puzzle's room when the puzzle has landed since.
     public func enter(_ making: CrewMaking, of crewId: String) async {
-        message = nil
+        dismissMessage()
         if making.inRoom { return onGo(.waitingRoom(making.waitingRoomId), nil) }
         await go(port.joinMaking(making.waitingRoomId, of: crewId).map(CrewDestination.init))
     }
@@ -533,7 +581,7 @@ public final class CrewsModel {
         switch answer {
         case .success(let to): onGo(to, nil)
         case .failure(let failure):
-            say(CrewWords.whyNotIn(failure))
+            say(CrewWords.whyNotIn(failure), as: .failure)
             await reload()
         }
     }
@@ -549,7 +597,7 @@ public final class CrewsModel {
     /// what became of it. The list is asked for whoever is signed in, whether or not `GET /me` has
     /// answered: a cold launch gets here first.
     public func open(invitation id: String) async {
-        message = nil
+        dismissMessage()
         onShowInvitations()
         switch await port.invitations(tag: nil) {
         case .success(.list(let read, _)):
@@ -559,12 +607,13 @@ public final class CrewsModel {
                 // They said Not now, and want to see the invitation after all.
                 await undo(id)
             } else if !read.names(id) {
-                say(Copy.crews.error.withdrawn)
+                say(Copy.crews.error.withdrawn, as: .failure)
             }
         case .success(.unchanged): break
         case .failure(let failure):
             // No list at all is what somebody has whom nobody is asking into anything.
-            say(failure.why == .notOpen ? Copy.crews.error.withdrawn : CrewWords.whyNot(failure))
+            say(
+                failure.why == .notOpen ? Copy.crews.error.withdrawn : CrewWords.whyNot(failure), as: .failure)
         }
     }
 
@@ -579,7 +628,7 @@ public final class CrewsModel {
         guard !busy.contains(id) else { return nil }
         busy.insert(id)
         defer { busy.remove(id) }
-        message = nil
+        dismissMessage()
         if case .crew = rows[id]?.invitation.subject { await leavings.sendNow() }
         feed(.acting)
         let answer = await port.joinInvitation(id)
@@ -609,7 +658,7 @@ public final class CrewsModel {
             onGo(to, id)
             return to
         case .failure(let failure):
-            say(CrewWords.whyNotIn(failure))
+            say(CrewWords.whyNotIn(failure), as: .failure)
             if fromNotification { onShowInvitations() }
             return nil
         }
@@ -618,12 +667,12 @@ public final class CrewsModel {
     /// Not now: kept below the rooms, and nobody is told. On the lock screen the app is not in front, so
     /// there is nobody to say so to; if the answer is lost, the invitation still waits on Rooms.
     public func notNow(_ id: String, fromNotification: Bool = false) async {
-        if !fromNotification { say(Copy.crews.said.passed, undo: id) }
+        if !fromNotification { say(Copy.crews.said.passed, as: .plain, undo: id) }
         await answer(id, .passed, isSeen: !fromNotification) { $0.passing(id, now: self.now()) }
     }
 
     public func undo(_ id: String) async {
-        message = nil
+        dismissMessage()
         undone = id
         await answer(id, .waiting) { $0.waitingAgain(id) }
     }
@@ -642,7 +691,7 @@ public final class CrewsModel {
 
     /// Answer something Rooms says once about a crew.
     public func answer(_ notice: CrewNotice, keepShowing: Bool) async {
-        message = nil
+        dismissMessage()
         feed(.acting)
         change { list in
             Invitations(
@@ -651,7 +700,7 @@ public final class CrewsModel {
         }
         let answer = await port.updateMe(
             notice.crewId, keepShowing ? .invitations(on: true) : .seen(notice.kind))
-        if case .failure(let failure) = answer { say(CrewWords.whyNot(failure)) }
+        if case .failure(let failure) = answer { say(CrewWords.whyNot(failure), as: .failure) }
         feed(.acted)
         await reload()
     }
@@ -663,7 +712,7 @@ public final class CrewsModel {
         feed(.acting)
         change(body)
         let answer = await port.mark(id, mark)
-        if isSeen, case .failure(let failure) = answer { say(CrewWords.whyNot(failure)) }
+        if isSeen, case .failure(let failure) = answer { say(CrewWords.whyNot(failure), as: .failure) }
         // Right or wrong, the server has the last word.
         feed(.acted)
     }
@@ -675,18 +724,59 @@ public final class CrewsModel {
 
     // MARK: - Saying
 
-    func say(_ text: String, undo: String? = nil) {
+    /// Say one line over the tabs. A newer line takes the place of the one standing.
+    func say(_ text: String, as tone: CrewMessage.Tone, undo: String? = nil) {
         message = CrewMessage(text, undo: undo)
+        messageSeconds = undo == nil ? tone.seconds : CrewMessage.undoSeconds
+        isMessageHeld = false
+        timeMessage()
+        announce(text, true)
+    }
+
+    private func timeMessage() {
         quiet?.cancel()
-        let stands = messageFor()
-        quiet = Task { [weak self] in
-            try? await Task.sleep(for: stands)
-            guard !Task.isCancelled else { return }
-            self?.message = nil
+        let time = stands(messageSeconds)
+        quiet = Task { [weak self, sleep] in
+            guard (try? await sleep(time)) != nil, !Task.isCancelled else { return }
+            self?.dismissMessage()
         }
     }
 
-    public func dismissMessage() { message = nil }
+    /// A finger is on the line, or has gone from it. Its time starts again then.
+    func holdMessage(_ isHeld: Bool) {
+        guard message != nil, isHeld != isMessageHeld else { return }
+        isMessageHeld = isHeld
+        if isHeld { quiet?.cancel() } else { timeMessage() }
+    }
+
+    func dismissMessage() {
+        quiet?.cancel()
+        guard message != nil else { return }
+        message = nil
+        announceBanner()
+    }
+
+    /// Tell a screen reader of an invitation once, when the banner first shows it.
+    private func announceBanner() {
+        guard case .elsewhere(let page, covered: false) = screen, page != CrewsScreen.slop,
+            case .invitation(let toast) = overTabs
+        else { return }
+        switch toast {
+        case .one(let id): announceNew([id])
+        case .several(_, let ids): announceNew(ids)
+        }
+    }
+
+    private func announceNew(_ ids: [String]) {
+        let new = ids.filter { !announced.contains($0) }
+        guard let first = new.first else { return }
+        announced.formUnion(new)
+        if ids.count == 1, let row = rows[first] {
+            announce(row.said(you: you).spoken, false)
+        } else {
+            announce(Copy.crews.waiting.many(count: waiting), false)
+        }
+    }
 
     // MARK: - Asking
 
@@ -755,6 +845,11 @@ public final class CrewsModel {
             if placed != home { home = placed }
             let said = next.notices.filter { placed.notices.contains($0.id) }
             if said != notices { notices = said }
+            let cards = Set((placed.band?.groups ?? []).flatMap(\.cards).filter { !$0.ended }.map(\.id))
+            announceNew((placed.arrives?.ids ?? []).filter(cards.contains))
+            announced.formUnion(cards)
+        } else {
+            announceBanner()
         }
 
         if let undone, placed.arrives?.ids.contains(undone) == true { self.undone = nil }

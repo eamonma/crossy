@@ -1,5 +1,5 @@
 {
-  "purpose": "An invitation as a phone's notification: what is sent for one (made), and what a phone takes from one that arrives (read).",
+  "purpose": "An invitation as a phone's notification: what Apple is sent for one (made) and what an iPhone takes from one that arrives (read), and the same two for Android's data message (madeAndroid, readAndroid).",
   "made": [
     {
       "name": "a puzzle for a crew with a name: the crew is the second line",
@@ -50,7 +50,9 @@
         "expiresAt": "2026-12-24T00:00:00.000Z",
         "payload": {
           "aps": {
-            "alert": { "title": "Maya Lindqvist started Tuesday Mini" },
+            "alert": {
+              "title": "Maya Lindqvist started Tuesday Mini"
+            },
             "sound": "default",
             "category": "INVITATION",
             "thread-id": "c1000000-0000-4000-8000-000000000002"
@@ -80,7 +82,9 @@
         "expiresAt": "2026-12-24T20:00:00.000Z",
         "payload": {
           "aps": {
-            "alert": { "title": "Maya Lindqvist invited you to Sunday crew" },
+            "alert": {
+              "title": "Maya Lindqvist invited you to Sunday crew"
+            },
             "sound": "default",
             "category": "INVITATION",
             "thread-id": "c1000000-0000-4000-8000-000000000001"
@@ -144,7 +148,9 @@
         "expiresAt": "2026-12-24T00:00:00.000Z",
         "payload": {
           "aps": {
-            "alert": { "title": "Maya Lindqvist is making a puzzle" },
+            "alert": {
+              "title": "Maya Lindqvist is making a puzzle"
+            },
             "sound": "default",
             "category": "WAIT_INVITATION",
             "thread-id": "c1000000-0000-4000-8000-000000000002"
@@ -163,7 +169,11 @@
     {
       "name": "a puzzle",
       "input": {
-        "aps": { "alert": { "title": "Maya Lindqvist started Tuesday Mini" } },
+        "aps": {
+          "alert": {
+            "title": "Maya Lindqvist started Tuesday Mini"
+          }
+        },
         "invitation": {
           "id": "a1000000-0000-4000-8000-000000000001",
           "kind": "puzzle",
@@ -236,13 +246,23 @@
     },
     {
       "name": "another notification of this app's",
-      "input": { "aps": { "alert": { "title": "Solved together" } } },
+      "input": {
+        "aps": {
+          "alert": {
+            "title": "Solved together"
+          }
+        }
+      },
       "then": null
     },
     {
       "name": "a puzzle being made",
       "input": {
-        "aps": { "alert": { "title": "Maya Lindqvist is making a puzzle" } },
+        "aps": {
+          "alert": {
+            "title": "Maya Lindqvist is making a puzzle"
+          }
+        },
         "invitation": {
           "id": "a1000000-0000-4000-8000-000000000004",
           "kind": "wait",
@@ -267,6 +287,295 @@
           "crewId": "c1000000-0000-4000-8000-000000000001"
         }
       },
+      "then": null
+    }
+  ],
+  "madeAndroid": [
+    {
+      "name": "a puzzle for a crew with a name: the crew is the second line",
+      "given": {
+        "invitationId": "a1000000-0000-4000-8000-000000000001",
+        "kind": "puzzle",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "askedAt": "2026-12-23T20:00:00.000Z",
+        "title": "Maya Lindqvist started Tuesday Mini",
+        "body": "Sunday crew"
+      },
+      "then": {
+        "expiresAt": "2026-12-24T00:00:00.000Z",
+        "data": {
+          "about": "invitation",
+          "id": "a1000000-0000-4000-8000-000000000001",
+          "kind": "puzzle",
+          "crewId": "c1000000-0000-4000-8000-000000000001",
+          "gameId": "b1000000-0000-4000-8000-000000000001",
+          "title": "Maya Lindqvist started Tuesday Mini",
+          "body": "Sunday crew"
+        }
+      }
+    },
+    {
+      "name": "a crew nobody named: no second line, and never an empty one",
+      "given": {
+        "invitationId": "a1000000-0000-4000-8000-000000000002",
+        "kind": "puzzle",
+        "crewId": "c1000000-0000-4000-8000-000000000002",
+        "gameId": "b1000000-0000-4000-8000-000000000002",
+        "askedAt": "2026-12-23T20:00:00.000Z",
+        "title": "Maya Lindqvist started Tuesday Mini",
+        "body": null
+      },
+      "then": {
+        "expiresAt": "2026-12-24T00:00:00.000Z",
+        "data": {
+          "about": "invitation",
+          "id": "a1000000-0000-4000-8000-000000000002",
+          "kind": "puzzle",
+          "crewId": "c1000000-0000-4000-8000-000000000002",
+          "gameId": "b1000000-0000-4000-8000-000000000002",
+          "title": "Maya Lindqvist started Tuesday Mini"
+        }
+      }
+    },
+    {
+      "name": "the question whether to join a crew: no puzzle, and a day to arrive in",
+      "given": {
+        "invitationId": "a1000000-0000-4000-8000-000000000003",
+        "kind": "crew",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": null,
+        "askedAt": "2026-12-23T20:00:00.000Z",
+        "title": "Maya Lindqvist invited you to Sunday crew",
+        "body": null
+      },
+      "then": {
+        "expiresAt": "2026-12-24T20:00:00.000Z",
+        "data": {
+          "about": "invitation",
+          "id": "a1000000-0000-4000-8000-000000000003",
+          "kind": "crew",
+          "crewId": "c1000000-0000-4000-8000-000000000001",
+          "title": "Maya Lindqvist invited you to Sunday crew"
+        }
+      }
+    },
+    {
+      "name": "a puzzle being made, for a crew with a name: who, and never what about",
+      "given": {
+        "invitationId": "a1000000-0000-4000-8000-000000000004",
+        "kind": "wait",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": null,
+        "waitingRoomId": "d1000000-0000-4000-8000-000000000001",
+        "askedAt": "2026-12-23T20:00:00.000Z",
+        "title": "Maya Lindqvist is making a puzzle",
+        "body": "Sunday crew"
+      },
+      "then": {
+        "expiresAt": "2026-12-24T00:00:00.000Z",
+        "data": {
+          "about": "invitation",
+          "id": "a1000000-0000-4000-8000-000000000004",
+          "kind": "wait",
+          "crewId": "c1000000-0000-4000-8000-000000000001",
+          "waitingRoomId": "d1000000-0000-4000-8000-000000000001",
+          "title": "Maya Lindqvist is making a puzzle",
+          "body": "Sunday crew"
+        }
+      }
+    },
+    {
+      "name": "a puzzle being made, for a crew nobody named: who, and no second line",
+      "given": {
+        "invitationId": "a1000000-0000-4000-8000-000000000005",
+        "kind": "wait",
+        "crewId": "c1000000-0000-4000-8000-000000000002",
+        "gameId": null,
+        "waitingRoomId": "d1000000-0000-4000-8000-000000000001",
+        "askedAt": "2026-12-23T20:00:00.000Z",
+        "title": "Maya Lindqvist is making a puzzle",
+        "body": null
+      },
+      "then": {
+        "expiresAt": "2026-12-24T00:00:00.000Z",
+        "data": {
+          "about": "invitation",
+          "id": "a1000000-0000-4000-8000-000000000005",
+          "kind": "wait",
+          "crewId": "c1000000-0000-4000-8000-000000000002",
+          "waitingRoomId": "d1000000-0000-4000-8000-000000000001",
+          "title": "Maya Lindqvist is making a puzzle"
+        }
+      }
+    }
+  ],
+  "readAndroid": [
+    {
+      "name": "a puzzle, with its two lines",
+      "input": {
+        "about": "invitation",
+        "id": "a1000000-0000-4000-8000-000000000001",
+        "kind": "puzzle",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "title": "Maya Lindqvist started Tuesday Mini",
+        "body": "Sunday crew"
+      },
+      "then": {
+        "id": "a1000000-0000-4000-8000-000000000001",
+        "kind": "puzzle",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "title": "Maya Lindqvist started Tuesday Mini",
+        "body": "Sunday crew"
+      }
+    },
+    {
+      "name": "a question, with one line",
+      "input": {
+        "about": "invitation",
+        "id": "a1000000-0000-4000-8000-000000000003",
+        "kind": "crew",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "title": "Maya Lindqvist invited you to Sunday crew"
+      },
+      "then": {
+        "id": "a1000000-0000-4000-8000-000000000003",
+        "kind": "crew",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": null,
+        "title": "Maya Lindqvist invited you to Sunday crew",
+        "body": null
+      }
+    },
+    {
+      "name": "a puzzle being made",
+      "input": {
+        "about": "invitation",
+        "id": "a1000000-0000-4000-8000-000000000004",
+        "kind": "wait",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "waitingRoomId": "d1000000-0000-4000-8000-000000000001",
+        "title": "Maya Lindqvist is making a puzzle"
+      },
+      "then": {
+        "id": "a1000000-0000-4000-8000-000000000004",
+        "kind": "wait",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": null,
+        "waitingRoomId": "d1000000-0000-4000-8000-000000000001",
+        "title": "Maya Lindqvist is making a puzzle",
+        "body": null
+      }
+    },
+    {
+      "name": "a field this phone does not know changes nothing",
+      "input": {
+        "about": "invitation",
+        "id": "a1000000-0000-4000-8000-000000000003",
+        "kind": "crew",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "title": "Maya Lindqvist invited you to Sunday crew",
+        "mood": "blue"
+      },
+      "then": {
+        "id": "a1000000-0000-4000-8000-000000000003",
+        "kind": "crew",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": null,
+        "title": "Maya Lindqvist invited you to Sunday crew",
+        "body": null
+      }
+    },
+    {
+      "name": "a second line of nothing is no second line",
+      "input": {
+        "about": "invitation",
+        "id": "a1000000-0000-4000-8000-000000000003",
+        "kind": "crew",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "title": "Maya Lindqvist invited you to Sunday crew",
+        "body": ""
+      },
+      "then": {
+        "id": "a1000000-0000-4000-8000-000000000003",
+        "kind": "crew",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": null,
+        "title": "Maya Lindqvist invited you to Sunday crew",
+        "body": null
+      }
+    },
+    {
+      "name": "a kind this phone does not know is nothing it can show",
+      "input": {
+        "about": "invitation",
+        "id": "a1000000-0000-4000-8000-000000000003",
+        "kind": "tournament",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "title": "Maya Lindqvist invited you to Sunday crew"
+      },
+      "then": null
+    },
+    {
+      "name": "a puzzle with no room is none either",
+      "input": {
+        "about": "invitation",
+        "id": "a1000000-0000-4000-8000-000000000001",
+        "kind": "puzzle",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "title": "Maya Lindqvist started Tuesday Mini"
+      },
+      "then": null
+    },
+    {
+      "name": "a puzzle being made with no waiting room is none",
+      "input": {
+        "about": "invitation",
+        "id": "a1000000-0000-4000-8000-000000000004",
+        "kind": "wait",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "title": "Maya Lindqvist is making a puzzle"
+      },
+      "then": null
+    },
+    {
+      "name": "no id is none: nothing could answer it or take it away",
+      "input": {
+        "about": "invitation",
+        "kind": "puzzle",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "title": "Maya Lindqvist started Tuesday Mini"
+      },
+      "then": null
+    },
+    {
+      "name": "no title is none: there is nothing to say",
+      "input": {
+        "about": "invitation",
+        "id": "a1000000-0000-4000-8000-000000000001",
+        "kind": "puzzle",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "gameId": "b1000000-0000-4000-8000-000000000001"
+      },
+      "then": null
+    },
+    {
+      "name": "a message about something else",
+      "input": {
+        "about": "weather",
+        "id": "a1000000-0000-4000-8000-000000000003",
+        "kind": "crew",
+        "crewId": "c1000000-0000-4000-8000-000000000001",
+        "title": "Maya Lindqvist invited you to Sunday crew"
+      },
+      "then": null
+    },
+    {
+      "name": "a message that says nothing",
+      "input": {},
       "then": null
     }
   ]

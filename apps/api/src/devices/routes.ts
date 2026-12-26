@@ -40,7 +40,11 @@ export function deviceRoutes(deps: AppDeps): Hono<ApiEnv> {
     async (c) => {
       const device = readDevice(await readBody(c));
       if (device === null)
-        return fail(c, "VALIDATION", "token and environment are required");
+        return fail(
+          c,
+          "VALIDATION",
+          "token is required, with an iPhone's environment or platform android",
+        );
       await registerDevice(deps.db, byUser(c), device, now());
       return c.body(null, 204);
     },

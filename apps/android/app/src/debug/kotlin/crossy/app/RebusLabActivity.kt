@@ -4,7 +4,7 @@
 // state comes from the real keys: the REBUS key, a held square, or a hardware Escape and typed letters
 // over adb. Not a product surface: the release build never carries it. Dark follows the system.
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.RebusLabActivity [--ez fresh true]
+//   adb shell am start -n party.crossy.app/crossy.app.RebusLabActivity [--ez fresh true]
 //   adb shell input keyevent KEYCODE_ESCAPE      opens an entry on the cursor's square (R3)
 //   adb shell input text heart                   types into it
 //   adb shell input keyevent KEYCODE_ENTER       writes it (R12)
