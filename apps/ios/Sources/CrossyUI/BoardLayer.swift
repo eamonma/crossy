@@ -29,7 +29,8 @@ public enum BoardLayer: String, CaseIterable, Sendable, Equatable {
     /// The hairline round a friend's word in the outlined style.
     case friendWordOutline
     case sticker
-    /// Who wrote each letter, on a finished board, which this rule never meets (Y3).
+    /// Who wrote each letter, on a finished board or with one person's squares lit from round the board
+    /// (Around/), which this rule never meets (Y3).
     case ownerColour
 
     public var tier: BoardTier {

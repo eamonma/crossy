@@ -3615,6 +3615,121 @@ public enum Copy {
             }
         }
 
+        public enum around {
+            /// Everyone in the room
+            /// Note: Spoken name of the group of people round the board. Not visible.
+            public static var label: String { CopyTable.string("room.around.label", "Room") }
+
+            /// Back to the board
+            /// Note: Spoken label of the small board in the middle of everyone, which a press brings back to its size. Not visible.
+            public static var back: String { CopyTable.string("room.around.back", "Room") }
+
+            /// {here, select, away {{name}, {colour}, away} other {{name}, {colour}}}
+            /// Note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open. Not visible.
+            public static func person(here: String, name: String, colour: String) -> String {
+                switch here {
+                case "away": return CopyTable.format("room.around.person#away", "Room", here, name, colour)
+                default: return CopyTable.format("room.around.person#other", "Room", here, name, colour)
+                }
+            }
+
+            /// Away
+            /// Note: Under the name of somebody round the board whose connection dropped.
+            public static var away: String { CopyTable.string("room.around.away", "Room") }
+
+            /// {count, plural, one {# square} other {# squares}}
+            /// Note: Beside a person's name and colour once their place is pressed. count is how many squares on the board hold a letter of theirs.
+            public static func squares(count: Int) -> String {
+                CopyTable.format("room.around.squares", "Room", count)
+            }
+
+            /// Your colour
+            /// Note: Over the person's own colour, once they press their own place round the board. The colours nobody has stand round the board to be chosen.
+            public static var yourColour: String { CopyTable.string("room.around.yourColour", "Room") }
+
+            /// {colour}, in {crew} too
+            /// Note: Under Your colour in a crew's game, where a change of colour changes the person's colour in the crew as well. colour is room.colour.title; crew is the crew's name, or the names of its other people.
+            public static func inCrew(colour: String, crew: String) -> String {
+                CopyTable.format("room.around.inCrew", "Room", colour, crew)
+            }
+
+            /// Take {colour}
+            /// Note: Spoken label of an empty place round the board in a colour nobody has. A press makes that colour the person's own. colour is room.colour.name. Shown as its tooltip too.
+            public static func take(colour: String) -> String {
+                CopyTable.format("room.around.take", "Room", colour)
+            }
+
+            /// Your colour is {colour}
+            /// Note: Read out after a change of colour. colour is room.colour.name. Not visible.
+            public static func now(colour: String) -> String {
+                CopyTable.format("room.around.now", "Room", colour)
+            }
+
+            /// Somebody else has {colour} now
+            /// Note: Under Your colour when somebody took the colour a moment before. colour is room.colour.name. What is still free stays round the board.
+            public static func taken(colour: String) -> String {
+                CopyTable.format("room.around.taken", "Room", colour)
+            }
+
+            /// Your colour did not change. Try again.
+            /// Note: Under Your colour when the change did not reach the server.
+            public static var failed: String { CopyTable.string("room.around.failed", "Room") }
+
+            /// Every colour is taken
+            /// Note: Under Your colour in a room where twelve people or more wear all twelve colours.
+            public static var full: String { CopyTable.string("room.around.full", "Room") }
+
+            /// Every colour is taken until somebody leaves {crew}
+            /// Note: Under Your colour in the game of a crew of twelve, whose people keep their colours whether they are in the room or not. crew is the crew's name, or the names of its other people.
+            public static func fullCrew(crew: String) -> String {
+                CopyTable.format("room.around.fullCrew", "Room", crew)
+            }
+
+            /// See everyone round the board
+            /// Note: VoiceOver action on the faces at the top of a room, where a press without VoiceOver steps back from the board to everyone round it. Not visible.
+            public static var step: String { CopyTable.string("room.around.step", "Room") }
+        }
+
+        public enum colour {
+            /// {colour, select, violet {violet} orange {orange} teal {teal} pink {pink} gold {gold} blue {blue} green {green} brown {brown} plum {plum} sky {sky blue} red {red} other {slate}}
+            /// Note: A player's colour inside a sentence. colour is one of the twelve player colours.
+            public static func name(colour: String) -> String {
+                switch colour {
+                case "violet": return CopyTable.string("room.colour.name#violet", "Room")
+                case "orange": return CopyTable.string("room.colour.name#orange", "Room")
+                case "teal": return CopyTable.string("room.colour.name#teal", "Room")
+                case "pink": return CopyTable.string("room.colour.name#pink", "Room")
+                case "gold": return CopyTable.string("room.colour.name#gold", "Room")
+                case "blue": return CopyTable.string("room.colour.name#blue", "Room")
+                case "green": return CopyTable.string("room.colour.name#green", "Room")
+                case "brown": return CopyTable.string("room.colour.name#brown", "Room")
+                case "plum": return CopyTable.string("room.colour.name#plum", "Room")
+                case "sky": return CopyTable.string("room.colour.name#sky", "Room")
+                case "red": return CopyTable.string("room.colour.name#red", "Room")
+                default: return CopyTable.string("room.colour.name#other", "Room")
+                }
+            }
+
+            /// {colour, select, violet {Violet} orange {Orange} teal {Teal} pink {Pink} gold {Gold} blue {Blue} green {Green} brown {Brown} plum {Plum} sky {Sky blue} red {Red} other {Slate}}
+            /// Note: A player's colour on its own, or at the start of a line. colour is one of the twelve player colours.
+            public static func title(colour: String) -> String {
+                switch colour {
+                case "violet": return CopyTable.string("room.colour.title#violet", "Room")
+                case "orange": return CopyTable.string("room.colour.title#orange", "Room")
+                case "teal": return CopyTable.string("room.colour.title#teal", "Room")
+                case "pink": return CopyTable.string("room.colour.title#pink", "Room")
+                case "gold": return CopyTable.string("room.colour.title#gold", "Room")
+                case "blue": return CopyTable.string("room.colour.title#blue", "Room")
+                case "green": return CopyTable.string("room.colour.title#green", "Room")
+                case "brown": return CopyTable.string("room.colour.title#brown", "Room")
+                case "plum": return CopyTable.string("room.colour.title#plum", "Room")
+                case "sky": return CopyTable.string("room.colour.title#sky", "Room")
+                case "red": return CopyTable.string("room.colour.title#red", "Room")
+                default: return CopyTable.string("room.colour.title#other", "Room")
+                }
+            }
+        }
+
         /// You
         /// Note: Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title.
         public static var you: String { CopyTable.string("room.you", "Room") }

@@ -293,6 +293,39 @@ final class GameStoreTests: XCTestCase {
         XCTAssertEqual(store.seq, 0, "presence is never sequenced")
     }
 
+    func test_aColourChangedRepaintsThePersonInTheirPlace_awayOrHere_PROTOCOL12g() {
+        let me = Participant(userId: "me", displayName: "Ada", color: "#000003", role: .host, connected: true)
+        let ana = Participant(userId: "u2", displayName: "Ana", color: "#000004", role: .solver, connected: false)
+        let (store, _) = makeLiveStore(board(participants: [me, ana]))
+        store.receive(
+            .playerConnected(
+                PlayerConnectedMessage(userId: "me", displayName: "Ada", color: "#000009", role: .host)))
+        XCTAssertEqual(store.participants.map(\.userId), ["me", "u2"], "nobody came in")
+        XCTAssertEqual(store.participants[0].color, "#000009")
+        // Somebody with nothing open: the change, and then that they are still away.
+        store.receive(
+            .playerConnected(
+                PlayerConnectedMessage(userId: "u2", displayName: "Ana", color: "#000005", role: .solver)))
+        store.receive(.playerDisconnected(PlayerDisconnectedMessage(userId: "u2")))
+        XCTAssertEqual(store.participants[1].color, "#000005")
+        XCTAssertFalse(store.participants[1].connected)
+    }
+
+    func test_recolourPaintsYourOwnChangeAheadOfTheRoom_andTouchesNothingElse_PROTOCOL12g() {
+        let me = Participant(
+            userId: "me", displayName: "Ada", avatarUrl: "https://a.test/a", color: "#000003", role: .host,
+            connected: true)
+        let (store, _) = makeLiveStore(board(participants: [me]))
+        store.recolour(userId: "me", color: "#000009")
+        XCTAssertEqual(
+            store.participants.first,
+            Participant(
+                userId: "me", displayName: "Ada", avatarUrl: "https://a.test/a", color: "#000009", role: .host,
+                connected: true))
+        store.recolour(userId: "nobody", color: "#000001")
+        XCTAssertEqual(store.participants.count, 1)
+    }
+
     func test_playerDisconnectedMarksDisconnectedAndDropsTheCursor_PROTOCOL9() {
         let participant = Participant(
             userId: "u2", displayName: "Ana", color: "#7F77DD", role: .solver, connected: true)

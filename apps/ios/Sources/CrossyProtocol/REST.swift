@@ -77,6 +77,8 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
     case slopDayFull = "SLOP_DAY_FULL"
     case slopBusy = "SLOP_BUSY"
     case slopClosed = "SLOP_CLOSED"
+    // Colours (§12g): carries the caller's own and the free ones, `slot` and `free`.
+    case colourTaken = "COLOUR_TAKEN"
 
     /// The HTTP status the §12 tables pair with each code.
     public var httpStatus: Int {
@@ -88,7 +90,7 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
         case .crewKept, .gameEnded, .invitationEnded: return 409
         case .crewLinkReplaced: return 410
         case .slopNotFound, .slopLinkNotFound: return 404
-        case .slopRunning, .slopOver: return 409
+        case .slopRunning, .slopOver, .colourTaken: return 409
         case .slopWords: return 422
         case .slopDayFull: return 429
         case .slopBusy, .slopClosed: return 503
@@ -127,14 +129,17 @@ public struct APIErrorEnvelope: Sendable, Equatable, Codable {
     public let no: String?
     /// `SLOP_DAY_FULL`: the first time the caller can ask again.
     public let nextAt: String?
+    /// `COLOUR_TAKEN` (§12g): the caller's colour and the free ones as they are now.
+    public let colour: RoomColour?
 
     /// The typed code, nil for a code this client does not know.
     public var code: APIErrorCode? { APIErrorCode(rawValue: error) }
 
     public init(
         error: String, message: String, crewId: String? = nil, how: String? = nil, waitingRoomId: String? = nil,
-        puzzleId: String? = nil, no: String? = nil, nextAt: String? = nil
+        puzzleId: String? = nil, no: String? = nil, nextAt: String? = nil, colour: RoomColour? = nil
     ) {
+        self.colour = colour
         self.error = error
         self.message = message
         self.crewId = crewId
@@ -147,15 +152,29 @@ public struct APIErrorEnvelope: Sendable, Equatable, Codable {
 
     public init(
         code: APIErrorCode, message: String, crewId: String? = nil, how: String? = nil, waitingRoomId: String? = nil,
-        puzzleId: String? = nil, no: String? = nil, nextAt: String? = nil
+        puzzleId: String? = nil, no: String? = nil, nextAt: String? = nil, colour: RoomColour? = nil
     ) {
         self.init(
             error: code.rawValue, message: message, crewId: crewId, how: how, waitingRoomId: waitingRoomId,
-            puzzleId: puzzleId, no: no, nextAt: nextAt)
+            puzzleId: puzzleId, no: no, nextAt: nextAt, colour: colour)
     }
 
     private enum CodingKeys: String, CodingKey {
         case error, message, crewId, how, waitingRoomId, puzzleId, no, nextAt
+    }
+
+    /// `slot` and `free` ride beside the code, as the 200 has them.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(error, forKey: .error)
+        try container.encode(message, forKey: .message)
+        try container.encodeIfPresent(crewId, forKey: .crewId)
+        try container.encodeIfPresent(how, forKey: .how)
+        try container.encodeIfPresent(waitingRoomId, forKey: .waitingRoomId)
+        try container.encodeIfPresent(puzzleId, forKey: .puzzleId)
+        try container.encodeIfPresent(no, forKey: .no)
+        try container.encodeIfPresent(nextAt, forKey: .nextAt)
+        try colour?.encode(to: encoder)
     }
 
     /// What a code carries beside the message is read if it can be. It never costs the code.
@@ -169,6 +188,7 @@ public struct APIErrorEnvelope: Sendable, Equatable, Codable {
         puzzleId = try? container.decode(String.self, forKey: .puzzleId)
         no = try? container.decode(String.self, forKey: .no)
         nextAt = try? container.decode(String.self, forKey: .nextAt)
+        colour = try? RoomColour(from: decoder)
     }
 }
 

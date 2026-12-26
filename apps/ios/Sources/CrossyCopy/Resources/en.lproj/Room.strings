@@ -85,6 +85,74 @@
 /* Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out. */
 "room.roster.remove.failed" = "Couldn't remove them. Try again.";
 
+/* Spoken name of the group of people round the board. Not visible. */
+"room.around.label" = "Everyone in the room";
+
+/* Spoken label of the small board in the middle of everyone, which a press brings back to its size. Not visible. */
+"room.around.back" = "Back to the board";
+
+/* Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open. Not visible. */
+"room.around.person#away" = "%2$@, %3$@, away";
+"room.around.person#other" = "%2$@, %3$@";
+
+/* Under the name of somebody round the board whose connection dropped. */
+"room.around.away" = "Away";
+
+/* Over the person's own colour, once they press their own place round the board. The colours nobody has stand round the board to be chosen. */
+"room.around.yourColour" = "Your colour";
+
+/* Under Your colour in a crew's game, where a change of colour changes the person's colour in the crew as well. colour is room.colour.title; crew is the crew's name, or the names of its other people. */
+"room.around.inCrew" = "%1$@, in %2$@ too";
+
+/* Spoken label of an empty place round the board in a colour nobody has. A press makes that colour the person's own. colour is room.colour.name. Shown as its tooltip too. */
+"room.around.take" = "Take %1$@";
+
+/* Read out after a change of colour. colour is room.colour.name. Not visible. */
+"room.around.now" = "Your colour is %1$@";
+
+/* Under Your colour when somebody took the colour a moment before. colour is room.colour.name. What is still free stays round the board. */
+"room.around.taken" = "Somebody else has %1$@ now";
+
+/* Under Your colour when the change did not reach the server. */
+"room.around.failed" = "Your colour did not change. Try again.";
+
+/* Under Your colour in a room where twelve people or more wear all twelve colours. */
+"room.around.full" = "Every colour is taken";
+
+/* Under Your colour in the game of a crew of twelve, whose people keep their colours whether they are in the room or not. crew is the crew's name, or the names of its other people. */
+"room.around.fullCrew" = "Every colour is taken until somebody leaves %1$@";
+
+/* A player's colour inside a sentence. colour is one of the twelve player colours. */
+"room.colour.name#violet" = "violet";
+"room.colour.name#orange" = "orange";
+"room.colour.name#teal" = "teal";
+"room.colour.name#pink" = "pink";
+"room.colour.name#gold" = "gold";
+"room.colour.name#blue" = "blue";
+"room.colour.name#green" = "green";
+"room.colour.name#brown" = "brown";
+"room.colour.name#plum" = "plum";
+"room.colour.name#sky" = "sky blue";
+"room.colour.name#red" = "red";
+"room.colour.name#other" = "slate";
+
+/* A player's colour on its own, or at the start of a line. colour is one of the twelve player colours. */
+"room.colour.title#violet" = "Violet";
+"room.colour.title#orange" = "Orange";
+"room.colour.title#teal" = "Teal";
+"room.colour.title#pink" = "Pink";
+"room.colour.title#gold" = "Gold";
+"room.colour.title#blue" = "Blue";
+"room.colour.title#green" = "Green";
+"room.colour.title#brown" = "Brown";
+"room.colour.title#plum" = "Plum";
+"room.colour.title#sky" = "Sky blue";
+"room.colour.title#red" = "Red";
+"room.colour.title#other" = "Slate";
+
+/* VoiceOver action on the faces at the top of a room, where a press without VoiceOver steps back from the board to everyone round it. Not visible. */
+"room.around.step" = "See everyone round the board";
+
 /* Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title. */
 "room.you" = "You";
 

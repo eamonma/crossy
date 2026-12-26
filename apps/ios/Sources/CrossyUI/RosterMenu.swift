@@ -46,6 +46,15 @@ struct RosterMenu: View {
     /// already rides for a clue-browser jump. Offered only when
     /// `RosterList.canJump` holds; the fixture no-ops.
     let onGoTo: (RosterMember) -> Void
+    /// Steps back from the board to everyone round it, and comes back (Around/). A press on the faces
+    /// then does this, and holding them opens the menu. Nil where there is no board to step back from,
+    /// or no room to: a press opens the menu, as it always did.
+    var onStepBack: (() -> Void)? = nil
+
+    /// With VoiceOver a press opens the menu, which has everything in it, and stepping back is an action
+    /// by name: a menu behind a hold is one nobody is told of.
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    private var press: (() -> Void)? { voiceOver ? nil : onStepBack }
 
     /// The member a host is confirming a kick for. A Menu action cannot present
     /// its own dialog (the menu dismisses on tap), so the tap stages the target
@@ -86,6 +95,7 @@ struct RosterMenu: View {
             #endif
         }
         .accessibilityLabel(Text(verbatim: Copy.room.roster.label(count: members.count)))
+        .modifier(StepBackAction(perform: onStepBack))
         // The one destructive confirm (system confirmationDialog): a Menu row
         // cannot host its own dialog, so the host's tap stages the target and
         // the dialog fires here. The system owns the red; the menu stays plain.
@@ -153,9 +163,7 @@ struct RosterMenu: View {
     /// one-fallback rule. This branch draws its own capsule, so the label
     /// carries the pill's full geometry.
     private var fallbackMenu: some View {
-        Menu {
-            rows
-        } label: {
+        pressable {
             pillContent
                 .padding(.horizontal, 10)
                 .frame(height: ChromeLayout.pillHeight)
@@ -174,11 +182,29 @@ struct RosterMenu: View {
     /// ~7 pt sides meets the register. Measured on the 26.5 sim; retune at
     /// I2e if an OS revision repads.
     private var menu: some View {
-        Menu {
-            rows
-        } label: {
+        pressable {
             pillContent
                 .frame(height: ChromeLayout.pillHeight - 14)
+        }
+    }
+
+    /// The menu, on a press, or on a hold where a press steps back from the board.
+    @ViewBuilder
+    private func pressable(@ViewBuilder label: () -> some View) -> some View {
+        if let press {
+            Menu {
+                rows
+            } label: {
+                label()
+            } primaryAction: {
+                press()
+            }
+        } else {
+            Menu {
+                rows
+            } label: {
+                label()
+            }
         }
     }
 
@@ -283,6 +309,19 @@ struct RosterMenu: View {
     private func resolvedAvatar(_ member: RosterMember) -> Image? {
         guard let url = member.avatarUrl, let cache = avatarCache else { return nil }
         return cache.image(for: url)
+    }
+}
+
+/// Stepping back, by name, for assistive technology.
+private struct StepBackAction: ViewModifier {
+    let perform: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let perform {
+            content.accessibilityAction(named: Text(verbatim: Copy.room.around.step)) { perform() }
+        } else {
+            content
+        }
     }
 }
 

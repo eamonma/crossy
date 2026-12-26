@@ -184,7 +184,23 @@ States, each honest and distinct:
 - **Kicked.** `kicked` notice then close: the room exits with one honest sentence;
   the code is dead for this account thereafter (denylist).
 
-### Roster sheet
+### Everyone round the board
+
+Pinch the board smaller past its whole self, or press the faces in the bar, and it draws
+back with everyone in the room standing round it (`Sources/CrossyUI/Around/`, PROTOCOL.md
+section 12g). The clue, your square and the keys stay where they are, so a letter typed
+there goes in and brings the board back; so do a press on the board, a larger pinch and
+the faces again. Press a person and their squares light, with who they are in the clue's
+place, Go to, and Remove for the host. Press yourself and the colours nobody has come out
+as empty places: press one to have it. A room with somebody else in it opens this way
+once, for about 1.8 seconds, or until the first press for the host of a puzzle nobody has
+started. Never under VoiceOver, and never a finished one, whose faces open the menu below.
+With over 24 people, or no room for it, a press opens the menu too.
+
+### Roster menu
+
+A hold on the faces opens it, or a press wherever there is no board to step back from. With
+VoiceOver a press opens it, and stepping back is a named action.
 
 Morphs from the room-bar pucks: everyone in the room with color, name, role, and
 connection state; the invite capsule (members only, any role, PROTOCOL.md

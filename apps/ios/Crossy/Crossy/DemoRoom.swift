@@ -64,6 +64,9 @@
 //                           row (the row tap's landing) and close (17.4)
 //    -demoFan               stand the verb row's reaction fan open, mid-slide over
 //                           the second emoji (simctl cannot hold a finger)
+//    -demoAround            open stepped back from the board, as a live room with company
+//                           does (Around/); -demoColour taken or failed answers a change
+//                           of colour that way
 //    -demoFlare <mode>      someone calls the room (design/solve/FLARE.md): busy, join,
 //                           go, replace, or call (your own key at rest, mid-hold and
 //                           resting); -demoFlareLead <ms> sets the lead (default 1600),
@@ -135,6 +138,35 @@ final class DemoRoom {
     /// -demoParty (RoomStandIn, debug only): a stand-in for the room's playback, with a TV. Nil
     /// without it, and always in release: the endgame stays alone.
     let party: RoomParty?
+    /// Everyone round the board, offline: the free colours are the ones nobody in the demo wears, and
+    /// -demoColour taken or failed answers a change that way.
+    var around: AroundRoom {
+        let store = store
+        let answer = arguments.firstIndex(of: "-demoColour").flatMap {
+            arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil
+        }
+        @Sendable func now() async -> RoomColour? {
+            await MainActor.run {
+                func slot(_ one: Participant) -> Int { Int(one.color.dropFirst(), radix: 16).map { $0 % 12 } ?? 0 }
+                guard let me = store.participants.first(where: { $0.userId == store.selfUserId }) else {
+                    return nil
+                }
+                let worn = Set(store.participants.map(slot))
+                return RoomColour(slot: slot(me), free: RoomColour.slots.filter { !worn.contains($0) })
+            }
+        }
+        return AroundRoom(
+            opensAs: arguments.contains("-demoAround") ? gameId : nil,
+            colours: RoomColours(
+                crew: nil, ask: now,
+                change: { slot in
+                    try? await Task.sleep(for: .milliseconds(350))
+                    guard answer != "failed", let known = await now() else { return .failed }
+                    let free = known.free.filter { $0 != slot }
+                    if answer == "taken" { return .taken(RoomColour(slot: known.slot, free: free)) }
+                    return .changed(RoomColour(slot: slot, free: free))
+                }))
+    }
     private let transport: LoopbackTransport
     /// The launch line this room reads: the process's, or a debug lab's (PartyRemoteLab), so a
     /// phone with no launch arguments can open a scripted room.

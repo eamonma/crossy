@@ -858,8 +858,7 @@ struct ArrivalRootView: View {
                 room: { gameId, landing in slopRoom(gameId, landing: landing, pop: pop) })
         case .fixtureRoom:
             DemoRoomView(
-                reactionSets: model.reactionSets, typingPrefs: typingPrefs,
-                crewArrival: FixtureCrews.roomArrival(arrival), onBack: pop)
+                reactionSets: model.reactionSets, typingPrefs: typingPrefs, onBack: pop)
                 .environment(\.crewFinish, crewFinish("fixture", nil))
                 .modifier(RoomNavBarChrome())
         }
