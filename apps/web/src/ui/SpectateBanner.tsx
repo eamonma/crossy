@@ -21,6 +21,7 @@ export function SpectateBanner({
   onAppleSignIn,
   upgrading,
   signingIn,
+  failed = null,
 }: {
   /** True for a guest (or a stale client the server refused): show the sign-in deal, not upgrade. */
   guest: boolean;
@@ -29,6 +30,8 @@ export function SpectateBanner({
   onAppleSignIn: () => void;
   upgrading: boolean;
   signingIn: boolean;
+  /** Why the last Join in did not happen. It stands where Watching was until the next try. */
+  failed?: string | null;
 }) {
   if (guest) {
     return (
@@ -62,21 +65,37 @@ export function SpectateBanner({
     );
   }
 
+  const problem = upgrading ? null : failed;
   return (
-    <button
-      type="button"
-      onClick={onUpgrade}
-      disabled={upgrading}
-      className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-gold-3 border-b border-dashed border-border-dashed text-ui disabled:opacity-70"
-    >
-      <span className="text-text-muted">
-        {upgrading ? Copy.room.spectator.joining : Copy.room.spectator.status}
-      </span>
-      {!upgrading && (
-        <span className="font-medium text-text underline decoration-dashed underline-offset-4">
-          {Copy.room.spectator.joinIn}
+    <>
+      <button
+        type="button"
+        onClick={onUpgrade}
+        disabled={upgrading}
+        className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-gold-3 border-b border-dashed border-border-dashed text-ui disabled:opacity-70"
+      >
+        <span
+          className={
+            problem === null ? "text-text-muted" : "text-start text-danger-text"
+          }
+        >
+          {problem ??
+            (upgrading
+              ? Copy.room.spectator.joining
+              : Copy.room.spectator.status)}
         </span>
+        {!upgrading && (
+          <span className="shrink-0 font-medium text-text underline decoration-dashed underline-offset-4">
+            {Copy.room.spectator.joinIn}
+          </span>
+        )}
+      </button>
+      {/* A button's own words are not announced when they change, so this says them. */}
+      {problem !== null && (
+        <p role="alert" className="sr-only">
+          {problem}
+        </p>
       )}
-    </button>
+    </>
   );
 }
