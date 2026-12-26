@@ -21,6 +21,14 @@ final class RoomNoticeTests: XCTestCase {
         XCTAssertEqual(RoomNotice.tvConnected.text, Copy.remote.tv.connected)
     }
 
+    // Join in says why it did not happen: no connection, or the server's no. The sentences are the
+    // website's.
+    func test_aFailedJoinInReadsTheSentenceOfItsFailure_ID5() {
+        XCTAssertEqual(RoomNotice.joinInFailed(.offline).text, Copy.common.errors.network)
+        XCTAssertEqual(
+            RoomNotice.joinInFailed(ArrivalFailure(code: "INTERNAL")).text, Copy.common.errors.unknown)
+    }
+
     // The caller's own quiet line after calling the room, and the hint a plain tap earns
     // (design/solve/FLARE.md F3, F5): the room's quiet line is where the phone says both.
     func test_theCallsQuietLinesReadTheirCatalogLines_F3_F5() {
@@ -34,7 +42,7 @@ final class RoomNoticeTests: XCTestCase {
 
     // A failure stands long enough to read a sentence; the copy confirmation is a blink.
     func test_aFailureStandsLongerThanTheCopyConfirmation_ID5() {
-        for failure in [RoomNotice.endGameFailed, .removeFailed, .shareCardFailed] {
+        for failure in [RoomNotice.endGameFailed, .removeFailed, .shareCardFailed, .joinInFailed(.offline)] {
             XCTAssertGreaterThanOrEqual(failure.seconds, 3)
             XCTAssertGreaterThan(failure.seconds, RoomNotice.linkCopied.seconds)
         }

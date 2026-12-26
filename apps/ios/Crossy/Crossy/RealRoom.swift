@@ -336,7 +336,7 @@ final class RealRoom {
     /// the server seats this member as a solver, and the store reflects the confirmed seat at
     /// once (GameStore.joinIn), so the spectator edge gives way to the deck. A refusal (a guest's
     /// FULL_ACCOUNT_REQUIRED; iOS signs in with full accounts only) or a dropped request leaves
-    /// the seat as it was and is logged.
+    /// the seat as it was, and the room's notice says so (RoomNotice.joinInFailed).
     func joinIn() {
         Task { @MainActor in
             do {
@@ -345,6 +345,7 @@ final class RealRoom {
                 }
             } catch {
                 logRESTGap("role", error)
+                notice.post(.joinInFailed(ArrivalFailure(digesting: error)))
             }
         }
     }
