@@ -150,7 +150,7 @@ async function land(watchers: Watcher[], stills?: string): Promise<void> {
       expect(
         await one.page.evaluate(() => {
           const said = document.querySelector(".slop-under > p");
-          const foot = document.querySelector(".cs-ticker");
+          const foot = document.querySelector(".slop-news");
           return (
             (said?.getBoundingClientRect().bottom ?? 0) <=
             (foot?.getBoundingClientRect().top ?? window.innerHeight)
