@@ -212,7 +212,9 @@ final class RealRoom {
     /// dial-run-sleep-redial loop (AD-6). `onReady` fires once the puzzle is mapped so
     /// the view rebuilds against the real geometry; the store's `connecting` state
     /// governs the board until the welcome lands.
+    /// Run again to try a room that would not open.
     func run(onReady: @MainActor @escaping () -> Void) async {
+        fatal = nil
         let view: GameView
         do {
             view = try await api.game(gameId)

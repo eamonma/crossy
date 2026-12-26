@@ -2908,12 +2908,20 @@ public enum Copy {
             /// That isn't a code Crossy recognizes.
             /// Note: Shown when the server could not read what was sent as a code.
             public static var invalidCode: String { CopyTable.string("join.error.invalidCode", "Join") }
+
+            /// You need an invite link to join this room.
+            /// Note: Shown when someone opens a room's address without the invite code a link carries, and they are not in the room yet.
+            public static var inviteRequired: String { CopyTable.string("join.error.inviteRequired", "Join") }
         }
 
         public enum failed {
             /// This room won't open
             /// Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads the page beside Crosstopher (in the signed-in app, a card); on iOS it fills the screen under the room's back arrow.
             public static var title: String { CopyTable.string("join.failed.title", "Join") }
+
+            /// Try again
+            /// Note: Button under This room won't open, on web above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
+            public static var retry: String { CopyTable.string("join.failed.retry", "Join") }
         }
 
         public enum link {

@@ -102,6 +102,18 @@ final class RoomCopyMapsTests: XCTestCase {
         XCTAssertEqual(RoomOpenFailureMessage.unusableEndpoint.sentence, Copy.common.errors.unknown)
     }
 
+    // Try again stands where trying again may work: the network or the server, not an answer about
+    // this account and this room.
+    func test_roomOpenFailure_offersAnotherTryOnlyWhereOneMayWork_PROTOCOL12() {
+        for code in [nil, "INTERNAL", "RATE_LIMITED", "SOMETHING_NEW"] {
+            XCTAssertTrue(RoomOpenFailureMessage(ArrivalFailure(code: code)).canRetry, code ?? "nil")
+        }
+        for code in ["GAME_NOT_FOUND", "NOT_PARTICIPANT", "DENIED", "UNAUTHORIZED"] {
+            XCTAssertFalse(RoomOpenFailureMessage(ArrivalFailure(code: code)).canRetry, code)
+        }
+        XCTAssertTrue(RoomOpenFailureMessage.unusableEndpoint.canRetry)
+    }
+
     func test_seriesFoldsRightToLeft_oneAndNoneReadPlainly_copyCatalog() {
         XCTAssertEqual(CopyList.series([]), "")
         XCTAssertEqual(CopyList.series(["P"]), "P")

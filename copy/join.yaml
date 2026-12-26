@@ -94,7 +94,7 @@ messages:
     note: Shown when the code in an invite link no longer matches its room.
   join.error.inviteRequired:
     text: You need an invite link to join this room.
-    platforms: [web]
+    platforms: [web, ios]
     note: Shown when someone opens a room's address without the invite code a link carries, and they are not in the room yet.
 
   # Opening a room by its link, web only
@@ -109,8 +109,8 @@ messages:
     note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads the page beside Crosstopher (in the signed-in app, a card); on iOS it fills the screen under the room's back arrow.
   join.failed.retry:
     text: Try again
-    platforms: [web]
-    note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
+    platforms: [web, ios]
+    note: Button under This room won't open, on web above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
   join.failed.back:
     text: Back to start
     platforms: [web]

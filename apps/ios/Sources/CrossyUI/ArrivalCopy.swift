@@ -25,6 +25,15 @@ public struct ArrivalFailure: Error, Equatable, Sendable {
     /// DENIED is honest and final (EXPERIENCE.md §3 Join): the denylist does not
     /// change on retry, so the join screen stops inviting one.
     public var isFinal: Bool { code == "DENIED" }
+
+    /// Asking again may be answered otherwise: the network or the server failed, rather than
+    /// answered about this account and this room.
+    var mayPass: Bool {
+        switch code {
+        case "GAME_NOT_FOUND", "NOT_PARTICIPANT", "DENIED", "UNAUTHORIZED": return false
+        default: return true
+        }
+    }
 }
 
 /// The legal page a footer button asks for. Screens signal this intent through
