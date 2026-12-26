@@ -702,6 +702,61 @@ describe("device_tokens: the API's alone (0024; INV-7; DESIGN.md D39)", () => {
   });
 });
 
+describe("android_devices: the API's alone (0028; INV-7; DESIGN.md D39)", () => {
+  const id = "fJq3xT0kR2m_Zb-9aLwQeY";
+  const add = (value: string) =>
+    pool.query(
+      "insert into android_devices (installation_id, user_id, registered_at) values ($1, $2, now())",
+      [value, seed.userId],
+    );
+
+  it("takes what Firebase gives, which is not hex, and a phone once", async () => {
+    for (const wrong of ["", "a".repeat(513)])
+      await expect(add(wrong)).rejects.toThrow(
+        /android_devices_installation_id/,
+      );
+    await add(id);
+    await expect(add(id)).rejects.toThrow(/android_devices_pkey/);
+    await add("fJq3:APA91b.x=~");
+    await add("a".repeat(512));
+  });
+
+  it("INV-7: lets the api role move a phone to another account and forget it", async () => {
+    await asRole("crossy_api", async (c) => {
+      await c.query("delete from android_devices");
+      await c.query(
+        `insert into android_devices (installation_id, user_id, registered_at)
+         values ($1, $2, now()) on conflict do nothing`,
+        [id, seed.userId],
+      );
+      const { rows } = await c.query(
+        "select installation_id from android_devices",
+      );
+      expect(rows).toEqual([{ installation_id: id }]);
+      await c.query("delete from android_devices");
+    });
+  });
+
+  it("INV-7: gives the session and a browser's own role nothing", async () => {
+    for (const role of ["crossy_session", "authenticated"])
+      for (const statement of [
+        "select 1 from android_devices",
+        "delete from android_devices",
+      ])
+        await expect(
+          asRole(role, (c) => c.query(statement)),
+          `${role}: ${statement}`,
+        ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("keeps a deleted account's id, as every user_id does (§8)", async () => {
+    const { rows } = await pool.query<{ confdeltype: string }>(
+      "select confdeltype from pg_constraint where contype = 'f' and conrelid = 'android_devices'::regclass",
+    );
+    expect(rows.map((r) => r.confdeltype)).toEqual(["a"]);
+  });
+});
+
 describe("share_tokens: API single writer, no session grant (0013; INV-7; DESIGN.md §9)", () => {
   it("gives the table its SHARE.md S2 key columns", async () => {
     const { rows } = await pool.query<{ column_name: string }>(

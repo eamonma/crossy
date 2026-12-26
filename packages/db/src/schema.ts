@@ -1185,6 +1185,8 @@ export const crewWaits = pgTable(
  * `device_tokens` (writer: API). The phones that are sent an account's notifications (D39, PROTOCOL.md
  * section 12d, "Notifications").
  *
+ * iPhones alone: an Android phone is a row of `android_devices`.
+ *
  * The token is the key, so one phone belongs to one account: a second sign-in on it moves the row. The
  * session sends to Apple but is given the tokens it needs with each request, so no role but the API's may
  * read this. A row goes when the phone signs out, with its account, and when Apple says the token is gone.
@@ -1215,6 +1217,35 @@ export const deviceTokens = pgTable(
     check(
       "device_tokens_environment",
       sql`${t.apnsEnvironment} IN ('sandbox', 'production')`,
+    ),
+  ],
+);
+
+/**
+ * `android_devices` (writer: API). The Android phones that are sent an account's notifications, beside
+ * `device_tokens` and by its rules. The two are apart because that one's checks are Apple's, hex and a
+ * host, and a check is not loosened by an expand-only migration. An account keeps ten phones across both.
+ */
+export const androidDevices = pgTable(
+  "android_devices",
+  {
+    // The Firebase installation ID the app was registered under. Opaque, and only ever sent in a body, so
+    // what characters it has is the API's to say.
+    installationId: text("installation_id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    // The last time the app registered it, as on `device_tokens`.
+    registeredAt: timestamp("registered_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index("android_devices_user_id_registered_at_idx").on(
+      t.userId,
+      t.registeredAt,
+    ),
+    check(
+      "android_devices_installation_id",
+      sql`octet_length(${t.installationId}) BETWEEN 1 AND 512`,
     ),
   ],
 );
