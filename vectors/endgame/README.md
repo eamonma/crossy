@@ -4,7 +4,7 @@ status: normative
 
 # Endgame vectors
 
-Status: six files and the `picks/` and `titles/` folders, each written before the code it pins
+Status: six files and the `picks/`, `titles/` and `personalities/` folders, each written before the code it pins
 (CLAUDE.md, PROTOCOL.md section 13).
 
 - `play-log.json` pins `playLog`, the projection behind `GET /games/{id}/keystrokes`
@@ -26,6 +26,9 @@ Status: six files and the `picks/` and `titles/` folders, each written before th
   `titles/keys.json` is the contract with every device's copy catalog, as `sentence-keys.json`
   is for the picks, and `packages/copy/src/titleKeys.test.ts` reads it. Its reader is
   `packages/endgame/src/titles.test.ts`.
+- `personalities/` pins the personalities (`design/post-game/PERSONALITIES.md`), what each person
+  who placed a square was like over the game. Its readers are
+  `packages/endgame/src/personalities.test.ts` and `packages/copy/src/personalityKeys.test.ts`.
 - `log-rows.json` pins `logRows`, the order of the play's log on a device: its rows and
   their fingerprint, built from the two route bodies alone. It is written ahead of its
   readers, the web's `logRows`, iOS's `EndgameRows` and Android's `LogRows`.
@@ -410,6 +413,14 @@ vectors/
       durations.json      a duration and a time said in prose
       rest-spots.json     where each title's animal stands once the board rests
       marquee.json        the credits row's order, its lead and the count behind +N
+    personalities/
+      rules.json          the table: each kind's rate and its rule's numbers
+      met.json            each kind: a room where someone meets it, one where they just miss
+      choose.json         the choice between several, over small tables
+      rooms.json          whole rooms of one to twelve, and the awkward ones
+      lines.json          each personality to its name and line: every key and its values
+      keys.json           the keys with their argument names and value types
+      names.json          both sets of names, held apart
 ```
 
 The three projection files and `log-rows.json` are bare arrays of cases, UTF-8, prettier-formatted, in the
@@ -527,6 +538,21 @@ deriving meaning. Each is one object, `{ purpose, rule, cases }`, its cases in t
 - `marquee.json`: `marqueeOf(reveal)`, the credits row in the room's head, rarest first, its
   lead and the count behind `+N` (ruling 55). Its readers are the web's
   `endgame/titles/marqueeOrder.test.ts` and the iOS and Android ports.
+
+## Personalities (`personalities/`)
+
+```
+personalitiesMet(inputs)       -> each person who placed a square, with every kind they meet
+choosePersonality(kinds)       -> the rarest of them, by the table
+personalities(inputs)          -> one each, in the order of their first squares
+personalitiesBody(people)      -> each with its name and line
+```
+
+`design/post-game/PERSONALITIES.md` is the law. The inputs are `titles`' own. `met.json` and
+`rooms.json` name each case's board (`grid`, `solution`, `words`) in the file's `boards`, since a
+few boards serve every case. In `met.json`, `kinds` is what a case is about and `then` lists who
+meets one of them; a person outside it does not. Every `then` was written by hand from the rules
+before the code existed, and the generator that wrote the logs is not kept.
 
 ## Why a separate family, not under `v1/`
 
