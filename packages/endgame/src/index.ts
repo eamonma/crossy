@@ -15,7 +15,7 @@
 //                                           -> the candidates, and which of them play
 //   titlesBody(titles)                      -> the titles' names and lines
 //   personalities(inputs)                   -> one for everyone who placed a square, structured
-//                                              (PERSONALITIES.md); no route serves them yet
+//                                              (PERSONALITIES.md)
 //   personalitiesMet(inputs), choosePersonality(kinds)
 //                                           -> every kind each person meets, and which one plays
 //   personalitiesBody(personalities)        -> their names and lines

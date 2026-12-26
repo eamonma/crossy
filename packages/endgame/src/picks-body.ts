@@ -11,6 +11,9 @@
 import type { EndgamePick, PickKind, PickSlot, PickTier } from "./pick";
 import { sentences, shortLine } from "./sentences";
 import type { Sentence } from "./sentences";
+import { personalitiesBody } from "./personalities-body";
+import type { PersonalityView } from "./personalities-body";
+import type { Personality } from "./personality";
 import type { Titles } from "./title";
 import { titlesBody } from "./titles-body";
 import type { TitlesView } from "./titles-body";
@@ -25,6 +28,11 @@ export interface StoredPicks {
    * has none, and its body has no `titles`.
    */
   readonly titles?: Titles;
+  /**
+   * One for everyone who placed a square (PERSONALITIES.md), stored beside the picks once, in the
+   * order of their first squares. Empty for a room that gives none; absent when none are kept.
+   */
+  readonly personalities?: readonly Personality[];
 }
 
 /**
@@ -53,6 +61,8 @@ export interface PicksBody {
   readonly picks: PickView[];
   /** Additive (PROTOCOL.md section 14): absent for a room stored before titles. */
   readonly titles?: TitlesView;
+  /** Additive: everyone who placed a square, by their first; empty for a room that gives none. */
+  readonly personalities?: PersonalityView[];
 }
 
 /** The body of GET /games/{id}/picks for a room's stored picks. */
@@ -72,5 +82,8 @@ export function picksBody(stored: StoredPicks): PicksBody {
     ...(stored.titles === undefined
       ? {}
       : { titles: titlesBody(stored.titles) }),
+    ...(stored.personalities === undefined
+      ? {}
+      : { personalities: personalitiesBody(stored.personalities) }),
   };
 }
