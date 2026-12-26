@@ -1985,7 +1985,10 @@ private fun RoomHost(
                 gameId?.let { id ->
                     scope.launch {
                         runCatching { store.joinIn { session.api.changeRole(id, Role.SOLVER).role } }
-                            .onFailure { android.util.Log.w("CrossyRoom", "role change failed: ${it::class.simpleName}") }
+                            .onFailure {
+                                android.util.Log.w("CrossyRoom", "role change failed: ${it::class.simpleName}")
+                                if (it !is CancellationException) notices.post(RoomNotice.joinInFailed(it.arrivalFailure()))
+                            }
                     }
                 }
             },
