@@ -54,6 +54,12 @@ public enum IdentityRoster {
         Int(IdentityHash.fnv1a32(userId) % UInt32(colors.count))
     }
 
+    /// The slot of the colour the server gives a user, for somebody no wire string has come for yet:
+    /// `slot(forWireColor:)` of the string the server would derive.
+    public static func wireSlot(for userId: String) -> Int {
+        Int((IdentityHash.fnv1a32(userId) & 0xFFFFFF) % UInt32(colors.count))
+    }
+
     /// The roster color for a user, via `slot(for:)`.
     public static func color(for userId: String) -> IdentityColor {
         colors[slot(for: userId)]

@@ -7,7 +7,7 @@ import CrossyProtocol
 import Foundation
 import Observation
 
-/// Something asked before it is done, because it cannot be undone.
+/// Something asked before it is done, because it is grave.
 struct CrewQuestion: Equatable {
     enum Act: Equatable {
         case leave
@@ -19,6 +19,8 @@ struct CrewQuestion: Equatable {
     let body: String
     let yes: String
     let act: Act
+    /// A quieter thing the person may have come for, beside the answer.
+    var instead: String?
 }
 
 @MainActor
@@ -32,8 +34,9 @@ final class CrewPageModel {
         case failed
     }
 
-    let crewId: String
-    private(set) var load = Load.loading
+    /// Whose page it is. The new crew's becomes the page of the crew that was made, under the reader's hand.
+    private(set) var crewId: String
+    private(set) var load: Load
     private(set) var games: CrewGames?
     private(set) var link: CrewLink?
     /// What the last press came to, where its control does not show it.
@@ -42,18 +45,26 @@ final class CrewPageModel {
     var question: CrewQuestion?
 
     private var read: Crew?
+    @ObservationIgnored private var hasOpened = false
     /// The switch as the person put it, until the server has answered.
     private var switched: Bool?
     @ObservationIgnored let crews: CrewsModel
 
     init(crewId: String, crews: CrewsModel) {
-        self.crewId = crewId
+        let id = crews.idNow(crewId)
+        self.crewId = id
         self.crews = crews
+        load = id == NewCrew.id ? .ready : .loading
     }
 
+    /// False for the new crew while there is nothing to keep: nobody to invite, no link, nothing to leave.
+    var isMade: Bool { crewId != NewCrew.id }
+
     var you: String { crews.you }
-    var crew: Crew? { read ?? crews.crew(crewId) }
+    var crew: Crew? { isMade ? read ?? crews.crew(crewId) : crews.theNewCrew }
     var name: String { crew.map { CrewWords.name($0.brief, you: you) } ?? "" }
+    /// Somebody alone in a crew has nobody to be invited by.
+    var hasSwitch: Bool { (crew?.people.count ?? 0) > 1 }
     var invitationsAreOn: Bool { switched ?? (crew?.you.invitations == .on) }
 
     /// Under the switch, only while it is not doing what it says: off, or stopped by the server.
@@ -66,7 +77,19 @@ final class CrewPageModel {
         }
     }
 
+    /// The page is on screen. Only the first time counts: whoever leaves from here sees it once more, going.
+    func opened() {
+        guard !hasOpened else { return }
+        hasOpened = true
+        crews.comesBack(to: crewId)
+    }
+
     func reload() async {
+        if isMade { _ = await fetch() }
+    }
+
+    /// Read the page. Answers why it could not be, or nil.
+    private func fetch() async -> CrewsFailure? {
         switch await crews.port.crew(crewId) {
         case .success(let page):
             read = page.crew
@@ -74,12 +97,35 @@ final class CrewPageModel {
             let newest = CrewGames(games: page.games, nextBefore: page.nextBefore)
             games = games.map { newest.readAgain(over: $0) } ?? newest
             load = .ready
-        case .failure(let failure) where failure.has(.crewNotFound):
-            load = .missing
-        case .failure:
+            return nil
+        case .failure(let failure):
             // What is on the page stays through one read that failed.
-            if load != .ready { load = .failed }
+            if failure.has(.crewNotFound) { load = .missing } else if load != .ready { load = .failed }
+            return failure
         }
+    }
+
+    // MARK: Something to keep
+
+    /// Make the new crew and be its page. Answers why there is no crew, or nil.
+    private func keep(named name: String? = nil) async -> CrewsFailure? {
+        let answer = await crews.keepNewCrew(named: name)
+        // A crew that would not take its name is made all the same.
+        let now = crews.theNewCrew
+        if now.crewId != NewCrew.id { (read, crewId) = (now, now.crewId) }
+        if case .failure(let failure) = answer { return failure }
+        return nil
+    }
+
+    /// The crew's link. The new crew is made for it. Nil when there is none to share, which is then said.
+    func linkToShare() async -> String? {
+        if let link { return link.address }
+        await working {
+            var why = isMade ? nil : await keep()
+            if why == nil { why = await fetch() }
+            if let why { said = CrewWords.whyNot(why) }
+        }
+        return link?.address
     }
 
     func older() async {
@@ -108,6 +154,10 @@ final class CrewPageModel {
     func rename(_ text: String) async {
         let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard name != (crew?.name ?? "") else { return }
+        guard isMade else {
+            await working { if let why = await keep(named: name) { said = CrewWords.whyNot(why) } }
+            return await reload()
+        }
         await working {
             switch await crews.port.nameCrew(crewId, name.isEmpty ? nil : name) {
             case .success(let crew): read = crew
@@ -131,7 +181,9 @@ final class CrewPageModel {
                     ? words.leave.last
                     : [words.leave.body, after.map { words.leave.successor(name: $0) }]
                         .compactMap { $0 }.joined(separator: " "),
-                yes: words.leave.yes, act: act)
+                yes: words.leave.yes, act: act,
+                // Where the page has the switch, and the switch is on.
+                instead: hasSwitch && invitationsAreOn ? words.leave.instead : nil)
         case .remove(let person):
             let who = called[person.userId] ?? Copy.common.someone
             question =
@@ -149,17 +201,21 @@ final class CrewPageModel {
         }
     }
 
+    /// Turn the crew's invitations off, which may be all that somebody leaving wants.
+    func instead() async {
+        question = nil
+        await setInvitations(on: false)
+    }
+
     /// Do what was asked. True when the reader has left, and the page has nobody to show itself to.
     func confirm(_ question: CrewQuestion) async -> Bool {
-        var hasLeft = false
-        let crewName = name
+        if question.act == .leave, let crew {
+            crews.leave(crew, link: link)
+            return true
+        }
         await working {
             switch question.act {
-            case .leave:
-                switch await crews.port.leave(crewId) {
-                case .success: hasLeft = true
-                case .failure(let failure): said = CrewWords.whyNot(failure)
-                }
+            case .leave: break
             case .remove(let person):
                 let who =
                     CrewWords.calledAtTable(crew?.people ?? [])[person.userId] ?? Copy.common.someone
@@ -179,13 +235,8 @@ final class CrewPageModel {
                 }
             }
         }
-        if hasLeft {
-            await crews.reload()
-            crews.say(Copy.crews.said.left(crew: crewName))
-        } else {
-            await changed()
-        }
-        return hasLeft
+        await changed()
+        return false
     }
 
     /// Into a puzzle of the crew's, with or without an invitation. Answers the room, or nil.
@@ -195,8 +246,7 @@ final class CrewPageModel {
         await working {
             switch await crews.port.joinPuzzle(puzzle.face.gameId, of: crewId) {
             case .success(let gameId): room = gameId
-            case .failure(let failure):
-                said = failure.has(.denied) ? Copy.common.removedByHost : CrewWords.whyNot(failure)
+            case .failure(let failure): said = CrewWords.whyNotIn(failure)
             }
         }
         if room == nil { await changed() }
@@ -210,10 +260,8 @@ final class CrewPageModel {
         var to: CrewDestination?
         await working {
             switch await crews.port.joinMaking(making.waitingRoomId, of: crewId) {
-            case .success(.waitingRoom(let roomId)): to = .waitingRoom(roomId)
-            case .success(.game(let gameId)): to = .room(gameId: gameId)
-            case .failure(let failure):
-                said = failure.has(.denied) ? Copy.common.removedByHost : CrewWords.whyNot(failure)
+            case .success(let joined): to = CrewDestination(joined)
+            case .failure(let failure): said = CrewWords.whyNotIn(failure)
             }
         }
         if to == nil { await changed() }

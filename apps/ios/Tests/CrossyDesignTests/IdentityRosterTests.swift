@@ -83,6 +83,14 @@ final class IdentityRosterTests: XCTestCase {
             IdentityRoster.colors[5].name)
     }
 
+    // Before the server has said a colour, the one it will say.
+    func test_wireSlot_isTheSlotOfTheColourTheServerDerives() {
+        for userId in ["maya", "priya", "b9c1f0ce-6b0a-4f3e-9a52-0d6f0c1e7a11"] {
+            let wire = RGBColor(IdentityHash.fnv1a32(userId) & 0xFFFFFF).hexString
+            XCTAssertEqual(IdentityRoster.wireSlot(for: userId), IdentityRoster.slot(forWireColor: wire))
+        }
+    }
+
     // Hex digits fold bytewise, case-insensitive (INV-1: ASCII-only, no locale).
     func test_slotForWireColor_acceptsBothHexCases_INV1() {
         XCTAssertEqual(
