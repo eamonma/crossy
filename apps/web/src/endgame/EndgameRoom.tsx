@@ -42,7 +42,12 @@ import type { EndgamePlayer } from "./player";
 import { useMaybeEngine, useSnap } from "./playerContext";
 import { plainPeople } from "./people";
 import { RoomContext, useRoomBits } from "./roomBits";
-import type { SolveHandover } from "./roomBits";
+import type { RoomBits, SolveHandover } from "./roomBits";
+import {
+  PersonalitiesContext,
+  usePersonalities,
+} from "./personalities/usePersonalities";
+import type { PersonalitiesView } from "./personalities/usePersonalities";
 import { StageBoard } from "./StageBoard";
 import { GlazedRest, useRestGlaze } from "./titles/GlazedRest";
 import { useEndgameKeys } from "./useEndgameKeys";
@@ -159,6 +164,7 @@ export function EndgameRoom({
   finish = null,
   marquee = null,
   foot = null,
+  personalities = null,
 }: {
   form: EndgameForm;
   puzzle: Puzzle;
@@ -184,6 +190,8 @@ export function EndgameRoom({
   marquee?: ReactNode;
   /** Under the column, in room of its own: what comes after this puzzle. */
   foot?: ReactNode;
+  /** What everyone was like, once the ceremony is over (endgame/personalities). */
+  personalities?: PersonalitiesView | null;
 }) {
   const engine = useMaybeEngine();
   const glaze = useRestGlaze();
@@ -205,6 +213,8 @@ export function EndgameRoom({
   // moment, whatever the endgame's data took to arrive.
   const showBloom =
     solve !== undefined && handover !== "solve" && bloom.phase !== "gone";
+  // Nothing of what everyone was like until the finish has done drawing, titles or none.
+  const said = showSolve || showBloom ? null : personalities;
   // Decided as the bloom starts to draw, then held: it never changes colour while it plays.
   const [heldPlain, setHeldPlain] = useState<boolean | null>(null);
   const bloomIsPlain = bloomPlain(heldPlain, showBloom, quietFinish);
@@ -216,7 +226,7 @@ export function EndgameRoom({
   const closeClues = useCallback(() => setCluesOpen(false), []);
 
   return (
-    <RoomContext.Provider value={shown}>
+    <Shown bits={shown} said={said}>
       <SolveFrame
         shape={shape}
         className="er-room"
@@ -264,9 +274,7 @@ export function EndgameRoom({
                     picks={picks}
                     chosen={chosen}
                   />
-                  {chosen === -1 && (
-                    <GlazedRest puzzle={puzzle} glaze={glaze} />
-                  )}
+                  {chosen === -1 && <ListGlaze puzzle={puzzle} />}
                 </div>
               ) : (
                 <div className="board-wrap relative">
@@ -367,8 +375,35 @@ export function EndgameRoom({
         {engine && <Keys engine={engine} />}
         {overlay}
       </SolveFrame>
+    </Shown>
+  );
+}
+
+/** What the room's parts read: the people as drawn now, and what each was like. */
+function Shown({
+  bits,
+  said,
+  children,
+}: {
+  bits: RoomBits;
+  said: PersonalitiesView | null;
+  children: ReactNode;
+}) {
+  return (
+    <RoomContext.Provider value={bits}>
+      <PersonalitiesContext.Provider value={said}>
+        {children}
+      </PersonalitiesContext.Provider>
     </RoomContext.Provider>
   );
+}
+
+/** The finished board of a person without the keystrokes, at rest: glazed, but for the squares that
+ * step back while one person's are lit. */
+function ListGlaze({ puzzle }: { puzzle: Puzzle }) {
+  const glaze = useRestGlaze();
+  const light = usePersonalities()?.light ?? null;
+  return <GlazedRest puzzle={puzzle} glaze={glaze} light={light} />;
 }
 
 /** The board's other side, where the frame has one and the person has not put the clues out of

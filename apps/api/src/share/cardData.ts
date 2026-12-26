@@ -5,8 +5,7 @@
 // that assemble the SAME ShareCardData shape from the SAME analysis bundle for the SAME builder.
 //
 // It reuses the API's existing analysis computation path verbatim (`gameAnalysis`, the Archive read
-// model) rather than forking it: owners, the replay sequence, the titles' presence (for the solo
-// rule), the active-time stats. It adds only display metadata: the puzzle title/author off the
+// model) rather than forking it: owners, the replay sequence, the active-time stats. It adds only display metadata: the puzzle title/author off the
 // joined puzzles row (named columns, never the solution-bearing `data`), the members' display names
 // off the users mirror, and each member's wire color through the shared identity roster so the card
 // wears the exact hex the clients paint.
@@ -19,12 +18,13 @@
 //
 // Words: the card's own words (its labels, byline, summary) are the server copy table's, passed in
 // as `words` (cardWords.ts), as are a departed or nameless solver's name and the untitled fallback; the card
-// package holds no wording (docs/design/copy-catalog.md §8). The og card renders each titled
-// solver's credit, the film-credit LABEL for their title key beside their color chip and name, read
-// through titleLabels.ts from `Copy.titles.*.label`, which vectors/analysis/title-labels.json pins.
-// LABELS ONLY: the server sets `label` and no `detail` (the og variant compresses credits to titles
-// only anyway, packages/share-card). The bundle's titles are still read for the solo rule (fewer
-// than two writers -> the fill-order ramp, no credits), matching the web.
+// package holds no wording (docs/design/copy-catalog.md §8). Each credit is a person's colour, their
+// name and what they were like ("a wanderer", design/post-game/PERSONALITIES.md): the personality the
+// picks row keeps, so the card says what every screen says, in the same words. The name alone, with no
+// counted line: a card sets everyone one under another, where two counts would read as a ranking.
+// The older titles of the analysis bundle are not read here: the card once printed them, and one
+// person must not be two things (PERSONALITIES.md). The solo rule counts the writers (fewer than two
+// -> the fill-order ramp, no credits), matching the web.
 import { eq, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { Copy } from "@crossy/copy/server";
@@ -32,9 +32,10 @@ import { assignRoomColors } from "@crossy/protocol";
 import type { OgCardData, ShareCardSolver } from "@crossy/share-card";
 import type { Db } from "../db/client";
 import { gameAnalysis } from "../archive/analysis";
+import { gamePicks } from "../archive/picks";
 import { CARD_WORDS } from "./cardWords";
 import { identityColor } from "./identityRoster";
-import { titleLabelOf } from "./titleLabels";
+import { personalityNameOf } from "./personalityNames";
 
 /** A solver the membership no longer knows (a departed member who still owns squares): the neutral
  * treatment, one fixed hex per ground, byte-identical to the web assembly's DEPARTED, named by the
@@ -148,8 +149,12 @@ export async function assembleShareCard(
     .innerJoin(schema.users, eq(schema.users.userId, schema.memberships.userId))
     .where(eq(schema.memberships.gameId, gameId));
 
-  const bundle = await gameAnalysis(db, gameId);
+  const [bundle, picks] = await Promise.all([
+    gameAnalysis(db, gameId),
+    gamePicks(db, gameId),
+  ]);
   if (bundle === null) return null;
+  const personalities = picks?.personalities ?? [];
 
   const wireColors = assignRoomColors(
     members.map((m) => ({
@@ -161,11 +166,10 @@ export async function assembleShareCard(
   );
   const nameById = new Map(members.map((m) => [m.userId, m.name]));
 
-  // Card order: titled solvers first in WIRE (ladder-rank) order (SHARE.md "Credits keep wire
-  // order"; the og card renders the credits in solver-array order, so titled-first-in-wire-order is
-  // what makes the credits read ladder-ranked), then untitled owners in room (join) order, then any
-  // owner the roster no longer knows (ascending id, deterministic). Byte-identical ordering to the
-  // web assembly (shareCardData.ts), so both cards seat one room the same way.
+  // Card order: everyone with a personality in wire order, which is by first square and never by a
+  // number (SHARE.md "Credits keep wire order"), then any other owner in room (join) order, then any
+  // the roster no longer knows (ascending id, deterministic). The web assembly's order exactly
+  // (shareCardData.ts), so both cards seat one room the same way.
   const ownerIds = new Set(Object.values(bundle.owners));
   const memberOrder = [...members].sort(
     (a, b) =>
@@ -180,20 +184,15 @@ export async function assembleShareCard(
       ids.push(id);
     }
   };
-  for (const t of bundle.titles) push(t.userId);
+  for (const p of personalities) push(p.userId);
   for (const m of memberOrder) if (ownerIds.has(m.userId)) push(m.userId);
   for (const id of [...ownerIds].filter((x) => !seen.has(x)).sort()) push(id);
 
-  // The credit label per titled solver: the pinned label for the wire's title key (titleLabelOf, the
-  // shared vector). At most one title per solver (the wire already guarantees it; the guard is
-  // defensive), and an unknown key from a newer server credits the solver with no title line (the
-  // PROTOCOL.md §12 MUST-ignore rule). LABELS ONLY: no detail line (client-owned, and the og variant
-  // renders titles only).
+  // A key this build does not know credits the solver with their name alone (the PROTOCOL.md §12 rule).
   const labelById = new Map<string, string>();
-  for (const t of bundle.titles) {
-    if (labelById.has(t.userId)) continue;
-    const label = titleLabelOf(t.title);
-    if (label !== null) labelById.set(t.userId, label);
+  for (const p of personalities) {
+    const label = personalityNameOf(p.name.key);
+    if (label !== null) labelById.set(p.userId, label);
   }
 
   const solvers: ShareCardSolver[] = ids.map((id) => {
@@ -216,10 +215,10 @@ export async function assembleShareCard(
     if (idx !== undefined) ownersByCell[Number(cell)] = idx;
   }
 
-  // The solo rule (SHARE.md): fewer than two writers ships empty titles (the engine's rule, echoed
-  // in the bundle), so the mosaic repaints by fill order from the replay sequence.
+  // The solo rule (SHARE.md): with fewer than two writers the mosaic repaints by fill order from the
+  // replay sequence.
   const solverCount = ownerIds.size;
-  const solo = bundle.titles.length === 0 || solverCount < 2;
+  const solo = solverCount < 2;
 
   const card: OgCardData = {
     rows: row.puzzleRows,

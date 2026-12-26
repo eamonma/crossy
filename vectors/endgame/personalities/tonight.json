@@ -1,0 +1,141 @@
+{
+  "purpose": "Whether a person's own sentence may say tonight (PERSONALITIES.md, The words): \"You were a wanderer tonight.\" or \"You were a wanderer in this puzzle.\" Every device reads this file.",
+  "rule": "Both times are the reader's own wall clock, on the device in their hand, with no zone. The evening runs from 17:00 to 04:00, and a time before 04:00 belongs to the evening of the day before. Tonight is true when the finish and now are both in one evening and now is not before the finish. A finish time that is missing or cannot be read is never tonight. Nobody else's sentence says when, so this is asked for the reader's own alone.",
+  "cases": [
+    {
+      "name": "the evening of the finish",
+      "intent": "The ordinary case: solved after dinner, read as the ceremony ends.",
+      "given": {
+        "finishedAt": "2026-12-25T21:40",
+        "now": "2026-12-25T21:42"
+      },
+      "then": "yours"
+    },
+    {
+      "name": "the evening begins at five",
+      "intent": "17:00 is in it.",
+      "given": {
+        "finishedAt": "2026-12-25T17:00",
+        "now": "2026-12-25T17:00"
+      },
+      "then": "yours"
+    },
+    {
+      "name": "a minute before five is the afternoon",
+      "intent": "16:59 is not in it.",
+      "given": {
+        "finishedAt": "2026-12-25T16:59",
+        "now": "2026-12-25T17:01"
+      },
+      "then": "yoursAnyTime"
+    },
+    {
+      "name": "a puzzle finished at lunch",
+      "intent": "Tonight is wrong at one in the afternoon.",
+      "given": {
+        "finishedAt": "2026-12-25T13:05",
+        "now": "2026-12-25T13:06"
+      },
+      "then": "yoursAnyTime"
+    },
+    {
+      "name": "a lunch finish opened that evening",
+      "intent": "The solve was not tonight, though the reading is.",
+      "given": {
+        "finishedAt": "2026-12-25T13:05",
+        "now": "2026-12-25T21:00"
+      },
+      "then": "yoursAnyTime"
+    },
+    {
+      "name": "past midnight is the same night",
+      "intent": "A finish at 23:50 read at 00:20.",
+      "given": {
+        "finishedAt": "2026-12-25T23:50",
+        "now": "2026-12-26T00:20"
+      },
+      "then": "yours"
+    },
+    {
+      "name": "finished after midnight",
+      "intent": "At one in the morning people still say tonight.",
+      "given": {
+        "finishedAt": "2026-12-26T01:10",
+        "now": "2026-12-26T01:12"
+      },
+      "then": "yours"
+    },
+    {
+      "name": "the night ends at four",
+      "intent": "03:59 is in it and 04:00 is not.",
+      "given": {
+        "finishedAt": "2026-12-25T23:50",
+        "now": "2026-12-26T03:59"
+      },
+      "then": "yours"
+    },
+    {
+      "name": "four in the morning is another day",
+      "intent": "The first minute that is not that night.",
+      "given": {
+        "finishedAt": "2026-12-25T23:50",
+        "now": "2026-12-26T04:00"
+      },
+      "then": "yoursAnyTime"
+    },
+    {
+      "name": "the next morning",
+      "intent": "The room opened over breakfast.",
+      "given": {
+        "finishedAt": "2026-12-25T21:40",
+        "now": "2026-12-26T09:00"
+      },
+      "then": "yoursAnyTime"
+    },
+    {
+      "name": "the next evening",
+      "intent": "An evening again, but not that one.",
+      "given": {
+        "finishedAt": "2026-12-25T21:40",
+        "now": "2026-12-26T21:40"
+      },
+      "then": "yoursAnyTime"
+    },
+    {
+      "name": "one in the morning and the evening that follows",
+      "intent": "Both times are dated the same day and are two evenings.",
+      "given": {
+        "finishedAt": "2026-12-26T01:10",
+        "now": "2026-12-26T20:00"
+      },
+      "then": "yoursAnyTime"
+    },
+    {
+      "name": "across a month's end",
+      "intent": "The evening of the 31st runs into the 1st.",
+      "given": {
+        "finishedAt": "2026-12-31T23:58",
+        "now": "2027-01-01T00:04"
+      },
+      "then": "yours"
+    },
+    {
+      "name": "a clock that runs behind the finish",
+      "intent": "A device whose clock is wrong says nothing about tonight.",
+      "given": {
+        "finishedAt": "2026-12-25T21:40",
+        "now": "2026-12-25T21:30"
+      },
+      "then": "yoursAnyTime"
+    },
+    {
+      "name": "no finish time",
+      "intent": "Nothing to stand on.",
+      "given": {
+        "finishedAt": null,
+        "now": "2026-12-25T21:40"
+      },
+      "then": "yoursAnyTime"
+    }
+  ]
+}

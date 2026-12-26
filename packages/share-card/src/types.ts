@@ -10,7 +10,7 @@
 // mosaic paints WHO, never WHAT (INV-6 in spirit; the wire analysis bundle this is built
 // from carries no letters either).
 
-/** One solver on the card, in caller order (the server ships titles ladder-ranked;
+/** One solver on the card, in caller order (everyone by their first square, PERSONALITIES.md;
  * this package never sorts). */
 export interface ShareCardSolver {
   readonly name: string;
@@ -18,8 +18,8 @@ export interface ShareCardSolver {
   readonly colorLight: string;
   /** The identity-roster hex this solver wears on a dark ground. */
   readonly colorDark: string;
-  /** The solver's post-game title for the credits block: the caps label ("The
-   * saboteur") and the optional evidence line ("Typed over 7 squares we had right"). */
+  /** What the solver was like, beside their name in the credits ("a wanderer"), and an
+   * optional line under it. */
   readonly title?: {
     readonly label: string;
     readonly detail?: string;
@@ -121,7 +121,7 @@ export interface ShareCardOptions {
   readonly ground: "light" | "dark";
   /**
    * portrait: the 1080x1620 flagship (mosaic, stats, film credits).
-   * og: 1200x630, grid left and text right, credits compressed to titles only.
+   * og: 1200x630, grid left and text right, a credit to a line.
    * solo: portrait geometry, mosaic painted by fill order (a gold ramp) instead of
    * owners, a first/last ramp key instead of credits.
    */

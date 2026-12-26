@@ -2,18 +2,18 @@
 // @crossy/share-card's pure builder, kept out of the export adapter so it is testable
 // under the node vitest environment (the analysisReadout.ts split). This module owns:
 //
-//   - the solver roster for the card: titled solvers first, in WIRE order (the server
-//     ships titles ladder-ranked, TITLES.md; reordering here would fork the surfaces),
-//     then untitled owners in room order; every solver resolves BOTH ground hexes
-//     through the shared identity palette so one player wears one color on either card.
-//   - the title copy, through titlesReadout.ts titleCopyOf (the Titles panel's own map
-//     onto the catalog; the card never forks a string).
+//   - the solver roster for the card: everyone with a personality in WIRE order, which is
+//     by first square and never by a number (PERSONALITIES.md), then any other owner in room
+//     order; every solver resolves BOTH ground hexes through the shared identity palette so
+//     one player wears one color on either card.
+//   - what each was like ("a wanderer"), in the words every screen says
+//     (endgame/personalities/reader.ts), with no counted line: a card sets everyone one under
+//     another. The server's card is the same (apps/api/src/share/cardData.ts).
 //   - the card's own words (CARD_WORDS), from @crossy/copy/web: the card package holds
 //     no wording (docs/design/copy-catalog.md §8). The departed solver's name and the
 //     untitled fallback are the catalog's too.
-//   - the solo rule: fewer than two writers (the wire's empty titles, TITLES.md solo
-//     rule, or a single-owner board) paints the mosaic by fill order from the replay
-//     sequence instead of owners.
+//   - the solo rule: fewer than two writers paints the mosaic by fill order from the
+//     replay sequence instead of owners.
 //   - display fallbacks: puzzle title -> room name -> the untitled line; the date is
 //     formatted from an injected Date by shareDate.ts (fixed English month names, a
 //     display string, never normalized or compared, so INV-1 casing is untouched).
@@ -26,8 +26,9 @@ import type {
   ShareCardSolver,
   ShareCardWords,
 } from "@crossy/share-card";
+import { sayPersonalities } from "../endgame/personalities/reader";
+import type { WirePersonality } from "../endgame/personalities/reader";
 import type { AnalysisResponse } from "../ui/completionAttribution";
-import { titleCopyOf } from "../ui/titlesReadout";
 import { identityColor } from "../ui/identityRoster";
 import { formatShareDate } from "./shareDate";
 
@@ -43,6 +44,8 @@ export interface ShareMember {
  * Plain data, so the button can hold it without importing the heavy export module. */
 export interface ShareCardInput {
   readonly bundle: AnalysisResponse;
+  /** What everyone was like, from the picks route; empty on an older server. */
+  readonly personalities: readonly WirePersonality[];
   readonly members: readonly ShareMember[];
   readonly cols: number;
   readonly rows: number;
@@ -123,8 +126,9 @@ export function assembleShareCard(
   const ownerIds = new Set(Object.values(bundle.owners));
   const byId = new Map(members.map((m) => [m.userId, m]));
 
-  // Card order: titled solvers in wire (ladder) order, then untitled owners in room
-  // order, then any owner the snapshot no longer knows (ascending id, deterministic).
+  // Card order: everyone with a personality in wire order, then any other owner in room
+  // order, then any the snapshot no longer knows (ascending id, deterministic).
+  const said = sayPersonalities(input.personalities);
   const ids: string[] = [];
   const seen = new Set<string>();
   const push = (id: string): void => {
@@ -133,36 +137,21 @@ export function assembleShareCard(
       ids.push(id);
     }
   };
-  for (const t of bundle.titles) push(t.userId);
+  for (const p of said) push(p.userId);
   for (const m of members) if (ownerIds.has(m.userId)) push(m.userId);
   for (const id of [...ownerIds].filter((x) => !seen.has(x)).sort()) push(id);
 
-  // The words are the Titles panel's own (titleCopyOf); an unknown key
-  // from a newer server credits the solver with no title line (the MUST-ignore rule).
-  const titleOf = new Map<
-    string,
-    { label: string; detail?: string } | undefined
-  >();
-  for (const t of bundle.titles) {
-    if (titleOf.has(t.userId)) continue;
-    const copy = titleCopyOf(t.title);
-    if (copy === null) continue;
-    const detail = copy.detail(t.evidence);
-    titleOf.set(t.userId, {
-      label: copy.label,
-      ...(detail !== null && { detail }),
-    });
-  }
+  const nameOf = new Map(said.map((p) => [p.userId, p.name]));
 
   const solvers: ShareCardSolver[] = ids.map((id) => {
     const m = byId.get(id);
-    const title = titleOf.get(id);
+    const label = nameOf.get(id);
     return {
       name: m?.name ?? DEPARTED.name,
       colorLight:
         m !== undefined ? identityColor(m.color, false) : DEPARTED.light,
       colorDark: m !== undefined ? identityColor(m.color, true) : DEPARTED.dark,
-      ...(title !== undefined && { title }),
+      ...(label !== undefined && { title: { label } }),
     };
   });
 
@@ -173,10 +162,9 @@ export function assembleShareCard(
     if (idx !== undefined) ownersByCell[Number(cell)] = idx;
   }
 
-  // The solo rule: a room with fewer than two writers ships empty titles (TITLES.md);
-  // a single-owner board is the same story on an older bundle. Fill order, not owners.
+  // The solo rule: with fewer than two writers, fill order, not owners.
   const solverCount = ownerIds.size;
-  const solo = bundle.titles.length === 0 || solverCount < 2;
+  const solo = solverCount < 2;
 
   const data: ShareCardData = {
     rows: input.rows,

@@ -3478,6 +3478,276 @@ object Copy {
         }
     }
 
+    object personality {
+        /**
+         * You were {personality} tonight.
+         * Note: Your own, once the ceremony is over, on the evening the puzzle was finished. personality is one of the names in this file, article included, like a wanderer or an early bird.
+         */
+        fun yours(personality: String): String = CopyRuntime.string(R.string.personality_yours, personality)
+
+        /**
+         * You were {personality} in this puzzle.
+         * Note: Your own, when the puzzle was finished in the daytime or the room is opened on a later day, when tonight would be false. personality is one of the names in this file, article included, like a wanderer or an early bird.
+         */
+        fun yoursAnyTime(personality: String): String = CopyRuntime.string(R.string.personality_yours_any_time, personality)
+
+        /**
+         * {name} was {personality}
+         * Note: One other person's part of the sentence that says what everyone was like, as in Ivo was a workhorse, Sena was an early bird, and Dario was a homebody. The parts join with common.list. No full stop. Each part is a button in that person's color, and pressing it lights the squares they placed. personality is one of the names in this file, article included.
+         */
+        fun theirs(name: String, personality: String): String = CopyRuntime.string(R.string.personality_theirs, name, personality)
+
+        /**
+         * {people}.
+         * Note: The whole sentence about everyone else, after your own. people is the parts of personality.theirs already joined into a list. This message adds the full stop.
+         */
+        fun others(people: String): String = CopyRuntime.string(R.string.personality_others, people)
+
+        /**
+         * Everyone
+         * Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+         */
+        val everyone: String get() = CopyRuntime.string(R.string.personality_everyone)
+
+        /**
+         * What everyone was like
+         * Note: Spoken name of the part of a finished room that says what each person was like. Not visible.
+         */
+        val everyoneName: String get() = CopyRuntime.string(R.string.personality_everyone_name)
+
+        /**
+         * Lights the squares on the board.
+         * Note: Spoken hint on a person's part of the sentence. Pressing it lights the squares that person placed, and pressing it again puts the board back. Not visible.
+         */
+        val light: String get() = CopyRuntime.string(R.string.personality_light)
+
+        object cameo {
+            /**
+             * a cameo
+             * Note: A name for one person's game, under their name or inside You were a cameo tonight. Lower case, no full stop. Someone who placed one to three squares. A cameo is a short, welcome appearance by a star, so never a word for doing little.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_cameo_name)
+
+            /**
+             * {count, plural, one {Dropped in for {amount} square, in {clue}.} other {Dropped in for {amount} squares, the first in {clue}.}}
+             * Note: Line under a cameo. count picks the plural and is not printed; amount is the same number written out, one to three. clue is a word, like 23 Across.
+             */
+            fun line(count: Int, amount: String, clue: String): String = CopyRuntime.plural(R.plurals.personality_cameo_line, count, count, amount, clue)
+        }
+
+        object regular {
+            /**
+             * a regular
+             * Note: A name for one person's game, under their name or inside You were a regular tonight. Lower case, no full stop. Someone who was there each time the room sat down to the puzzle, as at a cafe.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_regular_name)
+
+            /**
+             * {count, plural, one {Showed up all {amount} times we sat down.} other {Showed up all {amount} times we sat down.}}
+             * Note: Line under a regular when the room solved in three or more sittings. A time we sat down is one stretch of solving; a gap of 30 minutes or more starts the next. We is the room. English reads the same in both forms; your language may not. count picks the plural and is not printed; amount is the same number written out.
+             */
+            fun line(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.personality_regular_line, count, count, amount)
+
+            /**
+             * Showed up both times we sat down.
+             * Note: Line under a regular when the room solved in exactly two sittings. We is the room.
+             */
+            val lineBoth: String get() = CopyRuntime.string(R.string.personality_regular_line_both)
+        }
+
+        object homebody {
+            /**
+             * a homebody
+             * Note: A name for one person's game, under their name or inside You were a homebody tonight. Lower case, no full stop. Someone whose squares were mainly in one quarter of the grid. A homebody likes staying home.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_homebody_name)
+
+            /**
+             * {count, plural, one {Put {part} of # square in the same corner.} other {Put {part} of # squares in the same corner.}}
+             * Note: Line under a homebody, like Put 11 of 15 squares in the same corner. count is all the squares this person placed, part those in one quarter of the grid. Both print as digits.
+             */
+            fun line(part: Int, count: Int): String = CopyRuntime.plural(R.plurals.personality_homebody_line, count, part, count)
+
+            /**
+             * {count, plural, one {Put # square in the same corner.} other {Put all # squares in the same corner.}}
+             * Note: Line under a homebody when each of this person's squares was in one quarter of the grid. count prints as digits.
+             */
+            fun lineAll(count: Int): String = CopyRuntime.plural(R.plurals.personality_homebody_line_all, count, count)
+        }
+
+        object steadyHand {
+            /**
+             * a steady hand
+             * Note: A name for one person's game, under their name or inside You were a steady hand tonight. Lower case, no full stop. Someone whose every letter was right as typed. A steady hand never slips.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_steady_hand_name)
+
+            /**
+             * {count, plural, one {Placed {amount} square, right first time.} other {Placed {amount} squares, each one right first time.}}
+             * Note: Line under a steady hand. Every letter this person typed was right. Say so, never what they avoided. count picks the plural and is not printed; amount is the same number written out.
+             */
+            fun line(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.personality_steady_hand_line, count, count, amount)
+        }
+
+        object metronome {
+            /**
+             * a metronome
+             * Note: A name for one person's game, under their name or inside You were a metronome tonight. Lower case, no full stop. Someone who placed squares evenly from start to finish. A metronome is the device that ticks a steady beat for a musician.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_metronome_name)
+
+            /**
+             * {count, plural, one {Placed at least {amount} square in every tenth of the solve.} other {Placed at least {amount} squares in every tenth of the solve.}}
+             * Note: Line under a metronome. The room's squares, in the order they went in, are cut into ten equal stretches, and this person placed at least this many in each. count picks the plural and is not printed; amount is the same number written out.
+             */
+            fun line(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.personality_metronome_line, count, count, amount)
+        }
+
+        object scribbler {
+            /**
+             * a scribbler
+             * Note: A name for one person's game, under their name or inside You were a scribbler tonight. Lower case, no full stop. Someone who typed a lot of letters on the way to their squares. Fond, a busy pencil.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_scribbler_name)
+
+            /**
+             * {count, plural, one {Typed {amount} letter, do-overs included.} other {Typed {amount} letters, do-overs included.}}
+             * Note: Line under a scribbler. A do-over is a second go at a square. Never set the letters against the squares placed. count picks the plural and is not printed; amount is the same number written out.
+             */
+            fun line(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.personality_scribbler_line, count, count, amount)
+        }
+
+        object lateBloomer {
+            /**
+             * a late bloomer
+             * Note: A name for one person's game, under their name or inside You were a late bloomer tonight. Lower case, no full stop. Someone who placed at least half of their squares near the end. A late bloomer comes into flower late in the season.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_late_bloomer_name)
+
+            /**
+             * {count, plural, one {Placed {part} of # square after the grid was two thirds done.} other {Placed {part} of # squares after the grid was two thirds done.}}
+             * Note: Line under a late bloomer. count is all the squares this person placed, part those that went in once two thirds of the grid was done. Both print as digits.
+             */
+            fun line(part: Int, count: Int): String = CopyRuntime.plural(R.plurals.personality_late_bloomer_line, count, part, count)
+
+            /**
+             * {count, plural, one {Placed # square after the grid was two thirds done.} other {Placed all # squares after the grid was two thirds done.}}
+             * Note: Line under a late bloomer whose every square went in once two thirds of the grid was done. count prints as digits.
+             */
+            fun lineAll(count: Int): String = CopyRuntime.plural(R.plurals.personality_late_bloomer_line_all, count, count)
+        }
+
+        object earlyBird {
+            /**
+             * an early bird
+             * Note: A name for one person's game, under their name or inside You were an early bird tonight. Lower case, no full stop. Someone who placed at least half of their squares near the start. From the saying that the early bird catches the worm.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_early_bird_name)
+
+            /**
+             * {count, plural, one {Placed {part} of # square before the grid was a third done.} other {Placed {part} of # squares before the grid was a third done.}}
+             * Note: Line under an early bird. count is all the squares this person placed, part those that went in while less than a third of the grid was done. Both print as digits.
+             */
+            fun line(part: Int, count: Int): String = CopyRuntime.plural(R.plurals.personality_early_bird_line, count, part, count)
+
+            /**
+             * {count, plural, one {Placed # square before the grid was a third done.} other {Placed all # squares before the grid was a third done.}}
+             * Note: Line under an early bird whose every square went in while less than a third of the grid was done. count prints as digits.
+             */
+            fun lineAll(count: Int): String = CopyRuntime.plural(R.plurals.personality_early_bird_line_all, count, count)
+        }
+
+        object workhorse {
+            /**
+             * a workhorse
+             * Note: A name for one person's game, under their name or inside You were a workhorse tonight. Lower case, no full stop. Someone who placed a great many squares. Never say the workhorse or give the name a place in an order; two people can both be one.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_workhorse_name)
+
+            /**
+             * {count, plural, one {Placed {amount} square.} other {Placed {amount} squares.}}
+             * Note: Line under a workhorse. No comparison, whole or implied. count picks the plural and is not printed; amount is the same number written out.
+             */
+            fun line(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.personality_workhorse_line, count, count, amount)
+        }
+
+        object openingAct {
+            /**
+             * an opening act
+             * Note: A name for one person's game, under their name or inside You were an opening act tonight. Lower case, no full stop. Someone who began many answers that other people went on to finish, as the first band on the night warms up the room.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_opening_act_name)
+
+            /**
+             * {count, plural, one {Put the first letter in {amount} answer someone else finished.} other {Put the first letter in {amount} answers someone else finished.}}
+             * Note: Line under an opening act. The someone else can be a different person each time. count picks the plural and is not printed; amount is the same number written out.
+             */
+            fun line(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.personality_opening_act_line, count, count, amount)
+        }
+
+        object meddler {
+            /**
+             * a meddler
+             * Note: A name for one person's game, under their name or inside You were a meddler tonight. Lower case, no full stop. Someone who finished many answers other people had begun. A fond tease for a busy player, not a complaint.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_meddler_name)
+
+            /**
+             * {count, plural, one {Finished {amount} answer someone else started.} other {Finished {amount} answers someone else started.}}
+             * Note: Line under a meddler. The someone else can be a different person each time. count picks the plural and is not printed; amount is the same number written out.
+             */
+            fun line(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.personality_meddler_line, count, count, amount)
+        }
+
+        object wanderer {
+            /**
+             * a wanderer
+             * Note: A name for one person's game, under their name or inside You were a wanderer tonight. Lower case, no full stop. Someone whose squares are spread over the whole grid.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_wanderer_name)
+
+            /**
+             * {count, plural, one {Left squares in {part} of the grid's # row.} other {Left squares in {part} of the grid's # rows.}}
+             * Note: Line under a wanderer. count is the rows the grid has, part the rows with a square this person placed. Both print as digits.
+             */
+            fun line(part: Int, count: Int): String = CopyRuntime.plural(R.plurals.personality_wanderer_line, count, part, count)
+
+            /**
+             * Left squares in every row of the grid.
+             * Note: Line under a wanderer with a square in each row of the grid.
+             */
+            val lineAll: String get() = CopyRuntime.string(R.string.personality_wanderer_line_all)
+        }
+
+        object topBilling {
+            /**
+             * a headliner
+             * Note: A name for one person's game, under their name or inside You were a headliner tonight. Lower case, no full stop. Someone who placed the larger part of some of the grid's longest answers. A headliner is the act whose name is largest on the poster. Its key is topBilling because headliner is the key of one of the ceremony's titles.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_top_billing_name)
+
+            /**
+             * {count, plural, one {Placed more than half the squares in {amount} long answer.} other {Placed more than half the squares in each of {amount} long answers.}}
+             * Note: Line under a headliner. A long answer is one of the grid's longest, seven squares or more. Always two or more today. count picks the plural and is not printed; amount is the same number written out.
+             */
+            fun line(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.personality_top_billing_line, count, count, amount)
+        }
+
+        object allRounder {
+            /**
+             * an all-rounder
+             * Note: A name for one person's game, under their name or inside You were an all-rounder tonight. Lower case, no full stop. Someone whose game leaned no particular way, a bit of everything. From sport, a player good at every part of the game. Never a word for ordinary.
+             */
+            val name: String get() = CopyRuntime.string(R.string.personality_all_rounder_name)
+
+            /**
+             * {count, plural, one {Put letters in {amount} answer.} other {Put letters in {amount} different answers.}}
+             * Note: Line under an all-rounder. How many answers hold at least one square this person placed. It counts answers, never squares, so that it cannot be read against a workhorse's line. count picks the plural and is not printed; amount is the same number written out.
+             */
+            fun line(count: Int, amount: String): String = CopyRuntime.plural(R.plurals.personality_all_rounder_line, count, count, amount)
+        }
+    }
+
     object plan {
         object name {
             /**

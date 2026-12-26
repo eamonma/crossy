@@ -32,9 +32,13 @@ import { applyMigrations } from "@crossy/db";
 import { createFakeAuthProvider } from "@crossy/auth";
 import type { FakeAuthProvider } from "@crossy/auth";
 import {
+  PERSONALITY_KEYS,
+  PERSONALITY_KIND_KEYS,
   PICKER_NUMBERS,
   PICKER_VERSION,
+  PERSONALITIES_VERSION,
   TITLES_VERSION,
+  personalities,
   pickMoments,
   picksBody,
   titles,
@@ -189,11 +193,16 @@ async function completedGame(): Promise<{
  * - The titles (section 5.9): none. A grid of 4 squares is under the 20 a room needs to earn
  *   one (vectors/endgame/titles/kinds.json), so the reveal is empty, and the body still carries
  *   it.
+ * - The personalities (PERSONALITIES.md): host and mate each placed two squares in one sitting, so
+ *   each is a cameo, in the order of their first squares, each first square in 1 Across.
  */
 function referenceBody(hostId: string, mateId: string): string {
   const across1 = `{"clue":{"number":1,"direction":"across"}}`;
   const across3 = `{"clue":{"number":3,"direction":"across"}}`;
   const down2 = `{"clue":{"number":2,"direction":"down"}}`;
+  const cameo = (userId: string): string =>
+    `{"userId":"${userId}","kind":"cameo","name":{"key":"cameo.name","args":{}},` +
+    `"line":{"key":"cameo.line","args":{"count":{"count":2},"amount":{"numeral":2},"clue":${across1}}}}`;
   return (
     `{"pickerVersion":3,"picks":[` +
     `{"slot":"opening","kind":"first-letter","tier":"beat","atSeconds":0,"playFromSeconds":0,` +
@@ -207,7 +216,7 @@ function referenceBody(hostId: string, mateId: string): string {
     `{"key":"finish.two","args":{"user":{"user":"${mateId}"},"time":{"time":12.5},` +
     `"first":${across3},"second":${down2}}}` +
     `],"short":{"key":"finish.beat","args":{"user":{"user":"${mateId}"}}}}` +
-    `],"titles":{"reveal":[]}}`
+    `],"titles":{"reveal":[]},"personalities":[${cameo(hostId)},${cameo(mateId)}]}`
   );
 }
 
@@ -287,11 +296,25 @@ const SLOTS = [
  */
 function expectTypedBody(body: unknown, people: readonly string[]): void {
   const view = body as PicksView;
-  expect(Object.keys(view).sort()).toEqual(
-    view.titles === undefined
-      ? ["pickerVersion", "picks"]
-      : ["pickerVersion", "picks", "titles"],
-  );
+  expect(Object.keys(view).sort()).toEqual([
+    ...(view.personalities === undefined ? [] : ["personalities"]),
+    "pickerVersion",
+    "picks",
+    ...(view.titles === undefined ? [] : ["titles"]),
+  ]);
+  for (const said of view.personalities ?? []) {
+    expect(people).toContain(said.userId);
+    for (const { key, args } of [said.name, said.line]) {
+      const types = PERSONALITY_KEYS.find((k) => k.key === key)?.args;
+      expect(Object.keys(args).sort(), key).toEqual(
+        Object.keys(types ?? {}).sort(),
+      );
+      for (const [name, value] of Object.entries(args)) {
+        expect(Object.keys(value), `${key}.${name}`).toEqual([types![name]]);
+        expectValue(types![name]!, Object.values(value)[0] as unknown, people);
+      }
+    }
+  }
   if (view.titles !== undefined) expectTypedTitles(view.titles, people);
   expect(Number.isInteger(view.pickerVersion)).toBe(true);
   for (const pick of view.picks) {
@@ -531,19 +554,21 @@ describe("GET /games/{id}/picks serves picker version 3 (ENDGAME.md sections 5, 
       [],
       PICKER_NUMBERS,
     );
+    const inputs = {
+      events,
+      solution,
+      words,
+      checks: [],
+      votes: [],
+      members: [host.id, mate.id],
+      grid: { rows: 2, cols: 2 },
+    };
     const expected = picksBody({
       pickerVersion: PICKER_VERSION,
       windowSeconds: PICKER_NUMBERS.windowSeconds,
       picks: structured,
-      titles: titles({
-        events,
-        solution,
-        words,
-        checks: [],
-        votes: [],
-        members: [host.id, mate.id],
-        grid: { rows: 2, cols: 2 },
-      }),
+      titles: titles(inputs),
+      personalities: personalities(inputs),
     });
     // The fixture is doing its job: the opening is host's H at 2, the first letter, after
     // mate's erasure at the clock's zero, and the last keystroke finished no word. Mate's two
@@ -576,9 +601,9 @@ describe("GET /games/{id}/picks serves picker version 3 (ENDGAME.md sections 5, 
 
     const res = await picks(gameId, host.token);
     expect(res.status).toBe(200);
-    // Nothing was placed, so nothing earned a title: the reveal is empty.
+    // Nothing was placed, so nothing earned a title and nobody has a personality.
     expect(await res.text()).toBe(
-      `{"pickerVersion":${PICKER_VERSION},"picks":[],"titles":{"reveal":[]}}`,
+      `{"pickerVersion":${PICKER_VERSION},"picks":[],"titles":{"reveal":[]},"personalities":[]}`,
     );
   });
 });
@@ -657,9 +682,11 @@ describe("GET /games/{id}/picks gates: members, completed games only (ENDGAME.md
     const text = await forLater.text();
     expect(text).toBe(await (await picks(gameId, host.token)).text());
     // Titles are for the people who were there: a later joiner is named by none.
-    expect(
-      JSON.stringify((JSON.parse(text) as PicksView).titles),
-    ).not.toContain(later.id);
+    const body = JSON.parse(text) as PicksView;
+    expect(JSON.stringify(body.titles)).not.toContain(later.id);
+    // They read what everyone was like, and are not in it: they placed nothing.
+    expect(body.personalities).toHaveLength(2);
+    expect(JSON.stringify(body.personalities)).not.toContain(later.id);
     // The letters stay with the people who were there.
     const letters = await get(`/games/${gameId}/keystrokes`, later.token);
     expect(letters.status).toBe(403);
@@ -811,6 +838,8 @@ describe("GET /games/{id}/picks carries no letter (ENDGAME.md section 7.4; INV-6
       ...listed.keys(),
       ...Object.keys(titleKeyList.kinds),
       ...titleKeys.keys(),
+      ...Object.keys(PERSONALITY_KIND_KEYS),
+      ...PERSONALITY_KEYS.map((k) => k.key),
     ]);
     for (const leaf of stringLeaves(body)) expect(allowed).toContain(leaf);
 
@@ -841,6 +870,9 @@ describe("GET /games/{id}/picks carries no letter (ENDGAME.md section 7.4; INV-6
     for (const fact of ["userId", "fromSeconds", "firstWord", "finished"]) {
       expect(keys.has(fact), fact).toBe(false);
     }
+    // A personality is a person, a kind and its two keys, and nothing it was chosen from.
+    for (const said of body.personalities ?? [])
+      expect(Object.keys(said)).toEqual(["userId", "kind", "name", "line"]);
     // A title names its people by design, so it carries `userIds`; its facts stay here too.
     const titled = new Set(keysIn(body.titles));
     for (const fact of [
@@ -873,6 +905,8 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
         picks: unknown[];
         titlesVersion?: number;
         titles?: unknown;
+        personalitiesVersion?: number;
+        personalities?: unknown[];
       };
     }[]
   > {
@@ -883,6 +917,8 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
         picks: unknown[];
         titlesVersion?: number;
         titles?: unknown;
+        personalitiesVersion?: number;
+        personalities?: unknown[];
       };
     }>(`select picker_version, picks from game_picks where game_id = $1`, [
       gameId,
@@ -931,7 +967,12 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
     const body = (await res.json()) as PicksView;
     expect(body.pickerVersion).toBe(7);
     // A row stored before titles has none, and its body no `titles` field: a stored row is final.
-    expect(Object.keys(body)).toEqual(["pickerVersion", "picks"]);
+    // Personalities are the one thing a read adds to a row from before them.
+    expect(Object.keys(body)).toEqual([
+      "pickerVersion",
+      "picks",
+      "personalities",
+    ]);
     expect(body.picks.map((p) => p.kind)).toEqual(["last-square"]);
     expect(body.picks[0]!.sentences[0]!.args["user"]).toEqual({
       user: mate.id,
@@ -951,7 +992,97 @@ describe("a room's picks are stored once and served as stored (ENDGAME.md sectio
     );
 
     const body = (await (await picks(gameId, host.token)).json()) as PicksView;
-    expect(Object.keys(body)).toEqual(["pickerVersion", "picks"]);
+    expect(Object.keys(body)).toEqual([
+      "pickerVersion",
+      "picks",
+      "personalities",
+    ]);
+  });
+
+  it("the first read keeps everyone's personality, structured, with the version of the rules", async () => {
+    const { gameId, host, mate } = await completedGame();
+    await gamePicks(db, gameId);
+    const facts = { count: 2, clue: { number: 1, direction: "across" } };
+    const [row] = await storedRow(gameId);
+    expect(row!.picks.personalitiesVersion).toBe(PERSONALITIES_VERSION);
+    expect(row!.picks.personalities).toEqual([
+      { userId: host.id, kind: "cameo", facts },
+      { userId: mate.id, kind: "cameo", facts },
+    ]);
+  });
+
+  it("a room stored before personalities is given them once, and nothing else in its row changes", async () => {
+    const { gameId, host, mate } = await completedGame();
+    await gamePicks(db, gameId);
+    const [row] = await storedRow(gameId);
+    const {
+      personalities: kept,
+      personalitiesVersion: version,
+      ...before
+    } = row!.picks;
+    await adminPool.query(
+      `update game_picks set picker_version = 2, picks = $2, computed_at = '2026-01-02T03:04:05Z'
+         where game_id = $1`,
+      [gameId, JSON.stringify(before)],
+    );
+
+    // Two first reads at once keep one answer.
+    const [a, b] = await Promise.all([
+      picks(gameId, host.token),
+      picks(gameId, mate.token),
+    ]);
+    const body = (await a.json()) as PicksView;
+    expect(await b.json()).toEqual(body);
+    expect(body.personalities?.map((p) => p.userId)).toEqual([
+      host.id,
+      mate.id,
+    ]);
+
+    const { rows } = await adminPool.query<{
+      picker_version: number;
+      picks: unknown;
+      computed_at: Date;
+    }>(`select * from game_picks where game_id = $1`, [gameId]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.picker_version).toBe(2);
+    expect(rows[0]!.computed_at.toISOString()).toBe("2026-01-02T03:04:05.000Z");
+    expect(rows[0]!.picks).toEqual({
+      ...before,
+      personalities: kept,
+      personalitiesVersion: version,
+    });
+  });
+
+  it("personalities once kept are never chosen again: an older version's are served as they are", async () => {
+    const { gameId, host, mate } = await completedGame();
+    await gamePicks(db, gameId);
+    const [row] = await storedRow(gameId);
+    const older = [
+      { userId: mate.id, kind: "workhorse", facts: { count: 40 } },
+      { userId: host.id, kind: "steady-hand", facts: { count: 12 } },
+    ];
+    const store = (version: number): Promise<unknown> =>
+      adminPool.query(`update game_picks set picks = $2 where game_id = $1`, [
+        gameId,
+        JSON.stringify({
+          ...row!.picks,
+          personalitiesVersion: version,
+          personalities: older,
+        }),
+      ]);
+    const read = async (): Promise<PicksView> =>
+      (await (await picks(gameId, host.token)).json()) as PicksView;
+
+    await store(PERSONALITIES_VERSION - 1);
+    expect((await read()).personalities?.map((p) => p.kind)).toEqual([
+      "workhorse",
+      "steady-hand",
+    ]);
+
+    // A newer build's are its own to say: not sent, and not written over.
+    await store(PERSONALITIES_VERSION + 1);
+    expect((await read()).personalities).toBeUndefined();
+    expect((await storedRow(gameId))[0]!.picks.personalities).toEqual(older);
   });
 
   it("a room stored by version 1 keeps its first-placement opening, and its first word is no longer said (ruling 25)", async () => {

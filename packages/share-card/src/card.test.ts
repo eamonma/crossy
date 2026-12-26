@@ -457,6 +457,72 @@ describe("truncation budgets (SHARE.md: no measurement, so budgets + ellipsis)",
   });
 });
 
+describe("the credits seat everyone a room can hold (PERSONALITIES.md: everyone who placed a square)", () => {
+  const room = (n: number): OgCardData => ({
+    ...fixture(),
+    rows: 15,
+    cols: 15,
+    solvers: Array.from({ length: n }, (_, i) => ({
+      name: `Solver ${i + 1}`,
+      colorLight: "#8B68E8",
+      colorDark: "#C0A8FF",
+      title: { label: `a wanderer ${i + 1}` },
+    })),
+  });
+  /** The y of every credit's flowed line. */
+  const lines = (svg: string): { y: number; size: number }[] =>
+    [
+      ...svg.matchAll(
+        /<text x="[\d.]+" y="([\d.]+)" font-size="([\d.]+)"><tspan[^>]*>Solver /g,
+      ),
+    ].map((m) => ({ y: Number(m[1]), size: Number(m[2]) }));
+
+  it.each([2, 4, 8, 12])("a room of %i, on every size", (n) => {
+    for (const variant of ["portrait", "og"] as const) {
+      const card = completionCardSvg(room(n), { ground: "light", variant });
+      const runs = textRuns(card.svg);
+      for (let i = 1; i <= n; i += 1) {
+        expect(runs, variant).toContain(`Solver ${i}`);
+        expect(runs, variant).toContain(`a wanderer ${i}`);
+      }
+      const margin = variant === "og" ? 60 : 72;
+      for (const { y } of lines(card.svg))
+        expect(y).toBeLessThanOrEqual(card.height - margin);
+    }
+  });
+
+  it("og lines tighten only past what fits, and never touch", () => {
+    const at = (n: number) =>
+      lines(completionCardSvg(room(n), { ground: "light", variant: "og" }).svg);
+    expect(at(5)[1]!.y - at(5)[0]!.y).toBe(38);
+    expect(at(5)[0]!.size).toBe(22);
+    const twelve = at(12);
+    expect(twelve[1]!.y - twelve[0]!.y).toBeGreaterThan(twelve[0]!.size);
+    expect(twelve[0]!.size).toBeGreaterThanOrEqual(16);
+  });
+
+  it("credits with no line under them stand closer, and the board takes the room", () => {
+    const side = (d: OgCardData): number =>
+      cellRect(
+        completionCardSvg(d, { ground: "light", variant: "portrait" }).svg,
+        1,
+      ).x -
+      cellRect(
+        completionCardSvg(d, { ground: "light", variant: "portrait" }).svg,
+        0,
+      ).x;
+    const plain = room(8);
+    const lined = {
+      ...plain,
+      solvers: plain.solvers.map((s) => ({
+        ...s,
+        title: { label: "a wanderer", detail: "In every row." },
+      })),
+    };
+    expect(side(plain)).toBeGreaterThan(side(lined));
+  });
+});
+
 describe("the solo ramp (fill order, gold only where the brand allows it)", () => {
   it("is componentwise monotone toward gold as order advances (pale first, gold last)", () => {
     for (const ground of ["light", "dark"] as const) {

@@ -51,6 +51,7 @@ function overlay(share: boolean, copyShareLink = false): string {
               cols: 2,
               rows: 2,
               blocks: [],
+              personalities: [],
               puzzleTitle: null,
               puzzleAuthor: null,
               roomName: "Friday night",

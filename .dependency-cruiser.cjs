@@ -519,16 +519,16 @@ module.exports = {
       name: "party-tv-reads-the-endgame-stage-only",
       comment:
         "The TV draws the finished board with the endgame's stage pieces, its board " +
-        "(StageBoard), its bloom and the titles reveal's stage (endgame/titles, less the " +
-        "member's read of the picks route), and nothing else of the endgame: not its player, " +
-        "its room or its column. It never imports the solve screen's input either (src/input, " +
+        "(StageBoard), its bloom, the titles reveal's stage (endgame/titles) and the words for what " +
+        "everyone was like (endgame/personalities/reader), and nothing else of the endgame: not " +
+        "its player, its room or its column, nor a member's read of the picks route. It never imports the solve screen's input either (src/input, " +
         "LiveApp): the TV is read-only and has no key or pointer path into the room.",
       severity: "error",
       from: { path: "^apps/web/src/party/tv/" },
       to: {
         path: "^apps/web/src/(endgame/|input/|LiveApp)",
         pathNot:
-          "^apps/web/src/endgame/(StageBoard\\.tsx|bloom\\.ts|titles/(?!useRoomTitles\\.)[^/]+)$",
+          "^apps/web/src/endgame/(StageBoard\\.tsx|bloom\\.ts|personalities/reader\\.ts|titles/[^/]+)$",
       },
     },
     {

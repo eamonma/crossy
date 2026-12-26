@@ -7,7 +7,7 @@
 // Motion lifts and drops nothing: the squares crossfade to bisque, then to glaze at the name.
 import { describe, expect, it } from "vitest";
 import { CAST, DAILY, colorOf, nameOf } from "./fixture.test-util";
-import { DROP_BUDGET, restTiles, tilesOf } from "./glaze";
+import { DROP_BUDGET, litTiles, restTiles, tilesOf } from "./glaze";
 import { linesOf, mineOf, paintOf } from "./light";
 import { TIMING, buildSequence, positionAt } from "./sequence";
 import type { Sequence } from "./sequence";
@@ -150,6 +150,22 @@ describe("at rest the earned squares stay glazed", () => {
     expect(restTiles(shared, colorOf).map((x) => [x.cell, x.colors])).toEqual([
       [3, ["colour-of-ann"]],
       [4, ["colour-of-ann"]],
+    ]);
+  });
+
+  it("while one person's squares are lit, keeps only the tiles they earned on squares they placed, in their colour", () => {
+    const tiles = restTiles(
+      [
+        { userIds: ["ann"], cells: [1, 2] },
+        { userIds: ["bo", "ann"], cells: [3, 4] },
+        { userIds: ["bo"], cells: [5] },
+      ],
+      colorOf,
+    );
+    const light = { cells: new Set([1, 3, 5]), color: colorOf("ann") };
+    expect(litTiles(tiles, light).map((x) => [x.cell, x.colors])).toEqual([
+      [1, ["colour-of-ann"]],
+      [3, ["colour-of-ann"]],
     ]);
   });
 

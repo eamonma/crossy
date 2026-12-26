@@ -106,11 +106,9 @@ describe("share card render (SHARE.md wave S2)", () => {
     expect(withFonts.length).not.toBe(withoutFonts.length);
   });
 
-  it("renders the film-credit title label in the og credits (Wave 14.4: the server card gains credits)", () => {
-    // The server card now credits a titled solver with the pinned label (cardData.ts maps the
-    // bundle's title keys through titleLabels.ts). The og variant compresses credits to titles only,
-    // so the label rides the SVG text; a bare name+chip is what shipped before. This drives the same
-    // og render the server rasterizes, proving the credit surface renders (LABELS ONLY, no detail).
+  it("renders what a solver was like beside their name in the og credits", () => {
+    // cardData.ts fills the label from the room's kept personalities (personalityNames.ts). This
+    // drives the og render the server rasterizes: the name alone, no counted line.
     const titled: OgCardData = {
       ...DATA,
       solvers: [
@@ -118,7 +116,7 @@ describe("share card render (SHARE.md wave S2)", () => {
           name: "Alice",
           colorLight: "#8B68E8",
           colorDark: "#C0A8FF",
-          title: { label: "The saboteur" },
+          title: { label: "a wanderer" },
         },
         { name: "Bob", colorLight: "#F56C2A", colorDark: "#FF7C00" },
       ],
@@ -127,7 +125,7 @@ describe("share card render (SHARE.md wave S2)", () => {
       ground: "light",
       variant: "og",
     });
-    expect(svg).toContain("The saboteur");
+    expect(svg).toContain("a wanderer");
   });
 
   it("INV-6: nothing letter-shaped can enter the render (owners, counts, names only)", () => {

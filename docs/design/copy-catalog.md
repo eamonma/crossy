@@ -747,7 +747,7 @@ alone; the vector never held them.
 builder runs in the browser and on the server. Its words arrive in its input, as the title copy
 and the date already do: web fills them from `@crossy/copy/web`, the API from
 `@crossy/copy/server`, the first keys that table holds. That is why `analysis` and `share` ship to
-the server: the card's headline numbers are labelled by `analysis.stats.*`, the same keys as the
+the server, and the names of `personality`, which the credits say: the card's headline numbers are labelled by `analysis.stats.*`, the same keys as the
 panel's, and `{count} sittings` is one key on the panel, under the card's time and in the link
 preview's summary. Keys only the panel shows say `platforms: [web, ios, android]`. The card
 cannot measure text, so each note gives the room its line has, from `BUDGETS` in

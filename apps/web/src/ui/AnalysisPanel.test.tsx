@@ -308,6 +308,7 @@ describe("the header's Share card action (SHARE.md wave S1: only against a ready
     cols: 2,
     rows: 2,
     blocks: [],
+    personalities: [],
     puzzleTitle: null,
     puzzleAuthor: null,
     roomName: null,

@@ -14,6 +14,12 @@
 // versions. Sentences and title lines are derived on read from the stored facts (`picksBody`),
 // never stored.
 //
+// Personalities (design/post-game/PERSONALITIES.md) are kept in the same row, chosen once with the
+// rest. A room finished before them has none kept, and they are worked out the first time its row is
+// read: the log and every rule's inputs are still there, and everyone who placed a square is promised
+// one. That read puts the row back with them added and everything else as it was, its picks, its
+// titles, their versions and its `computed_at` (`keepPersonalities`). After that they are final.
+//
 // INV-7: the API is the single writer of `game_picks` (migration 0016). The picker also reads the
 // session's `cell_events`, `check_events` and `check_vote_events` under SELECT-only grants
 // (migrations 0008 and 0015), and writes none of them.
@@ -27,12 +33,14 @@
 // 7.4) and can never reach the keystrokes read model, by any chain of imports (the
 // `share-never-reads-keystrokes` boundary rule). Both read models take their rows from
 // play-log-inputs.ts instead, and each keeps its own result.
-import { and, asc, eq, lte } from "drizzle-orm";
+import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import {
+  PERSONALITIES_VERSION,
   PICKER_NUMBERS,
   PICKER_VERSION,
   TITLES_VERSION,
+  personalities,
   pickMoments,
   picksBody,
   titles,
@@ -40,8 +48,10 @@ import {
 import type {
   CheckRow,
   EndgamePick,
+  Personality,
   PicksBody,
   StoredPicks,
+  TitleInputs,
   Titles,
   VoteRow,
 } from "@crossy/endgame";
@@ -57,13 +67,16 @@ export type PicksView = PicksBody;
 /**
  * The `game_picks.picks` column: the structured picks and the window they were chosen with, and
  * from section 5.9 the structured titles with the version of their rule. A row stored before
- * titles has neither title field.
+ * titles has neither title field. The personalities and the version of their rules came later the
+ * same way, but a row without them is given them on its next read.
  */
 interface StoredColumn {
   readonly windowSeconds: number;
   readonly picks: EndgamePick[];
   readonly titlesVersion?: number;
   readonly titles?: Titles;
+  readonly personalitiesVersion?: number;
+  readonly personalities?: Personality[];
 }
 
 /**
@@ -78,29 +91,33 @@ export async function gamePicks(
   db: Db,
   gameId: string,
 ): Promise<PicksView | null> {
-  const stored = await storedPicks(db, gameId);
-  if (stored !== null) return picksBody(stored);
+  const stored = await storedColumn(db, gameId);
+  if (stored !== null) {
+    if (stored.column.personalities !== undefined)
+      return picksBody(readable(stored));
+    const inputs = await ruleInputs(db, gameId);
+    if (inputs === null) return null;
+    await keepPersonalities(db, gameId, personalities(inputs));
+    return picksBody(readable((await storedColumn(db, gameId)) ?? stored));
+  }
 
-  const inputs = await playLogInputs(db, gameId);
+  const inputs = await ruleInputs(db, gameId);
   if (inputs === null) return null;
-  const [checks, votes, members] = await Promise.all([
-    checkRows(db, gameId),
-    voteRows(db, gameId),
-    membersAtCompletion(db, gameId),
-  ]);
   const picks = pickMoments(
     inputs.events,
     inputs.solution,
     inputs.words,
-    checks,
-    votes,
+    inputs.checks,
+    inputs.votes,
     PICKER_NUMBERS,
   );
   const column: StoredColumn = {
     windowSeconds: PICKER_NUMBERS.windowSeconds,
     picks,
     titlesVersion: TITLES_VERSION,
-    titles: titles({ ...inputs, checks, votes, members }),
+    titles: titles(inputs),
+    personalitiesVersion: PERSONALITIES_VERSION,
+    personalities: personalities(inputs),
   };
   await db
     .insert(schema.gamePicks)
@@ -108,21 +125,69 @@ export async function gamePicks(
     .onConflictDoNothing({ target: schema.gamePicks.gameId });
 
   // Serve what is stored: if another first read won the insert, its row is the room's picks.
-  const kept = await storedPicks(db, gameId);
   return picksBody(
-    kept ?? {
-      pickerVersion: PICKER_VERSION,
-      windowSeconds: column.windowSeconds,
-      picks,
-      ...(column.titles === undefined ? {} : { titles: column.titles }),
-    },
+    readable(
+      (await storedColumn(db, gameId)) ?? {
+        pickerVersion: PICKER_VERSION,
+        column,
+      },
+    ),
   );
 }
 
-async function storedPicks(
+/** What the picks, the titles and the personalities are chosen from: the play log's inputs with the
+ * room's checks, its votes and its members at the finish. */
+async function ruleInputs(db: Db, gameId: string): Promise<TitleInputs | null> {
+  const inputs = await playLogInputs(db, gameId);
+  if (inputs === null) return null;
+  const [checks, votes, members] = await Promise.all([
+    checkRows(db, gameId),
+    voteRows(db, gameId),
+    membersAtCompletion(db, gameId),
+  ]);
+  return { ...inputs, checks, votes, members };
+}
+
+/**
+ * Add a room's personalities to a row stored without them. The role may insert and delete and never
+ * update (migration 0016), so the row is taken out and put back whole in one transaction. Two reads at
+ * once keep one answer: the second waits on the first's delete, finds nothing to take, and stores
+ * nothing.
+ */
+async function keepPersonalities(
   db: Db,
   gameId: string,
-): Promise<StoredPicks | null> {
+  chosen: Personality[],
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .delete(schema.gamePicks)
+      .where(
+        and(
+          eq(schema.gamePicks.gameId, gameId),
+          sql`not (${schema.gamePicks.picks} ? 'personalities')`,
+        ),
+      )
+      .returning();
+    if (row === undefined) return;
+    const column: StoredColumn = {
+      ...(row.picks as StoredColumn),
+      personalitiesVersion: PERSONALITIES_VERSION,
+      personalities: chosen,
+    };
+    await tx
+      .insert(schema.gamePicks)
+      .values({ ...row, picks: column })
+      .onConflictDoNothing({ target: schema.gamePicks.gameId });
+  });
+}
+
+interface StoredRow {
+  readonly pickerVersion: number;
+  readonly column: StoredColumn;
+}
+
+async function storedColumn(db: Db, gameId: string): Promise<StoredRow | null> {
   const rows = await db
     .select({
       pickerVersion: schema.gamePicks.pickerVersion,
@@ -132,17 +197,33 @@ async function storedPicks(
     .where(eq(schema.gamePicks.gameId, gameId))
     .limit(1);
   const row = rows[0];
-  if (row === undefined) return null;
-  const column = row.picks as StoredColumn;
-  // Titles stored under another version of their rule are not read: their shape is that
-  // version's, and this build reads only its own.
-  const readable =
-    column.titles !== undefined && column.titlesVersion === TITLES_VERSION;
+  return row === undefined
+    ? null
+    : {
+        pickerVersion: row.pickerVersion,
+        column: row.picks as StoredColumn,
+      };
+}
+
+/**
+ * The row as this build may read it. Titles stored under another version of their rule are not read:
+ * their shape is that version's, and this build reads only its own. Personalities are read from every
+ * version up to this build's, since a kind and its facts are append-only, so a change of rules leaves
+ * an old room exactly what it had. Ones a newer build stored are left alone and not sent.
+ */
+function readable({ pickerVersion, column }: StoredRow): StoredPicks {
+  const { windowSeconds, picks } = column;
   return {
-    pickerVersion: row.pickerVersion,
-    windowSeconds: column.windowSeconds,
-    picks: column.picks,
-    ...(readable ? { titles: column.titles } : {}),
+    pickerVersion,
+    windowSeconds,
+    picks,
+    ...(column.titles !== undefined && column.titlesVersion === TITLES_VERSION
+      ? { titles: column.titles }
+      : {}),
+    ...(column.personalities !== undefined &&
+    (column.personalitiesVersion ?? 0) <= PERSONALITIES_VERSION
+      ? { personalities: column.personalities }
+      : {}),
   };
 }
 

@@ -291,3 +291,38 @@ describe("PartyTv", () => {
     }
   });
 });
+
+describe("what everyone was like, under the names (PERSONALITIES.md)", () => {
+  const solved = {
+    cells: filled("ada"),
+    status: "completed" as const,
+    completedAt: "2026-12-15T20:09:00Z",
+    firstFillAt: "2026-12-15T20:00:00Z",
+  };
+  const said = (userId: string, kind: string) => ({
+    userId,
+    name: { key: `${kind}.name`, args: {} },
+    line: {
+      key: `${kind}.line`,
+      args: { count: { count: 41 }, amount: { numeral: 41 } },
+    },
+  });
+  const people = [said("bo", "scribbler"), said("ada", "workhorse")];
+
+  it("says one line, each under their name, with no number, in a room opened finished", () => {
+    const html = tv(solved, { personalities: people });
+    expect(html).toContain(
+      `>Ada</span><span class="tv-was">${Copy.personality.workhorse.name}</span>`,
+    );
+    // Bo placed a square first that Ada typed over since: Bo is named all the same.
+    expect(html).toContain(
+      `>Bo</span><span class="tv-was">${Copy.personality.scribbler.name}</span>`,
+    );
+    expect(html.replace(/<[^>]+>/g, " ")).not.toContain("41");
+  });
+
+  it("a room with none, and one still being solved, has no such line", () => {
+    expect(tv(solved)).not.toContain("tv-was");
+    expect(tv({}, { personalities: people })).not.toContain("tv-was");
+  });
+});

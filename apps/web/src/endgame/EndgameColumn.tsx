@@ -43,6 +43,8 @@ import type { SpokenRow } from "./logTouch";
 import type { LogRow } from "./logRows";
 import { wordKey } from "./logRows";
 import { pageFrom } from "./pager";
+import { PersonalitiesPlace } from "./personalities/PersonalitiesPlace";
+import { usePersonalities } from "./personalities/usePersonalities";
 import type { RenderedPick } from "./sentences";
 import type { EndgamePlayer, Frame as PlayFrame, StoryParts } from "./player";
 import { useEngine, useFrame, useMaybeEngine, useSnap } from "./playerContext";
@@ -204,6 +206,9 @@ export function EndgameColumn({
 }) {
   const engine = useMaybeEngine();
   const { box, g, vars } = useColumn(!desktop);
+  // The list says what everyone was like above its moments, and starts under the titles' row, which
+  // then stays where it is.
+  const people = usePersonalities();
   return (
     <div
       className="er-column"
@@ -237,11 +242,17 @@ export function EndgameColumn({
           <Resting
             className="ec-marquee"
             shown={
-              !cluesOpen && (form === "list" ? chosen === -1 : form === "play")
+              !cluesOpen &&
+              (form === "list"
+                ? chosen === -1 || people !== null
+                : form === "play")
             }
           >
             {head}
           </Resting>
+        )}
+        {form === "play" && engine && (
+          <PersonalitiesPlace g={g} phone={!desktop} hidden={cluesOpen} />
         )}
       </div>
       {foot !== null && (

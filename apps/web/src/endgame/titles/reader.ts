@@ -53,7 +53,8 @@ export type TitleValueType =
 
 type Format = (args: Record<string, string | number>) => string;
 
-interface Message {
+/** One key's words: its catalog accessor and the value type of each argument. */
+export interface Message {
   readonly format: Format;
   readonly types: Readonly<Record<string, TitleValueType>>;
 }
@@ -62,15 +63,21 @@ type DigitType = "count" | "number";
 type WordType = "clue" | "duration" | "time" | "numeral";
 
 /** A message's arguments, each bound to the value types its declared catalog type admits. */
-type Types<A> = {
+export type Types<A> = {
   readonly [K in keyof A]: A[K] extends number ? DigitType : WordType;
 };
 
-function message<A>(format: (args: A) => string, types: Types<A>): Message {
+export function message<A>(
+  format: (args: A) => string,
+  types: Types<A>,
+): Message {
   return { format: format as unknown as Format, types };
 }
 
-const named = (text: string): Message => ({ format: () => text, types: {} });
+export const named = (text: string): Message => ({
+  format: () => text,
+  types: {},
+});
 
 const t = Copy.endgame.title;
 
@@ -243,10 +250,17 @@ function formatValue(
   }
 }
 
-/** The line in this build's words, or null when it cannot say it whole. */
-export function sayLine(line: TitleLine): string | null {
-  const known = Object.hasOwn(MESSAGES, line.key)
-    ? MESSAGES[line.key]
+/** The title's line in this build's words, or null when it cannot say it whole. */
+export const sayLine = (line: TitleLine): string | null =>
+  sayWith(MESSAGES, line);
+
+/** A line said from a table of keys, or null when this build cannot say it whole. */
+export function sayWith(
+  messages: Readonly<Record<string, Message>>,
+  line: TitleLine,
+): string | null {
+  const known = Object.hasOwn(messages, line.key)
+    ? messages[line.key]
     : undefined;
   if (known === undefined || !isObject(line.args)) return null;
   // An argument the message does not take is one this build does not know.
@@ -262,7 +276,7 @@ export function sayLine(line: TitleLine): string | null {
   return known.format(args);
 }
 
-function readLine(raw: unknown): TitleLine | null {
+export function readLine(raw: unknown): TitleLine | null {
   if (
     !isObject(raw) ||
     typeof raw["key"] !== "string" ||

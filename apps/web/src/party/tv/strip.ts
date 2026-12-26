@@ -42,6 +42,9 @@ export interface StripInputs {
 
 /** As many faces as a TV row holds at a size read from across a room. */
 export const STRIP_CAP = 10;
+/** The finished room's strip says what everyone was like (PERSONALITIES.md), so it holds everyone a
+ * room has a colour for, standing a little closer. */
+export const FINISH_CAP = 12;
 
 function glowFor(i: StripInputs, userId: string): Glow {
   switch (i.phase) {

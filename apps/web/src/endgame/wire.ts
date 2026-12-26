@@ -13,6 +13,8 @@ import { authedFetch } from "../net/authedFetch";
 import type { Bearer } from "../net/authedFetch";
 import { readTitles } from "./titles/reader";
 import type { WireTitle } from "./titles/reader";
+import { readPersonalities } from "./personalities/reader";
+import type { WirePersonality } from "./personalities/reader";
 
 export interface ClueRef {
   readonly number: number;
@@ -227,17 +229,24 @@ export function readPicks(body: unknown): WirePick[] | null {
 }
 
 /** The picks route's body as this build reads it: the picks, and the room's titles (ENDGAME.md
- * section 5.9), none for a room stored before them. */
+ * section 5.9), none for a room stored before them, and what everyone was like (PERSONALITIES.md). */
 export interface PicksBody {
   readonly picks: readonly WirePick[];
   readonly titles: readonly WireTitle[];
+  readonly personalities: readonly WirePersonality[];
 }
 
-/** The picks and the titles, or null when the body carries no picks list. Titles this build
- * cannot read are dropped one by one (titles/reader.ts); they never cost a pick. */
+/** The picks, the titles and the personalities, or null when the body carries no picks list. A
+ * title or a person this build cannot read is dropped alone and never costs a pick. */
 export function readPicksBody(body: unknown): PicksBody | null {
   const picks = readPicks(body);
-  return picks === null ? null : { picks, titles: readTitles(body) };
+  return picks === null
+    ? null
+    : {
+        picks,
+        titles: readTitles(body),
+        personalities: readPersonalities(body),
+      };
 }
 
 export interface FetchOptions {
@@ -321,6 +330,8 @@ export type EndgameData =
       readonly picks: readonly WirePick[];
       /** The room's titles, in playing order; absent or empty for a room with none. */
       readonly titles?: readonly WireTitle[];
+      /** What everyone was like, by first square; absent or empty for a room with none. */
+      readonly personalities?: readonly WirePersonality[];
     }
   /** The picks as a list on the finished board. No play and no word detail, because the
    * keystrokes are not this person's to see, or did not arrive. */
@@ -328,6 +339,7 @@ export type EndgameData =
       readonly kind: "list";
       readonly picks: readonly WirePick[];
       readonly titles?: readonly WireTitle[];
+      readonly personalities?: readonly WirePersonality[];
     }
   /** Neither route answered: the finished board at rest, no play control, no notice. */
   | { readonly kind: "rest" };
@@ -349,12 +361,14 @@ export function endgameData(
       keystrokes: keystrokes.data,
       picks: picks.status === "ok" ? picks.data.picks : [],
       titles: picks.status === "ok" ? picks.data.titles : [],
+      personalities: picks.status === "ok" ? picks.data.personalities : [],
     };
   if (picks.status === "ok")
     return {
       kind: "list",
       picks: picks.data.picks,
       titles: picks.data.titles,
+      personalities: picks.data.personalities,
     };
   return { kind: "rest" };
 }

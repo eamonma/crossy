@@ -4,7 +4,7 @@
 // finished game to hand. Query parameters pick the room and the state:
 //
 //   room=four | five | solo | sittings | seven    which synthetic room (endgameFixtures.ts)
-//        | long | big
+//        | long | big | two | twelve
 //   as=member | late | nobody | loading           what the two routes answered: both, picks
 //                                                 only (a later joiner), neither, not yet
 //   title=<text>                                  the room's name, in place of the fixture's
@@ -24,6 +24,12 @@
 //                                                 the slow burn, the blitz) instead;
 //                                                 bare=1 strips every title's squares, so each
 //                                                 moment names its people in the caption band
+//                                                 With titles comes what everyone was like, in
+//                                                 the order of the room's first squares:
+//                                                 when=today says tonight, self=none is someone
+//                                                 who placed nothing, left=<n> is somebody the
+//                                                 room no longer knows, alone=1 leaves the
+//                                                 titles out and keeps the rest
 //   screen=tv                                     the party TV on the room instead, seeing the
 //                                                 last square land (tvLabStore.ts)
 //   reactions=1                                   the room's recorded reactions in the replay,
@@ -51,6 +57,7 @@ import { useTheme } from "../ui/useTheme";
 import { endgameFixture } from "./endgameFixtures";
 import type { EndgameFixture } from "./endgameFixtures";
 import { withProse } from "./endgameProse";
+import { fixturePersonalities } from "./personalitiesFixture";
 import { fixtureRoomTitles, fixtureTitles } from "./titlesFixture";
 import { tvLabStore } from "./tvLabStore";
 import { fixtureReactions, teammateSpam } from "./reactionsFixture";
@@ -80,6 +87,25 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
           : [];
     return bare ? all.map((x) => ({ ...x, cells: [] })) : all;
   }, [titlesParam, withTitles, fixture, bare]);
+  const alone = params.get("alone") === "1";
+  const personalities = useMemo(
+    () => (withTitles ? fixturePersonalities(fixture) : []),
+    [withTitles, fixture],
+  );
+  const left = Number.parseInt(params.get("left") ?? "", 10);
+  const members = useMemo(
+    () => fixture.members.filter((_, i) => i !== left),
+    [fixture, left],
+  );
+  const owners = useMemo(
+    () =>
+      new Map(
+        fixture.keystrokes.events.flatMap((ev) =>
+          ev.first ? [[ev.cell, ev.userId] as const] : [],
+        ),
+      ),
+    [fixture],
+  );
   const recorded = params.get("reactions") === "1";
   const spam = params.get("spam") === "1";
   // The room's own reactions, live on this page and sent nowhere (no session).
@@ -104,7 +130,9 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
     const picks = longest
       ? longestNames(fixture.picks, fixture.members)
       : fixture.picks;
-    if (as === "late") return { kind: "list", picks, titles };
+    const shown = alone ? [] : titles;
+    if (as === "late")
+      return { kind: "list", picks, titles: shown, personalities };
     if (as === "nobody") return { kind: "rest" };
     if (as === "loading") return { kind: "loading" };
     return {
@@ -113,10 +141,14 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
         ? { ...fixture.keystrokes, reactions: fixtureReactions(fixture) }
         : fixture.keystrokes,
       picks,
-      titles,
+      titles: shown,
+      personalities,
     };
-  }, [as, fixture, longest, titles, recorded]);
-  const selfAt = Number.parseInt(params.get("self") ?? "0", 10);
+  }, [as, fixture, longest, titles, personalities, alone, recorded]);
+  const selfAt = Number.parseInt(
+    params.get("self") ?? (as === "late" ? "none" : "0"),
+    10,
+  );
   const selfId = fixture.members[selfAt]?.userId ?? null;
   const handover = useMemo(
     () =>
@@ -129,7 +161,14 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
   const heldTime = Number.parseInt(params.get("time") ?? "", 10);
 
   if (params.get("screen") === "tv")
-    return <TvLab fixture={fixture} titles={titles} spam={spam} />;
+    return (
+      <TvLab
+        fixture={fixture}
+        titles={alone ? [] : titles}
+        personalities={personalities}
+        spam={spam}
+      />
+    );
 
   return (
     <div className="h-dvh md:p-4 flex flex-col overflow-hidden bg-background">
@@ -143,14 +182,14 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
           )}
           done
           members={fixture.members}
-          selfId={fixture.members[0]?.userId ?? null}
+          selfId={selfId ?? fixture.members[0]?.userId ?? null}
           shareUrl={null}
           onBack={() => window.location.assign("/")}
         />
         <Endgame
           data={data}
           puzzle={fixture.puzzle}
-          members={fixture.members}
+          members={members}
           letters={fixture.letters}
           reactions={reactions}
           reactionSet={DEFAULT_RESOLVED_REACTION_SET}
@@ -160,6 +199,10 @@ export function EndgameLab({ params }: { params: URLSearchParams }) {
           handover={handover}
           selfId={selfId}
           tvInRoom={scene === "quiet"}
+          finishedAt={
+            params.get("when") === "today" ? new Date().toISOString() : null
+          }
+          owners={as === "late" ? owners : null}
         />
       </div>
     </div>
@@ -246,10 +289,12 @@ const labHandover = (fixture: EndgameFixture): SolveHandover => ({
 function TvLab({
   fixture,
   titles,
+  personalities,
   spam,
 }: {
   fixture: EndgameFixture;
   titles: ReturnType<typeof fixtureTitles>;
+  personalities: ReturnType<typeof fixturePersonalities>;
   /** Two teammates hold a reaction on the finished board: the finish spam on the TV. */
   spam: boolean;
 }) {
@@ -283,6 +328,7 @@ function TvLab({
       code={null}
       name={fixture.name}
       titles={titles}
+      personalities={personalities}
     />
   );
 }
