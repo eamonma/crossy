@@ -85,7 +85,6 @@ export function NewPuzzle({
         }}
       >
         <div className="ng-menu">
-          {" "}
           {onMake !== undefined && (
             <DropdownMenuItem onSelect={go(() => onMake(""))}>
               <Pencil1Icon />
@@ -109,7 +108,7 @@ export function NewPuzzle({
               </p>
             </>
           )}
-        </div>{" "}
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );
