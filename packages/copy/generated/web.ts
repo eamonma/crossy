@@ -4946,7 +4946,7 @@ export const puzzles = {
     dismiss: "Not now",
     /**
      * That puzzle isn't in your library. If you just added the puzzle, check that you're signed in to the same account.
-     * Note: Shown above the library when the link names a puzzle this account does not have.
+     * Note: Shown above the library when the link names a puzzle this account does not have. On iOS the link is Play in Crossy, in the browser extension.
      */
     missing: "That puzzle isn’t in your library. If you just added the puzzle, check that you’re signed in to the same account.",
     /**

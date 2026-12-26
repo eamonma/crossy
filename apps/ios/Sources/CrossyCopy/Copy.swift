@@ -3095,6 +3095,12 @@ public enum Copy {
         public static func startLabel(title: String) -> String {
             CopyTable.format("puzzles.startLabel", "Puzzles", title)
         }
+
+        public enum intent {
+            /// That puzzle isn't in your library. If you just added the puzzle, check that you're signed in to the same account.
+            /// Note: Shown above the library when the link names a puzzle this account does not have. On iOS the link is Play in Crossy, in the browser extension.
+            public static var missing: String { CopyTable.string("puzzles.intent.missing", "Puzzles") }
+        }
     }
 
     public enum remote {

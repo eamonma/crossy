@@ -74,7 +74,7 @@ struct ArrivalRootView: View {
     @State private var puzzlesPath: [ArrivalRoute] = []
     /// The puzzle a crossy://play deep link preselects in the library (CrossyApp set it via
     /// PendingPlay): handed to PuzzlesScreen, which scrolls to and briefly rings that card.
-    @State private var puzzlesPlayIntent: String?
+    @State private var puzzlesPlayIntent: PlayIntent?
     /// The join sheet's presentation state and its zoom namespace. The namespace
     /// lives here, not in RoomsScreen, because the sheet is presented from this
     /// hierarchy; the button downstream stamps itself as the matching source.
@@ -537,7 +537,7 @@ struct ArrivalRootView: View {
         showJoin = false
         showSettings = false
         puzzlesPath.removeAll()
-        puzzlesPlayIntent = puzzleId
+        puzzlesPlayIntent = PlayIntent(puzzleId: puzzleId)
         tab = .puzzles
     }
 
