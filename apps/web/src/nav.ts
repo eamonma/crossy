@@ -2,7 +2,7 @@
 // builders, and the one navigation primitive the screens share. Paths select the surface:
 // `/` (home), `/puzzles` (the library, with `?play=<puzzleId>` as the extension's post-ingest
 // play intent, D22), `/new` (create), `/studio` and `/studio/<id>` (the Studio, for making crosswords:
-// open to anyone with the address, linked for an account with the feature), `/crews` and `/crews/<id>`
+// open to a full account, linked for one with the feature), `/crews` and `/crews/<id>`
 // (your crews and one of them; `/crews/new` is a crew that is not made yet), `/crew/<token>` (a crew's link, which lets whoever has it join: never
 // built here, since only the server's answer holds one), `/slop` (asking Slop for a puzzle) and
 // `/slop/<token>` (a waiting room's link, and the waiting room itself), `/game/<id>` (the live game, with

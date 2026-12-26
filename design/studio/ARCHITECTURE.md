@@ -558,10 +558,12 @@ lost is kept as a puzzle of its own.
 
 **Whose puzzle it is.** A puzzle made signed in, with the `studio` feature, belongs to that account
 and is saved there by itself. Only its maker sees it in that browser, and a copy of it is theirs
-too, even after the feature or the account's own copy is gone. Any other puzzle is nobody's: it is on
-the device, listed to whoever uses the browser, until a maker with the feature presses "Save to your
-account". Signing out deletes nothing. Whether anything is sent is decided in one place,
-`apps/web/src/studio/account/session.ts`.
+too, whoever has signed in since, even after the feature or the account's own copy is gone. The web
+Studio opens for full accounts only. Any other puzzle is nobody's: one made without the feature, or
+signed out while the Studio still opened that way. It is on the device, listed to every account that
+opens the Studio in that browser, until a maker with the feature presses "Save to your account", and
+is theirs alone from then on. Signing out deletes nothing. Whether anything is sent is decided in one
+place, `apps/web/src/studio/account/session.ts`.
 
 **What the maker reads.** "Saved" means the account has it, for a maker whose puzzles go there.
 Work that is on this device only says so. A deleted puzzle can be restored for 30 days. A browser
@@ -672,8 +674,9 @@ returns the current edition.
 saves first and publishes that revision. If the puzzle changes in between, by the maker's own typing
 or from another device, the press comes to nothing and says so: half a word typed after it is not to
 be published. The press is written down with its `Idempotency-Key` before it is sent, and asked again
-with that key until there is an answer, on the next page if this one ends. Starting a room has no
-key, so a lost answer is never asked again: the device looks for the room among the maker's own.
+with that key until there is an answer, on the next page if this one ends, and only while the maker who
+pressed is the one signed in. Starting a room has no key, so a lost answer is never asked again: the
+device looks for the room among the maker's own.
 
 **Changed since you published** compares what would be published now with what was, by one hash of
 `compile`'s result, so a private note is not a change. The device keeps the hash of what it published

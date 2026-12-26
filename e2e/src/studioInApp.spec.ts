@@ -7,10 +7,8 @@ import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
-import { PINNED, settle } from "./settle";
-
-const API = "http://127.0.0.1:9/api";
-const DAY = 24 * 60 * 60;
+import { API, makerPage } from "./makerPage";
+import { settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -23,77 +21,11 @@ test.afterAll(async () => {
   await web?.close();
 });
 
-/** A page of someone with an account that has these features. */
-async function open(
+const open = (
   path: string,
   { features = ["studio"], width = 1440, height = 900 } = {},
-): Promise<Page> {
-  const now = Math.floor(Date.now() / 1000);
-  const user = { id: "ada", aud: "authenticated", is_anonymous: false };
-  const session = {
-    access_token: "token",
-    refresh_token: "unused",
-    token_type: "bearer",
-    expires_in: DAY,
-    expires_at: now + DAY,
-    user: { ...user, app_metadata: {}, user_metadata: {} },
-  };
-  const context = await browser.newContext({
-    ...PINNED,
-    viewport: { width, height },
-    reducedMotion: "reduce",
-    storageState: {
-      cookies: [],
-      origins: [
-        {
-          origin: web.url,
-          localStorage: [
-            { name: "sb-127-auth-token", value: JSON.stringify(session) },
-          ],
-        },
-      ],
-    },
-  });
-  await context.route("**/config.json", (route) =>
-    route.fulfill({
-      json: {
-        supabaseUrl: "http://127.0.0.1:9",
-        supabasePublishableKey: "e2e",
-        apiBase: API,
-        guestsEnabled: false,
-      },
-    }),
-  );
-  await context.route(`${API}/**`, (route) => {
-    const { pathname } = new URL(route.request().url());
-    const headers = {
-      "access-control-allow-origin": "*",
-      "access-control-allow-headers": "authorization, content-type",
-    };
-    if (route.request().method() === "OPTIONS")
-      return route.fulfill({ status: 204, headers });
-    if (pathname.endsWith("/me"))
-      return route.fulfill({
-        headers,
-        json: {
-          userId: "ada",
-          displayName: "Ada",
-          isAnonymous: false,
-          avatarUrl: null,
-          needsName: false,
-          reactionSet: null,
-          features,
-        },
-      });
-    if (pathname.endsWith("/games"))
-      return route.fulfill({ headers, json: { games: [] } });
-    // The Studio keeps on this device what the account does not take.
-    return route.fulfill({ status: 503, headers, json: {} });
-  });
-  const page = await context.newPage();
-  await page.goto(`${web.url}${path}`);
-  return page;
-}
+): Promise<Page> =>
+  makerPage(browser, web.url, path, { features, width, height });
 
 const sidebar = (page: Page) => page.locator('[data-slot="sidebar-container"]');
 const link = (page: Page) =>

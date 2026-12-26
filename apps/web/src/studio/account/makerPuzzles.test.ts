@@ -96,8 +96,8 @@ describe("a maker's puzzles", () => {
 });
 
 describe("whose puzzle it is", () => {
-  it("keeps a puzzle made signed out on the device until its maker says otherwise", async () => {
-    const { puzzles, signIn } = browser(NOBODY);
+  it("INV-S10: keeps a puzzle made signed out on the device until its maker says otherwise, and then for them alone", async () => {
+    const { puzzles, signIn, device } = browser(NOBODY);
     const id = await puzzles.create(CAT);
     expect((await puzzles.list())[0]).not.toHaveProperty("canSaveToAccount");
     signIn(ME);
@@ -110,6 +110,12 @@ describe("whose puzzle it is", () => {
     await puzzles.saveToAccount(id);
     await vi.waitFor(() => expect(inAccount(id)).toBe("CAT"));
     expect((await puzzles.list())[0]).not.toHaveProperty("canSaveToAccount");
+    // It is theirs now, and no second person who signs in here sees it or can take it.
+    signIn({ account: "other", mayStart: true });
+    expect(await puzzles.list()).toEqual([]);
+    expect(await puzzles.open(id)).toBeNull();
+    await puzzles.saveToAccount(id);
+    expect((await device.record(id))!.owner).toBe("me");
   });
 
   it("does not show one maker's puzzles to another, or to nobody, and drops none", async () => {

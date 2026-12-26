@@ -1,7 +1,10 @@
 // What this browser remembers of publishing a puzzle: a press that is not answered yet, and what was
-// published last. No letters, clues or titles: a key, numbers, and `printOf`'s short string.
+// published last. No letters, clues or titles: a key, the maker's id, numbers, and `printOf`'s short
+// string.
 export interface SentPress {
   readonly key: string;
+  /** Whose press it is. Absent in one written down before this was: whoever can open the puzzle. */
+  readonly account?: string;
   readonly revision: number;
   /** `printOf` what was sent. */
   readonly print: string | null;

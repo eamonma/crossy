@@ -206,10 +206,9 @@ function Router({
   const signedIn =
     identity.getSession() !== null || params.get("token") !== null;
 
-  // The Studio opens for anyone. A full account has it in the shell; a guest, and someone signed out,
-  // as a page of its own.
+  // The Studio is for a full account, with the feature or without it.
   const account = identity.getSession();
-  const studioInShell = account !== null && !account.isAnonymous;
+  const studioOpens = account !== null && !account.isAnonymous;
 
   // A waiting room's address is the page behind its link until this browser is in the room, and then the
   // room. Coming in or going out changes nothing about the address, so it asks to be looked at again.
@@ -241,13 +240,13 @@ function Router({
         ? `crews:${route.crewId ?? ""}`
         : route.kind;
   const [games, reloadGames] = useResource<GameSummary[]>(
-    // The Studio without the shell has no sidebar, and no rooms to list.
-    // Nor has the page behind a crew's link, or a waiting room's, or where a puzzle is asked for.
+    // Asking someone to sign in to the Studio takes no sidebar, and no rooms to list. Nor does the page
+    // behind a crew's link, or a waiting room's, or where a puzzle is asked for.
     signedIn &&
       route.kind !== "crew-link" &&
       !(route.kind === "slop" && slopOn) &&
       (route.kind !== "slop-link" || waitingIn !== undefined) &&
-      (route.kind !== "studio" || studioInShell)
+      (route.kind !== "studio" || studioOpens)
       ? () => fetchGames(apiBase, bearer)
       : null,
     [apiBase, bearer, routeEpoch, signedIn],
@@ -498,23 +497,30 @@ function Router({
     return signedIn && !party ? shell(live) : live;
   }
 
-  // It keeps puzzles on this device, and in the account of a maker who is signed in.
   if (route.kind === "studio") {
-    const studio = (
+    // Signing in comes back to this address, a puzzle's own included. The page is as private as what is
+    // behind it, so a search engine lists neither.
+    if (!studioOpens)
+      return (
+        <>
+          <meta name="robots" content="noindex" />
+          <Landing identity={identity} config={config} />
+        </>
+      );
+    return shell(
       <Suspense
         // The page's frame stands while its code comes.
-        fallback={studioInShell && !overPuzzle(route) ? <PageFrame /> : null}
+        fallback={overPuzzle(route) ? null : <PageFrame />}
       >
         <Studio
           puzzleId={route.puzzleId}
           params={params}
           navigate={navigate}
           server={{ identity, apiBase }}
-          inShell={studioInShell}
+          inShell
         />
-      </Suspense>
+      </Suspense>,
     );
-    return studioInShell ? shell(studio) : studio;
   }
 
   if (route.kind === "create") {
