@@ -6,6 +6,10 @@
 // D28 fixes that entirely in the emission: assign each member a roster slot spread across the
 // room, then emit a wire value that buckets to it. The client contract is untouched.
 //
+// Since D40 a room keeps the slots it gave (`memberships.slot`), so a person can choose another and
+// nobody else moves. What is kept, what is given on joining and what is free are here too, pinned by
+// vectors/identity/kept-colors.json.
+//
 // Pinned by vectors/identity/room-colors.json (written before this implementation; the vector
 // outranks this file, CLAUDE.md precedence). Lives in the protocol package because both services
 // are apps and apps never import each other; the session's emitters all route through here.
@@ -22,8 +26,8 @@ export const SLOT_COUNT = 12;
  * port.
  *
  * It does not follow vectors/identity/roster.json, whose hexes have changed since, and must not be
- * worked out again from them. Every read assigns a room's slots afresh, so different numbers would
- * move people to another colour in rooms that already exist. The table decides who gets which slot
+ * worked out again from them. A room from before slots were kept (D40) is assigned afresh on every
+ * read, so different numbers would move people to another colour in rooms that already exist. The table decides who gets which slot
  * and nothing else; that the colours stand apart is held on the roster itself (roster.test.ts).
  * Symmetric, zero diagonal; the unit tests assert both, and that the numbers have not moved.
  */
@@ -117,7 +121,14 @@ export function preferredSlot(userId: string): number {
 export interface RoomMember {
   readonly userId: string;
   readonly joinedAt: string;
+  /** The slot the room keeps for them (D40, `memberships.slot`). Absent or null for a seat from before
+   * slots were kept, which the rule below colours as it always did. */
+  readonly slot?: number | null;
 }
+
+/** Whether a value names one of the roster's slots. */
+export const isSlot = (v: unknown): v is number =>
+  Number.isInteger(v) && Number(v) >= 0 && Number(v) < SLOT_COUNT;
 
 /** ASCII (UTF-16 code unit) order; for the ASCII ids and uniform timestamps this compares, code
  * units are bytes (INV-1: no locale collation anywhere near this). */
@@ -149,6 +160,9 @@ function compareAscii(a: string, b: string): number {
  * repainted when they arrive. A value that is no slot counts as not given. With nothing given the
  * result is the rule above, case for case.
  *
+ * A member's own `slot` is one the room keeps (D40): claimed like `given`, and before it for the same
+ * person. In a room where everybody has one, this only reads them back.
+ *
  * Deterministic in the member set and `given` alone; the given order never matters. Returns userId
  * to slot, for members only.
  */
@@ -162,11 +176,9 @@ export function assignRoomSlots(
   });
   const claims: number[] = new Array<number>(SLOT_COUNT).fill(0);
   const slots = new Map<string, number>();
-  const kept = new Map(
-    Object.entries(given).filter(
-      ([, slot]) => Number.isInteger(slot) && slot >= 0 && slot < SLOT_COUNT,
-    ),
-  );
+  const kept = new Map(Object.entries(given).filter(([, s]) => isSlot(s)));
+  for (const { userId, slot } of members)
+    if (isSlot(slot)) kept.set(userId, slot);
   for (const slot of kept.values()) claims[slot]! += 1;
   for (const member of ordered) {
     const own = kept.get(member.userId);
@@ -174,13 +186,18 @@ export function assignRoomSlots(
       slots.set(member.userId, own);
       continue;
     }
-    const preferred = preferredSlot(member.userId);
-    const slot = claims[preferred] === 0 ? preferred : spreadSlot(claims);
+    const slot = slotByRule(member.userId, claims);
     claims[slot]! += 1;
     // A duplicate userId (never emitted; memberships key on user) keeps the first assignment.
     if (!slots.has(member.userId)) slots.set(member.userId, slot);
   }
   return slots;
+}
+
+/** The preferred slot while nobody has claimed it, else the collision rule. */
+function slotByRule(userId: string, claims: readonly number[]): number {
+  const preferred = preferredSlot(userId);
+  return claims[preferred] === 0 ? preferred : spreadSlot(claims);
 }
 
 /** The collision rule: among the least-claimed slots, maximize the minimum distance to every
@@ -207,6 +224,53 @@ function spreadSlot(claims: readonly number[]): number {
     }
   }
   return best;
+}
+
+/** A slot for each person, by user id. */
+export type Slots = Readonly<Record<string, number>>;
+
+/** Who claims what for the purposes of `userId`: everyone else in the room, and everyone else with a
+ * colour in the room's crew. Somebody whose two differ claims both. */
+function claimedByOthers(userId: string, worn: Slots, held: Slots): number[] {
+  const claims = new Array<number>(SLOT_COUNT).fill(0);
+  for (const [id, slot] of Object.entries(worn))
+    if (id !== userId) claims[slot]! += 1;
+  for (const [id, slot] of Object.entries(held))
+    if (id !== userId && worn[id] !== slot) claims[slot]! += 1;
+  return claims;
+}
+
+/**
+ * The slot a room keeps for somebody as they take a seat (D40): their colour in the room's crew, unless
+ * somebody here wears it; else the last one they chose, if it is free; else the rule. `worn` is what the
+ * people in the room wear and `held` what the crew's people have, those only asked included. For a room
+ * of no crew and somebody who never chose, this is what `assignRoomSlots` gives the last to join. Pinned
+ * by vectors/identity/kept-colors.json.
+ */
+export function slotOnJoining(
+  userId: string,
+  worn: Slots,
+  held: Slots,
+  chosen: number | null,
+): number {
+  const theirs = held[userId];
+  if (theirs !== undefined && !Object.values(worn).includes(theirs))
+    return theirs;
+  const claims = claimedByOthers(userId, worn, held);
+  if (chosen !== null && claims[chosen] === 0) return chosen;
+  return slotByRule(userId, claims);
+}
+
+/** The slots somebody in a room may change to, ascending: those nobody else has, here or in the room's
+ * crew. The one they wear now is not in it. */
+export function freeSlots(
+  userId: string,
+  worn: Slots,
+  held: Slots,
+): readonly number[] {
+  return claimedByOthers(userId, worn, held).flatMap((claims, slot) =>
+    claims === 0 && worn[userId] !== slot ? [slot] : [],
+  );
 }
 
 /**

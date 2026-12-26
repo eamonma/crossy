@@ -21,7 +21,8 @@ import {
   Unreadable,
 } from "../reading";
 import type { Fields } from "../reading";
-import { crewBrief as brief, isSlot } from "./brief";
+import { isSlot } from "../room-colors";
+import { crewBrief as brief } from "./brief";
 import { isSlopLevel, isSlopSize, readGameSlop } from "../slop/read";
 import { CREW_TOKEN } from "./wire";
 import type {

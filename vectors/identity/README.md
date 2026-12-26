@@ -56,6 +56,21 @@ Consumer: `packages/protocol/src/room-colors.test.ts` runs every case against
 `assignRoomSlots` / `assignRoomColors` in `packages/protocol/src/room-colors.ts`, the one
 implementation every session color emitter routes through.
 
+## kept-colors.json
+
+What a room does with the colours above once they are given (DESIGN.md D40, PROTOCOL.md section 12g):
+it keeps them, and a person can choose another. Three clusters:
+
+- `roomColors`: what is read. As in `room-colors.json`, but a member can carry `slot`, the one the room
+  keeps for them. It stands, it is claimed before the rule begins, and it comes before `given.slots` for
+  the same person. A null or absent `slot` is a seat from before slots were kept.
+- `slotOnJoining`: what is written when somebody takes a seat. `worn` is userId to slot in the room,
+  `held` the same in the room's crew, and `chosen` the last colour they chose, or null.
+- `freeSlots`: what somebody may change to, ascending.
+
+Consumer: the same test file, `packages/protocol/src/room-colors.test.ts`. The phones work out only what
+a room will give before there is one, by `room-colors.json`, so they need none of this.
+
 ## display-name.json
 
 The display-name spec (DESIGN.md name-onboarding §5, PROTOCOL.md §12). A bare array of cases,
