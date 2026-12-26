@@ -15,6 +15,7 @@ import { richParts } from "../richText";
 import type { CheckVoteView } from "./useCheckVote";
 import { VoteChips } from "./VoteChips";
 import { identityColor } from "../identityRoster";
+import { initialInk } from "../initialInk";
 import { useTheme } from "../useTheme";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -74,6 +75,7 @@ function ProposerAvatar({ view }: { view: CheckVoteView }) {
   const isDark = useTheme().theme === "dark";
   const proposer = view.chips.find((c) => c.isProposer);
   if (proposer === undefined) return null;
+  const color = identityColor(proposer.color, isDark);
   return (
     <Avatar size="sm" className="shrink-0 ring-2 ring-panel">
       {proposer.avatarUrl !== null && (
@@ -81,8 +83,8 @@ function ProposerAvatar({ view }: { view: CheckVoteView }) {
       )}
       <AvatarFallback
         style={{
-          backgroundColor: identityColor(proposer.color, isDark),
-          color: "#fff",
+          backgroundColor: color,
+          color: initialInk(color, isDark),
         }}
       >
         {proposer.initial}

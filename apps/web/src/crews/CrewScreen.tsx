@@ -2,7 +2,7 @@
 // name and its link; what these people have solved together; and what the reader can change. The table
 // stands beside the words where there is room and between them where there is not (crews.css).
 import { useEffect, useRef, useState } from "react";
-import { PlusIcon } from "@radix-ui/react-icons";
+import { SquareIcon } from "../ui/SquareIcon";
 import type {
   Crew,
   CrewMaking,
@@ -486,7 +486,7 @@ function TableMiddle({
       <>
         <span className="crew-top-blank" aria-hidden />
         <Button onClick={onStart}>
-          <PlusIcon />
+          <SquareIcon name="new" />
           {first ? C.page.startFirst : C.page.start}
         </Button>
       </>

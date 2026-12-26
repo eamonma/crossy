@@ -18,9 +18,9 @@ class GlazesTests {
 
     @Test
     fun aMixIsEachEndAtItsEnds() {
-        val poppy = IdentityRoster.poppy.lightGround
-        assertEquals(poppy, Glazes.mix(poppy, Glazes.BONE, 1.0))
-        assertEquals(Glazes.BONE, Glazes.mix(poppy, Glazes.BONE, 0.0))
+        val orange = IdentityRoster.orange.lightGround
+        assertEquals(orange, Glazes.mix(orange, Glazes.BONE, 1.0))
+        assertEquals(Glazes.BONE, Glazes.mix(orange, Glazes.BONE, 0.0))
     }
 
     @Test
@@ -37,12 +37,12 @@ class GlazesTests {
     }
 
     @Test
-    fun theAmberGuardFiresOchreTowardUmber_andLeavesEveryOtherColour() {
+    fun theAmberGuardFiresGoldTowardUmber_andLeavesEveryOtherColour() {
         for (slot in IdentityRoster.colors) {
             for (c in listOf(slot.lightGround, slot.darkGround)) {
                 val guarded = Glazes.amberGuard(slot, c)
-                if (slot == IdentityRoster.ochre) {
-                    assertTrue(lch(guarded)[0] < lch(c)[0] - 0.05, "ochre fires deeper: ${c.hexString}")
+                if (slot == IdentityRoster.gold) {
+                    assertTrue(lch(guarded)[0] < lch(c)[0] - 0.05, "gold fires deeper: ${c.hexString}")
                     assertTrue(Glazes.distance(guarded, Glazes.GOLD) > Glazes.distance(c, Glazes.GOLD), "away from the house gold")
                 } else {
                     assertEquals(c, guarded, slot.name)

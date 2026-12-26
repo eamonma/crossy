@@ -137,7 +137,7 @@ class EndgamePeople(
         return ground.rosterColor(identity)
     }
 
-    /** A person's colour as the kiln fires it (ENDGAME.md 5.9): ochre toward umber, so its satin never
+    /** A person's colour as the kiln fires it (ENDGAME.md 5.9): the gold player's toward umber, so its satin never
      *  reads as the house gold. */
     fun glazeOf(userId: String?): RGBColor {
         val c = colorOf(userId)

@@ -52,11 +52,11 @@ describe("the server card's words are the server table's (copy-catalog.md §8)",
       solvers: [
         {
           name: "Ada",
-          colorLight: "#6F66D4",
-          colorDark: "#9D95FF",
+          colorLight: "#8B68E8",
+          colorDark: "#C0A8FF",
           title: { label: Copy.titles.workhorse.label },
         },
-        { name: "Grace", colorLight: "#DE5722", colorDark: "#FF7A50" },
+        { name: "Grace", colorLight: "#F56C2A", colorDark: "#FF7C00" },
       ],
       stats: {
         activeSeconds: 20,

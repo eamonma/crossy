@@ -120,9 +120,11 @@ Android main looper (it is JVM-pure), so confinement is the composition root's j
   `LiveRooms`, tested on the JVM; `LiveRoomNotification` draws it with the system's own styles, since a Live
   Update may have no layout of ours. The first release of Android 16 promotes only a colorized notification
   and every one since refuses those, so there it is an ordinary one.
-- **AAD-5 Identity placeholders.** `applicationId` is `dev.crossy.android` until the
-  owner mints the Play identity; signing stays debug-only until then (first-time
-  provisioning exception).
+- **AAD-5 Identity.** `applicationId` is `party.crossy.app`; the Kotlin packages stay `crossy.*`.
+  A release is signed with a key read from the environment or an uncommitted file
+  (`app/build.gradle.kts`), and unsigned without one. The app takes the https links of
+  crossy.party and crossy.ing once that key's fingerprint is in the hosts' `assetlinks.json`
+  (`apps/api/src/well-known/android.ts`).
 - **AAD-7 One session in the process, and no Google-services plugin.** `CrossyApplication` holds the
   account's session and this phone's notifications, since a message from Firebase and a press on Not now run
   the app with no activity, and a refresh token is spent once. The activity lends the session its captcha

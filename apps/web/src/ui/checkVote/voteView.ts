@@ -268,7 +268,7 @@ export function electorChips(
       name,
       initial: initialOf(name),
       avatarUrl: p?.avatarUrl ?? null,
-      color: p?.color ?? "#8C99BA",
+      color: p?.color ?? "#9698BA",
       // The self chip settles the instant you cast, from the pending ballot; the wire wins on echo.
       side: optimisticSide(vote, userId, isSelf ? selfPending : null),
       isSelf,

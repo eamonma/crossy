@@ -7,9 +7,9 @@ import {
   ClipboardIcon,
   Cross2Icon,
   FileIcon,
-  Pencil1Icon,
   PlusIcon,
 } from "@radix-ui/react-icons";
+import { SquareIcon } from "../ui/SquareIcon";
 import { SLOP_WORDS_MAX } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
@@ -87,7 +87,7 @@ export function NewPuzzle({
         <div className="ng-menu">
           {onMake !== undefined && (
             <DropdownMenuItem onSelect={go(() => onMake(""))}>
-              <Pencil1Icon />
+              <SquareIcon name="slop" />
               {C.slop}
             </DropdownMenuItem>
           )}

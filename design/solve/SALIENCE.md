@@ -191,13 +191,13 @@ Measured against the tokens in `vectors/themes/themes.json` and the roster in
 
 | Platform        | Resting linked tint         | Forward                                                     | Linked square's weight, before to after | Ratio to the heaviest friend, before to after |
 | --------------- | --------------------------- | ----------------------------------------------------------- | --------------------------------------- | --------------------------------------------- |
-| Web, light      | `--cell-xref`               | the viewer's square colour at 0.7 over the plain square     | 6.6 to 7.6, then 8.5 to 9.2             | 0.43 to 0.54, then 1.05 to 1.25               |
-| Web, dark       | `--cell-xref`               | the same at 0.5                                             | 2.1 to 7.9, then 10.2 to 12.4           | 0.12 to 0.46, then 1.17 to 1.37               |
-| iOS and Android | the viewer's colour at 0.07 | the viewer's colour at 0.20, both mark styles, a suggestion | 2.4 to 2.8, then 7.1 to 7.9             | 0.21 to 0.24, then 1.18 to 1.26               |
+| Web, light      | `--cell-xref`               | the viewer's square colour at 0.7 over the plain square     | 6.6 to 7.6, then 8.5 to 9.2             | 0.40 to 0.51, then 1.00 to 1.18               |
+| Web, dark       | `--cell-xref`               | the same at 0.5                                             | 2.1 to 7.9, then 10.2 to 12.4           | 0.12 to 0.44, then 1.10 to 1.28               |
+| iOS and Android | the viewer's colour at 0.07 | the viewer's colour at 0.20, both mark styles, a suggestion | 2.3 to 2.7, then 6.8 to 7.7             | 0.19 to 0.22, then 1.03 to 1.14               |
 
 On the phones 0.20 is stronger than the viewer's word (0.14 tinted, 0.10 outlined) and weaker than
 the viewer's square (0.32, 0.40). At 0.18 floor 1 holds and floor 2 fails. Pencil at 0.20 falls to
-2.95:1 on some colours, so it needs the deepening in Y11.4; iOS already has it for the called word.
+2.86:1 on some colours, so it needs the deepening in Y11.4; iOS already has it for the called word.
 
 Three more facts from the paint code, for whoever builds next:
 

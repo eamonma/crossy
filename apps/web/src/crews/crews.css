@@ -154,7 +154,7 @@
   border-radius: 50%;
   overflow: hidden;
   background: var(--person);
-  color: white;
+  color: var(--person-ink, white);
   font-weight: 600;
   line-height: 1;
 }
@@ -162,9 +162,6 @@
 .crew-face > span:first-child {
   display: block;
   text-box: trim-both cap alphabetic;
-}
-[data-theme="dark"] .crew-face {
-  color: var(--color-sand-1);
 }
 .crew-chair-face {
   /* In the exact middle of the chair, with the seat evenly round it, and upright whichever way the chair

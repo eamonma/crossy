@@ -34,10 +34,10 @@ describe("the TV's people colours", () => {
     }
   });
 
-  it("Ivo's cobalt, the darkest blue on the board, is lifted", () => {
-    const cobalt = slots.find((s) => s.name === "cobalt")!;
-    expect(tvColor(cobalt.wire)).not.toBe(cobalt.dark);
-    expect(oklch(tvColor(cobalt.wire)).l).toBeGreaterThan(oklch(cobalt.dark).l);
+  it("blue, the darkest blue on the board, is lifted", () => {
+    const blue = slots.find((s) => s.name === "blue")!;
+    expect(tvColor(blue.wire)).not.toBe(blue.dark);
+    expect(oklch(tvColor(blue.wire)).l).toBeGreaterThan(oklch(blue.dark).l);
   });
 
   it("a lift keeps the person: the same hue, and no two people closer than the roster's own closest pair", () => {
@@ -63,6 +63,22 @@ describe("the TV's people colours", () => {
         );
       }
     expect(tv).toBeGreaterThanOrEqual(roster * 0.95);
+  });
+
+  it("an initial on a face is the TV's ground, 4.5:1 or better on every slot", () => {
+    const css = readFileSync(new URL("./tv.css", import.meta.url), "utf8");
+    for (const face of [".tv-face", ".tv-roll-face", ".tv-cast-face"]) {
+      const at = css.indexOf(`\n${face} {`);
+      expect(at, face).toBeGreaterThan(-1);
+      expect(css.slice(at, css.indexOf("}", at)), face).toContain(
+        "color: var(--tv-ground);",
+      );
+    }
+    for (const s of slots)
+      expect(
+        contrast(TV_GROUND, tvColor(s.wire)),
+        s.name,
+      ).toBeGreaterThanOrEqual(4.5);
   });
 
   it("only the TV lifts: the phones' night colours are the roster's", () => {

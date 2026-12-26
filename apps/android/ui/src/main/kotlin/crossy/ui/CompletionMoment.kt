@@ -159,22 +159,6 @@ object MosaicEnvelope {
 }
 
 /**
- * The isolation filter's value (web legend parity: the analysis legend rows toggle the same dim on the
- * web mosaic): which solver the settled wash isolates, who it isolated before, and the toggle's
- * instant, enough for the draw pass to crossfade between the two dims statelessly. Pure presentation
- * over the standing MosaicWash; it never touches the celebration (INV-3) or the wash's own clock. Twin
- * of the Swift MosaicIsolation.
- */
-data class MosaicIsolation(
-    /** The isolated solver's userId, or null while a clear fades back to the full multi-color wash. */
-    val solverId: String?,
-    /** The previous value, the crossfade's from-side (null = the full wash). */
-    val previousSolverId: String?,
-    /** The monotonic seconds clock (reactionNow) at the toggle. */
-    val changedAt: Double,
-)
-
-/**
  * The mosaic's palette: writer attribution to roster color, one entry per cell that holds a sequenced
  * letter with a writer. Derived entirely from the store's sequenced cells (DESIGN.md §8), never from
  * the optimistic overlay; a cleared cell keeps its clearer as `by` with no value and must not tint.
@@ -185,12 +169,11 @@ object GridMosaic {
     /** The crisp field's weight during the BLOOM, under the tinted glyph, scaled by the envelope's
      *  intensity. Louder than the teammate wash (0.10): the mosaic is the celebration. The settled
      *  record no longer wears this weight: it melts into the blurred field at [SETTLED_WASH_ALPHA]
-     *  (the wash-blur ratification); a time-gated replay's per-cell wash keeps this crisp 0.30. */
+     *  (the wash-blur ratification). */
     const val WASH_ALPHA: Float = 0.30f
 
-    /** The settled record's weight: the blurred color field's alpha over the ground when no solver
-     *  is isolated, and the isolated solver's crisp tint when one is. Ratified at 0.5 on all three
-     *  platforms (the wash-blur study, 2026-07-17). */
+    /** The settled record's weight: the blurred color field's alpha over the ground. Ratified at 0.5 on
+     *  all three platforms (the wash-blur study, 2026-07-17). */
     const val SETTLED_WASH_ALPHA: Float = 0.50f
 
     /** The blurred field's gaussian radius as a fraction of the cell module: 20/36 of a cell
@@ -202,50 +185,6 @@ object GridMosaic {
      *  the frame before blurring, and the blurred layer clips back to the board bounds, so the field
      *  stays saturated at the frame instead of fading into the transparent surround. */
     const val BLUR_OVERSCAN_RADII: Float = 1.5f
-
-    /** The isolation dim's floor: the fraction of the settled weight a non-isolated cell keeps. The
-     *  tint composites as alpha OVER the paper, so a lower alpha IS a step toward the ground color on
-     *  both grounds by construction; the dimmed hands recess into paper while the isolated one holds
-     *  the settled weight. Dimmed, never erased: the record stays traceable. Twin of the iOS isolationDim. */
-    const val ISOLATION_DIM: Double = 0.18
-
-    /** The isolation crossfade: fast and quiet (a filter, not a celebration), and already the §7
-     *  reduced-motion form (a pure opacity crossfade). Twin of the iOS isolationFadeDuration. */
-    const val ISOLATION_FADE_SECONDS: Double = 0.25
-
-    /**
-     * The per-cell CRISP tint multiplier over the settled record, `elapsed` seconds after an
-     * isolation toggle: an ease-in-out crossfade from the previous value's target to the current
-     * one's. With no isolation the crisp layer is dark (0): the blurred field owns the record.
-     * With a solver isolated the crisp tints return, the isolated solver's own hand at the full
-     * settled weight and every other hand at the dim floor (a blurred single color has no shape to
-     * read, so the spotlight snaps back to cells). Pure math, so the filter pins headlessly and any
-     * frame past the fade (a paused frame loop's frozen clock included) draws the exact target.
-     * Keys per cell on the OWNER, not the color (two solvers can share a roster slot's color).
-     */
-    fun settledCrispMultiplier(owner: String, isolation: MosaicIsolation?, elapsed: Double): Double {
-        if (isolation == null) return 0.0
-        return crossfade(
-            from = crispTarget(owner, isolation.previousSolverId),
-            to = crispTarget(owner, isolation.solverId),
-            elapsed = elapsed,
-        )
-    }
-
-    /**
-     * The BLURRED field's multiplier over the settled record, `elapsed` seconds after an isolation
-     * toggle: full with no solver isolated, gone with one (the crisp tints own the spotlight),
-     * crossfading on the same clock and ease as [settledCrispMultiplier], so the field and the
-     * cells trade places as one move. Null isolation (never toggled) is the full field.
-     */
-    fun blurFieldMultiplier(isolation: MosaicIsolation?, elapsed: Double): Double {
-        if (isolation == null) return 1.0
-        return crossfade(
-            from = if (isolation.previousSolverId == null) 1.0 else 0.0,
-            to = if (isolation.solverId == null) 1.0 else 0.0,
-            elapsed = elapsed,
-        )
-    }
 
     /** The board edges a cell's blurred tint rect extends past (the [BLUR_OVERSCAN_RADII] overscan):
      *  only the outer frame's sides, so interior geometry never bleeds. Pure, so the geometry pins
@@ -261,24 +200,6 @@ object GridMosaic {
             right = col == cols - 1,
             bottom = row == rows - 1,
         )
-    }
-
-    /** The shared crossfade: ease-in-out over [ISOLATION_FADE_SECONDS], exact at both ends. */
-    private fun crossfade(from: Double, to: Double, elapsed: Double): Double {
-        if (from == to) return to
-        if (elapsed <= 0.0) return from
-        val t = elapsed / ISOLATION_FADE_SECONDS
-        if (t >= 1.0) return to
-        // The settle's own ease-in-out: the filter leaves one value as gently as it lands on the other.
-        val eased = if (t < 0.5) 4.0 * t * t * t else 1.0 - (-2.0 * t + 2.0).pow(3) / 2.0
-        return from + (to - from) * eased
-    }
-
-    /** One side's resting crisp target: dark under no isolation (the blurred field is the record),
-     *  the settled weight for the isolated solver's own hand, the dim floor for everyone else's. */
-    private fun crispTarget(owner: String, solverId: String?): Double {
-        if (solverId == null) return 0.0
-        return if (owner == solverId) 1.0 else ISOLATION_DIM
     }
 
     /**
@@ -306,106 +227,15 @@ object GridMosaic {
 }
 
 /**
- * One mosaic in flight, or a standing record at rest: the palette and the trigger instant, snapshotted
- * by the room and consumed by the grid's per-frame draw pass against the render clock (reactionNow).
- * `settled` splits the two clocks the grid keys on (the blurred field stands at 1, the crisp field and
- * glyph fall to ink); `writers` carries the per-cell owner the isolation filter keys on (not the
- * color); `isolation` is the legend's tapped solver over the settled record. Twin of the iOS MosaicWash.
+ * One mosaic in flight: the palette and the trigger instant, snapshotted by the room and consumed by the
+ * grid's per-frame draw pass against the render clock (reactionNow). The endgame's board takes over as it
+ * settles. Twin of the iOS MosaicWash.
  */
 data class MosaicWash(
     val colors: Map<Int, RGBColor>,
     /** The monotonic seconds clock (reactionNow) at the celebration trigger. */
     val startedAt: Double,
-    /** Cell to the writer whose hand it is (the same map `colors` derives from): the isolation filter
-     *  keys per cell on the OWNER, not the color, so two solvers sharing a slot's color still split. */
-    val writers: Map<Int, String> = emptyMap(),
-    /** True once the envelope has landed (or immediately, for a stand with no bloom, the
-     *  reconnect-into-completed path): the draw pass paints the standing record (blurred field 1,
-     *  crisp 0, glyph 0) with no clock, and the grid's frame loop pauses. A settled mosaic costs no
-     *  frames. */
-    val settled: Boolean = false,
-    /** The isolation filter over the settled wash, or null at the full multi-color record. */
-    val isolation: MosaicIsolation? = null,
-) {
-    /** The same wash with every owned square in one neutral: the quiet phone's bloom while a TV in the
-     *  room has the names to say (ENDGAME.md ruling 52). */
-    fun plain(neutral: RGBColor): MosaicWash = copy(colors = colors.mapValues { neutral })
-}
-
-/**
- * The mosaic's lifecycle as an immutable value the room folds forward (the CelebrationGate idiom: the
- * pure twin of iOS's mutable @Observable CompletionModel mosaic fields, held beside the render model so
- * a snapshot or resync provably cannot touch it). Split from CelebrationGate on purpose: the GATE is the
- * exactly-once celebration arbiter (INV-3); this is the wash's own presentation lifecycle. The bloom and
- * the stand share ONE arming, so neither can follow the other, and the stand never runs through the
- * gate, so a reconnect-into-completed wears the record without ever celebrating (INV-3 by construction).
- * Twin of the Swift CompletionModel's mosaicStartedAt / mosaicSettled / isolation trio.
- */
-data class MosaicMoment(
-    /** Non-null from the bloom's start (or a stand) on, forever: the settle lands on the STANDING wash,
-     *  never back on plain ink, so the completed board keeps the room's fingerprint. */
-    val startedAt: Double? = null,
-    /** True once the envelope has landed (or immediately, for a stand): the wash is a constant now, so
-     *  the grid's frame loop pauses. */
-    val settled: Boolean = false,
-    /** The one arming the bloom and the stand share; spent once, forever. */
-    val armed: Boolean = false,
-    /** The isolation filter's one truth: a tapped legend row isolates that solver on the settled wash;
-     *  null is the full multi-color record. */
-    val isolation: MosaicIsolation? = null,
-) {
-    /** The isolated solver, or null at the full wash (the legend rows' selected state). */
-    val isolatedSolverId: String? get() = isolation?.solverId
-
-    /**
-     * Start the completion bloom on the gate's one firing (INV-3): arm and set the trigger, so the wash
-     * blooms on the clock. A no-op once armed. `enabled` is the ID-1 mute (a muted switch arms but
-     * derives no wash, so the mosaic can never later bloom). Twin of the iOS startMosaic's mosaic arming.
-     */
-    fun bloom(now: Double, enabled: Boolean): MosaicMoment {
-        if (armed) return this
-        return if (enabled) copy(startedAt = now, settled = false, armed = true) else copy(armed = true)
-    }
-
-    /** The settle's landing: the mosaic STANDS (`startedAt` is never nilled, the wash stays as the
-     *  completed board's record) and the frame loop may pause. Twin of the iOS settleMosaic. */
-    fun settle(): MosaicMoment = copy(settled = true)
-
-    /**
-     * Stand the settled wash without a celebration: the reconnect-into-completed path. INV-3 holds, no
-     * bloom plays; this is terminal-state RENDERING, not a celebration. Born past its own envelope, so
-     * any clock that reads it sees the settled form; `settled` is what the draw pass actually keys on.
-     * Shares the one arming with [bloom], so a stand can never follow a bloom or vice versa. `enabled`
-     * is the ID-1 mute (a muted switch stands nothing). Twin of the iOS standMosaic.
-     */
-    fun stand(now: Double, enabled: Boolean): MosaicMoment {
-        if (armed) return this
-        return if (enabled) {
-            copy(startedAt = now - MosaicEnvelope.DURATION_SECONDS, settled = true, armed = true)
-        } else {
-            copy(armed = true)
-        }
-    }
-
-    /**
-     * Toggle isolation from a legend row: the same solver clears back to the full wash, another
-     * switches to them. Isolation exists only on the SETTLED wash, so a bloom in flight (or an
-     * unsettled room) ignores the tap outright: the one arming and the celebration gate are
-     * untouchable (INV-3), and a pure presentation value moves nothing but `isolation`. The previous
-     * value rides along as the crossfade's from-side. Twin of the iOS toggleIsolation.
-     */
-    fun toggleIsolation(userId: String, now: Double): MosaicMoment {
-        if (!settled) return this
-        val current = isolation?.solverId
-        return copy(
-            isolation = MosaicIsolation(
-                solverId = if (current == userId) null else userId,
-                previousSolverId = current,
-                changedAt = now,
-            ),
-        )
-    }
-}
+)
 
 /**
  * The completion confetti (owner ask 2026-07-11, amending §8's no-confetti line): a restrained drift

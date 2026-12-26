@@ -53,7 +53,7 @@ describe("title labels: the catalog equals vectors/analysis/title-labels.json", 
   it("ships every label to every platform that renders titles, the server card included", () => {
     for (const message of labels.values())
       expect([...message.platforms].sort()).toEqual(
-        ["android", "ios", "server", "web"].sort(),
+        ["ios", "server", "web"].sort(),
       );
   });
 });

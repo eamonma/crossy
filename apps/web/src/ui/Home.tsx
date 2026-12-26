@@ -1,5 +1,6 @@
 import { colorForUser, initialOf } from "@crossy/protocol";
-import { Link2Icon, PlayIcon, PlusIcon } from "@radix-ui/react-icons";
+import { Link2Icon, PlayIcon } from "@radix-ui/react-icons";
+import { SquareIcon } from "./SquareIcon";
 import { buildShareUrl } from "../domain/invite";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTheme } from "./useTheme";
@@ -185,7 +186,7 @@ function PanelEmpty({
     <div className="flex flex-col items-center justify-center gap-4 px-6 py-12 text-center">
       <p className="max-w-[24rem] text-body text-text-muted">{sentence}</p>
       <Button variant="default" onClick={onAction}>
-        <PlusIcon />
+        <SquareIcon name="new" />
         {actionLabel}
       </Button>
     </div>
@@ -262,7 +263,7 @@ function GamesPanel({
               variant={waits ? "secondary" : "default"}
               onClick={onCreate}
             >
-              <PlusIcon />
+              <SquareIcon name="new" />
               {Copy.shell.nav.newGame}
             </Button>
           )}

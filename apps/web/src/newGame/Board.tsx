@@ -4,7 +4,7 @@
 import { useRef } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChairFace, ShellChair, crewColor } from "../crews/CrewTable";
+import { ChairFace, ShellChair, crewPaint } from "../crews/CrewTable";
 import { Silhouette } from "../ui/Silhouette";
 import { useTheme } from "../ui/useTheme";
 import type { Item } from "./library";
@@ -61,9 +61,7 @@ export function Board({
               "--turn": `${TURN[seat.side]}deg`,
               "--along": seat.along,
               "--i": i,
-              ...(seat.slot !== null && {
-                "--person": crewColor(seat.slot, dark),
-              }),
+              ...(seat.slot !== null && crewPaint(seat.slot, dark)),
             })}
           >
             <div className="ng-seat-turn">

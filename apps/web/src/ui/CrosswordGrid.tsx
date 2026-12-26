@@ -37,6 +37,8 @@ export interface PresenceEntry {
    */
   avatarUrl: string | null;
   color: string;
+  /** The ink of the initial on `color` (initialInk.ts). */
+  ink: string;
   direction: Direction;
 }
 
@@ -194,7 +196,7 @@ function PresenceStack({
           fontWeight={700}
           textAnchor="middle"
           dominantBaseline="central"
-          fill="var(--presence-avatar-fg)"
+          fill={entry.ink}
         >
           {entry.initial}
         </text>

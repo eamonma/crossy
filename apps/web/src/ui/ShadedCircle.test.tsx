@@ -42,6 +42,7 @@ const ann: PresenceEntry = {
   initial: "A",
   avatarUrl: null,
   color: "teal",
+  ink: "white",
   direction: "across",
 };
 

@@ -6,7 +6,7 @@ const integer = /* @__PURE__ */ new Intl.NumberFormat("en");
 export const analysis = {
   /**
    * Analysis
-   * Note: Names the analysis of a solved game. The tab beside Clues once a game is solved, and on iOS and Android the button in the clue bar that opens it (shown in capitals by styling there; write it in sentence case). Also the spoken label of that button and, on Android, of the panel.
+   * Note: Names the analysis of a solved game. The tab beside Clues once a game is solved.
    */
   title: "Analysis",
   /**
@@ -1054,7 +1054,7 @@ export const common = {
 export const completion = {
   /**
    * {company, select, solo {Solved} other {Solved together}}
-   * Note: Says the puzzle is solved. Where the keyboard was, once a game is solved (Android), and in small capitals over the analysis (every platform). company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line. And it replaces the room's name in that Live Activity once the room is solved, on the lock screen (about 16 characters fit) and in the expanded Dynamic Island, again the together form for every solve.
+   * Note: Says the puzzle is solved. In small capitals over the analysis. company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line. And it replaces the room's name in that Live Activity once the room is solved, on the lock screen (about 16 characters fit) and in the expanded Dynamic Island, again the together form for every solve.
    */
   solved: (args: { company: string }): string => {
     switch (args.company) {
@@ -6596,7 +6596,7 @@ export const share = {
   card: {
     /**
      * Share card
-     * Note: Button in the analysis header that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
+     * Note: Button that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. In the analysis header on the web, and in the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
      */
     action: "Share card",
     /**

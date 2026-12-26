@@ -739,8 +739,7 @@ override and nothing extra: a label edited in one place and not the other fails 
 stays the authority, and each platform reads one place, its `Copy.titles.*` accessors, for labels
 and details alike, with notes and widths a translator can use. A translated label is a catalog
 translation of a frozen English source; the vector pins English only. The platforms' vector tests
-(web `titlesReadout.test.ts`, iOS `TitleLabelsVectorTests`, Android `TitleLabelsVectorTests`, API
-`titleLabels.test.ts`) stay as they are and keep reading the vector. The details are the catalog's
+(web `titlesReadout.test.ts`, API `titleLabels.test.ts`) stay as they are and keep reading the vector. The details are the catalog's
 alone; the vector never held them.
 
 **The share card reads data, not the catalog.** `packages/share-card` imports nothing

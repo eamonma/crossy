@@ -109,7 +109,7 @@ class Player(
     private var run: Run? = null
 
     /** The finish caption, up at rest after a play ends until the log moves, in its half. */
-    private data class FinishUp(val row: Int, val index: Int, val age: Double, val at: Double, val slot: Int)
+    private data class FinishUp(val row: Int, val index: Int, val age: Double, val at: Double)
 
     private var finish: FinishUp? = null
 
@@ -142,10 +142,6 @@ class Player(
         val placed: Int,
         /** The solve clock at the board's position, in seconds. */
         val clock: Double,
-        /** The caption up beside `caption`, older, during play. */
-        val partner: CaptionUp? = null,
-        /** The partner's row while it is read, lit with `lit`; -1 for none. */
-        val litAlso: Int = -1,
     )
 
     // ---- Layout --------------------------------------------------------------------------------
@@ -242,15 +238,13 @@ class Player(
                 val tl = r.timeline
                 val u = playSecond(m.clock, tl, t)
                 val at = r.feed.y(u) + offset(m.clock, t)
-                val partner = tl.partner(u)
                 val pos = tl.pos(u)
                 return Frame(
                     y = at, pos = pos, lit = tl.lit(u), ink = maxOf(0, rowCrossed(centres, at)), instant = false,
                     forward = true, playing = true, playSecond = minOf(u, tl.total),
                     finished = u >= tl.total || (m.clock.thenTo != null && u >= (m.clock.cap ?: Double.POSITIVE_INFINITY) - 1e-9),
                     caption = tl.caption(u), stamp = tl.stamp(u), left = tl.wall(maxOf(0.0, tl.total - u)),
-                    placed = placed(pos), clock = tl.clock(log, pos), partner = partner,
-                    litAlso = if (partner != null && partner.reading) partner.row else -1,
+                    placed = placed(pos), clock = tl.clock(log, pos),
                 )
             }
         }
@@ -261,7 +255,7 @@ class Player(
         val near = rowNearest(centres, y)
         val lit = if (centres.isEmpty() || abs(centres[near] - y) > atRest) -1 else near
         val u = playSecondAt(y)
-        val up = finish?.let { CaptionUp(it.row, it.index, it.age + maxOf(0.0, t - it.at), 1.0, false, it.slot) }
+        val up = finish?.let { CaptionUp(it.row, it.index, it.age + maxOf(0.0, t - it.at), 1.0, false) }
         return make(
             y, scrub(y, atRest), lit, near, instant = false, playing = false, u = u, finished = false,
             caption = up, left = timeline.wall(maxOf(0.0, timeline.total - u)),
@@ -498,7 +492,7 @@ class Player(
                     return
                 }
                 land(endRow)
-                f.caption?.let { finish = FinishUp(it.row, it.index, it.age, t, it.slot) }
+                f.caption?.let { finish = FinishUp(it.row, it.index, it.age, t) }
             }
             is Motion.Gliding -> {
                 land(m.glide.row)

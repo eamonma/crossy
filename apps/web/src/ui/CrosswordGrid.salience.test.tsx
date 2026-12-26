@@ -42,7 +42,8 @@ const friend = (userId: string): PresenceEntry => ({
   userId,
   initial: userId.toUpperCase(),
   avatarUrl: null,
-  color: "#3BC7B4",
+  color: "#16C2A5",
+  ink: "var(--cell-block)",
   direction: "across",
 });
 const noop = () => {};
@@ -192,7 +193,7 @@ describe("Y1: every layer the board paints has a tier", () => {
       word: [4, 5],
       wash: "#dff5f1",
       squares: new Map([
-        [5, { userId: "a", fill: "#3BC7B4", ink: "#000", initial: "A" }],
+        [5, { userId: "a", fill: "#16C2A5", ink: "#000", initial: "A" }],
       ]),
       leaving: false,
     };
@@ -207,7 +208,7 @@ describe("Y1: every layer the board paints has a tier", () => {
         ]),
         pencil: new Set([1, 25]),
         pencilMode: true,
-        flashes: new Map([[29, { color: "#3BC7B4", nonce: 1 }]]),
+        flashes: new Map([[29, { color: "#16C2A5", nonce: 1 }]]),
         rebus: { cell: 0, letters: "HEART" },
         flare,
       }),

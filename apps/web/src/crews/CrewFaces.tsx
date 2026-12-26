@@ -6,7 +6,7 @@ import type { CrewPerson } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Avatar, AvatarImage } from "@/components/ui/avatar";
 import { useTheme } from "../ui/useTheme";
-import { crewColor } from "./CrewTable";
+import { crewPaint } from "./CrewTable";
 import { calledAtTable } from "./words";
 
 export function CrewFace({
@@ -29,7 +29,7 @@ export function CrewFace({
       data-size={size}
       data-self={self || undefined}
       data-asked={person.asked || undefined}
-      style={{ "--person": crewColor(person.slot, dark) } as CSSProperties}
+      style={crewPaint(person.slot, dark) as CSSProperties}
     >
       <span>{initialOf(name)}</span>
       {person.avatarUrl !== null && !self && !person.asked && (

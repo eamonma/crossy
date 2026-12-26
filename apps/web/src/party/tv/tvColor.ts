@@ -1,6 +1,6 @@
 // The people's colours on the party TV. The TV paints the roster's night variants (ui/identityRoster.ts),
-// and in a dark room from a sofa the darker of them (cobalt, plum, magenta, rust, slate) sink into
-// the moonlit board: a wash of cobalt under a letter reads as navy. So the TV, and only the TV,
+// and in a dark room from a sofa the darker of them (blue, brown, plum, red, slate) sink into the
+// moonlit board: a wash of blue under a letter reads as navy. So the TV, and only the TV,
 // lifts each slot to a floor of perceptual lightness (OKLCH L), keeping its hue and as much of
 // its chroma as the screen can show. The lift is the roster's own colour, lighter: the same person
 // on the phone and on the TV, and no two people closer than the roster's own closest pair

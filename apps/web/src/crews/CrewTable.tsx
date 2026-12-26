@@ -13,6 +13,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { IDENTITY_ROSTER } from "../ui/identityRoster";
+import { initialInk } from "../ui/initialInk";
 import { useTheme } from "../ui/useTheme";
 import { nameAt, shapeFor } from "./tableLayout";
 import type { ChairStands } from "./tableLayout";
@@ -53,6 +54,12 @@ export function crewColor(slot: number, dark: boolean): string {
   const { light, dark: night } =
     IDENTITY_ROSTER[slot % IDENTITY_ROSTER.length]!;
   return dark ? night : light;
+}
+
+/** What a chair or a face is painted with: the person's colour, and the ink of an initial on it. */
+export function crewPaint(slot: number, dark: boolean) {
+  const color = crewColor(slot, dark);
+  return { "--person": color, "--person-ink": initialInk(color, dark) };
 }
 
 export function CrewTable({
@@ -115,7 +122,7 @@ export function CrewTable({
             style={
               {
                 "--turn": `${angle.toFixed(2)}deg`,
-                "--person": crewColor(chair.slot, dark),
+                ...crewPaint(chair.slot, dark),
               } as CSSProperties
             }
           >

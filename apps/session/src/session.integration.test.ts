@@ -522,6 +522,79 @@ describe("handshake (PROTOCOL.md §2)", () => {
   });
 });
 
+describe("a crew's colours are given first in its rooms (PROTOCOL.md §4, §12d; D28, D37)", () => {
+  /** Two people whose hashes land on one slot, so the room's own rule moves the second. */
+  const first = "0c0c0c0c-0000-4000-8000-000000000000";
+  const second = "0c0c0c0c-0000-4000-8000-000000000017";
+  const slotOf = (color: string): number =>
+    Number.parseInt(color.slice(1), 16) % 12;
+
+  it("D37: the welcome, a sync and playerConnected carry the crew's colours; with no crew they are the bytes they always were", async () => {
+    const gameId = await seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: [
+        { userId: first, role: "host" },
+        { userId: second, role: "solver" },
+      ],
+    });
+
+    /** What the first person's welcome says of both, and what they hear of the second arriving. */
+    async function colours(): Promise<{
+      welcome: Record<string, string>;
+      sync: Record<string, string>;
+      connected: string;
+    }> {
+      const of = (frame: unknown): Record<string, string> =>
+        Object.fromEntries(
+          (
+            frame as {
+              board: { participants: { userId: string; color: string }[] };
+            }
+          ).board.participants.map((p) => [p.userId, p.color]),
+        );
+      const watching = await connectAndHello(gameId, first);
+      const arriving = await connectAndHello(gameId, second);
+      const connected = (await watching.client.waitForType(
+        "playerConnected",
+      )) as unknown as { userId: string; color: string };
+      expect(connected.userId).toBe(second);
+      watching.client.sendJson({ type: "requestSync" });
+      const sync = await watching.client.waitForType("sync");
+      watching.client.close();
+      arriving.client.close();
+      await Promise.all([
+        watching.client.waitForClose(),
+        arriving.client.waitForClose(),
+      ]);
+      return {
+        welcome: of(watching.welcome),
+        sync: of(sync),
+        connected: connected.color,
+      };
+    }
+
+    const plain = { [first]: "#48ED25", [second]: "#46A38D" };
+    expect(await colours()).toEqual({
+      welcome: plain,
+      sync: plain,
+      connected: plain[second],
+    });
+
+    await adminPool.query(
+      "update games set crew_slots = $1::jsonb where game_id = $2",
+      [JSON.stringify({ [first]: 7, [second]: 9 }), gameId],
+    );
+    const crew = { [first]: "#48ED2B", [second]: "#46A391" };
+    expect(slotOf(crew[first]!)).toBe(7);
+    expect(slotOf(crew[second]!)).toBe(9);
+    expect(await colours()).toEqual({
+      welcome: crew,
+      sync: crew,
+      connected: crew[second],
+    });
+  });
+});
+
 describe("placeLetter to cellSet broadcast (PROTOCOL.md §6)", () => {
   it("broadcasts one cellSet to every connection for an accepted placeLetter", async () => {
     const a = randomUUID();

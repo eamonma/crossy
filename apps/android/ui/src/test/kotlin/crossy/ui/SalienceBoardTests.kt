@@ -79,18 +79,18 @@ class SalienceBoardTests {
         val rest = draw(ground, style, LINKED, friends(ground), on = false)
         val back = draw(ground, style, LINKED, friends(ground))
         val cell = ground.board.cell.toColor()
-        val poppy = ground.rosterColor(IdentityRoster.poppy).toColor()
+        val orange = ground.rosterColor(IdentityRoster.orange).toColor()
         // The square's ground, clear of every mark and of the outlined ring.
-        assertColor(poppy.copy(alpha = style.teammateAlpha / 2).compositeOver(cell), back.at(OUTSIDE, 18f, 18f))
+        assertColor(orange.copy(alpha = style.teammateAlpha / 2).compositeOver(cell), back.at(OUTSIDE, 18f, 18f))
         // The puck, left of its initial, and the arrow's body.
         val coat = back.at(OUTSIDE, 18f, 18f)
-        assertColor(poppy, rest.at(OUTSIDE, 26.2f, 30f))
-        assertColor(poppy.copy(alpha = 0.5f).compositeOver(coat), back.at(OUTSIDE, 26.2f, 30f))
-        assertColor(poppy.copy(alpha = 0.5f).compositeOver(coat), back.at(OUTSIDE, 29f, 6.5f))
+        assertColor(orange, rest.at(OUTSIDE, 26.2f, 30f))
+        assertColor(orange.copy(alpha = 0.5f).compositeOver(coat), back.at(OUTSIDE, 26.2f, 30f))
+        assertColor(orange.copy(alpha = 0.5f).compositeOver(coat), back.at(OUTSIDE, 29f, 6.5f))
         // Two friends on one square are one count, and it steps back too.
-        assertColor(ground.rosterColor(IdentityRoster.cobalt).toColor(), rest.at(TWO, 24f, 29f))
+        assertColor(ground.rosterColor(IdentityRoster.blue).toColor(), rest.at(TWO, 24f, 29f))
         assertColor(
-            ground.rosterColor(IdentityRoster.cobalt).toColor().copy(alpha = 0.5f).compositeOver(back.at(TWO, 18f, 18f)),
+            ground.rosterColor(IdentityRoster.blue).toColor().copy(alpha = 0.5f).compositeOver(back.at(TWO, 18f, 18f)),
             back.at(TWO, 24f, 29f),
         )
         assertColor(ground.rosterColor(IdentityRoster.teal).toColor(), back.at(INSIDE, 26.2f, 30f))
@@ -144,26 +144,26 @@ class SalienceBoardTests {
             assertEquals(1f, kept(isAcross = false).getValue(BoardLayer.OWN_OUTLINE))
             // On the board: the ring round a friend outside is as strong as it was.
             val back = draw(ground, style, LINKED, friends(ground))
-            assertColor(ground.rim(ground.rosterColor(IdentityRoster.poppy)).toColor(), back.at(OUTSIDE, 10f, RING))
+            assertColor(ground.rim(ground.rosterColor(IdentityRoster.orange)).toColor(), back.at(OUTSIDE, 10f, RING))
         }
     }
 
     @Test
     fun aCallsDuckGoesToItsOwnDepth_andNothingComesForwardOnTheWayDown_Y17() = everyLook { ground, style ->
         val call = GEOMETRY.wordCells(4, isAcross = false)
-        val poppy = ground.rosterColor(IdentityRoster.poppy).toColor()
+        val orange = ground.rosterColor(IdentityRoster.orange).toColor()
         fun puck(depth: Float, linked: Set<Int>) =
             draw(ground, style, linked, friends(ground), call = call, depth = depth).at(OUTSIDE, 26.2f, 30f)
         val ground0 = FlarePaint.duckedSquare(ground, 1f).toColor()
-        val full = poppy.copy(alpha = BoardDuck.treatment(1f)).compositeOver(
-            poppy.copy(alpha = style.teammateAlpha * BoardDuck.treatment(1f)).compositeOver(ground0),
+        val full = orange.copy(alpha = BoardDuck.treatment(1f)).compositeOver(
+            orange.copy(alpha = style.teammateAlpha * BoardDuck.treatment(1f)).compositeOver(ground0),
         )
         assertColor(full, puck(1f, LINKED))
         // At its deepest the call is the call's alone (Y18): the same with a linking clue as without.
         assertColor(puck(1f, emptySet()), puck(1f, LINKED))
         // A little way down the call asks for less than half, so the half stands.
         val early = FlarePaint.duckedSquare(ground, 0.2f).toColor()
-        assertColor(poppy.copy(alpha = 0.5f).compositeOver(poppy.copy(alpha = style.teammateAlpha / 2).compositeOver(early)), puck(0.2f, LINKED))
+        assertColor(orange.copy(alpha = 0.5f).compositeOver(orange.copy(alpha = style.teammateAlpha / 2).compositeOver(early)), puck(0.2f, LINKED))
     }
 
     // --- Harness ---
@@ -188,11 +188,11 @@ class SalienceBoardTests {
 
     /** One friend outside, one inside the linked entry, two together outside. */
     private fun friends(ground: GridGround) = mapOf(
-        OUTSIDE to listOf(PresenceMark("ada", "A", ground.rosterColor(IdentityRoster.poppy), isAcross = true)),
+        OUTSIDE to listOf(PresenceMark("ada", "A", ground.rosterColor(IdentityRoster.orange), isAcross = true)),
         INSIDE to listOf(PresenceMark("bee", "B", ground.rosterColor(IdentityRoster.teal), isAcross = false)),
         TWO to listOf(
-            PresenceMark("cat", "C", ground.rosterColor(IdentityRoster.cobalt), isAcross = true),
-            PresenceMark("dov", "D", ground.rosterColor(IdentityRoster.poppy), isAcross = false),
+            PresenceMark("cat", "C", ground.rosterColor(IdentityRoster.blue), isAcross = true),
+            PresenceMark("dov", "D", ground.rosterColor(IdentityRoster.orange), isAcross = false),
         ),
     )
 

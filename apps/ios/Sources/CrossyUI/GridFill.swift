@@ -62,6 +62,10 @@ public enum BoardPaint {
     /// (WCAG 1.4.11; GridGround.rim).
     public static let rimFloor: Double = 3
 
+    /// The least contrast of an initial on its person's colour (GridGround.initialInk): bold,
+    /// drawn large in its circle, and never the only thing that says who it is.
+    public static let initialFloor: Double = 3
+
     /// Points to module units at the camera's scale, so a 2 pt rim draws 2 pt at any
     /// zoom. Capped at an eighth of the cell so a far zoom-out never lets a rim swallow
     /// its square.

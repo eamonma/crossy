@@ -38,16 +38,24 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import crossy.party.LogRowKind
 import crossy.party.WordDirection
+import crossy.protocol.Board
+import crossy.protocol.Cell
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
 import crossy.protocol.Clues
 import crossy.protocol.ClueRef
 import crossy.protocol.Direction
 import crossy.protocol.EndgameKeystroke
+import crossy.protocol.GameStatus
 import crossy.protocol.KeystrokesResponse
+import crossy.protocol.Participant
 import crossy.protocol.PlaybackState
+import crossy.protocol.Role
 import crossy.protocol.RoomPlayback
+import crossy.protocol.ServerMessage
+import crossy.protocol.WelcomeMessage
 import crossy.protocol.WirePick
+import crossy.store.GameStore
 import crossy.store.PartyFrame
 import crossy.store.endgame.Chip
 import crossy.store.endgame.EndgameData
@@ -171,6 +179,47 @@ class FinishedRoomTests {
         compose.onNodeWithText(Copy.endgame.moments.replayKept).assertIsDisplayed()
     }
 
+    // MARK: The actions under the board
+
+    /** A room opened after its finish, as the server sends it, with no game behind it for the replay. */
+    private fun solved(onShareCard: (() -> Unit)?) = show {
+        val store = androidx.compose.runtime.remember {
+            GameStore().also {
+                val board = Board(
+                    seq = 1, status = GameStatus.COMPLETED, firstFillAt = null, completedAt = "2026-12-22T19:58:00.000Z", abandonedAt = null,
+                    cells = List(9) { Cell("A", "ann") }, checkedWrongCells = emptyList(), checkCount = 0,
+                    participants = listOf(Participant("ann", "Ann", "#000001", Role.SOLVER, connected = true)),
+                    cursors = emptyList(), recentCommandIds = emptyList(), stats = null,
+                )
+                it.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity("ann", Role.SOLVER), board)))
+            }
+        }
+        RoomScreen(store = store, puzzle = PUZZLE, roomName = "Room", onShareCard = onShareCard)
+    }
+
+    @Test
+    fun everyFinishedRoomHasItsCluesAndItsShareCard_andNoAnalysis() {
+        var shared = 0
+        solved { shared += 1 }
+        compose.onNodeWithText("Analysis", ignoreCase = true).assertDoesNotExist()
+        compose.onNodeWithText(Copy.share.card.action).assertIsDisplayed()
+        compose.onNodeWithText(Copy.share.card.action).performClick()
+        assertEquals(1, shared)
+        val action = compose.onNodeWithText(Copy.share.card.action).fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)
+        assertEquals(Copy.share.card.hint, action?.label)
+        compose.onNodeWithText(Copy.solve.clueList.title).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Middle").assertExists()
+        compose.onNodeWithText("Analysis", ignoreCase = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aRoomWithNoGameBehindItOffersNoShareCard() {
+        solved(onShareCard = null)
+        compose.onNodeWithText(Copy.solve.clueList.title).assertIsDisplayed()
+        compose.onNodeWithText(Copy.share.card.action).assertDoesNotExist()
+    }
+
     // MARK: Stepped out of the room's replay
 
     private class Player : RemoteHandle {
@@ -244,13 +293,13 @@ class FinishedRoomTests {
     fun everyActionUnderAFinishedRoomIsWhole_atTheLargestText() {
         for (width in listOf(360, 411)) for (remote in listOf(null, steppedOut())) {
             show(fontScale = 2f) {
-                Box(Modifier.width(width.dp)) { EndgameActions(GridGround.STUDIO, {}, {}, {}, hasReactions = true, remote = remote) }
+                Box(Modifier.width(width.dp)) { EndgameActions(GridGround.STUDIO, {}, {}, hasReactions = true, remote = remote) }
             }
-            for (label in listOf(Copy.solve.clueList.title, Copy.share.card.action, Copy.analysis.title)) {
+            for (label in listOf(Copy.solve.clueList.title, Copy.share.card.action)) {
                 compose.onNodeWithText(label, useUnmergedTree = true).assertWhole("$label at $width")
             }
             // The reaction button has the last 64.
-            assertTrue(compose.onNodeWithText(Copy.analysis.title, useUnmergedTree = true).getBoundsInRoot().right <= (width - 64).dp)
+            assertTrue(compose.onNodeWithText(Copy.share.card.action, useUnmergedTree = true).getBoundsInRoot().right <= (width - 64).dp)
         }
     }
 

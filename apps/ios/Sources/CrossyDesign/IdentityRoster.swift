@@ -1,8 +1,8 @@
 // The twelve-color identity roster (apps/ios/DESIGN.md §3, ID-8): the only color in
 // the system. Each color is a light-ground/dark-ground pair, tuned to hold on bone
-// and on void, distinct at 12 px in the corner of a cell. Values are a starting set
-// pending the on-device contrast pass; the structure (12, paired per ground,
-// hash-indexed) does not move.
+// and on void, distinct at 12 px in the corner of a cell. The values may
+// be tuned, and then every client's copy moves with vectors/identity/roster.json; the
+// structure (12, paired per ground, hash-indexed) does not move.
 //
 // Ratification status: the hash (IdentityHash.fnv1a32) is the ratified cross-client
 // contract (root DESIGN.md §8; canonical code apps/session/src/color.ts). The roster
@@ -26,25 +26,25 @@ public struct IdentityColor: Hashable, Sendable {
 }
 
 public enum IdentityRoster {
-    public static let violet = IdentityColor(name: "violet", lightGround: RGBColor(0x6F66D4), darkGround: RGBColor(0x9D95FF))
-    public static let poppy = IdentityColor(name: "poppy", lightGround: RGBColor(0xDE5722), darkGround: RGBColor(0xFF7A50))
-    public static let teal = IdentityColor(name: "teal", lightGround: RGBColor(0x17917F), darkGround: RGBColor(0x3BC7B4))
-    public static let magenta = IdentityColor(name: "magenta", lightGround: RGBColor(0xC2497D), darkGround: RGBColor(0xE06B9E))
-    public static let ochre = IdentityColor(name: "ochre", lightGround: RGBColor(0xC98A1B), darkGround: RGBColor(0xE0A93E))
-    public static let cobalt = IdentityColor(name: "cobalt", lightGround: RGBColor(0x3D6BD6), darkGround: RGBColor(0x6E93E8))
-    public static let moss = IdentityColor(name: "moss", lightGround: RGBColor(0x6B8F3C), darkGround: RGBColor(0x90B45E))
-    public static let rust = IdentityColor(name: "rust", lightGround: RGBColor(0xB0503C), darkGround: RGBColor(0xD97862))
-    public static let plum = IdentityColor(name: "plum", lightGround: RGBColor(0x8A4E9E), darkGround: RGBColor(0xB278C6))
-    public static let cyan = IdentityColor(name: "cyan", lightGround: RGBColor(0x2596A8), darkGround: RGBColor(0x4FBCCE))
-    public static let coral = IdentityColor(name: "coral", lightGround: RGBColor(0xE06A5A), darkGround: RGBColor(0xF4917F))
-    public static let slate = IdentityColor(name: "slate", lightGround: RGBColor(0x5E6B8C), darkGround: RGBColor(0x8C99BA))
+    public static let violet = IdentityColor(name: "violet", lightGround: RGBColor(0x8B68E8), darkGround: RGBColor(0xC0A8FF))
+    public static let orange = IdentityColor(name: "orange", lightGround: RGBColor(0xF56C2A), darkGround: RGBColor(0xFF7C00))
+    public static let teal = IdentityColor(name: "teal", lightGround: RGBColor(0x01887E), darkGround: RGBColor(0x16C2A5))
+    public static let pink = IdentityColor(name: "pink", lightGround: RGBColor(0xE5619D), darkGround: RGBColor(0xFF8CC0))
+    public static let gold = IdentityColor(name: "gold", lightGround: RGBColor(0xC29C0C), darkGround: RGBColor(0xE9B12C))
+    public static let blue = IdentityColor(name: "blue", lightGround: RGBColor(0x0A6ADB), darkGround: RGBColor(0x5295FE))
+    public static let green = IdentityColor(name: "green", lightGround: RGBColor(0x599D33), darkGround: RGBColor(0x93C850))
+    public static let brown = IdentityColor(name: "brown", lightGround: RGBColor(0x98551B), darkGround: RGBColor(0xB98963))
+    public static let plum = IdentityColor(name: "plum", lightGround: RGBColor(0x883498), darkGround: RGBColor(0xC56ED6))
+    public static let sky = IdentityColor(name: "sky", lightGround: RGBColor(0x37A5D3), darkGround: RGBColor(0x68C3ED))
+    public static let red = IdentityColor(name: "red", lightGround: RGBColor(0xD32C3B), darkGround: RGBColor(0xFC596C))
+    public static let slate = IdentityColor(name: "slate", lightGround: RGBColor(0x485570), darkGround: RGBColor(0x9698BA))
 
     /// The roster in slot order, exactly the apps/ios/DESIGN.md §3 table order.
     /// Slot order is part of the (proposed) cross-client contract: reordering
     /// reassigns everyone's color.
     public static let colors: [IdentityColor] = [
-        violet, poppy, teal, magenta, ochre, cobalt,
-        moss, rust, plum, cyan, coral, slate,
+        violet, orange, teal, pink, gold, blue,
+        green, brown, plum, sky, red, slate,
     ]
 
     /// Roster slot for a user: `fnv1a32(user_id) mod 12`. Deterministic and

@@ -4,11 +4,7 @@
 // Across/Down list where a tap jumps the cursor to a clue. The browser marks the active row and washes
 // the crossing and cross-referenced rows (achromatic emphasis, DESIGN.md §3; D26), and de-emphasizes a
 // fully filled word. iOS opens its list over the keys (17.4); here it is still a bottom sheet on a solid
-// token surface, with swipe-down to dismiss carried by the sheet.
-//
-// A COMPLETED room grows the analysis surface (owner ruling 2026-07-13; iOS ClueChrome): the slot keeps
-// its frame as the gold "Analysis" door, and the browser sheet gains a Clues/Analysis segmented pair
-// (AnalysisTabPicker), the Analysis tab showing the post-game AnalysisPanel.
+// token surface, with swipe-down to dismiss carried by the sheet. The endgame opens the same sheet.
 
 package crossy.ui
 
@@ -18,12 +14,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,9 +28,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -117,9 +108,8 @@ internal fun clueRowState(row: ClueBrowserRow): String? = when {
  *  for the whole puzzle; the lines the clue takes are centred in the slot; a longer clue steps its type
  *  once (ClueSlotType, over real line counts from the text measurer) and fades at its tail past that.
  *  A tap opens the clue list. While a rebus entry composes the clue keeps the slot: the entry stands
- *  beside its square (design/solve/REBUS.md R8), and the slot offers Rebus to TalkBack (R27). A
- *  completed room's slot is the gold Analysis door. The list itself stays the
- *  bottom sheet (ClueBrowserSheet); the room owns whether it is open, so the vote and Escape can
+ *  beside its square (design/solve/REBUS.md R8), and the slot offers Rebus to TalkBack (R27). The
+ *  list itself stays the bottom sheet (ClueBrowserSheet); the room owns whether it is open, so the vote and Escape can
  *  close it. */
 @Composable
 fun ClueSlot(
@@ -138,74 +128,50 @@ fun ClueSlot(
     onBrowserOpenChange: (Boolean) -> Unit = {},
     // Jump the cursor to a browser row (the room sets the selection; the list closes).
     onJump: (ClueBrowserRow) -> Unit = {},
-    // The completed room grows the analysis surface (owner ruling 2026-07-13): the slot becomes the gold
-    // Analysis door and the sheet gains the Clues/Analysis tabs.
-    completed: Boolean = false,
-    analysisPhase: AnalysisModel.Phase = AnalysisModel.Phase.Idle,
-    analysisMembers: List<RosterMember> = emptyList(),
-    selfUserId: String? = null,
-    onOpenAnalysis: () -> Unit = {},
-    isolatedSolverId: String? = null,
-    onIsolateSolver: ((String) -> Unit)? = null,
-    onShareCard: (() -> Unit)? = null,
-    company: String = solvedCompany(null, null),
 ) {
-    val tokens = ground.tokens
     val hasBrowser = acrossRows.isNotEmpty() || downRows.isNotEmpty()
     val open by rememberUpdatedState(onBrowserOpenChange)
     Box(
         modifier
             .clip(RoundedCornerShape(SLOT_CORNER_RADIUS.dp))
-            .background(if (completed) AnalysisPalette.doorWash(ground).toColor() else tokens.cell.toColor()),
+            .background(ground.tokens.cell.toColor()),
     ) {
-        when {
-            completed -> AnalysisDoor(ground) { open(true); onOpenAnalysis() }
-            else -> Box(
-                Modifier
-                    .fillMaxSize()
-                    // The whole slot is the list's door: one element reads the clue's spoken name and prose,
-                    // a button that shows all clues where one opens.
-                    .then(
-                        if (hasBrowser) {
-                            Modifier.semantics(mergeDescendants = true) {
-                                contentDescription = clueBarSpeech(clue)
-                                role = Role.Button
-                                stateDescription = Copy.solve.clueList.show
-                                onClick { open(true); true }
-                                if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
-                            }
-                        } else {
-                            Modifier.semantics(mergeDescendants = true) {
-                                contentDescription = clueBarSpeech(clue)
-                                if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
-                            }
-                        },
-                    )
-                    .pointerInput(hasBrowser) {
-                        if (hasBrowser) detectTapGestures { open(true) }
+        Box(
+            Modifier
+                .fillMaxSize()
+                // The whole slot is the list's door: one element reads the clue's spoken name and prose,
+                // a button that shows all clues where one opens.
+                .then(
+                    if (hasBrowser) {
+                        Modifier.semantics(mergeDescendants = true) {
+                            contentDescription = clueBarSpeech(clue)
+                            role = Role.Button
+                            stateDescription = Copy.solve.clueList.show
+                            onClick { open(true); true }
+                            if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
+                        }
+                    } else {
+                        Modifier.semantics(mergeDescendants = true) {
+                            contentDescription = clueBarSpeech(clue)
+                            if (accessibilityActions.isNotEmpty()) customActions = accessibilityActions
+                        }
                     },
-            ) {
-                ClueSlotWords(clue, ground, layout, maxClueNumber)
-            }
+                )
+                .pointerInput(hasBrowser) {
+                    if (hasBrowser) detectTapGestures { open(true) }
+                },
+        ) {
+            ClueSlotWords(clue, ground, layout, maxClueNumber)
         }
     }
 
-    if (browserOpen && (hasBrowser || completed)) {
+    if (browserOpen && hasBrowser) {
         ClueBrowserSheet(
             acrossRows = acrossRows,
             downRows = downRows,
             ground = ground,
             onJump = { row -> onJump(row); open(false) },
             onDismiss = { open(false) },
-            completed = completed,
-            analysisPhase = analysisPhase,
-            analysisMembers = analysisMembers,
-            selfUserId = selfUserId,
-            onOpenAnalysis = onOpenAnalysis,
-            isolatedSolverId = isolatedSolverId,
-            onIsolateSolver = onIsolateSolver,
-            onShareCard = onShareCard,
-            company = company,
         )
     }
 }
@@ -339,42 +305,6 @@ private fun Modifier.tailFade(lastLineTop: Float, lineHeight: Float): Modifier =
         )
     }
 
-/** The gold Analysis door, the completed bar's rest content (iOS analysisDoor): analysis.title in
- *  capitals in the text gold, a trailing chevron in the line gold, over a faint gold ground. A tap melts
- *  the sheet open on the Analysis tab. One button named for the tab it opens, so TalkBack stops once
- *  and Voice Access's "tap Analysis" finds it (ACCESSIBILITY.md A7). */
-@Composable
-private fun AnalysisDoor(ground: GridGround, onTap: () -> Unit) {
-    val currentTap by rememberUpdatedState(onTap)
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .pointerInput(Unit) { detectTapGestures { currentTap() } }
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-            .semantics(mergeDescendants = true) {
-                contentDescription = Copy.analysis.title
-                role = Role.Button
-                onClick { currentTap(); true }
-            },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            Copy.analysis.title.uppercase(),
-            color = AnalysisPalette.goldText(ground).toColor(),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.4.sp,
-        )
-        Text(
-            "›",
-            color = AnalysisPalette.gold(ground).toColor(),
-            fontSize = 22.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-
 /** The clue browser: the scrollable Across/Down list the bar opens (iOS ClueChrome.browserList). A
  *  bottom sheet carries the swipe-down dismissal; a tap on a row jumps and closes. The active row wears
  *  a quiet ink wash, the crossing word half of one, a cross-referenced clue a fainter rung, and a
@@ -387,35 +317,10 @@ internal fun ClueBrowserSheet(
     ground: GridGround,
     onJump: (ClueBrowserRow) -> Unit,
     onDismiss: () -> Unit,
-    completed: Boolean = false,
-    analysisPhase: AnalysisModel.Phase = AnalysisModel.Phase.Idle,
-    analysisMembers: List<RosterMember> = emptyList(),
-    selfUserId: String? = null,
-    onOpenAnalysis: () -> Unit = {},
-    isolatedSolverId: String? = null,
-    onIsolateSolver: ((String) -> Unit)? = null,
-    onShareCard: (() -> Unit)? = null,
-    company: String = solvedCompany(null, null),
     endgameClues: Boolean = false,
 ) {
     val tokens = ground.tokens
     val sheetState = rememberModalBottomSheetState()
-    // A completed room opens on the Analysis tab (the gold door leads there); the picker switches to the
-    // clue sections. A live room never carries the tab pair (AnalysisChrome.tabbed), so this is Clues.
-    var tab by remember { mutableStateOf(if (completed) AnalysisTab.ANALYSIS else AnalysisTab.CLUES) }
-    // Kick the idempotent fetch whenever the Analysis tab is the one showing (the tab-open edge, beside
-    // the completion edge the room already drives).
-    LaunchedEffect(tab, completed) {
-        if (AnalysisChrome.showsAnalysis(completed, tab)) onOpenAnalysis()
-    }
-    // The sheet's bottom bleed: the ModalBottomSheet draws edge to edge and its default insets
-    // (BottomSheetDefaults.windowInsets) pad only the top and sides, so the scroll content bleeds
-    // under the system navigation bar, the Android twin of iOS's melt geometry overshooting the
-    // safe-area bottom by ChromeLayout.sheetBottomBleed. The completed sheet grows tall enough to
-    // scroll, so margin the completed scroll by that same bleed (margin == bleed, iOS commit
-    // 78237ad) and its last analysis rows land above the nav bar instead of under it. Mid-solve the
-    // clue list is short and anchored, so no margin then, matching iOS's `completed ? bleed : 0`.
-    val bleed = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -427,30 +332,10 @@ internal fun ClueBrowserSheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 12.dp)
-                .padding(bottom = 24.dp + if (completed) bleed else 0.dp),
+                .padding(bottom = 24.dp),
         ) {
-            if (AnalysisChrome.tabbed(completed)) {
-                AnalysisTabPicker(
-                    selection = tab,
-                    onSelect = { tab = it },
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-                )
-            }
-            if (AnalysisChrome.showsAnalysis(completed, tab)) {
-                AnalysisPanel(
-                    phase = analysisPhase,
-                    members = analysisMembers,
-                    selfUserId = selfUserId,
-                    ground = ground,
-                    isolatedSolverId = isolatedSolverId,
-                    onIsolateSolver = onIsolateSolver,
-                    onShareCard = onShareCard,
-                    company = company,
-                )
-            } else {
-                ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = true)), acrossRows, ground, onJump, endgameClues)
-                ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = false)), downRows, ground, onJump, endgameClues)
-            }
+            ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = true)), acrossRows, ground, onJump, endgameClues)
+            ClueBrowserSection(Copy.solve.direction.name(direction = directionCode(isAcross = false)), downRows, ground, onJump, endgameClues)
         }
     }
 }

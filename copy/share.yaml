@@ -17,12 +17,12 @@ platforms: [web, ios, android, server]
 banned:
   cell: Say square, the solver's word.
 messages:
-  # The Share card button, in the analysis header
+  # The Share card button, in the analysis header on the web and under a finished room on the phones
 
   share.card.action:
     text: Share card
     platforms: [web, ios, android]
-    note: Button in the analysis header that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
+    note: Button that makes an image of the solved game (the share card) and opens the share sheet with it, or on a computer copies or downloads it. In the analysis header on the web, and in the bar under a finished room on Android. Also its spoken label. On iOS, in a finished room showing the endgame, also the first row of the room's share menu.
   share.card.hint:
     text: Opens the share sheet with an image of this solve.
     platforms: [ios, android]

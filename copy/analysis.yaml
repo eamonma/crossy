@@ -3,7 +3,7 @@
 # on web, the replay that plays the solve back on the board.
 # The headline numbers and the stand-in for a departed solver are also painted on the share card,
 # which the server renders, so this surface ships to the server; every key only the panel shows
-# says platforms: [web, ios, android].
+# says platforms: [web, ios].
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
 # After an edit, run `pnpm copy:gen` and commit the outputs. Unchecked, so keep them by hand:
 # sentence case; a progress label ends in … and its entry says inProgress: true; a name is an arg
@@ -13,7 +13,7 @@
 # the titles are copy/titles.yaml; the share card's button is copy/share.yaml.
 # The endgame is pinned for a rethink (design/post-game/RETHINK.md): keep these few and plain.
 surface: analysis
-platforms: [web, ios, android, server]
+platforms: [web, ios, server]
 banned:
   fastest: People are never scored against each other (ANALYSIS.md, the one law).
   slowest: People are never scored against each other (ANALYSIS.md, the one law).
@@ -24,19 +24,19 @@ banned:
 messages:
   analysis.title:
     text: Analysis
-    platforms: [web, ios, android]
-    note: Names the analysis of a solved game. The tab beside Clues once a game is solved, and on iOS and Android the button in the clue bar that opens it (shown in capitals by styling there; write it in sentence case). Also the spoken label of that button and, on Android, of the panel.
+    platforms: [web, ios]
+    note: Names the analysis of a solved game. The tab beside Clues once a game is solved.
 
   # States
 
   analysis.loading:
     text: Loading…
     inProgress: true
-    platforms: [web, ios, android]
+    platforms: [web, ios]
     note: Shown in the panel while the analysis of the solved game loads.
   analysis.unavailable:
     text: Analysis isn't available for this game.
-    platforms: [web, ios, android]
+    platforms: [web, ios]
     note: Shown in the panel when the analysis could not be loaded after a few tries. Nothing the person can do helps; there is no retry.
 
   # The headline numbers. On the share card too (web and the server render it), where they show in
@@ -44,7 +44,7 @@ messages:
 
   analysis.stats.time:
     text: Time
-    platforms: [web, ios, android]
+    platforms: [web, ios]
     note: Label over the time the room spent solving, with long breaks between sittings left out. In the panel's first number cell, which is narrow (about 8 characters on a small phone or beside the web sidebar); one short word. The share card has more room and says Active time (share.card.time). Shown in capitals by styling; write it in sentence case.
   analysis.stats.solvers:
     text: Solvers
@@ -61,75 +61,37 @@ messages:
 
   analysis.legend.caption:
     text: Each square shows who solved it first.
-    platforms: [web, ios, android]
+    platforms: [web, ios]
     note: Line under the list of solvers and their colors. Each square of the solved board takes the color of the person who solved it first.
-  analysis.legend.captionTappable:
-    text: Each square shows who solved it first. Tap a solver to see just theirs.
-    platforms: [ios, android]
-    note: Line under the list of solvers once each solver in it can be tapped. Tapping one shows only the squares they solved first.
-  analysis.legend.isolatedSelf:
-    text: Showing only the squares you solved. Tap again for everyone.
-    platforms: [ios, android]
-    note: Line under the list of solvers while the board shows only the squares this person solved first. Tapping their name again shows everyone's.
-  analysis.legend.isolated:
-    text: Showing only the squares {name} solved. Tap again for everyone.
-    args: { name: string }
-    platforms: [ios, android]
-    note: Line under the list of solvers while the board shows only the squares one other person solved first. name is that person's display name, as they chose it; keep it whole and out of any possessive form.
-  analysis.legend.hint.everyone:
-    text: Shows everyone's squares again.
-    platforms: [ios, android]
-    note: Spoken hint of a solver in the list while the board shows only their squares. Activating it shows every solver's squares again.
-    overrides:
-      android:
-        text: Show everyone's squares again
-        why: TalkBack reads this action after "Double-tap to", so it is a verb phrase. VoiceOver reads a hint on its own, so it describes.
-  analysis.legend.hint.own:
-    text: Shows only your squares on the board.
-    platforms: [ios, android]
-    note: Spoken hint of the person's own entry in the list of solvers. Activating it shows only the squares they solved first.
-    overrides:
-      android:
-        text: Show only your squares on the board
-        why: TalkBack reads this action after "Double-tap to", so it is a verb phrase. VoiceOver reads a hint on its own, so it describes.
-  analysis.legend.hint.other:
-    text: Shows only their squares on the board.
-    platforms: [ios, android]
-    note: Spoken hint of another person in the list of solvers. Activating it shows only the squares that person solved first.
-    overrides:
-      android:
-        text: Show only their squares on the board
-        why: TalkBack reads this action after "Double-tap to", so it is a verb phrase. VoiceOver reads a hint on its own, so it describes.
-
   # Momentum: the room's tempo over the solve
 
   analysis.section.momentum:
     text: Momentum
-    platforms: [web, ios, android]
+    platforms: [web, ios]
     note: Heading over the ribbon that draws the room's solving speed over the solve. Shown in capitals by styling.
   analysis.momentum.caption:
     text: Height tracks solving speed over the course of the solve.
-    platforms: [web, ios, android]
+    platforms: [web, ios]
     note: Line under the ribbon when the solve had no pause worth marking. The ribbon is taller where the room solved squares faster.
   analysis.momentum.captionPause:
     text: Height tracks solving speed. The shaded span is the room's longest pause; the marker is where solving picked back up.
-    platforms: [web, ios, android]
+    platforms: [web, ios]
     note: Line under the ribbon when it marks the room's longest pause. The ribbon is taller where the room solved faster; a shaded band covers the pause and a small marker stands where solving resumed.
   analysis.momentum.pickedUp:
     text: picked up
-    platforms: [web, ios, android]
+    platforms: [web, ios]
     note: Tiny label drawn on the ribbon beside the marker where solving resumed after the longest pause. Lowercase on purpose. About 60 points of room; keep it as short as your language allows.
   analysis.momentum.speech.pause:
     text: Solving tempo over time, longest pause shaded, and where solving picked back up marked
-    platforms: [web, ios, android]
+    platforms: [web, ios]
     note: Spoken label of the ribbon when it marks the room's longest pause. Describes a picture.
   analysis.momentum.speech.plain:
     text: Solving tempo over time
-    platforms: [web, ios, android]
+    platforms: [web, ios]
     note: Spoken label of the ribbon when the solve had no pause worth marking. Describes a picture.
   analysis.momentum.speech.flat:
     text: Solving tempo, a quiet flat line for a short solve
-    platforms: [web, ios, android]
+    platforms: [web, ios]
     note: Spoken label of the ribbon when the solve was too short to draw a shape. Describes a picture.
 
   # Replay, web only: the ribbon plays the solve back on the board
@@ -160,5 +122,5 @@ messages:
 
   analysis.section.titles:
     text: Titles
-    platforms: [web, ios, android]
+    platforms: [web, ios]
     note: Heading over each solver's title, the one superlative each earned (copy/titles.yaml). Shown in capitals by styling.

@@ -114,6 +114,7 @@ export async function assembleShareCard(
     .select({
       completedAt: schema.gameState.completedAt,
       name: schema.games.name,
+      crewSlots: schema.games.crewSlots,
       puzzleRows: sql<number>`(${schema.games.puzzleSnapshot} ->> 'rows')::int`,
       puzzleCols: sql<number>`(${schema.games.puzzleSnapshot} ->> 'cols')::int`,
       puzzleBlocks: sql<number[]>`${schema.games.puzzleSnapshot} -> 'blocks'`,
@@ -155,6 +156,8 @@ export async function assembleShareCard(
       userId: m.userId,
       joinedAt: m.joinedAt.toISOString(),
     })),
+    // A crew's own colours, given first as the session gives them (D37).
+    row.crewSlots ?? {},
   );
   const nameById = new Map(members.map((m) => [m.userId, m.name]));
 

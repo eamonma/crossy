@@ -13,13 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -42,15 +40,12 @@ import crossy.protocol.Direction
 import crossy.store.endgame.GridWord
 import crossy.ui.copy.Copy
 
-internal enum class EndgameSheet { CLUES, ANALYSIS }
-
 private val ACTION_PADDING = 12.dp
 
 @Composable
 internal fun EndgameActions(
     ground: GridGround,
     onOpenClues: () -> Unit,
-    onOpenAnalysis: (() -> Unit)?,
     onShareCard: (() -> Unit)?,
     hasReactions: Boolean,
     modifier: Modifier = Modifier,
@@ -67,16 +62,20 @@ internal fun EndgameActions(
         HorizontalDivider(color = tokens.gridLine.toColor())
         BoxWithConstraints(Modifier.weight(1f).padding(start = 8.dp, end = if (hasReactions) 64.dp else 8.dp)) {
             val actions = listOfNotNull(
-                Copy.solve.clueList.title to onOpenClues,
-                onShareCard?.let { Copy.share.card.action to it },
-                onOpenAnalysis?.let { Copy.analysis.title to it },
+                Triple(Copy.solve.clueList.title, null, onOpenClues),
+                onShareCard?.let { Triple(Copy.share.card.action, Copy.share.card.hint, it) },
             )
-            // The bar keeps its height and its three words, so they share the width there is.
+            // The bar keeps its height and its words, so they share the width there is.
             val room = maxWidth - ACTION_PADDING * 2 * actions.size - if (remote != null) 48.dp else 0.dp
             val style = fittedStyle(actions.map { it.first }, MaterialTheme.typography.labelLarge, room)
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                for ((label, onClick) in actions) {
-                    TextButton(onClick, contentPadding = PaddingValues(horizontal = ACTION_PADDING, vertical = 8.dp)) {
+                for ((label, hint, onClick) in actions) {
+                    TextButton(
+                        onClick,
+                        // The hint says what the tap does, after TalkBack's "Double-tap to".
+                        modifier = if (hint == null) Modifier else Modifier.semantics { onClick(label = hint, action = null) },
+                        contentPadding = PaddingValues(horizontal = ACTION_PADDING, vertical = 8.dp),
+                    ) {
                         Text(label, color = tokens.ink.toColor(), style = style, maxLines = 1, softWrap = false)
                     }
                 }
@@ -181,25 +180,6 @@ internal fun EndgameClueSheet(
         onDismiss = onDismiss,
         endgameClues = true,
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun EndgameAnalysisSheet(
-    ground: GridGround,
-    onDismiss: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(),
-        containerColor = ground.tokens.canvas.toColor(),
-        contentColor = ground.tokens.ink.toColor(),
-    ) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp)) {
-            content()
-        }
-    }
 }
 
 /** A late joiner can read the clue and see its answer on the board with no play log. */

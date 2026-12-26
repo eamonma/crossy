@@ -15,7 +15,7 @@ import { TV_FLARE_MS, TvCall, tvBoardFlare } from "./TvCall";
 
 const puzzle = fixturePuzzle();
 const word = puzzle.acrossClues.find((c) => c.number === 4)!;
-const COLORS: Record<string, string> = { mara: "#9D95FF", jun: "#FF7A50" };
+const COLORS: Record<string, string> = { mara: "#C0A8FF", jun: "#FF7C00" };
 const colorOf = (id: string) => COLORS[id] ?? "grey";
 
 function call(names: [string, string, number][]): FlareShown {
@@ -47,7 +47,7 @@ describe("F19 the TV's call", () => {
         squares={null}
       />,
     );
-    expect(html).toMatch(/style="color:#9D95FF"[^>]*>Mara</);
+    expect(html).toMatch(/style="color:#C0A8FF"[^>]*>Mara</);
     expect(html).toContain(" is here");
     expect(html).toContain(
       Copy.solve.clueName({ number: 4, direction: "across" }),
@@ -69,8 +69,8 @@ describe("F19 the TV's call", () => {
         squares={null}
       />,
     );
-    expect(html).toMatch(/color:#9D95FF[^>]*>Mara</);
-    expect(html).toMatch(/color:#FF7A50[^>]*>Jun</);
+    expect(html).toMatch(/color:#C0A8FF[^>]*>Mara</);
+    expect(html).toMatch(/color:#FF7C00[^>]*>Jun</);
     expect(html).toContain(" and ");
     expect(html).toContain(" are here");
   });
@@ -88,15 +88,15 @@ describe("F19 the TV's call", () => {
       />,
     );
     expect(html.match(/class="tv-sq"/g)).toHaveLength(3);
-    expect(html).toMatch(/data-called="true"[^>]*style="--at:#9D95FF"/);
+    expect(html).toMatch(/data-called="true"[^>]*style="--at:#C0A8FF"/);
     expect(html).toContain(">S<");
   });
 
   it("F19: the TV's board lights the called word in the caller's colour, the called square solid", () => {
     const f = tvBoardFlare(call([["mara", "Mara", 8]]), "on", colorOf);
     expect(f.word).toEqual([7, 8, 9]);
-    expect(f.wash).toContain("#9D95FF");
-    expect(f.squares.get(8)?.fill).toContain("#9D95FF");
+    expect(f.wash).toContain("#C0A8FF");
+    expect(f.squares.get(8)?.fill).toContain("#C0A8FF");
     expect(f.squares.get(8)?.initial).toBe("M");
   });
 });

@@ -20,9 +20,9 @@ const shown: FlareShown = {
 
 describe("F8, F14 the board's marks", () => {
   it("F14: the wash takes the newest caller's colour", () => {
-    // #000001 buckets to roster slot 1, poppy: #DE5722 on the light board.
+    // #000001 buckets to roster slot 1, orange: #F56C2A on the light board.
     expect(boardFlare(shown, "on", false).wash).toBe(
-      washFill("#DE5722", false),
+      washFill("#F56C2A", false),
     );
   });
 
@@ -31,8 +31,8 @@ describe("F8, F14 the board's marks", () => {
     expect(f.word).toEqual([7, 8, 9]);
     expect(f.squares.get(8)).toEqual({
       userId: "mara",
-      fill: solidFill("#6F66D4", false),
-      ink: FLARE_INK[flareInk("#6F66D4", false)],
+      fill: solidFill("#8B68E8", false),
+      ink: FLARE_INK[flareInk("#8B68E8", false)],
       initial: "M",
     });
     expect(f.squares.get(9)?.initial).toBe("J");

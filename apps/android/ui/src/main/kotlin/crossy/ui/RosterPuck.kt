@@ -39,7 +39,7 @@ import crossy.protocol.DisplayName
 
 /**
  * The puck as pixels: a circle in the person's roster color, the initial in the paper's `cell`
- * tone, and the avatar clipped over the top when it has resolved. A pure function of the passed
+ * tone (ink, on a colour too light for it: [GridGround.initialInk]), and the avatar clipped over the top when it has resolved. A pure function of the passed
  * data; `avatar` null is the colored initial, the first-class fallback a null, loading, or failed
  * url gets everywhere (PROTOCOL.md §4). The 1.5 dp ring wraps the whole stack so it frames the
  * image the same as the initial.
@@ -70,7 +70,7 @@ fun RosterPuck(
     avatar: ImageBitmap? = null,
     contentDescription: String? = null,
 ) {
-    val fill = ground.rosterColor(puckIdentity(userId, wireColor)).toColor()
+    val fill = ground.rosterColor(puckIdentity(userId, wireColor))
     val cell = ground.tokens.cell.toColor()
     Box(
         modifier = modifier
@@ -80,7 +80,7 @@ fun RosterPuck(
             )
             .size(diameter)
             .clip(CircleShape)
-            .background(fill)
+            .background(fill.toColor())
             .border(1.5.dp, cell, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
@@ -88,7 +88,7 @@ fun RosterPuck(
         if (initial.isNotEmpty()) {
             Text(
                 text = initial,
-                color = cell,
+                color = ground.initialInk(fill).toColor(),
                 fontWeight = FontWeight.Bold,
                 // The iOS ratio. The circle keeps its size at every text size, so its letter does too.
                 fontSize = fixedSp(diameter.value * 0.42f),

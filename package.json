@@ -16,6 +16,7 @@
     "slop:make": "pnpm --silent --filter @crossy/slop make",
     "copy:gen": "pnpm --filter @crossy/copy gen",
     "copy:check": "pnpm --filter @crossy/copy check",
+    "icons:gen": "pnpm --filter @crossy/icons gen",
     "og:gen": "tsx scripts/og-generate.ts",
     "smoke": "pnpm --filter @crossy/web build && pnpm --filter @crossy/e2e smoke",
     "dev:stack": "tsx e2e/scripts/dev-stack.ts",

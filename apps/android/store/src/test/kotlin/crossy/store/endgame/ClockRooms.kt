@@ -86,19 +86,6 @@ internal object ClockRooms {
 
     fun runs(b: Built, tl: Timeline): List<Caption> = tl.captions.filter { slot(b, it.row) == "run" }
 
-    fun collision(tl: Timeline, row: Int): Collision? = tl.collisions.firstOrNull { it.row == row }
-
-    /** Each keystroke's play after the first, any hold inside it left out: how fast it moved. */
-    fun rises(tl: Timeline, count: Int): List<Double> {
-        val l = lands(tl, count)
-        return (1 until l.size).map { i ->
-            val a = l[i - 1]
-            val b = l[i]
-            val held = tl.holds.sumOf { maxOf(0.0, minOf(b, it.u1) - maxOf(a, it.u0)) }
-            b - a - held
-        }
-    }
-
     fun close(expected: Double, actual: Double, tolerance: Double = 1e-9, message: String = "") =
         assertTrue(abs(expected - actual) <= tolerance, "$message expected $expected, was $actual")
 

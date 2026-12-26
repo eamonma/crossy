@@ -26,6 +26,14 @@ export interface MemberRow {
   readonly joinedAt: string;
 }
 
+/** A room's members, and the colours its crew was given before anyone came in. */
+export interface RoomMembers {
+  readonly members: readonly MemberRow[];
+  /** `games.crew_slots`, user id to roster slot (PROTOCOL.md §12d; D37), people still on their way
+   * included; empty for a room of no crew. The room-aware colour assignment claims these first. */
+  readonly crewSlots: Readonly<Record<string, number>>;
+}
+
 /** int8 (bigint) columns arrive from pg as strings; make them numbers. */
 function toNumber(value: unknown): number {
   return typeof value === "number" ? value : Number(value);
@@ -167,29 +175,36 @@ export async function isDenied(
 export async function loadMembers(
   pool: Pool,
   gameId: string,
-): Promise<MemberRow[]> {
+): Promise<RoomMembers> {
   const { rows } = await pool.query<{
     user_id: string;
     display_name: string | null;
     avatar: string | null;
     role: Role;
     joined_at: Date | string;
+    crew_slots: Record<string, number> | null;
   }>(
-    `select m.user_id, m.role, m.joined_at, u.display_name, u.avatar
+    `select m.user_id, m.role, m.joined_at, u.display_name, u.avatar,
+            g.crew_slots
        from memberships m
        join users u on u.user_id = m.user_id
+       join games g on g.game_id = m.game_id
       where m.game_id = $1
       order by m.joined_at, m.user_id`,
     [gameId],
   );
-  return rows.map((r) => ({
-    userId: r.user_id,
-    displayName: r.display_name,
-    avatarUrl: r.avatar,
-    role: r.role,
-    // joined_at is NOT NULL (schema default now()); toIso never sees a null here.
-    joinedAt: toIso(r.joined_at) ?? "",
-  }));
+  return {
+    members: rows.map((r) => ({
+      userId: r.user_id,
+      displayName: r.display_name,
+      avatarUrl: r.avatar,
+      role: r.role,
+      // joined_at is NOT NULL (schema default now()); toIso never sees a null here.
+      joinedAt: toIso(r.joined_at) ?? "",
+    })),
+    // One game's column, so every row holds the same value.
+    crewSlots: rows[0]?.crew_slots ?? {},
+  };
 }
 
 // --- Screen seats (PROTOCOL.md §2, §12b) ---
