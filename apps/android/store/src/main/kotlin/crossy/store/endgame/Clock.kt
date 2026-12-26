@@ -48,8 +48,6 @@
 package crossy.store.endgame
 
 import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.floor
 
 /** The clock's numbers (ENDGAME-SURFACE.md section 7.1). Provisional, tuned in device review. */
 data class ClockNumbers(
@@ -79,18 +77,10 @@ data class ClockNumbers(
     val stamp: Double,
     /** PRESS: the stamp landing, in wall seconds. For a view. */
     val press: Double,
-    /** OPEN_STEP: the slowest a keystroke plays while a third caption waits for a read, in play
-     *  seconds. Named for the opening, where the rule began. */
-    val openStep: Double,
     /** RIT_KEYS: the keystrokes the ending's ritardando slows. */
     val ritKeys: Int,
     /** RIT_STEP: the last keystroke's step, at the ritardando's end, in play seconds. */
     val ritStep: Double,
-    /** END_MIN: the least the finished board holds once the last keystroke lands, in wall seconds. */
-    val endMin: Double,
-    /** HOLD_CAP: the most a collision holds the board once the keystrokes before it have slowed, in
-     *  wall seconds. Past it the older read is cut short. */
-    val holdCap: Double,
     /** READ_LEAD: the time to find a line before reading it, its arrival and the eye's trip down
      *  from the board, in wall seconds (section 2.8, rule 5). */
     val readLead: Double = 0.5,
@@ -119,7 +109,7 @@ data class ClockNumbers(
         val ANDROID = ClockNumbers(
             keyRate = 8.0, floor = 12.0, ceil = 75.0, start = 0.3, gap = 45.0, beat = 0.4, beatShare = 0.1,
             rowGlide = 0.18, readRate = 2.8, arrive = 0.22, fade = 0.3, stamp = 1.2,
-            press = 0.12, openStep = 0.75, ritKeys = 6, ritStep = 0.5, endMin = 1.0, holdCap = 0.5,
+            press = 0.12, ritKeys = 6, ritStep = 0.5,
         )
     }
 }
@@ -207,23 +197,6 @@ data class Beat(
     val counted: Boolean = false,
 )
 
-/** A collision: the board held still from `u0` to `u1` for the caption on `row`. */
-data class Hold(val u0: Double, val u1: Double, val row: Int)
-
-/** A caption due before a read it must wait for is over, and how the play met it: shown beside the
- *  one being read, or (a third) the keystrokes before it slowed, the board held and the older read
- *  cut short. In play seconds. */
-data class Collision(
-    val row: Int,
-    /** What it would have waited, held flat: `slowed + held + cut`, or the overlap when paired. */
-    val wanted: Double,
-    val slowed: Double,
-    val held: Double,
-    val cut: Double,
-    /** Shown beside the caption being read, with no wait. */
-    val paired: Boolean,
-)
-
 /** The caption up at a play second, for a view to draw. */
 data class CaptionUp(
     val row: Int,
@@ -236,8 +209,6 @@ data class CaptionUp(
     val opacity: Double,
     /** Within its read time: its squares are lit. */
     val reading: Boolean,
-    /** Its half of the caption room ([Timeline.slots]), 0 on top, for its whole life. */
-    val slot: Int = 0,
 )
 
 /** The stamp up at a play second. */
@@ -250,8 +221,6 @@ data class Resume(
     val caption: Mark?,
     /** The stamp up, and how long it has shown. */
     val stamp: Mark?,
-    /** The caption before `caption`, beside it or gone. */
-    val partner: Mark? = null,
     /** Wall seconds the finished board has held, on a play built again on it. */
     val held: Double = 0.0,
     /** The position the play was started from: what it tells is what lies ahead of it. */
@@ -264,15 +233,11 @@ data class Resume(
         val read: Double = 0.0,
         val open: Double = 0.0,
         val live: Boolean = false,
-        /** A caption that has been read and has gone stays gone, whatever its read time on the new
-         *  timeline (a name can lengthen it). */
-        val gone: Boolean = false,
-        val slot: Int = 0,
     )
 }
 
-/** One play's time at one speed: knots of (play second, position), every caption, beat and hold, and
- *  each row's arrival. Built whole from the top, or from a [Resume]. */
+/** One play's time at one speed: knots of (play second, position), every caption and beat, and each
+ *  row's arrival. Built whole from the top, or from a [Resume]. */
 class Timeline(
     rows: List<LogRow>,
     log: PlayLog,
@@ -291,14 +256,6 @@ class Timeline(
     val arrivals: DoubleArray
     val captions: List<Caption>
     val beats: List<Beat>
-    val holds: List<Hold>
-
-    /** Every caption due before a read it must wait for was over, in log order. */
-    val collisions: List<Collision>
-
-    /** Each caption's half of the caption room for its whole life: the top, unless the one before
-     *  it is still up as it appears, then the other. */
-    val slots: List<Int>
 
     /** The keystrokes' play: the count over KEY_RATE, between the floor and the ceiling. */
     val keyPlay: Double
@@ -314,9 +271,6 @@ class Timeline(
 
     private val us: DoubleArray
     private val ps: DoubleArray
-
-    /** Built from a [Resume] while a caption waited: its row and the wall seconds it had held. */
-    private val carried: Pair<Int, Double>?
 
     /** Play seconds from the top to the frame the last keystroke lands. */
     val landed: Double get() = uFirst(ps.last())
@@ -506,10 +460,6 @@ class Timeline(
         this.captions = told.map {
             Caption(it.row, it.pos, it.at, (it.end - it.at) / s, it.end - it.at, it.open, it.live, it.finish)
         }
-        this.holds = emptyList()
-        this.collisions = emptyList()
-        this.slots = List(captions.size) { 0 }
-        this.carried = null
         this.beats = beats
         this.arrivals = arrivals
         this.resumedAt = resumedAt
@@ -584,33 +534,19 @@ class Timeline(
         return up(i, u, last = captions[i].finish)
     }
 
-    /** The caption up beside the newest at `u`: the one before it, while it is read or fading out.
-     *  Null when the newest is alone. */
-    fun partner(@Suppress("UNUSED_PARAMETER") u: Double): CaptionUp? = null
-
     private fun up(i: Int, u: Double, last: Boolean): CaptionUp? {
         val c = captions[i]
         val age = maxOf(0.0, u - c.at) / speed
         val reading = age < c.read - 1e-12
-        if (reading || last) return CaptionUp(c.row, i, age, 1.0, reading, slots[i])
+        if (reading || last) return CaptionUp(c.row, i, age, 1.0, reading)
         val out = 1 - (age - c.read) / maxOf(1e-6, numbers.fade)
-        return if (out > 0) CaptionUp(c.row, i, age, out, false, slots[i]) else null
+        return if (out > 0) CaptionUp(c.row, i, age, out, false) else null
     }
 
-    /** The row whose squares are lit at `u`: the newest caption's, for its read time. Else -1. */
+    /** The row whose squares are lit at `u`: the caption's, for its read time. Else -1. */
     fun lit(u: Double): Int {
         val c = caption(u) ?: return -1
         return if (c.reading) c.row else -1
-    }
-
-    /** Every row whose squares are lit at `u`: the newest caption's and its partner's, each for its
-     *  read time, the older first. */
-    fun litRows(u: Double): List<Int> {
-        val newest = lit(u)
-        val out = if (newest >= 0) mutableListOf(newest) else mutableListOf()
-        val p = partner(u)
-        if (p != null && p.reading && p.row != newest) out.add(0, p.row)
-        return out
     }
 
     /** The stamp up at `u`, for STAMP wall seconds from its beat. */
@@ -632,7 +568,7 @@ class Timeline(
         // What the finished board has held already, so a play built again on it keeps only the rest.
         val count = ps.last()
         val held = if (pos(u) >= count - 1e-9) maxOf(0.0, u - uFirst(count)) / speed else 0.0
-        return Resume(pos(u), caption, stamp, null, held, from)
+        return Resume(pos(u), caption, stamp, held, from)
     }
 
     private companion object {
@@ -772,97 +708,6 @@ class Timeline(
             val dp = ps[j + 1] - ps[j]
             return us[j] + (us[j + 1] - us[j]) * (p - ps[j]) / dp
         }
-
-        /**
-         * Slow the keystrokes a waiting caption reads over: those landing past position `origin` (the
-         * newer caption up), through position `through`, by up to `d` seconds in all. Each keystroke k
-         * has a weight that falls from the first to the last, `through - k + 1`, so the play goes slow
-         * to quick, and takes `min(room, level * weight)` more, its room what keeps it under `most`. A
-         * play built again past `origin` (`after`) slows only what is still to come, the keystroke in
-         * flight in proportion, and with the same weights lands on the same level: it goes on exactly
-         * as the play would. Returns the seconds added.
-         */
-        fun stretch(
-            us: MutableList<Double>,
-            ps: MutableList<Double>,
-            origin: Double,
-            after: Double,
-            through: Double,
-            d: Double,
-            most: Double,
-        ): Double {
-            val first = ceil(origin - 1e-9).toInt() + 1
-            val last = floor(through + 1e-9).toInt()
-            if (first > last || d <= 1e-12) return 0.0
-            // The keystroke in flight is cut where the play stands, so only its rest grows.
-            val j0 = ps.indexOfFirst { it > after + 1e-9 }
-            if (j0 > 0 && ps[j0 - 1] < after - 1e-9 && ps[j0] - ps[j0 - 1] > 0) {
-                val f = (after - ps[j0 - 1]) / (ps[j0] - ps[j0 - 1])
-                us.add(j0, us[j0 - 1] + (us[j0] - us[j0 - 1]) * f)
-                ps.add(j0, after)
-            }
-            // Each piece: the knot that ends it, its weight and its room.
-            class Piece(val knot: Int, val weight: Double, val room: Double)
-            val pieces = ArrayList<Piece>()
-            for (k in first..last) {
-                val end = k.toDouble()
-                if (end <= after + 1e-9) continue
-                val j = ps.indexOfFirst { abs(it - end) <= 1e-9 }
-                if (j <= 0) continue
-                val share = minOf(1.0, end - maxOf(after, end - 1))
-                val rise = (us[j] - us[j - 1]) / maxOf(1e-12, share)
-                pieces += Piece(j, share * (last - k + 1), share * maxOf(0.0, most - rise))
-            }
-            if (pieces.isEmpty()) return 0.0
-            // The level, found by halving: the seconds `min(room, level * weight)` adds up to.
-            fun added(level: Double) = pieces.sumOf { minOf(it.room, level * it.weight) }
-            val full = pieces.sumOf { it.room }
-            val extra: List<Double> = if (d >= full - 1e-12) {
-                pieces.map { it.room }
-            } else {
-                var lo = 0.0
-                var hi = 1.0
-                while (added(hi) < d) hi *= 2
-                repeat(80) {
-                    val mid = (lo + hi) / 2
-                    if (added(mid) < d) lo = mid else hi = mid
-                }
-                pieces.map { minOf(it.room, hi * it.weight) }
-            }
-            var shift = 0.0
-            var next = 0
-            for (j in us.indices) {
-                while (next < pieces.size && j == pieces[next].knot) {
-                    shift += extra[next]
-                    next += 1
-                }
-                us[j] = us[j] + shift
-            }
-            return extra.sum()
-        }
-
-        /** Hold the knots still at position `p` for `d` seconds, from the last second they stand
-         *  there; everything after moves later. Returns where the hold starts. */
-        fun insertFlat(us: MutableList<Double>, ps: MutableList<Double>, p: Double, d: Double): Double {
-            val from = uLast(us, ps, p)
-            var lo = 0
-            var hi = ps.size
-            while (lo < hi) {
-                val mid = (lo + hi) / 2
-                if (ps[mid] <= p + 1e-9) lo = mid + 1 else hi = mid
-            }
-            val j = lo - 1
-            if (j < 0) return from
-            for (k in j + 1 until us.size) us[k] = us[k] + d
-            if (abs(ps[j] - p) <= 1e-9) {
-                us.add(j + 1, from + d)
-                ps.add(j + 1, p)
-            } else {
-                us.addAll(j + 1, listOf(from, from + d))
-                ps.addAll(j + 1, listOf(p, p))
-            }
-            return from
-        }
     }
 }
 
@@ -914,29 +759,11 @@ class Feed(tl: Timeline, centres: DoubleArray, glide: Double, runUp: Double = RU
     }
 }
 
-/** The caption room: the log's space above the row on the line, where captions are set. Two fixed
- *  halves, SLOT_GAP apart; every caption is set in its half for its whole life, alone or not, so
- *  none changes size mid-read and a second never moves the first ([Timeline.slots]). In dp. */
+/** The caption's room: the log's space above the row on the line. The moment itself is told in the
+ *  strip under the board; here its row gives way while it is up, and the page with it. */
 object CaptionRoom {
-    /** SLOT_GAP: between the room's two halves. */
+    /** SLOT_GAP: the room is as tall as two of its tallest caption, this far apart, in dp. */
     const val SLOT_GAP = 10.0
-
-    /** One half: its top, from the room's, and its height. */
-    data class Slot(val y: Double, val height: Double)
-
-    /** Half `k` of a room `room` tall, 0 on top. */
-    fun slot(k: Int, room: Double): Slot {
-        val half = room / 2
-        return Slot(if (k == 0) 0.0 else half + SLOT_GAP / 2, half - SLOT_GAP / 2)
-    }
-
-    /** The step a caption is set at: the first, largest, of `heights` (its height at each step down
-     *  the scale) that fits a half `room` tall, else the smallest. Chosen before the caption is
-     *  drawn, so it never shows clipped and then shrinks. */
-    fun fit(heights: List<Double>, room: Double): Int {
-        val i = heights.indexOfFirst { it <= room + 1e-6 }
-        return if (i >= 0) i else heights.size - 1
-    }
 
     /** How much of a caption shows `age` wall seconds after it appeared, with `out` of its fade
      *  left: its own opacity, and the veil over the page is made from it, so the two never part. */
@@ -949,10 +776,6 @@ object CaptionRoom {
         val left = 1 - shown.coerceIn(0.0, 1.0)
         return 1 - left * left
     }
-
-    /** Where a caption comes in from: `travel` below, landing on a row's curve. */
-    fun arrival(age: Double, arrive: Double, travel: Double = 6.0): Double =
-        travel * (1 - Clock.easeOut(age / maxOf(1e-6, arrive)))
 
     /** Eased at both ends, so nothing starts or stops for the eye to catch. */
     fun dissolve(x: Double): Double {

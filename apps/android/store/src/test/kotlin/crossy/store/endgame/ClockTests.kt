@@ -1,7 +1,6 @@
 // The play's clock, Metronome (ENDGAME-SURFACE.md section 7.1): one keystroke rate a play held
-// between a floor and a ceiling, a long gap as one stamped beat, captions read in wall seconds, a
-// third caption's wait as the one automatic stop, rows that arrive in a glide, and a change of speed
-// that goes on from the same position without cutting a read short. Twin of apps/ios
+// between a floor and a ceiling, a long gap as one stamped beat, captions read in wall seconds,
+// one at a time, rows that arrive in a glide, and a change of speed that goes on from the same position without cutting a read short. Twin of apps/ios
 // Tests/CrossyUITests/EndgameClockTests.swift. Synthetic rooms and the endgame fixtures only.
 
 package crossy.store.endgame
@@ -46,11 +45,8 @@ class ClockTests {
         assertEquals(0.3, n.fade)
         assertEquals(1.2, n.stamp)
         assertEquals(0.12, n.press)
-        assertEquals(0.75, n.openStep)
         assertEquals(6, n.ritKeys)
         assertEquals(0.5, n.ritStep)
-        assertEquals(1.0, n.endMin)
-        assertEquals(0.5, n.holdCap)
         // The reading numbers (section 7.3), the same as iOS's and the web's.
         assertEquals(1.6, n.standMin)
         assertEquals(1.2, n.resolve)
@@ -101,8 +97,7 @@ class ClockTests {
             val landed = tl.uFirst(b.log.count.toDouble())
             close(landed, tl.landed, message = key)
             close(landed, finish.at, message = "$key: the finish lands with the last letter")
-            val beside = tl.captions.dropLast(1).lastOrNull()?.let { it.at + it.light + n.fade } ?: 0.0
-            close(maxOf(landed + maxOf(finish.read, n.endMin), beside), tl.total, message = key)
+            close(landed + finish.read, tl.total, message = key)
             for (u in stride(landed, tl.total, 0.05)) {
                 close(b.log.count.toDouble(), tl.pos(u), message = key)
                 assertEquals(finish.row, tl.lit(u), "$key at $u")
@@ -112,7 +107,7 @@ class ClockTests {
     }
 
     @Test
-    fun withNothingBeingRead_theFinishedBoardStillHoldsEndMin() {
+    fun withNothingBeingRead_theFinishedBoardStillHoldsEndHold() {
         val b = synthetic(372, 3.0)
         val rows = b.rows.filter { (it as? LogRow.Pick)?.pick?.pick?.slot != "finish" }
         val tl = Timeline(rows, b.log, n, 1.0)
@@ -145,7 +140,6 @@ class ClockTests {
         close(372.0 / 8, tl.keyPlay)
         close(1.0 / 8, tl.step)
         assertTrue(tl.beats.isEmpty())
-        assertTrue(tl.holds.isEmpty())
         for (k in 1 until l.size - n.ritKeys) close(1.0 / 8, l[k] - l[k - 1], message = "keystroke ${k + 1}")
     }
 
@@ -260,8 +254,8 @@ class ClockTests {
         }
     }
 
-    /** Up alone or beside another, a caption is up for its read time and the fade and no longer. It
-     *  is up for less only when a third takes its place (A's rule, the read cut short). */
+    /** A caption is up for its read time and the fade and no longer, and never for less than its read
+     *  time. */
     @Test
     fun noCaptionIsUpLongerThanItsReadTimeAndTheFade_inAnyRoom() {
         for (key in rooms) {
@@ -271,18 +265,17 @@ class ClockTests {
             val step = 1.0 / 240
             var u = 0.0
             while (u <= tl.total) {
-                for (c in listOfNotNull(tl.caption(u), tl.partner(u))) up[c.row] = (up[c.row] ?: 0.0) + step
+                tl.caption(u)?.let { up[it.row] = (up[it.row] ?: 0.0) + step }
                 u += step
             }
-            tl.captions.dropLast(1).forEachIndexed { i, c ->
+            for (c in tl.captions.dropLast(1)) {
                 assertTrue((up[c.row] ?: 0.0) <= c.read + n.fade + 2 * step, "$key row ${c.row}")
-                val third = if (i + 2 < tl.captions.size) tl.captions[i + 2].at - c.at else Double.POSITIVE_INFINITY
-                assertTrue((up[c.row] ?: 0.0) >= minOf(c.read, third) - 2 * step, "$key row ${c.row}")
+                assertTrue((up[c.row] ?: 0.0) >= c.read - 2 * step, "$key row ${c.row}")
             }
         }
     }
 
-    // ---- Collision: a third caption, the one automatic stop ------------------------------------
+    // ---- Rows ----------------------------------------------------------------------------------
 
     @Test
     fun eachRowSitsWhereItsMomentFalls_inOrder() {
@@ -391,11 +384,6 @@ class ClockTests {
                     assertEquals(tl.caption(u + d)?.row, next.caption(v)?.row, at)
                     close(tl.caption(u + d)?.age ?: -1.0, next.caption(v)?.age ?: -1.0, 1e-6, at)
                     assertEquals(tl.lit(u + d), next.lit(v), at)
-                    assertEquals(tl.caption(u + d)?.slot, next.caption(v)?.slot, at)
-                    assertEquals(tl.partner(u + d)?.row, next.partner(v)?.row, at)
-                    close(tl.partner(u + d)?.age ?: -1.0, next.partner(v)?.age ?: -1.0, 1e-6, at)
-                    assertEquals(tl.partner(u + d)?.slot, next.partner(v)?.slot, at)
-                    assertEquals(tl.litRows(u + d), next.litRows(v), at)
                     assertEquals(tl.stamp(u + d)?.seconds, next.stamp(v)?.seconds, at)
                 }
                 u += if (key == "big") 4.1 else 0.9
@@ -437,6 +425,5 @@ class ClockTests {
         assertNull(next.caption(next.resumedAt))
         assertEquals(-1, next.lit(next.resumedAt))
         assertTrue(next.pos(next.resumedAt + 1) > next.pos(next.resumedAt) + 5, "nothing holds")
-        assertEquals(false, tl.state(run.at + 1).caption?.gone)
     }
 }

@@ -94,16 +94,6 @@ class EndgameSentenceCopyTests {
     }
 
     @Test
-    fun withNoEndgameHostACompletedRoomDrawsTodaysPostGame() {
-        // The flag off: the composition root passes no host, and nothing changes.
-        for (status in RoomStatus.entries) assertEquals(PostGameSurface.TODAY, PostGameSurface.of(status, null))
-        val host = EndgameHost(keystrokes = { crossy.protocol.RouteResult.Absent }, picks = { crossy.protocol.RouteResult.Absent })
-        assertEquals(PostGameSurface.ENDGAME, PostGameSurface.of(RoomStatus.COMPLETED, host))
-        assertEquals(PostGameSurface.TODAY, PostGameSurface.of(RoomStatus.ONGOING, host))
-        assertEquals(PostGameSurface.TODAY, PostGameSurface.of(RoomStatus.ABANDONED, host))
-    }
-
-    @Test
     fun theBoardStandsWhereItStoodWhileSolving() {
         // A 412 by 700 dp room below the bar: the board takes Home Row's board frame, and the bay ends
         // above the fixed bottom bar.

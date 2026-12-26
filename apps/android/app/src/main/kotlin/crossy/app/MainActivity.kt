@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         session.restore()
         val factory = ScriptedRoomTransportFactory()
         // The cold-start half of every deep-link return: the URI arrived as this launch's intent.
-        // Guarded on a fresh instance state so a recreation (rotation) never re-digests the same
+        // Guarded on a fresh instance state so a recreation (a new language) never re-digests the same
         // intent: once per intent, not once per onCreate.
         if (savedInstanceState == null) dispatchDeepLink(intent)
         setContent {
@@ -80,17 +80,8 @@ class MainActivity : ComponentActivity() {
      *  the URI: an invite carries a code, a magic link, a crew's link or a waiting room's a token (type-only logging, the
      *  standing policy). */
     private fun dispatchDeepLink(intent: Intent?) {
-        applyEndgameFlag(intent)
         deliverAuthRedirect(intent)
         deliverPendingLink(intent)
-    }
-
-    /** The endgame's opt-in (Wave 18.6, shipped dark): any crossy:// link carrying `endgame=1` opts
-     *  this device in and `endgame=0` opts it out (EndgameOptIn). Read at room entry. */
-    private fun applyEndgameFlag(intent: Intent?) {
-        val uri = intent?.data ?: return
-        if (uri.scheme != "crossy") return
-        EndgameOptIn(SharedPrefsEndgameFlag(this)).applyLink(uri.toString())
     }
 
     /** Deliver an OAuth callback URI into [redirects], and nothing else: the launcher intent has

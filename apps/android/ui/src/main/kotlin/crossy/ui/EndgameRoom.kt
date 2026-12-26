@@ -11,8 +11,7 @@
 //
 // The phone layout (ENDGAME-SURFACE.md section 6): the board stands exactly where it stood while
 // solving, never moved, shrunk or covered, and the record lives in the space the keyboard left.
-// Shipped dark: a room draws this only when the device opted in (the composition root passes an
-// [EndgameHost]); otherwise RoomScreen draws today's post-game untouched.
+// Every finished room draws this, as on iOS and the web.
 
 package crossy.ui
 
@@ -106,7 +105,7 @@ import crossy.ui.copy.Copy
 import kotlin.math.min
 
 /** The two reads, closed over by the composition root (the AAD-2 split: :ui never sees the REST
- *  client). A room gets one only when the device opted in to the endgame. */
+ *  client). */
 class EndgameHost(
     val keystrokes: suspend () -> RouteResult<KeystrokesResponse>,
     /** The picks, and the room's titles when it has them. */
@@ -115,7 +114,13 @@ class EndgameHost(
     val opening: OpeningSlot = OpeningSlot(RoomOpening.ROOM),
     /** Where the play's chosen speed is remembered on the device (section 2.6). */
     val speedMemory: EndgameSpeedMemory = EndgameSpeedMemory.NONE,
-)
+) {
+    companion object {
+        /** No game behind the room (previews, the demo room): both answers absent, so a finished room
+         *  stands at rest. */
+        val NONE = EndgameHost(keystrokes = { RouteResult.Absent }, picks = { RouteResult.Absent })
+    }
+}
 
 /** The room's shared replay for the phone remote (PROTOCOL.md §9a): who this member is, the store's
  *  playback frames and where the room stands now, the wire's send, and members' names. */
@@ -126,19 +131,6 @@ class EndgameRemote(
     val send: (crossy.protocol.MovePlaybackMessage) -> Unit,
     val nameOf: (String) -> String?,
 )
-
-/** Which post-game a room draws. With no [EndgameHost] (the device has not opted in) it is always
- *  today's: the Analysis door, the mosaic, the solved line. */
-enum class PostGameSurface {
-    TODAY,
-    ENDGAME,
-    ;
-
-    companion object {
-        fun of(status: RoomStatus, endgame: EndgameHost?): PostGameSurface =
-            if (endgame != null && status == RoomStatus.COMPLETED) ENDGAME else TODAY
-    }
-}
 
 internal val EndgameActionsHeight = 56.dp
 
@@ -163,7 +155,7 @@ internal data class EndgameFrame(val boardX: Dp, val boardY: Dp, val boardW: Dp,
 /**
  * The endgame for a finished room. [letters] is the finished board as the game view holds it, for the
  * forms without keystrokes. [settled] is false while a live finish's bloom still plays: then the
- * board is [bloomBoard] (today's grid and its mosaic) and the bay is empty, and the log appears, at
+ * board is [bloomBoard] (the solve's grid and its mosaic) and the bay is empty, and the log appears, at
  * rest, once it settles. Nothing opens over the board.
  */
 @Composable
@@ -182,7 +174,6 @@ fun EndgameRoom(
     reactionEmojis: List<String> = ReactionPolicy.defaultSet,
     onReact: ((String, Int?) -> Unit)? = null,
     boardOverlay: @Composable BoxScope.() -> Unit = {},
-    analysisContent: (@Composable () -> Unit)? = null,
     onReplayFinish: (Int) -> Unit = {},
     opening: OpeningSlot? = null,
     remote: EndgameRemote? = null,
@@ -233,7 +224,7 @@ fun EndgameRoom(
     val positions = remember(rows, log) { log?.let { Clock.positions(rows, it) } }
     val dots = remember(picks) { picks.flatMap { it.pick.cells }.toSet() }
     val form = EndgameForm.of(data, reduceMotion)
-    var sheet by remember(puzzle) { mutableStateOf<EndgameSheet?>(null) }
+    var cluesOpen by remember(puzzle) { mutableStateOf(false) }
     var clueRequest by remember(puzzle) { mutableStateOf<GridWord?>(null) }
     var openClue by remember(puzzle) { mutableStateOf<ClueRef?>(null) }
     var reactionCell by remember(puzzle) { mutableStateOf<Int?>(null) }
@@ -326,8 +317,7 @@ fun EndgameRoom(
         ) { if (openClue == null) foot() }
         EndgameActions(
             ground = ground,
-            onOpenClues = { sheet = EndgameSheet.CLUES },
-            onOpenAnalysis = analysisContent?.let { { sheet = EndgameSheet.ANALYSIS } },
+            onOpenClues = { cluesOpen = true },
             onShareCard = onShareCard,
             hasReactions = onReact != null,
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -357,15 +347,11 @@ fun EndgameRoom(
             )
         }
     }
-    when (sheet) {
-        EndgameSheet.CLUES -> EndgameClueSheet(puzzle, openClue, ground, onDismiss = { sheet = null }) {
+    if (cluesOpen) {
+        EndgameClueSheet(puzzle, openClue, ground, onDismiss = { cluesOpen = false }) {
             clueRequest = words[wordKey(it)]
-            sheet = null
+            cluesOpen = false
         }
-        EndgameSheet.ANALYSIS -> if (analysisContent != null) {
-            EndgameAnalysisSheet(ground, onDismiss = { sheet = null }, content = analysisContent)
-        }
-        null -> Unit
     }
 }
 

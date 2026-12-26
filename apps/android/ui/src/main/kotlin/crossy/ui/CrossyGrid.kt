@@ -79,7 +79,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import crossy.design.Motion
 import crossy.design.RGBColor
-import kotlinx.coroutines.delay
 import kotlin.math.exp
 
 /**
@@ -123,19 +122,9 @@ fun CrossyGrid(
     // instant the room hands down on gated completion (INV-3). Null on the happy path; a non-null
     // wash blooms every filled cell to its writer's color and drives the per-frame redraw the way a
     // live flash does. On the settle the GLYPH and the crisp field return to ink (`intensity` -> 0)
-    // while the BLURRED color field breathes in beneath the letters (`settledWashIntensity` -> 1,
-    // `mosaic.settled`; the wash-blur ratification): the completed board keeps the room's fingerprint
-    // as a soft field flowing behind the crisp board, never reverting to plain ink (the
-    // flash-then-disappear fix). A settled record is a constant, so the frame loop pauses and the
-    // draw skips the clock. The `mosaic.isolation` filter hides the field and returns crisp per-cell
-    // tints, the isolated hand at the settled weight and every other recessed toward paper.
+    // while the BLURRED color field breathes in beneath the letters (`settledWashIntensity` -> 1; the
+    // wash-blur ratification), and the endgame's board takes over from there.
     mosaic: MosaicWash? = null,
-    // The completed Analysis board's directional loupe (WordLoupeLayer, mounted by the room above this
-    // Canvas and below the sticker layer). This grid draws NO glass; the flag only tells the draw pass to
-    // drop the plain selection tint, because on the settled board the loupe IS the selection made visible
-    // (iOS CrossyGridView passes `selection: showsWordLoupe ? nil : selection` to its frame). Default
-    // false, so previews, the demo, and every mid-solve grid keep the established fill precedence.
-    showsWordLoupe: Boolean = false,
     // Reduce Motion holds the flash as a step and skips the frame loop, and snaps the camera follow
     // instead of gliding it (RoomScreen's rememberReduceMotion; iOS gates the follow on the same
     // accessibilityReduceMotion signal).
@@ -211,18 +200,17 @@ fun CrossyGrid(
     val tint = cursorTint.toColor()
     val density = LocalDensity.current.density
     // The outlined style's rim inputs, projected once per change (BoardRimFrame; iOS GridFrame): your
-    // rim color, your word, each friend's word on their wire axis. The settled loupe board drops your
-    // own marks exactly as it drops the selection tint (the glass is the selection there). The tint
-    // style draws no rims and never reads this.
-    val rimFrame = remember(geometry, selection, activeWord, presence, ground, cursorTint, showsWordLoupe, markStyle) {
+    // rim color, your word, each friend's word on their wire axis. The tint style draws no rims and
+    // never reads this.
+    val rimFrame = remember(geometry, selection, activeWord, presence, ground, cursorTint, markStyle) {
         if (markStyle == BoardMarkStyle.TINT) {
             null
         } else {
             BoardRimFrame(
                 rows = rows,
                 cols = cols,
-                selection = if (showsWordLoupe) null else selection?.cell,
-                activeWord = if (showsWordLoupe) emptySet() else activeWord,
+                selection = selection?.cell,
+                activeWord = activeWord,
                 cursorRim = ground.rim(cursorTint),
                 teammateWords = TeammateWord.from(presence, geometry::wordCells, ground),
             )
@@ -262,38 +250,21 @@ fun CrossyGrid(
     // The per-frame sample of the monotonic seconds clock (the flash book's and the mosaic's shared
     // origin), read inside withFrameNanos so it rides the compositor's cadence without re-rendering
     // anything but the flash rects and the mosaic bloom. Only armed while a flash is live, the mosaic
-    // BLOOMS (a settled wash is a constant and costs no frames), or an isolation toggle crossfades.
-    // Under Reduce Motion the flash and the bloom are held as a single step (sampled once), but an
-    // isolation crossfade is a pure opacity fade, the §7 reduced-motion form itself, so it still runs.
+    // blooms, or the check wash runs. Under Reduce Motion the flash and the bloom are held as a single
+    // step (sampled once).
     var now by remember { mutableStateOf(reactionNow()) }
     // The check-wash origin in the grid's own monotonic clock, captured when the room raises
     // `washingChecks` (U6). Null when not washing, so the marks render at full weight immediately (the
     // ordinary-pass path). Decoupling the clock this way lets the room drive the beat with a boolean.
     var checkWashStart by remember { mutableStateOf<Double?>(null) }
     LaunchedEffect(washingChecks) { checkWashStart = if (washingChecks) reactionNow() else null }
-    // The mosaic BLOOMS only until it settles; past that the standing wash is a constant.
-    val mosaicBlooming = mosaic != null && !mosaic.settled
-    // True while an isolation toggle's crossfade runs: the settled frame loop unpauses for just the
-    // fade's window, then rests again (a settled mosaic must keep costing no frames). Re-armed on every
-    // toggle by its changedAt, the flash sweep's retire pattern; the small margin past the fade lets the
-    // resting frame draw the exact target. Runs under Reduce Motion too (an opacity crossfade is allowed).
-    var isolationFading by remember { mutableStateOf(false) }
-    LaunchedEffect(mosaic?.isolation?.changedAt) {
-        if (mosaic?.isolation?.changedAt == null) return@LaunchedEffect
-        isolationFading = true
-        withFrameNanos { now = reactionNow() }
-        delay((GridMosaic.ISOLATION_FADE_SECONDS * 1000).toLong() + 50)
+    LaunchedEffect(flashes, mosaic != null, reduceMotion, washingChecks) {
+        if (flashes.isEmpty && mosaic == null && !washingChecks) return@LaunchedEffect
         now = reactionNow()
-        isolationFading = false
-    }
-    LaunchedEffect(flashes, mosaicBlooming, isolationFading, reduceMotion, washingChecks) {
-        if (flashes.isEmpty && !mosaicBlooming && !isolationFading && !washingChecks) return@LaunchedEffect
-        now = reactionNow()
-        // Reduce Motion holds the flash and the bloom as a single step (no eased motion); only an
-        // isolation crossfade (a pure opacity fade) or the check wash keeps sampling frames. The check
-        // wash never runs under Reduce Motion (the room passes washingChecks=false), so this early
-        // return is safe for it too.
-        if (reduceMotion && !isolationFading) return@LaunchedEffect
+        // Reduce Motion holds the flash and the bloom as a single step (no eased motion). The check wash
+        // never runs under Reduce Motion (the room passes washingChecks=false), so this early return is
+        // safe for it too.
+        if (reduceMotion) return@LaunchedEffect
         while (true) withFrameNanos { now = reactionNow() }
     }
 
@@ -589,10 +560,7 @@ fun CrossyGrid(
                 val underWash = if (inWash) 1f - flareOpacity else 1f
                 val coat = (if (isDucked) duckedTreatment else 1f) * underWash
                 when {
-                    // The settled Analysis loupe drops the plain selection tint (current cell + active
-                    // word): the glass is the selection now (iOS nils the frame's selection). The check,
-                    // cross-reference, and teammate washes still stand, exactly as the iOS frame keeps them.
-                    !showsWordLoupe && c == selection?.cell -> paint(BoardLayer.OWN_SQUARE) {
+                    c == selection?.cell -> paint(BoardLayer.OWN_SQUARE) {
                         drawRect(tint.copy(alpha = markStyle.cursorAlpha), origin, cellSize)
                     }
                     // The room check coat (PROTOCOL.md §10, D27): a flat opaque token fill replacing the
@@ -621,7 +589,7 @@ fun CrossyGrid(
                     c in crossReference -> paint(BoardLayer.LINKED) {
                         drawRect(tint.copy(alpha = linkedAlpha * coat), origin, cellSize)
                     }
-                    !showsWordLoupe && c in activeWord -> paint(BoardLayer.OWN_WORD) {
+                    c in activeWord -> paint(BoardLayer.OWN_WORD) {
                         drawRect(tint.copy(alpha = markStyle.wordAlpha * coat), origin, cellSize)
                     }
                     presence.containsKey(c) -> if (markStyle.teammateAlpha > 0f) paint(BoardLayer.FRIEND_COAT) {
@@ -645,17 +613,8 @@ fun CrossyGrid(
         // the record reads as color flowing behind the crisp board. Frame-edge cells overscan outward
         // (>= 1.5 radii) and the layer clips back to the board bounds, so the field stays saturated at
         // the frame. Blocks re-stamp crisp above the field, so it flows behind the block grid, never
-        // over it. While the bloom plays this layer fades in on the settle's melt
-        // (MosaicEnvelope.settledWashIntensity); settled it is a constant 1, hidden only under an
-        // isolation (GridMosaic.blurFieldMultiplier crossfades it against the crisp tints of pass 6b).
-        val blurField = when {
-            mosaic == null -> 0.0
-            mosaic.settled -> GridMosaic.blurFieldMultiplier(
-                mosaic.isolation,
-                mosaic.isolation?.let { now - it.changedAt } ?: 0.0,
-            )
-            else -> MosaicEnvelope.settledWashIntensity(now - mosaic.startedAt, reduceMotion)
-        }
+        // over it. It fades in on the settle's melt (MosaicEnvelope.settledWashIntensity) and stands.
+        val blurField = mosaic?.let { MosaicEnvelope.settledWashIntensity(now - it.startedAt, reduceMotion) } ?: 0.0
         if (mosaic != null && blurField > 0.0) {
             val radiusPx = GridMosaic.BLUR_RADIUS_CELL_FRACTION * cellPx
             val overscanPx = GridMosaic.BLUR_OVERSCAN_RADII * radiusPx
@@ -903,37 +862,20 @@ fun CrossyGrid(
         }
 
         // Pass 6b: the CRISP mosaic layer (apps/ios/DESIGN.md §8), painted OVER the ink pass and under
-        // the flashes exactly as iOS orders it (drawMosaic before drawFlashes). The BLOOM is unchanged:
-        // the crisp field and the glyph tint ride `intensity` on one clock (WASH_ALPHA field under
+        // the flashes exactly as iOS orders it (drawMosaic before drawFlashes): the crisp field and the glyph tint ride `intensity` on one clock (WASH_ALPHA field under
         // tinted glyphs), and at the settle both let go together while the blurred field (pass 1b)
-        // breathes in, the melt: the settled record is the BLUR, not a standing crisp wash. Once
-        // settled, crisp tints return only under an isolation (a legend-row tap): the isolated solver's
-        // cells at the settled weight, every other hand at the dim floor (recessed toward paper: a
-        // lower alpha over the ground IS the recessive step, on both grounds by construction), keyed
-        // per cell on the OWNER and crossfading with the blurred field over 0.25s both ways. A settled,
-        // un-isolated mosaic draws NOTHING here (blur 1 / crisp 0 / glyph 0 with no clock), so the
-        // paused frame loop's frozen `now` cannot misdraw it. A cell without a mosaic color (empty, or
-        // cleared) never tints. Under Reduce Motion the bloom is a held step; the isolation crossfade
-        // is a pure fade.
-        if (mosaic != null && (!mosaic.settled || mosaic.isolation != null)) {
-            val elapsed = now - mosaic.startedAt
-            val glyph = if (mosaic.settled) 0.0 else MosaicEnvelope.intensity(elapsed, reduceMotion)
-            val isoElapsed = mosaic.isolation?.let { now - it.changedAt } ?: 0.0
+        // breathes in, the melt: the settled record is the BLUR, not a standing crisp wash. A cell
+        // without a mosaic color (empty, or cleared) never tints. Under Reduce Motion the bloom is a
+        // held step.
+        if (mosaic != null) {
+            val glyph = MosaicEnvelope.intensity(now - mosaic.startedAt, reduceMotion)
             val glyphWeightMosaic = FontWeight(ground.glyphWeight)
             for ((c, color) in mosaic.colors) {
                 if (c in geometry.blocks || !onScreen(c)) continue
                 val origin = Offset(offX + (c % cols) * cellPx, offY + (c / cols) * cellPx)
                 val tinted = color.toColor()
-                val alpha = if (mosaic.settled) {
-                    // The isolation spotlight over the settled record: crisp cells at the settled
-                    // weight (a blurred single color has no shape to read).
-                    val owner = mosaic.writers[c] ?: ""
-                    GridMosaic.SETTLED_WASH_ALPHA *
-                        GridMosaic.settledCrispMultiplier(owner, mosaic.isolation, isoElapsed).toFloat()
-                } else {
-                    // The bloom's crisp field, one clock with the glyph (the melt's letting-go side).
-                    GridMosaic.WASH_ALPHA * glyph.toFloat()
-                }
+                // The bloom's crisp field, one clock with the glyph (the melt's letting-go side).
+                val alpha = GridMosaic.WASH_ALPHA * glyph.toFloat()
                 if (alpha > 0f) paint(BoardLayer.OWNER_COLOUR) { drawRect(tinted.copy(alpha = alpha), origin, Size(cellPx, cellPx)) }
                 if (glyph <= 0.0) continue
                 val value = values[c]
