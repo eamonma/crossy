@@ -2,6 +2,7 @@
 // within half a minute of its person coming into the room.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Crew, CrewPage } from "@crossy/protocol";
+import { NEW_CREW } from "../nav";
 import { pageMoments } from "../net/moments";
 import type { WhyNot } from "./api";
 import type { CrewsDesk } from "./desk";
@@ -20,6 +21,8 @@ export interface CrewPageDesk {
   readonly refresh: () => void;
   /** Read from the start, after a failure. */
   readonly retry: () => void;
+  /** Show a page that has just been read. */
+  readonly show: (page: CrewPage) => void;
   /** Show what the server has just answered, or what it is about to. */
   readonly patch: (change: { crew?: Partial<Crew>; link?: string }) => void;
   /** Ten more solved puzzles. Resolves to why not, or null. */
@@ -29,8 +32,18 @@ export interface CrewPageDesk {
 export function useCrewPage(
   api: CrewsDesk["api"],
   crewId: string,
+  /** Shown for the crew that is not made yet, which nothing is read about. */
+  newCrew: Crew,
 ): CrewPageDesk {
-  const [state, setState] = useState<CrewPageState>({ phase: "loading" });
+  const unkept = crewId === NEW_CREW;
+  const [state, setState] = useState<CrewPageState>(
+    unkept
+      ? {
+          phase: "ready",
+          page: { crew: newCrew, link: "", games: [], nextBefore: null },
+        }
+      : { phase: "loading" },
+  );
   // Answers come back in any order; only the last one asked for is shown.
   const asked = useRef(0);
 
@@ -57,14 +70,20 @@ export function useCrewPage(
   }, [api, crewId]);
 
   useEffect(() => {
-    setState({ phase: "loading" });
+    if (unkept) return;
+    // A new crew that has just been made stays on the page until its own is read.
+    setState((was) =>
+      was.phase === "ready" && [crewId, NEW_CREW].includes(was.page.crew.crewId)
+        ? was
+        : { phase: "loading" },
+    );
     refresh();
     const stop = pageMoments(refresh);
     return () => {
       stop();
       asked.current += 1;
     };
-  }, [refresh]);
+  }, [refresh, crewId, unkept]);
 
   return {
     state,
@@ -73,6 +92,7 @@ export function useCrewPage(
       setState({ phase: "loading" });
       refresh();
     },
+    show: (page) => setState({ phase: "ready", page }),
     patch: ({ crew, link }) =>
       setState((was) =>
         was.phase === "ready"

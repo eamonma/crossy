@@ -1,6 +1,6 @@
-// The posters' lettering: two faces, and letters that look cast in gold or chrome. A letter is drawn in its
-// thickness first, a dark line pushed away from the light, then its two edges, then its face with a band across
-// it, which is what makes a flat letter read as metal. The faces are the web's own files (assets/slop).
+// The posters' lettering: two faces and the news's own, and letters that look cast in gold or chrome. A letter is
+// drawn in its thickness first, a dark line pushed away from the light, then its two edges, then its face with a
+// band across it, which is what makes a flat letter read as metal. The faces are the web's own files (assets/slop).
 
 package crossy.ui.slop
 
@@ -25,8 +25,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlin.math.min
 
-/** The two faces, and how wide each letter is in them. */
-internal class SlopType private constructor(val bowlby: Typeface, val anton: Typeface) {
+/** The posters' two faces and the news's, and how wide each letter is in them. */
+internal class SlopType private constructor(val bowlby: Typeface, val anton: Typeface, val saira: Typeface) {
     private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 100f }
     private val known = HashMap<Pair<SlopPoster.Face, String>, Float>()
 
@@ -37,6 +37,12 @@ internal class SlopType private constructor(val bowlby: Typeface, val anton: Typ
         val capital = SlopPoster.capital(letter)
         pen.typeface = if (capital == null) Typeface.DEFAULT_BOLD else face(face)
         pen.measureText(capital ?: letter) / 100 * if (capital == null) PLAIN else 1f
+    }
+
+    /** How wide a headline is on one row, in ems. */
+    fun headline(line: String): Float {
+        pen.typeface = saira
+        return pen.measureText(SlopPoster.capitals(line)) / 100
     }
 
     /** How tall a capital is, in ems. */
@@ -57,6 +63,7 @@ internal class SlopType private constructor(val bowlby: Typeface, val anton: Typ
         private var kept: SlopType? = null
         fun of(assets: AssetManager): SlopType = kept ?: SlopType(
             Typeface.createFromAsset(assets, "slop/SlopBowlby.ttf"), Typeface.createFromAsset(assets, "slop/SlopAnton.ttf"),
+            Typeface.createFromAsset(assets, "slop/SlopSaira.ttf"),
         ).also { kept = it }
     }
 }

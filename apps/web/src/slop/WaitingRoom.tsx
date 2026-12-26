@@ -36,6 +36,7 @@ export function WaitingRoom({
   you,
   guest,
   identity,
+  turnstileSiteKey,
   asked,
   onGame,
   onGone,
@@ -47,6 +48,8 @@ export function WaitingRoom({
   /** Waits and watches, and cannot solve. */
   guest: boolean;
   identity: Identity;
+  /** The captcha's key, for a guest who signs in with an email code. */
+  turnstileSiteKey?: string | undefined;
   /** A look by name, for whoever has Slop (`?look=`). */
   asked: string | null;
   /** The puzzle is a game. */
@@ -105,6 +108,7 @@ export function WaitingRoom({
       you={you}
       guest={guest}
       identity={identity}
+      turnstileSiteKey={turnstileSiteKey}
       dressed={dressed}
       onGame={onGame}
       onLeave={onLeave}
@@ -129,6 +133,7 @@ function Waiting({
   you,
   guest,
   identity,
+  turnstileSiteKey,
   dressed,
   onGame,
   onLeave,
@@ -140,6 +145,7 @@ function Waiting({
   you: string;
   guest: boolean;
   identity: Identity;
+  turnstileSiteKey?: string | undefined;
   dressed: Dressed;
   onGame: (arrival: Arrival) => void;
   onLeave: () => void;
@@ -206,6 +212,7 @@ function Waiting({
       onAppleSignIn={() => signIn("apple")}
       upgrading={false}
       signingIn={signingIn}
+      anotherWay={{ identity, turnstileSiteKey }}
     />
   );
 

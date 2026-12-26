@@ -5,12 +5,10 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Copy } from "@crossy/copy/studio";
-import { CommandMenuProvider } from "../../commands/CommandMenuProvider";
-import { NavPrefsProvider } from "../../ui/useNavPrefs";
-import { ThemeProvider } from "../../ui/useTheme";
 import { drawn, fakeServices } from "../contracts/fakes";
 import type { StudioDevice } from "../device";
 import Studio from "../Studio";
+import { InApp } from "../inApp.test-util";
 import { createUnsavedStore } from "../storage/unsaved";
 import { ME, NOBODY, openBrowser } from "./browser.test-util";
 import type { Browser } from "./browser.test-util";
@@ -67,18 +65,14 @@ async function show(puzzleId?: string): Promise<void> {
   };
   await doing(() =>
     root.render(
-      <ThemeProvider>
-        <NavPrefsProvider>
-          <CommandMenuProvider>
-            <Studio
-              puzzleId={at}
-              params={new URLSearchParams()}
-              device={device}
-              navigate={() => {}}
-            />
-          </CommandMenuProvider>
-        </NavPrefsProvider>
-      </ThemeProvider>,
+      <InApp>
+        <Studio
+          puzzleId={at}
+          params={new URLSearchParams()}
+          device={device}
+          navigate={() => {}}
+        />
+      </InApp>,
     ),
   );
 }

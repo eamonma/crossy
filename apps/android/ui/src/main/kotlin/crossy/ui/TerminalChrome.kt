@@ -58,10 +58,16 @@ fun SolvedNotice(ground: GridGround, company: String, modifier: Modifier = Modif
 }
 
 /** Replaces the room after a kick (apps/ios KickedExit): the honest sentence, then the plain way back
- *  to Rooms. A pure function of the ground and the exit intent; the composition root flips to this on
- *  GameStore.onKicked and cancels the driver, so no silent redial runs behind it. */
+ *  to Rooms. A pure function of the ground, the sentence and the exit intent; the composition root flips
+ *  to this on GameStore.onKicked, or when the server refuses a redial for good, and no redial runs behind
+ *  it. */
 @Composable
-fun KickedExit(ground: GridGround, onExit: () -> Unit, modifier: Modifier = Modifier) {
+fun KickedExit(
+    ground: GridGround,
+    onExit: () -> Unit,
+    modifier: Modifier = Modifier,
+    sentence: String = Copy.common.removedByHost,
+) {
     val tokens = ground.tokens
     Column(
         modifier = modifier
@@ -72,7 +78,7 @@ fun KickedExit(ground: GridGround, onExit: () -> Unit, modifier: Modifier = Modi
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
     ) {
         Text(
-            Copy.common.removedByHost,
+            sentence,
             color = tokens.ink.toColor(),
             fontSize = 17.sp,
             fontWeight = FontWeight.Medium,

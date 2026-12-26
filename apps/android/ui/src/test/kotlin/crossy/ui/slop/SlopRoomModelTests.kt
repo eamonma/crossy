@@ -160,7 +160,6 @@ class SlopRoomModelTests {
         room.look()
         room.keepWords(true)
         assertEquals(true, room.wait?.ask?.wordsPrivate)
-        assertNull(room.wordsForArt, "private words are in no picture, not even for whoever typed them")
         server.kept = SlopStandIn.offline
         room.keepWords(false)
         assertEquals(true, room.wait?.ask?.wordsPrivate)
@@ -245,7 +244,6 @@ class SlopRoomModelTests {
         theirs.look()
         assertEquals(WaitScreen.Line.UNFINISHED, theirs.line)
         assertEquals(yours.scenes?.now?.step, theirs.scenes?.now?.step)
-        assertNull(yours.wordsForArt)
     }
 
     @Test

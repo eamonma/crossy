@@ -88,13 +88,33 @@ class CrewPageModelTests {
     }
 
     @Test
-    fun `leaving goes to Rooms, and says so there`() = runTest {
+    fun `leaving goes to Rooms, which says so with the time to undo it`() = runTest {
         val crews = crews("maya")
         val model = open(Sample.crew(), crews = crews)
         model.ask(CrewQuestion.Act.Leave)
         assertTrue(model.confirm(model.question!!))
-        assertEquals(listOf("leave sun"), server.calls("leave"))
-        assertEquals(Copy.crews.said.left(crew = "Sunday crew"), crews.message?.text)
+        assertEquals(emptyList<String>(), server.calls("leave"))
+        assertEquals(listOf(CrewLeft("sun", "Sunday crew", "a")), crews.left)
+        // The page is still on its way out, and still says whose it is.
+        assertEquals("Sunday crew", model.name)
+    }
+
+    @Test
+    fun `turning invitations off is offered beside leaving, while they are on`() = runTest {
+        val leave = Copy.crews.confirm.leave
+        val on = open(Sample.crew())
+        on.ask(CrewQuestion.Act.Leave)
+        assertEquals(leave.instead, on.question?.instead)
+        on.instead()
+        assertNull(on.question)
+        assertEquals(listOf("me sun muted"), server.calls("me"))
+        assertEquals(emptyList<String>(), server.calls("leave"))
+        for (off in listOf(CrewInvitations.Muted, CrewInvitations.Quiet)) {
+            assertNull(open(Sample.crew(invitations = off)).also { it.ask(CrewQuestion.Act.Leave) }.question?.instead)
+        }
+        // Nobody invites somebody who is alone, and their page has no switch.
+        assertNull(open(Sample.crew(people = listOf(Sample.maya))).also { it.ask(CrewQuestion.Act.Leave) }.question?.instead)
+        assertNull(on.also { it.ask(CrewQuestion.Act.NewLink) }.question?.instead)
     }
 
     @Test

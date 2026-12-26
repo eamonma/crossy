@@ -7,6 +7,7 @@ import type { Crew } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { SkeletonText } from "@/components/ui/skeleton";
+import { NEW_CREW } from "../nav";
 import { ErrorLine } from "../ui/ErrorLine";
 import { relativeTime } from "../ui/homeData";
 import { PageFrame, PanelShell } from "../ui/PagePanel";
@@ -18,13 +19,17 @@ import { CrewTable } from "./CrewTable";
 import { CREWS_SHOWN } from "./desk";
 import type { CrewsDesk } from "./desk";
 import { closeEmpty, emptyClosed } from "./emptyCard";
-import { crewName, puzzleName, sayWhyNot } from "./words";
+import { sayMaking } from "./invitationWords";
+import { forgetNewCrew } from "./newCrew";
+import { crewName, puzzleName } from "./words";
 
 const C = Copy.crews;
 
-/** What a crew's card says under its name: what is on now, before anything about the reader's own
- * switch, before how long ago the last one was. */
-export function crewLine(crew: Crew, now: Date): string {
+/** What a crew's card says under its name: what is being made, which takes minutes, before what is being
+ * solved, which can take days; then the reader's own switch; then how long ago the last one was. */
+export function crewLine(crew: Crew, you: string, now: Date): string {
+  const [making] = crew.making;
+  if (making !== undefined) return sayMaking(making, crew, you).title;
   const on = onTable(crew);
   if (on !== null) return C.card.on({ title: puzzleName(on) });
   if (crew.you.invitations === "muted") return C.card.muted;
@@ -71,7 +76,7 @@ export function CrewCard({
           data-line
           className="block text-caption text-balance break-words text-text-muted"
         >
-          {crewLine(crew, now)}
+          {crewLine(crew, you, now)}
         </span>
       </span>
     </button>
@@ -173,34 +178,22 @@ const NOBODY_YET = [0, 1, 2, 5].map((slot) => ({
   state: "asked" as const,
 }));
 
-/** Make a crew of one and open its page, where its name and its link are. */
+/** To the page of a crew that is not made yet, where its name and its link are. */
 export function NewCrewButton({
-  desk,
   at,
-  onMade,
-  onRefused,
+  onOpen,
 }: {
-  desk: CrewsDesk;
   at?: RefObject<HTMLButtonElement | null>;
-  onMade: (crewId: string) => void;
-  onRefused: (sentence: string | null) => void;
+  onOpen: (crewId: string) => void;
 }) {
-  const [making, setMaking] = useState(false);
-  async function make(): Promise<void> {
-    setMaking(true);
-    onRefused(null);
-    const answer = await desk.api.make();
-    setMaking(false);
-    if (!answer.ok) return onRefused(sayWhyNot(answer));
-    desk.reload();
-    onMade(answer.value.crewId);
-  }
   return (
     <Button
       ref={at}
       variant="secondary"
-      disabled={making}
-      onClick={() => void make()}
+      onClick={() => {
+        forgetNewCrew();
+        onOpen(NEW_CREW);
+      }}
     >
       <PlusIcon />
       {C.new}
@@ -217,7 +210,6 @@ export function HomeCrews({
   onOpen: (crewId: string) => void;
   onAll: () => void;
 }) {
-  const [refused, setRefused] = useState<string | null>(null);
   const [closed, setClosed] = useState(() => emptyClosed(desk.you));
   const newCrew = useRef<HTMLButtonElement>(null);
   const more =
@@ -228,14 +220,8 @@ export function HomeCrews({
         <h2 id="home-crews" className="text-body font-semibold">
           {C.title}
         </h2>
-        <NewCrewButton
-          desk={desk}
-          at={newCrew}
-          onMade={onOpen}
-          onRefused={setRefused}
-        />
+        <NewCrewButton at={newCrew} onOpen={onOpen} />
       </div>
-      {refused !== null && <ErrorLine role="alert">{refused}</ErrorLine>}
       <CrewCards
         desk={desk}
         max={CREWS_SHOWN}
@@ -268,17 +254,10 @@ export function CrewsScreen({
   desk: CrewsDesk;
   onOpen: (crewId: string) => void;
 }) {
-  const [refused, setRefused] = useState<string | null>(null);
   return (
     <PageFrame>
-      <PanelShell
-        title={C.title}
-        action={
-          <NewCrewButton desk={desk} onMade={onOpen} onRefused={setRefused} />
-        }
-      >
+      <PanelShell title={C.title} action={<NewCrewButton onOpen={onOpen} />}>
         <div className="flex flex-col gap-3 px-4 pt-4">
-          {refused !== null && <ErrorLine role="alert">{refused}</ErrorLine>}
           <CrewCards desk={desk} max={Infinity} onOpen={onOpen} />
         </div>
       </PanelShell>

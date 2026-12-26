@@ -172,6 +172,8 @@ export interface AccountMark {
   readonly deleted: boolean;
   /** The account no longer has it. It is still its owner's, and only they see it here. */
   readonly gone?: true;
+  /** People could start a room on it, when this device last heard. */
+  readonly published?: true;
 }
 export type DevicePuzzle = PuzzleSummary & {
   /** The device's own save counter. */
@@ -219,6 +221,8 @@ export interface AccountStorage {
     deleted: boolean,
     follow?: { readonly deletedAt?: number },
   ): Promise<void>;
+  /** Remember whether people can start a room on it. */
+  accountPublished(id: string, published: boolean): Promise<void>;
   /** The account no longer has the puzzle. It keeps its owner. */
   forgetAccount(id: string): Promise<void>;
 }

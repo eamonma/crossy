@@ -37,7 +37,7 @@ messages:
     note: "For someone who is not signed in."
   studioPublish.cannot.signIn:
     text: "Sign in"
-    note: "Button beside that line."
+    note: "Button beside that line, and beside every line over a puzzle that asks the person to sign in again. After signing in they are back at the puzzle."
   studioPublish.cannot.notAllowed:
     text: "Publishing isn't available for your account yet."
     note: "For an account that can't publish."
@@ -117,10 +117,6 @@ messages:
     text: "Starting a room…"
     inProgress: true
     note: "While a room starts."
-  studioPublish.room.looking:
-    text: "Looking for the room…"
-    inProgress: true
-    note: "After the answer to Start a room was lost."
   studioPublish.room.link:
     text: "Link to the room"
     note: "Label of the field that holds the room's link."

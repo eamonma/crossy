@@ -34,6 +34,8 @@ export function whoeverIsHere(
       list: (...of) => as(({ versions }) => versions.list(...of)),
       open: (...of) => as(({ versions }) => versions.open(...of)),
       name: (...of) => as(({ versions }) => versions.name(...of)),
+      rename: (...of) => as(({ versions }) => versions.rename(...of)),
+      remove: (...of) => as(({ versions }) => versions.remove(...of)),
       use: (...of) => as(({ versions }) => versions.use(...of)),
     },
   };

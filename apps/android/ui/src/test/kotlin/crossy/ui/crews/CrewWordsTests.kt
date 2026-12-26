@@ -2,6 +2,7 @@ package crossy.ui.crews
 
 import crossy.crews.NamedPerson
 import crossy.protocol.APIErrorCode
+import crossy.protocol.CrewInvitations
 import crossy.protocol.CrewName
 import crossy.protocol.CrewNotice
 import crossy.protocol.CrewSolve
@@ -67,6 +68,20 @@ class CrewWordsTests {
     fun `a puzzle with no name is its size`() {
         assertEquals("Loose Change", CrewWords.puzzle(Sample.face()))
         assertEquals(Copy.common.untitledRoom(cols = 3, rows = 3), CrewWords.puzzle(Sample.face(title = "  ")))
+    }
+
+    /** Making takes minutes, and a puzzle on the table can stay for days. */
+    @Test
+    fun `under a crew's name, what is being made comes before what is being solved, and both before the reader's switch`() {
+        val now = Instant.parse("2026-12-22T20:00:00Z").toEpochMilli()
+        val muted = Sample.crew(invitations = CrewInvitations.Muted)
+        val solving = muted.copy(on = listOf(Sample.on()))
+        val making = solving.copy(making = listOf(Sample.making()))
+        assertEquals("Maya Lindqvist is making a puzzle", CrewWords.line(making, "priya", now))
+        assertEquals("You're making a puzzle", CrewWords.line(making, "maya", now))
+        assertEquals("Solving Loose Change", CrewWords.line(solving, "priya", now))
+        assertEquals(Copy.crews.card.muted, CrewWords.line(muted, "priya", now))
+        assertEquals("Last solved yesterday", CrewWords.line(Sample.crew(lastSolvedAt = "2026-12-21T20:00:00.000Z"), "priya", now))
     }
 
     // MARK: The page's line says only what the picture does not

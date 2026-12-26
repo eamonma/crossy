@@ -5,16 +5,19 @@ import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
 import { useStudio } from "../contracts";
-import type { SyncStatus } from "../contracts";
+import type { PuzzleOnline, SyncStatus } from "../contracts";
+import { SignInButton } from "../SignInButton";
 import type { OpenedPuzzle } from "../store/openPuzzle";
 
 export function Banners({
   puzzle,
+  online,
   onOpenCopy,
   onSaveToAccount,
   clashWays,
 }: {
   puzzle: OpenedPuzzle;
+  online: PuzzleOnline | undefined;
   onOpenCopy: (id: string) => void;
   /** What can be done about a clash. `settled` puts the line away. */
   clashWays?: ((settled: () => void) => ReactNode) | undefined;
@@ -64,6 +67,7 @@ export function Banners({
         <AccountBanner
           status={account.status}
           puzzle={puzzle}
+          online={online}
           onSaveToAccount={onSaveToAccount}
         />
       )}
@@ -91,10 +95,12 @@ export function Banners({
 function AccountBanner({
   status,
   puzzle,
+  online,
   onSaveToAccount,
 }: {
   status: SyncStatus;
   puzzle: OpenedPuzzle;
+  online: PuzzleOnline | undefined;
   onSaveToAccount: () => void;
 }) {
   const copy = Copy.studio.account;
@@ -122,7 +128,11 @@ function AccountBanner({
         />
       );
     case "notSignedIn":
-      return <Banner tone="problem" text={copy.signIn} />;
+      return (
+        <Banner tone="problem" text={copy.signIn}>
+          {online && <SignInButton online={online} size="default" />}
+        </Banner>
+      );
     case "tooNew":
       return (
         <Banner

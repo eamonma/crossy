@@ -38,7 +38,7 @@ messages:
     note: Link under the six crews played most recently, on home and in the sidebar, when there are more. It opens the page that lists every crew.
   crews.new:
     text: New crew
-    note: Button that makes a crew of one, the person pressing, with a link to send. Also what a crew is called while its maker is alone in it and has not named it.
+    note: Button that opens the page of a new crew, with the reader alone at the table. The crew is made once there is something to keep, which is a name, a copied or shared link, or a puzzle started. Also what a crew is called while its maker is alone in it and has not named it.
   crews.loading:
     text: Loading your crews…
     inProgress: true
@@ -76,6 +76,7 @@ messages:
     text: "Solving {title}"
     args: { title: string }
     note: Line under a crew's name while its people are solving a puzzle. title is the puzzle's name.
+  # While a puzzle is being made for the crew the line is crews.invitation.making, or crews.page.youMake.
   crews.card.muted:
     text: Invitations off
     note: Line under a crew's name when the reader has turned its invitations off. Only the reader sees this. Also the spoken label of the same mark in the sidebar.
@@ -165,7 +166,7 @@ messages:
     note: Heading on a crew's page over the puzzles Slop is making for the crew.
   crews.page.youMake:
     text: You're making a puzzle
-    note: Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making.
+    note: Name of a row under that heading when the reader is who asked Slop, and the line under the crew's name on home meanwhile. For anyone else both say crews.invitation.making.
   crews.page.kind:
     text: "{size}, {level}."
     args: { size: string, level: string }
@@ -284,7 +285,7 @@ messages:
     text: Cancel
     note: Button that leaves a crew's name, or a question, as it was.
 
-  # Questions before something that cannot be undone
+  # Questions before something that takes someone out of a crew, or cannot be undone
 
   crews.confirm.leave.title:
     text: "Leave {crew}?"
@@ -302,7 +303,10 @@ messages:
     note: Under Leave the crew? for the last person in it.
   crews.confirm.leave.yes:
     text: Leave crew
-    note: Button that leaves the crew.
+    note: Button that leaves the crew. A line with Undo follows (crews.said.left).
+  crews.confirm.leave.instead:
+    text: Turn off invitations
+    note: Button beside Leave crew, while the crew's invitations are on for the reader. Pressing the button does what the switch does, and leaves the reader in the crew.
   crews.confirm.remove.title:
     text: "Remove {name} from {crew}?"
     args: { name: string, crew: string }
@@ -342,7 +346,11 @@ messages:
   crews.said.left:
     text: "You left {crew}."
     args: { crew: string }
-    note: Toast on home after leaving a crew.
+    note: On home after leaving a crew, with crews.said.undo beside it for eight seconds, or for as long as the pointer or the keyboard is on the line. The server hears of it only then.
+  crews.said.stayed:
+    text: "You're still in {crew}."
+    args: { crew: string }
+    note: Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was.
   crews.said.joined:
     text: "You're in {crew}."
     args: { crew: string }
@@ -367,6 +375,10 @@ messages:
   crews.error.full:
     text: This crew is full.
     note: Shown when joining a crew, or adding people to one, is refused because it would have more than twelve people.
+  crews.error.notLeft:
+    text: "Couldn't leave {crew}. Try again from the crew's page."
+    args: { crew: string }
+    note: Shown when leaving a crew failed after the time for Undo had passed. The crew is back in every list.
   crews.error.notYet:
     text: Your account can't make crews yet.
     note: Shown when a person who was invited to a crew tries to make one of their own before crews are open to everyone.
@@ -623,7 +635,7 @@ messages:
     note: Toast after Not now, with Undo for six seconds.
   crews.said.undo:
     text: Undo
-    note: Button on that toast. The invitation goes back to the top of home.
+    note: Button on that toast, and on the line that says the reader left a crew. The invitation goes back to the top of home, or the reader is back in the crew.
   crews.error.withdrawn:
     text: The invitation was withdrawn.
     note: Shown when answering an invitation that is no longer there for the reader.

@@ -11,6 +11,7 @@ import { crew, person, show, stubApi } from "../crews/crews.test-util";
 import type { Answers, Screen } from "../crews/crews.test-util";
 import { createMockIdentity } from "../identity";
 import type { Identity } from "../identity";
+import { draftOf, dropDraft } from "../slop/draft";
 import { CreateGame } from "../ui/CreateGame";
 import type { GameSummary, PuzzleSummary } from "../ui/homeData";
 
@@ -158,7 +159,7 @@ async function open(
 }
 
 const heading = (): string => document.querySelector("h1")?.textContent ?? "";
-const checked = (name: "puzzle" | "with"): string => {
+const checked = (name: "every-puzzle" | "with"): string => {
   const one = document.querySelector<HTMLInputElement>(
     `input[name="${name}"]:checked`,
   );
@@ -166,7 +167,7 @@ const checked = (name: "puzzle" | "with"): string => {
     one?.getAttribute("aria-label") ?? one?.closest("label")?.textContent ?? ""
   );
 };
-const radio = (name: "puzzle" | "with" | "every-puzzle", says: string) =>
+const radio = (name: "with" | "every-puzzle", says: string) =>
   [
     ...document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`),
   ].find((one) =>
@@ -176,6 +177,42 @@ const radio = (name: "puzzle" | "with" | "every-puzzle", says: string) =>
       ""
     ).startsWith(says),
   )!;
+/** What a hand does: a press on the puzzle in the list, and not a step onto it with the arrows. */
+const pick = async (says: string): Promise<void> => {
+  if (document.querySelector('input[name="every-puzzle"]') === null)
+    await screen!.press("Change puzzle");
+  await act(async () =>
+    radio("every-puzzle", says).dispatchEvent(
+      new MouseEvent("click", { bubbles: true, detail: 1 }),
+    ),
+  );
+  await screen!.settle();
+};
+/** Opens New puzzle, and answers what it offers. */
+const newPuzzle = async (): Promise<string[]> => {
+  await act(async () => {
+    screen!
+      .find("New puzzle")!
+      .dispatchEvent(
+        new PointerEvent("pointerdown", { bubbles: true, button: 0 }),
+      );
+  });
+  await screen!.settle();
+  return [...document.querySelectorAll("[role=menuitem]")].map(
+    (one) => one.textContent ?? "",
+  );
+};
+const fromMenu = async (says: string): Promise<void> => {
+  await newPuzzle();
+  await screen!.press(
+    [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find(
+      (one) => one.textContent === says,
+    )!,
+  );
+};
+/** The pattern on the board, as many shapes as it has. */
+const onTheBoard = (): string =>
+  document.querySelector(".ng-board-puzzle")?.outerHTML ?? "";
 const alert = (): string =>
   document.querySelector("[role=alert]")?.textContent ?? "";
 const type = async (
@@ -249,7 +286,6 @@ describe("before anybody chooses", () => {
     const { page, sent } = await open({}, {}, { games: [roomOn("p1")] });
     expect(heading()).toBe("Slow Burn");
     expect(page.text()).toContain("3 × 1 · Nell Okafor");
-    expect(checked("puzzle")).toContain("Slow Burn");
     expect(checked("with")).toContain("Anyone with the link");
     await page.press("Start game");
     expect(sent).toEqual([{ puzzleId: "p2" }]);
@@ -331,7 +367,7 @@ describe("the ways in", () => {
         "GET /crews": { json: { crews: [] } },
         "POST /crews": (body) => {
           made.push(body);
-          return { status: 201, json: { crew: crew({ crewId: "new" }) } };
+          return { status: 201, json: { crew: crew({ crewId: "made" }) } };
         },
       },
       { games: [AFTER] },
@@ -341,7 +377,7 @@ describe("the ways in", () => {
     expect(document.querySelectorAll(".ng-seat")).toHaveLength(2);
     await page.press("Start game");
     expect(made).toEqual([{ fromGameId: "g0", people: ["theo"] }]);
-    expect(sent).toEqual([{ puzzleId: "p1", crewId: "new" }]);
+    expect(sent).toEqual([{ puzzleId: "p1", crewId: "made" }]);
   });
 
   it("a finish with nearly a crew: the crew is chosen, over everyone from the last puzzle", async () => {
@@ -381,7 +417,7 @@ describe("the ways in", () => {
     const { page } = await open({ puzzleId: "somebody-elses" });
     expect(page.text()).toContain(Copy.create.missing);
     expect(heading()).toBe("Second Breakfast");
-    await page.press(radio("puzzle", "Slow Burn"));
+    await pick("Slow Burn");
     expect(page.text()).not.toContain(Copy.create.missing);
   });
 
@@ -422,7 +458,7 @@ describe("the ways in", () => {
 describe("changing your mind", () => {
   it("another puzzle, another crew and a name for the room, and return starts", async () => {
     const { page, sent } = await open({}, {});
-    await page.press(radio("puzzle", "Low Tide"));
+    await pick("Low Tide");
     expect(heading()).toBe("Low Tide");
     await page.press(radio("with", "Sunday crew"));
     const name = field("Room name");
@@ -470,7 +506,7 @@ describe("changing your mind", () => {
         },
       },
     );
-    await page.press(radio("puzzle", "Slow Burn"));
+    await pick("Slow Burn");
     for (answer of said) {
       const [, , sentence] = answer;
       await page.press("Start game");
@@ -496,7 +532,7 @@ describe("changing your mind", () => {
           made();
           return {
             status: 201,
-            json: { crew: crew({ crewId: "new", name: null }) },
+            json: { crew: crew({ crewId: "made", name: null }) },
           };
         },
         "POST /games": (body) => {
@@ -515,8 +551,8 @@ describe("changing your mind", () => {
     await page.press("Start game");
     expect(made).toHaveBeenCalledOnce();
     expect(sent).toEqual([
-      { puzzleId: "p1", crewId: "new" },
-      { puzzleId: "p1", crewId: "new" },
+      { puzzleId: "p1", crewId: "made" },
+      { puzzleId: "p1", crewId: "made" },
     ]);
   });
 
@@ -538,8 +574,8 @@ describe("changing your mind", () => {
   });
 });
 
-describe("every puzzle", () => {
-  it("shows all of them in groups, and a press on one chooses the puzzle and closes", async () => {
+describe("Change puzzle", () => {
+  it("lists every puzzle in groups, and a press on one chooses the puzzle and closes", async () => {
     const { page } = await open(
       {},
       {},
@@ -550,42 +586,81 @@ describe("every puzzle", () => {
         ],
       },
     );
-    await page.press("Show all puzzles");
-    const groups = [...document.querySelectorAll(".ng-group h3")].map(
+    await page.press("Change puzzle");
+    const groups = [...document.querySelectorAll(".ng-list h3")].map(
       (one) => one.textContent,
     );
-    expect(groups).toEqual(["Not started", "In progress", "Solved"]);
-    await act(async () =>
-      radio("every-puzzle", "Low Tide").dispatchEvent(
-        new MouseEvent("click", { bubbles: true, detail: 1 }),
-      ),
-    );
-    await page.settle();
+    expect(groups).toEqual(["Not started 1", "In progress 1", "Solved 1"]);
+    expect(checked("every-puzzle")).toContain("Second Breakfast");
+    // The board stays beside the list, and the game can be started from there.
+    expect(document.querySelector(".ng-board")).not.toBeNull();
+    expect(page.find("Start game")).toBeDefined();
+    await pick("Low Tide");
     expect(heading()).toBe("Low Tide");
     expect(page.find("Close puzzles")).toBeUndefined();
-    expect(document.activeElement?.textContent).toBe("Show all puzzles");
+    expect(document.activeElement?.textContent).toBe("Change puzzle");
+  });
+
+  it("the board shows the puzzle under the pointer, and the chosen one again when the pointer leaves", async () => {
+    const { page, sent } = await open(
+      {},
+      {
+        "GET /puzzles": pages([
+          puzzle(1, "Second Breakfast"),
+          puzzle(2, "Slow Burn", { mask: ["#.#"] }),
+        ]),
+      },
+    );
+    await page.press("Change puzzle");
+    const chosen = onTheBoard();
+    const over = async (kind: string, on: Element): Promise<void> => {
+      await act(async () =>
+        on.dispatchEvent(
+          new PointerEvent(kind, { bubbles: true, pointerType: "mouse" }),
+        ),
+      );
+    };
+    const line = radio("every-puzzle", "Slow Burn").closest("label")!;
+    await over("pointerover", line);
+    expect(onTheBoard()).not.toBe(chosen);
+    await over("pointerout", line);
+    expect(onTheBoard()).toBe(chosen);
+    await page.press("Start game");
+    expect(sent).toEqual([{ puzzleId: "p1" }]);
   });
 
   it("the arrows look without closing, and return takes the puzzle and starts nothing", async () => {
     const { page, sent } = await open();
-    await page.press("Show all puzzles");
+    await page.press("Change puzzle");
     await page.press(radio("every-puzzle", "Slow Burn"));
-    expect(heading()).toBe("Slow Burn");
     expect(page.find("Close puzzles")).toBeDefined();
     expect(await press(radio("every-puzzle", "Slow Burn"), "Enter")).toBe(true);
     expect(page.find("Close puzzles")).toBeUndefined();
+    expect(heading()).toBe("Slow Burn");
     expect(sent).toEqual([]);
+  });
+
+  it("Escape after looking puts back the puzzle that was chosen", async () => {
+    const { page } = await open();
+    await page.press("Change puzzle");
+    await page.press(radio("every-puzzle", "Low Tide"));
+    await press(radio("every-puzzle", "Low Tide"), "Escape");
+    expect(page.find("Close puzzles")).toBeUndefined();
+    expect(heading()).toBe("Second Breakfast");
   });
 
   it("search finds a puzzle past the first hundred, and return takes the first one found", async () => {
     const all = Array.from({ length: 240 }, (_, n) => puzzle(n, `No. ${n}`));
     const { page, sent } = await open({}, { "GET /puzzles": pages(all) });
-    await page.press("Show all puzzles");
-    // Drawn a screenful at a time, however many there are.
+    await page.press("Change puzzle");
+    // Drawn a screenful at a time, however many there are, and counted whole.
     expect(
       document.querySelectorAll('input[name="every-puzzle"]').length,
     ).toBeLessThan(100);
-    const search = field("Search your puzzles");
+    expect(document.querySelector(".ng-list h3")?.textContent).toBe(
+      "Not started 240",
+    );
+    const search = field("Search puzzles");
     await type(search, "no. 231");
     expect(
       document.querySelectorAll('input[name="every-puzzle"]'),
@@ -598,10 +673,11 @@ describe("every puzzle", () => {
 
   it("nothing found: says what was looked for, and clears; Escape clears first and then closes", async () => {
     const { page } = await open();
-    await page.press("Show all puzzles");
-    const search = field("Search your puzzles");
+    await page.press("Change puzzle");
+    const search = field("Search puzzles");
     await type(search, "zzz");
     expect(page.text()).toContain("No puzzle matches “zzz”.");
+    expect(page.text()).not.toContain("Make a puzzle");
     await page.press("Clear search");
     expect(page.text()).not.toContain("No puzzle matches");
     await type(search, "slow");
@@ -611,6 +687,29 @@ describe("every puzzle", () => {
     await press(search, "Escape");
     expect(page.find("Close puzzles")).toBeUndefined();
     expect(heading()).toBe("Second Breakfast");
+  });
+
+  it("nothing found, with Slop: the words looked for are what a new puzzle is about", async () => {
+    dropDraft();
+    const { page } = await open(
+      { crewId: "c1" },
+      {},
+      { identity: mayaWith(["crews", "slop"]) },
+    );
+    await page.press("Change puzzle");
+    await type(field("Search puzzles"), " volcano ");
+    await page.press("Make a puzzle about “volcano”");
+    expect(navigate).toHaveBeenCalledWith("/slop?crew=c1");
+    // INV-S11: the words go in this page's memory, and never in an address.
+    expect(draftOf("maya").words).toBe("volcano");
+    dropDraft();
+  });
+
+  it("somebody with one puzzle has nothing to change to", async () => {
+    const { page } = await open({}, { "GET /puzzles": pages([LIBRARY[0]!]) });
+    expect(heading()).toBe("Second Breakfast");
+    expect(page.find("Change puzzle")).toBeUndefined();
+    expect(page.find("New puzzle")).toBeDefined();
   });
 
   it("a library that stops part of the way says so, and goes on when asked", async () => {
@@ -630,8 +729,8 @@ describe("every puzzle", () => {
       },
     );
     expect(heading()).toBe("No. 0");
-    await page.press("Show all puzzles");
-    await type(field("Search your puzzles"), "no. 120");
+    await page.press("Change puzzle");
+    await type(field("Search puzzles"), "no. 120");
     // Not found yet is not the same as not there.
     expect(page.text()).not.toContain("No puzzle matches");
     expect(page.text()).toContain(Copy.create.restFailed);
@@ -646,7 +745,8 @@ describe("adding a puzzle", () => {
     const { page, sent } = await open({}, adds("Field Work"));
     expect(heading()).toBe("Add your first puzzle");
     expect(page.find("Start game")).toBeUndefined();
-    expect(page.find("Show all puzzles")).toBeUndefined();
+    expect(page.find("Change puzzle")).toBeUndefined();
+    expect(page.find("New puzzle")).toBeUndefined();
     await chooseFile(file("{}"));
     expect(heading()).toBe("Field Work");
     expect(document.activeElement?.textContent).toBe("Start game");
@@ -709,7 +809,7 @@ describe("adding a puzzle", () => {
         },
       },
     );
-    await page.press(radio("puzzle", "Slow Burn"));
+    await pick("Slow Burn");
     for (answer of said) {
       const [, , why] = answer;
       await drag("drop", [file("{}")]);
@@ -718,7 +818,7 @@ describe("adding a puzzle", () => {
     }
     expect(page.text()).not.toContain("secret");
     // Choosing something else moves on.
-    await page.press(radio("puzzle", "Low Tide"));
+    await pick("Low Tide");
     expect(alert()).toBe("");
   });
 
@@ -741,9 +841,8 @@ describe("adding a puzzle", () => {
         ...adds("Field Work", LIBRARY),
       },
     );
-    await page.press("Add a puzzle");
-    await page.press("Paste puzzle JSON");
-    const text = field("Puzzle JSON") as unknown as HTMLTextAreaElement;
+    await fromMenu("Paste puzzle JSON");
+    const text = field("Paste a puzzle") as unknown as HTMLTextAreaElement;
     const add = () => page.find("Add pasted puzzle") as HTMLButtonElement;
     expect(add().disabled).toBe(true);
     vi.stubGlobal("fetch", () =>
@@ -759,6 +858,76 @@ describe("adding a puzzle", () => {
     await page.press("Add pasted puzzle");
     expect(heading()).toBe("Field Work");
     expect(page.find("Add pasted puzzle")).toBeUndefined();
+    expect(document.activeElement?.textContent).toBe("Start game");
+  });
+
+  it("closing the paste keeps the puzzle and forgets the refusal", async () => {
+    const { page } = await open(
+      {},
+      {
+        "POST /puzzles": { status: 400, json: { error: "VALIDATION" } },
+      },
+    );
+    await fromMenu("Paste puzzle JSON");
+    await type(field("Paste a puzzle"), "not a puzzle");
+    await page.press("Add pasted puzzle");
+    expect(document.querySelectorAll("[role=alert]")).toHaveLength(1);
+    await page.press("Close Paste a puzzle");
+    expect(alert()).toBe("");
+    expect(heading()).toBe("Second Breakfast");
+    expect(document.activeElement?.textContent).toBe("New puzzle");
+  });
+
+  it("a file chosen from New puzzle is added and chosen", async () => {
+    const { page } = await open({}, adds("Field Work", LIBRARY));
+    expect(await newPuzzle()).toEqual([
+      "Choose JSON file",
+      "Paste puzzle JSON",
+    ]);
+    await chooseFile(file("{}"));
+    expect(heading()).toBe("Field Work");
+    expect(page.find("Start game")).toBeDefined();
+  });
+
+  it("with no puzzles a refused file is said once, and so is refused text, each where it was given", async () => {
+    const { page } = await open(
+      {},
+      {
+        "GET /puzzles": pages([]),
+        "POST /puzzles": { status: 400, json: { error: "VALIDATION" } },
+      },
+    );
+    await chooseFile(file("{}"));
+    expect(document.querySelectorAll("[role=alert]")).toHaveLength(1);
+    expect(document.querySelector(".ng-left [role=alert]")).not.toBeNull();
+    await type(field("Paste a puzzle"), "not a puzzle");
+    expect(alert()).toBe("");
+    await page.press("Add pasted puzzle");
+    expect(document.querySelectorAll("[role=alert]")).toHaveLength(1);
+    expect(document.querySelector(".ng-side [role=alert]")).not.toBeNull();
+    expect(heading()).toBe("Add your first puzzle");
+  });
+
+  it("the browser extension is named where a browser can have it, and never on a phone or a tablet", async () => {
+    const says = Copy.create.add.site.body;
+    for (const [agent, touches, has] of [
+      ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0, true],
+      ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)", 0, true],
+      ["Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)", 5, false],
+      ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5, false],
+      ["Mozilla/5.0 (Linux; Android 16; Pixel 10)", 5, false],
+    ] as const) {
+      vi.spyOn(navigator, "userAgent", "get").mockReturnValue(agent);
+      vi.spyOn(navigator, "maxTouchPoints", "get").mockReturnValue(touches);
+      const { page } = await open({}, { "GET /puzzles": pages([]) });
+      expect(page.text().includes(says)).toBe(has);
+      await page.close();
+      const { page: some } = await open();
+      await newPuzzle();
+      expect(document.body.textContent?.includes(says)).toBe(has);
+      await some.close();
+    }
+    screen = null;
   });
 });
 
@@ -799,32 +968,39 @@ describe("who has what", () => {
     expect(sent).toEqual([{ puzzleId: "p1" }]);
   });
 
-  it("Make a puzzle stands beside Add a puzzle for an account with Slop, and nothing hints otherwise", async () => {
+  it("Slop is one of the ways to a new puzzle for an account that has it, and nothing hints otherwise", async () => {
     const { page } = await open(
-      {},
+      { crewId: "c1" },
       {},
       { identity: mayaWith(["crews", "slop"]) },
     );
-    await page.press("Make a puzzle");
-    expect(navigate).toHaveBeenCalledWith("/slop");
+    await fromMenu("Make a puzzle with Slop");
+    expect(navigate).toHaveBeenCalledWith("/slop?crew=c1");
     await page.close();
     for (const answers of [{}, { "GET /puzzles": pages([]) }]) {
       const { page: without } = await open({}, answers);
-      expect(without.text()).not.toMatch(/slop|few words|make a puzzle/i);
+      if (without.find("New puzzle") !== undefined) await newPuzzle();
+      expect(document.body.textContent).not.toMatch(
+        /slop|be about|make a puzzle/i,
+      );
       await without.close();
     }
     screen = null;
   });
 
-  it("with no puzzles, making one is one of the ways", async () => {
+  it("with no puzzles, a few words are the first way, and go with the reader to Slop", async () => {
+    dropDraft();
     const { page } = await open(
       {},
       { "GET /puzzles": pages([]) },
       { identity: mayaWith(["slop"]) },
     );
-    expect(page.text()).toContain("Type a few words");
+    const words = field(Copy.slop.ask.words);
+    await type(words, "a heist at a bakery");
     await page.press("Make a puzzle");
     expect(navigate).toHaveBeenCalledWith("/slop");
+    expect(draftOf("maya").words).toBe("a heist at a bakery");
+    dropDraft();
   });
 });
 
@@ -858,6 +1034,15 @@ describe("on a phone", () => {
       { games: [AFTER] },
     );
     expect(page.text()).toContain(Copy.crews.newGame.sameLine);
+  });
+
+  it("the puzzles come over the page, and a press on one puts the page back", async () => {
+    const { page } = await open();
+    await page.press("Change puzzle");
+    expect(document.querySelector("[role=dialog] .ng-list")).not.toBeNull();
+    await pick("Low Tide");
+    expect(heading()).toBe("Low Tide");
+    expect(document.querySelector('input[name="every-puzzle"]')).toBeNull();
   });
 
   it("without crews there is Start game alone", async () => {

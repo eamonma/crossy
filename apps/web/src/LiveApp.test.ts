@@ -51,6 +51,12 @@ describe("joinError", () => {
     expect(joinError(404, undefined, "")).toBe(Copy.join.error.notFound);
   });
 
+  it("too many tries are said as that", () => {
+    expect(joinError(429, "RATE_LIMITED", "")).toBe(
+      Copy.arrival.email.error.rateLimited,
+    );
+  });
+
   it("anything else reads common.errors.unknown", () => {
     expect(joinError(500, undefined, "")).toBe(Copy.common.errors.unknown);
     expect(joinError(409, "CONFLICT", "removed")).toBe(

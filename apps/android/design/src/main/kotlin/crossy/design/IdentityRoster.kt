@@ -48,6 +48,11 @@ object IdentityRoster {
     fun slot(userId: String): Int =
         (IdentityHash.fnv1a32(userId) % colors.size.toUInt()).toInt()
 
+    /// The slot of the colour the server gives a user, for somebody no wire string has come for yet:
+    /// `slotForWireColor` of the string the server would derive.
+    fun wireSlot(userId: String): Int =
+        ((IdentityHash.fnv1a32(userId) and 0xFFFFFFu) % colors.size.toUInt()).toInt()
+
     /// The roster color for a user, via `slot`.
     fun color(userId: String): IdentityColor = colors[slot(userId)]
 

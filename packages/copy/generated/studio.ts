@@ -16,11 +16,6 @@ export const studio = {
      */
     title: "Your puzzles",
     /**
-     * Back to Crossy
-     * Note: Spoken label of the wordmark on the Studio's first page. It opens Crossy's home page, where people solve.
-     */
-    home: "Back to Crossy",
-    /**
      * Saved in this browser only.
      * Note: Line under the heading of the list of puzzles, for someone whose puzzles do not go to an account. Another browser or device does not show them.
      */
@@ -325,7 +320,7 @@ export const studio = {
     titleLabel: "Title",
     /**
      * Opening the puzzle…
-     * Note: Spoken while a puzzle opens.
+     * Note: Spoken while a puzzle opens, and shown in the grid's place once that takes more than a few seconds.
      */
     loading: "Opening the puzzle…",
     /**
@@ -384,7 +379,7 @@ export const studio = {
   notFound: {
     /**
      * This puzzle isn't in this browser.
-     * Note: Heading when the address names a puzzle that is not here: deleted, or made in another browser.
+     * Note: Heading when the address names a puzzle that is not here: deleted for good, or made in another browser.
      */
     title: "This puzzle isn’t in this browser.",
     /**
@@ -397,6 +392,13 @@ export const studio = {
      * Note: Button that goes to the list of puzzles.
      */
     action: "Your puzzles",
+  },
+  deleted: {
+    /**
+     * This puzzle was deleted.
+     * Note: Heading when the address names a puzzle in Recently deleted. The buttons under it are Restore puzzle and Your puzzles.
+     */
+    title: "This puzzle was deleted.",
   },
   unreachable: {
     /**
@@ -481,7 +483,7 @@ export const studio = {
     body: "This puzzle was deleted in another tab.",
     /**
      * Restore puzzle
-     * Note: Button beside that line. It brings the puzzle back with what is on screen.
+     * Note: Button beside that line. It brings the puzzle back with what is on screen. Also the button on the page of a deleted puzzle.
      */
     action: "Restore puzzle",
   },
@@ -629,11 +631,6 @@ export const studio = {
        */
       tab: "Theme",
     },
-    /**
-     * This panel isn't ready yet.
-     * Note: Shown in a panel that is still being made.
-     */
-    notBuilt: "This panel isn’t ready yet.",
   },
   notLoaded: {
     /**
@@ -4385,7 +4382,7 @@ export const studioPublish = {
     signedOut: "Sign in to publish.",
     /**
      * Sign in
-     * Note: Button beside that line.
+     * Note: Button beside that line, and beside every line over a puzzle that asks the person to sign in again. After signing in they are back at the puzzle.
      */
     signIn: "Sign in",
     /**
@@ -4509,11 +4506,6 @@ export const studioPublish = {
      * Note: While a room starts.
      */
     starting: "Starting a room…",
-    /**
-     * Looking for the room…
-     * Note: After the answer to Start a room was lost.
-     */
-    looking: "Looking for the room…",
     /**
      * Link to the room
      * Note: Label of the field that holds the room's link.
@@ -4647,6 +4639,30 @@ export const studioVersions = {
    * Note: Heading over the versions of yesterday.
    */
   yesterday: "Yesterday",
+  rename: {
+    /**
+     * Rename version
+     * Note: Heading of the box that changes a named version's name.
+     */
+    title: "Rename version",
+  },
+  delete: {
+    /**
+     * Delete the version “{name}”?
+     * Note: Heading of the question before a named version is deleted. name is the version's name.
+     */
+    title: (args: { name: string }): string => "Delete the version “" + args.name + "”?",
+    /**
+     * You can't get a deleted version back. Your puzzle stays as it is.
+     * Note: Under that heading.
+     */
+    body: "You can’t get a deleted version back. Your puzzle stays as it is.",
+    /**
+     * Delete version
+     * Note: Button that deletes the version.
+     */
+    confirm: "Delete version",
+  },
   why: {
     /**
      * Saved as you worked
@@ -4827,10 +4843,10 @@ export const studioVersions = {
      */
     clash: "Another device’s copy was just kept as a version. Look at that copy, then try again.",
     /**
-     * This puzzle has 200 named versions, the most it can have.
+     * This puzzle has 200 named versions, the most it can have. Delete a version you don't need, then try again.
      * Note: When a version can't be named.
      */
-    tooMany: "This puzzle has 200 named versions, the most it can have.",
+    tooMany: "This puzzle has 200 named versions, the most it can have. Delete a version you don’t need, then try again.",
     /**
      * That version isn't kept any more.
      * Note: When a version has gone since the list was loaded.
