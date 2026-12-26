@@ -13,6 +13,7 @@
 
 import CrossyCopy
 import CrossyDesign
+import Foundation
 import SwiftUI
 
 /// One page of puzzles as the screen consumes it (the RoomsPage pattern): rows plus
@@ -28,6 +29,15 @@ public struct PuzzlesPage: Equatable, Sendable {
     }
 }
 
+/// A press on Play in Crossy, in the browser extension: the puzzle it named. Each press is its own, so
+/// pressing for one puzzle twice is answered twice.
+public struct PlayIntent: Equatable, Sendable {
+    let puzzleId: String
+    private let press = UUID()
+
+    public init(puzzleId: String) { self.puzzleId = puzzleId }
+}
+
 public struct PuzzlesScreen: View {
     private let loadPage: (String?) async -> Result<PuzzlesPage, ArrivalFailure>
     /// Start a game from a puzzle: `POST /games` behind the seam, resolving to the
@@ -40,7 +50,7 @@ public struct PuzzlesScreen: View {
     /// The puzzle a crossy://play deep link preselects (D22, the web's `?play=`): scroll to
     /// it and briefly ring it so the solver sees which upload to start. The start stays a
     /// manual tap; puzzle import never auto-creates a game.
-    private let playIntent: String?
+    private let playIntent: PlayIntent?
     /// The library's remembered count (docs/design/loading.md, rule 4): read once for the
     /// first load's blank cards, written when a load lands.
     private let listShapes: ListShapeStore
@@ -55,12 +65,7 @@ public struct PuzzlesScreen: View {
     @State private var choosing: PuzzleCardModel?
     /// The room that sheet started, opened once the sheet has gone, so it grows out of the card.
     @State private var startedRoom: (gameId: String, puzzleId: String, isForCrew: Bool)?
-    @State private var puzzles: [PuzzleCardModel] = []
-    @State private var nextBefore: String?
-    @State private var exhausted = false
-    @State private var loaded = false
-    @State private var loadingMore = false
-    @State private var failure: ArrivalFailure?
+    @State private var list = PagedList<PuzzleCardModel>()
     /// The puzzleId whose `POST /games` is currently out; nil when none. One start at
     /// a time is enough (a person taps one card), and it keeps the disabled control
     /// unambiguous.
@@ -70,9 +75,11 @@ public struct PuzzlesScreen: View {
     @State private var startFailures: [String: String] = [:]
     /// The card currently ringed by a play intent, cleared after a beat; nil when none.
     @State private var highlighted: String?
-    /// The play intent already honored, so a re-render never re-scrolls (the web's
-    /// consume-once), keyed by the intent's puzzleId.
-    @State private var consumedIntent: String?
+    /// The play intent already answered, so a re-render never re-scrolls (the web's
+    /// consume-once).
+    @State private var consumedIntent: PlayIntent?
+    /// The puzzle a press named is not in this account's library, read to its end.
+    @State private var missing = false
     /// How many blank cards the first load draws, read once when the screen is born.
     @State private var blankCount: Int
 
@@ -82,7 +89,7 @@ public struct PuzzlesScreen: View {
             .failure(ArrivalFailure(code: nil))
         },
         onOpenRoom: @escaping (String) -> Void = { _ in },
-        playIntent: String? = nil,
+        playIntent: PlayIntent? = nil,
         listShapes: ListShapeStore = ListShapeStore(),
         crews: CrewsOnPuzzles? = nil,
         slop: SlopOnPuzzles? = nil
@@ -106,12 +113,15 @@ public struct PuzzlesScreen: View {
                         .foregroundStyle(Color(rgb: ground.tokens.ink))
                         .padding(.top, 8)
                         .padding(.bottom, 8)
+                        .id(Self.top)
 
                     #if os(iOS)
                         if let slop, slop.slop.hasRow { SlopRow(on: slop) }
                     #endif
 
-                    if !loaded {
+                    if missing { ListNote(Copy.puzzles.intent.missing, ground: ground) }
+
+                    if !list.loaded {
                         // The first load (docs/design/loading.md): as many blank cards as the
                         // library held last visit, at the loaded card's own frame and gap, so
                         // the uploads land where the cards stand. One element for VoiceOver,
@@ -124,13 +134,17 @@ public struct PuzzlesScreen: View {
                             }
                             .loadingRegion(Copy.puzzles.loading)
                         }
-                    } else if let failure, puzzles.isEmpty {
-                        stateLine(failure.sentence)
-                    } else if puzzles.isEmpty {
+                    } else if let failure = list.failure {
+                        if list.rows.isEmpty {
+                            stateLine(failure.sentence)
+                        } else {
+                            ListNote(failure.sentence, ground: ground)
+                        }
+                    } else if list.rows.isEmpty {
                         stateLine(Copy.puzzles.empty)
                     }
 
-                    ForEach(puzzles) { puzzle in
+                    ForEach(list.rows) { puzzle in
                         PuzzleCard(
                             model: puzzle,
                             ground: ground,
@@ -153,8 +167,8 @@ public struct PuzzlesScreen: View {
                             }
                         }
                         .onAppear {
-                            if puzzle.id == puzzles.last?.id {
-                                Task { await loadMore() }
+                            if puzzle.id == list.rows.last?.id {
+                                Task { await list.loadMore(page) }
                             }
                         }
                     }
@@ -162,10 +176,15 @@ public struct PuzzlesScreen: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
             }
-            .refreshable { await reload() }
+            .refreshable {
+                missing = false
+                await reload()
+                await honorIntent(proxy)
+            }
             .modifier(SlopWatch(slop: slop?.slop))
             .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
             .task {
+                missing = false
                 await reload()
                 await honorIntent(proxy)
             }
@@ -183,19 +202,31 @@ public struct PuzzlesScreen: View {
     }
 
     /// Honor a crossy://play preselect once: land, scroll the named upload to center and
-    /// ring it briefly so the solver sees which one to start. Reloads first when the card is
-    /// missing (a just-imported puzzle is not in a cached list); an id this account does not
-    /// have (foreign, deleted, stale) rings nothing and leaves the plain library.
+    /// ring it briefly so the solver sees which one to start. Reads the library to its end when the
+    /// card is not in the rows (a just-imported puzzle, or one from long ago); an id this account
+    /// does not have (foreign, deleted, stale) is said to be missing. A library that could not be
+    /// read says that instead, and the press is answered by the next reading that lands.
     private func honorIntent(_ proxy: ScrollViewProxy) async {
         guard let intent = playIntent, intent != consumedIntent else { return }
+        missing = false
+        let puzzleId = intent.puzzleId
+        if !list.has(puzzleId) {
+            guard await list.reload(reaching: puzzleId, page) else { return }
+        }
+        guard intent == playIntent, intent != consumedIntent else { return }
         consumedIntent = intent
-        if !puzzles.contains(where: { $0.id == intent }) { await reload() }
-        guard puzzles.contains(where: { $0.id == intent }) else { return }
-        withAnimation(.easeInOut) { proxy.scrollTo(intent, anchor: .center) }
-        withAnimation { highlighted = intent }
+        guard list.has(puzzleId) else {
+            missing = true
+            withAnimation(.easeInOut) { proxy.scrollTo(Self.top, anchor: .top) }
+            return
+        }
+        withAnimation(.easeInOut) { proxy.scrollTo(puzzleId, anchor: .center) }
+        withAnimation { highlighted = puzzleId }
         try? await Task.sleep(for: .seconds(1.8))
-        if highlighted == intent { withAnimation { highlighted = nil } }
+        if highlighted == puzzleId { withAnimation { highlighted = nil } }
     }
+
+    private static let top = "top"
 
     private func stateLine(_ sentence: String) -> some View {
         Text(verbatim: sentence)
@@ -258,36 +289,13 @@ public struct PuzzlesScreen: View {
     // MARK: - Paging (the RoomsScreen contract, verbatim)
 
     private func reload() async {
-        failure = nil
-        switch await loadPage(nil) {
-        case .success(let page):
-            puzzles = page.puzzles
-            nextBefore = page.nextBefore
-            exhausted = page.nextBefore == nil
-            // The next first load draws this many, zero included (rule 4).
-            listShapes.remember(puzzles: page.puzzles.count)
-        case .failure(let arrivalFailure):
-            failure = arrivalFailure
-        }
-        loaded = true
+        guard await list.reload(page) else { return }
+        // The next first load draws this many, zero included (rule 4).
+        listShapes.remember(puzzles: list.rows.count)
     }
 
-    private func loadMore() async {
-        guard !exhausted, !loadingMore, let cursor = nextBefore else { return }
-        loadingMore = true
-        defer { loadingMore = false }
-        switch await loadPage(cursor) {
-        case .success(let page):
-            // An empty page is the §12 end of iteration; appending nothing and
-            // stopping is exactly the cursor contract.
-            puzzles.append(contentsOf: page.puzzles)
-            nextBefore = page.nextBefore
-            exhausted = page.puzzles.isEmpty || page.nextBefore == nil
-        case .failure:
-            // A failed load-more never blanks what is already on screen; pull to
-            // refresh is the recovery.
-            exhausted = false
-        }
+    private func page(_ before: String?) async -> Result<PagedList<PuzzleCardModel>.Page, ArrivalFailure> {
+        await loadPage(before).map { .init(rows: $0.puzzles, nextBefore: $0.nextBefore) }
     }
 }
 

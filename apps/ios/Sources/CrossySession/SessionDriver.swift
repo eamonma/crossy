@@ -6,8 +6,20 @@
 // `ReconnectPolicy.heartbeatIntervalSeconds` (PROTOCOL.md §5, §9). The driver decides
 // nothing the policy does not dictate; it only sleeps, jitters, and dials.
 
+import CrossyProtocol
 import CrossyStore
 import Foundation
+
+/// Why the driver stopped dialling. A lost connection is not among them: that is dialled for ever.
+public enum SessionEnd: Equatable, Sendable {
+    /// Torn down by its owner, or signed out.
+    case stopped
+    /// The room's host removed this person. Told as it happened (`kicked`), or by the first dial
+    /// afterwards (`DENIED`) when the phone was asleep.
+    case removed
+    /// The server's answer to this account and this build, whenever it is asked (PROTOCOL.md §11).
+    case refused(ErrorCode)
+}
 
 /// Owns the retry loop for one game connection. `@MainActor` because everything it
 /// coordinates with (the store's policy and mailbox) is; the sleeps are suspensions,
@@ -45,24 +57,26 @@ public final class SessionDriver {
     /// The loop: dial immediately, run the store's mailbox until the inbound stream
     /// finishes (the drop, PROTOCOL.md §7), report survival, sleep the policy's next
     /// delay, redial. Returns on task cancellation (deliberate teardown, closing the
-    /// live socket with 1000) or when the token provider says signed out (the web
-    /// transport's stop-not-busy-loop posture, mirrored).
-    public func run() async {
+    /// live socket with 1000), when the token provider says signed out (the web
+    /// transport's stop-not-busy-loop posture, mirrored), or when the server's refusal is
+    /// one that asking again cannot change.
+    @discardableResult
+    public func run() async -> SessionEnd {
         while !Task.isCancelled {
             let transport = makeTransport()
             do {
                 try await transport.connect()
             } catch is CancellationError {
-                return
+                return .stopped
             } catch WebSocketTransportError.signedOut {
                 // Signed out: stop rather than hammer hellos the server would refuse
                 // with UNAUTHORIZED. A fresh sign-in starts a new driver.
-                return
+                return .stopped
             } catch {
                 // The attempt never opened, so it never reports survival: a failed
                 // dial must not reset the walk, or a long outage would busy-loop at
                 // 0 s against a dead server (the web onclose guard, mirrored).
-                guard await backoffSleep() else { return }
+                guard await backoffSleep() else { return .stopped }
                 continue
             }
 
@@ -77,10 +91,17 @@ public final class SessionDriver {
 
             if Task.isCancelled {
                 await transport.close()  // deliberate teardown: 1000 (PROTOCOL.md §2)
-                return
+                return .stopped
             }
-            guard await backoffSleep() else { return }
+            switch store.parting {
+            case .removed: return .removed
+            case .refused(.denied): return .removed
+            case .refused(let code) where code.isFinalRefusal: return .refused(code)
+            case .refused, nil: break
+            }
+            guard await backoffSleep() else { return .stopped }
         }
+        return .stopped
     }
 
     /// Consume one policy delay and sleep it. False means the sleep was cancelled:

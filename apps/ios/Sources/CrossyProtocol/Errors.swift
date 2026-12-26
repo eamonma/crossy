@@ -53,4 +53,14 @@ extension ErrorCode {
             return .varies
         }
     }
+
+    /// Whether a handshake refused with this code is refused however often it is asked. Not
+    /// UNAUTHORIZED: every dial takes a fresh token, and an account that is truly signed out has
+    /// none to dial with. Not INTERNAL, whose fatal form means reconnect.
+    public var isFinalRefusal: Bool {
+        switch self {
+        case .denied, .notParticipant, .gameNotFound, .protocolVersionUnsupported: return true
+        default: return false
+        }
+    }
 }

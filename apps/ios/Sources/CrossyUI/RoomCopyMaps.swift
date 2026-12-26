@@ -61,6 +61,8 @@ public enum CopyCloseReason: String, CaseIterable, Sendable {
 /// raw code or a Swift error dump never reaches the screen (PROTOCOL.md §12).
 public struct RoomOpenFailureMessage: Equatable, Sendable {
     public let sentence: String
+    /// Trying again may open the room: the reason was the network or the server.
+    public let canRetry: Bool
 
     public var title: String { Copy.join.failed.title }
 
@@ -68,6 +70,7 @@ public struct RoomOpenFailureMessage: Equatable, Sendable {
     /// known code's own sentence, or the plain fallback.
     public init(_ failure: ArrivalFailure) {
         sentence = failure.sentence
+        canRetry = failure.mayPass
     }
 
     /// The room opened but its session endpoint was unusable: nothing a person can act on.
@@ -77,6 +80,7 @@ public struct RoomOpenFailureMessage: Equatable, Sendable {
 
     private init(sentence: String) {
         self.sentence = sentence
+        canRetry = true
     }
 }
 

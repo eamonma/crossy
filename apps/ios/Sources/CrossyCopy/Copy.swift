@@ -2908,6 +2908,20 @@ public enum Copy {
         /// Note: The reason iOS shows under its own question, the first time Join a room or Show on a TV opens the camera, asking whether Crossy may use the camera. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters. Android's permission dialog has no app text.
         public static var scanPermission: String { CopyTable.string("join.scanPermission", "Join") }
 
+        public enum scanned {
+            /// This code puts a room on a TV. Open the room first, then choose Show on a TV.
+            /// Note: Line under the code's squares in Join a room, when the camera reads the QR code a TV shows while it waits to show a room. Show on a TV is the row in the room's share menu (remote.tv.show) and must match it.
+            public static var tv: String { CopyTable.string("join.scanned.tv", "Join") }
+
+            /// This code opens a finished puzzle, not a room. To see the puzzle, scan the code with the phone's own camera.
+            /// Note: Line under the code's squares in Join a room, when the camera reads the QR code of a finished puzzle, from a TV or a finished room's share menu. The phone's own camera opens the puzzle's page in the browser.
+            public static var finished: String { CopyTable.string("join.scanned.finished", "Join") }
+
+            /// This code is for installing Crossy. Scan a room's code to join.
+            /// Note: Line under the code's squares in Join a room, when the camera reads the QR code on the page for installing the app. Crossy is the app's name.
+            public static var app: String { CopyTable.string("join.scanned.app", "Join") }
+        }
+
         /// Join
         /// Note: Button that joins the room whose code is in the field.
         public static var submit: String { CopyTable.string("join.submit", "Join") }
@@ -2924,12 +2938,20 @@ public enum Copy {
             /// That isn't a code Crossy recognizes.
             /// Note: Shown when the server could not read what was sent as a code.
             public static var invalidCode: String { CopyTable.string("join.error.invalidCode", "Join") }
+
+            /// You need an invite link to join this room.
+            /// Note: Shown when someone opens a room's address without the invite code a link carries, and they are not in the room yet.
+            public static var inviteRequired: String { CopyTable.string("join.error.inviteRequired", "Join") }
         }
 
         public enum failed {
             /// This room won't open
             /// Note: Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads the page beside Crosstopher (in the signed-in app, a card); on iOS it fills the screen under the room's back arrow.
             public static var title: String { CopyTable.string("join.failed.title", "Join") }
+
+            /// Try again
+            /// Note: Button under This room won't open, on web above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
+            public static var retry: String { CopyTable.string("join.failed.retry", "Join") }
         }
 
         public enum link {
@@ -3111,6 +3133,12 @@ public enum Copy {
         public static func startLabel(title: String) -> String {
             CopyTable.format("puzzles.startLabel", "Puzzles", title)
         }
+
+        public enum intent {
+            /// That puzzle isn't in your library. If you just added the puzzle, check that you're signed in to the same account.
+            /// Note: Shown above the library when the link names a puzzle this account does not have. On iOS the link is Play in Crossy, in the browser extension.
+            public static var missing: String { CopyTable.string("puzzles.intent.missing", "Puzzles") }
+        }
     }
 
     public enum remote {
@@ -3130,6 +3158,12 @@ public enum Copy {
             /// Show on a TV
             /// Note: Row in the room menu (on iOS, the room's share menu). Opens the place for the code a TV shows, to put this room on that TV. On the web that is a small dialog; on iOS this is also the title of the sheet it opens, with a camera over the code's squares.
             public static var show: String { CopyTable.string("remote.tv.show", "Remote") }
+
+            /// On the TV, open {address}, then scan or type the code shown there.
+            /// Note: The line under the title of Show on a TV, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three, and a QR code of them.
+            public static func openOnTv(address: String) -> String {
+                CopyTable.format("remote.tv.openOnTv", "Remote", address)
+            }
 
             /// Code on the TV
             /// Note: Label of the field where a member types the six characters a TV shows. On iOS the field is a row of six squares and this is its spoken label.
@@ -3158,6 +3192,20 @@ public enum Copy {
             /// That code didn't work. Check the TV and try again.
             /// Note: Error under the code field when the code is unknown, expired or already used. One message for all three, on purpose.
             public static var invalid: String { CopyTable.string("remote.tv.invalid", "Remote") }
+
+            public enum scanned {
+                /// This code invites people to a room. Scan the code on a TV that isn't showing a room yet.
+                /// Note: Line under the code's squares in Show on a TV, when the camera reads a room's invite QR code. A TV that already shows a room may show one.
+                public static var invite: String { CopyTable.string("remote.tv.scanned.invite", "Remote") }
+
+                /// This code opens a finished puzzle. Scan the code on a TV that isn't showing a room yet.
+                /// Note: Line under the code's squares in Show on a TV, when the camera reads the QR code of a finished puzzle. A TV that shows a finished room has one.
+                public static var finished: String { CopyTable.string("remote.tv.scanned.finished", "Remote") }
+
+                /// This code is for installing Crossy. Scan the code on the TV.
+                /// Note: Line under the code's squares in Show on a TV, when the camera reads the QR code on the page for installing the app. Crossy is the app's name.
+                public static var app: String { CopyTable.string("remote.tv.scanned.app", "Remote") }
+            }
 
             /// {max, plural, one {This room is already on # TV.} other {This room is already on # TVs.}}
             /// Note: Error under the code field when the room has as many TVs as it may. max is that limit (4 today).

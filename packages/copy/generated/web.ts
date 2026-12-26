@@ -4205,7 +4205,7 @@ export const join = {
     title: "This room won’t open",
     /**
      * Try again
-     * Note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
+     * Note: Button under This room won't open, on web above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
      */
     retry: "Try again",
     /**
@@ -4961,7 +4961,7 @@ export const puzzles = {
     dismiss: "Not now",
     /**
      * That puzzle isn't in your library. If you just added the puzzle, check that you're signed in to the same account.
-     * Note: Shown above the library when the link names a puzzle this account does not have.
+     * Note: Shown above the library when the link names a puzzle this account does not have. On iOS the link is Play in Crossy, in the browser extension.
      */
     missing: "That puzzle isn’t in your library. If you just added the puzzle, check that you’re signed in to the same account.",
     /**
@@ -5139,7 +5139,7 @@ export const remote = {
     show: "Show on a TV",
     /**
      * On the TV, open {address}, then type the code shown there.
-     * Note: The line under the title of the web's Show on a TV dialog, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three.
+     * Note: The line under the title of Show on a TV, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three, and a QR code of them.
      */
     openOnTv: (args: { address: string }): string => "On the TV, open " + args.address + ", then type the code shown there.",
     /**

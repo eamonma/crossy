@@ -56,7 +56,11 @@ public struct CrewPageScreen: View {
                     try? await Task.sleep(for: .seconds(30))
                 }
             }
-            .alert(renameTitle, isPresented: $isNaming) { renaming }
+            .alert(renameTitle, isPresented: $isNaming) {
+                renaming
+            } message: {
+                Text(verbatim: Copy.crews.settings.nameHint)
+            }
             .confirmationDialog(
                 model.question?.title ?? "", isPresented: asking, titleVisibility: .visible,
                 presenting: model.question
