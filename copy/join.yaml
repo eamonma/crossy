@@ -29,6 +29,10 @@ messages:
     text: or type the code
     platforms: [ios, android]
     note: Line with the camera view, which scans a room's QR code (also a TV's in Show on a TV). It points at the field below the camera, where the code can be typed instead; the field is a row of squares and the line sits under them. Lowercase, as it continues the camera view.
+  join.held:
+    text: Your invite is waiting.
+    platforms: [android]
+    note: On a bar over a room or a page, when somebody opens a room's invite link while they are in it. They are not taken away; Join a room (join.title), the button beside this line, leads to the invite.
   join.hint:
     text: Enter the invite code a host shared with you.
     platforms: [android]

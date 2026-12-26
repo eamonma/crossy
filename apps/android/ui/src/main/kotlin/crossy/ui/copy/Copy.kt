@@ -3519,6 +3519,12 @@ object Copy {
         val typeInstead: String get() = CopyRuntime.string(R.string.join_type_instead)
 
         /**
+         * Your invite is waiting.
+         * Note: On a bar over a room or a page, when somebody opens a room's invite link while they are in it. They are not taken away; Join a room (join.title), the button beside this line, leads to the invite.
+         */
+        val held: String get() = CopyRuntime.string(R.string.join_held)
+
+        /**
          * Enter the invite code a host shared with you.
          * Note: Line under the title when the device has no camera to scan with, so the field is the only way in.
          */

@@ -29,5 +29,5 @@ fun HeldInviteBar(onJoin: () -> Unit, modifier: Modifier = Modifier) {
                 Text(Copy.join.title, fontWeight = FontWeight.SemiBold)
             }
         },
-    ) { Text(Copy.room.share.clipboardLabel) }
+    ) { Text(Copy.join.held) }
 }
