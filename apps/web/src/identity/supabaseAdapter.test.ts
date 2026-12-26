@@ -281,7 +281,7 @@ describe("supabase identity adapter", () => {
     await identity.signInWithProvider("discord");
     expect(calls.signInWithOAuth).toHaveBeenCalledWith({
       provider: "discord",
-      options: { redirectTo: "https://app.test/game/g1?code=ABCD2345" },
+      options: { redirectTo: "https://app.test/game/g1?invite=ABCD2345" },
     });
   });
 
@@ -291,7 +291,7 @@ describe("supabase identity adapter", () => {
     await identity.signInWithProvider("apple");
     expect(calls.signInWithOAuth).toHaveBeenCalledWith({
       provider: "apple",
-      options: { redirectTo: "https://app.test/game/g1?code=ABCD2345" },
+      options: { redirectTo: "https://app.test/game/g1?invite=ABCD2345" },
     });
   });
 
@@ -303,7 +303,7 @@ describe("supabase identity adapter", () => {
     await identity.signInWithProvider("hisbaan");
     expect(calls.signInWithOAuth).toHaveBeenCalledWith({
       provider: "custom:hisbaan",
-      options: { redirectTo: "https://app.test/game/g1?code=ABCD2345" },
+      options: { redirectTo: "https://app.test/game/g1?invite=ABCD2345" },
     });
   });
 

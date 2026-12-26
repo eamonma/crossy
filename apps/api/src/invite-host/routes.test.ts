@@ -53,7 +53,7 @@ async function makeApp(opts: {
 const enabled = { inviteHost: INVITE_HOST, webOrigin: WEB_ORIGIN };
 
 describe("invite host: AASA (PROTOCOL.md §12; universal links)", () => {
-  it("claims the whole host (/*) but the TV's QR when an app identifier is configured", async () => {
+  it("claims the whole host (/*) but the TV's QR and a finished puzzle's page when an app identifier is configured", async () => {
     const app = await makeApp({ ...enabled, appleAppId: APP_ID });
     const res = await app.request(`https://${INVITE_HOST}${AASA_PATH}`);
     expect(res.status).toBe(200);
@@ -64,8 +64,13 @@ describe("invite host: AASA (PROTOCOL.md §12; universal links)", () => {
           {
             appIDs: [APP_ID],
             // §12b: a camera that scans a TV's QR opens the page that says what to do, never the
-            // app, which reads no code from /tv/{code} and would open on nothing.
-            components: [{ "/": "/tv/*", exclude: true }, { "/": "/*" }],
+            // app, which reads no code from /tv/{code} and would open on nothing. So would it on the
+            // page a finished puzzle is shared as, /s/{token}.
+            components: [
+              { "/": "/tv/*", exclude: true },
+              { "/": "/s/*", exclude: true },
+              { "/": "/*" },
+            ],
           },
         ],
       },
