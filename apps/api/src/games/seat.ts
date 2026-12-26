@@ -3,7 +3,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import type { Role } from "@crossy/protocol";
-import type { Db, DbTx } from "../db/client";
+import type { DbTx } from "../db/client";
+import { slotForNewSeat } from "./colours";
 
 /** The outcome of a join: refused by the denylist, or seated with the resulting role. */
 export type SeatResult =
@@ -31,11 +32,15 @@ export type SeatResult =
  * session notify: a fresh join has no live socket to update (unlike a role change or kick); the
  * joiner connects afterward and the session reads authoritative membership on `hello`.
  *
+ * A new seat is given its colour here, and the room keeps it (D40). So the caller holds the room, or two
+ * people coming in at once could be given one colour: `holdRoom`, or the lock on the crew whose room this
+ * is, which `holdRoom` takes as well.
+ *
  * `after` puts several people seated in one transaction in an order: the database's clock stands still
  * inside one, and the order of `joined_at` is who came first. Each is that many milliseconds after it.
  */
 export async function seatJoiner(
-  db: Db | DbTx,
+  db: DbTx,
   gameId: string,
   userId: string,
   isAnonymous: boolean,
@@ -53,6 +58,21 @@ export async function seatJoiner(
     .limit(1);
   if (denied.length > 0) return { denied: true };
 
+  const seat = (): Promise<{ role: Role }[]> =>
+    db
+      .select({ role: schema.memberships.role })
+      .from(schema.memberships)
+      .where(
+        and(
+          eq(schema.memberships.gameId, gameId),
+          eq(schema.memberships.userId, userId),
+        ),
+      )
+      .limit(1);
+  const already = await seat();
+  if (already[0] !== undefined)
+    return { denied: false, role: already[0].role, isNew: false };
+
   // Full account seats solver (play at once); guest seats spectator (upgrade path). Existing
   // members keep their role via onConflictDoNothing (DESIGN.md §7, §8; owner decision 2026-07-10).
   const seatRole: Role = isAnonymous ? "spectator" : "solver";
@@ -62,6 +82,7 @@ export async function seatJoiner(
       gameId,
       userId,
       role: seatRole,
+      slot: await slotForNewSeat(db, gameId, userId),
       ...(after > 0 && {
         joinedAt: sql`now() + ${after}::int * interval '1 millisecond'`,
       }),
@@ -70,19 +91,9 @@ export async function seatJoiner(
       target: [schema.memberships.gameId, schema.memberships.userId],
     });
 
-  const membership = await db
-    .select({ role: schema.memberships.role })
-    .from(schema.memberships)
-    .where(
-      and(
-        eq(schema.memberships.gameId, gameId),
-        eq(schema.memberships.userId, userId),
-      ),
-    )
-    .limit(1);
   return {
     denied: false,
-    role: membership[0]!.role,
+    role: (await seat())[0]!.role,
     isNew: added.rowCount === 1,
   };
 }

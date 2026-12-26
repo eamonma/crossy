@@ -18,10 +18,10 @@ import {
 import { schema } from "@crossy/db";
 import {
   CREW_MAX_CHAIRS,
-  assignRoomSlots,
   chairOrder,
   crewInvitations,
   deriveMask,
+  slotOnJoining,
 } from "@crossy/protocol";
 import type {
   CrewPerson,
@@ -189,14 +189,37 @@ export const slotsOf = (
 ): Record<string, number> =>
   Object.fromEntries(chairs.map((chair) => [chair.userId, chair.slot]));
 
-/** The colour for one new chair: their own unless it is taken, else the free one furthest away. */
-export function slotFor(
+/** The colour for one new chair: the last one they chose, or the one they prefer, unless it is taken, and
+ * then the free one furthest away. */
+export const slotFor = (
   userId: string,
   chairs: readonly Pick<Chair, "userId" | "slot">[],
-): number {
-  return assignRoomSlots([{ userId, joinedAt: "" }], slotsOf(chairs)).get(
-    userId,
-  )!;
+  chosen: number | null,
+): number => slotOnJoining(userId, {}, slotsOf(chairs), chosen);
+
+/** Give a person's chair another colour, which the caller has read is free under the crew's lock. The chair
+ * is the question's while they have not answered. */
+export async function setSlot(
+  tx: DbTx,
+  crewId: string,
+  userId: string,
+  slot: number,
+): Promise<void> {
+  const inside = await tx
+    .update(crewMembers)
+    .set({ slot })
+    .where(isMember(crewId, userId));
+  if (inside.rowCount === 0)
+    await tx
+      .update(invitations)
+      .set({ slot })
+      .where(
+        and(
+          eq(invitations.crewId, crewId),
+          eq(invitations.userId, userId),
+          isOpenQuestion,
+        ),
+      );
 }
 
 // People
@@ -676,6 +699,7 @@ export interface TogetherRoom {
     readonly userId: string;
     readonly joinedAt: string;
     readonly guest: boolean;
+    readonly slot: number | null;
   }[];
 }
 
@@ -699,6 +723,7 @@ export async function lockRoom(
       userId: memberships.userId,
       joinedAt: memberships.joinedAt,
       guest: users.isAnonymous,
+      slot: memberships.slot,
     })
     .from(memberships)
     .innerJoin(users, eq(users.userId, memberships.userId))
@@ -1205,23 +1230,32 @@ export async function seatsOf(
 ): Promise<
   ReadonlyMap<
     string,
-    readonly { readonly userId: string; readonly joinedAt: string }[]
+    readonly {
+      readonly userId: string;
+      readonly joinedAt: string;
+      /** The colour the room kept for them (DESIGN.md D40). */
+      readonly slot: number | null;
+    }[]
   >
 > {
-  const byGame = new Map<string, { userId: string; joinedAt: string }[]>(
-    gameIds.map((id) => [id, []]),
-  );
+  const byGame = new Map<
+    string,
+    { userId: string; joinedAt: string; slot: number | null }[]
+  >(gameIds.map((id) => [id, []]));
   if (gameIds.length === 0) return byGame;
   const rows = await db
     .select({
       gameId: memberships.gameId,
       userId: memberships.userId,
       joinedAt: memberships.joinedAt,
+      slot: memberships.slot,
     })
     .from(memberships)
     .where(inArray(memberships.gameId, [...gameIds]));
-  for (const { gameId, userId, joinedAt } of rows)
-    byGame.get(gameId)!.push({ userId, joinedAt: joinedAt.toISOString() });
+  for (const { gameId, userId, joinedAt, slot } of rows)
+    byGame
+      .get(gameId)!
+      .push({ userId, joinedAt: joinedAt.toISOString(), slot });
   return byGame;
 }
 

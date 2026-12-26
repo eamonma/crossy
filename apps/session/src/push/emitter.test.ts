@@ -58,6 +58,7 @@ function member(over: Partial<MemberRow> & { userId: string }): MemberRow {
     // One shared instant by default: the D28 join order ties break by userId (ASCII), so a
     // fixture's member list order never matters.
     joinedAt: "2026-07-16T00:00:00Z",
+    slot: null,
     ...over,
   };
 }
@@ -113,6 +114,7 @@ function fakePool(fx: Fixture): {
             avatar: m.avatarUrl,
             role: m.role,
             joined_at: m.joinedAt,
+            slot: m.slot,
             crew_slots: fx.crewSlots ?? null,
           })),
         });

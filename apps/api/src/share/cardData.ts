@@ -144,6 +144,7 @@ export async function assembleShareCard(
       userId: schema.memberships.userId,
       name: schema.users.displayName,
       joinedAt: schema.memberships.joinedAt,
+      slot: schema.memberships.slot,
     })
     .from(schema.memberships)
     .innerJoin(schema.users, eq(schema.users.userId, schema.memberships.userId))
@@ -160,6 +161,8 @@ export async function assembleShareCard(
     members.map((m) => ({
       userId: m.userId,
       joinedAt: m.joinedAt.toISOString(),
+      // The colour the room kept for them, as the session reads it (D40).
+      slot: m.slot,
     })),
     // A crew's own colours, given first as the session gives them (D37).
     row.crewSlots ?? {},

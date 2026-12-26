@@ -56,35 +56,44 @@ export const gameStatus = pgEnum("game_status", [
  * replay depends on the id surviving (§8). PII columns are therefore nullable so a
  * tombstone can null them in place; a null `display_name` renders as "Someone".
  */
-export const users = pgTable("users", {
-  // Provider-issued UUID (the token's `sub`); every FK in the schema points here (§8).
-  userId: uuid("user_id").primaryKey(),
-  // PII, scrubbed to null on tombstone (§8).
-  displayName: text("display_name"),
-  // The resolved avatar URL (DESIGN.md §8): a provider metadata avatar, else a Gravatar URL from
-  // the account email, else null. Written by the API's identity mirror (single writer, INV-7),
-  // read by the session for the participant payload (PROTOCOL.md §4) under the expanded column
-  // grant. It is a resolved URL, never an email: the Gravatar hash is computed API-side, so this
-  // column exposes no email to any reader (INV-6 spirit). Scrubbed to null on tombstone (§8).
-  avatar: text("avatar"),
-  // The user's personal reaction set: the five emoji their client offers to send (PROTOCOL.md
-  // §9, §12; DESIGN.md D25). Written by the API's `PATCH /me` under the same single writer as the
-  // name (INV-7); the session never reads it, since a `react` carries the grapheme itself. Stored
-  // as a jsonb string array, the schema's idiom for a small string array (matching
-  // `game_state.recent_command_ids`). Nullable with no default and no backfill: null means the
-  // five defaults (PROTOCOL.md §9) and is the state of every existing and new account until it
-  // chooses otherwise. Byte-exact: the graphemes are stored as given, never normalized (a
-  // variation selector or skin-tone modifier is significant). Not PII, so it is NOT scrubbed on
-  // tombstone (unlike display_name and avatar), and it carries no solution content (INV-6).
-  reactionSet: jsonb("reaction_set").$type<string[]>(),
-  // Auth method is an attribute of identity (§8); guests are `true`.
-  isAnonymous: boolean("is_anonymous").notNull().default(false),
-  // Physical detail (DESIGN.md §9 silent): needed by the stale-anonymous reclaim job
-  // (§8) to age guests, and as an audit anchor.
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const users = pgTable(
+  "users",
+  {
+    // Provider-issued UUID (the token's `sub`); every FK in the schema points here (§8).
+    userId: uuid("user_id").primaryKey(),
+    // PII, scrubbed to null on tombstone (§8).
+    displayName: text("display_name"),
+    // The resolved avatar URL (DESIGN.md §8): a provider metadata avatar, else a Gravatar URL from
+    // the account email, else null. Written by the API's identity mirror (single writer, INV-7),
+    // read by the session for the participant payload (PROTOCOL.md §4) under the expanded column
+    // grant. It is a resolved URL, never an email: the Gravatar hash is computed API-side, so this
+    // column exposes no email to any reader (INV-6 spirit). Scrubbed to null on tombstone (§8).
+    avatar: text("avatar"),
+    // The user's personal reaction set: the five emoji their client offers to send (PROTOCOL.md
+    // §9, §12; DESIGN.md D25). Written by the API's `PATCH /me` under the same single writer as the
+    // name (INV-7); the session never reads it, since a `react` carries the grapheme itself. Stored
+    // as a jsonb string array, the schema's idiom for a small string array (matching
+    // `game_state.recent_command_ids`). Nullable with no default and no backfill: null means the
+    // five defaults (PROTOCOL.md §9) and is the state of every existing and new account until it
+    // chooses otherwise. Byte-exact: the graphemes are stored as given, never normalized (a
+    // variation selector or skin-tone modifier is significant). Not PII, so it is NOT scrubbed on
+    // tombstone (unlike display_name and avatar), and it carries no solution content (INV-6).
+    reactionSet: jsonb("reaction_set").$type<string[]>(),
+    // The roster slot this person chose last, 0 to 11, which their next game starts with if it is free
+    // (PROTOCOL.md §12g; DESIGN.md D40). Null until they choose one, which most people never do. Written
+    // with the choice itself, by the API alone; the session has no grant on it, since what it paints is
+    // `memberships.slot`. A preference, so it goes on tombstone with the rest.
+    chosenSlot: smallint("chosen_slot"),
+    // Auth method is an attribute of identity (§8); guests are `true`.
+    isAnonymous: boolean("is_anonymous").notNull().default(false),
+    // Physical detail (DESIGN.md §9 silent): needed by the stale-anonymous reclaim job
+    // (§8) to age guests, and as an audit anchor.
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [check("users_chosen_slot", sql`${t.chosenSlot} BETWEEN 0 AND 11`)],
+);
 
 /**
  * `puzzles` (writer: API). The internal puzzle model produced by the ingestion ACL
@@ -232,7 +241,7 @@ export const games = pgTable(
       onDelete: "set null",
     }),
     // The crew's colours when it started this game, user id to roster slot, so a person wears one
-    // colour at the table and in the room. Null for a game no crew started, which includes a room
+    // colour at the table and in the room. `memberships.slot` comes before it for a person who has one. Null for a game no crew started, which includes a room
     // a crew was made from. The session reads it.
     crewSlots: jsonb("crew_slots").$type<Record<string, number>>(),
   },
@@ -269,9 +278,15 @@ export const memberships = pgTable(
     joinedAt: timestamp("joined_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // This person's colour in this game, a roster slot from 0 to 11 (PROTOCOL.md §12g; DESIGN.md D40):
+    // written when they take the seat and changed only when they choose another. Null for a seat from
+    // before slots were kept, whose colour is worked out as it always was until somebody next joins,
+    // leaves or chooses. The session reads it. Not unique in a game: a room can hold more than twelve.
+    slot: smallint("slot"),
   },
   (t) => [
     primaryKey({ columns: [t.gameId, t.userId] }),
+    check("memberships_slot", sql`${t.slot} BETWEEN 0 AND 11`),
     // Serves `GET /games`: the caller's memberships (`WHERE user_id = $1`). The primary key
     // leads with `game_id`, so a lookup by `user_id` alone cannot use it; this index makes
     // "my games" a direct scan rather than a full table sweep.

@@ -328,8 +328,13 @@ describe("GET /crews/{id}/tiles", () => {
       people: [],
     });
     await h.admin.query(
-      "update crew_members set slot = (slot + 5) % 12 where crew_id = $1 and user_id = $2",
-      [crewId, maya!.id],
+      // One nobody in the crew has, and not the one Maya wore in the room.
+      `update crew_members set slot = (
+         select min(free) from generate_series(0, 11) as free
+         where free <> $3
+           and free not in (select slot from crew_members where crew_id = $1)
+       ) where crew_id = $1 and user_id = $2`,
+      [crewId, maya!.id, wore.get(maya!.id)],
     );
     const tile = (await read(maya!, crewId)).tiles.find(
       (t) => t.gameId === room,
@@ -338,6 +343,47 @@ describe("GET /crews/{id}/tiles", () => {
       { userId: maya!.id, slot: wore.get(maya!.id) },
       { userId: theo!.id, slot: wore.get(theo!.id) },
     ]);
+  });
+
+  it("somebody who chose another colour in the room is laid in the one they finished with, gone since or not", async () => {
+    const [maya, theo, june] = await h.people("Maya", "Theo", "June");
+    const { crewId } = await h.crew(maya!, theo!, june!);
+    const { gameId } = await h.start(maya!, crewId);
+    for (const who of [theo!, june!])
+      await h.ok(who, "POST", `/crews/${crewId}/games/${gameId}/join`);
+    await typed(gameId, [
+      [maya!, 0],
+      [theo!, 1],
+      [june!, 3],
+    ]);
+    const colour = (who: Person, id = gameId) =>
+      h.ok<{ slot: number; free: number[] }>(who, "GET", `/games/${id}/colour`);
+    const choose = (who: Person, slot: number, id = gameId) =>
+      h.ok(who, "PUT", `/games/${id}/colour`, { slot });
+    const [mayas, junes] = (await colour(maya!)).free;
+    await choose(maya!, mayas!);
+    const given = (await colour(june!)).slot;
+    await choose(june!, junes!);
+    // What June gave up is Theo's now.
+    await choose(theo!, given);
+    h.wait(MINUTE);
+    await h.solve(gameId);
+    // Nobody has looked when June goes.
+    await h.ok(june!, "DELETE", "/account");
+    const tile = async () =>
+      (await read(maya!, crewId)).tiles.find((t) => t.gameId === gameId)!;
+    const people = [
+      { userId: maya!.id, slot: mayas },
+      { userId: theo!.id, slot: given },
+      { userId: null, slot: junes },
+    ];
+    expect((await tile()).people).toEqual(people);
+
+    // Another colour in the crew's next puzzle changes nothing here.
+    const next = await h.start(maya!, crewId);
+    const { free } = await colour(maya!, next.gameId);
+    await choose(maya!, free[0]!, next.gameId);
+    expect((await tile()).people).toEqual(people);
   });
 
   it("a room with no log is laid as a pattern with nobody in it", async () => {
