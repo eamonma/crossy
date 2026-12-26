@@ -5124,7 +5124,7 @@ export const remote = {
     show: "Show on a TV",
     /**
      * On the TV, open {address}, then type the code shown there.
-     * Note: The line under the title of the web's Show on a TV dialog, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three.
+     * Note: The line under the title of Show on a TV, over the code's six squares. address is the TV's own web address, like tv.crossy.party, shown as typed. The TV shows six letters and numbers in two groups of three, and a QR code of them.
      */
     openOnTv: (args: { address: string }): string => "On the TV, open " + args.address + ", then type the code shown there.",
     /**

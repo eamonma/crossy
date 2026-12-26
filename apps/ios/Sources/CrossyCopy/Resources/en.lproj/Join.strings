@@ -24,6 +24,15 @@
 /* The reason iOS shows under its own question, the first time Join a room or Show on a TV opens the camera, asking whether Crossy may use the camera. iOS reads it from the app's Info.plist. Crossy is the app's name. One plain sentence; the dialog wraps it, but keep it under about 100 characters. Android's permission dialog has no app text. */
 "join.scanPermission" = "Crossy uses the camera to scan a room's invite code or the code on a TV.";
 
+/* Line under the code's squares in Join a room, when the camera reads the QR code a TV shows while it waits to show a room. Show on a TV is the row in the room's share menu (remote.tv.show) and must match it. */
+"join.scanned.tv" = "This code puts a room on a TV. Open the room first, then choose Show on a TV.";
+
+/* Line under the code's squares in Join a room, when the camera reads the QR code of a finished puzzle, from a TV or a finished room's share menu. The phone's own camera opens the puzzle's page in the browser. */
+"join.scanned.finished" = "This code opens a finished puzzle, not a room. To see the puzzle, scan the code with the phone's own camera.";
+
+/* Line under the code's squares in Join a room, when the camera reads the QR code on the page for installing the app. Crossy is the app's name. */
+"join.scanned.app" = "This code is for installing Crossy. Scan a room's code to join.";
+
 /* Button that joins the room whose code is in the field. */
 "join.submit" = "Join";
 

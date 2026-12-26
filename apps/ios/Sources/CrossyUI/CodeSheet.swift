@@ -82,10 +82,13 @@ public struct CodeSheetWords: Sendable {
     public let cameraOff: String
     /// The button to the phone's Settings.
     public let openSettings: String
+    /// When the camera reads a code of Crossy's that is not the one asked for.
+    let other: @MainActor @Sendable (CrossyCode) -> String?
 
     public init(
         title: String, hint: String?, fieldLabel: String, typeInstead: String, sending: String,
-        done: String?, cameraOff: String, openSettings: String
+        done: String?, cameraOff: String, openSettings: String,
+        other: @escaping @MainActor @Sendable (CrossyCode) -> String?
     ) {
         self.title = title
         self.hint = hint
@@ -95,6 +98,7 @@ public struct CodeSheetWords: Sendable {
         self.done = done
         self.cameraOff = cameraOff
         self.openSettings = openSettings
+        self.other = other
     }
 }
 
@@ -136,7 +140,7 @@ public struct CodeSheet: View {
         self.cursor = cursor
         let model = CodeSheetModel(
             rule: rule, incomplete: incomplete, standing: standing, camera: camera,
-            doneHold: doneHold, send: send, onDone: onDone)
+            other: words.other, doneHold: doneHold, send: send, onDone: onDone)
         _model = State(initialValue: model)
         _text = State(initialValue: model.code)
         _detent = State(

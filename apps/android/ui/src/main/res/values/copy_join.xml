@@ -17,6 +17,12 @@
     <string name="join_zoom_label">Zoom</string>
     <!-- How far the camera view is zoomed in, shown small over the view only while two fingers pinch it, and spoken as the view's value. factor is a number from 1 to 8 with at most one decimal (1, 2, 2.6). The sign is the multiplication sign, read as "times", as the phone's own camera writes it. -->
     <string name="join_zoom_factor">%1$s×</string>
+    <!-- Line under the code's squares in Join a room, when the camera reads the QR code a TV shows while it waits to show a room. Show on a TV is the row in the room's share menu (remote.tv.show) and must match it. -->
+    <string name="join_scanned_tv">This code puts a room on a TV. Open the room first, then choose Show on a TV.</string>
+    <!-- Line under the code's squares in Join a room, when the camera reads the QR code of a finished puzzle, from a TV or a finished room's share menu. The phone's own camera opens the puzzle's page in the browser. -->
+    <string name="join_scanned_finished">This code opens a finished puzzle, not a room. To see the puzzle, scan the code with the phone\'s own camera.</string>
+    <!-- Line under the code's squares in Join a room, when the camera reads the QR code on the page for installing the app. Crossy is the app's name. -->
+    <string name="join_scanned_app">This code is for installing Crossy. Scan a room\'s code to join.</string>
     <!-- Button that joins the room whose code is in the field. -->
     <string name="join_submit">Join</string>
     <!-- Shown while the join is under way, as the line under the code's squares, which send themselves once the last is filled. -->

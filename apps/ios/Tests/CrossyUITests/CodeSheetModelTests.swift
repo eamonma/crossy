@@ -1,3 +1,4 @@
+import CrossyCopy
 import SwiftUI
 import XCTest
 
@@ -36,10 +37,11 @@ private final class Wire {
 final class CodeSheetModelTests: XCTestCase {
     private func sheet(
         _ wire: Wire, rule: CodeRule = .screen, incomplete: String? = "Six characters.",
-        standing: CodeSheetModel.Standing? = nil, camera: CodeCamera? = nil
+        standing: CodeSheetModel.Standing? = nil, camera: CodeCamera? = nil,
+        other: @escaping @MainActor (CrossyCode) -> String? = { _ in nil }
     ) -> CodeSheetModel {
         CodeSheetModel(
-            rule: rule, incomplete: incomplete, standing: standing, camera: camera,
+            rule: rule, incomplete: incomplete, standing: standing, camera: camera, other: other,
             doneHold: .milliseconds(700),
             send: { await wire.send($0) },
             onDone: { wire.done += 1 },
@@ -256,6 +258,74 @@ final class CodeSheetModelTests: XCTestCase {
 
         XCTAssertEqual(wire.sent, ["ABC347"])
         XCTAssertEqual(model.locks, 1)
+    }
+
+    // MARK: A code of Crossy's that is not the one asked for
+
+    func test_eachCrossyCodeIsToldApart() {
+        let codes: [String: CrossyCode?] = [
+            "https://crossy.ing/AB23CD45": .invite,
+            "https://crossy.party/game/g-1?code=AB23CD45": .invite,
+            "https://crossy.ing/tv/ABC347": .tv,
+            "https://crossy.ing/s/hZ3kP0q": .finished,
+            "https://crossy.party/ios": .app,
+            "https://example.com/tv/ABC347": nil,
+            "https://crossy.party/privacy": nil,
+            "WIFI:S:cafe;T:WPA;P:secret;;": nil,
+        ]
+        for (payload, code) in codes { XCTAssertEqual(CrossyCode.read(payload), code, payload) }
+    }
+
+    /// Every code has a sentence in each sheet, but the one that sheet takes.
+    func test_eachSheetHasASentenceForEveryCodeItDoesNotTake() {
+        for code in CrossyCode.allCases {
+            XCTAssertEqual(code.whereJoining == nil, code == .invite, "\(code)")
+            XCTAssertEqual(code.whereShowingOnTV == nil, code == .tv, "\(code)")
+        }
+    }
+
+    func test_anotherCrossyCodeIsSaid_andTheOneAskedForStillWorks() async {
+        let wire = Wire()
+        let model = sheet(wire, rule: .invite, other: { $0.whereJoining })
+
+        model.scanned("https://crossy.ing/tv/ABC347")
+        XCTAssertEqual(model.phase, .refused(Copy.join.scanned.tv))
+        XCTAssertEqual(model.code, "", "the squares are for the code that is asked for")
+        XCTAssertEqual(model.refusals, 0, "nothing was sent, so nothing shakes")
+        model.scanned("https://crossy.ing/s/hZ3kP0q")
+        XCTAssertEqual(model.phase, .refused(Copy.join.scanned.finished))
+        model.scanned("WIFI:S:cafe;T:WPA;P:secret;;")
+        XCTAssertEqual(model.phase, .refused(Copy.join.scanned.finished))
+
+        model.scanned("https://crossy.ing/AB23CD45")
+        await model.settle()
+        XCTAssertEqual(wire.sent, ["AB23CD45"])
+        XCTAssertEqual(model.phase, .done)
+    }
+
+    func test_anotherCrossyCodeDoesNotInterruptAHand() {
+        let model = sheet(Wire(), other: { $0.whereShowingOnTV })
+        model.typed("AB")
+        model.scanned("https://crossy.ing/AB23CD45")
+        XCTAssertEqual(model.phase, .entering)
+        XCTAssertEqual(model.code, "AB")
+        // The squares empty again, and the code is still in front of the lens.
+        model.typed("")
+        model.scanned("https://crossy.ing/AB23CD45")
+        XCTAssertEqual(model.phase, .refused(Copy.remote.tv.scanned.invite))
+    }
+
+    func test_anotherCrossyCodeTakesTheRefusedOneOffTheSquares() async {
+        let wire = Wire()
+        wire.answer = .refused(sentence: "No such room.", final: false)
+        let model = sheet(wire, rule: .invite, other: { $0.whereJoining })
+        model.typed("AB23CD45")
+        await model.settle()
+        XCTAssertTrue(model.stale)
+        model.scanned("https://crossy.party/ios")
+        XCTAssertEqual(model.phase, .refused(Copy.join.scanned.app))
+        XCTAssertEqual(model.code, "", "so the sentence is not read as being about that code")
+        XCTAssertFalse(model.stale)
     }
 
     func test_whatReadsAsNoCodeIsPassedOver() async {
