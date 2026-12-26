@@ -15,6 +15,7 @@
 //   wrapper's [data-animate="true"], which the shell sets on an explicit toggle. Menu-row
 //   labels clip clean (no ellipsis) so nothing dances while a row narrows; they fade on
 //   the dissolve clock instead.
+// - The content's rows fade out at an edge with more past it (edge-fade.ts, .edge-fade in styles.css).
 // The structure, behaviors (icon-rail collapse, cmd+B, the mobile Sheet), and data-slot
 // contract are the stock component's.
 import * as React from "react";
@@ -22,6 +23,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useEdgeFade } from "@/components/ui/edge-fade";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,7 +46,8 @@ import { Copy } from "@crossy/copy/web";
 import { SHELL_CHORDS, isMacPlatform, matchesChord } from "@/shortcuts/chords";
 
 const SIDEBAR_WIDTH = "16rem";
-const SIDEBAR_WIDTH_MOBILE = "18rem";
+// What is in the drawer is pinned to this width too, so on a screen narrower than it both give way.
+const SIDEBAR_WIDTH_MOBILE = "min(18rem, 100vw - 1px)";
 const SIDEBAR_WIDTH_ICON = "3rem";
 
 type SidebarContextProps = {
@@ -203,7 +206,9 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          // Named by side, to win over the sheet's own three quarters of the screen, and measured
+          // inside its hairline.
+          className="bg-sidebar p-0 text-sidebar-foreground data-[side=left]:box-content data-[side=left]:w-(--sidebar-width) data-[side=right]:box-content data-[side=right]:w-(--sidebar-width) [&>button]:hidden"
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -361,12 +366,13 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+/** Stands close under the content, which fades out over it. */
 function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-footer"
       data-sidebar="footer"
-      className={cn("flex flex-col gap-2 p-2", className)}
+      className={cn("flex flex-col gap-2 px-2 pt-1 pb-3", className)}
       {...props}
     />
   );
@@ -387,15 +393,18 @@ function SidebarSeparator({
 }
 
 function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  useEdgeFade(ref);
   return (
     <div
+      ref={ref}
       data-slot="sidebar-content"
       data-sidebar="content"
       className={cn(
         // overflow-x stays hidden in every state: wide pinned content (the shell pins
         // the recents group to the expanded width so it never reflows mid-flight) must
         // clip at the rail edge, not open a horizontal scroll area.
-        "no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto group-data-[collapsible=icon]:overflow-hidden",
+        "edge-fade no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto group-data-[collapsible=icon]:overflow-hidden",
         className,
       )}
       {...props}
@@ -491,7 +500,8 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 // The active row is gold (bg gold-3, text gold-12), the same current-state recipe the home
-// nav used pre-shell; hover stays the quiet sand tint via --sidebar-accent.
+// nav used pre-shell; hover stays the quiet sand tint via --sidebar-accent, and a row keeps it while the
+// menu it opened is up.
 // The label span clips without an ellipsis (was `truncate`): while a row narrows into its
 // icon square the label fades on the dissolve clock behind a clean edge, instead of a "..."
 // re-rendering against every frame of the width change.
@@ -501,7 +511,7 @@ const sidebarMenuButtonVariants = cva(
   // the narrowing rail only clips the label. Nothing is auto-centered against the
   // still-animating rail width (the icon would shoot to the wide rail's middle on frame
   // one) and nothing is nudged (a gutter fighting a counter-translate drifts sub-pixel).
-  "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-3 p-2 text-left text-ui font-medium ring-sidebar-ring outline-hidden group-has-data-[sidebar=menu-action]/menu-item:pr-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-gold-3 data-active:font-medium data-active:text-gold-12 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:overflow-hidden [&>span:last-child]:whitespace-nowrap",
+  "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-3 p-2 text-left text-ui font-medium ring-sidebar-ring outline-hidden group-has-data-[sidebar=menu-action]/menu-item:pr-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground data-active:bg-gold-3 data-active:font-medium data-active:text-gold-12 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:overflow-hidden [&>span:last-child]:whitespace-nowrap",
   {
     variants: {
       variant: {
