@@ -1,174 +1,239 @@
-// The ways to add a puzzle, side by side where there is room: a file, making one with Slop where the
-// account has it, pasted text, and the browser extension. A refusal is said here, and what was pasted
-// stays to be put right.
+// The ways to another puzzle: making one with Slop where the account has it, a file, pasted text, and the
+// browser extension. Behind one button for somebody with puzzles (NewPuzzle), and open beside the board
+// for somebody with none (FirstPuzzle), where the empty board takes the file.
 import { useEffect, useId, useRef, useState } from "react";
-import type { ReactNode } from "react";
-import { Cross2Icon } from "@radix-ui/react-icons";
+import type { Ref } from "react";
+import {
+  ClipboardIcon,
+  Cross2Icon,
+  FileIcon,
+  Pencil1Icon,
+  PlusIcon,
+} from "@radix-ui/react-icons";
+import { SLOP_WORDS_MAX } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { canHaveExtension } from "../lib/platform";
 import { ErrorLine } from "../ui/ErrorLine";
 import { Spinner } from "../ui/settings/layout";
-import type { NewGame } from "./useNewGame";
 
 const C = Copy.create.add;
 
 /** The paste field's placeholder: code rather than language, so not catalog copy. */
 const JSON_SKELETON = '{ "size": { "rows": 15, "cols": 15 }, "grid": [ … ] }';
 
-export function AddPuzzle({
-  game,
-  first = false,
-  onAdded,
+/** To Slop, for an account that has it, with the words already typed. */
+export type OnMake = (words: string) => void;
+
+const extension = (): boolean =>
+  canHaveExtension(navigator.userAgent, navigator.maxTouchPoints);
+
+/** The extension's button, as the browser's toolbar shows it. */
+const CrossyButton = () => (
+  <img src="/favicon.svg" alt="" className="ng-site-mark" />
+);
+
+/* ---- For somebody with puzzles ---- */
+
+export function NewPuzzle({
+  button,
+  adding,
   onMake,
+  onFile,
+  onPaste,
+}: {
+  button: Ref<HTMLButtonElement>;
+  adding: boolean;
+  onMake: OnMake | undefined;
+  onFile: () => void;
+  onPaste: () => void;
+}) {
+  // Whatever opens from the menu takes the keyboard, and the button does not take it back.
+  const went = useRef(false);
+  const go = (to: () => void) => (): void => {
+    went.current = true;
+    to();
+  };
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          ref={button}
+          type="button"
+          variant="ghost"
+          size="lg"
+          disabled={adding}
+        >
+          {adding ? <Spinner /> : <PlusIcon />}
+          {C.show}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        collisionPadding={12}
+        className="w-68"
+        onCloseAutoFocus={(e) => {
+          if (went.current) e.preventDefault();
+          went.current = false;
+        }}
+      >
+        <div className="ng-menu">
+          {onMake !== undefined && (
+            <DropdownMenuItem onSelect={go(() => onMake(""))}>
+              <Pencil1Icon />
+              {C.slop}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={onFile}>
+            <FileIcon />
+            {C.file.choose}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={go(onPaste)}>
+            <ClipboardIcon />
+            {C.paste.show}
+          </DropdownMenuItem>
+          {extension() && (
+            <>
+              <DropdownMenuSeparator />
+              <p className="ng-menu-site">
+                <CrossyButton />
+                {C.site.body}
+              </p>
+            </>
+          )}
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/* ---- For somebody with none ---- */
+
+export function FirstPuzzle({
+  onMake,
+  ...paste
+}: { onMake: OnMake | undefined } & Omit<
+  React.ComponentProps<typeof PastePuzzle>,
+  "onClose"
+>) {
+  const id = useId();
+  const [words, setWords] = useState("");
+  return (
+    <div className="ng-ways">
+      {onMake !== undefined && (
+        <section className="ng-way">
+          <label htmlFor={id} className="ng-heading">
+            {Copy.slop.ask.words}
+          </label>
+          <textarea
+            id={id}
+            rows={2}
+            maxLength={SLOP_WORDS_MAX}
+            className="field ng-words"
+            placeholder={Copy.slop.ask.example}
+            value={words}
+            onChange={(e) => setWords(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || e.shiftKey) return;
+              e.preventDefault();
+              onMake(words.trim());
+            }}
+          />
+          <Button type="button" size="lg" onClick={() => onMake(words.trim())}>
+            {Copy.slop.newGame.make}
+          </Button>
+        </section>
+      )}
+      <PastePuzzle {...paste} />
+      {extension() && (
+        <section className="ng-way ng-way-site">
+          <CrossyButton />
+          <div>
+            <h2 className="ng-heading">{C.site.title}</h2>
+            <p className="ng-line">{C.site.body}</p>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** A refusal is said here, and what was pasted stays to be put right. */
+export function PastePuzzle({
+  adding,
+  refused,
+  onPaste,
+  onType,
   onClose,
 }: {
-  game: NewGame;
-  /** For someone with no puzzles this is the page. */
-  first?: boolean;
-  onAdded: () => void;
-  /** To Slop, for an account that has it. */
-  onMake?: (() => void) | undefined;
+  adding: boolean;
+  /** Why the text was not a puzzle. */
+  refused: string | null;
+  onPaste: (text: string) => void;
+  /** The text has changed since it was refused. */
+  onType: () => void;
+  /** Given where it was opened by a press, and has the place to itself. */
   onClose?: () => void;
 }) {
   const id = useId();
-  const picker = useRef<HTMLInputElement>(null);
-  const [pasting, setPasting] = useState(false);
   const [text, setText] = useState("");
-  const { adding } = game;
-  const add = async (what: Parameters<NewGame["add"]>[0]): Promise<void> => {
-    if (await game.add(what)) onAdded();
-  };
+  const alone = onClose !== undefined;
   return (
-    <section className="ng-add" aria-label={C.show}>
-      <Way title={C.file.title}>
-        <Button
-          type="button"
-          size="lg"
-          variant={first ? "default" : "secondary"}
-          disabled={adding}
-          onClick={() => picker.current?.click()}
-        >
-          {adding && !pasting && <Spinner />}
-          {C.file.choose}
-        </Button>
-        <input
-          ref={picker}
-          type="file"
-          className="sr-only"
-          tabIndex={-1}
-          aria-label={C.file.label}
-          accept=".json,application/json"
-          onChange={(e) => {
-            const chosen = [...(e.target.files ?? [])];
-            // So the same file can be chosen again once it is put right.
-            e.target.value = "";
-            if (chosen.length > 0) void add(chosen);
-          }}
-        />
-      </Way>
-      {onMake !== undefined && (
-        <Way title={Copy.slop.newGame.title}>
-          <Button type="button" size="lg" variant="secondary" onClick={onMake}>
-            {Copy.slop.newGame.make}
-          </Button>
-        </Way>
-      )}
-      <Way title={C.paste.title}>
-        {pasting ? (
-          <>
-            <Label htmlFor={id} className="sr-only">
-              {C.paste.label}
-            </Label>
-            <textarea
-              id={id}
-              autoFocus
-              rows={4}
-              spellCheck={false}
-              value={text}
-              className="field ng-paste"
-              placeholder={JSON_SKELETON}
-              onChange={(e) => {
-                setText(e.target.value);
-                game.forgetRefused();
-              }}
-            />
-            <div className="ng-buttons">
-              <Button
-                type="button"
-                size="lg"
-                variant="secondary"
-                disabled={text.trim() === "" || adding}
-                onClick={() => void add({ text })}
-              >
-                {adding && <Spinner />}
-                {C.paste.submit}
-              </Button>
-              <Button
-                type="button"
-                size="lg"
-                variant="ghost"
-                onClick={() => {
-                  setPasting(false);
-                  setText("");
-                  game.forgetRefused();
-                }}
-              >
-                {C.paste.cancel}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <Button
-            type="button"
-            size="lg"
-            variant="secondary"
-            onClick={() => setPasting(true)}
-          >
-            {C.paste.show}
-          </Button>
-        )}
-      </Way>
-      <Way title={C.site.title} body={C.site.body} />
-      {game.refused !== null && (
-        <div className="ng-add-refused">
-          <ErrorLine role="alert">{game.refused}</ErrorLine>
-        </div>
-      )}
-      {onClose !== undefined && (
-        <div className="ng-add-close">
+    <section className="ng-way" data-alone={alone || undefined}>
+      <div className="ng-way-head">
+        <label htmlFor={id} className="ng-heading">
+          {C.paste.title}
+        </label>
+        {alone && (
           <Button
             type="button"
             variant="ghost"
             size="icon-lg"
-            aria-label={C.close}
+            aria-label={C.paste.close}
             onClick={onClose}
           >
             <Cross2Icon />
           </Button>
-        </div>
+        )}
+      </div>
+      <textarea
+        id={id}
+        rows={alone ? 10 : 2}
+        autoFocus={alone}
+        spellCheck={false}
+        className="field ng-paste"
+        placeholder={JSON_SKELETON}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          onType();
+        }}
+      />
+      {refused !== null && <ErrorLine role="alert">{refused}</ErrorLine>}
+      {(alone || text.trim() !== "") && (
+        <Button
+          type="button"
+          size="lg"
+          variant="secondary"
+          disabled={text.trim() === "" || adding}
+          onClick={() => onPaste(text)}
+        >
+          {adding && <Spinner />}
+          {C.paste.submit}
+        </Button>
       )}
     </section>
   );
 }
 
-function Way({
-  title,
-  body,
-  children,
-}: {
-  title: string;
-  body?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="ng-add-way">
-      <h2 className="ng-heading">{title}</h2>
-      {body !== undefined && <p className="ng-line">{body}</p>}
-      {children}
-    </div>
-  );
-}
+/* ---- A file dropped on the page ---- */
 
 /** How long after the last word of a drag it is over. A browser says one is going on far more often. */
 const DRAG_OVER_MS = 600;

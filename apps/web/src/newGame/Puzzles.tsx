@@ -1,182 +1,20 @@
-// The puzzles New game chooses from: a row of the next ones under the board, and all of them on a wall
-// with a search. Every puzzle is drawn at one size for each square, so a big puzzle is big.
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent, ReactNode } from "react";
-import {
-  CheckIcon,
-  Cross2Icon,
-  MagnifyingGlassIcon,
-} from "@radix-ui/react-icons";
+// The puzzles New game chooses from, as a list to read beside the board. The board shows whichever puzzle
+// the pointer or the keyboard is on, so nothing covers the picture of what is being chosen.
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+import { Cross2Icon, MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorLine } from "../ui/ErrorLine";
 import { Silhouette } from "../ui/Silhouette";
+import type { OnMake } from "./AddPuzzle";
 import { vars } from "./Board";
-import { factsOf, matching, sizeOf } from "./library";
+import { factsOf, matching } from "./library";
 import type { Item, Played } from "./library";
 import type { Library } from "./useLibrary";
 
 const C = Copy.create;
-
-/** What a tile is called by somebody who cannot see it. */
-const spoken = (item: Item): string =>
-  [item.title, factsOf(item.puzzle), item.note]
-    .filter((part) => part !== null)
-    .join(", ");
-
-function Art({ item, chosen }: { item: Item; chosen: boolean }) {
-  return (
-    <span className="ng-art" data-chosen={chosen || undefined}>
-      <Silhouette
-        mask={item.puzzle.mask}
-        muted={item.played === "solved" && !chosen}
-        className="ng-art-puzzle"
-      />
-      <span className="ng-check" aria-hidden>
-        <CheckIcon />
-      </span>
-    </span>
-  );
-}
-
-function Tile({
-  item,
-  name,
-  chosen,
-  onChoose,
-  onTake,
-  words = false,
-}: {
-  item: Item;
-  name: string;
-  chosen: boolean;
-  onChoose: (puzzleId: string) => void;
-  /** A press on the tile, and not a step onto it with the arrows. */
-  onTake?: () => void;
-  words?: boolean;
-}) {
-  const { puzzleId, cols, rows, title, author } = item.puzzle;
-  return (
-    <label
-      className="ng-tile"
-      title={words ? undefined : item.title}
-      style={vars({ "--cols": cols, "--rows": rows })}
-    >
-      <input
-        type="radio"
-        name={name}
-        aria-label={spoken(item)}
-        data-puzzle={puzzleId}
-        checked={chosen}
-        onChange={() => onChoose(puzzleId)}
-        // A press on the puzzle that is chosen already changes nothing, and is an answer all the same.
-        onClick={(e) => e.detail > 0 && onTake?.()}
-      />
-      <Art item={item} chosen={chosen} />
-      {words && (
-        <span className="ng-tile-words" aria-hidden>
-          <span className="ng-tile-title">{item.title}</span>
-          <span className="ng-tile-note">
-            {/* A puzzle with no title is called by its size already. */}
-            {title === null ? author : sizeOf(item.puzzle)}
-          </span>
-          {item.note !== null && (
-            <span className="ng-tile-note">{item.note}</span>
-          )}
-        </span>
-      )}
-    </label>
-  );
-}
-
-const tileOf = (box: Element | null, puzzleId: string | undefined) =>
-  puzzleId === undefined
-    ? null
-    : (box
-        ?.querySelector(`[data-puzzle="${CSS.escape(puzzleId)}"]`)
-        ?.closest<HTMLElement>(".ng-tile") ?? null);
-
-/* ---- The row under the board ---- */
-
-/** Past this many a row is no way to look, and Show all puzzles is. */
-const IN_ROW = 30;
-
-export function PuzzleRow({
-  items,
-  chosen,
-  waits,
-  onChoose,
-  children,
-}: {
-  items: readonly Item[];
-  chosen: Item | null;
-  waits: boolean;
-  onChoose: (puzzleId: string) => void;
-  /** The buttons beside the row. */
-  children: ReactNode;
-}) {
-  const row = useRef<HTMLDivElement>(null);
-  const chosenId = chosen?.puzzle.puzzleId;
-  const some = items.slice(0, IN_ROW);
-  // One chosen from further down stands at the front, and stays there while others are looked at: the row
-  // never moves under the finger that is on it.
-  const [guest, setGuest] = useState<string | null>(null);
-  if (chosen !== null && !some.includes(chosen) && guest !== chosenId)
-    setGuest(chosenId!);
-  const asGuest = some.some((item) => item.puzzle.puzzleId === guest)
-    ? undefined
-    : items.find((item) => item.puzzle.puzzleId === guest);
-  const listed = asGuest === undefined ? some : [asGuest, ...some];
-  useEffect(() => {
-    const box = row.current;
-    const tile = tileOf(box, chosenId);
-    if (box === null || tile === null) return;
-    const left = tile.offsetLeft - box.offsetLeft;
-    const right = left + tile.offsetWidth;
-    if (
-      left < box.scrollLeft + 24 ||
-      right > box.scrollLeft + box.clientWidth - 24
-    )
-      box.scrollTo({ left: left - (box.clientWidth - tile.offsetWidth) / 2 });
-  }, [chosenId]);
-  return (
-    <div className="ng-shelf">
-      <div
-        ref={row}
-        className="ng-row"
-        role="radiogroup"
-        aria-label={C.yourPuzzles}
-      >
-        {waits
-          ? [15, 15, 15, 15].map((cols, i) => (
-              <div
-                key={i}
-                className="ng-tile"
-                style={vars({ "--cols": cols, "--rows": cols })}
-              >
-                <span className="ng-art">
-                  <Skeleton className="size-full" />
-                </span>
-              </div>
-            ))
-          : listed.map((item) => (
-              <Tile
-                key={item.puzzle.puzzleId}
-                item={item}
-                name="puzzle"
-                chosen={item === chosen}
-                onChoose={onChoose}
-              />
-            ))}
-      </div>
-      <div className="ng-buttons">{children}</div>
-    </div>
-  );
-}
-
-/* ---- Every puzzle ---- */
 
 const GROUPS: readonly (readonly [Played, string])[] = [
   ["not", C.played.not],
@@ -186,70 +24,37 @@ const GROUPS: readonly (readonly [Played, string])[] = [
 /** Drawn at once, and again each time the end comes near: a puzzle is a hundred shapes. */
 const AT_ONCE = 60;
 
-/** Up and down go to the puzzle above and below, which a group of radio buttons does not do by itself. */
-function goUpOrDown(e: KeyboardEvent<HTMLElement>): void {
-  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-  const from = (e.target as Element).closest(".ng-tile");
-  if (from === null) return;
-  e.preventDefault();
-  const down = e.key === "ArrowDown";
-  const at = from.getBoundingClientRect();
-  const middle = (box: DOMRect): number => box.left + box.width / 2;
-  const further = [...e.currentTarget.querySelectorAll(".ng-tile")]
-    .map((tile) => ({ tile, box: tile.getBoundingClientRect() }))
-    // Tiles in a line stand on one foot.
-    .filter(({ box }) =>
-      down ? box.bottom > at.bottom + 4 : box.bottom < at.bottom - 4,
-    );
-  const line = Math.min(
-    ...further.map(({ box }) => Math.abs(box.bottom - at.bottom)),
-  );
-  const next = further
-    .filter(({ box }) => Math.abs(box.bottom - at.bottom) < line + 4)
-    .sort(
-      (a, b) =>
-        Math.abs(middle(a.box) - middle(at)) -
-        Math.abs(middle(b.box) - middle(at)),
-    )[0];
-  const input = next?.tile.querySelector("input");
-  if (input == null) return;
-  input.focus();
-  input.click();
-  next!.tile.scrollIntoView({ block: "nearest" });
-}
-
-export function PuzzleWall({
+export function PuzzleList({
   library,
   chosen,
   onChoose,
+  onLook,
   onClose,
-  buttons,
-  children,
+  onMake,
 }: {
   library: Library;
   chosen: Item | null;
   onChoose: (puzzleId: string) => void;
+  /** The puzzle under the pointer, or null once the pointer has left. */
+  onLook: (item: Item | null) => void;
   onClose: () => void;
-  /** The ways to get a puzzle, beside the search. */
-  buttons: ReactNode;
-  /** The ways to add a puzzle, when they are open. */
-  children: ReactNode;
+  onMake: OnMake | undefined;
 }) {
-  const adding = Boolean(children);
   const { items, rest } = library;
   const [words, setWords] = useState("");
-  const heading = useId();
+  const asked = words.trim();
   const box = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const found = useMemo(() => matching(items, words), [items, words]);
-  const chosenId = chosen?.puzzle.puzzleId;
+  // Escape puts back the puzzle that was chosen when the list opened.
+  const [was] = useState(chosen?.puzzle.puzzleId);
 
   const [count, setCount] = useState(
     () =>
       Math.max(
         0,
-        items.findIndex((item) => item.puzzle.puzzleId === chosenId),
+        items.findIndex((item) => item === chosen),
       ) + AT_ONCE,
   );
   const end = useRef<HTMLDivElement>(null);
@@ -267,102 +72,107 @@ export function PuzzleWall({
     return () => near.disconnect();
   }, [more, count]);
 
-  // It opens on the chosen puzzle, or on the ways to add one, ready to be typed into where that opens no keyboard over the puzzles.
-  const opened = useRef(false);
+  // It opens on the chosen puzzle, ready to be typed into where that opens no keyboard over the puzzles.
   useEffect(() => {
-    if (opened.current) return;
-    opened.current = true;
-    if (!adding)
-      tileOf(box.current, chosenId)?.scrollIntoView({ block: "nearest" });
+    box.current
+      ?.querySelector("input:checked")
+      ?.closest("label")
+      ?.scrollIntoView({ block: "center" });
     (window.matchMedia("(pointer: fine)").matches
       ? search
       : title
     ).current?.focus({ preventScroll: true });
-  }, [adding, chosenId]);
+  }, []);
 
+  const look = (next: string): void => {
+    setWords(next);
+    setCount(AT_ONCE);
+    onLook(null);
+    box.current?.scrollTo({ top: 0 });
+  };
   const take = (item: Item | undefined): void => {
     if (item === undefined) return;
     onChoose(item.puzzle.puzzleId);
     onClose();
   };
+  const onKeyDown = (e: KeyboardEvent): void => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (words !== "") return look("");
+      if (was !== undefined && was !== chosen?.puzzle.puzzleId) onChoose(was);
+      onClose();
+    }
+    // Return takes the puzzle it is on. It would start the game from anywhere else in the form.
+    const on = e.target;
+    if (e.key === "Enter" && on instanceof HTMLInputElement) {
+      e.preventDefault();
+      take(
+        on === search.current
+          ? found[0]
+          : items.find((one) => one.puzzle.puzzleId === on.dataset["puzzle"]),
+      );
+    }
+  };
   const shown = found.slice(0, count);
   return (
     <div
       ref={box}
-      className="ng-wall"
+      className="ng-list"
       role="region"
-      aria-labelledby={heading}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          if (words === "") onClose();
-          else setWords("");
-        }
-        // Return takes the puzzle it is on. It would start the game from anywhere else in the form.
-        const on = e.target as HTMLElement;
-        if (e.key === "Enter" && on instanceof HTMLInputElement) {
-          e.preventDefault();
-          take(
-            on === search.current
-              ? found[0]
-              : items.find(
-                  (one) => one.puzzle.puzzleId === on.dataset["puzzle"],
-                ),
-          );
-        }
-      }}
+      aria-label={Copy.shell.nav.puzzles}
+      onPointerLeave={() => onLook(null)}
+      onKeyDown={onKeyDown}
     >
-      <header className="ng-wall-head">
-        <h2 id={heading} ref={title} tabIndex={-1} className="ng-heading">
-          {C.yourPuzzles}
-        </h2>
-        <Button type="button" variant="ghost" size="lg" onClick={onClose}>
-          <Cross2Icon />
-          {C.all.close}
-        </Button>
-        <div className="ng-tools">
-          <div className="ng-search">
-            <MagnifyingGlassIcon aria-hidden />
-            <Input
-              ref={search}
-              type="search"
-              aria-label={C.search.label}
-              placeholder={C.search.placeholder}
-              autoComplete="off"
-              value={words}
-              onChange={(e) => {
-                setWords(e.target.value);
-                setCount(AT_ONCE);
-              }}
-            />
-          </div>
-          {buttons}
+      <header className="ng-list-head">
+        <div className="ng-way-head">
+          <h2 ref={title} tabIndex={-1} className="ng-heading">
+            {Copy.shell.nav.puzzles}
+          </h2>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            aria-label={C.all.close}
+            onClick={onClose}
+          >
+            <Cross2Icon />
+          </Button>
+        </div>
+        <div className="ng-search">
+          <MagnifyingGlassIcon aria-hidden />
+          <Input
+            ref={search}
+            type="search"
+            aria-label={C.search.placeholder}
+            placeholder={C.search.placeholder}
+            autoComplete="off"
+            value={words}
+            onChange={(e) => look(e.target.value)}
+          />
         </div>
       </header>
-      {children}
-      <div role="radiogroup" aria-label={C.yourPuzzles} onKeyDown={goUpOrDown}>
+      <div role="radiogroup" aria-label={Copy.shell.nav.puzzles}>
         {GROUPS.map(([played, says]) => {
           const some = shown.filter((item) => item.played === played);
           return (
             some.length > 0 && (
-              <section key={played} className="ng-group" data-played={played}>
-                {/* One kind of puzzle needs no heading. */}
-                {some.length < found.length && (
-                  <h3 className="ng-heading">{says}</h3>
-                )}
-                <div className="ng-tiles">
-                  {some.map((item) => (
-                    <Tile
-                      key={item.puzzle.puzzleId}
-                      item={item}
-                      name="every-puzzle"
-                      chosen={item === chosen}
-                      onChoose={onChoose}
-                      onTake={onClose}
-                      words
-                    />
-                  ))}
-                </div>
+              <section key={played}>
+                <h3>
+                  {says}{" "}
+                  <span>
+                    {found.filter((item) => item.played === played).length}
+                  </span>
+                </h3>
+                {some.map((item) => (
+                  <Line
+                    key={item.puzzle.puzzleId}
+                    item={item}
+                    chosen={item === chosen}
+                    onChoose={onChoose}
+                    onLook={onLook}
+                    onTake={onClose}
+                  />
+                ))}
               </section>
             )
           );
@@ -390,14 +200,24 @@ export function PuzzleWall({
       {found.length === 0 && rest === "done" && (
         <div className="ng-aside">
           <p role="status" className="m-0 text-text">
-            {C.search.none({ words: words.trim() })}
+            {C.search.none({ words: asked })}
           </p>
+          {onMake !== undefined && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              onClick={() => onMake(asked)}
+            >
+              {C.search.make({ words: asked })}
+            </Button>
+          )}
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             size="lg"
             onClick={() => {
-              setWords("");
+              look("");
               search.current?.focus();
             }}
           >
@@ -406,5 +226,58 @@ export function PuzzleWall({
         </div>
       )}
     </div>
+  );
+}
+
+function Line({
+  item,
+  chosen,
+  onChoose,
+  onLook,
+  onTake,
+}: {
+  item: Item;
+  chosen: boolean;
+  onChoose: (puzzleId: string) => void;
+  onLook: (item: Item) => void;
+  onTake: () => void;
+}) {
+  const { puzzleId, cols, rows, mask } = item.puzzle;
+  const facts = factsOf(item.puzzle);
+  return (
+    <label
+      className="ng-puzzle"
+      onPointerEnter={(e) => e.pointerType === "mouse" && onLook(item)}
+    >
+      <input
+        type="radio"
+        name="every-puzzle"
+        // What the line is called by somebody who cannot see it.
+        aria-label={[item.title, facts, item.note]
+          .filter((part) => part !== null)
+          .join(", ")}
+        data-puzzle={puzzleId}
+        checked={chosen}
+        onChange={() => onChoose(puzzleId)}
+        // A press takes the puzzle, the chosen one too. A step onto it with the arrows only looks.
+        onClick={(e) => e.detail > 0 && onTake()}
+      />
+      <span
+        className="ng-art"
+        style={vars({ "--cols": cols, "--rows": rows })}
+        aria-hidden
+      >
+        <Silhouette mask={mask} muted={item.played === "solved"} />
+      </span>
+      <span className="ng-puzzle-words" aria-hidden>
+        <span className="ng-puzzle-title">{item.title}</span>
+        <span className="ng-puzzle-note">
+          {/* The heading says that a puzzle is in progress, and not when one was solved. */}
+          {[facts, ...(item.played === "solved" ? [item.note] : [])].join(
+            " · ",
+          )}
+        </span>
+      </span>
+    </label>
   );
 }

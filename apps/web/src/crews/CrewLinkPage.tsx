@@ -25,6 +25,7 @@ import {
 } from "../ui/scene/SceneShell";
 import { CrewTable } from "./CrewTable";
 import type { Chair } from "./CrewTable";
+import { leavings } from "./leaving";
 import { useCrewLink } from "./useCrewLink";
 import { calledAtTable, crewName, sayPeople, sayWhyNot } from "./words";
 
@@ -88,6 +89,8 @@ export function CrewLinkPage({
   const [session, setSession] = useState(() => identity.getSession());
   useEffect(() => identity.onChange(setSession), [identity]);
   const { state, retry, join } = useCrewLink(apiBase, bearer, token);
+  // Whoever has just left this crew and comes to its link has thought again.
+  useEffect(() => leavings.undoLink(token), [token]);
 
   async function sitDown(crew: CrewLinkView): Promise<void> {
     const crewId = await join();

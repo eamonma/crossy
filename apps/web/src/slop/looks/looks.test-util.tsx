@@ -6,6 +6,7 @@ import { parse } from "yaml";
 import type { SlopAsk, SlopWait } from "@crossy/protocol";
 import { waitScreen } from "@crossy/protocol";
 import { show } from "../../crews/crews.test-util";
+import { NEWS, STORIES } from "./kit/news/lines";
 import { heard } from "../patterns";
 import { waiting } from "../slop.test-util";
 import { WaitView } from "../WaitView";
@@ -98,7 +99,14 @@ export async function draw(
   { name, given }: Case,
   dress: Dress,
   still = false,
-): Promise<{ art: Element[]; rest: string; text: string }> {
+): Promise<{
+  art: Element[];
+  rest: string;
+  /** What the art says, and of that the news and the look's own. */
+  text: string;
+  news: string;
+  own: string;
+}> {
   const wait: SlopWait = waiting(given.ask, {
     host: given.yours === true ? "mara" : "ivo",
     gameId: given.gameId ?? null,
@@ -132,9 +140,21 @@ export async function draw(
   const copy = page.host.cloneNode(true) as HTMLElement;
   await page.close();
   const art = [...copy.querySelectorAll(".slop-art")];
-  const text = plain(art.map((one) => one.textContent).join(" \n "));
+  const says = (all: readonly Element[]): string =>
+    plain(all.map((one) => one.textContent).join(" \n "));
+  const text = says(art);
+  const isNews = (one: Element): boolean =>
+    one.getAttribute("data-at") === "foot";
+  const news = says(art.filter(isNews));
+  const own = says(art.filter((one) => !isNews(one)));
   for (const one of art) one.remove();
-  return { art, text, rest: copy.innerHTML.replace(/_r_\w+_/g, "id") };
+  return {
+    art,
+    text,
+    news,
+    own,
+    rest: copy.innerHTML.replace(/_r_\w+_/g, "id"),
+  };
 }
 /** A step that has gone on for a while. */
 function scenesOf(step: Parameters<typeof scenesFrom>[0]) {
@@ -197,10 +217,18 @@ export async function faultsOf(look: Look): Promise<string[]> {
       );
       const step = stepOf(line);
       for (const early of ["ready", "over"] as const)
-        if (step !== early)
-          for (const card of onlyWhen[early])
-            if (!others.includes(card) && said(card))
-              faults.add(`${where}: says “${card}”, which is not so yet`);
+        if (step !== early) {
+          // The news is every look's, and one line of it may have a card's one word in it.
+          const news = [
+            ...NEWS[early],
+            ...Object.values(STORIES).map((story) => story[early]),
+          ].filter((card) => drawn.news.includes(plain(card)));
+          const cards = onlyWhen[early].filter(
+            (card) => !others.includes(card) && drawn.own.includes(card),
+          );
+          for (const card of [...news, ...cards])
+            faults.add(`${where}: says “${card}”, which is not so yet`);
+        }
       // Once the puzzle is a game there is nothing left of the look.
       const gone = await draw(one, { look, art: "gone" }, still);
       if (gone.art.length > 0) faults.add(`${where}: some of the art stays`);

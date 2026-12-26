@@ -7,6 +7,7 @@ import { card } from "../kit/deal";
 import { Him } from "../kit/Him";
 import { canCast, FONTS, Metal } from "../kit/Metal";
 import type { MetalKind } from "../kit/Metal";
+import { News } from "../kit/news/NewsStrip";
 import { srcsOf } from "../kit/pictures";
 import type { PictureName } from "../kit/pictures";
 import { Rays } from "../kit/Rays";
@@ -189,6 +190,7 @@ export const look: Look = {
     Words,
     Window,
     Beside,
+    Foot: News,
   },
   decks: { boasts: BOASTS, seals: SEALS },
   needs: {

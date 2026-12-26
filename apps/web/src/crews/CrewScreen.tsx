@@ -1,13 +1,19 @@
 // A crew's page (`/crews/{id}`): its table, with a chair for each person and the puzzle that is on; its
 // name and its link; what these people have solved together; and what the reader can change. The table
 // stands beside the words where there is room and between them where there is not (crews.css).
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PlusIcon } from "@radix-ui/react-icons";
-import type { Crew, CrewMaking, CrewPuzzleOn } from "@crossy/protocol";
+import type {
+  Crew,
+  CrewMaking,
+  CrewPage,
+  CrewPuzzleOn,
+} from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
+import { NEW_CREW } from "../nav";
 import { lostKind } from "../ui/arrivals/arrivals";
 import { LostPlinth } from "../ui/arrivals/LostPlinth";
 import { CopyButton } from "../ui/CopyButton";
@@ -16,6 +22,7 @@ import { PageFrame } from "../ui/PagePanel";
 import { PageTitle } from "../ui/primitives";
 import { Silhouette } from "../ui/Silhouette";
 import { useRoomClock } from "../ui/useRoomClock";
+import type { Answer } from "./api";
 import { crewChairs, onTable } from "./chairs";
 import { Confirm } from "./Confirm";
 import type { Question } from "./Confirm";
@@ -24,7 +31,9 @@ import { CrewSettings } from "./CrewSettings";
 import { CrewTable } from "./CrewTable";
 import type { CrewsDesk } from "./desk";
 import { sayMaking } from "./invitationWords";
+import { leavings } from "./leaving";
 import { MakingMark } from "./MakingMark";
+import { keepNewCrew } from "./newCrew";
 import { PersonDetails } from "./PersonDetails";
 import { PuzzlesTogether } from "./PuzzlesTogether";
 import { askLeave, askNewLink, askRemove } from "./questions";
@@ -75,13 +84,17 @@ export function crewPageLine(crew: Crew, you: string): string {
 export function CrewScreen({
   desk,
   crewId,
+  onKept,
   onRoom,
   onWait,
   onHome,
   onStart,
 }: {
   desk: CrewsDesk;
+  /** `NEW_CREW` for one that is not made yet. */
   crewId: string;
+  /** The new crew was made, and this page is that crew's from here on. */
+  onKept: (crewId: string) => void;
   onRoom: (gameId: string) => void;
   /** Into the waiting room of a puzzle being made. Resolves to why it did not open, or null. */
   onWait: (waitingRoomId: string) => Promise<string | null>;
@@ -90,12 +103,28 @@ export function CrewScreen({
   onStart: (crewId: string) => void;
 }) {
   const { api, you } = desk;
-  const { state, refresh, retry, patch, older } = useCrewPage(api, crewId);
+  const { state, refresh, retry, show, patch, older } = useCrewPage(
+    api,
+    crewId,
+    desk.newCrew,
+  );
   const now = useRoomClock();
   const [question, setQuestion] = useState<Question | null>(null);
   const [naming, setNaming] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
+  const [notMade, setNotMade] = useState<string | null>(null);
+  /** How many links this page has replaced. */
+  const [links, setLinks] = useState(0);
+  // Whoever has just left this crew and comes to its page has thought again.
+  useEffect(() => void leavings.undo(crewId), [crewId]);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
 
   if (state.phase === "loading") return <CrewLoading />;
   if (state.phase === "missing") return <CrewMissing onHome={onHome} />;
@@ -124,6 +153,38 @@ export function CrewScreen({
     desk.reload();
   };
 
+  /** There is something to keep: make the crew, and go on as its page. */
+  async function keep(
+    name?: string | null,
+  ): Promise<{ made: Answer<Crew>; page: Answer<CrewPage> }> {
+    const made = await keepNewCrew(desk, name);
+    if (!made.ok) return { made, page: made };
+    const page = await api.page(made.value.crewId);
+    // Somebody who went back meanwhile finds the crew in the lists.
+    if (here.current) {
+      if (page.ok) show(page.value);
+      onKept(made.value.crewId);
+    }
+    return { made, page };
+  }
+  async function linkOfNew(): Promise<string> {
+    setNotMade(null);
+    const { page } = await keep();
+    if (page.ok) return page.value.link;
+    setNotMade(sayWhyNot(page));
+    throw new Error(`no link to copy: ${page.why}`);
+  }
+  async function saveName(next: string | null): Promise<string | null> {
+    if (crewId === NEW_CREW) {
+      const { made } = await keep(next);
+      return made.ok ? null : sayWhyNot(made);
+    }
+    const answer = await api.name(crewId, next);
+    if (!answer.ok) return sayWhyNot(answer);
+    patch({ crew: answer.value });
+    desk.reload();
+    return null;
+  }
   async function enter(puzzle: CrewPuzzleOn): Promise<void> {
     if (puzzle.inRoom) return onRoom(puzzle.gameId);
     setJoining(true);
@@ -158,17 +219,22 @@ export function CrewScreen({
   }
   function leave(): void {
     setQuestion(
-      askLeave(crew, you, async () => {
-        const answer = await api.leave(crewId);
-        if (!answer.ok) return sayWhyNot(answer);
-        toast({
-          id: "crew",
-          tone: "neutral",
-          message: C.said.left({ crew: name }),
-        });
-        onHome();
-        return null;
-      }),
+      askLeave(
+        crew,
+        you,
+        () => {
+          desk.leave({ crew, link });
+          onHome();
+          return Promise.resolve(null);
+        },
+        async () => {
+          const answer = await api.me(crewId, { invitations: "muted" });
+          if (!answer.ok) return sayWhyNot(answer);
+          patch({ crew: { you: { ...crew.you, invitations: "muted" } } });
+          changed();
+          return null;
+        },
+      ),
     );
   }
   function remove(userId: string): void {
@@ -195,6 +261,7 @@ export function CrewScreen({
         const answer = await api.newLink(crewId);
         if (!answer.ok) return sayWhyNot(answer);
         patch({ link: answer.value });
+        setLinks((n) => n + 1);
         toast({ id: "crew", tone: "success", message: C.said.newLink });
         return null;
       }),
@@ -210,13 +277,7 @@ export function CrewScreen({
               <CrewNameForm
                 name={crew.name}
                 unnamed={crewName({ ...crew, name: null }, you)}
-                save={async (next) => {
-                  const answer = await api.name(crewId, next);
-                  if (!answer.ok) return sayWhyNot(answer);
-                  patch({ crew: answer.value });
-                  desk.reload();
-                  return null;
-                }}
+                save={saveName}
                 onDone={() => setNaming(false)}
               />
             ) : (
@@ -235,11 +296,16 @@ export function CrewScreen({
             </p>
             <div className="mt-3">
               <CopyButton
-                key={link}
-                resolve={() => link}
+                key={links}
+                resolve={() => (link === "" ? linkOfNew() : link)}
                 label={C.settings.copyLink}
               />
             </div>
+            {notMade !== null && (
+              <ErrorLine role="alert" className="mt-2">
+                {notMade}
+              </ErrorLine>
+            )}
           </header>
 
           <div className="crew-page-table">
@@ -262,18 +328,22 @@ export function CrewScreen({
                   onEnter={(puzzle) => void enter(puzzle)}
                 />
               }
-              chairDetails={(id, close) => (
-                <PersonDetails
-                  crew={crew}
-                  userId={id}
-                  you={you}
-                  now={now}
-                  onRemove={() => {
-                    close();
-                    remove(id);
-                  }}
-                />
-              )}
+              chairDetails={
+                crewId === NEW_CREW
+                  ? undefined
+                  : (id, close) => (
+                      <PersonDetails
+                        crew={crew}
+                        userId={id}
+                        you={you}
+                        now={now}
+                        onRemove={() => {
+                          close();
+                          remove(id);
+                        }}
+                      />
+                    )
+              }
             />
             {crew.people.length > 7 && (
               <p className="crew-page-names">

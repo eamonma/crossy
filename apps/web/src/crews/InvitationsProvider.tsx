@@ -18,6 +18,7 @@ import { toast } from "@/components/ui/sonner";
 import { pageMoments } from "../net/moments";
 import type { Answer } from "./api";
 import { useCrewsDesk } from "./desk";
+import { leavings } from "./leaving";
 import { InvitationStore } from "./invitationStore";
 import type { InvitationsView } from "./invitationStore";
 import { crewName, sayWhyNot } from "./words";
@@ -73,6 +74,7 @@ export function InvitationsProvider({
       api,
       moments: pageMoments,
       now: Date.now,
+      left: leavings.hidden,
       lessMotion: () =>
         window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     });
@@ -85,7 +87,10 @@ export function InvitationsProvider({
       store,
       you,
       join: async (id) => {
-        const crew = store.getSnapshot().rows.get(id)?.crew;
+        const row = store.getSnapshot().rows.get(id);
+        const crew = row?.crew;
+        // Before joining a crew the server hears of the ones just left (leaving.ts).
+        if (row?.kind === "crew") await leavings.sendNow();
         const answer = await store.join(id);
         if (!answer.ok)
           // Here it is about a room, not a crew's link.
@@ -128,6 +133,14 @@ export function InvitationsProvider({
   }, [api, you]);
 
   useEffect(() => desk?.store.start(), [desk]);
+  const left = crews?.left;
+  const was = useRef(left);
+  useEffect(() => {
+    if (left === was.current) return;
+    was.current = left;
+    desk?.store.settle();
+    desk?.store.ask();
+  }, [desk, left]);
   useEffect(() => desk?.store.on(board ? "board" : "elsewhere"), [desk, board]);
   const first = useRef(true);
   useEffect(() => {

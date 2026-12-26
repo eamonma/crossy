@@ -589,10 +589,12 @@ function Router({
   if (route.kind === "crews" && signedIn) {
     return shell(
       <CrewsRoute
-        key={route.crewId}
         crewId={route.crewId}
         identity={identity}
         onCrew={(crewId) => navigate(crewHref(crewId, params))}
+        onKept={(crewId) =>
+          navigate(crewHref(crewId, params), { replace: true })
+        }
         onRoom={(gameId) => navigate(gameHref(gameId, params))}
         onWait={toWait}
         onHome={() => navigate(homeHref(params))}

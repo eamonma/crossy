@@ -4,14 +4,15 @@ import { useMemo } from "react";
 import type { CSSProperties } from "react";
 import type { Look, RoomShown, Step } from "../look";
 import { Crop } from "../kit/Crop";
-import { card, deal as dealt, dice } from "../kit/deal";
+import { dice } from "../kit/deal";
 import { Him } from "../kit/Him";
 import { FONTS } from "../kit/Metal";
+import { newsOf } from "../kit/news/dealing";
+import { News } from "../kit/news/NewsStrip";
 import { Numbers, useSeconds } from "../kit/Numbers";
 import { srcsOf } from "../kit/pictures";
 import type { PictureName } from "../kit/pictures";
 import { READOUTS } from "../kit/readouts";
-import { NEWS } from "./news";
 import "@fontsource/saira-extra-condensed/latin-800.css";
 import "../kit/kit.css";
 import "./compute.css";
@@ -159,50 +160,15 @@ function Screen({ shown, says }: { shown: RoomShown; says: boolean }) {
   // The small screen is on another channel from the large one.
   const of =
     pictures[(deal + scene.inStep + (says ? 1 : 0)) % pictures.length]!;
+  // The news of the step from its last line back, so that a phone does not read the same line twice at once.
+  const news = newsOf(step, deal);
+  const caption = news[news.length - 1 - (scene.inStep % news.length)];
   return (
     <div className="cs-screen">
       <div className="cs-picture" data-of={of} key={of}>
         <Crop of={of} />
       </div>
-      {says && <p>{card(NEWS[scene.suit], deal, scene.n)}</p>}
-    </div>
-  );
-}
-
-function Ticker({
-  step,
-  deal,
-  still,
-}: {
-  step: Step;
-  deal: number;
-  still: boolean;
-}) {
-  const lines = useMemo(() => dealt(NEWS[step], deal), [step, deal]);
-  const long = lines.join("").length;
-  return (
-    <div className="cs-ticker">
-      <strong>
-        Slop <br />
-        news
-      </strong>
-      <div>
-        {still ? (
-          <p>{lines[0]}</p>
-        ) : (
-          // Twice over, so that it can go round without a gap.
-          <div
-            key={step}
-            style={
-              { "--takes": `${Math.round(long * 0.13)}s` } as CSSProperties
-            }
-          >
-            {[...lines, ...lines].map((line, i) => (
-              <span key={i}>{line}</span>
-            ))}
-          </div>
-        )}
-      </div>
+      {says && <p>{caption}</p>}
     </div>
   );
 }
@@ -261,9 +227,9 @@ export const look: Look = {
       act.on === "panel" && (
         <Him deal={deal} pose={act.pose} flip={false} still={still} />
       ),
-    Foot: Ticker,
+    Foot: News,
   },
-  decks: { news: NEWS, readouts: READOUTS },
+  decks: { readouts: READOUTS },
   needs: {
     fonts: [FONTS.panel],
     pictures: srcsOf("sun"),
