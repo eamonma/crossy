@@ -29,6 +29,8 @@ export interface ToastMessage {
   /** Something waits on this toast, so its owner says when it goes (`dismissToast`). The action takes the
    * keyboard, since what was pressed has gone and the toaster is the last thing on the page. */
   stands?: {
+    /** The page has found the keyboard a place of its own, and the action does not take it. */
+    leavesKeyboard?: true;
     /** The pointer or the keyboard came onto the toast, or both have gone. */
     onHold: (held: boolean) => void;
     /** It is gone, by a swipe or by its owner. */
@@ -91,7 +93,7 @@ function ToastCard({ toast: t }: { toast: ToastMessage }) {
   const action = useRef<HTMLButtonElement>(null);
   const message = useId();
   const { stands } = t;
-  const takes = stands !== undefined;
+  const takes = stands !== undefined && stands.leavesKeyboard !== true;
   useEffect(() => {
     if (takes) action.current?.focus({ preventScroll: true });
   }, [takes]);
