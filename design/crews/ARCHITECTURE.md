@@ -445,6 +445,11 @@ page or its link meanwhile is Undo too. Each crew that is left has a line and a 
 **The question offers the quieter thing.** While the reader's invitations from the crew are on, Turn off
 invitations stands beside Leave crew. When they are off or paused there is nothing to turn off.
 
+**A puzzle being made comes first in a crew's line.** Home says "Theo is making a puzzle" before what is
+being solved: making takes minutes, and a puzzle on the table can stay for days. The picture still shows
+the one on the table. On the web a press on the picture opens the crew's page, where each has its way in.
+Where the picture has a menu, the menu has a way into both.
+
 ## 9. What each app decides for itself
 
 The answer is data and the words are each app's. `crewTitle` gives the names to say for a crew nobody

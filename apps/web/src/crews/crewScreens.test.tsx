@@ -8,7 +8,7 @@ import type { Identity } from "../identity";
 import { CrewsRoute } from "./CrewsRoute";
 import { CrewsDeskProvider, useCrewsDesk } from "./desk";
 import { emptyClosed } from "./emptyCard";
-import { HomeCrews } from "./HomeCrews";
+import { HomeCrews, crewLine } from "./HomeCrews";
 import { SidebarCrews } from "./SidebarCrews";
 import { crewPageLine } from "./CrewScreen";
 import {
@@ -386,6 +386,19 @@ describe("home and the sidebar", () => {
     await open.press("New crew");
     expect(went.crew).toHaveBeenCalledWith("new");
     expect(api.calls).toHaveLength(before);
+  });
+
+  it("say that a crew's puzzle is being made, and by whom, before anything else about the crew", () => {
+    const line = (it: Crew) => crewLine(it, MAYA, new Date());
+    expect(line(crew({ making: [beingMade()] }))).toBe(
+      "Theo is making a puzzle",
+    );
+    expect(line(crew({ making: [beingMade({ askedBy: MAYA })] }))).toBe(
+      "You’re making a puzzle",
+    );
+    const both = { making: [beingMade()], on: [puzzleOn()] };
+    expect(line(crew(both))).toBe("Theo is making a puzzle");
+    expect(line(crew({ on: [puzzleOn()] }))).toBe("Solving Second Breakfast");
   });
 
   it("put away what a crew is, for good and for this account, and leave the way to make one", async () => {

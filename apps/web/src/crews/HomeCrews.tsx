@@ -19,14 +19,17 @@ import { CrewTable } from "./CrewTable";
 import { CREWS_SHOWN } from "./desk";
 import type { CrewsDesk } from "./desk";
 import { closeEmpty, emptyClosed } from "./emptyCard";
+import { sayMaking } from "./invitationWords";
 import { forgetNewCrew } from "./newCrew";
 import { crewName, puzzleName } from "./words";
 
 const C = Copy.crews;
 
-/** What a crew's card says under its name: what is on now, before anything about the reader's own
- * switch, before how long ago the last one was. */
-export function crewLine(crew: Crew, now: Date): string {
+/** What a crew's card says under its name: what is being made, which takes minutes, before what is being
+ * solved, which can take days; then the reader's own switch; then how long ago the last one was. */
+export function crewLine(crew: Crew, you: string, now: Date): string {
+  const [making] = crew.making;
+  if (making !== undefined) return sayMaking(making, crew, you).title;
   const on = onTable(crew);
   if (on !== null) return C.card.on({ title: puzzleName(on) });
   if (crew.you.invitations === "muted") return C.card.muted;
@@ -73,7 +76,7 @@ export function CrewCard({
           data-line
           className="block text-caption text-balance break-words text-text-muted"
         >
-          {crewLine(crew, now)}
+          {crewLine(crew, you, now)}
         </span>
       </span>
     </button>
