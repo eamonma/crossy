@@ -17,6 +17,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
@@ -65,6 +66,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -114,6 +116,7 @@ import crossy.ui.ScreensCall
 import crossy.ui.ScreensModel
 import crossy.ui.ScreensPort
 import crossy.protocol.ScreenSeatView
+import crossy.ui.HeldInviteBar
 import crossy.ui.KickedExit
 import crossy.ui.LegalPage
 import crossy.ui.ReactionSetEditorModel
@@ -183,6 +186,7 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -252,6 +256,9 @@ internal sealed interface Screen {
     /** A Slop waiting room, over the page it was opened from. */
     data class SlopWait(val roomId: String, val from: Screen = Shell) : Screen
 }
+
+/** How long the bar for a held invite stands, before the reader's own accessibility timeout lengthens it. */
+private const val INVITE_SAID_MS = 10_000L
 
 /** Slop's pages are painted to the edges, and read the insets of the system bars themselves. */
 private val Screen.isPainted: Boolean get() = this is Screen.SlopAsk || this is Screen.SlopWait
@@ -350,6 +357,7 @@ fun CrossyApp(
     // Rooms on sign-out, so the next sign-in lands home.
     var tab by remember { mutableStateOf(ShellTab.ROOMS) }
     val scope = rememberCoroutineScope()
+    val reader = LocalAccessibilityManager.current
     // The caller's personal reaction set (Wave 8.5; D25), held at the shell root so it survives across
     // screens: seeded from GET /me at arrival (null = the default five), updated when Settings saves,
     // and threaded to the room's send fan. Held here rather than in the room so a Settings edit is
@@ -434,12 +442,25 @@ fun CrossyApp(
     // The invite (iOS honorPendingInvite): held until signed-in AND arrived (the Shell is the
     // arrived home), then it opens the Join flow prefilled so the code is one tap from joining.
     // Gating on the Shell keeps it from disrupting an active room, a create flow, or the
-    // sign-in/onboarding gates; it waits and honors the moment home is reached.
+    // sign-in/onboarding gates; it waits and honors the moment home is reached. Meanwhile a bar says it
+    // waits, and leads there.
+    var saidInvite by remember { mutableStateOf<PendingInvite?>(null) }
     LaunchedEffect(pendingLinks) {
-        snapshotFlow { pendingLinks.invite to (screen == Screen.Shell) }.collect { (invite, atHome) ->
-            if (invite != null && atHome) {
-                pendingLinks.consumeInvite(invite)
-                joinPrefill = invite.code
+        snapshotFlow { pendingLinks.invite?.let { it to InvitePlace.of(it.code, screen) } }.collectLatest { held ->
+            saidInvite = null
+            val (invite, place) = held ?: return@collectLatest
+            when (place) {
+                InvitePlace.OPENS -> {
+                    pendingLinks.consumeInvite(invite)
+                    joinPrefill = invite.code
+                }
+                InvitePlace.HERE -> pendingLinks.consumeInvite(invite)
+                InvitePlace.SAID -> {
+                    saidInvite = invite
+                    delay(reader?.calculateRecommendedTimeoutMillis(INVITE_SAID_MS, containsText = true, containsControls = true) ?: INVITE_SAID_MS)
+                    saidInvite = null
+                }
+                InvitePlace.WAITS -> Unit
             }
         }
     }
@@ -736,6 +757,13 @@ fun CrossyApp(
                 }
             }
         }
+        // Under a room's bar, clear of the keys.
+        AnimatedVisibility(
+            visible = saidInvite != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 60.dp),
+        ) { HeldInviteBar(onJoin = { screen = Screen.Shell }) }
         // Somebody signed out signs in from the sheet of a link.
         val linkSignIn = if (screen != Screen.SignIn) null else CrewLinkSignIn(
             isBusy = linkProvider != null, onProvider = { linkProvider = it }, onOther = { linkWaits = true },
