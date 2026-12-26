@@ -53,6 +53,7 @@ export interface AroundRoom {
   steal(): void;
 }
 
+/* eslint-disable shadcn/no-raw-colors -- a drawn photograph's own colours, which no theme changes. */
 /** A photo with a lot in it, since a rim has to read beside a busy one. */
 function photo(i: number): string {
   const [a, b, c] = [
@@ -64,6 +65,7 @@ function photo(i: number): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${a}"/><path d="M0 ${26 - (i % 5)}L14 12 26 24 40 ${10 + (i % 7)}V40H0z" fill="${c}"/><circle cx="20" cy="17" r="8.500" fill="${b}"/><path d="M5 42q15-24 30 0z" fill="${i % 2 ? "#efe6d8" : "#1f2a33"}"/><path d="M11.500 15q8.500-13 17 0-8-5-17 0z" fill="${i % 3 ? "#2b1c14" : "#8d5a2b"}"/></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
+/* eslint-enable shadcn/no-raw-colors */
 
 export function aroundRoom(o: AroundOptions): AroundRoom {
   const f = endgameFixture(
