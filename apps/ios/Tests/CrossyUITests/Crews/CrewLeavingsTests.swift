@@ -16,6 +16,7 @@ final class CrewLeavingsTests: XCTestCase {
     private let duo = Sample.crew("duo", name: "Lunch minis")
     private let link = CrewLink(address: "https://crossy.party/crew/mM3nq0aVt8Lx2cYb7RkQzA")
     private var awake = 0
+    private var heard: [String] = []
     private var open: [CrewsModel] = []
 
     override func tearDown() async throws {
@@ -27,12 +28,12 @@ final class CrewLeavingsTests: XCTestCase {
         server.crewList = .success([sun, duo])
         UserDefaults.standard.removePersistentDomain(forName: "CrewLeavingsTests")
         let model = CrewsModel(
-            port: server, undoFor: { undoFor },
+            port: server, stands: { _ in undoFor },
             stayAwake: { [unowned self] in
                 self.awake += 1
                 return { self.awake -= 1 }
             },
-            sleep: clock.sleep, shelf: CrewsShelfStore(UserDefaults(suiteName: "CrewLeavingsTests")!))
+            sleep: clock.sleep, announce: { [unowned self] text, _ in self.heard.append(text) }, shelf: CrewsShelfStore(UserDefaults(suiteName: "CrewLeavingsTests")!))
         open.append(model)
         model.stand(at: .home)
         model.account("priya", features: ["crews"])
@@ -57,6 +58,7 @@ final class CrewLeavingsTests: XCTestCase {
         XCTAssertEqual(model.known.map(\.crewId), ["duo"])
         XCTAssertNil(model.crew("sun"))
         XCTAssertEqual(model.left.map(\.called), ["Sunday crew"])
+        XCTAssertEqual(heard, [Copy.crews.said.left(crew: "Sunday crew")])
         await clock.pass(.milliseconds(7_999))
         XCTAssertEqual(told, [])
         await clock.pass(.milliseconds(1))

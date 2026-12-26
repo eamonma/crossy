@@ -227,6 +227,11 @@ One continuous material with two registers, used semantically:
 - **Clear, momentary**: glass for events. The rebus lens; the completion beat when
   all chrome clarifies for one breath while the mosaic tints the paper.
 
+A message that passes is neither. It is read once, over whatever is behind it, so it lies
+on solid paper with a hairline and a soft shadow (`NoticePaper`), day and night, and does
+not clear with the chrome: the room's notice capsule, a vote's caption and result, the
+line that says who is calling, and the lines over the tabs.
+
 The standing pieces:
 
 | piece        | register | notes                                                            |

@@ -4,8 +4,7 @@
 // menu closes on the tap; Copy link closes its menu too. So when the request fails, or the
 // link lands on the pasteboard, nothing the person was touching is left to say so. Show on a TV
 // closes itself once its code is accepted, a moment before the TV shows the room. The room
-// says it instead: the check vote's status capsule (CheckVoteStatusCapsule, the room's one
-// transient caption), just under the bar the action came from, for a few seconds, and
+// says it instead: the room's one transient caption (NoticeCapsule), just under the bar the action came from, for a few seconds, and
 // VoiceOver reads it out in the same beat.
 //
 // The composition root posts (it owns the REST calls and the pasteboard, AD-2); this file
@@ -116,7 +115,7 @@ struct RoomNoticeLayer: ViewModifier {
         content
             .overlay(alignment: .top) {
                 if let notice = model.current {
-                    CheckVoteStatusCapsule(text: notice.text, ground: ground)
+                    NoticeCapsule(text: notice.text, ground: ground)
                         .padding(.horizontal, 24)
                         .padding(.top, 8)
                         .transition(
