@@ -1,3 +1,4 @@
+import CoreText
 import CrossySlop
 import Foundation
 import XCTest
@@ -143,6 +144,24 @@ final class SlopNewsTests: XCTestCase {
                         XCTAssertFalse(place.intersects(layout.boardFrame(rows: size, cols: size)), "\(screen) \(text)")
                     }
                 }
+            }
+        }
+    }
+
+    /// The text of the row on Puzzles has a little over half of the card (SlopRow).
+    func test_theRowOnPuzzles_hasAWholeHeadlineInTwoRows_andInThreeOnTheNarrowestPhones() {
+        _ = SlopFace.ready
+        let font = CTFontCreateWithName(SlopFace.saira.postScript as CFString, SlopNews.rowSize, nil)
+        for (screen, most) in [(320, 3), (375, 3), (402, 2), (440, 2)] as [(CGFloat, Int)] {
+            let wide = (screen - 32) * 0.58 - 28
+            for line in SlopNews.stories.flatMap(\.chapters.values) {
+                let text = NSAttributedString(
+                    string: "\(SlopNews.name.first) \(SlopNews.name.second) \(SlopLetters.capitals(line))",
+                    attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
+                for word in text.string.split(separator: " ") { XCTAssertLessThan(SlopNews.wide(String(word), SlopNews.rowSize), wide) }
+                let path = CGPath(rect: CGRect(x: 0, y: 0, width: wide, height: 1000), transform: nil)
+                let set = CTFramesetterCreateFrame(CTFramesetterCreateWithAttributedString(text), CFRange(), path, nil)
+                XCTAssertLessThanOrEqual(CFArrayGetCount(CTFrameGetLines(set)), most, "\(line) at \(screen)")
             }
         }
     }

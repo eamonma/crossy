@@ -68,6 +68,9 @@ enum SlopNews {
         }
     }
 
+    /// The headline on Puzzles, which does grow with the reader's text.
+    static let rowSize: CGFloat = 15
+
     /// How wide a headline is, in capitals.
     static func wide(_ line: String, _ size: CGFloat) -> CGFloat {
         _ = SlopFace.ready

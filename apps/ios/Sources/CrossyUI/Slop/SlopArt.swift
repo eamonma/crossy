@@ -10,6 +10,12 @@
             _ = SlopFace.ready
             return .custom(SlopFace.saira.postScript, fixedSize: size)
         }
+        /// The face has no italic of its own.
+        static func slopLeaning(_ size: CGFloat) -> Font {
+            _ = SlopFace.ready
+            var lean = CGAffineTransform(a: 1, b: 0, c: 0.2, d: 1, tx: 0, ty: 0)
+            return Font(CTFontCreateWithName(SlopFace.saira.postScript as CFString, size, &lean))
+        }
     }
 
     enum SlopArt {
@@ -36,6 +42,7 @@
         static let slopRed = Color(red: 0.70, green: 0.07, blue: 0.18)
         /// The news: its red, and the gold along its top.
         static let slopNews = Color(red: 0.690, green: 0.024, blue: 0.118)
+        static let slopNewsOnDark = Color(red: 1, green: 0.416, blue: 0.455)
         static let slopNewsEdge = Color(red: 1, green: 0.847, blue: 0.302)
     }
 #endif
