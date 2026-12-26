@@ -89,7 +89,7 @@ const openStudio = async (identity: Identity): Promise<void> => {
   await vi.waitFor(
     async () => {
       await act(async () => {});
-      expect(heading()).toBe("Your puzzles");
+      expect(heading()).toBe("Studio");
     },
     { timeout: 15_000 },
   );

@@ -115,17 +115,8 @@ it("a puzzle made signed out is listed and opens for whoever signs in at its add
   expect(sent.size).toBe(0);
   expect((await device.rows())[0]!.account).toBeUndefined();
 
-  await act(async () =>
-    document
-      .querySelector(".st-card-menu button")!
-      .dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-      ),
-  );
-  const save = [
-    ...document.querySelectorAll<HTMLElement>('[role="menuitem"]'),
-  ].find((item) => item.textContent === Copy.studio.account.save)!;
-  await act(async () => save.click());
+  await until(() => expect(button(Copy.studio.account.save)).toBeDefined());
+  await press(Copy.studio.account.save);
   await vi.waitFor(async () =>
     expect((await device.rows())[0]!.account).toMatchObject({
       owner: "mock-account",

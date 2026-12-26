@@ -11,10 +11,10 @@ export const studio = {
   title: "Studio",
   list: {
     /**
-     * Your puzzles
+     * Studio
      * Note: The heading of the Studio's first page, which lists the puzzles the person is making.
      */
-    title: "Your puzzles",
+    title: "Studio",
     /**
      * Saved in this browser only.
      * Note: Line under the heading of the list of puzzles, for someone whose puzzles do not go to an account. Another browser or device does not show them.
@@ -31,10 +31,32 @@ export const studio = {
      */
     unreachable: "Your account can’t be reached. Check your connection, then try again.",
     /**
-     * No puzzles yet.
-     * Note: Shown in place of the list when the person has made no puzzle.
+     * In this browser only
+     * Note: On a puzzle in the list that is not in the person's account, when their other puzzles are. The button beside it is Save to your account.
      */
-    empty: "No puzzles yet.",
+    onlyHere: "In this browser only",
+    refused: {
+      /**
+       * Too large for your account
+       * Note: On a puzzle in the list that the person's account did not take because of its size. It is saved on this device only.
+       */
+      tooLarge: "Too large for your account",
+      /**
+       * Your account is full
+       * Note: On a puzzle in the list that is on this device only, because the person's account has as many puzzles as it takes.
+       */
+      tooMany: "Your account is full",
+      /**
+       * Can't be saved to your account
+       * Note: On a puzzle in the list that the person's account did not take, for no reason the page can name. It is saved on this device only.
+       */
+      other: "Can’t be saved to your account",
+    },
+    /**
+     * Your account is full. Delete a puzzle you don't need, then try again.
+     * Note: A short message when a deleted puzzle can't be restored because the person's account has as many puzzles as it takes.
+     */
+    full: "Your account is full. Delete a puzzle you don’t need, then try again.",
     /**
      * Loading your puzzles…
      * Note: Spoken while the list of puzzles loads.
@@ -42,7 +64,7 @@ export const studio = {
     loading: "Loading your puzzles…",
     /**
      * New puzzle
-     * Note: Button that opens a box to choose the size of a new puzzle.
+     * Note: Button on the Studio's first page that opens the page a new puzzle is started on, and that page's heading.
      */
     new: "New puzzle",
     /**
@@ -60,6 +82,11 @@ export const studio = {
      * Note: How much of a grid has letters, beside its size. percent is a whole number from 0 to 100.
      */
     filled: (args: { percent: string }): string => args.percent + "% filled",
+    /**
+     * Published
+     * Note: In place of how much of the grid is filled, on a puzzle that is published.
+     */
+    published: "Published",
     /**
      * Saved {ago}
      * Note: When a puzzle was last saved. ago is a relative time such as 2 hours ago.
@@ -170,6 +197,18 @@ export const studio = {
      * Note: Button beside a message that something was not saved or not read.
      */
     retry: "Try again",
+  },
+  start: {
+    /**
+     * Start with a word
+     * Note: Label of the field for a word or phrase the new puzzle will have in it. The grid beside the field shows the word as it is typed, then black squares round it.
+     */
+    word: "Start with a word",
+    /**
+     * pigeon midnight snack trombone goose chase
+     * Note: Words that type themselves into the grid, one after another, until the person types one: an everyday word or phrase on each line, none longer than 15 letters.
+     */
+    examples: "pigeon\nmidnight snack\ntrombone\ngoose chase",
   },
   create: {
     /**
@@ -309,10 +348,10 @@ export const studio = {
   },
   editor: {
     /**
-     * Your puzzles
-     * Note: Spoken label of the arrow in the top bar. It goes back to the list of puzzles.
+     * Studio
+     * Note: The arrow in the top bar of a puzzle, and the link over the heading of New puzzle. It goes back to the Studio's first page.
      */
-    back: "Your puzzles",
+    back: "Studio",
     /**
      * Title
      * Note: Spoken label of the title field in the top bar.
@@ -388,15 +427,15 @@ export const studio = {
      */
     body: "The puzzle may have been deleted, or made in another browser or on another device.",
     /**
-     * Your puzzles
-     * Note: Button that goes to the list of puzzles.
+     * Studio
+     * Note: Button that goes to the Studio's first page.
      */
-    action: "Your puzzles",
+    action: "Studio",
   },
   deleted: {
     /**
      * This puzzle was deleted.
-     * Note: Heading when the address names a puzzle in Recently deleted. The buttons under it are Restore puzzle and Your puzzles.
+     * Note: Heading when the address names a puzzle in Recently deleted. The buttons under it are Restore puzzle and Studio.
      */
     title: "This puzzle was deleted.",
   },
@@ -441,10 +480,10 @@ export const studio = {
      */
     body: "The puzzle’s saved data is damaged, but is still in this browser.",
     /**
-     * Your puzzles
-     * Note: Button that goes to the list of puzzles.
+     * Studio
+     * Note: Button that goes to the Studio's first page.
      */
-    action: "Your puzzles",
+    action: "Studio",
   },
   elsewhere: {
     /**

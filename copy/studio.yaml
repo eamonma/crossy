@@ -16,9 +16,9 @@ messages:
     text: Studio
     note: The Studio's name, in its top bar and the browser tab. The Studio is the part of Crossy for making crosswords.
 
-  # Your puzzles: the Studio's first page
+  # The Studio's first page: the puzzles the person is making, or the start of a first one
   studio.list.title:
-    text: Your puzzles
+    text: Studio
     note: The heading of the Studio's first page, which lists the puzzles the person is making.
   studio.list.kept:
     text: Saved in this browser only.
@@ -29,16 +29,28 @@ messages:
   studio.list.unreachable:
     text: Your account can't be reached. Check your connection, then try again.
     note: Shown when deleting, restoring or copying a puzzle that is only in the account fails.
-  studio.list.empty:
-    text: No puzzles yet.
-    note: Shown in place of the list when the person has made no puzzle.
+  studio.list.onlyHere:
+    text: In this browser only
+    note: On a puzzle in the list that is not in the person's account, when their other puzzles are. The button beside it is Save to your account.
+  studio.list.refused.tooLarge:
+    text: Too large for your account
+    note: On a puzzle in the list that the person's account did not take because of its size. It is saved on this device only.
+  studio.list.refused.tooMany:
+    text: Your account is full
+    note: On a puzzle in the list that is on this device only, because the person's account has as many puzzles as it takes.
+  studio.list.refused.other:
+    text: Can't be saved to your account
+    note: On a puzzle in the list that the person's account did not take, for no reason the page can name. It is saved on this device only.
+  studio.list.full:
+    text: Your account is full. Delete a puzzle you don't need, then try again.
+    note: A short message when a deleted puzzle can't be restored because the person's account has as many puzzles as it takes.
   studio.list.loading:
     text: Loading your puzzles…
     inProgress: true
     note: Spoken while the list of puzzles loads.
   studio.list.new:
     text: New puzzle
-    note: Button that opens a box to choose the size of a new puzzle.
+    note: Button on the Studio's first page that opens the page a new puzzle is started on, and that page's heading.
   studio.list.untitled:
     text: Untitled
     note: Shown in place of the title of a puzzle that has none.
@@ -50,6 +62,9 @@ messages:
     text: "{percent}% filled"
     args: { percent: string }
     note: How much of a grid has letters, beside its size. percent is a whole number from 0 to 100.
+  studio.list.published:
+    text: Published
+    note: In place of how much of the grid is filled, on a puzzle that is published.
   studio.list.saved:
     text: "Saved {ago}"
     args: { ago: string }
@@ -114,7 +129,15 @@ messages:
     text: Try again
     note: Button beside a message that something was not saved or not read.
 
-  # New puzzle: the box that makes one
+  # New puzzle: the page that starts one with a word. It is the Studio's first page until there is a puzzle.
+  studio.start.word:
+    text: Start with a word
+    note: Label of the field for a word or phrase the new puzzle will have in it. The grid beside the field shows the word as it is typed, then black squares round it.
+  studio.start.examples:
+    text: "pigeon\nmidnight snack\ntrombone\ngoose chase"
+    note: "Words that type themselves into the grid, one after another, until the person types one: an everyday word or phrase on each line, none longer than 15 letters."
+
+  # New puzzle: the box for any size, with every choice
   studio.create.title:
     text: New puzzle
     note: Heading of the box that makes a new puzzle.
@@ -198,8 +221,8 @@ messages:
 
   # An open puzzle: the top bar and what it says
   studio.editor.back:
-    text: Your puzzles
-    note: Spoken label of the arrow in the top bar. It goes back to the list of puzzles.
+    text: Studio
+    note: The arrow in the top bar of a puzzle, and the link over the heading of New puzzle. It goes back to the Studio's first page.
   studio.editor.titleLabel:
     text: Title
     note: Spoken label of the title field in the top bar.
@@ -245,11 +268,11 @@ messages:
     text: The puzzle may have been deleted, or made in another browser or on another device.
     note: Under that heading.
   studio.notFound.action:
-    text: Your puzzles
-    note: Button that goes to the list of puzzles.
+    text: Studio
+    note: Button that goes to the Studio's first page.
   studio.deleted.title:
     text: This puzzle was deleted.
-    note: Heading when the address names a puzzle in Recently deleted. The buttons under it are Restore puzzle and Your puzzles.
+    note: Heading when the address names a puzzle in Recently deleted. The buttons under it are Restore puzzle and Studio.
   studio.unreachable.title:
     text: This puzzle can't be opened right now.
     note: Heading when the puzzle is not on this device and the person's account, which may have it, can't be reached.
@@ -272,8 +295,8 @@ messages:
     text: The puzzle's saved data is damaged, but is still in this browser.
     note: Under that heading.
   studio.damaged.action:
-    text: Your puzzles
-    note: Button that goes to the list of puzzles.
+    text: Studio
+    note: Button that goes to the Studio's first page.
   studio.elsewhere.body:
     text: This puzzle is open in another tab.
     note: A line over the grid when another tab is editing the puzzle, so this one only shows it.

@@ -1,6 +1,6 @@
 // A page inside the shell: the framed panel beside the sidebar with the sidebar's toggle in its
 // corner, and in it a page's one title, its line and its button over what the page lists. The home,
-// Puzzles and the Studio's Your puzzles are laid out with these.
+// Puzzles and the Studio's puzzles are laid out with these.
 import type { ReactNode, RefObject } from "react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { cx, Divider, PageTitle } from "./primitives";

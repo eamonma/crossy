@@ -3,7 +3,7 @@
 // What the account lacks is sent by itself: an open puzzle by the tab that has it, the others from
 // here, one after another.
 import { NO_HISTORY, migrate } from "@crossy/studio";
-import { AccountUnreachable } from "../contracts";
+import { AccountFull, AccountUnreachable } from "../contracts";
 import type {
   AccountPort,
   ListedPuzzle,
@@ -15,7 +15,9 @@ import type {
   NoAnswer,
   PuzzleRepository,
   PuzzleSummary,
+  Refusal,
   SessionSource,
+  SyncStatus,
 } from "../contracts";
 import { lockName } from "../storage/editLock";
 import type { Locks } from "../storage/editLock";
@@ -40,6 +42,11 @@ export interface MakerPuzzles extends PuzzleRepository {
   isKeeping(): boolean;
   /** Put a puzzle that is on this device only in the account too. */
   saveToAccount(id: string): Promise<void>;
+  /** Whether the account has said which puzzles it has: until then the list is what is here, and an
+   * empty one says nothing. Null: whoever is here has no account to ask. */
+  listing(): "asking" | "heard" | "unreachable" | null;
+  /** Ask the account for its puzzles now. */
+  askAgain(): void;
   /** Whether people can start a room on a puzzle, heard from publishing it or withdrawing it here. */
   publishedNow(id: string, published: boolean): void;
   close(): void;
@@ -90,13 +97,19 @@ export function createMakerPuzzles({
     deleted: readonly ListedPuzzle[];
   } | null = null;
   let askedAt = -Infinity;
+  /** Whose account could not be asked for its list, and has not said one since. */
+  let missed: string | null = null;
   /** What publishing has said since the account last listed anything. */
   const heard = new Map<string, boolean>();
   /** What the account would not take, as it is here. The same again would be refused again, unless a
    * full account has room since. */
   const refused = new Map<
     string,
-    { readonly revision: number; readonly full: boolean }
+    {
+      /** Null: it was refused while it was open, and what is here now may be another one. */
+      readonly revision: number | null;
+      readonly reason: Refusal | "tooNew";
+    }
   >();
   /** The puzzle being sent from here. */
   let sending: { id: string; sync: RunningSync } | null = null;
@@ -124,9 +137,22 @@ export function createMakerPuzzles({
 
   /** The account has room for one puzzle more. */
   function hasRoom(): void {
-    const waiting = [...refused].filter(([, { full }]) => full);
+    const waiting = [...refused].filter(
+      ([, { reason }]) => reason === "tooMany",
+    );
     for (const [id] of waiting) refused.delete(id);
     if (waiting.length > 0) goRound();
+  }
+  /** What came of sending a puzzle, for the list to say. */
+  function answered(id: string, to: SyncStatus, revision: number | null): void {
+    const was = refused.get(id)?.reason;
+    if (to.status === "refused" || to.status === "tooNew")
+      refused.set(id, {
+        revision,
+        reason: to.status === "refused" ? to.reason : "tooNew",
+      });
+    else if (to.status === "saved") refused.delete(id);
+    if (refused.get(id)?.reason !== was) changed.tell();
   }
 
   // ---- the account's list
@@ -138,7 +164,12 @@ export function createMakerPuzzles({
       port.list("deleted"),
     ]);
     if (closed || session.read().account !== account) return;
-    if (kept.status !== "listed" || deleted.status !== "listed") return;
+    if (kept.status !== "listed" || deleted.status !== "listed") {
+      missed = account;
+      changed.tell();
+      return;
+    }
+    missed = null;
     const before = seen?.kept.length ?? Infinity;
     seen = { account, kept: kept.puzzles, deleted: deleted.puzzles };
     if (kept.puzzles.length < before) hasRoom();
@@ -186,11 +217,14 @@ export function createMakerPuzzles({
         return true;
       }
       case "restore": {
-        const { status } = await port.restore(id);
-        if (status === "restored") await device.accountDeleted(id, false);
-        else if (status === "gone") await device.forgetAccount(id);
+        const answer = await port.restore(id);
+        if (answer.status === "restored") {
+          await device.accountDeleted(id, false);
+          answered(id, { status: "saved" }, null);
+        } else if (answer.status === "gone") await device.forgetAccount(id);
         // A full account may still take what is typed in the puzzles it has.
-        else return status === "refused";
+        else if (answer.status === "refused") answered(id, answer, null);
+        else return false;
         return true;
       }
       case "save":
@@ -233,11 +267,7 @@ export function createMakerPuzzles({
         sync.stop();
         sending = null;
         const { status } = sync.read();
-        if (status.status === "refused" || status.status === "tooNew")
-          refused.set(id, {
-            revision,
-            full: status.status === "refused" && status.reason === "tooMany",
-          });
+        answered(id, status, revision);
         return status.status !== "offline" && status.status !== "notSignedIn";
       },
     );
@@ -316,7 +346,12 @@ export function createMakerPuzzles({
       : device.listDeleted());
     if (who.account !== null && now() - askedAt > LIST_AGAIN_MS) goRound(true);
     const there = seen !== null && seen.account === who.account ? seen : null;
-    return listWith(here, rows, there?.[which] ?? [], who).map((puzzle) => {
+    return listWith(here, rows, there?.[which] ?? [], who).map((listed) => {
+      const reason = refused.get(listed.id)?.reason;
+      const puzzle: PuzzleSummary =
+        reason === undefined || reason === "tooNew"
+          ? listed
+          : { ...listed, refused: reason };
       const published = heard.get(puzzle.id);
       if (published === undefined) return puzzle;
       const now = { ...puzzle, published };
@@ -335,7 +370,7 @@ export function createMakerPuzzles({
     const { status } = await port[what](id);
     if (status === "offline" || status === "notSignedIn")
       throw new AccountUnreachable();
-    if (status === "refused") throw new Error("the account is full");
+    if (status === "refused") throw new AccountFull();
     await readList(account, port);
   }
   const rowOf = async (id: string): Promise<DevicePuzzle | undefined> =>
@@ -437,11 +472,18 @@ export function createMakerPuzzles({
         return known.gone ? still("gone") : null;
       }
       following.add(sync);
+      const stopHearing = sync.subscribe(() => {
+        // What a round heard of this very revision stands.
+        const { status } = sync.read();
+        if (status.status !== "refused" || !refused.has(id))
+          answered(id, status, null);
+      });
       sync.look();
       return {
         ...sync,
         stop() {
           following.delete(sync);
+          stopHearing();
           sync.stop();
         },
       };
@@ -454,6 +496,17 @@ export function createMakerPuzzles({
       await device.give(id, who.account);
       refused.delete(id);
       goRound();
+    },
+    listing() {
+      const { account, paused } = session.read();
+      if (account === null || paused) return null;
+      if (seen?.account === account) return "heard";
+      return missed === account ? "unreachable" : "asking";
+    },
+    askAgain() {
+      missed = null;
+      changed.tell();
+      goRound(true);
     },
     publishedNow(id, published) {
       heard.set(id, published);

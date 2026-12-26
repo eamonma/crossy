@@ -3,6 +3,9 @@
 import type { StudioDocument } from "./document";
 import type { SaveFailure } from "./store";
 
+/** Why an account will not take a puzzle. Sending the same one again would not help. */
+export type Refusal = "tooLarge" | "tooMany" | "other";
+
 export interface PuzzleSummary {
   readonly id: string;
   /** Empty when the maker has not named it. */
@@ -24,6 +27,8 @@ export interface PuzzleSummary {
   readonly published?: true;
   /** It was in this maker's account and is not any more. */
   readonly goneFromAccount?: true;
+  /** The account would not take what is here, and why. As this page last heard. */
+  readonly refused?: Refusal;
 }
 
 export interface StoredPuzzle {
@@ -53,6 +58,12 @@ export class StorageFailed extends Error {
 /** Thrown when a puzzle is in the account and not on this device, and the account cannot be asked. */
 export class AccountUnreachable extends Error {
   override readonly name = "AccountUnreachable";
+}
+
+/** Thrown when a puzzle that is only in the account cannot be restored: the account has as many as it
+ * takes. */
+export class AccountFull extends Error {
+  override readonly name = "AccountFull";
 }
 
 export interface PuzzleRepository {

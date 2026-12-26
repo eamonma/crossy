@@ -43,7 +43,6 @@ async function chord(page: Page, key: string): Promise<void> {
 }
 
 async function mini(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "New puzzle" }).click();
   await page.getByText("Mini", { exact: true }).click();
   await page.getByRole("button", { name: "Create puzzle" }).click();
   await expect(grid(page)).toBeFocused();
@@ -70,14 +69,14 @@ test("an account without the feature sees no trace of it, and one with it finds 
   expect(await rule()).toEqual(at);
   await link(page).click();
   await expect(
-    page.getByRole("heading", { name: "Your puzzles" }),
+    page.getByRole("heading", { name: "Studio", level: 1 }),
   ).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/studio");
   await page.context().close();
 });
 
 test("the sidebar opens over an open puzzle, and a letter goes where the maker was", async () => {
-  const page = await open("/studio");
+  const page = await open("/studio/new");
   await mini(page);
   await page.keyboard.type("AB");
   await expect(letters(page)).toHaveText("AB");
@@ -113,8 +112,7 @@ test("the grid keeps its size beside the sidebar, and its place through the four
     [1440, 900, 708],
     [1920, 1080, 888],
   ] as const) {
-    const page = await open("/studio", { width, height });
-    await page.getByRole("button", { name: "New puzzle" }).click();
+    const page = await open("/studio/new", { width, height });
     await page.getByRole("button", { name: "Create puzzle" }).click();
     const boxes: unknown[] = [];
     for (const name of ["Theme", "Fill", "Clues", "Review"]) {
@@ -130,7 +128,7 @@ test("the grid keeps its size beside the sidebar, and its place through the four
 });
 
 test("Review says what is in the way, and marks the places on the grid", async () => {
-  const page = await open("/studio");
+  const page = await open("/studio/new");
   await mini(page);
   await step(page, "Review").click();
   const panel = page.locator('[data-panel="problems"]');

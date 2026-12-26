@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { gameHref, studioHref } from "../../nav";
 import type { Navigate } from "../../nav";
 import { openOnline } from "../account/openOnline";
-import { AccountUnreachable } from "../contracts";
 import type { PuzzleOnline } from "../contracts";
 import type { StudioDevice } from "../device";
+import { reasonOf } from "../home/reasons";
 import { inviteHref } from "../publishing/inviteHref";
 import { openPuzzle } from "../store/openPuzzle";
 import type { OpenResult } from "../store/openPuzzle";
@@ -132,15 +132,11 @@ function Deleted({
   restore: () => Promise<void>;
   onList: () => void;
 }) {
-  const { deleted, gone, list, notFound } = Copy.studio;
+  const { deleted, gone, notFound } = Copy.studio;
   const [failed, setFailed] = useState<string | null>(null);
   const onRestore = (): void => {
     setFailed(null);
-    restore().catch((error: unknown) =>
-      setFailed(
-        error instanceof AccountUnreachable ? list.unreachable : list.failed,
-      ),
-    );
+    restore().catch((error: unknown) => setFailed(reasonOf(error)));
   };
   return (
     <Stopped title={deleted.title} action={gone.action} onAction={onRestore}>
