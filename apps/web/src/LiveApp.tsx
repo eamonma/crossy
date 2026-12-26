@@ -1490,6 +1490,8 @@ export function LiveGame({
   // The finish, as crews see it: an invitation that follows this puzzle stands under the column once
   // the titles are over, and the count never gives it away before (crews/FinishOffer.tsx).
   const [titlesPlaying, setTitlesPlaying] = useState(true);
+  // Held here and not in the offer, which goes while the titles play again.
+  const [offerHiddenIn, setOfferHiddenIn] = useState<string | null>(null);
   const completedAt = store.completedAt;
   const finished = useMemo(
     () =>
@@ -1803,6 +1805,8 @@ export function LiveGame({
                   you={ready.selfId}
                   onNext={(withWhom) => navigate(createHref(params, withWhom))}
                   onCrew={(crewId) => navigate(crewHref(crewId, params))}
+                  hidden={offerHiddenIn === gameId}
+                  onHide={() => setOfferHiddenIn(gameId)}
                 />
               )
             }
