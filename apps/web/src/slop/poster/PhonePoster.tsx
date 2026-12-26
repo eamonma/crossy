@@ -103,7 +103,7 @@ export function PhonePoster({
             <Cast
               words={words}
               here={here}
-              example={!poster.typing && !blocked}
+              example={poster.typing || blocked ? null : poster.example}
               done={choosing || count >= SLOP_WORDS_MAX}
               field={poster.field}
               readOnly={blocked || busy}

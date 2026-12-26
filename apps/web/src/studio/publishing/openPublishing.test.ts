@@ -242,6 +242,18 @@ describe("a press of Publish", () => {
     expect(editions(id)).toEqual([]);
   });
 
+  it("does not go on saying it is offline once it is not", async () => {
+    const { here, puzzle, publishing } = await begin();
+    here.online.is = false;
+    puzzle.store.run(says("Offline"));
+    press(puzzle, publishing);
+    await until(() =>
+      expect(publishing.read().stop).toEqual({ why: "offline" }),
+    );
+    here.online.is = true;
+    await until(() => expect(publishing.read().stop).toBeNull());
+  });
+
   it("INV-S12: says what is not ready in what the account holds", async () => {
     const document = ready();
     const { id, puzzle, publishing } = await begin({
@@ -379,6 +391,27 @@ describe("a room on what was published", () => {
     expect(publishing.read()).toMatchObject({
       room: { step: "open" },
       stop: null,
+    });
+  });
+
+  it("keeps the room there is when another does not start", async () => {
+    let down = false;
+    const carry: Carry = (deliver) => {
+      if (!down) return Promise.resolve(deliver());
+      down = false;
+      return Promise.resolve({ status: "offline" });
+    };
+    const { puzzle, publishing } = await begin({ carry });
+    press(puzzle, publishing);
+    await until(() => expect(publishing.read().room).toEqual({ step: "none" }));
+    await publishing.startRoom();
+    const first = publishing.read().room;
+    expect(first).toMatchObject({ step: "open" });
+    down = true;
+    await publishing.startRoom();
+    expect(publishing.read()).toMatchObject({
+      room: first,
+      stop: { why: "noRoom" },
     });
   });
 

@@ -486,6 +486,18 @@ describe("the frame", () => {
     expect(panel("grid").hidden).toBe(false);
   });
 
+  it("in a narrow window: F6 leaves the grid, which takes Tab, and comes back", async () => {
+    width = 390;
+    await newPuzzle();
+    document.querySelector<HTMLElement>('[role="grid"]')!.focus();
+    await key("F6");
+    const tab = document.activeElement!;
+    expect(tab.closest(".st-phone-tabs")).not.toBeNull();
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    await key("F6", { shiftKey: true });
+    expect(document.activeElement!.getAttribute("role")).toBe("grid");
+  });
+
   it("on a phone: a field under the grid gets the room over the system keyboard, and gives it back", async () => {
     width = 390;
     const view = Object.assign(new EventTarget(), {

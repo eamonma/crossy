@@ -83,8 +83,9 @@ export interface Look {
     readonly Window: ComponentType<RoomShown>;
     /** In the corner of what the puzzle is. */
     readonly Beside?: ComponentType<RoomShown>;
-    /** Along the foot of the page, over nothing that can be pressed. */
-    readonly Foot?: ComponentType<RoomShown>;
+    /** Along the foot of the page, over nothing that can be pressed: the news, in every look
+     * (kit/news/NewsStrip.tsx). */
+    readonly Foot: ComponentType<RoomShown>;
   };
   /** Every joke, so that all of them are held to the naming rules. */
   readonly decks: Readonly<Record<string, Deck>>;

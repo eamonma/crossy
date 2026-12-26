@@ -412,66 +412,6 @@
   width: 22cqw;
 }
 
-/* The news goes round once in the time it takes to read. */
-.cs-ticker {
-  display: flex;
-  height: 30px;
-  overflow: hidden;
-  background: #b0061e;
-  color: #fff;
-  font-family: "Saira Extra Condensed", system-ui, sans-serif;
-  font-size: 1.18em;
-  font-weight: 800;
-  line-height: 1;
-  text-transform: uppercase;
-
-  & > strong {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    padding: 0 12px;
-    background: #fff;
-    color: #b0061e;
-    font-size: 0.72em;
-    font-style: italic;
-    line-height: 0.86;
-  }
-  & > div {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    overflow: hidden;
-    border-top: 2px solid #ffd84d;
-
-    & > div {
-      display: flex;
-      width: max-content;
-      animation: cs-round var(--takes) linear infinite;
-    }
-    & > p {
-      margin: 0 0 0 16px;
-    }
-  }
-  & span {
-    padding-left: 26px;
-    white-space: nowrap;
-
-    &::after {
-      content: "◆";
-      margin-left: 26px;
-      color: #ffd84d;
-      font-size: 0.6em;
-      vertical-align: 0.16em;
-    }
-  }
-}
-@keyframes cs-round {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 /* A short window: the four steps whole, and less round them. */
 @container (max-height: 360px) {
   .cs-status {
@@ -590,17 +530,6 @@
   .cs-console {
     inset: 6px;
   }
-  .cs-ticker {
-    height: 27px;
-    font-size: 1.05em;
-  }
-  /* The news has the foot of the page, so what is written stands over it, however many are here. */
-  .slop-room:has(.cs-ticker) .slop-slab {
-    gap: 6px;
-    max-height: 100%;
-    padding-top: 10px;
-    padding-bottom: calc(27px + max(4px, env(safe-area-inset-bottom)));
-  }
 }
 
 /* Power down: every screen to a line, then nothing. */
@@ -625,10 +554,4 @@
   --tag-edge:
     0 0 0 2px #ffd662, 0 0 0 4px #7a4304, 0 5px 12px rgb(40 15 0 / 0.4);
   --tag-round: 2px;
-}
-/* The news has the window's foot, and the slab stands over it. */
-@media (min-width: 48rem) {
-  .slop-room[data-dressed]:has(.cs-ticker) .slop-panel {
-    padding-bottom: 30px;
-  }
 }
