@@ -142,6 +142,10 @@ messages:
     text: Already have the app? Open Crossy
     platforms: [web]
     note: Quiet link under Get the Crossy app. It opens this room in the app on this iPhone or iPad. Also on the page behind a Slop waiting room's link, where it opens that link in the app.
+  join.invite.openAppNothing:
+    text: Nothing happened? Update Crossy, or carry on here.
+    platforms: [web]
+    note: Appears under Already have the app? Open Crossy on the pages behind a crew's link and a Slop waiting room's link, about two seconds after a press that left the page where it was. An app from before crews or Slop does nothing with such a link. Crossy is the app's name; here is this page, which has the same way in.
   join.invite.orWeb:
     text: or solve on the web
     platforms: [web]

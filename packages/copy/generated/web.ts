@@ -4236,6 +4236,11 @@ export const join = {
      */
     openApp: "Already have the app? Open Crossy",
     /**
+     * Nothing happened? Update Crossy, or carry on here.
+     * Note: Appears under Already have the app? Open Crossy on the pages behind a crew's link and a Slop waiting room's link, about two seconds after a press that left the page where it was. An app from before crews or Slop does nothing with such a link. Crossy is the app's name; here is this page, which has the same way in.
+     */
+    openAppNothing: "Nothing happened? Update Crossy, or carry on here.",
+    /**
      * or solve on the web
      * Note: Words set in a dashed rule between the app buttons and the sign-in buttons, which solve in the browser. Hidden from screen readers.
      */
