@@ -6,6 +6,8 @@ import crossy.protocol.CrewNotice
 import crossy.protocol.CrewToken
 import crossy.protocol.JoinedInvitation
 import crossy.ui.copy.Copy
+import crossy.ui.plan.PlanCardPlace
+import crossy.ui.plan.standing
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,6 +60,16 @@ class CrewLeavingsTests {
         assertEquals(listOf("leave sun"), told())
         assertEquals(emptyList<String>(), model.lines)
         assertEquals(listOf("duo"), model.names)
+    }
+
+    @Test
+    fun `the plan's card waits for the line, which would stand over its foot`() = runTest {
+        val model = open()
+        assertEquals(PlanCardPlace.Invitations.CLEAR, model.standing)
+        model.leave(sun, link)
+        assertEquals(PlanCardPlace.Invitations.WAITING, model.standing)
+        advanceTimeBy(8_001)
+        assertEquals(PlanCardPlace.Invitations.CLEAR, model.standing)
     }
 
     @Test

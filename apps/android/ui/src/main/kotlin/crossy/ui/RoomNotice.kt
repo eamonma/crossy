@@ -6,8 +6,8 @@
 // capsule (CheckVoteStatusCapsule, the room's one transient caption), just under the room bar, for a
 // few seconds, and TalkBack reads it out in the same beat (RoomScreen).
 //
-// The composition root posts (it owns the REST calls and the clipboard, AD-2); this file owns the
-// words, how long each stands, and the clock. One line at a time: a newer notice replaces the
+// The composition root posts (it owns the REST calls and the clipboard, AD-2), and the room posts what
+// calling it to a clue came to; this file owns the words, how long each stands, and the clock. One line at a time: a newer notice replaces the
 // standing one and keeps its own clock.
 
 package crossy.ui
@@ -22,36 +22,27 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** What the room has to say, and for how long: a failure long enough to read its sentence, the copy
- *  confirmation a blink. Each failure reads its catalog sentence (EXPERIENCE.md: errors say what went
- *  wrong and what to do). */
-enum class RoomNotice(val durationMs: Long) {
-    END_GAME_FAILED(4_000),
-    REMOVE_FAILED(4_000),
-    SHARE_CARD_FAILED(4_000),
-
-    /** Join in never reached the server, or was refused: the person still watches. */
-    JOIN_IN_UNREACHED(4_000),
-    JOIN_IN_FAILED(4_000),
-    LINK_COPIED(1_600),
-
-    /** A TV's code was accepted and Show on a TV has closed: the TV will show the room shortly. */
-    TV_CONNECTED(3_200);
-
-    val text: String
-        get() = when (this) {
-            END_GAME_FAILED -> Copy.room.endGame.failed
-            REMOVE_FAILED -> Copy.room.roster.remove.failed
-            SHARE_CARD_FAILED -> Copy.share.card.failed
-            JOIN_IN_UNREACHED -> Copy.common.errors.network
-            JOIN_IN_FAILED -> Copy.common.errors.unknown
-            LINK_COPIED -> Copy.room.share.copied
-            TV_CONNECTED -> Copy.remote.tv.connected
-        }
-
+ *  confirmation a blink, the call's own lines a moment. Each failure reads its catalog sentence
+ *  (EXPERIENCE.md: errors say what went wrong and what to do). */
+data class RoomNotice(val text: String, val durationMs: Long) {
     companion object {
-        /** Why Join in left the person watching. */
+        val END_GAME_FAILED get() = RoomNotice(Copy.room.endGame.failed, 4_000)
+        val REMOVE_FAILED get() = RoomNotice(Copy.room.roster.remove.failed, 4_000)
+        val SHARE_CARD_FAILED get() = RoomNotice(Copy.share.card.failed, 4_000)
+        val LINK_COPIED get() = RoomNotice(Copy.room.share.copied, 1_600)
+
+        /** A TV's code was accepted and Show on a TV has closed: the TV will show the room shortly. */
+        val TV_CONNECTED get() = RoomNotice(Copy.remote.tv.connected, 4_000)
+
+        /** A plain tap on the call key sends nothing; this teaches the hold (design/solve/FLARE.md F3). */
+        val FLARE_HOLD_HINT get() = RoomNotice(Copy.room.flare.holdHint, (FlareButton.HINT_SECONDS * 1000).toLong())
+
+        /** The room was called to [clue]: the caller's own quiet line (F5). */
+        fun flareSent(clue: FlareClue): RoomNotice = RoomNotice(FlareWords.sent(clue), (FlareButton.SENT_SECONDS * 1000).toLong())
+
+        /** Why Join in left the person watching: it never reached the server, or was refused. */
         fun joinInFailed(failure: ArrivalFailure): RoomNotice =
-            if (failure.code == null) JOIN_IN_UNREACHED else JOIN_IN_FAILED
+            RoomNotice(if (failure.code == null) Copy.common.errors.network else Copy.common.errors.unknown, 4_000)
 
         /** The confirmation a Copy link earns on this release. Android 13 (API 33) and later shows its
          *  own confirmation whenever an app copies to the clipboard, so the room adds none there (a

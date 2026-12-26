@@ -55,6 +55,7 @@ import crossy.ui.copy.EnglishCopy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -289,6 +290,46 @@ class CrewsScreensTests {
         compose.onNodeWithText(Copy.crews.said.left(crew = "Sunday crew")).assertDoesNotExist()
         assertEquals(listOf("sun"), model.known.map { it.crewId })
         assertEquals(emptyList<String>(), server.calls("leave"))
+    }
+
+    /** What was said on Rooms is still said here, and Undo on it works. */
+    @Test
+    fun thePageSaysWhatTheCrewsSay_andUndoOnItWorks() {
+        server.list = Sample.list(waiting = listOf(Sample.waiting(Sample.puzzle("p1"))))
+        showPage(Sample.crew())
+        scenario!!.onActivity { scope.launch { model.notNow("p1") } }
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.said.passed).assertIsDisplayed()
+        compose.onNodeWithText(Copy.crews.said.undo).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.said.passed).assertDoesNotExist()
+        assertEquals("mark p1 waiting", server.calls("mark").last())
+    }
+
+    @Test
+    fun onThePage_aJoinThatFailedIsSaidOnce_andTheNewestLineTakesItsPlace() {
+        server.list = Sample.list(waiting = listOf(Sample.waiting(Sample.puzzle("p1"))))
+        showPage(Sample.crew())
+        scenario!!.onActivity { scope.launch { model.join("p1") } }
+        compose.waitForIdle()
+        assertEquals(1, compose.onAllNodesWithText(Copy.common.errors.network).fetchSemanticsNodes().size)
+        compose.onNodeWithText(Copy.common.errors.network).assertIsDisplayed()
+        compose.onNodeWithContentDescription(Copy.crews.settings.title).performClick()
+        compose.onNodeWithText(Copy.crews.settings.newLink).performClick()
+        compose.onNodeWithText(Copy.crews.confirm.newLink.yes).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.said.newLink).assertIsDisplayed()
+        compose.onNodeWithText(Copy.common.errors.network).assertDoesNotExist()
+    }
+
+    @Test
+    fun undoOfALeaving_pressedOnAnotherCrewsPage_isAnswered() {
+        showPage(Sample.crew())
+        scenario!!.onActivity { model.leave(Sample.crew("duo", "Duo"), null) }
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.said.undo).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.said.stayed(crew = "Duo")).assertIsDisplayed()
     }
 
     @Test

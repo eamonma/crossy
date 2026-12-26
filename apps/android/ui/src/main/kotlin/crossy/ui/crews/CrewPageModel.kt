@@ -53,9 +53,6 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
     var link by mutableStateOf<CrewLink?>(null)
         private set
 
-    /** What the last press came to, where its control does not show it. */
-    var said by mutableStateOf<String?>(null)
-        private set
     var isBusy by mutableStateOf(false)
         private set
     var question by mutableStateOf<CrewQuestion?>(null)
@@ -83,11 +80,6 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
                 else -> null
             }
         }
-
-    /** What was said has been read, or has stood long enough. */
-    fun heard() {
-        said = null
-    }
 
     suspend fun reload() {
         if (isMade) fetch()
@@ -132,7 +124,7 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
         link?.let { return it.address }
         working {
             val why = (if (isMade) null else keep()) ?: fetch()
-            if (why != null) said = CrewWords.whyNot(why)
+            if (why != null) crews.say(CrewWords.whyNot(why))
         }
         return link?.address
     }
@@ -150,7 +142,7 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
 
     suspend fun setInvitations(on: Boolean) {
         switched = on
-        said = null
+        crews.hush()
         crews.port.updateMe(crewId, CrewMeRequest.invitations(on)).orSay {}
         changed()
         switched = null
@@ -161,7 +153,7 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
         val name = text.trim()
         if (name == crew?.name.orEmpty()) return
         if (!isMade) {
-            working { keep(name)?.let { said = CrewWords.whyNot(it) } }
+            working { keep(name)?.let { crews.say(CrewWords.whyNot(it)) } }
             return reload()
         }
         working { crews.port.nameCrew(crewId, name.ifEmpty { null }).orSay { read = it } }
@@ -217,12 +209,15 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
                 is CrewQuestion.Act.Remove -> {
                     val who = CrewWords.calledInCrew(crew?.people.orEmpty())[act.person.userId] ?: Copy.common.someone
                     crews.port.remove(act.person.userId, crewId).orSay {
-                        said = if (act.person.asked) Copy.crews.said.takenBack(name = who) else Copy.crews.said.removed(name = who)
+                        crews.say(
+                            if (act.person.asked) Copy.crews.said.takenBack(name = who) else Copy.crews.said.removed(name = who),
+                            CrewMessage.Stands.DONE,
+                        )
                     }
                 }
                 CrewQuestion.Act.NewLink -> crews.port.newLink(crewId).orSay {
                     link = it
-                    said = Copy.crews.said.newLink
+                    crews.say(Copy.crews.said.newLink, CrewMessage.Stands.DONE)
                 }
             }
         }
@@ -237,7 +232,7 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
         working {
             when (val answer = crews.port.joinPuzzle(puzzle.face.gameId, crewId)) {
                 is CrewsAnswer.Got -> room = answer.value
-                is CrewsAnswer.Failed -> said = CrewsModel.whyNotIn(answer.failure)
+                is CrewsAnswer.Failed -> crews.say(CrewsModel.whyNotIn(answer.failure))
             }
         }
         if (room == null) changed()
@@ -252,7 +247,7 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
         working {
             when (val answer = crews.port.joinMaking(making.waitingRoomId, crewId)) {
                 is CrewsAnswer.Got -> to = CrewDestination.of(answer.value)
-                is CrewsAnswer.Failed -> said = CrewsModel.whyNotIn(answer.failure)
+                is CrewsAnswer.Failed -> crews.say(CrewsModel.whyNotIn(answer.failure))
             }
         }
         if (to == null) changed()
@@ -261,12 +256,12 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
 
     private inline fun <T> CrewsAnswer<T>.orSay(got: (T) -> Unit) = when (this) {
         is CrewsAnswer.Got -> got(value)
-        is CrewsAnswer.Failed -> said = CrewWords.whyNot(failure)
+        is CrewsAnswer.Failed -> crews.say(CrewWords.whyNot(failure))
     }
 
     private inline fun working(body: () -> Unit) {
         isBusy = true
-        said = null
+        crews.hush()
         try {
             body()
         } finally {

@@ -158,10 +158,9 @@ import crossy.ui.crews.CrewBanner
 import crossy.ui.crews.CrewColors
 import crossy.ui.crews.CrewDestination
 import crossy.ui.crews.CrewFinishRoom
-import crossy.ui.crews.CrewLeftBars
 import crossy.ui.crews.CrewLinkSheet
 import crossy.ui.crews.CrewLinkSignIn
-import crossy.ui.crews.CrewSaidBar
+import crossy.ui.crews.CrewSaidBars
 import crossy.ui.crews.CrewsModel
 import crossy.ui.crews.CrewsOnRooms
 import crossy.ui.crews.NewGameSheet
@@ -774,16 +773,17 @@ fun CrossyApp(
                         },
                         away = away,
                         onExit = { screen = s.from },
+                        onHeldInvite = if (saidInvite == null) null else ({ screen = Screen.Shell }),
                     )
                 }
             }
         }
-        // Under a room's bar, clear of the keys.
+        // Under a page's bar, clear of the keys. A room draws its own.
         AnimatedVisibility(
-            visible = saidInvite != null,
+            visible = saidInvite != null && screen !is Screen.Room,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 60.dp),
+            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 52.dp),
         ) { HeldInviteBar(onJoin = { screen = Screen.Shell }) }
         notificationAsk?.let { reason ->
             fun answered() {
@@ -916,7 +916,6 @@ internal fun ShellFrame(
     planStands: Boolean,
     page: @Composable (ShellTab) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     Scaffold(
         bottomBar = {
             Column {
@@ -946,10 +945,7 @@ internal fun ShellFrame(
             }
         },
         snackbarHost = {
-            Column {
-                CrewLeftBars(crews)
-                CrewSaidBar(crews.message, onUndo = { id -> scope.launch { crews.undo(id) } })
-            }
+            CrewSaidBars(crews)
         },
     ) { inner ->
         // A quiet crossfade between tabs (chrome, not choreography): the tab bar holds still while the
@@ -1793,6 +1789,7 @@ private fun RoomHost(
     crewFinish: CrewFinishRoom?,
     away: LiveRoomsInApp,
     onExit: () -> Unit,
+    onHeldInvite: (() -> Unit)?,
 ) {
     val scope = rememberCoroutineScope()
     // The person's typing-advance prefs (personal-settings slice 1): the same persisted store Settings
@@ -1981,6 +1978,7 @@ private fun RoomHost(
             supportsRoomCheck = wsUrl != null,
             endgame = endgame,
             notices = notices,
+            onHeldInvite = onHeldInvite,
             // The host's end-game (POST /games/{id}/abandon, PROTOCOL.md §12; mirrors RealRoom.endGame):
             // the server settles the terminal state and the `gameAbandoned` event reaches the store over
             // the live socket, so the room freezes through the same path a peer's abandon would.

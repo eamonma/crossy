@@ -89,7 +89,6 @@ import crossy.ui.toColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** How long a line said on the page stands (CrewsModel's own message has its own). */
 /** What this phone lets the page offer about notifications. */
 class CrewPageNotifications(
     /** Brings the system's question, for somebody it can still ask. Null for anybody else. */
@@ -97,8 +96,6 @@ class CrewPageNotifications(
     /** To Android's settings, for somebody who has notifications off. Null for anybody else. */
     val onSettings: (() -> Unit)? = null,
 )
-
-private const val SAID_MS = 6_000L
 
 /** Who is solving changes while the page is open. */
 private const val READ_AGAIN_MS = 30_000L
@@ -134,12 +131,6 @@ fun CrewPageScreen(
             }
         }
     }
-    val said = model.said
-    LaunchedEffect(said) {
-        if (said == null) return@LaunchedEffect
-        delay(SAID_MS)
-        model.heard()
-    }
 
     // A new crew has no link until somebody wants it.
     val share: (() -> Unit)? =
@@ -168,10 +159,7 @@ fun CrewPageScreen(
             )
         },
         snackbarHost = {
-            Column {
-                CrewLeftBars(crews)
-                CrewSaidBar(said?.let { CrewMessage(it) }, onUndo = {})
-            }
+            CrewSaidBars(crews)
         },
         bottomBar = { CrewBanner(crews, Modifier.navigationBarsPadding()) },
     ) { inner ->
