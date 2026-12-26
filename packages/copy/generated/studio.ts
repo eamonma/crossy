@@ -4654,6 +4654,30 @@ export const studioVersions = {
    * Note: Heading over the versions of yesterday.
    */
   yesterday: "Yesterday",
+  rename: {
+    /**
+     * Rename version
+     * Note: Heading of the box that changes a named version's name.
+     */
+    title: "Rename version",
+  },
+  delete: {
+    /**
+     * Delete the version “{name}”?
+     * Note: Heading of the question before a named version is deleted. name is the version's name.
+     */
+    title: (args: { name: string }): string => "Delete the version “" + args.name + "”?",
+    /**
+     * You can't get a deleted version back. Your puzzle stays as it is.
+     * Note: Under that heading.
+     */
+    body: "You can’t get a deleted version back. Your puzzle stays as it is.",
+    /**
+     * Delete version
+     * Note: Button that deletes the version.
+     */
+    confirm: "Delete version",
+  },
   why: {
     /**
      * Saved as you worked
@@ -4834,10 +4858,10 @@ export const studioVersions = {
      */
     clash: "Another device’s copy was just kept as a version. Look at that copy, then try again.",
     /**
-     * This puzzle has 200 named versions, the most it can have.
+     * This puzzle has 200 named versions, the most it can have. Delete a version you don't need, then try again.
      * Note: When a version can't be named.
      */
-    tooMany: "This puzzle has 200 named versions, the most it can have.",
+    tooMany: "This puzzle has 200 named versions, the most it can have. Delete a version you don’t need, then try again.",
     /**
      * That version isn't kept any more.
      * Note: When a version has gone since the list was loaded.

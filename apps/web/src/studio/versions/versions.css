@@ -97,6 +97,18 @@
   text-align: start;
   cursor: pointer;
 }
+/* Room at the end of every row for the menu that a named one has, so the times are in one line. */
+.sv-kept > li {
+  position: relative;
+}
+.sv-kept .sv-first {
+  padding-inline-end: 2rem;
+}
+.sv-menu {
+  position: absolute;
+  top: var(--spacing-1);
+  right: var(--spacing-1);
+}
 .sv-row:disabled {
   cursor: default;
 }

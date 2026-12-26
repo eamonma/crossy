@@ -31,6 +31,7 @@ import type {
 import { useKeptFocus } from "../useKeptFocus";
 import { byDay, timeOf } from "./byDay";
 import { differences } from "./differences";
+import { VersionMenu } from "./VersionMenu";
 import "./versions.css";
 
 const words = Copy.studioVersions;
@@ -121,13 +122,13 @@ function List({
           days.map((day) => (
             <section key={day.name}>
               <h3 className="sv-day">{day.name}</h3>
-              <ul className="sv-rows">
+              <ul className="sv-rows sv-kept">
                 {day.versions.map((version) => (
                   <VersionRow
                     key={version.id}
                     version={version}
                     chosen={chosen?.version.id === version.id ? chosen : null}
-                    busy={busy === "using"}
+                    busy={busy}
                     versions={versions}
                     studio={studio}
                   />
@@ -232,7 +233,7 @@ function VersionRow({
 }: {
   version: Version;
   chosen: ChosenVersion | null;
-  busy: boolean;
+  busy: VersionsState["busy"];
   versions: Versions;
   studio: StudioStore;
 }) {
@@ -241,7 +242,7 @@ function VersionRow({
     <li>
       <Row
         on={chosen !== null}
-        disabled={busy && chosen === null}
+        disabled={busy === "using" && chosen === null}
         onChoose={() => void versions.choose(version)}
         first={
           <>
@@ -264,10 +265,17 @@ function VersionRow({
           })}
         </span>
       </Row>
+      {version.kind === "named" && (
+        <VersionMenu
+          version={version}
+          versions={versions}
+          disabled={busy !== null}
+        />
+      )}
       {chosen !== null && (
         <Chosen
           chosen={chosen}
-          busy={busy}
+          busy={busy === "using"}
           versions={versions}
           studio={studio}
         />
