@@ -328,8 +328,13 @@ describe("GET /crews/{id}/tiles", () => {
       people: [],
     });
     await h.admin.query(
-      "update crew_members set slot = (slot + 5) % 12 where crew_id = $1 and user_id = $2",
-      [crewId, maya!.id],
+      // One nobody in the crew has, and not the one Maya wore in the room.
+      `update crew_members set slot = (
+         select min(free) from generate_series(0, 11) as free
+         where free <> $3
+           and free not in (select slot from crew_members where crew_id = $1)
+       ) where crew_id = $1 and user_id = $2`,
+      [crewId, maya!.id, wore.get(maya!.id)],
     );
     const tile = (await read(maya!, crewId)).tiles.find(
       (t) => t.gameId === room,
