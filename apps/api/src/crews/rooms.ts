@@ -5,6 +5,7 @@
 import type { Identity } from "@crossy/auth";
 import { afterCrewAct } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
+import { holdRoom } from "../games/colours";
 import { seatJoiner } from "../games/seat";
 import type { SeatResult } from "../games/seat";
 import { addPerson } from "../slop/repository";
@@ -15,7 +16,7 @@ import {
   openWait,
 } from "./invitation-rows";
 import type { Open } from "./invitation-rows";
-import { lockCrew, setSwitch, switchOf } from "./repository";
+import { setSwitch, switchOf } from "./repository";
 
 /** Come in by the room's own code. A room of no crew is a seat and nothing more. */
 export async function comeIntoRoom(
@@ -25,11 +26,11 @@ export async function comeIntoRoom(
   now: Date,
 ): Promise<SeatResult> {
   const { gameId, crewId } = room;
-  if (crewId === null)
-    return seatJoiner(db, gameId, who.userId, who.isAnonymous);
   return db.transaction(async (tx) => {
-    await lockCrew(tx, crewId);
-    return comeIntoCrewRoom(tx, { gameId, crewId }, who, now);
+    await holdRoom(tx, gameId);
+    return crewId === null
+      ? seatJoiner(tx, gameId, who.userId, who.isAnonymous)
+      : comeIntoCrewRoom(tx, { gameId, crewId }, who, now);
   });
 }
 

@@ -26,7 +26,8 @@ export type MembershipChange =
   | { readonly change: "kick"; readonly userId: string }
   | { readonly change: "role"; readonly userId: string }
   | { readonly change: "abandon"; readonly by: string }
-  | { readonly change: "screen" };
+  | { readonly change: "screen" }
+  | { readonly change: "colour"; readonly userId: string };
 
 /**
  * The port the API calls to notify the session service that a game's membership changed

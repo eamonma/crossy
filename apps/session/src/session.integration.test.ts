@@ -2711,6 +2711,104 @@ describe("membership-changed internal endpoint auth (DESIGN.md §6)", () => {
   });
 });
 
+// Somebody chose another colour (PROTOCOL.md section 12g; DESIGN.md D40). The row is what is painted, so
+// these write it as the API would and post the hint.
+describe("a colour change (D40)", () => {
+  const slotOf = (color: string): number => parseInt(color.slice(1), 16) % 12;
+  const keepSlot = (gameId: string, userId: string, slot: number) =>
+    adminPool.query(
+      "update memberships set slot = $3 where game_id = $1 and user_id = $2",
+      [gameId, userId, slot],
+    );
+  const room = (userIds: readonly string[]): Promise<string> =>
+    seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: userIds.map((userId) => ({ userId, role: "solver" as const })),
+    });
+  const colourIn = (
+    frame: { board?: { participants: { userId: string; color: string }[] } },
+    userId: string,
+  ): number =>
+    slotOf(frame.board!.participants.find((p) => p.userId === userId)!.color);
+
+  it("the whole room hears it at once, the person's own other screen included, and later snapshots agree", async () => {
+    const [ana, bo] = [randomUUID(), randomUUID()];
+    const gameId = await room([ana, bo]);
+    await keepSlot(gameId, ana, 2);
+    await keepSlot(gameId, bo, 5);
+    const first = await connectAndHello(gameId, ana);
+    const watching = await connectAndHello(gameId, bo);
+    expect(colourIn(watching.welcome as never, ana)).toBe(2);
+    await first.client.waitForType("playerConnected");
+
+    await keepSlot(gameId, ana, 9);
+    const res = await postMembershipChanged(gameId, {
+      change: "colour",
+      userId: ana,
+    });
+    expect(res.status).toBe(200);
+    // Ana's screen heard Bo come in before this.
+    for (const [client, heard] of [
+      [first.client, 2],
+      [watching.client, 1],
+    ] as const) {
+      const said = (await client.waitForCount("playerConnected", heard)).at(
+        -1,
+      ) as unknown as { userId: string; color: string; role: string };
+      expect(said).toMatchObject({ userId: ana, role: "solver" });
+      expect(slotOf(said.color)).toBe(9);
+    }
+    // And nobody is said to have gone.
+    watching.client.sendJson({ type: "requestSync" });
+    const sync = await watching.client.waitForType("sync");
+    expect(colourIn(sync as never, ana)).toBe(9);
+    expect(colourIn(sync as never, bo)).toBe(5);
+    expect(
+      (
+        sync as unknown as {
+          board: { participants: { userId: string; connected: boolean }[] };
+        }
+      ).board.participants.every((p) => p.connected),
+    ).toBe(true);
+    first.client.close();
+    watching.client.close();
+  });
+
+  it("somebody who is away is repainted and stays away", async () => {
+    const [ana, bo] = [randomUUID(), randomUUID()];
+    const gameId = await room([ana, bo]);
+    const watching = await connectAndHello(gameId, bo);
+    await keepSlot(gameId, ana, 7);
+    await postMembershipChanged(gameId, { change: "colour", userId: ana });
+    const said = (await watching.client.waitForType("playerConnected")) as {
+      color: string;
+    };
+    expect(slotOf(said.color)).toBe(7);
+    expect(
+      await watching.client.waitForType("playerDisconnected"),
+    ).toMatchObject({ userId: ana });
+    watching.client.close();
+  });
+
+  it("wakes no room that is asleep, and says nothing of somebody with no seat", async () => {
+    const [ana, bo] = [randomUUID(), randomUUID()];
+    const gameId = await room([ana, bo]);
+    const before = server.liveActorCount();
+    const ask = { change: "colour", userId: randomUUID() };
+    expect((await postMembershipChanged(gameId, ask)).status).toBe(200);
+    expect(server.liveActorCount()).toBe(before);
+
+    const watching = await connectAndHello(gameId, bo);
+    await postMembershipChanged(gameId, ask);
+    // The next thing heard is about Ana, so nothing was said of the stranger.
+    await postMembershipChanged(gameId, { change: "colour", userId: ana });
+    expect(await watching.client.waitForType("playerConnected")).toMatchObject({
+      userId: ana,
+    });
+    watching.client.close();
+  });
+});
+
 // Who has a room open, asked by the API for a crew's page and its invitations (DESIGN.md section 6,
 // D37). A read, answered from rooms already in memory.
 describe("presence internal endpoint (DESIGN.md section 6, D37)", () => {

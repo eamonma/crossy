@@ -24,6 +24,7 @@ export * from "./display-name";
 export * from "./plain-letters";
 export * from "./features";
 export * from "./room-colors";
+export * from "./room-colour";
 export * from "./reactions";
 export * from "./flare";
 export * from "./crews";

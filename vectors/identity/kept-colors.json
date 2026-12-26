@@ -1,0 +1,564 @@
+{
+  "purpose": "The colours a room keeps (PROTOCOL.md section 12g, DESIGN.md D40). A slot is written for each person when they take a seat and changed only when they choose another, so a choice repaints nobody else. `roomColors` is what is read: a kept `slot` stands, and whoever has none is spread by room-colors.json's rule beside the kept ones. `slotOnJoining` is what is written: the person's colour in the room's crew, else the last one they chose if it is free, else the rule. `freeSlots` is what a person may change to, ascending. `worn` is userId to slot in the room and `held` userId to slot in the room's crew, people only asked included; a slot in either is taken for everyone but its own person.",
+  "roomColors": [
+    {
+      "name": "kept slots stand, whatever the rule would say",
+      "given": {
+        "members": [
+          {
+            "userId": "u-ana",
+            "joinedAt": "2026-12-26T00:00:01.000Z",
+            "slot": 5
+          },
+          {
+            "userId": "u-kip",
+            "joinedAt": "2026-12-26T00:00:02.000Z",
+            "slot": 1
+          }
+        ]
+      },
+      "then": {
+        "assigned": [
+          {
+            "userId": "u-ana",
+            "slot": 5
+          },
+          {
+            "userId": "u-kip",
+            "slot": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a room from before slots were kept is spread by the rule, as it always was",
+      "given": {
+        "members": [
+          {
+            "userId": "u-fox",
+            "joinedAt": "2026-12-26T00:00:01.000Z",
+            "slot": null
+          },
+          {
+            "userId": "u-gus",
+            "joinedAt": "2026-12-26T00:00:02.000Z",
+            "slot": null
+          },
+          {
+            "userId": "u-kip",
+            "joinedAt": "2026-12-26T00:00:03.000Z"
+          }
+        ]
+      },
+      "then": {
+        "assigned": [
+          {
+            "userId": "u-fox",
+            "slot": 0
+          },
+          {
+            "userId": "u-gus",
+            "slot": 4
+          },
+          {
+            "userId": "u-kip",
+            "slot": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "kept slots are claimed first, so somebody with none takes what the rule finds beside them, though they came in earlier",
+      "given": {
+        "members": [
+          {
+            "userId": "u-kip",
+            "joinedAt": "2026-12-26T00:00:01.000Z"
+          },
+          {
+            "userId": "u-ana",
+            "joinedAt": "2026-12-26T00:00:02.000Z",
+            "slot": 1
+          }
+        ]
+      },
+      "then": {
+        "assigned": [
+          {
+            "userId": "u-kip",
+            "slot": 5
+          },
+          {
+            "userId": "u-ana",
+            "slot": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "a kept slot comes before the crew's colours at the start, which are still held for people on their way",
+      "given": {
+        "members": [
+          {
+            "userId": "u-ana",
+            "joinedAt": "2026-12-26T00:00:01.000Z",
+            "slot": 7
+          },
+          {
+            "userId": "u-fox",
+            "joinedAt": "2026-12-26T00:00:02.000Z"
+          }
+        ],
+        "slots": {
+          "u-ana": 2,
+          "u-bo": 0
+        }
+      },
+      "then": {
+        "assigned": [
+          {
+            "userId": "u-ana",
+            "slot": 7
+          },
+          {
+            "userId": "u-fox",
+            "slot": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "past twelve people two may keep one slot",
+      "given": {
+        "members": [
+          {
+            "userId": "u-a",
+            "joinedAt": "2026-12-26T00:00:01.000Z",
+            "slot": 0
+          },
+          {
+            "userId": "u-b",
+            "joinedAt": "2026-12-26T00:00:02.000Z",
+            "slot": 1
+          },
+          {
+            "userId": "u-c",
+            "joinedAt": "2026-12-26T00:00:03.000Z",
+            "slot": 2
+          },
+          {
+            "userId": "u-d",
+            "joinedAt": "2026-12-26T00:00:04.000Z",
+            "slot": 3
+          },
+          {
+            "userId": "u-e",
+            "joinedAt": "2026-12-26T00:00:05.000Z",
+            "slot": 4
+          },
+          {
+            "userId": "u-f",
+            "joinedAt": "2026-12-26T00:00:06.000Z",
+            "slot": 5
+          },
+          {
+            "userId": "u-g",
+            "joinedAt": "2026-12-26T00:00:07.000Z",
+            "slot": 6
+          },
+          {
+            "userId": "u-h",
+            "joinedAt": "2026-12-26T00:00:08.000Z",
+            "slot": 7
+          },
+          {
+            "userId": "u-i",
+            "joinedAt": "2026-12-26T00:00:09.000Z",
+            "slot": 8
+          },
+          {
+            "userId": "u-j",
+            "joinedAt": "2026-12-26T00:00:10.000Z",
+            "slot": 9
+          },
+          {
+            "userId": "u-k",
+            "joinedAt": "2026-12-26T00:00:11.000Z",
+            "slot": 10
+          },
+          {
+            "userId": "u-l",
+            "joinedAt": "2026-12-26T00:00:12.000Z",
+            "slot": 11
+          },
+          {
+            "userId": "u-ana",
+            "joinedAt": "2026-12-26T00:00:13.000Z",
+            "slot": 2
+          }
+        ]
+      },
+      "then": {
+        "assigned": [
+          {
+            "userId": "u-a",
+            "slot": 0
+          },
+          {
+            "userId": "u-b",
+            "slot": 1
+          },
+          {
+            "userId": "u-c",
+            "slot": 2
+          },
+          {
+            "userId": "u-d",
+            "slot": 3
+          },
+          {
+            "userId": "u-e",
+            "slot": 4
+          },
+          {
+            "userId": "u-f",
+            "slot": 5
+          },
+          {
+            "userId": "u-g",
+            "slot": 6
+          },
+          {
+            "userId": "u-h",
+            "slot": 7
+          },
+          {
+            "userId": "u-i",
+            "slot": 8
+          },
+          {
+            "userId": "u-j",
+            "slot": 9
+          },
+          {
+            "userId": "u-k",
+            "slot": 10
+          },
+          {
+            "userId": "u-l",
+            "slot": 11
+          },
+          {
+            "userId": "u-ana",
+            "slot": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "a value that is no slot counts as none kept",
+      "given": {
+        "members": [
+          {
+            "userId": "u-ana",
+            "joinedAt": "2026-12-26T00:00:01.000Z",
+            "slot": 12
+          },
+          {
+            "userId": "u-kip",
+            "joinedAt": "2026-12-26T00:00:02.000Z",
+            "slot": -1
+          }
+        ]
+      },
+      "then": {
+        "assigned": [
+          {
+            "userId": "u-ana",
+            "slot": 3
+          },
+          {
+            "userId": "u-kip",
+            "slot": 1
+          }
+        ]
+      }
+    }
+  ],
+  "slotOnJoining": [
+    {
+      "name": "somebody who never chose gets the colour they prefer when it is free",
+      "given": {
+        "userId": "u-ana",
+        "worn": {
+          "u-kip": 1
+        },
+        "held": {},
+        "chosen": null
+      },
+      "then": {
+        "slot": 3
+      }
+    },
+    {
+      "name": "somebody who never chose gets the free one furthest from the rest when it is not",
+      "given": {
+        "userId": "u-gus",
+        "worn": {
+          "u-fox": 0
+        },
+        "held": {},
+        "chosen": null
+      },
+      "then": {
+        "slot": 4
+      }
+    },
+    {
+      "name": "their last chosen colour, when it is free",
+      "given": {
+        "userId": "u-ana",
+        "worn": {
+          "u-kip": 1
+        },
+        "held": {},
+        "chosen": 6
+      },
+      "then": {
+        "slot": 6
+      }
+    },
+    {
+      "name": "their last chosen colour is worn by somebody, so the rule gives one",
+      "given": {
+        "userId": "u-ana",
+        "worn": {
+          "u-kip": 6
+        },
+        "held": {},
+        "chosen": 6
+      },
+      "then": {
+        "slot": 3
+      }
+    },
+    {
+      "name": "the crew's colour comes before the last chosen one",
+      "given": {
+        "userId": "u-ana",
+        "worn": {
+          "u-kip": 1
+        },
+        "held": {
+          "u-ana": 9,
+          "u-kip": 1
+        },
+        "chosen": 6
+      },
+      "then": {
+        "slot": 9
+      }
+    },
+    {
+      "name": "somebody from outside the crew wears their crew colour in this room, so they get their last chosen one",
+      "given": {
+        "userId": "u-ana",
+        "worn": {
+          "u-kip": 9
+        },
+        "held": {
+          "u-ana": 9
+        },
+        "chosen": 6
+      },
+      "then": {
+        "slot": 6
+      }
+    },
+    {
+      "name": "their last chosen colour is held for somebody of the crew who is on their way, so the rule gives one",
+      "given": {
+        "userId": "u-ana",
+        "worn": {
+          "u-kip": 1
+        },
+        "held": {
+          "u-kip": 1,
+          "u-bo": 6
+        },
+        "chosen": 6
+      },
+      "then": {
+        "slot": 3
+      }
+    },
+    {
+      "name": "somebody who wears one colour here and has another in the crew by now holds both",
+      "given": {
+        "userId": "u-ana",
+        "worn": {
+          "u-kip": 1
+        },
+        "held": {
+          "u-kip": 3
+        },
+        "chosen": 3
+      },
+      "then": {
+        "slot": 2
+      }
+    },
+    {
+      "name": "the thirteenth person shares a colour, the one furthest from the rest, and not their last chosen one",
+      "given": {
+        "userId": "u-ana",
+        "worn": {
+          "u-a": 0,
+          "u-b": 1,
+          "u-c": 2,
+          "u-d": 3,
+          "u-e": 4,
+          "u-f": 5,
+          "u-g": 6,
+          "u-h": 7,
+          "u-i": 8,
+          "u-j": 9,
+          "u-k": 10,
+          "u-l": 11
+        },
+        "held": {},
+        "chosen": 6
+      },
+      "then": {
+        "slot": 4
+      }
+    }
+  ],
+  "freeSlots": [
+    {
+      "name": "every colour nobody else wears, without the one worn now",
+      "given": {
+        "userId": "u-ana",
+        "worn": {
+          "u-ana": 3,
+          "u-kip": 1
+        },
+        "held": {}
+      },
+      "then": {
+        "free": [0, 2, 4, 5, 6, 7, 8, 9, 10, 11]
+      }
+    },
+    {
+      "name": "a colour somebody of the crew holds is not free, though nobody here wears it",
+      "given": {
+        "userId": "u-ana",
+        "worn": {
+          "u-ana": 3,
+          "u-kip": 1
+        },
+        "held": {
+          "u-ana": 3,
+          "u-kip": 1,
+          "u-bo": 7
+        }
+      },
+      "then": {
+        "free": [0, 2, 4, 5, 6, 8, 9, 10, 11]
+      }
+    },
+    {
+      "name": "the colour a person has in the crew is free to them, when they wear another here",
+      "given": {
+        "userId": "u-ana",
+        "worn": {
+          "u-ana": 4,
+          "u-kip": 1
+        },
+        "held": {
+          "u-ana": 3,
+          "u-kip": 1
+        }
+      },
+      "then": {
+        "free": [0, 2, 3, 5, 6, 7, 8, 9, 10, 11]
+      }
+    },
+    {
+      "name": "twelve people leave none",
+      "given": {
+        "userId": "u-a",
+        "worn": {
+          "u-a": 0,
+          "u-b": 1,
+          "u-c": 2,
+          "u-d": 3,
+          "u-e": 4,
+          "u-f": 5,
+          "u-g": 6,
+          "u-h": 7,
+          "u-i": 8,
+          "u-j": 9,
+          "u-k": 10,
+          "u-l": 11
+        },
+        "held": {}
+      },
+      "then": {
+        "free": []
+      }
+    },
+    {
+      "name": "a full crew leaves none, though two of them are here",
+      "given": {
+        "userId": "u-a",
+        "worn": {
+          "u-a": 0,
+          "u-b": 1
+        },
+        "held": {
+          "u-a": 0,
+          "u-b": 1,
+          "u-c": 2,
+          "u-d": 3,
+          "u-e": 4,
+          "u-f": 5,
+          "u-g": 6,
+          "u-h": 7,
+          "u-i": 8,
+          "u-j": 9,
+          "u-k": 10,
+          "u-l": 11
+        }
+      },
+      "then": {
+        "free": []
+      }
+    },
+    {
+      "name": "past twelve people, a colour is free once nobody else wears it",
+      "given": {
+        "userId": "u-ana",
+        "worn": {
+          "u-a": 0,
+          "u-b": 1,
+          "u-c": 2,
+          "u-d": 3,
+          "u-e": 4,
+          "u-g": 6,
+          "u-h": 7,
+          "u-i": 8,
+          "u-j": 9,
+          "u-k": 10,
+          "u-l": 11,
+          "u-ana": 2,
+          "u-kip": 4
+        },
+        "held": {}
+      },
+      "then": {
+        "free": [5]
+      }
+    }
+  ]
+}

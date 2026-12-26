@@ -81,7 +81,9 @@ export type ApiErrorCode =
   | "RATE_LIMITED" // 429: the caller spent their rate-limit window on a code path (http/rate-limit.ts)
   | "SCREEN_CODE_INVALID" // 422: the code names no pairing waiting for a room (PROTOCOL.md section 12b)
   | "SCREEN_LIMIT" // 422: the game already has four seats that count toward the cap (section 12b)
-  | "SCREEN_PAIRING_NOT_FOUND"; // 404: one answer for every poll that yields nothing (section 12b)
+  | "SCREEN_PAIRING_NOT_FOUND" // 404: one answer for every poll that yields nothing (section 12b)
+  | "GAME_ENDED" // 409: the puzzle is over; carries `how` (sections 12d and 12g)
+  | "COLOUR_TAKEN"; // 409: somebody has this colour; carries the caller's own and the free ones (section 12g)
 
 const STATUS: Record<ApiErrorCode, ContentfulStatusCode> = {
   UNAUTHORIZED: 401,
@@ -111,9 +113,16 @@ const STATUS: Record<ApiErrorCode, ContentfulStatusCode> = {
   SCREEN_CODE_INVALID: 422,
   SCREEN_LIMIT: 422,
   SCREEN_PAIRING_NOT_FOUND: 404,
+  GAME_ENDED: 409,
+  COLOUR_TAKEN: 409,
 };
 
-/** Serialize an API error to its JSON body and HTTP status. */
-export function fail(c: Context, code: ApiErrorCode, message: string) {
-  return c.json({ error: code, message }, STATUS[code]);
+/** Serialize an API error to its JSON body and HTTP status, with the facts the code carries, if it has any. */
+export function fail(
+  c: Context,
+  code: ApiErrorCode,
+  message: string,
+  facts: object = {},
+) {
+  return c.json({ error: code, message, ...facts }, STATUS[code]);
 }

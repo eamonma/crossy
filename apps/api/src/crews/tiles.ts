@@ -15,12 +15,7 @@ import {
   paintingOf,
   withLead,
 } from "@crossy/protocol";
-import type {
-  CrewTile,
-  CrewTiles,
-  Painting,
-  TilePlace,
-} from "@crossy/protocol";
+import type { CrewTile, CrewTiles, TilePlace } from "@crossy/protocol";
 import { firstPlaced } from "../archive/painting";
 import { rarestTitles } from "../archive/picks";
 import type { AppDeps } from "../context";
@@ -38,6 +33,8 @@ import type { NewTile, Unlaid } from "./repository";
 import { solveOf } from "./view";
 
 const TILES_A_PAGE = 50;
+type Placed = Awaited<ReturnType<typeof firstPlaced>>;
+
 /** Logs read at once, so one crew's first look leaves the pool to everyone else. */
 const AT_ONCE = 3;
 
@@ -90,7 +87,7 @@ export async function crewTiles(
 async function layWhatIsNew(db: Db, crewId: string): Promise<void> {
   const waiting = await unlaidOf(db, crewId);
   if (waiting.length === 0) return;
-  const paintings = await paint(db, waiting);
+  const placed = await placedIn(db, waiting);
   await db.transaction(async (tx) => {
     if ((await lockCrew(tx, crewId)) === null) return;
     const laid: TilePlace[] = [];
@@ -101,42 +98,48 @@ async function layWhatIsNew(db: Db, crewId: string): Promise<void> {
     }
     const tiles: NewTile[] = [];
     // Somebody else may have laid some of them while the logs were read.
-    for (const { gameId } of await unlaidOf(tx, crewId)) {
-      const painting = paintings.get(gameId);
-      if (painting === undefined) continue;
+    const rooms = (await unlaidOf(tx, crewId)).filter((room) =>
+      placed.has(room.gameId),
+    );
+    // Colours are read with the crew held: a change of colour holds it too, so one that was let through as
+    // the puzzle was being solved is written by now, and none comes after (games/colours.ts).
+    const seats = await seatsOf(
+      tx,
+      rooms.map((room) => room.gameId),
+    );
+    for (const room of rooms) {
+      const { gameId } = room;
       const at = nextPlace(crewId, laid);
       laid.push(at);
-      tiles.push({ gameId, number: (last += 1), ...at, painting });
+      tiles.push({
+        gameId,
+        number: (last += 1),
+        ...at,
+        painting: paintingOf(room.squares, placed.get(gameId)!, {
+          // Someone whose account is gone has no seat left, and is remembered where the crew's colours
+          // were given.
+          ...room.crewSlots,
+          ...Object.fromEntries(
+            assignRoomSlots(seats.get(gameId)!, room.crewSlots),
+          ),
+        }),
+      });
     }
     await addTiles(tx, crewId, tiles);
   });
 }
 
-async function paint(
+/** Who placed each square of each room first, from the rooms' logs. */
+async function placedIn(
   db: Db,
   rooms: readonly Unlaid[],
-): Promise<ReadonlyMap<string, Painting>> {
-  const seats = await seatsOf(
-    db,
-    rooms.map((room) => room.gameId),
-  );
-  const paintings = new Map<string, Painting>();
+): Promise<ReadonlyMap<string, Placed>> {
+  const placed = new Map<string, Placed>();
   for (let i = 0; i < rooms.length; i += AT_ONCE)
     await Promise.all(
-      rooms.slice(i, i + AT_ONCE).map(async (room) => {
-        // What the room wore, as every reader of it works that out. Someone whose account is gone has no
-        // seat left, and is remembered where the crew's colours were given.
-        const slots = {
-          ...room.crewSlots,
-          ...Object.fromEntries(
-            assignRoomSlots(seats.get(room.gameId)!, room.crewSlots),
-          ),
-        };
-        paintings.set(
-          room.gameId,
-          paintingOf(room.squares, await firstPlaced(db, room.gameId), slots),
-        );
+      rooms.slice(i, i + AT_ONCE).map(async ({ gameId }) => {
+        placed.set(gameId, await firstPlaced(db, gameId));
       }),
     );
-  return paintings;
+  return placed;
 }

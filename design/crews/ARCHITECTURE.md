@@ -82,8 +82,10 @@ Whatever touches several crews at once, as deleting an account does, locks them 
 holds more than a crew takes a game first, then the crew, then a waiting room, then Slop's lock on asking,
 then a person.
 
-**A slot is chosen when a chair is set,** by D28's rule over the crew's other chairs, questions
-included: `assignRoomSlots` with their slots given and the one new person as its member. With twelve
+**A slot is chosen when a chair is set,** over the crew's other chairs, questions included: the last
+colour the person chose if it is free there, else D28's rule (`slotOnJoining`). It changes when they
+choose another in one of the crew's games, with their seat there and in one transaction (DESIGN.md D40,
+`games/colours.ts`): the chair of a person in the crew, or the one a question holds. With twelve
 chairs and twelve slots there is always a free one. A crew made from a room starts from the slots that
 room gave these people, so nobody changes colour between the board and the table.
 
@@ -386,7 +388,8 @@ could be violet on the crew's page and gold in that crew's room. Each person the
 in a crew, and starting a game copies the crew's slots onto it. The session gives those first and
 spreads anyone else around them. Slots are kept for people still on their way: otherwise a stranger who
 came in early would take one, and somebody would change colour in the middle of a solve. The board
-snapshot, `playerConnected`, the pushed Live Activity and the share card all read the column.
+snapshot, `playerConnected`, the pushed Live Activity and the share card all read the column. Since D40
+each seat keeps a slot of its own, settled as its person comes in, and that comes before the column.
 
 ## 7. Abuse and privacy
 

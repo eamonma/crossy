@@ -17,10 +17,12 @@ import {
   assignRoomColors,
   assignRoomSlots,
   colorForUser,
+  freeSlots,
   preferredSlot,
+  slotOnJoining,
   wireColorForSlot,
 } from "./room-colors";
-import type { RoomMember } from "./room-colors";
+import type { RoomMember, Slots } from "./room-colors";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const vectorPath = resolve(here, "../../../vectors/identity/room-colors.json");
@@ -70,6 +72,82 @@ describe("D28 vectors/identity/room-colors.json: assignRoomColors", () => {
       }
     });
   }
+});
+
+// The colours a room keeps (D40), vectors/identity/kept-colors.json.
+interface KeptCases {
+  readonly roomColors: RoomColorsCase[];
+  readonly slotOnJoining: {
+    readonly name: string;
+    readonly given: {
+      readonly userId: string;
+      readonly worn: Slots;
+      readonly held: Slots;
+      readonly chosen: number | null;
+    };
+    readonly then: { readonly slot: number };
+  }[];
+  readonly freeSlots: {
+    readonly name: string;
+    readonly given: {
+      readonly userId: string;
+      readonly worn: Slots;
+      readonly held: Slots;
+    };
+    readonly then: { readonly free: readonly number[] };
+  }[];
+}
+
+const kept = JSON.parse(
+  readFileSync(
+    resolve(here, "../../../vectors/identity/kept-colors.json"),
+    "utf-8",
+  ),
+) as KeptCases;
+
+describe("D40 vectors/identity/kept-colors.json", () => {
+  it("runs every case (none skipped)", () => {
+    expect(kept.roomColors).toHaveLength(6);
+    expect(kept.slotOnJoining).toHaveLength(9);
+    expect(kept.freeSlots).toHaveLength(6);
+  });
+
+  for (const { name, given, then } of kept.roomColors)
+    it(`roomColors: ${name}`, () => {
+      expect(
+        Object.fromEntries(assignRoomSlots(given.members, given.slots)),
+      ).toEqual(
+        Object.fromEntries(then.assigned.map((a) => [a.userId, a.slot])),
+      );
+    });
+
+  for (const { name, given, then } of kept.slotOnJoining)
+    it(`slotOnJoining: ${name}`, () => {
+      const { userId, worn, held, chosen } = given;
+      expect(slotOnJoining(userId, worn, held, chosen)).toBe(then.slot);
+    });
+
+  for (const { name, given, then } of kept.freeSlots)
+    it(`freeSlots: ${name}`, () => {
+      expect(freeSlots(given.userId, given.worn, given.held)).toEqual(
+        then.free,
+      );
+    });
+
+  it("D40: with nobody choosing, what each person is given as they join is what the rule gives the room", () => {
+    // Every room-colors.json case as if its people had come in one by one, up to more than twelve of them.
+    for (const { name, given } of cases) {
+      const order = [...given.members].sort((a, b) =>
+        a.joinedAt + a.userId < b.joinedAt + b.userId ? -1 : 1,
+      );
+      const worn: Record<string, number> = {};
+      for (const { userId } of order)
+        worn[userId] = slotOnJoining(userId, worn, given.slots ?? {}, null);
+      expect(worn, name).toEqual(
+        Object.fromEntries(assignRoomSlots(given.members, given.slots)),
+      );
+    }
+  });
 });
 
 describe("D28 room-aware color spread: targeted rules", () => {

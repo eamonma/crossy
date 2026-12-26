@@ -43,6 +43,7 @@ import type {
   MovePlaybackMessage,
   PlaceLetterMessage,
   PlaybackContext,
+  PlayerConnectedMessage,
   PuzzleWords,
   ReactMessage,
   Role,
@@ -267,6 +268,8 @@ export class GameActor {
   private settleTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly screensSettleMs: number;
   private readonly mailbox = new Mailbox();
+  /** People repainted one at a time (`repaint`), on a lane of their own so that no letter waits for one. */
+  private readonly repaints = new Mailbox();
 
   /** Accepted-but-unflushed cellSets, appended to cell_events on the next flush (§6). */
   private pending: CellSet[] = [];
@@ -619,6 +622,24 @@ export class GameActor {
     // here, so a no-op disconnect (already gone) does not push. The facts already exclude them,
     // since their sockets are removed above.
     if (held) this.pushEmitter.onKick(this.gameId, userId, this.boardFacts());
+  }
+
+  /**
+   * Send everyone, seats and the person's own sockets included, somebody whose colour changed (PROTOCOL.md
+   * §12g). It is `playerConnected`, from which every app paints a person it already has. For somebody who
+   * is away `playerDisconnected` follows, since the first alone would say that they are here. `read` is run
+   * one at a time, so of two quick changes the last one read is the last one sent.
+   */
+  repaint(read: () => Promise<PlayerConnectedMessage | null>): Promise<void> {
+    return this.repaints.post(async () => {
+      const person = await read();
+      if (person === null) return;
+      this.broadcast(person);
+      if (!this.hasUserConnection(person.userId))
+        this.broadcast({ type: "playerDisconnected", userId: person.userId });
+      // Their puck on the lock screen too. The policy drops a frame that changes nothing.
+      this.pushEmitter.onPresence(this.gameId, this.boardFacts());
+    });
   }
 
   /** Update the cached role for a user's live sockets after a re-verified role change (INV-8). */

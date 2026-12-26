@@ -4,14 +4,13 @@
 import {
   check,
   fields,
-  isCount,
   isFlag,
   isText,
   isTime,
   orNull,
   rows,
 } from "../reading";
-import { SLOT_COUNT } from "../room-colors";
+import { isSlot } from "../room-colors";
 
 /** Someone with a chair at the table. */
 export interface CrewPerson {
@@ -35,8 +34,6 @@ export interface CrewBrief {
   /** In the order their chairs were set (`chairOrder`). */
   readonly people: readonly CrewPerson[];
 }
-
-export const isSlot = (v: unknown): v is number => isCount(v) && v < SLOT_COUNT;
 
 function person(value: unknown): CrewPerson {
   const o = fields(value);

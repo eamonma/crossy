@@ -211,6 +211,15 @@ export const ALLOWLIST = new Map([
       "pull request.",
   ],
   [
+    "0033_room_colours.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the API's column-level " +
+      "UPDATE grants on crew_members and crew_invitations, the known false positive of 0027 and those " +
+      "before it. With its GRANT lines removed the file trips no rule. It adds one nullable column on " +
+      "memberships and one on users, a CHECK on each, and those grants; it drops, renames, retypes and " +
+      "backfills nothing. The API needs UPDATE to change the colour a person has in a crew " +
+      "(PROTOCOL.md section 12g). Added with the migration, for the review of its pull request.",
+  ],
+  [
     "0009_starter_features_backfill.sql",
     "Data-only backfill, deliberately riding the pipeline. The signup starter seed inserted " +
       "the starter puzzle without `features`, landing rows on the column default '{}'::jsonb, " +

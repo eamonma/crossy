@@ -15,15 +15,19 @@
 //  - A screen change (a seat revoked, PROTOCOL.md §12b) re-reads the row of every seat connected
 //    to the LIVE actor and acts on what it finds, never on the body. The hint is a shortcut: the
 //    30 s re-read closes a revoked seat without it. A passivated game has no seat sockets.
+//  - A colour change (D40) re-reads the room's members and sends the person as they are now, with the
+//    `playerConnected` notice every app has always repainted from, to everyone in the LIVE actor's
+//    room. The colour is the row's, never the body's.
 //
 // The other internal read is presence (D37): who has a room open now, for the API's crews.
 import type { Pool } from "pg";
+import type { PlayerConnectedMessage } from "@crossy/protocol";
 import type { ActorRegistry } from "./registry";
 import { findRole, isDenied } from "./repo";
 
 /** The membership-changed request body (DESIGN.md §6). Every field is a hint, never authority. */
 export interface MembershipChangedBody {
-  readonly change: "kick" | "role" | "abandon" | "screen";
+  readonly change: "kick" | "role" | "abandon" | "screen" | "colour";
   readonly userId?: string;
   readonly by?: string;
 }
@@ -31,6 +35,11 @@ export interface MembershipChangedBody {
 export interface InternalDeps {
   readonly pool: Pool;
   readonly registry: ActorRegistry;
+  /** A person as the room's rows have them now, or null for one with no seat in it (server.ts). */
+  readonly personNow: (
+    gameId: string,
+    userId: string,
+  ) => Promise<PlayerConnectedMessage | null>;
 }
 
 /** Parse and validate the request body into a `MembershipChangedBody`, or `null` if malformed. */
@@ -43,7 +52,8 @@ export function parseMembershipChangedBody(
     change !== "kick" &&
     change !== "role" &&
     change !== "abandon" &&
-    change !== "screen"
+    change !== "screen" &&
+    change !== "colour"
   ) {
     return null;
   }
@@ -79,6 +89,12 @@ export async function applyMembershipChange(
   if (actor === null) return;
   if (body.change === "screen") {
     await Promise.all(actor.seatConnections().map((seat) => seat.reread()));
+    return;
+  }
+  if (body.change === "colour") {
+    const { userId } = body;
+    if (userId !== undefined)
+      await actor.repaint(() => deps.personNow(gameId, userId));
     return;
   }
   for (const userId of actor.connectedUserIds()) {

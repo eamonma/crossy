@@ -1577,7 +1577,7 @@ describe("the crews tables: the API's alone (0022; INV-7, INV-6; design/crews/AR
     });
     for (const [table, column] of [
       ["crews", "created_by"],
-      ["crew_members", "slot"],
+      ["crew_members", "user_id"],
       ["crew_members", "joined_at"],
       ["crew_links", "token"],
       ["crew_removals", "removed_by"],

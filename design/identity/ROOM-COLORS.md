@@ -57,10 +57,19 @@ Web, iOS, and the Live Activity push keep bucketing mod 12; `roster.json` stays 
    case is byte-identical to the old emitter. A reassigned slot emits the hash minimally
    adjusted so `(value % 12) == slot`: `value - value % 12 + slot`, minus 12 if that
    overflows 24 bits. Same `#RRGGBB` formatting as before.
-7. **Colours given first** (D37, `design/crews/ARCHITECTURE.md`). A crew's people each keep one
+7. **What a room keeps comes first** (D40). A person's slot is written down when they take
+   their seat (`memberships.slot`) and changes only when they choose another. On a read it
+   is claimed before rule 1 begins, like the colours of rule 8, and before those for the
+   same person. In a room where everyone has one, a read only reads. Which slot is written is:
+   their colour in the room's crew, unless somebody here wears it; the last one they chose, if
+   it is free here; else rules 1 to 5. A room from before has none kept, so it is worked out
+   as it was, and written down unchanged before anyone next comes in, goes or chooses.
+   `vectors/identity/kept-colors.json` pins what is read, what is written and what is free.
+8. **Colours given first** (D37, `design/crews/ARCHITECTURE.md`). A crew's people each keep one
    slot in the crew's rooms, decided before anyone comes in. Those slots are all claimed before
    rule 1 begins, whether or not their people are in the room yet, and each such person wears
-   theirs. Everyone else follows rules 1 to 5. With nothing given nothing changes.
+   theirs. Everyone else follows rules 1 to 5. With nothing given nothing changes. Since rule 7
+   this decides only for seats with no slot of their own.
 
 ## Where it lives
 
@@ -71,19 +80,17 @@ Every color emitter routes through the shared function: the section 4 board payl
 section 6 `playerConnected` notice (assigned against the same full member list, so the
 two payloads agree for one room), and the Live Activity content-state. The API emits no
 participant colors, but its share card works them out with the same call. For a crew the API
-chooses each person's slot with the same function (rule 7), and every caller above passes
-`games.crew_slots` as the colours given first.
+chooses each person's slot with the same rule, and every caller above passes each member's
+kept slot (rule 7) and `games.crew_slots` as the colours given first (rule 8).
 
-Assignment recomputes deterministically on every read from the member list and the crew's
-colours the emitters already load. No schema change, no new storage, single writer untouched. Colors carry no
-board content (INV-6 untouched).
+The API writes the slots (`apps/api/src/games/colours.ts`) and is their only writer; the session
+reads them with the member list it already loads. Colors carry no board content (INV-6 untouched).
 
 ## Cost
 
 A user's color is stable within a room but no longer guaranteed identical across rooms: a
 member bumped in a colliding room reads differently there than in their others. Accepted;
-the alternative (stored per-room assignments) buys stability nobody asked for with state,
-a migration, and a writer question. The wire bytes for a bumped member no longer equal
+the colour a person chose follows them to their next room where it is free (rule 7). The wire bytes for a bumped member no longer equal
 the bare hash, so the wire is authoritative and a client hash fallback is only for
 malformed wire strings, which is how every client already behaves.
 
@@ -91,9 +98,8 @@ malformed wire strings, which is how every client already behaves.
 
 - Changing the client bucketing contract: three clients plus a frozen vector churn for a
   problem the server can fix alone.
-- Stored per-room color assignments: state for a display concern, plus expand/contract
-  and single-writer ceremony for zero user-visible gain over deterministic recompute. A
-  crew's rooms do carry a map (rule 7), because there the gain is visible: the crew's page
-  draws the same people in the same colours. The room's own spread is still recomputed.
+- Stored per-room color assignments, until people could choose (D40 reverses this). With a
+  recompute on every read, one person's choice would have repainted the others, in finished
+  rooms too.
 - Hue-rotating or widening the palette: the 12-slot roster is a ratified cross-client
   contract; touching it reopens web, iOS, and push at once.

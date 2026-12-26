@@ -24,6 +24,9 @@ export interface MemberRow {
   /** ISO-8601 join instant, feeding the room-aware color assignment's join order (D28). The
    * uniform format keeps ASCII order equal to time order (INV-1). */
   readonly joinedAt: string;
+  /** The colour the room keeps for them (`memberships.slot`, PROTOCOL.md §12g; D40), a roster slot. Null
+   * for a seat from before slots were kept, which the assignment colours by its rule. */
+  readonly slot: number | null;
 }
 
 /** A room's members, and the colours its crew was given before anyone came in. */
@@ -182,9 +185,10 @@ export async function loadMembers(
     avatar: string | null;
     role: Role;
     joined_at: Date | string;
+    slot: number | null;
     crew_slots: Record<string, number> | null;
   }>(
-    `select m.user_id, m.role, m.joined_at, u.display_name, u.avatar,
+    `select m.user_id, m.role, m.joined_at, m.slot, u.display_name, u.avatar,
             g.crew_slots
        from memberships m
        join users u on u.user_id = m.user_id
@@ -201,6 +205,7 @@ export async function loadMembers(
       role: r.role,
       // joined_at is NOT NULL (schema default now()); toIso never sees a null here.
       joinedAt: toIso(r.joined_at) ?? "",
+      slot: r.slot,
     })),
     // One game's column, so every row holds the same value.
     crewSlots: rows[0]?.crew_slots ?? {},

@@ -3,6 +3,7 @@
 // seat in one keeps it.
 import { CREW_MAX_EACH, isCrewToken, longestIn } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
+import { chosenSlotOf } from "../identity/chosen-slot";
 import type { Refusal } from "./errors";
 import {
   addMember,
@@ -58,7 +59,8 @@ export async function joinByLink(
     if (await atCrewLimit(tx, userId)) return { error: "CREW_LIMIT" };
     // An open question holds a chair already.
     if (chair === undefined && isFull(chairs)) return { error: "CREW_FULL" };
-    const slot = chair?.slot ?? slotFor(userId, chairs);
+    const slot =
+      chair?.slot ?? slotFor(userId, chairs, await chosenSlotOf(tx, userId));
     await addMember(tx, crewId, userId, slot, now);
     return { crewId, isNew: true };
   });

@@ -218,6 +218,13 @@
       "when": 1798297909312,
       "tag": "0032_crew_tiles",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798305267895,
+      "tag": "0033_room_colours",
+      "breakpoints": true
     }
   ]
 }
