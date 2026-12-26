@@ -88,6 +88,8 @@ android {
     // framework-backed and exercised on-device, not here.
     testOptions {
         unitTests.all { it.useJUnitPlatform() }
+        // Robolectric reads the merged manifest and resources (MainActivityTests).
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -138,4 +140,8 @@ dependencies {
     implementation(libs.zxing.core)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+    // Test-only: the activity itself on the JVM, JUnit 4 under Robolectric run by the vintage engine, as :ui's.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.junit4)
+    testRuntimeOnly(libs.junit.vintage.engine)
 }

@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         session.restore()
         val factory = ScriptedRoomTransportFactory()
         // The cold-start half of every deep-link return: the URI arrived as this launch's intent.
-        // Guarded on a fresh instance state so a recreation (rotation) never re-digests the same
+        // Guarded on a fresh instance state so a recreation (a new language) never re-digests the same
         // intent: once per intent, not once per onCreate.
         if (savedInstanceState == null) dispatchDeepLink(intent)
         setContent {
