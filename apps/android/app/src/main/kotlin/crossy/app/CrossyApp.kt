@@ -136,7 +136,6 @@ import crossy.ui.SelfPuck
 import crossy.store.endgame.RoomOpening
 import crossy.ui.SettingsLoading
 import crossy.ui.SettingsScreen
-import crossy.ui.orderedByActivity
 import crossy.ui.ShareInvite
 import crossy.ui.ShareSheet
 import crossy.ui.ShareSheetLink
@@ -1170,44 +1169,28 @@ private fun RoomsHost(
     val context = LocalContext.current
     val avatars = rememberAvatarImageCache()
     val selfAvatar = rememberAvatarBitmap(avatars, me?.avatarUrl)
-    var games by remember { mutableStateOf<List<GameSummary>>(emptyList()) }
-    // The cursor for the next page ([ApiPage.nextBefore]); null once exhausted. `exhausted` also flips
-    // on an empty page (the §12 end of iteration).
-    var nextBefore by remember { mutableStateOf<String?>(null) }
-    var exhausted by remember { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(true) }
-    var refreshing by remember { mutableStateOf(false) }
-    var loadingMore by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     // The shelf's shape at its last load, read once as this host starts, so the first load draws
     // that many loading cards (docs/design/loading.md rule 4); each landed first page rewrites it.
     val shapes = rememberListShapeStore()
     val rememberedShape = remember { shapes.rooms }
-
-    // The first page (or a refresh): replace the list. Order WITHIN the page by activity (the server
-    // sends this order; the client sort is belt-and-suspenders, iOS reload), never across pages.
-    suspend fun reload() {
-        error = null
-        runCatching { session.api.listGames() }
-            .onSuccess { page ->
-                games = orderedByActivity(page.rows)
-                nextBefore = page.nextBefore
-                exhausted = page.nextBefore == null
-                shapes.rememberRooms(RoomShelfCounts.of(page.rows))
-            }
-            // The §12 code through ArrivalFailure, rendered as one coded sentence; the raw exception
-            // stays out of the UI (INV: no server prose on screen), and its kind goes to the log.
-            .onFailure {
-                android.util.Log.w("CrossyRooms", "rooms failed: ${it::class.simpleName}: ${it.message?.take(160)}")
-                error = it.arrivalFailure().sentence
-            }
+    val rooms = remember(session) {
+        RoomsList(
+            page = { before -> session.api.listGames(before = before) },
+            onFirstPage = { shapes.rememberRooms(RoomShelfCounts.of(it)) },
+            // What is said comes from the §12 code alone (no server prose on screen); the kind goes to the log.
+            onFailed = { android.util.Log.w("CrossyRooms", "rooms failed: ${it::class.simpleName}: ${it.message?.take(160)}") },
+        )
     }
-
-    LaunchedEffect(Unit) {
-        loading = true
-        reload()
-        loading = false
+    LaunchedEffect(rooms) { rooms.load() }
+    // Back in the app: friends played on while the person was away.
+    var hasLeft by remember { mutableStateOf(false) }
+    LifecycleStartEffect(rooms) {
+        val read = if (hasLeft) scope.launch { rooms.returned() } else null
+        onStopOrDispose {
+            hasLeft = true
+            read?.cancel()
+        }
     }
 
     // Open a card's room: as it stands, or with its replay playing (Watch replay). The tapped card
@@ -1217,16 +1200,16 @@ private fun RoomsHost(
         scope.launch {
             runCatching { session.api.game(summary.gameId) }
                 .onSuccess { onOpenGame(it, summary.completedAt, summary.abandonedAt, opening) }
-                .onFailure { error = it.arrivalFailure().sentence }
+                .onFailure { rooms.say(it.arrivalFailure()) }
         }
     }
 
     RoomsListScreen(
-        games = games,
+        games = rooms.rows,
         ground = ground,
-        isLoading = loading,
-        isRefreshing = refreshing,
-        error = error,
+        isLoading = rooms.isLoading,
+        isRefreshing = rooms.isRefreshing,
+        error = rooms.failure?.sentence,
         onOpen = { summary -> open(summary, RoomOpening.ROOM) },
         onReplay = { summary -> open(summary, RoomOpening.REPLAY) },
         inviteHost = AppConfig.inviteHost(),
@@ -1237,32 +1220,10 @@ private fun RoomsHost(
         self = me?.let { SelfPuck(it.userId, it.displayName.orEmpty(), selfAvatar) },
         onOpenSettings = onOpenSettings,
         onRefresh = {
-            scope.launch {
-                refreshing = true
-                reload()
-                crews.model.reload()
-                refreshing = false
-            }
+            scope.launch { rooms.refresh() }
+            scope.launch { crews.model.reload() }
         },
-        onLoadMore = {
-            val cursor = nextBefore
-            if (!exhausted && !loadingMore && cursor != null) {
-                scope.launch {
-                    loadingMore = true
-                    runCatching { session.api.listGames(before = cursor) }
-                        .onSuccess { page ->
-                            // Order the incoming page within itself, then append after the pages
-                            // already shown (never a global re-sort, §12 pagination stability).
-                            games = games + orderedByActivity(page.rows)
-                            nextBefore = page.nextBefore
-                            exhausted = page.rows.isEmpty() || page.nextBefore == null
-                        }
-                        // A failed load-more never blanks what is on screen; pull to refresh recovers.
-                        .onFailure { exhausted = false }
-                    loadingMore = false
-                }
-            }
-        },
+        onLoadMore = { scope.launch { rooms.more() } },
         onJoinByCode = onJoin,
         onCreate = onCreate,
         onOpenDemo = onOpenDemo,
