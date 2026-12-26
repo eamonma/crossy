@@ -148,6 +148,7 @@ export function drawTop(
   const { glaze } = clayOf(look);
   disc(0.985, css(glaze));
   // So that a turn is seen and can be counted.
+  /* eslint-disable shadcn/no-raw-colors -- the table's own porcelain by night and by day, a material and no theme's. */
   g.fillStyle = look.dark ? "rgb(107 115 140)" : css(look.notch);
   for (let k = 0; k < PER_TURN; k += 1) {
     const a = (k / PER_TURN) * Math.PI * 2 - Math.PI / 2;
@@ -160,6 +161,7 @@ export function drawTop(
     g.fill();
   }
   disc(0.6, look.dark ? "rgb(120 128 152)" : "rgb(176 168 150)");
+  /* eslint-enable shadcn/no-raw-colors */
   disc(0.575, css(glaze));
   g.save();
   g.beginPath();
