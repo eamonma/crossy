@@ -257,7 +257,7 @@ export const arrival = {
       sendFailed: "Couldn’t send the code. Check the address and try again.",
       /**
        * Too many tries just now. Wait a moment, then try again.
-       * Note: Shown on the email or code step when the person sent or tried codes too often in a short time.
+       * Note: Shown on the email or code step when the person sent or tried codes too often in a short time. Also when somebody tried to join rooms too often, by a link or in Join with code.
        */
       rateLimited: "Too many tries just now. Wait a moment, then try again.",
     },
@@ -4151,6 +4151,11 @@ export const endgame = {
 
 export const join = {
   /**
+   * Invite code or link
+   * Note: Label of the field for the room's invite code. A pasted invite link works too. On iOS and Android the field is a row of eight squares and this is its spoken label; on web it stands over a plain field, in Join with code.
+   */
+  field: "Invite code or link",
+  /**
    * Join
    * Note: Button that joins the room whose code is in the field.
    */
@@ -4163,7 +4168,7 @@ export const join = {
     notFound: "That link doesn’t match any room.",
     /**
      * That isn't a code Crossy recognizes.
-     * Note: Shown when the server could not read what was sent as a code.
+     * Note: Shown when what was sent could not be read as a code, and on web also when no room has the code that was typed.
      */
     invalidCode: "That isn’t a code Crossy recognizes.",
     /**
@@ -5971,7 +5976,7 @@ export const rooms = {
   },
   /**
    * Join with code
-   * Note: Opens a form to enter an invite code.
+   * Note: Opens a form to enter an invite code or paste an invite link, and is the form's title.
    */
   joinCode: "Join with code",
 } as const;

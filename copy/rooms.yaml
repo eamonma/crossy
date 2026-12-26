@@ -55,7 +55,7 @@ messages:
     overrides:
       web:
         text: No rooms yet. Start a game and share the link.
-        why: The web has no code entry. People join a room on the web by its link, and the New game button sits under this line.
+        why: A friend's link opens the room by itself on the web, and the New game button sits under this line. Join with code is at the top of the page.
   rooms.join:
     text: Join
     platforms: [ios, android]
@@ -192,4 +192,4 @@ messages:
   rooms.joinCode:
     text: Join with code
     platforms: [web]
-    note: Opens a form to enter an invite code.
+    note: Opens a form to enter an invite code or paste an invite link, and is the form's title.

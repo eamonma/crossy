@@ -257,6 +257,7 @@ export function joinError(
       : Copy.join.error.linkInvalid;
   }
   if (status === 404) return Copy.join.error.notFound;
+  if (status === 429) return Copy.arrival.email.error.rateLimited;
   return Copy.common.errors.unknown;
 }
 

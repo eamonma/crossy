@@ -1,4 +1,4 @@
-# Join: getting into a room someone else made. Joining with a code or a QR code on iOS and
+# Join: getting into a room someone else made. Joining with a code, or a QR code on iOS and
 # Android, the web invite page a signed-out visitor sees on a room's link, opening a room by its
 # link on web, and why a join failed.
 # Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
@@ -35,8 +35,8 @@ messages:
     note: Line under the title when the device has no camera to scan with, so the field is the only way in.
   join.field:
     text: Invite code or link
-    platforms: [ios, android]
-    note: Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label.
+    platforms: [web, ios, android]
+    note: Label of the field for the room's invite code. A pasted invite link works too. On iOS and Android the field is a row of eight squares and this is its spoken label; on web it stands over a plain field, in Join with code.
   join.scanDenied:
     text: The camera's off for Crossy. Type the code, or turn the camera on in Settings.
     platforms: [ios, android]
@@ -83,11 +83,11 @@ messages:
     overrides:
       web:
         text: That link doesn't match any room.
-        why: On web a person joins only by link, and it is the link that found nothing.
+        why: On web it is said only of a link, opened or pasted. A code typed into Join with code that finds nothing reads join.error.invalidCode.
   join.error.invalidCode:
     text: That isn't a code Crossy recognizes.
     platforms: [web, ios, android]
-    note: Shown when the server could not read what was sent as a code.
+    note: Shown when what was sent could not be read as a code, and on web also when no room has the code that was typed.
   join.error.linkInvalid:
     text: That invite link isn't valid anymore.
     platforms: [web]

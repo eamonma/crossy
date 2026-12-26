@@ -3526,7 +3526,7 @@ object Copy {
 
         /**
          * Invite code or link
-         * Note: Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label.
+         * Note: Label of the field for the room's invite code. A pasted invite link works too. On iOS and Android the field is a row of eight squares and this is its spoken label; on web it stands over a plain field, in Join with code.
          */
         val field: String get() = CopyRuntime.string(R.string.join_field)
 
@@ -3583,7 +3583,7 @@ object Copy {
 
             /**
              * That isn't a code Crossy recognizes.
-             * Note: Shown when the server could not read what was sent as a code.
+             * Note: Shown when what was sent could not be read as a code, and on web also when no room has the code that was typed.
              */
             val invalidCode: String get() = CopyRuntime.string(R.string.join_error_invalid_code)
         }
