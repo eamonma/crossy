@@ -48,47 +48,36 @@ messages:
   slop.ask.exampleSaid:
     text: "For example, {words}"
     args: { words: string }
-    platforms: [web]
     note: What a screen reader says of the example in the empty field, after the field's label, so nobody takes the example for words already typed. words is one of the examples, for example "For example, an opera about soup".
   slop.ask.examples.geese:
     text: a wedding with too many geese
-    platforms: [web]
     note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
   slop.ask.examples.sea:
     text: one star reviews of the sea
-    platforms: [web]
     note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
   slop.ask.examples.soup:
     text: an opera about soup
-    platforms: [web]
     note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
   slop.ask.examples.knight:
     text: a knight's laundry day
-    platforms: [web]
     note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
   slop.ask.examples.bottle:
     text: the crew of a ship in a bottle
-    platforms: [web]
     note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
   slop.ask.examples.sofa:
     text: things lost in the sofa
-    platforms: [web]
     note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
   slop.ask.examples.moth:
     text: a moth in a lamp shop
-    platforms: [web]
     note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
   slop.ask.examples.dracula:
     text: dracula at the dentist
-    platforms: [web]
     note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
   slop.ask.examples.viking:
     text: a viking at the library
-    platforms: [web]
     note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
   slop.ask.examples.salmon:
     text: a salmon's morning commute
-    platforms: [web]
     note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
   slop.ask.about:
     text: AI writes the puzzle from your words. Nobody sees the answers, including you.

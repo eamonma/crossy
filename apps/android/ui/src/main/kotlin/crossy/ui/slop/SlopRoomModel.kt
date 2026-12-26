@@ -109,10 +109,6 @@ class SlopRoomModel internal constructor(
     /** The pattern the puzzle has, once it stands on this screen. */
     val pattern: SlopPattern? get() = if (isSettled) wait?.ask?.mask?.let(::SlopPattern) else null
 
-    /** The words, as far as a joke or a picture may know them: never private ones, not even for whoever typed
-     *  them, since theirs may not be the only eyes on the screen, and none once there is no puzzle. */
-    val wordsForArt: String? get() = wait?.ask?.takeIf { !it.wordsPrivate && screen?.line?.isOver == false }?.words
-
     /** The colour each person will have in the room. */
     val slots: Map<String, Int>
         get() {

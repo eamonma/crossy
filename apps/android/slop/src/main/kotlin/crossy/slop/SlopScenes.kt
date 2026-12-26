@@ -83,13 +83,16 @@ public object SlopDeal {
     }
 
     /** The card a deck gives the [n]th time. */
-    public fun <T> card(deck: List<T>, seed: UInt, n: Int): T {
+    public fun <T> card(deck: List<T>, seed: UInt, n: Int): T = shuffled(deck, seed)[n % deck.size]
+
+    /** The whole deck, in the order it is dealt. */
+    public fun <T> shuffled(deck: List<T>, seed: UInt): List<T> {
         val dice = SlopDice(seed * 7919u + deck.size.toUInt())
         val cards = deck.toMutableList()
         for (i in cards.lastIndex downTo 1) {
             val j = (dice.roll() * (i + 1)).toInt()
             cards[i] = cards[j].also { cards[j] = cards[i] }
         }
-        return cards[n % cards.size]
+        return cards
     }
 }

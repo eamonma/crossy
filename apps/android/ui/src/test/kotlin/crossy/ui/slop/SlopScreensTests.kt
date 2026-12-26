@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
@@ -45,6 +46,7 @@ import crossy.protocol.SlopAsking
 import crossy.protocol.SlopLevel
 import crossy.protocol.SlopLinkView
 import crossy.protocol.SlopState
+import crossy.protocol.SlopTry
 import crossy.ui.CrossyTheme
 import crossy.ui.GridGround
 import crossy.ui.copy.Copy
@@ -131,7 +133,7 @@ class SlopScreensTests {
         return slop
     }
 
-    private val prompt get() = compose.onNodeWithContentDescription(Copy.slop.ask.words)
+    private val prompt get() = compose.onNodeWithContentDescription(Copy.slop.ask.words, substring = true)
     private val make get() = compose.onNodeWithText(Copy.slop.ask.make)
     private fun systemBack() = scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }.also { compose.waitForIdle() }
 
@@ -149,6 +151,24 @@ class SlopScreensTests {
             val words = laid.single().layoutInput.text.text
             assertEquals(words, laid.single().multiParagraph.height, prompt.fetchSemanticsNode().size.height.toFloat(), 1.5f)
         }
+    }
+
+    /** It is said to be an example, it is not what was typed, and it is gone at the first letter. */
+    @Test
+    fun theEmptyPosterHasAnExample_untilTheFirstLetter() {
+        showAsking()
+        fun said() = prompt.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        val label = Copy.slop.ask.words
+        assertTrue(said(), said() in SlopExamples.all.map { "$label ${Copy.slop.ask.exampleSaid(words = SlopWords.typeset(it))}" })
+        assertEquals("", prompt.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+        compose.onNodeWithText(Copy.slop.ask.next).assertIsNotEnabled()
+        prompt.performImeAction()
+        make.assertDoesNotExist()
+        prompt.performTextInput("h")
+        assertEquals(label, said())
+        compose.onNodeWithText(Copy.slop.ask.next).assertIsEnabled()
+        prompt.performTextClearance()
+        assertTrue(said(), said() != label)
     }
 
     @Test
@@ -276,6 +296,7 @@ class SlopScreensTests {
         plans.answer = PlanMade.usage(left = 0)
         showAsking()
         prompt.assertIsNotEnabled()
+        assertEquals(listOf(Copy.slop.ask.words), prompt.fetchSemanticsNode().config[SemanticsProperties.ContentDescription])
         compose.onNodeWithText(Copy.slop.ask.next).assertIsNotEnabled()
         compose.onNodeWithText(Copy.plan.title).performClick()
         assertEquals(listOf("plan"), went)
@@ -356,6 +377,33 @@ class SlopScreensTests {
         assertTrue(watching.isCompleted)
         compose.onNode(hasContentDescription(Copy.slop.card.play, substring = true)).performClick()
         assertEquals(listOf("room w1", "game g1"), went)
+    }
+
+    /** A headline under the line that is true, for as long as the step lasts. It is art, so nothing is said of it. */
+    @Test
+    fun whileAPuzzleIsMadeTheRowHasTheStepsHeadline_andAScreenReaderHearsNone() {
+        val lately = SlopLately(SlopShelf.InMemory()).apply { remember(SlopLatelyRoom("w1", SlopMade.token, mine = true), "mara") }
+        val slop = SlopModel(server, scope, lately).apply { account("mara", listOf("slop")) }
+        server.waits(SlopMade.wait(SlopState.WORDS))
+        scope.launch { slop.watch() }
+        showRow(slop)
+        fun hasHeadline(line: String) = compose.onNode(SemanticsMatcher.expectValue(SlopNewsShown, line), useUnmergedTree = true).assertExists()
+        hasHeadline("Octopus brings eight typewriters, needs one chair")
+        compose.onNode(hasContentDescription("typewriters", substring = true)).assertDoesNotExist()
+        compose.onNode(hasText("typewriters", substring = true, ignoreCase = true)).assertDoesNotExist()
+        // Nothing plays the patterns here, so the row is never left behind at the black squares.
+        server.waits(SlopMade.wait(SlopState.GRID) { ask -> ask.copy(tries = (1..3).map { SlopTry(it, SlopMade.mask) }) })
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
+        compose.waitForIdle()
+        hasHeadline("Ninth typewriter delivered. Octopus counts arms")
+        server.waits(SlopMade.settled(SlopState.CHECKS))
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
+        compose.waitForIdle()
+        hasHeadline("Octopus swears to tell truth, raises every hand")
+        server.waits(SlopMade.settled(SlopState.READY, gameId = "g1"))
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
+        compose.waitForIdle()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SlopNewsShown), useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

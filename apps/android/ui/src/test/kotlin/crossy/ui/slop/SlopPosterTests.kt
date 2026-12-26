@@ -4,6 +4,9 @@
 package crossy.ui.slop
 
 import androidx.test.core.app.ApplicationProvider
+import crossy.slop.AskedWords
+import crossy.ui.copy.Copy
+import crossy.ui.copy.EnglishCopy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -71,6 +74,36 @@ class SlopPosterTests {
                 assertEquals("grew again after ${lighthouse.take(end - 1)}", now, set(lighthouse.take(end - 1), phones.last(), was = now))
             }
             was = now
+        }
+    }
+
+    /** Every one could be sent as it stands. The words are the website's own, all eleven of them. */
+    @Test
+    fun anExampleIsAPromptThatCouldBeSent_andEveryOneComes() {
+        EnglishCopy.install()
+        val all = SlopExamples.all
+        assertEquals(11, all.toSet().size)
+        assertEquals(all.size - 1, Copy.slop.ask.examples.javaClass.declaredMethods.count { it.name.startsWith("get") })
+        for (words in all) {
+            assertEquals(AskedWords.Taken(words), AskedWords.read(words))
+            assertFalse(words, AskedWords.isVague(words))
+            assertTrue(words, SlopPoster.canCast(SlopWords.typeset(words)))
+        }
+        assertEquals(all.toSet(), (0u until 200u).map { SlopExamples.of(it * 7_368_787u) }.toSet())
+    }
+
+    /** It leaves the promise more than half of the poster, and its letters have air between them. */
+    @Test
+    fun anExampleIsWhole_inTheLowerPartOfThePoster() {
+        EnglishCopy.install()
+        for (phone in phones) for (scale in listOf(1f, 2f)) for (words in SlopExamples.all.map(SlopWords::typeset)) {
+            val room = SlopPoster.Room(phone.first, phone.second, scale)
+            val example = SlopPoster.example(words, room, type::advance)
+            assertFalse("$phone $words", example.setting.scrolls)
+            assertTrue("$phone $words $example", example.tall + 12 <= phone.second * 0.47f)
+            assertTrue("$phone $words $example", example.setting.em >= if (phone.first < 340) 27f else 34f)
+            val longest = words.split(' ').maxOf { word -> SlopPoster.letters(word).sumOf { type.advance(example.setting.face, it) + SlopPoster.AIR.toDouble() } }
+            assertTrue("$phone $words", longest * example.setting.em <= example.wide && example.wide <= phone.first)
         }
     }
 
