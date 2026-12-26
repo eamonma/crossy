@@ -211,7 +211,7 @@ export const ALLOWLIST = new Map([
       "pull request.",
   ],
   [
-    "0031_room_colours.sql",
+    "0033_room_colours.sql",
     "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the API's column-level " +
       "UPDATE grants on crew_members and crew_invitations, the known false positive of 0027 and those " +
       "before it. With its GRANT lines removed the file trips no rule. It adds one nullable column on " +

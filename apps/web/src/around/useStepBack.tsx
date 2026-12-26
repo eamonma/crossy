@@ -3,9 +3,11 @@
 // in their colour. Nothing else on the page moves: the clue, the lists, the reactions and the keys stay
 // where they are, so the clue and your square are in view all along and the next letter goes into it.
 //
-// There by the faces in the bar, `-`, or a pinch over the board. Back by the board, the same three, Escape,
-// or any key that does something. A room with somebody else in it opens this way: for as long as a look
-// round takes, and for whoever started it, until their first press or letter.
+// There by the faces in the bar, `-`, or a pinch over the board. Back by the same three, Escape, a press on
+// the board or beside it, or any key that does something. No press and no letter is lost to it: a press on a
+// square is a press on that square, small as it is, and a letter goes into yours. A room being solved with
+// somebody else in it opens this way, once in a tab: for as long as a look round takes, and for whoever
+// started it, until their first press or letter.
 //
 // With the board at its own size this is three listeners and one number, so a letter costs what it did.
 import {
@@ -23,6 +25,7 @@ import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import { useLatest } from "../hooks/useLatest";
 import { Camera } from "./camera";
 import type { Placed } from "./camera";
+import { hasLooked, setLooked } from "./looked";
 import { listenForPinch } from "./pinch";
 import { STEP_KEY } from "./stepKey";
 import { startingAt } from "./places";
@@ -118,6 +121,8 @@ export function useStepBack(input: StepBackInput): StepBack {
   const looking = useRef<ReturnType<typeof setTimeout> | null>(null);
   const focusOn = useRef<"people" | null>(null);
   const pinching = useRef(false);
+  // The room opened this way and nobody has done anything about it. Every key is the board's until then.
+  const byItself = useRef(false);
 
   // The room there is. Read when a size changes and not otherwise.
   const again = useCallback(() => {
@@ -155,6 +160,7 @@ export function useStepBack(input: StepBackInput): StepBack {
   const step = useCallback(
     (who: string | null = null) => {
       stopLooking();
+      byItself.current = false;
       if (!canNow.current) return;
       setPicked(who);
       if (isOpen.current) return;
@@ -170,6 +176,7 @@ export function useStepBack(input: StepBackInput): StepBack {
   const pick = useCallback(
     (who: string | null) => {
       stopLooking();
+      byItself.current = false;
       setPicked((was) => (was === who ? null : who));
     },
     [stopLooking],
@@ -212,10 +219,24 @@ export function useStepBack(input: StepBackInput): StepBack {
     if (opened.current || !live || !clear) return;
     if (company && place === undefined) return;
     opened.current = true;
-    if (opens === null || !can) return;
+    const { gameId } = now.current.api;
+    if (opens === null || !can || hasLooked(gameId)) return;
+    setLooked(gameId);
     step();
+    byItself.current = true;
     if (opens === "look") looking.current = setTimeout(close, LOOK_MS);
-  }, [live, clear, company, place, can, opens, step, close]);
+  }, [live, clear, company, place, can, opens, now, step, close]);
+
+  // A press on the small board goes through to its squares, and brings it back.
+  const board = place?.board;
+  useEffect(() => {
+    if (!open || board === undefined) return;
+    const pressed = (): void => {
+      if (!pinching.current) close();
+    };
+    board.addEventListener("click", pressed);
+    return () => board.removeEventListener("click", pressed);
+  }, [open, board, close]);
 
   // The keys. They are heard before the board hears them, and only the ones that are this view's are kept.
   const wake = company && live;
@@ -247,8 +268,9 @@ export function useStepBack(input: StepBackInput): StepBack {
         now.current.focusBoard();
         return;
       }
-      if (e.key === "Tab") {
-        // From the board, on to the people. Among them it is the browser's.
+      if (e.key === "Tab" && !(byItself.current && !inLayer)) {
+        // From the board, on to the people. Among them it is the browser's. In a room that opened this way
+        // by itself it is the next clue, as it always was.
         if (inLayer || e.shiftKey) return;
         take();
         frame.current?.querySelector<HTMLElement>(".around-press")?.focus();

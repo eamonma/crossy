@@ -221,10 +221,7 @@
 
 .around-board {
   position: absolute;
-  pointer-events: auto;
-  cursor: pointer;
   outline: none;
-  touch-action: manipulation;
 }
 .around-board:focus-visible {
   box-shadow: 0 0 0 3px var(--color-focus-ring);

@@ -144,11 +144,11 @@ export function RoundTheBoard({
         style={{ "--around-place": `${back.place}px` } as CSSProperties}
       >
         {open && (
-          // A press on nobody: whoever is lit goes dark, and then the board comes back.
+          // A press beside the board, on nobody.
           <div
             className="around-floor"
             style={boxStyle(place.room)}
-            onClick={() => (picked === null ? onBack() : onPick(null))}
+            onClick={onBack}
           />
         )}
         {people.map((p) => {
@@ -249,6 +249,7 @@ export function RoundTheBoard({
         </p>
       </div>
       <div className="around-over">
+        {/* For the keyboard and a screen reader. A pointer goes through it to the squares. */}
         {open && (
           <button
             type="button"

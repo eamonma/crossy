@@ -28,7 +28,7 @@ import { usageRoutes } from "./plans/routes";
 import { slopRoutes } from "./slop/routes";
 import { forgetPerson } from "./slop/upkeep";
 import { slopPuzzlesUsage } from "./slop/usage";
-import { keepRoomColours } from "./games/colours";
+import { holdCrewRoomsOf, keepRoomColours } from "./games/colours";
 import { deleteMakersWork } from "./studio/publishing";
 import { studioRoutes } from "./studio/routes";
 
@@ -144,6 +144,7 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   app.route(
     "/account",
     identityRoutes(deps, [
+      holdCrewRoomsOf,
       deleteMakersWork,
       (tx, userId) => leaveEveryCrew(tx, userId, deps.clock?.() ?? new Date()),
       forgetDevicesOf,

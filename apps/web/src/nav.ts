@@ -31,7 +31,8 @@ export type Navigate = (
  * `around-lab` is a live room to step back from behind `?demo=around` (demo/AroundLab.tsx);
  * `rebus-lab` is the rebus entry's composing directions behind `?demo=rebus` (demo/RebusLab.tsx);
  * `studio-grid-lab` is the Studio's grid behind `?demo=studio-grid`, in development only
- * (demo/StudioGridLab.tsx).
+ * (demo/StudioGridLab.tsx), and `crew-floor-lab` a crew's page with its solved puzzles laid out, behind
+ * `?demo=crew-floor`, in development only (demo/CrewFloorLab.tsx).
  * `party` on the
  * game route is the read-only projector screen (`/game/<id>?party=1`), opened on a TV; it is a
  * presentation flag on the same game, not a separate surface, so the game still loads normally.
@@ -70,6 +71,7 @@ export type Route =
   | { readonly kind: "rebus-lab" }
   | { readonly kind: "studio-grid-lab" }
   | { readonly kind: "around-lab" }
+  | { readonly kind: "crew-floor-lab" }
   | { readonly kind: "demo" };
 
 /** The dogfood/dev override params carried across every in-app link. `look` names one of Slop's looks
@@ -248,6 +250,7 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   if (params.get("demo") === "flare") return { kind: "flare-lab" };
   if (params.get("demo") === "rebus") return { kind: "rebus-lab" };
   if (params.get("demo") === "studio-grid") return { kind: "studio-grid-lab" };
+  if (params.get("demo") === "crew-floor") return { kind: "crew-floor-lab" };
   if (params.get("demo") !== null) return { kind: "demo" };
   const legacyGame = params.get("game");
   if (legacyGame !== null && legacyGame !== "") {

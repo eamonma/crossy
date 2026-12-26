@@ -27,7 +27,7 @@
 // 7.4) and can never reach the keystrokes read model, by any chain of imports (the
 // `share-never-reads-keystrokes` boundary rule). Both read models take their rows from
 // play-log-inputs.ts instead, and each keeps its own result.
-import { and, asc, eq, lte } from "drizzle-orm";
+import { and, asc, eq, inArray, lte } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import {
   PICKER_NUMBERS,
@@ -117,6 +117,49 @@ export async function gamePicks(
       ...(column.titles === undefined ? {} : { titles: column.titles }),
     },
   );
+}
+
+/** A room's rarest title as others in its crew may know it: no line and no clue. */
+export interface RarestTitle {
+  readonly kind: string;
+  readonly userIds: readonly string[];
+  readonly cells: readonly number[];
+}
+
+/**
+ * The rarest title of each of these completed games, the last its reveal plays, or null for one that
+ * earned none. What is stored is read at once; a room nobody has opened the finish of is picked now, and
+ * kept, so that is paid once. Gating is the caller's, as for `gamePicks`.
+ */
+export async function rarestTitles(
+  db: Db,
+  gameIds: readonly string[],
+  atOnce = 3,
+): Promise<ReadonlyMap<string, RarestTitle | null>> {
+  const found = new Map<string, RarestTitle | null>();
+  if (gameIds.length === 0) return found;
+  const rows = await db
+    .select({
+      gameId: schema.gamePicks.gameId,
+      picks: schema.gamePicks.picks,
+    })
+    .from(schema.gamePicks)
+    .where(inArray(schema.gamePicks.gameId, [...gameIds]));
+  for (const row of rows) {
+    const { titles: stored, titlesVersion } = row.picks as StoredColumn;
+    const last =
+      titlesVersion === TITLES_VERSION ? stored?.reveal.at(-1) : undefined;
+    found.set(row.gameId, last ?? null);
+  }
+  const unpicked = gameIds.filter((id) => !found.has(id));
+  for (let i = 0; i < unpicked.length; i += atOnce)
+    await Promise.all(
+      unpicked.slice(i, i + atOnce).map(async (gameId) => {
+        const picks = await gamePicks(db, gameId);
+        found.set(gameId, picks?.titles?.reveal.at(-1) ?? null);
+      }),
+    );
+  return found;
 }
 
 async function storedPicks(

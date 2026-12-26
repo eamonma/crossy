@@ -1614,6 +1614,122 @@ export const crews = {
      */
     startFirst: "Start the first puzzle",
   },
+  laid: {
+    /**
+     * Solved puzzles. Arrow keys move from one to the next, and Enter brings one closer.
+     * Note: Spoken label of the group of a crew's solved puzzles, laid out in a picture. One of them has the keyboard at a time.
+     */
+    label: "Solved puzzles. Arrow keys move from one to the next, and Enter brings one closer.",
+    /**
+     * {date}, in {time}
+     * Note: Line under a solved puzzle's name. date is the day it was solved, as "22 December 2026", and time how long it took, as "41 minutes".
+     */
+    solvedOn: (args: { date: string; time: string }): string => args.date + ", in " + args.time,
+    /**
+     * {placed} of {count} squares
+     * Note: The same line while a puzzle is played back. placed is how many squares are filled in so far.
+     */
+    squares: (args: { placed: number; count: number }): string => integer.format(args.placed) + " of " + integer.format(args.count) + " squares",
+    /**
+     * {count, plural, one {# square} other {# squares}}
+     * Note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
+     */
+    all: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " square";
+        default:
+          return integer.format(args.count) + " squares";
+      }
+    },
+    /**
+     * Look closer
+     * Note: Button under a solved puzzle's name. It brings the puzzle up large, to be played back slowly.
+     */
+    closer: "Look closer",
+    /**
+     * Put the puzzle back
+     * Note: The same button once the puzzle is up.
+     */
+    back: "Put the puzzle back",
+    /**
+     * Turn the puzzle over
+     * Note: Button while a solved puzzle is up. Its back has the date and who was there.
+     */
+    turn: "Turn the puzzle over",
+    /**
+     * How much of the puzzle is filled in
+     * Note: Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square.
+     */
+    play: "How much of the puzzle is filled in",
+    /**
+     * Zoom in
+     * Note: Spoken label of the button that brings a crew's solved puzzles closer.
+     */
+    zoomIn: "Zoom in",
+    /**
+     * Zoom out
+     * Note: Spoken label of the button beside it.
+     */
+    zoomOut: "Zoom out",
+    /**
+     * Sound
+     * Note: Spoken label of a button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered in this browser.
+     */
+    sound: "Sound",
+    /**
+     * {title}, {date}
+     * Note: Under a title's name, as "The closer", and who it was for, when its animal is touched among a crew's solved puzzles. title is the puzzle it was earned on, date the day.
+     */
+    earned: (args: { title: string; date: string }): string => args.title + ", " + args.date,
+    /**
+     * Titles earned. Arrow keys move from one to the next.
+     * Note: Spoken label of the group of animals that stand among a crew's solved puzzles, one for each kind of title.
+     */
+    titles: "Titles earned. Arrow keys move from one to the next.",
+    /**
+     * Go back to an earlier puzzle
+     * Note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go. On screen only while the keyboard is on it.
+     */
+    goBack: "Go back to an earlier puzzle",
+    /**
+     * Today
+     * Note: Said in place of a date when every solved puzzle is shown.
+     */
+    today: "Today",
+    /**
+     * Before the first puzzle
+     * Note: The same when the picture has been taken back past the first puzzle and none is shown.
+     */
+    before: "Before the first puzzle",
+    /**
+     * {count, plural, one {# puzzle} other {# puzzles}}
+     * Note: Under that date. count is how many puzzles the crew had solved by then.
+     */
+    shown: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " puzzle";
+        default:
+          return integer.format(args.count) + " puzzles";
+      }
+    },
+    /**
+     * {title} was the newest.
+     * Note: Under that count when the picture has been taken back. title is the last puzzle solved by then.
+     */
+    newest: (args: { title: string }): string => args.title + " was the newest.",
+    /**
+     * Show a list of solved puzzles
+     * Note: Button on a crew's page. The list has the same puzzles as the picture beside it.
+     */
+    list: "Show a list of solved puzzles",
+    /**
+     * Hide the list
+     * Note: The same button while the list is shown.
+     */
+    hideList: "Hide the list",
+  },
   time: {
     /**
      * under a minute

@@ -831,7 +831,7 @@ export function LiveGame({
   inShell: boolean;
   params: URLSearchParams;
   arrival?: Arrival | undefined;
-  /** The room opens stepped back, with everyone round the board (around/). Off in the labs, and over a
+  /** The room opens stepped back, with everyone round the board (around/), while it is being solved. Off in the labs, and over a
    * waiting room's board, where everybody has been looking at each other. */
   opens?: boolean;
 }) {
@@ -1569,7 +1569,7 @@ export function LiveGame({
     over: frozen,
     painted: boardCompleted,
     opens:
-      !opens || arrival !== undefined
+      !opens || arrival !== undefined || frozen
         ? null
         : role === "host" && store.firstFillAt === null
           ? "wait"

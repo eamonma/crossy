@@ -167,6 +167,12 @@
     <string name="settings_solving_board_outline_on">Your square and word are outlined in your color, friends\' cursors in theirs.</string>
     <!-- Explanation under the outline switch when it is off. -->
     <string name="settings_solving_board_outline_off">Your square and word are tinted in your color.</string>
+    <!-- Switch on the Settings screen. Live Updates is the Android feature's own name, as Android's settings show it in this language. When on, a room you leave keeps showing in the notifications and on the lock screen, and before Android 16 as an ordinary notification. -->
+    <string name="settings_live_update_title">Live Updates</string>
+    <!-- Explanation under the Live Updates switch. The solve is the crossword the person is solving with their room. -->
+    <string name="settings_live_update_footer">Follow the solve from your lock screen.</string>
+    <!-- Shown under the Live Updates switch, which is then off and cannot be changed, when notifications are turned off for Crossy in Android's settings, or the kind called Rooms you left is. Keep Crossy as is. notifications.openSettings follows. -->
+    <string name="settings_live_update_off_in_system">Off for Crossy in Android Settings.</string>
     <!-- Title of the Appearance section, which chooses light or dark colors. -->
     <string name="settings_appearance_title">Appearance</string>
     <!-- Appearance option that follows the device's light or dark setting. -->

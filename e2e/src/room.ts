@@ -56,30 +56,18 @@ export async function live(page: Page): Promise<void> {
 }
 
 /**
- * At the board. A room with somebody else in it opens with everyone round the board, and stays so until the
- * first press of whoever started it (apps/web/src/around/, stepBack.spec.ts). This is that press, for a spec
- * that is about what comes after.
+ * Come to a room as somebody who has been in it already in this tab, so that it opens at the board. The first
+ * time, a room with somebody else in it opens with everyone round the board (apps/web/src/around/). For a
+ * spec that measures the board; any other just presses, since a press goes through to its square.
  */
-export async function atBoard(page: Page): Promise<void> {
-  const company = await page.evaluate(() => {
-    const store = window.__crossy!.store as unknown as {
-      readonly participants: readonly unknown[];
-    };
-    return store.participants.length > 1;
-  });
-  const around = page.locator(".around");
-  if (company)
-    await around
-      .waitFor({ state: "attached", timeout: 600 })
-      .catch(() => undefined);
-  // On the element, since the view may be on its way out already.
-  await page.evaluate(() =>
-    document.querySelector<HTMLElement>(".around-board")?.click(),
+export async function beenBefore(page: Page, gameId: string): Promise<void> {
+  await page.addInitScript(
+    (key) => sessionStorage.setItem(key, "1"),
+    `crossy:looked:${gameId}`,
   );
-  await expect(around).toHaveCount(0);
 }
 
-/** Open a room, and wait until it is live, and at the board. `more` goes on the end of the address. */
+/** Open a room, and wait until it is live. `more` goes on the end of the address. */
 export async function openRoom(
   page: Page,
   harness: SmokeHarness,
@@ -89,7 +77,6 @@ export async function openRoom(
 ): Promise<void> {
   await page.goto(roomUrl(harness, gameId, token) + more);
   await live(page);
-  await atBoard(page);
 }
 
 /** The first squares of the board as this page shows them, what it has sent and not yet heard back

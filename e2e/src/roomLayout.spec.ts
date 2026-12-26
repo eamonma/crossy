@@ -17,7 +17,7 @@ import type {
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
 import { PINNED, settle } from "./settle";
-import { atBoard, live } from "./room";
+import { beenBefore, live } from "./room";
 
 interface ShiftEntry {
   value: number;
@@ -313,6 +313,8 @@ async function openRoom(options: BrowserContextOptions): Promise<Room> {
       if (parsed.type === "hello") helloed(ws);
     });
   });
+  // The board stands where it will all along: the look round a room opens with is stepBack.spec.ts's.
+  await beenBefore(page, ROOM);
   await page.goto(
     `${web.url}/game/${ROOM}?api=${encodeURIComponent(API)}` +
       `&token=${encodeURIComponent(TOKEN)}`,
@@ -371,9 +373,6 @@ async function toConnected(room: Room, finished: boolean) {
 
   socket.send(JSON.stringify(welcome(finished, room.now)));
   await live(page);
-  // The board steps back for a look round as the room opens, over everything else standing still, and comes
-  // back to where it was (stepBack.spec.ts).
-  if (!finished) await atBoard(page);
   return { socket, states, shifts };
 }
 
@@ -384,7 +383,6 @@ async function atRest(page: Page): Promise<void> {
     timeout: 15_000,
   });
   await expect(page.locator(".ec-rows [data-row]").first()).toBeVisible();
-  await atBoard(page);
 }
 
 function expectStill(

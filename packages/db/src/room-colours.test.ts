@@ -1,4 +1,4 @@
-// The colours a room keeps, on a real Postgres (migration 0031; PROTOCOL.md section 12g; DESIGN.md D40):
+// The colours a room keeps, on a real Postgres (migration 0033; PROTOCOL.md section 12g; DESIGN.md D40):
 // that every seat from before is left with none, and who may write and read them. No silent skips (repo
 // rule): with no Docker the suite fails.
 import { randomUUID } from "node:crypto";
@@ -26,14 +26,14 @@ const crewId = randomUUID();
 const gameId = randomUUID();
 
 /** Every migration before this one, in a folder of its own. */
-function before0031(): string {
-  const folder = mkdtempSync(join(tmpdir(), "crossy-0031-"));
+function before0033(): string {
+  const folder = mkdtempSync(join(tmpdir(), "crossy-0033-"));
   cpSync(migrationsFolder, folder, { recursive: true });
   const path = join(folder, "meta/_journal.json");
   const journal = JSON.parse(readFileSync(path, "utf8")) as {
     entries: { tag: string }[];
   };
-  journal.entries = journal.entries.filter(({ tag }) => tag < "0031");
+  journal.entries = journal.entries.filter(({ tag }) => tag < "0033");
   writeFileSync(path, JSON.stringify(journal));
   return folder;
 }
@@ -42,7 +42,7 @@ beforeAll(async () => {
   container = await new PostgreSqlContainer("postgres:16-alpine").start();
   const connectionString = container.getConnectionUri();
   admin = new Pool({ connectionString });
-  await migrate(drizzle(admin), { migrationsFolder: before0031() });
+  await migrate(drizzle(admin), { migrationsFolder: before0033() });
   const puzzleId = randomUUID();
   for (const id of [ana, bo])
     await admin.query("insert into users (user_id) values ($1)", [id]);
@@ -86,7 +86,7 @@ describe("the colours a room keeps (D40)", () => {
 
   it("trips the guard on its grants alone", () => {
     const text = readFileSync(
-      `${migrationsFolder}/0031_room_colours.sql`,
+      `${migrationsFolder}/0033_room_colours.sql`,
       "utf8",
     );
     const rest = text

@@ -449,6 +449,21 @@ messages:
     platforms: [ios]
     note: Button under the Live Activity switch, shown only when Live Activities are off for Crossy in the iOS Settings app. Opens Crossy's page in the iOS Settings app.
 
+  # Live Updates (Android only): the same switch, for the Android feature
+
+  settings.liveUpdate.title:
+    text: Live Updates
+    platforms: [android]
+    note: Switch on the Settings screen. Live Updates is the Android feature's own name, as Android's settings show it in this language. When on, a room you leave keeps showing in the notifications and on the lock screen, and before Android 16 as an ordinary notification.
+  settings.liveUpdate.footer:
+    text: Follow the solve from your lock screen.
+    platforms: [android]
+    note: Explanation under the Live Updates switch. The solve is the crossword the person is solving with their room.
+  settings.liveUpdate.offInSystem:
+    text: Off for Crossy in Android Settings.
+    platforms: [android]
+    note: Shown under the Live Updates switch, which is then off and cannot be changed, when notifications are turned off for Crossy in Android's settings, or the kind called Rooms you left is. Keep Crossy as is. notifications.openSettings follows.
+
   # App icon (iOS only): a row on the root that pushes the icon selector
 
   settings.appIcon.title:

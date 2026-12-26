@@ -104,7 +104,7 @@ test("the minus key steps back and the next letter goes into your square and bri
   expect(await board(page).getAttribute("style")).not.toContain("transform");
 });
 
-test("nothing else on the page moves, and the board comes back by a press, the faces, Escape and the same key", async () => {
+test("nothing else on the page moves, and the board comes back by a press beside it, the faces, Escape and the same key", async () => {
   const page = await room("n=4");
   const rest = () =>
     page.evaluate(() =>
@@ -119,7 +119,7 @@ test("nothing else on the page moves, and the board comes back by a press, the f
   const before = await rest();
   const at = await yours(page);
   const back: (() => Promise<void>)[] = [
-    () => page.locator(".around-board").click({ position: { x: 90, y: 90 } }),
+    () => page.locator(".around-floor").click({ position: { x: 6, y: 6 } }),
     () => faces(page).click(),
     () => page.keyboard.press("Escape"),
     () => page.keyboard.press("-"),
@@ -135,6 +135,34 @@ test("nothing else on the page moves, and the board comes back by a press, the f
     expect(await still(page)).toBe(full);
     expect(await yours(page)).toBe(at);
   }
+});
+
+test("a press on a small square is a press on that square, with somebody lit or nobody, and a black one goes in alone", async () => {
+  const page = await room("n=4&empty=1");
+  const full = await still(page);
+  const square = (cell: number) =>
+    page.locator(`.board g[data-cell="${cell}"] > rect`).first();
+  await stepBack(page);
+  await square(113).click();
+  expect(await still(page)).toBe(full);
+  expect(await yours(page)).toBe(113);
+  await expect(page.getByTestId("grid")).toBeFocused();
+
+  await stepBack(page);
+  await people(page).nth(1).click();
+  await expect(line(page)).toBeVisible();
+  await square(20).click();
+  expect(await still(page)).toBe(full);
+  expect(await yours(page)).toBe(20);
+  await expect(page.locator("g[data-lit]")).toHaveCount(0);
+
+  await stepBack(page);
+  await page
+    .locator('.board g:has(> rect[fill="var(--cell-block)"]) > rect')
+    .first()
+    .click();
+  expect(await still(page)).toBe(full);
+  expect(await yours(page)).toBe(20);
 });
 
 test("a press on somebody lights their squares, with Go to for anyone and Remove for the host", async () => {
@@ -238,10 +266,32 @@ test("a full crew is told why there is nothing to take, and a finished room keep
   ).toHaveCount(0);
 });
 
-test("a room opens with a look round and then the board, and waits for whoever started it", async () => {
+test("a room being solved opens with a look round and then the board, once in a tab, and waits for whoever started it", async () => {
   const joined = await room("n=4&opens=1");
   await expect(people(joined)).toHaveCount(4);
   await expect(joined.locator(".around")).toHaveCount(0, { timeout: 4_000 });
+  await joined.reload();
+  await expect(board(joined)).toBeVisible();
+  await staysAt(() => joined.locator(".around").count(), 0, 600);
+  await stepBack(joined);
+
+  // A press before the board is back is not lost.
+  const hasty = await room("n=4&opens=1&empty=1");
+  await expect(people(hasty)).toHaveCount(4);
+  await hasty.locator('.board g[data-cell="113"] > rect').first().click();
+  await expect(hasty.locator(".around")).toHaveCount(0);
+  expect(await yours(hasty)).toBe(113);
+  // Nor is a Tab, which is the next clue there and not the way to the people.
+  const quick = await room("n=4&opens=1&host=1&empty=1");
+  await expect(people(quick)).toHaveCount(4);
+  const first = await yours(quick);
+  await quick.keyboard.press("Tab");
+  await expect(quick.locator(".around")).toHaveCount(0);
+  expect(await yours(quick)).toBeGreaterThan(first);
+
+  const solved = await room("n=4&opens=1&solved=1");
+  await expect(solved.locator("[data-form=play]")).toBeVisible();
+  await staysAt(() => solved.locator(".around").count(), 0, 1_000);
 
   const started = await room("n=4&opens=1&host=1&empty=1");
   await staysAt(() => people(started).count(), 4, 2_600);
@@ -375,10 +425,14 @@ test("by keyboard alone: to the people, along them, and back to the board", asyn
   await page.keyboard.press("Escape");
   await expect(page.locator(".around")).toHaveCount(0);
   await expect(page.getByTestId("grid")).toBeFocused();
-  // The faces by keyboard go on to the people.
+  // The faces by keyboard go on to the people, and the small board is a button there.
   await faces(page).focus();
   await page.keyboard.press("Enter");
   await expect(people(page).first()).toBeFocused();
+  await page.getByRole("button", { name: "Back to the board" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".around")).toHaveCount(0);
+  await expect(page.getByTestId("grid")).toBeFocused();
 });
 
 test("what is said and shown never names the furniture, and everything to press says what it is", async () => {

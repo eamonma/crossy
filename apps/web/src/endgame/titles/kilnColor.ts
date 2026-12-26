@@ -1,11 +1,7 @@
-// The kiln's colours (design/post-game/ENDGAME.md 5.9, rulings 56 and 57). Pure: every colour the
-// canvas glazes with is a person's identity colour resolved to sRGB, and these rules turn it into
+// The kiln's colours (design/post-game/ENDGAME.md 5.9, ruling 56). Pure: every colour the
+// canvas glazes a tile with is a person's identity colour resolved to sRGB, and these rules turn it into
 // the glaze the porcelain wears.
 //
-//   the deep glaze   a figure's shading runs toward a darker glaze of its own hue, not toward
-//                    black (Fable's post.deep: OKLCH lightness halved, hue turned 12 degrees
-//                    warmer, chroma drawn in until it fits sRGB), so a round figure half in
-//                    shade never reads as mud
 //   the amber guard  the gold player's colour fires deeper, toward umber, so a glaze never reads as the house gold,
 //                    which is only ever the cell Crosstopher watches
 //   the thin glaze   the board's own wave glaze: a person's colour thinned over the bone body,
@@ -21,8 +17,6 @@ export const INK = "#17161a";
 export const BONE = "#edeae2";
 /** What the gold player's colour fires toward. */
 export const UMBER = "#5a2e0e";
-/** The satin's light: the warm body showing through where the glaze breaks thin. */
-export const SATIN: Rgb = [1, 0.975, 0.94];
 
 /** The identity palette's gold, light and dark (ui/identityRoster.ts). */
 const GOLD = ["#c29c0c", "#e9b12c"];
@@ -100,12 +94,6 @@ function fromOklch(L: number, C: number, H: number): Rgb {
 function toOklch(c: Rgb): { L: number; C: number; H: number } {
   const [L, a, b] = toOklab(c);
   return { L, C: Math.hypot(a, b), H: Math.atan2(b, a) };
-}
-
-/** The deep glaze of a colour: CSS's oklch(from C calc(l * 0.5) c calc(h - 12)). */
-export function deepOf(c: Rgb): Rgb {
-  const { L, C, H } = toOklch(c);
-  return fromOklch(L * 0.5, C, H - (12 * Math.PI) / 180);
 }
 
 /** CSS's color-mix(in oklch, a w, b), the hue the shorter way round. */
