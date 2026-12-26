@@ -9,8 +9,14 @@ import { initialOf, wholeName } from "../display-name";
 import { crewTitle } from "./names";
 import type { CrewTitle, NamedPerson } from "./names";
 import { nearestCrew } from "./nearest";
-import { crewNotification } from "./notification";
-import type { CrewNotificationSent, InvitationToSend } from "./notification";
+import { crewNotification, crewNotificationForAndroid } from "./notification";
+import type {
+  CrewNotificationForAndroid,
+  CrewNotificationSent,
+  InvitationToSend,
+} from "./notification";
+import { readDevice, readForgetDevice } from "../device";
+import type { Device } from "../device";
 import type { NearCrew, NearestInput } from "./nearest";
 import { placeInvitations } from "./placement";
 import type { Placement, PlacementInput } from "./placement";
@@ -64,6 +70,7 @@ function each<C extends { readonly name: string }>(
 it("reads every file of vectors/crews", () => {
   expect(readdirSync(folder).sort()).toEqual([
     "README.md",
+    "devices.json",
     "names.json",
     "nearest.json",
     "notification.json",
@@ -207,3 +214,29 @@ each(
     expect(crewNotification(given)).toStrictEqual(then);
   },
 );
+
+each(
+  "crews/notification.json: madeAndroid",
+  read<{ madeAndroid: Case<InvitationToSend, CrewNotificationForAndroid>[] }>(
+    "notification.json",
+  ).madeAndroid,
+  5,
+  ({ given, then }) => {
+    expect(crewNotificationForAndroid(given)).toStrictEqual(then);
+  },
+);
+
+interface Body<T> {
+  readonly name: string;
+  readonly input: unknown;
+  readonly then: T | null;
+}
+const devices = read<{ register: Body<Device>[]; forget: Body<string>[] }>(
+  "devices.json",
+);
+each("crews/devices.json: register", devices.register, 21, (c) => {
+  expect(readDevice(c.input)).toStrictEqual(c.then);
+});
+each("crews/devices.json: forget", devices.forget, 8, (c) => {
+  expect(readForgetDevice(c.input)).toBe(c.then);
+});
