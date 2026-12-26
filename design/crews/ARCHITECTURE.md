@@ -338,18 +338,21 @@ invitation is written, from the list its person would read at that moment, and o
 `waiting` there. That one test is why mute, quiet, the 30 days between two questions and "one start, one
 card" need no rules here: whatever the list does not say, a phone does not either.
 
-| Step      | Where                                 | What                                                                                  |
-| --------- | ------------------------------------- | ------------------------------------------------------------------------------------- |
-| Written   | the API, in the transaction           | the invitation, as before                                                             |
-| Committed | `apps/api/src/crews/notifying.ts`     | for each: is it waiting, what are its words, which phones                             |
-| Asked     | `POST /internal/push/invitation`      | one request for each invitation, not waited for by the person who started             |
-| Sent      | the session, `apps/session/src/push/` | an alert for each phone, by the sender the Live Activity uses; its own topic and type |
-| Answered  | the API                               | the tokens Apple says are gone are forgotten, unless they were registered again since |
+| Step      | Where                                 | What                                                                                            |
+| --------- | ------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Written   | the API, in the transaction           | the invitation, as before                                                                       |
+| Committed | `apps/api/src/crews/notifying.ts`     | for each: is it waiting, what are its words, which phones                                       |
+| Asked     | `POST /internal/push/invitation`      | one request for each invitation, not waited for by the person who started                       |
+| Sent      | the session, `apps/session/src/push/` | an alert for each phone, by the sender the Live Activity uses; its own topic and type           |
+| Answered  | the API                               | the tokens Apple or Google says are gone are forgotten, unless they were registered again since |
 
 - **A question waits 15 seconds.** Making a crew and starting its next puzzle is one press and two
   requests, so the question is written a moment before the puzzle that holds it back. The wait also
   spares somebody still looking at the finish, whose screen has shown it by then.
-- **Sent again only when the connection failed.** Then nobody can say whether Apple took it. Both copies
+- **An Android phone is sent data, not words to show.** The app draws the notification, because only the
+  app can put Join and Not now under it. Google carries it, through Firebase, and a phone is known by its
+  installation ID, since Firebase is retiring the older tokens.
+- **Sent again only when the connection failed.** Then nobody can say whether Apple or Google took it. Both copies
   have the invitation's id, so a phone shows one.
 - **Lost is allowed.** A slow session, a restart or a fault loses a notification and nothing else: the
   invitation still waits on home. On a restart the API sends the questions it was holding.

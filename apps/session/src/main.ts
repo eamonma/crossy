@@ -25,6 +25,7 @@ import {
   readApnsCredentials,
 } from "./push/emitter";
 import type { ActivityPushEmitter } from "./push/emitter";
+import { FcmAdapter, readFcmCredentials } from "./push/fcm";
 import { createSessionServer } from "./server";
 
 // The JWK Set shape the auth port expects, named without importing `jose` (a service never
@@ -90,10 +91,20 @@ async function main(): Promise<void> {
     apns === null
       ? (console.log(
           "APNs env incomplete (APNS_TEAM_ID / APNS_KEY_ID / APNS_PRIVATE_KEY): " +
-            "Live Activity push emitter is INERT and invitations are not sent to phones",
+            "Live Activity push emitter is INERT and invitations are not sent to iPhones",
         ),
         createInertEmitter())
       : new LiveActivityPushEmitter({ pool, adapter: apns });
+
+  // Firebase, for Android phones. With any of its three absent it is not built, and an Android phone is
+  // sent nothing.
+  const fcmCreds = readFcmCredentials(process.env);
+  if (fcmCreds === null)
+    console.log(
+      "FCM env incomplete (FCM_PROJECT_ID / FCM_CLIENT_EMAIL / FCM_PRIVATE_KEY): " +
+        "nothing is sent to Android phones",
+    );
+  const fcm = fcmCreds === null ? null : new FcmAdapter(fcmCreds);
 
   // Product analytics (posthog-node behind the src/analytics port). Absent POSTHOG_TOKEN
   // selects the noop and the SDK is never constructed, so dev machines and CI capture
@@ -119,7 +130,7 @@ async function main(): Promise<void> {
     host: process.env["HOST"] ?? "0.0.0.0",
     port: Number(process.env["PORT"] ?? "8081"),
     pushEmitter,
-    ...(apns !== null ? { alerts: apns } : {}),
+    phones: { apple: apns ?? undefined, google: fcm ?? undefined },
     analytics,
     ...(internalBearer !== undefined && internalBearer !== ""
       ? { internalBearer }

@@ -71,6 +71,10 @@ is worth a push (rate and change gating), `tokens.ts` reads the tokens the API r
 otherwise the emitter is inert and the rest of the service runs unchanged, so dev and CI never
 touch APNs.
 
+An invitation's notification (`invitation.ts`, PROTOCOL.md section 12d) goes to an iPhone through the
+same adapter and to an Android phone through `fcm.ts`, the Firebase Cloud Messaging HTTP v1 API. That
+one signs in with a Google service account and is built only when its three variables are set.
+
 ## Analytics (`src/analytics/`)
 
 A noop-by-default PostHog port, enabled by `POSTHOG_TOKEN`; the event vocabulary is
@@ -133,17 +137,18 @@ Structured lines carry ids, codes, and counts only, never cell values (INV-6):
 
 Read only in `main.ts` (12-factor), passed to `createSessionServer`:
 
-| Variable                                            | Required | Purpose                                                                                                |
-| --------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`                                      | yes      | Postgres connection (the `crossy_session` role in production).                                         |
-| `SUPABASE_ISSUER`                                   | yes      | Token issuer for the auth port (JWKS derived from it).                                                 |
-| `INTERNAL_BEARER_TOKEN`                             | no       | Enables the internal endpoints (membership-changed, live-activity-registered); unset disables them.    |
-| `PORT` / `HOST`                                     | no       | Listen address (defaults 8081 / 0.0.0.0).                                                              |
-| `INTERNAL_PORT`                                     | no       | Separate private port for `/internal` (Railway deploy); unset serves `/internal` on the public `PORT`. |
-| `APNS_TEAM_ID` / `APNS_KEY_ID` / `APNS_PRIVATE_KEY` | no       | APNs credentials for the Live Activity push emitter; with any absent the emitter is inert.             |
-| `PASSIVATE_AFTER_MS`                                | no       | Override the idle-passivation window (DESIGN.md section 15); unset uses the server default.            |
-| `POSTHOG_TOKEN`                                     | no       | Enables product analytics (posthog-node); unset selects a noop and the SDK is never constructed.       |
-| `POSTHOG_HOST`                                      | no       | PostHog ingestion host; defaults to `https://us.i.posthog.com`.                                        |
+| Variable                                                  | Required | Purpose                                                                                                                                                                         |
+| --------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                            | yes      | Postgres connection (the `crossy_session` role in production).                                                                                                                  |
+| `SUPABASE_ISSUER`                                         | yes      | Token issuer for the auth port (JWKS derived from it).                                                                                                                          |
+| `INTERNAL_BEARER_TOKEN`                                   | no       | Enables the internal endpoints (membership-changed, live-activity-registered); unset disables them.                                                                             |
+| `PORT` / `HOST`                                           | no       | Listen address (defaults 8081 / 0.0.0.0).                                                                                                                                       |
+| `INTERNAL_PORT`                                           | no       | Separate private port for `/internal` (Railway deploy); unset serves `/internal` on the public `PORT`.                                                                          |
+| `APNS_TEAM_ID` / `APNS_KEY_ID` / `APNS_PRIVATE_KEY`       | no       | APNs credentials for the Live Activity push emitter; with any absent the emitter is inert.                                                                                      |
+| `FCM_PROJECT_ID` / `FCM_CLIENT_EMAIL` / `FCM_PRIVATE_KEY` | no       | A Google service account that may send Firebase messages (`project_id`, `client_email` and `private_key` in its JSON file); with any absent, nothing is sent to Android phones. |
+| `PASSIVATE_AFTER_MS`                                      | no       | Override the idle-passivation window (DESIGN.md section 15); unset uses the server default.                                                                                     |
+| `POSTHOG_TOKEN`                                           | no       | Enables product analytics (posthog-node); unset selects a noop and the SDK is never constructed.                                                                                |
+| `POSTHOG_HOST`                                            | no       | PostHog ingestion host; defaults to `https://us.i.posthog.com`.                                                                                                                 |
 
 ## Testing
 
