@@ -104,6 +104,7 @@ enum SlopWords {
         case .code(.denied): return Copy.slop.link.denied.body
         case .notOpen: return no.notOpen
         case .code(.crewNotFound): return no.crew
+        case .noCrew(let said): return said
         // A crew has a limit of its own.
         case .often: return forCrew ? Copy.crews.newGame.tooMany : no.often
         case .signedOut: return Copy.common.errors.unauthorized

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by packages/icons (pnpm icons:gen). Change the shape there. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M8.9 1.75l4.6 3.9a1.4 1.4 0 0 1 .5 1.07v5.88a1.4 1.4 0 0 1-1.4 1.4H10V9.8a.8.8 0 0 0-.8-.8H6.8a.8.8 0 0 0-.8.8V14H3.4A1.4 1.4 0 0 1 2 12.6V6.72a1.4 1.4 0 0 1 .5-1.07l4.6-3.9a1.4 1.4 0 0 1 1.8 0z" />
+</vector>

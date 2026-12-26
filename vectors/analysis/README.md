@@ -268,10 +268,9 @@ client twins were byte-identical when promoted, so nothing was reconciled.
 Consumers, each pinned by a local test that reads this file:
 
 - Web: `apps/web/src/ui/titlesReadout.test.ts` pins `TITLE_COPY` labels.
-- iOS: `apps/ios/Tests/CrossyUITests/TitleLabelsVectorTests.swift` pins `TitleLadder` labels.
-- Android: `apps/android/ui/src/test/kotlin/crossy/ui/TitleLabelsVectorTests.kt` pins `TitleLadder`
-  labels.
 - API: `apps/api/src/share/titleLabels.test.ts` pins the server card's `TITLE_LABELS`.
+
+The iOS and Android apps show these titles only on the server's card, so neither keeps a map of its own.
 
 A client MUST still ignore an unknown key (PROTOCOL.md §12): the ladder grows server-first, and a
 label absent here means a surface renders one fewer credit, never a crash. INV-6 holds trivially:

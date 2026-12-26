@@ -16,6 +16,8 @@ public struct CrewPageScreen: View {
     /// Into the waiting room of a puzzle being made for the crew.
     private let onWait: (String) -> Void
     private let onStart: (String) -> Void
+    /// Shares the crew's link, once it is known. A new crew has none until somebody wants it.
+    private let onShare: (_ link: @escaping () async -> URL?) -> Void
     private let onHome: () -> Void
     @State private var isNaming = false
     @State private var typed = ""
@@ -31,7 +33,8 @@ public struct CrewPageScreen: View {
 
     public init(
         crewId: String, crews: CrewsModel, zoom: RoomZoomSource? = nil, onRoom: @escaping (String) -> Void,
-        onWait: @escaping (String) -> Void, onStart: @escaping (String) -> Void, onHome: @escaping () -> Void,
+        onWait: @escaping (String) -> Void, onStart: @escaping (String) -> Void,
+        onShare: @escaping (_ link: @escaping () async -> URL?) -> Void, onHome: @escaping () -> Void,
         onNotificationSettings: (() -> Void)? = nil, onTurnOnNotifications: (() -> Void)? = nil
     ) {
         _model = State(initialValue: CrewPageModel(crewId: crewId, crews: crews))
@@ -39,6 +42,7 @@ public struct CrewPageScreen: View {
         self.onRoom = onRoom
         self.onWait = onWait
         self.onStart = onStart
+        self.onShare = onShare
         self.onHome = onHome
         self.onNotificationSettings = onNotificationSettings
         self.onTurnOnNotifications = onTurnOnNotifications
@@ -49,6 +53,7 @@ public struct CrewPageScreen: View {
             .background(Color(rgb: ground.tokens.canvas).ignoresSafeArea())
             .environment(\.avatarImageCache, avatarCache)
             .toolbar { bar }
+            .onAppear { model.opened() }
             .task(id: scene) {
                 // Who is solving changes while the page is open. Nothing is asked from behind.
                 while scene != .background, !Task.isCancelled {
@@ -67,6 +72,9 @@ public struct CrewPageScreen: View {
             ) { question in
                 Button(question.yes, role: question.act == .newLink ? nil : .destructive) {
                     Task { if await model.confirm(question) { onHome() } }
+                }
+                if let instead = question.instead {
+                    Button(instead) { Task { await model.instead() } }
                 }
             } message: { question in
                 Text(verbatim: question.body)
@@ -103,7 +111,7 @@ public struct CrewPageScreen: View {
                 .listRowInsets(EdgeInsets())
             if !crew.making.isEmpty { making(crew) }
             if crew.on.count > 1 { inProgress(crew) }
-            if crew.people.count > 1 { switchSection }
+            if model.hasSwitch { switchSection }
             solved(crew)
         }
         #if os(iOS)
@@ -143,7 +151,7 @@ public struct CrewPageScreen: View {
         let size: CGFloat = type.isAccessibilitySize ? 220 : 318
         return CrewTable(
             chairs: CrewChair.of(crew.people, you: model.you, here: on?.here), you: model.you, size: size,
-            showsNames: chairsAreNamed(crew), menu: { details($0, crew) }
+            showsNames: chairsAreNamed(crew), menu: model.isMade ? { details($0, crew) } : nil
         ) {
             if let on {
                 CrewPuzzleFaceView(face: on.face).frame(width: size * 0.29, height: size * 0.29)
@@ -170,24 +178,21 @@ public struct CrewPageScreen: View {
     @ViewBuilder
     private func main(_ crew: Crew, _ on: CrewPuzzleOn?) -> some View {
         if let on {
-            CrewMainButton(
-                on.inRoom ? Copy.crews.page.openPuzzle : Copy.crews.page.joinPuzzle, isBusy: model.isBusy
-            ) { enter(on) }
+            CrewMainButton(CrewWords.enter(inRoom: on.inRoom), isBusy: model.isBusy) { enter(on) }
+                .accessibilityHint(Text(verbatim: CrewWords.puzzle(on.face)))
         } else if crew.people.count < 2 {
-            // Alone, the link is the next thing to do.
-            if let url = linkURL {
-                ShareLink(item: url) {
-                    Text(verbatim: Copy.crews.settings.shareLink).font(.headline)
-                        .foregroundStyle(Color(rgb: ground.tokens.canvas)).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
-                .tint(Color(rgb: ground.tokens.ink))
+            // Alone, the link is the next thing to do, and a puzzle can wait there for whoever comes.
+            VStack(spacing: 4) {
+                CrewMainButton(Copy.crews.settings.shareLink, isBusy: model.isBusy, action: share)
+                CrewOtherButton(crew.startTitle) { onStart(crew.crewId) }.disabled(model.isBusy)
             }
         } else {
-            CrewMainButton(crew.lastSolvedAt == nil ? Copy.crews.page.startFirst : Copy.crews.page.start) {
-                onStart(crew.crewId)
-            }
+            CrewMainButton(crew.startTitle) { onStart(crew.crewId) }
         }
+    }
+
+    private func share() {
+        onShare { [model] in await model.linkToShare().flatMap(URL.init(string:)) }
     }
 
     private func enter(_ puzzle: CrewPuzzleOn) {
@@ -257,8 +262,7 @@ public struct CrewPageScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
                     CrewMainButton(
-                        puzzle.inRoom ? Copy.crews.page.openPuzzle : Copy.crews.page.joinPuzzle,
-                        isWide: false, isBusy: model.isBusy
+                        CrewWords.enter(inRoom: puzzle.inRoom), isWide: false, isBusy: model.isBusy
                     ) { enter(puzzle) }
                     .fixedSize()
                     .accessibilityHint(Text(verbatim: said.title))
@@ -276,10 +280,10 @@ public struct CrewPageScreen: View {
                     Text(verbatim: CrewWords.puzzle(puzzle.face)).font(.body.weight(.semibold))
                     Spacer(minLength: 4)
                     CrewMainButton(
-                        puzzle.inRoom ? Copy.crews.page.openPuzzle : Copy.crews.page.joinPuzzle,
-                        isWide: false, isBusy: model.isBusy
+                        CrewWords.enter(inRoom: puzzle.inRoom), isWide: false, isBusy: model.isBusy
                     ) { enter(puzzle) }
                     .fixedSize()
+                    .accessibilityHint(Text(verbatim: CrewWords.puzzle(puzzle.face)))
                 }
             }
         }
@@ -367,29 +371,26 @@ public struct CrewPageScreen: View {
 
     // MARK: The bar
 
-    private var linkURL: URL? { model.link.flatMap { URL(string: $0.address) } }
-
     @ToolbarContentBuilder private var bar: some ToolbarContent {
         ToolbarItemGroup(placement: BarPlacement.trailing) {
             if model.crew != nil, model.load != .missing {
-                if let url = linkURL {
-                    ShareLink(item: url) {
-                        Label(Copy.crews.settings.shareLink, systemImage: "square.and.arrow.up")
-                    }
-                }
+                Button(Copy.crews.settings.shareLink, systemImage: "square.and.arrow.up", action: share)
+                    .disabled(model.isBusy)
                 Menu {
                     Button(renameTitle, systemImage: "pencil") {
                         typed = model.crew?.name ?? ""
                         isNaming = true
                     }
-                    Button(Copy.crews.settings.newLink, systemImage: "arrow.triangle.2.circlepath") {
-                        model.ask(to: .newLink)
+                    if model.isMade {
+                        Button(Copy.crews.settings.newLink, systemImage: "arrow.triangle.2.circlepath") {
+                            model.ask(to: .newLink)
+                        }
+                        Divider()
+                        Button(
+                            Copy.crews.settings.leave, systemImage: "rectangle.portrait.and.arrow.right",
+                            role: .destructive
+                        ) { model.ask(to: .leave) }
                     }
-                    Divider()
-                    Button(
-                        Copy.crews.settings.leave, systemImage: "rectangle.portrait.and.arrow.right",
-                        role: .destructive
-                    ) { model.ask(to: .leave) }
                 } label: {
                     Label(Copy.crews.settings.title, systemImage: "ellipsis")
                 }

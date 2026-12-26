@@ -15,7 +15,7 @@ export const sidebarMeta = {
           aria-current={route.kind === "puzzles" ? "page" : undefined}
           variant="muted"
         >
-          <FileTextIcon />
+          <SquareIcon name="puzzles" />
           <span>{Copy.shell.nav.puzzles}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>

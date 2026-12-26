@@ -113,7 +113,7 @@ private fun GridStudioPreview() {
             values = mapOf(0 to "H", 1 to "E", 2 to "L", 3 to "L", 4 to "O", 5 to "D"),
             selection = GridSelection(2, isAcross = true),
             activeWord = geometry.wordCells(2, true),
-            presence = mapOf(6 to listOf(PresenceMark(PreviewFixtures.MATE, "A", ground.rosterColor(IdentityRoster.poppy), isAcross = false))),
+            presence = mapOf(6 to listOf(PresenceMark(PreviewFixtures.MATE, "A", ground.rosterColor(IdentityRoster.orange), isAcross = false))),
             ground = ground,
             cursorTint = ground.rosterColor(IdentityRoster.violet),
             modifier = Modifier.fillMaxSize(),
@@ -132,9 +132,9 @@ private fun GridObservatoryPreview() {
             values = mapOf(0 to "H", 1 to "E", 2 to "L", 3 to "L", 4 to "O", 5 to "D"),
             selection = GridSelection(11, isAcross = false),
             activeWord = geometry.wordCells(11, false),
-            presence = mapOf(6 to listOf(PresenceMark(PreviewFixtures.MATE, "A", ground.rosterColor(IdentityRoster.poppy), isAcross = false))),
+            presence = mapOf(6 to listOf(PresenceMark(PreviewFixtures.MATE, "A", ground.rosterColor(IdentityRoster.orange), isAcross = false))),
             ground = ground,
-            cursorTint = ground.rosterColor(IdentityRoster.cobalt),
+            cursorTint = ground.rosterColor(IdentityRoster.blue),
             modifier = Modifier.fillMaxSize(),
         )
     }

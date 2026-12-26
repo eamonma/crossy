@@ -17,9 +17,9 @@ surfaces, and iOS.
 `roster.json` freezes that contract:
 
 - `slots` — the twelve slots in canonical order, each with its `light` and `dark` hex. The
-  `dark` column is the one `apps/session/src/push/roster.ts` already ships; the `light`
-  column is iOS's (`apps/ios/Sources/CrossyDesign/IdentityRoster.swift`), adopted here as
-  the shared source so web can render both grounds.
+  hexes may be tuned; the order and the count may not, since a slot is who wears it. No two
+  colours are closer than 0.12 in OKLab, by day or by night
+  (`packages/protocol/src/roster.test.ts`), and a change here is a change in every copy below.
 - `slotForWireColor` — `wire -> slot` cases pinning the `value % 12` bucketing (including the
   wrap at 12 and the fact that a roster hex does not round-trip to its own slot).
 
@@ -27,10 +27,11 @@ surfaces, and iOS.
 
 - Web: `apps/web/src/ui/identityRoster.test.ts` pins `IDENTITY_ROSTER` and `slotForWireColor`
   in `apps/web/src/ui/identityRoster.ts` to this file.
+- API: `apps/api/src/share/identityRoster.test.ts` does the same for the share card's copy.
 
-`apps/session/src/push/roster.ts` and iOS `IdentityRoster.swift` carry their own copies today,
-each pinned by a local test to the same values. Pointing those two tests at this vector is a
-clean follow-up that makes all three provably identical from one source.
+`apps/session/src/push/roster.ts`, iOS `IdentityRoster.swift` and Android `IdentityRoster.kt` carry
+their own copies today, each pinned by a local test to the same values. Pointing those tests at
+this vector is a clean follow-up that makes all five provably identical from one source.
 
 ## room-colors.json
 

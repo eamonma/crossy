@@ -14,20 +14,24 @@ final class SlopPosterModel {
     /// Whom it is for, nil for just this person. Asking a crew notifies its people, so nobody is chosen here
     /// but by the person, or by the crew's page they came from.
     private var chosen: String?
+    private let from: String?
 
     init(ask: SlopAskModel, crews: CrewsModel, from crewId: String? = nil) {
         self.ask = ask
         known = crews
         chosen = crewId
+        from = crewId
     }
 
     // MARK: Whom for
 
     /// The crews there are to choose from. With none there is nothing to choose.
-    var crews: [Crew] { known.known }
+    var crews: [Crew] { known.toChoose(for: from) }
     var you: String { known.you }
     /// The crew that will be asked: one whose name is on the screen, or nobody.
-    var crew: Crew? { chosen.flatMap(known.crew) }
+    var crew: Crew? {
+        chosen.map(known.idNow).flatMap { id in crews.first { $0.crewId == id } }
+    }
     var crewName: String? { crew.map(name) }
     func name(_ crew: Crew) -> String { CrewWords.name(crew.brief, you: you) }
     func choose(_ crewId: String?) {
@@ -51,8 +55,19 @@ final class SlopPosterModel {
     var canMake: Bool { step == .choosing && ask.canMake && !ask.isOpening }
     func make() async {
         guard canMake else { return }
-        ask.crewId = crew?.crewId
-        await ask.make()
+        let whom = crew?.crewId
+        await ask.make {
+            guard whom == NewCrew.id else {
+                ask.crewId = whom
+                return nil
+            }
+            switch await known.keepNewCrew() {
+            case .success(let made):
+                ask.crewId = made.crewId
+                return nil
+            case .failure(let failure): return SlopFailure(.noCrew(CrewWords.whyNot(failure)))
+            }
+        }
         // They have left the crew, or been removed from it, since the crews were read.
         if ask.refused?.has(.crewNotFound) == true { await known.reload() }
     }

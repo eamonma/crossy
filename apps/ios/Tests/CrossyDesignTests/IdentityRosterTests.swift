@@ -10,18 +10,18 @@ import XCTest
 final class IdentityRosterTests: XCTestCase {
     /// The DESIGN.md §3 table, verbatim: name, light ground, dark ground.
     private static let table: [(name: String, light: UInt32, dark: UInt32)] = [
-        ("violet", 0x6F66D4, 0x9D95FF),
-        ("poppy", 0xDE5722, 0xFF7A50),
-        ("teal", 0x17917F, 0x3BC7B4),
-        ("magenta", 0xC2497D, 0xE06B9E),
-        ("ochre", 0xC98A1B, 0xE0A93E),
-        ("cobalt", 0x3D6BD6, 0x6E93E8),
-        ("moss", 0x6B8F3C, 0x90B45E),
-        ("rust", 0xB0503C, 0xD97862),
-        ("plum", 0x8A4E9E, 0xB278C6),
-        ("cyan", 0x2596A8, 0x4FBCCE),
-        ("coral", 0xE06A5A, 0xF4917F),
-        ("slate", 0x5E6B8C, 0x8C99BA),
+        ("violet", 0x8B68E8, 0xC0A8FF),
+        ("orange", 0xF56C2A, 0xFF7C00),
+        ("teal", 0x01887E, 0x16C2A5),
+        ("pink", 0xE5619D, 0xFF8CC0),
+        ("gold", 0xC29C0C, 0xE9B12C),
+        ("blue", 0x0A6ADB, 0x5295FE),
+        ("green", 0x599D33, 0x93C850),
+        ("brown", 0x98551B, 0xB98963),
+        ("plum", 0x883498, 0xC56ED6),
+        ("sky", 0x37A5D3, 0x68C3ED),
+        ("red", 0xD32C3B, 0xFC596C),
+        ("slate", 0x485570, 0x9698BA),
     ]
 
     // ID-8: the structure is fixed at twelve.
@@ -63,11 +63,11 @@ final class IdentityRosterTests: XCTestCase {
 
     // Hex round-trip sanity for the value type the roster is built from.
     func test_rgbColorHexFormatting() {
-        XCTAssertEqual(RGBColor(0x6F66D4).hexString, "#6F66D4")
+        XCTAssertEqual(RGBColor(0x8B68E8).hexString, "#8B68E8")
         XCTAssertEqual(RGBColor(0x000000).hexString, "#000000")
         XCTAssertEqual(RGBColor(0x00000F).hexString, "#00000F")
         XCTAssertEqual(RGBColor(0xFFFFFF).hexString, "#FFFFFF")
-        XCTAssertEqual(RGBColor(red: 0x9D, green: 0x95, blue: 0xFF).rgb24, 0x9D95FF)
+        XCTAssertEqual(RGBColor(red: 0xC0, green: 0xA8, blue: 0xFF).rgb24, 0xC0A8FF)
     }
 
     // Wire-color slotting (PROTOCOL.md §4 participant `color`; the server's string
@@ -81,6 +81,14 @@ final class IdentityRosterTests: XCTestCase {
         XCTAssertEqual(
             IdentityRoster.color(forWireColor: "#7F77DD")?.name,
             IdentityRoster.colors[5].name)
+    }
+
+    // Before the server has said a colour, the one it will say.
+    func test_wireSlot_isTheSlotOfTheColourTheServerDerives() {
+        for userId in ["maya", "priya", "b9c1f0ce-6b0a-4f3e-9a52-0d6f0c1e7a11"] {
+            let wire = RGBColor(IdentityHash.fnv1a32(userId) & 0xFFFFFF).hexString
+            XCTAssertEqual(IdentityRoster.wireSlot(for: userId), IdentityRoster.slot(forWireColor: wire))
+        }
     }
 
     // Hex digits fold bytewise, case-insensitive (INV-1: ASCII-only, no locale).

@@ -226,7 +226,7 @@ describe("the Settings copy ratchet", () => {
       await proseIn("export const b = (n: number) => `${n} to fix`;"),
     ).toEqual([1]);
     expect(
-      await proseIn('export const c = ["ongoing", "EXPIRED", "?", "#8C99BA"];'),
+      await proseIn('export const c = ["ongoing", "EXPIRED", "?", "#9698BA"];'),
     ).toEqual([]);
   });
   for (const file of roomHelpers)

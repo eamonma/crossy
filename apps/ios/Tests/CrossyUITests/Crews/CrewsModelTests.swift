@@ -285,6 +285,37 @@ final class CrewsModelTests: XCTestCase {
         XCTAssertEqual(model.message?.text, Copy.common.removedByHost)
     }
 
+    // MARK: From a crew's picture on Rooms
+
+    func test_intoAPuzzleBeingMade_whoeverIsInTheWaitingRoomGoesStraightIn_PROTOCOL12e() async {
+        await open()
+        var went: [CrewDestination] = []
+        model.onGo = { to, _ in went.append(to) }
+        await model.enter(Sample.making(inRoom: true), of: "sun")
+        XCTAssertEqual(server.calls("joinMaking"), [])
+        await model.enter(Sample.making(), of: "sun")
+        // The puzzle landed since the crews were read.
+        server.joinedMaking = .success(.game("g"))
+        await model.enter(Sample.making(), of: "sun")
+        XCTAssertEqual(went, [.waitingRoom("w"), .waitingRoom("w"), .room(gameId: "g")])
+        server.joinedMaking = .failure(CrewsFailure(.code(.slopOver), how: "neverMade"))
+        let reads = server.calls("crews").count
+        await model.enter(Sample.making(), of: "sun")
+        XCTAssertEqual(model.message?.text, Copy.crews.error.neverMade)
+        XCTAssertEqual(went.count, 3)
+        XCTAssertEqual(server.calls("crews").count, reads + 1)
+    }
+
+    func test_intoAPuzzle_whoeverHasASeatGoesStraightIn() async {
+        await open()
+        var went: [CrewDestination] = []
+        model.onGo = { to, _ in went.append(to) }
+        await model.enter(Sample.on("g", inRoom: true), of: "sun")
+        XCTAssertEqual(server.calls("joinPuzzle"), [])
+        await model.enter(Sample.on("g"), of: "sun")
+        XCTAssertEqual(went, [.room(gameId: "g"), .room(gameId: "game")])
+    }
+
     // MARK: The seam for notifications
 
     func test_somebodyWithACrew_isAskedAboutNotifications_whereverTheyJoined() async {

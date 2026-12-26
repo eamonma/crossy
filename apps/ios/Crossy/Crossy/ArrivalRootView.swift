@@ -131,6 +131,10 @@ struct ArrivalRootView: View {
     @State private var slopGame: (waitingRoomId: String, gameId: String)?
     /// A waiting room's link put by while somebody signs in another way.
     @State private var slopLinkWaits: SlopToken?
+    /// A crew's link in the system share sheet.
+    @State private var sharedCrewLink: SharedCrewLink?
+    /// From the press that shares a crew's link to the end of its sheet: a new crew is made in between.
+    @State private var isSharingCrew = false
     /// How the person came into the room they are in, where it was from their crews.
     @State private var arrival: CrewsArrival?
     @Namespace private var joinZoom
@@ -260,6 +264,9 @@ struct ArrivalRootView: View {
         }
         .sheet(isPresented: showsCrewLink) { crewLinkSheet }
         .sheet(isPresented: showsSlopLink) { slopLinkSheet }
+        .sheet(item: $sharedCrewLink, onDismiss: { isSharingCrew = false }) { link in
+            ShareSheet(activityItems: [link.url]).presentationDetents([.medium, .large])
+        }
         .sheet(item: $notificationAsk, onDismiss: { model.crews.answerNotifications() }) { reason in
             NotificationAskSheet(
                 reason: reason, you: model.crews.you,
@@ -546,7 +553,7 @@ struct ArrivalRootView: View {
     /// design/settings/UX.md), so its pages push within the sheet.
     private var signedInShell: some View {
         TabView(selection: $tab) {
-            Tab(Copy.shell.nav.rooms, systemImage: "house", value: ShellTab.rooms) {
+            Tab(value: ShellTab.rooms) {
                 NavigationStack(path: $path) {
                     RoomsScreen(
                         loadPage: { before in await model.rooms.loadPage(before: before) },
@@ -583,6 +590,7 @@ struct ArrivalRootView: View {
                         onOpenSettings: { sheets.settings = true },
                         crews: crewsOnRooms
                     )
+                    .safeAreaInset(edge: .bottom) { CrewLeftLines(crews: model.crews) }
                     .safeAreaInset(edge: .bottom) { planCard }
                     // The Rooms nav bar is VISIBLE but title-less now (the
                     // toolbar-adoption ruling, DESIGN.md §4): the screen keeps
@@ -632,9 +640,11 @@ struct ArrivalRootView: View {
                 // here has no such race, and the path empties at the start of a button
                 // pop so the bar rides that animation.
                 .toolbar(path.contains(where: \.isRoom) ? .hidden : .visible, for: .tabBar)
+            } label: {
+                Label { Text(verbatim: Copy.shell.nav.rooms) } icon: { SquareIcon.rooms.image }
             }
             .badge(model.crews.waiting)
-            Tab(Copy.shell.nav.puzzles, systemImage: "squareshape.split.3x3", value: ShellTab.puzzles) {
+            Tab(value: ShellTab.puzzles) {
                 NavigationStack(path: $puzzlesPath) {
                     PuzzlesScreen(
                         loadPage: { before in await model.puzzles.loadPage(before: before) },
@@ -667,6 +677,7 @@ struct ArrivalRootView: View {
                     // navigation bar stays hidden (the RoomsScreen pattern); the room
                     // hides its own bar in the destination.
                     .toolbar(.hidden, for: .navigationBar)
+                    .safeAreaInset(edge: .bottom) { CrewLeftLines(crews: model.crews) }
                     .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews) }
                     .safeAreaInset(edge: .bottom) { planCard }
                     .navigationDestination(for: ArrivalRoute.self) { route in
@@ -690,6 +701,8 @@ struct ArrivalRootView: View {
                 // path exactly as Rooms keys off its own (and for the same first-push
                 // reason: never attached to the destination).
                 .toolbar(puzzlesPath.isEmpty ? .visible : .hidden, for: .tabBar)
+            } label: {
+                Label { Text(verbatim: Copy.shell.nav.puzzles) } icon: { SquareIcon.puzzles.image }
             }
         }
         // What a board says of the invitations: how many, on its way out.
@@ -927,7 +940,7 @@ struct ArrivalRootView: View {
     private var crewsScreen: CrewsScreen {
         let isCovered =
             sheets.join || sheets.settings || showNameOnboarding || isChoosing || pendingCrew.token != nil
-            || pendingSlop.token != nil
+            || pendingSlop.token != nil || isSharingCrew
             || notificationAsk != nil
         switch tab == .rooms ? path.last : puzzlesPath.last {
         case .room(let gameId, _): return .room(gameId)
@@ -954,15 +967,8 @@ struct ArrivalRootView: View {
         CrewsOnRooms(
             model: model.crews,
             onOpenCrew: { path = [.crew($0)] },
-            onOpenPuzzle: { crew, puzzle in
-                Task {
-                    if puzzle.inRoom {
-                        openCrewRoom(puzzle.face.gameId)
-                    } else {
-                        await model.crews.enter(puzzle, of: crew.crewId)
-                    }
-                }
-            },
+            onOpenPuzzle: { crew, puzzle in Task { await model.crews.enter(puzzle, of: crew.crewId) } },
+            onOpenMaking: { crew, making in Task { await model.crews.enter(making, of: crew.crewId) } },
             onStart: startPuzzle(for:))
     }
 
@@ -997,12 +1003,26 @@ struct ArrivalRootView: View {
         return CrewPageScreen(
             crewId: crewId, crews: model.crews, zoom: RoomZoomSource(namespace: roomZoom),
             onRoom: openCrewRoom(_:), onWait: openCrewWait(_:), onStart: startPuzzle(for:),
-            onHome: { path.removeAll() },
+            onShare: shareCrewLink(_:), onHome: { path.removeAll() },
             onNotificationSettings: settings, onTurnOnNotifications: turnOn
         )
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) { CrewLeftLines(crews: model.crews) }
         .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews) }
+    }
+
+    private func shareCrewLink(_ link: @escaping () async -> URL?) {
+        guard !isSharingCrew else { return }
+        isSharingCrew = true
+        Task {
+            // Somebody who has gone back meanwhile finds the crew on Rooms.
+            if let url = await link(), tab == .rooms, case .crew? = path.last {
+                sharedCrewLink = SharedCrewLink(url: url)
+            } else {
+                isSharingCrew = false
+            }
+        }
     }
 
     /// Into a crew's room, out of the picture that was pressed where there is one on screen.
@@ -1162,6 +1182,11 @@ struct ArrivalRootView: View {
     }
 }
 
+private struct SharedCrewLink: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+
 /// The room's navigation-bar chrome (the toolbar-adoption ruling, DESIGN.md §4).
 /// The bar is VISIBLE and title-less now (the room draws no title; the board
 /// bleeds to the top edge under the bar's glass items, the full-bleed
@@ -1245,10 +1270,13 @@ private struct SettingsSheet: View {
                 appVersion: model.appVersion,
                 appBuild: model.appBuild,
                 onSignOut: {
-                    Task { await model.session.signOut() }
+                    Task {
+                        await model.crews.sendLeavings()
+                        await model.session.signOut()
+                    }
                 },
                 onDeleteAccount: {
-                    await model.session.deleteAccount()
+                    await model.crews.whileDeleting { await model.session.deleteAccount() }
                 },
                 // The Profile page's name editor: PATCH /me digested to the typed outcome
                 // the row keys on. On success the model adopts the canonical name into

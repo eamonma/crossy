@@ -88,13 +88,33 @@ final class CrewPageModelTests: XCTestCase {
         XCTAssertEqual(alone.question?.body, Copy.crews.confirm.leave.last)
     }
 
-    func test_leaving_goesHome_andSaysSoThere() async throws {
+    func test_leaving_goesToRooms_whichSaysSoWithTheTimeToUndoIt() async throws {
         let model = await open(Sample.crew())
         model.ask(to: .leave)
         let left = await model.confirm(try XCTUnwrap(model.question))
         XCTAssertTrue(left)
-        XCTAssertEqual(server.calls("leave"), ["leave sun"])
-        XCTAssertEqual(crews.message?.text, Copy.crews.said.left(crew: "Sunday crew"))
+        XCTAssertEqual(server.calls("leave"), [])
+        XCTAssertEqual(crews.left, [CrewLeft(crewId: "sun", called: "Sunday crew", token: "a")])
+        // The page is still on its way out, and still says whose it is.
+        XCTAssertEqual(model.name, "Sunday crew")
+    }
+
+    func test_turningInvitationsOff_isOfferedBesideLeaving_whileTheyAreOn() async {
+        let on = await open(Sample.crew())
+        on.ask(to: .leave)
+        XCTAssertEqual(on.question?.instead, Copy.crews.confirm.leave.instead)
+        await on.instead()
+        XCTAssertNil(on.question)
+        XCTAssertEqual(server.calls("me").count, 1)
+        XCTAssertEqual(server.calls("leave"), [])
+        on.ask(to: .newLink)
+        XCTAssertNil(on.question?.instead)
+        // Nobody invites somebody who is alone, and their page has no switch.
+        for crew in [Sample.crew(invitations: .muted), Sample.crew(invitations: .quiet), Sample.crew(name: nil, [Sample.maya])] {
+            let off = await open(crew)
+            off.ask(to: .leave)
+            XCTAssertNil(off.question?.instead)
+        }
     }
 
     func test_takingAnInvitationBack_isAskedInItsOwnWords() async throws {

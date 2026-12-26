@@ -987,9 +987,9 @@ extension CrossyGridView {
                 if dim > 0 {
                     var ducked = context
                     ducked.opacity = 1 - dim
-                    drawPresence(marks, photo: photo, at: origin, board: board, &ducked)
+                    drawPresence(marks, photo: photo, at: origin, ground: ground, &ducked)
                 } else {
-                    drawPresence(marks, photo: photo, at: origin, board: board, &context)
+                    drawPresence(marks, photo: photo, at: origin, ground: ground, &context)
                 }
             }
         }
@@ -1088,9 +1088,10 @@ extension CrossyGridView {
     /// same bottom-right slot, never the colliding top-right one. A lone teammate's
     /// resolved photo grows the puck into the badge's footprint, ringed in their color.
     private nonisolated static func drawPresence(
-        _ marks: [PresenceMark], photo: Image?, at origin: CGPoint, board: BoardTokens,
+        _ marks: [PresenceMark], photo: Image?, at origin: CGPoint, ground: GridGround,
         _ context: inout GraphicsContext
     ) {
+        let board = ground.board
         if marks.count == 1, let mark = marks.first, let photo {
             // layer: friendArrow
             context.fill(
@@ -1123,7 +1124,7 @@ extension CrossyGridView {
             context.draw(
                 Text(verbatim: mark.initial)
                     .font(.system(size: GridModule.avatarInitialFontSize, weight: .bold))
-                    .foregroundStyle(Color(rgb: board.cell)),
+                    .foregroundStyle(Color(rgb: ground.initialInk(on: mark.color))),
                 at: center, anchor: .center)
         } else if marks.count > 1 {
             let center = CGPoint(

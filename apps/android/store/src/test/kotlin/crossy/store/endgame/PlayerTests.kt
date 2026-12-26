@@ -7,11 +7,8 @@
 package crossy.store.endgame
 
 import crossy.store.endgame.ClockRooms.close
-import crossy.store.endgame.ClockRooms.runs
 import crossy.store.endgame.ClockRooms.synthetic
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -20,19 +17,6 @@ class PlayerTests {
     private val busyFinish = synthetic(372, 3.0, picksAt = listOf(369))
 
     private fun player(b: ClockRooms.Built) = Player(b.log, b.rows).also { it.layout(b.centres) }
-
-    @Test
-    fun aloneAFrameHasNoPartner_andTheCaptionTakesTheTopHalf() {
-        val b = synthetic(372, 3.0, picksAt = listOf(150))
-        val p = player(b)
-        val run = runs(b, p.timeline)[0]
-        p.play(0.0)
-        val f = p.frame(run.at + 0.5)
-        assertEquals(run.row, f.caption?.row)
-        assertNull(f.partner)
-        assertEquals(-1, f.litAlso)
-        assertEquals(0, f.caption?.slot)
-    }
 
     @Test
     fun aHeldBoardPlaysAtTwiceTheChosenSpeed_neverPastFour() {

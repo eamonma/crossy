@@ -101,7 +101,7 @@
 </rect>
 </g>
 <g data-cell="16" data-flare="on">
-<rect class="cell-ground" x="144" y="72" width="36" height="36" fill="var(--cell-teammate)" stroke="var(--stroke)" stroke-width="0.6" data-square="16" style="cursor:pointer;fill:#3BC7B4">
+<rect class="cell-ground" x="144" y="72" width="36" height="36" fill="var(--cell-teammate)" stroke="var(--stroke)" stroke-width="0.6" data-square="16" style="cursor:pointer;fill:#16C2A5">
 </rect>
 <text class="cell-mark" x="146" y="82" font-size="10" font-weight="700" fill="#000000">8</text>
 <text data-flare-initial="true" class="flare-initial" x="174" y="102" font-size="9" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#000000" pointer-events="none">A</text>
@@ -109,13 +109,13 @@
 <tspan x="159" y="104">Q</tspan>
 </text>
 <g class="presence">
-<g class="presence-mark" transform="translate(171,75) scale(0.5833333333333334)" fill="#9D95FF">
+<g class="presence-mark" transform="translate(171,75) scale(0.5833333333333334)" fill="#C0A8FF">
 <path d="M0 0 L6 12 L12 0 Z">
 </path>
 </g>
-<circle class="presence-mark" cx="174" cy="102" r="5" fill="#9D95FF">
+<circle class="presence-mark" cx="174" cy="102" r="5" fill="#C0A8FF">
 </circle>
-<text class="presence-mark" x="174" y="102" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--presence-avatar-fg)">B</text>
+<text class="presence-mark" x="174" y="102" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--cell-block)">B</text>
 </g>
 </g>
 <g data-cell="17" data-flare="on">

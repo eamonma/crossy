@@ -27,12 +27,7 @@ public struct CrewBanner: View {
     }
 
     private func paper(@ViewBuilder _ content: () -> some View) -> some View {
-        content()
-            .padding(.vertical, 6)
-            .frame(maxWidth: .infinity)
-            .background(ground.crewBubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .shadow(color: .black.opacity(ground.isDark ? 0.4 : 0.14), radius: 12, y: 4)
-            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+        content().modifier(CrewBannerPaper())
     }
 
     @ViewBuilder
@@ -81,5 +76,20 @@ public struct CrewBanner: View {
         .padding(.leading, 12).padding(.trailing, 2)
         // The page under the banner has the words at any size, on Rooms.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+}
+
+/// What stands over the tabs, on its paper.
+struct CrewBannerPaper: ViewModifier {
+    @Environment(\.gridGround) private var ground
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity)
+            .background(ground.crewBubble, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .shadow(color: .black.opacity(ground.isDark ? 0.4 : 0.14), radius: 12, y: 4)
+            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
     }
 }

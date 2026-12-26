@@ -62,6 +62,18 @@ final class CrewWordsTests: XCTestCase {
             CrewWords.puzzle(Sample.face(title: "  ")), Copy.common.untitledRoom(cols: 3, rows: 3))
     }
 
+    /// Making takes minutes, and a puzzle on the table can stay for days.
+    func test_underACrewsName_whatIsBeingMadeComesFirst_thenWhatIsBeingSolved_thenTheReadersSwitch() {
+        let now = Date(timeIntervalSince1970: 1_797_969_600)
+        func line(_ crew: Crew, _ you: String = "priya") -> String { CrewWords.line(crew, you: you, now: now) }
+        let (on, making) = ([Sample.on()], [Sample.making()])
+        XCTAssertEqual(line(Sample.crew(invitations: .muted, on: on, making: making)), "Maya Lindqvist is making a puzzle")
+        XCTAssertEqual(line(Sample.crew(invitations: .muted, on: on, making: making), "maya"), "You're making a puzzle")
+        XCTAssertEqual(line(Sample.crew(invitations: .muted, on: on)), "Solving Loose Change")
+        XCTAssertEqual(line(Sample.crew(invitations: .muted)), Copy.crews.card.muted)
+        XCTAssertEqual(line(Sample.crew(lastSolvedAt: "2026-12-21T20:00:00.000Z")), "Last solved yesterday")
+    }
+
     // MARK: The page's line says only what the picture does not
 
     func test_theCrewsPage_saysNothingWhereThePictureHasSaidEverything() {

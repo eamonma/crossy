@@ -79,6 +79,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import crossy.design.RGBColor
 import crossy.ui.copy.Copy
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -701,7 +702,7 @@ private fun PencilKeyCap(
  *  which sends at once. */
 class CallKey(
     val initial: String,
-    val colour: Color,
+    val colour: RGBColor,
     val button: FlareButton,
     val now: () -> Double,
     val onDown: () -> Unit,
@@ -737,7 +738,6 @@ private fun CallKeyCap(
     val now = frameTick.let { call.now() }
     val resting = button.isResting(now)
     val growScale = if (reduceMotion) 1f else lerp(0.9f, 1f, shown)
-    val paper = ground.board.cell.toColor()
     Box(
         Modifier
             .layoutFrame(frame)
@@ -779,7 +779,7 @@ private fun CallKeyCap(
             if (level > 0f) {
                 val alpha = if (call.button.isHolding) 0.34f else 0.14f
                 val h = size.height * level
-                drawRect(call.colour.copy(alpha = alpha), Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width, h))
+                drawRect(call.colour.toColor().copy(alpha = alpha), Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width, h))
             }
         }
         Box(
@@ -787,10 +787,10 @@ private fun CallKeyCap(
                 .size(26.dp)
                 .alpha(if (resting) 0.4f else 1f)
                 .clip(androidx.compose.foundation.shape.CircleShape)
-                .background(call.colour),
+                .background(call.colour.toColor()),
             contentAlignment = Alignment.Center,
         ) {
-            Text(call.initial, color = paper, fontSize = fixedSp(12f), fontWeight = FontWeight.Bold)
+            Text(call.initial, color = ground.initialInk(call.colour).toColor(), fontSize = fixedSp(12f), fontWeight = FontWeight.Bold)
         }
     }
 }

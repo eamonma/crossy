@@ -1,18 +1,18 @@
 {
-  "purpose": "The cross-client player identity palette (DESIGN.md §8). The server ships each player a stable wire color (#RRGGBB, apps/session color.ts colorForUser: an FNV-1a hash of the userId). A client does not paint that raw hash; it buckets the wire color to a slot via (value % 12) and paints the slot's light- or dark-ground variant. Frozen here so web (apps/web identityRoster.ts), push (apps/session push/roster.ts), and iOS (apps/ios IdentityRoster.swift) render the same player the same color. The dark column is the one apps/session already ships; the light column is iOS's, adopted here as the shared source.",
+  "purpose": "The cross-client player identity palette (DESIGN.md §8). The server ships each player a stable wire color (#RRGGBB, apps/session color.ts colorForUser: an FNV-1a hash of the userId). A client does not paint that raw hash; it buckets the wire color to a slot via (value % 12) and paints the slot's light- or dark-ground variant. Frozen here so web (apps/web identityRoster.ts), push (apps/session push/roster.ts), and iOS (apps/ios IdentityRoster.swift) render the same player the same color. No two slots are closer than 0.12 in OKLab on either ground (packages/protocol roster.test.ts).",
   "slots": [
-    { "slot": 0, "name": "violet", "light": "#6F66D4", "dark": "#9D95FF" },
-    { "slot": 1, "name": "poppy", "light": "#DE5722", "dark": "#FF7A50" },
-    { "slot": 2, "name": "teal", "light": "#17917F", "dark": "#3BC7B4" },
-    { "slot": 3, "name": "magenta", "light": "#C2497D", "dark": "#E06B9E" },
-    { "slot": 4, "name": "ochre", "light": "#C98A1B", "dark": "#E0A93E" },
-    { "slot": 5, "name": "cobalt", "light": "#3D6BD6", "dark": "#6E93E8" },
-    { "slot": 6, "name": "moss", "light": "#6B8F3C", "dark": "#90B45E" },
-    { "slot": 7, "name": "rust", "light": "#B0503C", "dark": "#D97862" },
-    { "slot": 8, "name": "plum", "light": "#8A4E9E", "dark": "#B278C6" },
-    { "slot": 9, "name": "cyan", "light": "#2596A8", "dark": "#4FBCCE" },
-    { "slot": 10, "name": "coral", "light": "#E06A5A", "dark": "#F4917F" },
-    { "slot": 11, "name": "slate", "light": "#5E6B8C", "dark": "#8C99BA" }
+    { "slot": 0, "name": "violet", "light": "#8B68E8", "dark": "#C0A8FF" },
+    { "slot": 1, "name": "orange", "light": "#F56C2A", "dark": "#FF7C00" },
+    { "slot": 2, "name": "teal", "light": "#01887E", "dark": "#16C2A5" },
+    { "slot": 3, "name": "pink", "light": "#E5619D", "dark": "#FF8CC0" },
+    { "slot": 4, "name": "gold", "light": "#C29C0C", "dark": "#E9B12C" },
+    { "slot": 5, "name": "blue", "light": "#0A6ADB", "dark": "#5295FE" },
+    { "slot": 6, "name": "green", "light": "#599D33", "dark": "#93C850" },
+    { "slot": 7, "name": "brown", "light": "#98551B", "dark": "#B98963" },
+    { "slot": 8, "name": "plum", "light": "#883498", "dark": "#C56ED6" },
+    { "slot": 9, "name": "sky", "light": "#37A5D3", "dark": "#68C3ED" },
+    { "slot": 10, "name": "red", "light": "#D32C3B", "dark": "#FC596C" },
+    { "slot": 11, "name": "slate", "light": "#485570", "dark": "#9698BA" }
   ],
   "slotForWireColor": [
     {
@@ -39,8 +39,8 @@
     },
     { "intent": "another, 0x123456 mod 12 = 6", "wire": "#123456", "slot": 6 },
     {
-      "intent": "a roster hex does not round-trip to its own slot; #9D95FF (slot 0's dark) buckets to 3",
-      "wire": "#9D95FF",
+      "intent": "a roster hex does not round-trip to its own slot; #C0A8FF (slot 0's dark) buckets to 3",
+      "wire": "#C0A8FF",
       "slot": 3
     }
   ]

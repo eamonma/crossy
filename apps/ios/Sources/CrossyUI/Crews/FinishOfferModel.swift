@@ -279,7 +279,7 @@ final class MakeCrewModel {
         let others = staying.map(\.userId).filter { $0 != crews.you }
         let body = MakeCrewRequest(
             name: given.isEmpty ? nil : given, fromGameId: room.gameId, people: others)
-        switch await crews.port.makeCrew(body) {
+        switch await crews.makeCrew(body) {
         case .success(let crew):
             await crews.reload()
             return .crew(crew.crewId)

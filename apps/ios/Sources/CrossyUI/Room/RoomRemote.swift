@@ -164,7 +164,7 @@ struct RoomMoverFace: View {
                 Circle().fill(Color(rgb: people.color(mover.userId)))
                 Text(verbatim: PersonName.initial(of: mover.name))
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color(rgb: ground.tokens.cell))
+                    .foregroundStyle(Color(rgb: ground.initialInk(on: people.color(mover.userId))))
             }
             .frame(width: 24, height: 24)
             line
@@ -288,7 +288,7 @@ struct RoomShownLine: View {
                     Circle().fill(Color(rgb: people.color(shown.by)))
                     Image(systemName: "tv.fill")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(Color(rgb: ground.tokens.cell))
+                        .foregroundStyle(Color(rgb: ground.initialInk(on: people.color(shown.by))))
                 }
                 .frame(width: 24, height: 24)
                 Text(verbatim: shown.line)

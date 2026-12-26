@@ -15,7 +15,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import crossy.design.IdentityRoster
+import crossy.design.RGBColor
 
 /** Wrap shell and room content so M3 components read Crossy tokens. `ground` is the chosen theme in
  *  the mode Appearance picks (the root builds it with [groundFor]); it and its theme are provided as
@@ -43,8 +43,9 @@ fun crossyContentColor(ground: GridGround): Color = crossyColorScheme(ground).on
  *  the theme's card face). Roles not named here keep the M3 baseline. */
 fun crossyColorScheme(ground: GridGround): ColorScheme {
     val t = ground.tokens
-    val accent = ground.rosterColor(IdentityRoster.cobalt).toColor()
-    val danger = ground.rosterColor(IdentityRoster.poppy).toColor()
+    // The app's own colours, not a person's: they stay put when the players' colours change.
+    val accent = (if (ground.isDark) RGBColor(0x6E93E8) else RGBColor(0x3D6BD6)).toColor()
+    val danger = (if (ground.isDark) RGBColor(0xFF7A50) else RGBColor(0xDE5722)).toColor()
     // The tab bar and menus: halfway from the page to a card. A dialog is paper by day.
     val bar = t.canvas.mixed(ground.cardFace, 0.5).toColor()
     // What is chosen in a segmented control: the square's own paper with a coat of ink, ink on it.

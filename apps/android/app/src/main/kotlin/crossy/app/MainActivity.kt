@@ -59,9 +59,16 @@ class MainActivity : ComponentActivity() {
         session.restore()
         val factory = ScriptedRoomTransportFactory()
         // The cold-start half of every deep-link return: the URI arrived as this launch's intent.
-        // Guarded on a fresh instance state so a recreation (rotation) never re-digests the same
+        // Guarded on a fresh instance state so a recreation (a new language) never re-digests the same
         // intent: once per intent, not once per onCreate.
-        if (savedInstanceState == null) dispatchDeepLink(intent)
+        if (savedInstanceState == null) {
+            if (handedToBrowser(intent)) {
+                // Opened only for that link, so nothing of the app stays behind the browser.
+                finishAndRemoveTask()
+                return
+            }
+            dispatchDeepLink(intent)
+        }
         setContent {
             CrossyApp(session = session, factory = factory, redirects = redirects, pendingLinks = pendingLinks)
         }
@@ -71,7 +78,15 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        dispatchDeepLink(intent)
+        if (!handedToBrowser(intent)) dispatchDeepLink(intent)
+    }
+
+    /** A tapped page of ours the app cannot read opens in the browser (WebLinks). False for every other
+     *  intent, for a link that came straight back, and on a phone with no browser: the app opens as usual. */
+    private fun handedToBrowser(intent: Intent?): Boolean {
+        val uri = intent?.data ?: return false
+        val url = uri.toString()
+        return WebLinks.isUnreadable(url) && HandBack.shared.mayOpen(url) && WebLinks.openInBrowser(this, uri)
     }
 
     /** Route one intent's URI. The OAuth callback keeps its own untouched lane into [redirects];
@@ -80,17 +95,8 @@ class MainActivity : ComponentActivity() {
      *  the URI: an invite carries a code, a magic link, a crew's link or a waiting room's a token (type-only logging, the
      *  standing policy). */
     private fun dispatchDeepLink(intent: Intent?) {
-        applyEndgameFlag(intent)
         deliverAuthRedirect(intent)
         deliverPendingLink(intent)
-    }
-
-    /** The endgame's opt-in (Wave 18.6, shipped dark): any crossy:// link carrying `endgame=1` opts
-     *  this device in and `endgame=0` opts it out (EndgameOptIn). Read at room entry. */
-    private fun applyEndgameFlag(intent: Intent?) {
-        val uri = intent?.data ?: return
-        if (uri.scheme != "crossy") return
-        EndgameOptIn(SharedPrefsEndgameFlag(this)).applyLink(uri.toString())
     }
 
     /** Deliver an OAuth callback URI into [redirects], and nothing else: the launcher intent has

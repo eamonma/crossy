@@ -200,7 +200,7 @@ person's play at rest on a moment's row starts at its lead-in (`playFromSeconds`
 place iOS reads it. The follower's play never leads in. LIGHT_MIN, OPEN_STEP, HOLD_CAP,
 SLOT_GAP and END_MIN are not iOS's any more (`EndgameClock.swift`, `EndgameLive.swift`).
 **Android** plays them the same, with the same numbers, since 2026-12-18 (`Clock.kt`,
-`Live.kt`); `ClockNumbers` still carries OPEN_STEP, HOLD_CAP and END_MIN, and reads none.
+`Live.kt`).
 
 The arithmetic of the keystrokes alone: 41 keystrokes play in 12 s; the real games' median
 of 372 in about 50 s with beats and START; 1,871 reach the ceiling at 75 s, and at most
@@ -536,8 +536,8 @@ that the oldest steps out. A lifted word paints over them. The TV sends none (`p
     glazed tiles. The whole board, its porcelain and its animals draw in one canvas (SwiftUI
     `Canvas`, Compose `Canvas`), each glaze composited once and cached: an SVG node per tile
     cannot hold a 225-tile wave on a mid phone.
-27. **Each title brings its animal.** Thrown from the deed's last tile, bisque, glazed at the
-    name, home in the card's gap to its black square at four fifths size
+27. **Each title brings its animal.** Thrown from the deed's last tile, bisque, glazed clear at
+    the name (white porcelain, in no one's colour), home in the card's gap to its black square at four fifths size
     (`vectors/endgame/titles/rest-spots.json`), or to the shelf under a board with none free.
     Reduce Motion: no wave, no Thrown; the board and the animals appear as they end.
 28. **The Marquee credits the finished room.** A credits row once the reveal is over, never in

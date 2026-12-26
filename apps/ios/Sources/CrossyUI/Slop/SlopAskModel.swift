@@ -114,12 +114,17 @@ final class SlopAskModel {
         return false
     }
 
-    func make() async {
+    /// `first` runs before Slop is asked, and answers why Slop cannot be, or nil.
+    func make(after first: () async -> SlopFailure? = { nil }) async {
         hasTried = true
         guard !isOpening, !isBlocked, case .words(let words) = AskedWords(words) else { return }
         isOpening = true
         refused = nil
+        defer { isOpening = false }
+        if let failure = await first() {
+            refused = failure
+            return
+        }
         refused = await send(AskSlopRequest(words: words, size: size, level: level, keepsWords: keepsWords, crewId: crewId))
-        isOpening = false
     }
 }

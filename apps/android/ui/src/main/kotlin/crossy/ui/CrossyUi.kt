@@ -51,7 +51,7 @@ class GridGround(val theme: Theme, val isDark: Boolean) {
      * word, a friend's cursor and word (BoardMarkStyle.OUTLINED; iOS GridGround.rim). The person's
      * color, full strength, wherever that already clears WCAG 1.4.11's 3:1 non-text floor against the
      * paper the rim meets (the open square, and your word's tinted paper, the worse of the two). Where
-     * it does not (ochre on bone), it deepens toward ink in 1% steps, only as far as the floor needs,
+     * it does not (gold on bone), it deepens toward ink in 1% steps, only as far as the floor needs,
      * so the slot keeps its hue and the rule holds for all twelve.
      */
     fun rim(color: RGBColor): RGBColor {
@@ -65,6 +65,12 @@ class GridGround(val theme: Theme, val isDark: Boolean) {
         }
         return tokens.ink
     }
+
+    /** The ink of an initial (or a count) drawn on a person's colour (iOS GridGround.initialInk): the
+     *  paper, white by day and dark by night, or the ground's ink on a colour too light for the paper to
+     *  reach the floor (orange, gold and sky by day). */
+    fun initialInk(on: RGBColor): RGBColor =
+        if (tokens.cell.contrast(on) >= BoardPaint.INITIAL_FLOOR) tokens.cell else tokens.ink
 
     /** The roster pair side for this ground (DESIGN.md §3: twelve colors, paired per ground). */
     fun rosterColor(identity: IdentityColor): RGBColor =

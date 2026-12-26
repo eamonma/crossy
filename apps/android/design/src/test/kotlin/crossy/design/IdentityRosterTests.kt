@@ -15,18 +15,18 @@ class IdentityRosterTests {
 
     // The DESIGN.md §3 table, verbatim: name, light ground, dark ground.
     private val table = listOf(
-        RosterRow("violet", 0x6F66D4, 0x9D95FF),
-        RosterRow("poppy", 0xDE5722, 0xFF7A50),
-        RosterRow("teal", 0x17917F, 0x3BC7B4),
-        RosterRow("magenta", 0xC2497D, 0xE06B9E),
-        RosterRow("ochre", 0xC98A1B, 0xE0A93E),
-        RosterRow("cobalt", 0x3D6BD6, 0x6E93E8),
-        RosterRow("moss", 0x6B8F3C, 0x90B45E),
-        RosterRow("rust", 0xB0503C, 0xD97862),
-        RosterRow("plum", 0x8A4E9E, 0xB278C6),
-        RosterRow("cyan", 0x2596A8, 0x4FBCCE),
-        RosterRow("coral", 0xE06A5A, 0xF4917F),
-        RosterRow("slate", 0x5E6B8C, 0x8C99BA),
+        RosterRow("violet", 0x8B68E8, 0xC0A8FF),
+        RosterRow("orange", 0xF56C2A, 0xFF7C00),
+        RosterRow("teal", 0x01887E, 0x16C2A5),
+        RosterRow("pink", 0xE5619D, 0xFF8CC0),
+        RosterRow("gold", 0xC29C0C, 0xE9B12C),
+        RosterRow("blue", 0x0A6ADB, 0x5295FE),
+        RosterRow("green", 0x599D33, 0x93C850),
+        RosterRow("brown", 0x98551B, 0xB98963),
+        RosterRow("plum", 0x883498, 0xC56ED6),
+        RosterRow("sky", 0x37A5D3, 0x68C3ED),
+        RosterRow("red", 0xD32C3B, 0xFC596C),
+        RosterRow("slate", 0x485570, 0x9698BA),
     )
 
     // ID-8: the structure is fixed at twelve.
@@ -73,17 +73,17 @@ class IdentityRosterTests {
     // Hex round-trip sanity for the value type the roster is built from.
     @Test
     fun rgbColorHexFormatting() {
-        assertEquals("#6F66D4", RGBColor(0x6F66D4).hexString)
+        assertEquals("#8B68E8", RGBColor(0x8B68E8).hexString)
         assertEquals("#000000", RGBColor(0x000000).hexString)
         assertEquals("#00000F", RGBColor(0x00000F).hexString)
         assertEquals("#FFFFFF", RGBColor(0xFFFFFF).hexString)
-        assertEquals(0x9D95FF, RGBColor(red = 0x9D, green = 0x95, blue = 0xFF).rgb24)
+        assertEquals(0xC0A8FF, RGBColor(red = 0xC0, green = 0xA8, blue = 0xFF).rgb24)
     }
 
     // ARGB packing: the opaque 32-bit form :ui feeds Compose `Color(argb)`; alpha is 0xFF.
     @Test
     fun rgbColorArgbIsOpaque() {
-        assertEquals(0xFF6F66D4.toInt(), RGBColor(0x6F66D4).argb)
+        assertEquals(0xFF8B68E8.toInt(), RGBColor(0x8B68E8).argb)
         assertEquals(0xFF000000.toInt(), RGBColor(0x000000).argb)
         assertEquals(0xFFFFFFFF.toInt(), RGBColor(0xFFFFFF).argb)
     }

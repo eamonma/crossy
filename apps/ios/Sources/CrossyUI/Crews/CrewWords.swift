@@ -109,9 +109,15 @@ public enum CrewWords {
 
     // MARK: A crew on Rooms
 
-    /// What stands under a crew's name: what is on now, before the reader's own switch, before how long
-    /// ago the last puzzle was.
-    public static func line(_ crew: Crew, now: Date) -> String {
+    /// Into one of a crew's puzzles, being solved or being made.
+    static func enter(inRoom: Bool) -> String {
+        inRoom ? Copy.crews.page.openPuzzle : Copy.crews.page.joinPuzzle
+    }
+
+    /// What stands under a crew's name: what is being made, which takes minutes, before what is being
+    /// solved, which can take days; then the reader's own switch; then how long ago the last puzzle was.
+    public static func line(_ crew: Crew, you: String, now: Date) -> String {
+        if let making = crew.making.first { return say(making: making, of: crew, you: you).title }
         if let on = crew.on.first { return Copy.crews.card.on(title: puzzle(on.face)) }
         switch crew.you.invitations {
         case .muted: return Copy.crews.card.muted
@@ -271,6 +277,11 @@ public enum CrewWords {
     }
 
     // MARK: What went wrong
+
+    /// The same for a room, not a crew's link: DENIED there means that its host removed the reader.
+    static func whyNotIn(_ failure: CrewsFailure) -> String {
+        failure.has(.denied) ? Copy.common.removedByHost : whyNot(failure)
+    }
 
     /// Why something came to nothing, where the screen has no better words of its own.
     public static func whyNot(_ failure: CrewsFailure) -> String {

@@ -121,6 +121,30 @@ final class SlopModelsTests: XCTestCase {
         }
     }
 
+    func test_askingForANewCrew_makesTheCrew_andASecondTryIsForTheSameOne() async {
+        let port = CrewsStandIn()
+        port.made = .failure(CrewsFailure(.code(.crewLimit)))
+        let crews = CrewsModel(port: port)
+        crews.account("priya", features: ["crews"])
+        await crews.reload()
+        let poster = await poster("shrimp law", crews: crews, from: NewCrew.id)
+        poster.goOn()
+        XCTAssertEqual(poster.crewName, Copy.crews.new)
+        XCTAssertEqual(poster.crews.map(\.crewId), [NewCrew.id])
+        XCTAssertEqual(port.calls("make"), [])
+        // No crew, and nothing asked of Slop.
+        await poster.make()
+        XCTAssertEqual(poster.ask.problem, Copy.crews.error.limit)
+        XCTAssertTrue(server.asked.isEmpty)
+        port.made = .success(Sample.crew("made", name: nil))
+        server.asks = .failure(SlopFailure(.code(.slopBusy)))
+        await poster.make()
+        await poster.make()
+        XCTAssertEqual(port.calls("make").count, 2)
+        XCTAssertEqual(server.asked.map(\.crewId), ["made", "made"])
+        crews.forget()
+    }
+
     func test_theSwitchShowsThePromptToFriends_untilItIsTurnedOff() async {
         let poster = await poster("shrimp law")
         server.asks = .success(SlopMade.wait(.queued))

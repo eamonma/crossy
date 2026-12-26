@@ -226,7 +226,8 @@ public struct RoomsScreen: View {
                 if let crews {
                     CrewsSection(
                         crews: crews.model, zoom: roomZoomSource, onOpenCrew: crews.onOpenCrew,
-                        onOpenPuzzle: crews.onOpenPuzzle, onStart: crews.onStart)
+                        onOpenPuzzle: crews.onOpenPuzzle, onOpenMaking: crews.onOpenMaking,
+                        onStart: crews.onStart)
                         .environment(\.avatarImageCache, avatarCache)
                 }
 
@@ -515,15 +516,18 @@ public struct CrewsOnRooms {
     let model: CrewsModel
     let onOpenCrew: (String) -> Void
     let onOpenPuzzle: (Crew, CrewPuzzleOn) -> Void
+    let onOpenMaking: (Crew, CrewMaking) -> Void
     let onStart: (String) -> Void
 
     public init(
         model: CrewsModel, onOpenCrew: @escaping (String) -> Void,
-        onOpenPuzzle: @escaping (Crew, CrewPuzzleOn) -> Void, onStart: @escaping (String) -> Void
+        onOpenPuzzle: @escaping (Crew, CrewPuzzleOn) -> Void,
+        onOpenMaking: @escaping (Crew, CrewMaking) -> Void, onStart: @escaping (String) -> Void
     ) {
         self.model = model
         self.onOpenCrew = onOpenCrew
         self.onOpenPuzzle = onOpenPuzzle
+        self.onOpenMaking = onOpenMaking
         self.onStart = onStart
     }
 }

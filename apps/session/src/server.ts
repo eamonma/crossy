@@ -113,12 +113,11 @@ import {
   seatVerdict,
   type SeatFacts,
 } from "./party/seat";
-import type { ApnsAdapter } from "./push/apns";
 import type { ActivityPushEmitter } from "./push/emitter";
 import { readInvitationPush, sendInvitation } from "./push/invitation";
-import type { InvitationPushed } from "./push/invitation";
+import type { InvitationPushed, PhoneSenders } from "./push/invitation";
 import { ActorRegistry } from "./registry";
-import type { MemberRow } from "./repo";
+import type { RoomMembers } from "./repo";
 import {
   gameExists,
   loadMembers,
@@ -245,9 +244,10 @@ export interface SessionServerConfig {
   readonly pushEmitter?: ActivityPushEmitter;
   /**
    * What sends an invitation to a phone (PROTOCOL.md section 12d, "Notifications"): the Live
-   * Activity's own sender. Omitted without Apple's key, and then none is sent.
+   * Activity's own sender for an iPhone, and Firebase's for an Android phone. A kind of phone whose key is
+   * not set is sent nothing.
    */
-  readonly alerts?: Pick<ApnsAdapter, "alert">;
+  readonly phones?: PhoneSenders;
   /**
    * The product analytics port (src/analytics). When present it is passed to every actor
    * (terminal transitions) and fed at the join seam here; when omitted nothing captures and
@@ -399,7 +399,7 @@ export function createSessionServer(
         }
         void handleInvitationPush(req, res, {
           internalBearer: config.internalBearer,
-          alerts: config.alerts,
+          phones: config.phones,
         }).catch(() => sendJson(res, 500, { error: "INTERNAL" }));
         return;
       }
@@ -1071,13 +1071,13 @@ class SeatSocket {
   /** Send the seat's welcome, then start its expiry timer and its re-read. */
   async admitted(actor: GameActor, seatId: string): Promise<void> {
     this.actor = actor;
-    const members = await loadMembers(this.deps.pool, this.gameId);
+    const room = await loadMembers(this.deps.pool, this.gameId);
     if (this.isClosed) return;
     this.sendRaw({
       type: "welcome",
       protocolVersion: PROTOCOL_VERSION,
       self: { kind: "screen", seatId },
-      board: boardFromMembers(members, actor),
+      board: boardFromMembers(room, actor),
     });
     this.welcomed = true;
     this.armExpiry();
@@ -1141,10 +1141,10 @@ class SeatSocket {
     if ("drop" in outcome) return;
     if (frame.type === "requestSync") {
       if (!this.syncLimiter.allow(Date.now())) return;
-      const members = await loadMembers(this.deps.pool, this.gameId);
+      const room = await loadMembers(this.deps.pool, this.gameId);
       this.sendRaw({
         type: "sync",
-        board: boardFromMembers(members, this.actor),
+        board: boardFromMembers(room, this.actor),
       });
       return;
     }
@@ -1248,14 +1248,14 @@ async function buildBoardPayload(
  * await between the actor's snapshot and the send.
  */
 function boardFromMembers(
-  members: readonly MemberRow[],
+  { members, crewSlots }: RoomMembers,
   actor: GameActor,
 ): Board {
   const connected = actor.connectedUserIds();
-  // Room-aware colors (D28): assigned over the full member list, deterministically, so every
-  // snapshot of this room agrees. The fallback is unreachable (the map is built from `members`)
-  // but keeps the expression total.
-  const colors = assignRoomColors(members);
+  // Room-aware colors (D28), a crew's own given first (D37): assigned over the full member list,
+  // deterministically, so every snapshot of this room agrees. The fallback is unreachable (the map
+  // is built from `members`) but keeps the expression total.
+  const colors = assignRoomColors(members, crewSlots);
   const participants: Participant[] = members.map((member) => ({
     userId: member.userId,
     displayName: member.displayName ?? Copy.common.someone,
@@ -1272,17 +1272,17 @@ function boardFromMembers(
  * Build a `playerConnected` notice (PROTOCOL.md §6). Reuses the same `loadMembers` machinery as
  * `buildBoardPayload`, so the display name and avatar (the read grant is display_name and avatar),
  * color, and role match the participant list; the color is assigned over the same full member
- * list (D28), so the notice and the §4 payload agree for one room. The common.someone
- * fallback applies to a null display name, a tombstoned user's included (DESIGN.md §8). If the member row is
- * somehow absent, fall back to the connection's handshake-verified role, a null avatar, and the
- * bare hash color so the notice is still well-formed.
+ * list and crew's colours (D28, D37), so the notice and the §4 payload agree for one room. The
+ * common.someone fallback applies to a null display name, a tombstoned user's included (DESIGN.md
+ * §8). If the member row is somehow absent, fall back to the connection's handshake-verified role, a
+ * null avatar, and the bare hash color so the notice is still well-formed.
  */
 async function buildPlayerConnected(
   pool: Pool,
   gameId: string,
   conn: Connection,
 ): Promise<PlayerConnectedMessage> {
-  const members = await loadMembers(pool, gameId);
+  const { members, crewSlots } = await loadMembers(pool, gameId);
   const member = members.find((m) => m.userId === conn.userId);
   return {
     type: "playerConnected",
@@ -1292,7 +1292,8 @@ async function buildPlayerConnected(
     // row is absent, which matches the initial-avatar fallback clients already render.
     avatarUrl: member?.avatarUrl ?? null,
     color:
-      assignRoomColors(members).get(conn.userId) ?? colorForUser(conn.userId),
+      assignRoomColors(members, crewSlots).get(conn.userId) ??
+      colorForUser(conn.userId),
     role: member?.role ?? conn.role,
   };
 }
@@ -1542,13 +1543,13 @@ async function handlePresence(
 /**
  * Serve `POST /internal/push/invitation` (DESIGN.md section 6, D39): one invitation in the API's words, to
  * the phones the API names, answered `{sent, failed, dead}`. The API does this after it has answered the
- * person who started, so it can wait for Apple here.
+ * person who started, so it can wait for Apple and Google here.
  */
 async function handleInvitationPush(
   req: IncomingMessage,
   res: ServerResponse,
   deps: Pick<InternalRequestDeps, "internalBearer"> & {
-    readonly alerts: Pick<ApnsAdapter, "alert"> | undefined;
+    readonly phones: PhoneSenders | undefined;
   },
 ): Promise<void> {
   const parsed = await readAuthorized(
@@ -1563,10 +1564,11 @@ async function handleInvitationPush(
     sendJson(res, 400, { error: "VALIDATION" });
     return;
   }
-  const pushed: InvitationPushed =
-    deps.alerts === undefined
-      ? { sent: 0, failed: 0, dead: [] }
-      : await sendInvitation(deps.alerts, push.invitation, push.devices);
+  const pushed: InvitationPushed = await sendInvitation(
+    deps.phones ?? {},
+    push.invitation,
+    push.devices,
+  );
   sendJson(res, 200, pushed);
 }
 

@@ -2,7 +2,7 @@
 // like, then landed on synthetic data, with no backend. The Android twin of the web's
 // `?holdLoading=<ms>`. It draws the real screens; only the data and the clock are staged.
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.LoadingLabActivity \
+//   adb shell am start -n party.crossy.app/crossy.app.LoadingLabActivity \
 //       --es list rooms --es shape 3,1,1 --el hold 2000
 //
 //   list    rooms | puzzles | settings                          (default rooms)

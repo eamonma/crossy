@@ -85,6 +85,16 @@ describe("D28 room-aware color spread: targeted rules", () => {
     }
   });
 
+  it("D28: the distance table has not moved, though the roster's hexes have", () => {
+    // Rooms assign their slots afresh on every read, so other numbers here would give people
+    // another colour in rooms that already exist. This fold of all 144 changes if any one does.
+    const fold = SLOT_DELTA_E.flat().reduce(
+      (hash, d) => (Math.imul(hash, 31) + d) >>> 0,
+      7,
+    );
+    expect(fold).toBe(323434143);
+  });
+
   it("D28: a kept preferred slot emits today's exact hash bytes (colorForUser unchanged)", () => {
     const userId = "12345678-1234-1234-1234-123456789abc";
     expect(wireColorForSlot(userId, preferredSlot(userId))).toBe(

@@ -19,7 +19,7 @@ import { Copy } from "@crossy/copy/server";
 import type { LiveActivityContentState } from "@crossy/protocol";
 import { assignRoomColors, colorForUser } from "@crossy/protocol";
 import { loadMembers } from "../repo";
-import type { MemberRow } from "../repo";
+import type { RoomMembers } from "../repo";
 import { ApnsAdapter, createHttp2Transport } from "./apns";
 import type {
   ApnsCredentials,
@@ -250,8 +250,8 @@ export class LiveActivityPushEmitter implements ActivityPushEmitter {
     facts: BoardFacts,
   ): Promise<void> {
     channel.anchorMs = parseAnchorMs(facts.firstFillAt);
-    const members = await loadMembers(this.deps.pool, gameId);
-    const contentState = buildContentState(members, facts);
+    const room = await loadMembers(this.deps.pool, gameId);
+    const contentState = buildContentState(room, facts);
     const nowMs = this.now();
     const result = fold(channel.policy, observation, contentState, nowMs);
     channel.policy = result.state;
@@ -451,15 +451,16 @@ function contentStateJson(
 /**
  * Build the content-state from the members read and the board facts. The pucks are the iOS cluster
  * (solvers and host, presence order, capped at 4; roster.ts). The wire color is the session's own
- * room-aware derivation (assignRoomColors, D28), the same assignment the §4 participant `color`
- * carries, so a puck slots exactly as the client would. `connected` comes from the live-socket
- * set. INV-6: filled/total are the facts' counts, nothing else.
+ * room-aware derivation (assignRoomColors, D28, with a crew's colours given first, D37), the same
+ * assignment the §4 participant `color` carries, so a puck slots exactly as the client would.
+ * `connected` comes from the live-socket set. INV-6: filled/total are the facts' counts, nothing
+ * else.
  */
 export function buildContentState(
-  members: readonly MemberRow[],
+  { members, crewSlots }: RoomMembers,
   facts: BoardFacts,
 ): LiveActivityContentState {
-  const colors = assignRoomColors(members);
+  const colors = assignRoomColors(members, crewSlots);
   const rosterMembers: RosterMember[] = members.map((m) => ({
     userId: m.userId,
     displayName: m.displayName ?? Copy.common.someone,

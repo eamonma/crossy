@@ -16,7 +16,7 @@ final class CrewNotificationTests: XCTestCase {
     private func cases(_ list: String) throws -> [[String: Any]] {
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: Self.vector))
         let file = try XCTUnwrap(json as? [String: Any])
-        XCTAssertEqual(Set(file.keys), ["purpose", "made", "read"])
+        XCTAssertEqual(Set(file.keys), ["purpose", "made", "read", "madeAndroid", "readAndroid"])
         return try XCTUnwrap(file[list] as? [[String: Any]])
     }
 

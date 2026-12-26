@@ -1,14 +1,13 @@
 // The room ratchet (docs/design/copy-catalog.md §9): the room's chrome, the clues and keys, the check
 // control and the vote, the roster, sharing, the facts sheet and reactions read copy/room.yaml,
 // copy/solve.yaml, copy/check.yaml and common, so a user-facing literal in their sources is a
-// regression. Two scans. CopyRatchet's sink scan holds the sources whole, ClueBar.kt with its analysis
-// door included, and CrossyApp.kt's RoomHost by name. The strict scan (every literal with a letter,
+// regression. Two scans. CopyRatchet's sink scan holds the sources whole, and CrossyApp.kt's
+// RoomHost by name. The strict scan (every literal with a letter,
 // wherever it sits) holds the :ui sources too, since the sink scan misses `const val` tables, `when`
 // branches and positional labels: the wording tables these files kept (RoomFactsCopy, RosterCopy,
 // VoteCopy, RoomTerminal's sentences, ShareRow's titles) are gone, and the only literals left are the
-// select codes and debug labels named below. Nothing is left for later: the sealed pill, the solved
-// line and the analysis door read copy/room.yaml, copy/completion.yaml and copy/analysis.yaml, and
-// PostGameCopyRatchetTests holds the post-game sources.
+// select codes and debug labels named below. Nothing is left for later, and PostGameCopyRatchetTests
+// holds the post-game sources.
 
 package crossy.ui
 
@@ -21,7 +20,7 @@ class RoomCopyRatchetTests {
     private val wholeFiles = listOf(
         "RoomScreen.kt", "RoomBar.kt", "RoomWeather.kt", "TerminalChrome.kt", "ShareSheet.kt",
         "RosterMenu.kt", "RosterPuck.kt", "RoomFactsSheet.kt", "CrossyGrid.kt", "ClueBrowser.kt",
-        "KeyDeck.kt", "RebusField.kt", "WordLoupe.kt", "CheckVoteBenchModel.kt", "CheckVoteCard.kt",
+        "KeyDeck.kt", "RebusField.kt", "CheckVoteBenchModel.kt", "CheckVoteCard.kt",
         "ReactionFan.kt", "ReactionStickerLayer.kt", "AmbientClock.kt", "CopyLists.kt", "ClueBar.kt",
         "RoomNotice.kt", "HomeRow.kt",
     )
@@ -30,7 +29,7 @@ class RoomCopyRatchetTests {
     private val appFunctions = listOf("RoomHost")
 
     /** Compose debug labels name an animation for tooling; nobody reads or hears them. */
-    private val animationLabels = setOf("weather-breath", "weather-breath-alpha", "key-press", "puckScale", "puckAlpha", "loupeLens", "loupeFocus", "verbRowWalk", "verbRowFaces", "verbRowHighlight")
+    private val animationLabels = setOf("weather-breath", "weather-breath-alpha", "key-press", "puckScale", "puckAlpha", "verbRowWalk", "verbRowFaces", "verbRowHighlight")
 
     /** Select codes the code passes to the catalog, and a wire outcome it compares. Data, not wording. */
     private val codes = setOf(

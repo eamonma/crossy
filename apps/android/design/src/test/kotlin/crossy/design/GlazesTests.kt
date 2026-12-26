@@ -7,7 +7,7 @@ import kotlin.math.atan2
 import kotlin.math.sqrt
 
 // The kiln's colours (ENDGAME.md 5.9, the board fired late, 2026-12-19): the closing wave's thin
-// glaze, the amber guard, and the animals' deep glaze. CSS color-mix and relative oklch on the web,
+// glaze and the amber guard. CSS color-mix on the web,
 // held here in numbers so the three platforms fire the same pots.
 class GlazesTests {
     private fun lch(c: RGBColor): DoubleArray {
@@ -18,9 +18,9 @@ class GlazesTests {
 
     @Test
     fun aMixIsEachEndAtItsEnds() {
-        val poppy = IdentityRoster.poppy.lightGround
-        assertEquals(poppy, Glazes.mix(poppy, Glazes.BONE, 1.0))
-        assertEquals(Glazes.BONE, Glazes.mix(poppy, Glazes.BONE, 0.0))
+        val orange = IdentityRoster.orange.lightGround
+        assertEquals(orange, Glazes.mix(orange, Glazes.BONE, 1.0))
+        assertEquals(Glazes.BONE, Glazes.mix(orange, Glazes.BONE, 0.0))
     }
 
     @Test
@@ -37,31 +37,16 @@ class GlazesTests {
     }
 
     @Test
-    fun theAmberGuardFiresOchreTowardUmber_andLeavesEveryOtherColour() {
+    fun theAmberGuardFiresGoldTowardUmber_andLeavesEveryOtherColour() {
         for (slot in IdentityRoster.colors) {
             for (c in listOf(slot.lightGround, slot.darkGround)) {
                 val guarded = Glazes.amberGuard(slot, c)
-                if (slot == IdentityRoster.ochre) {
-                    assertTrue(lch(guarded)[0] < lch(c)[0] - 0.05, "ochre fires deeper: ${c.hexString}")
+                if (slot == IdentityRoster.gold) {
+                    assertTrue(lch(guarded)[0] < lch(c)[0] - 0.05, "gold fires deeper: ${c.hexString}")
                     assertTrue(Glazes.distance(guarded, Glazes.GOLD) > Glazes.distance(c, Glazes.GOLD), "away from the house gold")
                 } else {
                     assertEquals(c, guarded, slot.name)
                 }
-            }
-        }
-    }
-
-    @Test
-    fun theDeepGlazeIsHalfAsLightAndTwelveDegreesWarmer_inGamut() {
-        for (c in IdentityRoster.colors.map { it.darkGround }) {
-            val d = lch(Glazes.deep(c))
-            val a = lch(c)
-            assertEquals(a[0] * 0.5, d[0], 0.02, "half the lightness: ${c.hexString}")
-            // Chroma only ever draws in, to fit sRGB.
-            assertTrue(d[1] <= a[1] + 0.005, "chroma never grows: ${c.hexString}")
-            if (d[1] > 0.04) {
-                val turn = ((a[2] - d[2]) + 540) % 360 - 180
-                assertEquals(12.0, turn, 3.0, "a touch warmer: ${c.hexString}")
             }
         }
     }

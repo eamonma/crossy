@@ -339,21 +339,21 @@
 </rect>
 </svg>
 <svg class="tv-overlay tv-bloom" data-bloom="drawing" viewBox="0 0 216 180" aria-hidden="true">
-<rect x="0" y="0" width="36" height="36" style="fill:color-mix(in oklch, #3BC7B4 38%, var(--tv-gold-anchor))">
+<rect x="0" y="0" width="36" height="36" style="fill:color-mix(in oklch, #16C2A5 38%, var(--tv-gold-anchor))">
 </rect>
-<rect x="36" y="0" width="36" height="36" style="fill:color-mix(in oklch, #9D95FF 38%, var(--tv-gold-anchor))">
+<rect x="36" y="0" width="36" height="36" style="fill:color-mix(in oklch, #C0A8FF 38%, var(--tv-gold-anchor))">
 </rect>
-<rect x="72" y="0" width="36" height="36" style="fill:color-mix(in oklch, #3BC7B4 38%, var(--tv-gold-anchor))">
+<rect x="72" y="0" width="36" height="36" style="fill:color-mix(in oklch, #16C2A5 38%, var(--tv-gold-anchor))">
 </rect>
 <rect x="144" y="0" width="36" height="36" style="fill:var(--tv-gold-anchor)">
 </rect>
 <rect x="180" y="0" width="36" height="36" style="fill:var(--tv-gold-anchor)">
 </rect>
-<rect x="0" y="36" width="36" height="36" style="fill:color-mix(in oklch, #9D95FF 38%, var(--tv-gold-anchor))">
+<rect x="0" y="36" width="36" height="36" style="fill:color-mix(in oklch, #C0A8FF 38%, var(--tv-gold-anchor))">
 </rect>
-<rect x="36" y="36" width="36" height="36" style="fill:color-mix(in oklch, #3BC7B4 38%, var(--tv-gold-anchor))">
+<rect x="36" y="36" width="36" height="36" style="fill:color-mix(in oklch, #16C2A5 38%, var(--tv-gold-anchor))">
 </rect>
-<rect x="72" y="36" width="36" height="36" style="fill:color-mix(in oklch, #9D95FF 38%, var(--tv-gold-anchor))">
+<rect x="72" y="36" width="36" height="36" style="fill:color-mix(in oklch, #C0A8FF 38%, var(--tv-gold-anchor))">
 </rect>
 <rect x="108" y="36" width="36" height="36" style="fill:var(--tv-gold-anchor)">
 </rect>
@@ -361,11 +361,11 @@
 </rect>
 <rect x="180" y="36" width="36" height="36" style="fill:var(--tv-gold-anchor)">
 </rect>
-<rect x="0" y="72" width="36" height="36" style="fill:color-mix(in oklch, #3BC7B4 38%, var(--tv-gold-anchor))">
+<rect x="0" y="72" width="36" height="36" style="fill:color-mix(in oklch, #16C2A5 38%, var(--tv-gold-anchor))">
 </rect>
 <rect x="36" y="72" width="36" height="36" style="fill:var(--tv-gold-anchor)">
 </rect>
-<rect x="144" y="72" width="36" height="36" style="fill:color-mix(in oklch, #9D95FF 38%, var(--tv-gold-anchor))">
+<rect x="144" y="72" width="36" height="36" style="fill:color-mix(in oklch, #C0A8FF 38%, var(--tv-gold-anchor))">
 </rect>
 <rect x="180" y="72" width="36" height="36" style="fill:var(--tv-gold-anchor)">
 </rect>
@@ -375,7 +375,7 @@
 </rect>
 <rect x="72" y="108" width="36" height="36" style="fill:var(--tv-gold-anchor)">
 </rect>
-<rect x="108" y="108" width="36" height="36" style="fill:color-mix(in oklch, #3BC7B4 38%, var(--tv-gold-anchor))">
+<rect x="108" y="108" width="36" height="36" style="fill:color-mix(in oklch, #16C2A5 38%, var(--tv-gold-anchor))">
 </rect>
 <rect x="144" y="108" width="36" height="36" style="fill:var(--tv-gold-anchor)">
 </rect>
@@ -387,9 +387,9 @@
 </rect>
 <rect x="108" y="144" width="36" height="36" style="fill:var(--tv-gold-anchor)">
 </rect>
-<rect x="144" y="144" width="36" height="36" style="fill:color-mix(in oklch, #9D95FF 38%, var(--tv-gold-anchor))">
+<rect x="144" y="144" width="36" height="36" style="fill:color-mix(in oklch, #C0A8FF 38%, var(--tv-gold-anchor))">
 </rect>
-<rect x="180" y="144" width="36" height="36" style="fill:color-mix(in oklch, #3BC7B4 38%, var(--tv-gold-anchor))">
+<rect x="180" y="144" width="36" height="36" style="fill:color-mix(in oklch, #16C2A5 38%, var(--tv-gold-anchor))">
 </rect>
 </svg>
 </div>

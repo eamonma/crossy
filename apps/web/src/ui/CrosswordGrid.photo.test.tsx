@@ -40,7 +40,8 @@ const friend = (avatarUrl: string | null): PresenceEntry => ({
   userId: "p1",
   initial: "A",
   avatarUrl,
-  color: "#3BC7B4",
+  color: "#16C2A5",
+  ink: "var(--cell-block)",
   direction: "across",
 });
 
@@ -160,7 +161,7 @@ describe("CrosswordGrid: a teammate's photo in their square (PROTOCOL.md §4)", 
 
     // Square 8 sits at (72, 72) in a 3-wide board of 36-unit modules.
     const ring = [...host.querySelectorAll("svg.board circle")].find(
-      (c) => c.getAttribute("fill") === "#3BC7B4",
+      (c) => c.getAttribute("fill") === "#16C2A5",
     );
     expect(ring?.getAttribute("cx")).toBe(String(72 + 29));
     expect(ring?.getAttribute("cy")).toBe(String(72 + 29));
@@ -205,7 +206,7 @@ describe("CrosswordGrid: a teammate's photo in their square (PROTOCOL.md §4)", 
     render(new Map([[8, [friend(null)]]]));
     await settle();
     const puck = [...host.querySelectorAll("svg.board circle")].find(
-      (c) => c.getAttribute("fill") === "#3BC7B4",
+      (c) => c.getAttribute("fill") === "#16C2A5",
     );
     expect(puck?.getAttribute("cx")).toBe(String(72 + 30));
     expect(puck?.getAttribute("r")).toBe("5");

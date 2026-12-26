@@ -7,6 +7,7 @@
 import { Copy } from "@crossy/copy/web";
 import type { CSSProperties } from "react";
 import { identityColor } from "../ui/identityRoster";
+import { initialInk } from "../ui/initialInk";
 import { cn } from "@/lib/utils";
 import type { Call } from "./useCall";
 
@@ -60,8 +61,8 @@ export function CallButton({
       <span className="call-fill" aria-hidden />
       <span
         aria-hidden
-        className="call-face flex size-5 items-center justify-center rounded-2 text-caption font-medium text-white shadow-xs"
-        style={{ background: colour }}
+        className="call-face flex size-5 items-center justify-center rounded-2 text-caption font-medium shadow-xs"
+        style={{ background: colour, color: initialInk(colour, isDark) }}
       >
         {face.initial}
       </span>

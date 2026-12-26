@@ -1,8 +1,7 @@
 // Installs EnglishCopy before every test class in :ui (registered through
 // META-INF/services/org.junit.jupiter.api.extension.Extension, with autodetection switched on in
-// junit-platform.properties). A test that reaches Copy only through a model, such as
-// TitleLabelsVectorTests reading labels through TitleLadder.card, then reads the generated English
-// whatever order the classes run in.
+// junit-platform.properties). A test that reaches Copy only through a model
+// then reads the generated English whatever order the classes run in.
 
 package crossy.ui.copy
 

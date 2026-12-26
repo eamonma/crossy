@@ -199,7 +199,6 @@ class ReplayRulesTests {
             val lands = ClockRooms.lands(tl, b.log.count)
             assertTrue(lands[0] <= most, key)
             for (k in 1 until lands.size) assertTrue(lands[k] - lands[k - 1] <= most, "$key keystroke ${k + 1}")
-            assertTrue(tl.holds.isEmpty(), key)
         }
     }
 
@@ -210,8 +209,7 @@ class ReplayRulesTests {
         val first = tl.captions.first { it.row == row(b, 150) }
         close(Clock.readTime("Ana and Bo placed twelve squares.", n), first.read, 1e-9, "read whole")
         assertTrue(tl.captions.none { it.row == row(b, 151) }, "it would wait past WAIT_MOST: not told")
-        for (u in stride(0.0, tl.total, 0.05)) assertEquals(null, tl.partner(u), "never two at once")
-        assertTrue(tl.holds.isEmpty(), "the board never holds")
+        for ((one, next) in tl.captions.zipWithNext()) assertTrue(one.at + one.light <= next.at + 1e-9, "never two at once")
         val plain = Timeline(built(emptyList()).rows, built(emptyList()).log, n)
         close(plain.landed, tl.landed, 1e-9, "the board keeps its pace")
     }

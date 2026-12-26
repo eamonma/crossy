@@ -16,12 +16,16 @@
 export const SLOT_COUNT = 12;
 
 /**
- * Pairwise perceptual distance between roster slots: OKLab deltaE over the LIGHT-ground hexes of
- * vectors/identity/roster.json, in slot order (violet, poppy, teal, magenta, ochre, cobalt, moss,
- * rust, plum, cyan, coral, slate), scaled by 1e5 and rounded to integers so every ordering
- * comparison is exact in any port. Computed offline (sRGB to linear to OKLab, Ottosson's
- * reference constants, Euclidean distance); the roster is frozen, so this table is a constant.
- * Symmetric, zero diagonal; the unit tests assert both.
+ * The distance between roster slots that a collision spreads by: OKLab deltaE over the light-ground
+ * hexes the roster FIRST had (violet, poppy, teal, magenta, ochre, cobalt, moss, rust, plum, cyan,
+ * coral, slate), scaled by 1e5 and rounded to integers so every ordering comparison is exact in any
+ * port.
+ *
+ * It does not follow vectors/identity/roster.json, whose hexes have changed since, and must not be
+ * worked out again from them. Every read assigns a room's slots afresh, so different numbers would
+ * move people to another colour in rooms that already exist. The table decides who gets which slot
+ * and nothing else; that the colours stand apart is held on the roster itself (roster.test.ts).
+ * Symmetric, zero diagonal; the unit tests assert both, and that the numbers have not moved.
  */
 export const SLOT_DELTA_E: readonly (readonly number[])[] = [
   [
@@ -31,7 +35,7 @@ export const SLOT_DELTA_E: readonly (readonly number[])[] = [
   [
     29625, 0, 26966, 13370, 11717, 33427, 21629, 9407, 23358, 27831, 5444,
     24066,
-  ], // 1 poppy
+  ], // 1 orange
   [
     21415, 26966, 0, 26549, 21072, 19565, 9663, 22678, 23228, 6273, 25544,
     12996,
@@ -39,23 +43,23 @@ export const SLOT_DELTA_E: readonly (readonly number[])[] = [
   [
     19432, 13370, 26549, 0, 21295, 24402, 25918, 10266, 11825, 25334, 11965,
     17855,
-  ], // 3 magenta
+  ], // 3 pink
   [
     30958, 11717, 21072, 21295, 0, 33272, 13997, 16161, 27926, 22678, 11250,
     24227,
-  ], // 4 ochre
+  ], // 4 gold
   [
     6101, 33427, 19565, 24402, 33272, 0, 27468, 27384, 14422, 15317, 30704,
     12043,
-  ], // 5 cobalt
+  ], // 5 blue
   [
     27759, 21629, 9663, 25918, 13997, 27468, 0, 19306, 26633, 14458, 21486,
     18017,
-  ], // 6 moss
+  ], // 6 green
   [
     24199, 9407, 22678, 10266, 16161, 27384, 19306, 0, 16585, 23978, 11566,
     16880,
-  ], // 7 rust
+  ], // 7 brown
   [
     10165, 23358, 23228, 11825, 27926, 14422, 26633, 16585, 0, 21135, 21740,
     10903,
@@ -63,11 +67,11 @@ export const SLOT_DELTA_E: readonly (readonly number[])[] = [
   [
     17060, 27831, 6273, 25334, 22678, 15317, 14458, 23978, 21135, 0, 25285,
     12283,
-  ], // 9 cyan
+  ], // 9 sky
   [
     26611, 5444, 25544, 11965, 11250, 30704, 21486, 11566, 21740, 25285, 0,
     22777,
-  ], // 10 coral
+  ], // 10 red
   [
     12030, 24066, 12996, 17855, 24227, 12043, 18017, 16880, 10903, 12283, 22777,
     0,

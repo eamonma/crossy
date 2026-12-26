@@ -55,20 +55,20 @@ function fixture(): OgCardData {
     solvers: [
       {
         name: "Ada",
-        colorLight: "#6F66D4",
-        colorDark: "#9D95FF",
+        colorLight: "#8B68E8",
+        colorDark: "#C0A8FF",
         title: { label: "The workhorse", detail: "11 squares filled" },
       },
       {
         name: "Brin",
-        colorLight: "#DE5722",
-        colorDark: "#FF7A50",
+        colorLight: "#F56C2A",
+        colorDark: "#FF7C00",
         title: {
           label: "The closer",
           detail: "4 squares in the closing stretch",
         },
       },
-      { name: "Cleo", colorLight: "#17917F", colorDark: "#3BC7B4" },
+      { name: "Cleo", colorLight: "#01887E", colorDark: "#16C2A5" },
     ],
     stats: {
       activeSeconds: 754,
@@ -172,11 +172,11 @@ describe("the no-letters guarantee (INV-6 in spirit: the card spoils nothing)", 
       solvers: [
         {
           name: `<script>alert("hi")</script>`,
-          colorLight: "#6F66D4",
-          colorDark: "#9D95FF",
+          colorLight: "#8B68E8",
+          colorDark: "#C0A8FF",
           title: { label: "The & wonder", detail: `"quoted" <detail>` },
         },
-        { name: "Brin", colorLight: "#DE5722", colorDark: "#FF7A50" },
+        { name: "Brin", colorLight: "#F56C2A", colorDark: "#FF7C00" },
       ],
       puzzle: { title: "A&W <Special>", author: "O'Neill" },
     };
@@ -394,10 +394,10 @@ describe("ground pairing: each ground paints its own roster hex (SHARE.md)", () 
       ground: "light",
       variant: "portrait",
     });
-    expect(svg).toContain(mixHex(BRAND.studio, "#6F66D4", 0.8));
-    expect(svg).toContain('fill="#6F66D4"'); // the credits chip wears the full hex
-    expect(svg).not.toContain("#9D95FF");
-    expect(svg).not.toContain(mixHex(BRAND.observatory, "#9D95FF", 0.8));
+    expect(svg).toContain(mixHex(BRAND.studio, "#8B68E8", 0.8));
+    expect(svg).toContain('fill="#8B68E8"'); // the credits chip wears the full hex
+    expect(svg).not.toContain("#C0A8FF");
+    expect(svg).not.toContain(mixHex(BRAND.observatory, "#C0A8FF", 0.8));
   });
 
   it("dark tints Observatory with colorDark; the light hex appears nowhere", () => {
@@ -406,9 +406,9 @@ describe("ground pairing: each ground paints its own roster hex (SHARE.md)", () 
       ground: "dark",
       variant: "portrait",
     });
-    expect(svg).toContain(mixHex(BRAND.observatory, "#9D95FF", 0.8));
-    expect(svg).toContain('fill="#9D95FF"');
-    expect(svg).not.toContain("#6F66D4");
+    expect(svg).toContain(mixHex(BRAND.observatory, "#C0A8FF", 0.8));
+    expect(svg).toContain('fill="#C0A8FF"');
+    expect(svg).not.toContain("#8B68E8");
   });
 
   it("the card face follows the ground: Studio light, Observatory dark", () => {
@@ -434,11 +434,11 @@ describe("truncation budgets (SHARE.md: no measurement, so budgets + ellipsis)",
       solvers: [
         {
           name: longName,
-          colorLight: "#6F66D4",
-          colorDark: "#9D95FF",
+          colorLight: "#8B68E8",
+          colorDark: "#C0A8FF",
           title: { label: "The workhorse" },
         },
-        { name: "Brin", colorLight: "#DE5722", colorDark: "#FF7A50" },
+        { name: "Brin", colorLight: "#F56C2A", colorDark: "#FF7C00" },
       ],
     };
     const runs = textRuns(
@@ -524,7 +524,7 @@ describe("the board-only render (the share page's replay hero, SHARE.md S3)", ()
     const d = fixture();
     const light = completionBoardSvg(d, { ground: "light" }).svg;
     expect(cellRect(light, 0).fill).toBe(
-      mixHex(BRAND.studio, "#6F66D4", OWNER_TINT),
+      mixHex(BRAND.studio, "#8B68E8", OWNER_TINT),
     );
     const card = completionCardSvg(d, {
       ground: "light",
@@ -533,7 +533,7 @@ describe("the board-only render (the share page's replay hero, SHARE.md S3)", ()
     expect(cellRect(light, 7).fill).toBe(cellRect(card, 7).fill);
     const dark = completionBoardSvg(d, { ground: "dark" }).svg;
     expect(cellRect(dark, 0).fill).toBe(
-      mixHex(BRAND.observatory, "#9D95FF", OWNER_TINT),
+      mixHex(BRAND.observatory, "#C0A8FF", OWNER_TINT),
     );
     // Dark board chrome: blocks sink to the DARK_BOARD tone, not ink.
     expect(cellRect(dark, 4).fill).toBe(DARK_BOARD.block);
@@ -569,7 +569,7 @@ describe("the board-only render (the share page's replay hero, SHARE.md S3)", ()
     });
     expect(cellRect(svg, 0).fill).toBe(soloRampColor(0, "light"));
     expect(cellRect(svg, 24).fill).toBe(soloRampColor(1, "light"));
-    expect(svg).not.toContain(mixHex(BRAND.studio, "#6F66D4", OWNER_TINT));
+    expect(svg).not.toContain(mixHex(BRAND.studio, "#8B68E8", OWNER_TINT));
   });
 });
 

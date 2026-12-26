@@ -7,18 +7,16 @@
 // and the handlers its sidebar and account menu already call.
 import { Copy } from "@crossy/copy/web";
 import {
-  FileTextIcon,
   GearIcon,
   GridIcon,
   HomeIcon,
   KeyboardIcon,
   LaptopIcon,
   MoonIcon,
-  Pencil2Icon,
-  PlusIcon,
   SunIcon,
   ViewVerticalIcon,
 } from "@radix-ui/react-icons";
+import { SquareIcon } from "./SquareIcon";
 import type { ReactNode } from "react";
 import type { Route } from "../nav";
 import type { Resource } from "./useResource";
@@ -91,7 +89,7 @@ export function shellCommands(input: ShellCommandInput): Command[] {
       id: "shell.newGame",
       label: Copy.command.nav.newGame,
       keywords: words(Copy.command.nav.newGameKeywords),
-      icon: <PlusIcon />,
+      icon: <SquareIcon name="new" />,
       group: navigateGroup,
       when: routeKind !== "create",
       run: on.newGame,
@@ -100,7 +98,7 @@ export function shellCommands(input: ShellCommandInput): Command[] {
       id: "shell.puzzles",
       label: Copy.command.nav.puzzles,
       keywords: words(Copy.command.nav.puzzlesKeywords),
-      icon: <FileTextIcon />,
+      icon: <SquareIcon name="puzzles" />,
       group: navigateGroup,
       when: routeKind !== "puzzles",
       run: on.puzzles,
@@ -109,7 +107,7 @@ export function shellCommands(input: ShellCommandInput): Command[] {
       id: "shell.studio",
       label: Copy.command.nav.studio,
       keywords: words(Copy.command.nav.studioKeywords),
-      icon: <Pencil2Icon />,
+      icon: <SquareIcon name="studio" />,
       group: navigateGroup,
       when: input.studio && routeKind !== "studio",
       run: on.studio,

@@ -8,8 +8,22 @@ import SwiftUI
 
     /// A sideways pan that only begins when the finger goes more across than down.
     private struct SidewaysPan: UIGestureRecognizerRepresentable {
+        /// A finger came down, or it went, or the page's own scrolling took it.
+        let onHeld: (Bool) -> Void
         let onChange: (CGFloat) -> Void
         let onEnd: (_ x: CGFloat, _ velocity: CGFloat) -> Void
+
+        final class Pan: UIPanGestureRecognizer {
+            var onHeld: (Bool) -> Void = { _ in }
+            override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+                super.touchesBegan(touches, with: event)
+                onHeld(true)
+            }
+            override func reset() {
+                super.reset()
+                onHeld(false)
+            }
+        }
 
         final class Coordinator: NSObject, UIGestureRecognizerDelegate {
             func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
@@ -22,7 +36,8 @@ import SwiftUI
         func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
 
         func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
-            let pan = UIPanGestureRecognizer()
+            let pan = Pan()
+            pan.onHeld = onHeld
             pan.delegate = context.coordinator
             return pan
         }
@@ -39,6 +54,7 @@ import SwiftUI
     }
 
     private struct SwipeAway: ViewModifier {
+        let onHeld: (Bool) -> Void
         let away: () -> Void
         @State private var x: CGFloat = 0
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -48,7 +64,7 @@ import SwiftUI
                 .offset(x: x)
                 .opacity(1 - min(0.6, abs(x) / 400))
                 .gesture(
-                    SidewaysPan(onChange: { x = $0 }) { end, velocity in
+                    SidewaysPan(onHeld: onHeld, onChange: { x = $0 }) { end, velocity in
                         // Where the finger was going, not only where it stopped.
                         let goes = end + velocity * 0.15
                         guard abs(goes) > 140 else {
@@ -86,9 +102,12 @@ import SwiftUI
 #endif
 
 extension View {
-    @ViewBuilder func crewSwipeAway(_ away: @escaping () -> Void) -> some View {
+    /// `onHeld`: a finger rests on the card, or has gone from it.
+    @ViewBuilder func crewSwipeAway(
+        onHeld: @escaping (Bool) -> Void = { _ in }, _ away: @escaping () -> Void
+    ) -> some View {
         #if os(iOS)
-            modifier(SwipeAway(away: away))
+            modifier(SwipeAway(onHeld: onHeld, away: away))
         #else
             self
         #endif

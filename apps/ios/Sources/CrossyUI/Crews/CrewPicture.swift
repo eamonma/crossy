@@ -110,7 +110,7 @@ struct CrewFace: View {
             Circle().fill(Color(rgb: ground.crewColor(slot)))
             Text(verbatim: initial)
                 .font(.system(size: size * 0.46, weight: .semibold))
-                .foregroundStyle(ground.isDark ? Color.black.opacity(0.85) : .white)
+                .foregroundStyle(Color(rgb: ground.initialInk(on: ground.crewColor(slot))))
             if let avatarUrl, let image = cache?.image(for: avatarUrl) {
                 image.resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle())
             }

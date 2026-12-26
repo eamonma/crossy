@@ -34,6 +34,7 @@ final class CrewLinkModel {
 
     func load() async {
         link = .loading
+        crews.comesBack(by: token)
         switch await crews.port.linkView(token) {
         case .success(let view): link = .open(view)
         case .failure(let failure): link = Self.settled(failure) ?? .failed(failure)
@@ -45,7 +46,7 @@ final class CrewLinkModel {
         isJoining = true
         problem = nil
         defer { isJoining = false }
-        switch await crews.port.joinCrew(token) {
+        switch await crews.joinCrew(token) {
         case .success(let crewId): return crewId
         case .failure(let failure):
             if let settled = Self.settled(failure) {

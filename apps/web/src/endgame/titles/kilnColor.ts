@@ -1,31 +1,25 @@
-// The kiln's colours (design/post-game/ENDGAME.md 5.9, rulings 56 and 57). Pure: every colour the
-// canvas glazes with is a person's identity colour resolved to sRGB, and these rules turn it into
+// The kiln's colours (design/post-game/ENDGAME.md 5.9, ruling 56). Pure: every colour the
+// canvas glazes a tile with is a person's identity colour resolved to sRGB, and these rules turn it into
 // the glaze the porcelain wears.
 //
-//   the deep glaze   a figure's shading runs toward a darker glaze of its own hue, not toward
-//                    black (Fable's post.deep: OKLCH lightness halved, hue turned 12 degrees
-//                    warmer, chroma drawn in until it fits sRGB), so a round figure half in
-//                    shade never reads as mud
-//   the amber guard  ochre fires deeper, toward umber, so a glaze never reads as the house gold,
+//   the amber guard  the gold player's colour fires deeper, toward umber, so a glaze never reads as the house gold,
 //                    which is only ever the cell Crosstopher watches
 //   the thin glaze   the board's own wave glaze: a person's colour thinned over the bone body,
 //                    so a title's full glaze still stands out at rest
 export type Rgb = readonly [number, number, number];
 
 /* eslint-disable shadcn/no-raw-colors -- the porcelain's own materials and the identity palette's
-   ochre: rendered brand values (docs/design/brand.md), not UI tokens. */
+   gold: rendered brand values (docs/design/brand.md), not UI tokens. */
 
 /** Crosstopher's ink, the blocks' glaze. */
 export const INK = "#17161a";
 /** The brand's bone, the body a thin glaze shows through. */
 export const BONE = "#edeae2";
-/** What ochre fires toward. */
+/** What the gold player's colour fires toward. */
 export const UMBER = "#5a2e0e";
-/** The satin's light: the warm body showing through where the glaze breaks thin. */
-export const SATIN: Rgb = [1, 0.975, 0.94];
 
-/** The identity palette's ochre, light and dark (ui/identityRoster.ts). */
-const OCHRE = ["#c98a1b", "#e0a93e"];
+/** The identity palette's gold, light and dark (ui/identityRoster.ts). */
+const GOLD = ["#c29c0c", "#e9b12c"];
 /* eslint-enable shadcn/no-raw-colors */
 const AMBER_KEEP = 0.68;
 const THIN_KEEP = 0.6;
@@ -102,12 +96,6 @@ function toOklch(c: Rgb): { L: number; C: number; H: number } {
   return { L, C: Math.hypot(a, b), H: Math.atan2(b, a) };
 }
 
-/** The deep glaze of a colour: CSS's oklch(from C calc(l * 0.5) c calc(h - 12)). */
-export function deepOf(c: Rgb): Rgb {
-  const { L, C, H } = toOklch(c);
-  return fromOklch(L * 0.5, C, H - (12 * Math.PI) / 180);
-}
-
 /** CSS's color-mix(in oklch, a w, b), the hue the shorter way round. */
 export function mixOklch(a: Rgb, b: Rgb, w: number): Rgb {
   const p = toOklch(a);
@@ -127,9 +115,9 @@ export function mixOklch(a: Rgb, b: Rgb, w: number): Rgb {
   );
 }
 
-/** Ochre fired toward umber; every other colour as it is. */
+/** The gold player's colour fired toward umber; every other colour as it is. */
 export function guardOf(c: Rgb): Rgb {
-  return OCHRE.includes(hexOf(c)) ? mixOklch(c, UMBER_RGB, AMBER_KEEP) : c;
+  return GOLD.includes(hexOf(c)) ? mixOklch(c, UMBER_RGB, AMBER_KEEP) : c;
 }
 
 /** The board's wave glaze: the colour thinned over the bone body. */

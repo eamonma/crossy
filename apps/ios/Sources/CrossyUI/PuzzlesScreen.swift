@@ -325,9 +325,7 @@ public struct CrewsOnPuzzles {
     }
 
     /// There is somebody to choose besides anyone with the link.
-    @MainActor var hasChoice: Bool {
-        model.isOn && (!model.known.isEmpty || next?.after != nil)
-    }
+    @MainActor var hasChoice: Bool { model.hasChoice(for: next) }
 }
 
 /// Stamps a puzzle's card as what its room grows out of.
