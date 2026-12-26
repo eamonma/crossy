@@ -14,19 +14,19 @@ type ArgType = "clue" | "count" | "number" | "numeral";
 
 /** Each kind's key stem: its name is `<stem>.name`, its lines `<stem>.<line>`. */
 const STEM: Readonly<Record<PersonalityKind, string>> = {
+  "steady-hand": "steadyHand",
+  regular: "regular",
   cameo: "cameo",
   metronome: "metronome",
-  regular: "regular",
   homebody: "homebody",
-  "steady-hand": "steadyHand",
-  scribbler: "scribbler",
+  workhorse: "workhorse",
   "late-bloomer": "lateBloomer",
   "early-bird": "earlyBird",
-  workhorse: "workhorse",
   "opening-act": "openingAct",
-  meddler: "meddler",
   wanderer: "wanderer",
+  meddler: "meddler",
   "top-billing": "topBilling",
+  scribbler: "scribbler",
   "all-rounder": "allRounder",
 };
 
@@ -42,18 +42,18 @@ const LINES: Readonly<
     readonly (readonly [string, Readonly<Record<string, ArgType>>])[]
   >
 > = {
-  cameo: [["line", { ...COUNTED, clue: "clue" }]],
-  metronome: [["line", COUNTED]],
+  "steady-hand": [["line", COUNTED]],
   regular: [
     ["line", { ...COUNTED }],
     ["lineBoth", {}],
   ],
+  cameo: [["line", { ...COUNTED, clue: "clue" }]],
+  metronome: [["line", COUNTED]],
   homebody: [
     ["line", PART],
     ["lineAll", WHOLE],
   ],
-  "steady-hand": [["line", COUNTED]],
-  scribbler: [["line", COUNTED]],
+  workhorse: [["line", COUNTED]],
   "late-bloomer": [
     ["line", PART],
     ["lineAll", WHOLE],
@@ -62,14 +62,14 @@ const LINES: Readonly<
     ["line", PART],
     ["lineAll", WHOLE],
   ],
-  workhorse: [["line", COUNTED]],
   "opening-act": [["line", COUNTED]],
-  meddler: [["line", COUNTED]],
   wanderer: [
     ["line", PART],
     ["lineAll", {}],
   ],
+  meddler: [["line", COUNTED]],
   "top-billing": [["line", COUNTED]],
+  scribbler: [["line", COUNTED]],
   "all-rounder": [["line", COUNTED]],
 };
 const KINDS = Object.keys(STEM) as PersonalityKind[];

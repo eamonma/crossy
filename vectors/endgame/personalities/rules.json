@@ -1,47 +1,46 @@
 {
-  "purpose": "The personalities' table (design/post-game/PERSONALITIES.md), version 1, in the order that breaks a tie. `rate` is the share of people who meet a kind, and a person takes the kind with the smallest. `bar` holds each rule's fixed numbers; a pair [a, b] is the share a over b. `enough`: the squares a person needs before most rules read them. `firstGuess`: the rates are not measured on real rooms yet. packages/endgame holds PERSONALITY_RULES to this file.",
+  "purpose": "The personalities' table (design/post-game/PERSONALITIES.md), version 1, in the order that breaks a tie. `rate` is the share of people who meet a kind, and a person takes the kind with the smallest. `bar` holds each rule's fixed numbers; a pair [a, b] is the share a over b. `enough`: the squares a person needs before most rules read them. packages/endgame holds PERSONALITY_RULES to this file.",
   "version": 1,
-  "firstGuess": true,
-  "provenance": "Rates measured 2026-12-25 on simulated 15 by 15 rooms, 200 each of 2, 3, 4, 6 and 8 people, each size counted alike and rounded to two places. The workhorse's is over rooms of three or more. No real game was read.",
+  "provenance": "Rates measured 2026-12-25 on finished games of two people or more over 50 squares: 186 people, totals only, rounded to two places. Steady-hand and regular were each met by fewer than five of them and are both set at 0.02. The steady hand goes first: it is one person's own doing, while everyone but whoever missed a sitting can be a regular at once.",
   "enough": 8,
   "kinds": [
-    { "kind": "cameo", "rate": 0.02, "bar": { "atMost": 3 } },
+    { "kind": "steady-hand", "rate": 0.02, "bar": {} },
+    { "kind": "regular", "rate": 0.02, "bar": { "sittings": 2 } },
+    { "kind": "cameo", "rate": 0.03, "bar": { "atMost": 3 } },
     {
       "kind": "metronome",
-      "rate": 0.03,
+      "rate": 0.05,
       "bar": { "stretches": 10, "squares": 50, "share": [1, 20] }
     },
-    { "kind": "regular", "rate": 0.06, "bar": { "sittings": 2 } },
-    { "kind": "homebody", "rate": 0.07, "bar": { "share": [3, 5] } },
-    { "kind": "steady-hand", "rate": 0.09, "bar": {} },
-    { "kind": "scribbler", "rate": 0.18, "bar": { "lettersEach": 2 } },
+    { "kind": "homebody", "rate": 0.1, "bar": { "share": [3, 5] } },
+    { "kind": "workhorse", "rate": 0.16, "bar": { "placers": 3 } },
     {
       "kind": "late-bloomer",
-      "rate": 0.21,
+      "rate": 0.19,
       "bar": { "share": [1, 2], "done": [2, 3] }
     },
     {
       "kind": "early-bird",
-      "rate": 0.21,
+      "rate": 0.19,
       "bar": { "share": [1, 2], "done": [1, 3] }
     },
-    { "kind": "workhorse", "rate": 0.22, "bar": { "placers": 3 } },
     {
       "kind": "opening-act",
-      "rate": 0.23,
+      "rate": 0.2,
       "bar": { "answers": 3, "share": [1, 3] }
     },
+    { "kind": "wanderer", "rate": 0.23, "bar": { "share": [1, 3] } },
     {
       "kind": "meddler",
-      "rate": 0.24,
+      "rate": 0.25,
       "bar": { "answers": 3, "share": [1, 3] }
     },
-    { "kind": "wanderer", "rate": 0.28, "bar": { "share": [1, 3] } },
     {
       "kind": "top-billing",
-      "rate": 0.41,
+      "rate": 0.32,
       "bar": { "answers": 2, "length": 7, "amongLongest": 6 }
     },
+    { "kind": "scribbler", "rate": 0.38, "bar": { "lettersEach": 2 } },
     { "kind": "all-rounder", "rate": 1, "bar": {} }
   ]
 }

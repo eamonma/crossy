@@ -1,19 +1,19 @@
 {
   "purpose": "No name means two things (design/post-game/PERSONALITIES.md). `personalities` are the names as copy/personality.yaml says them, by kind. `ceremony` are the titles' names as copy/endgame.yaml says them, and `alternates` the names each title's note keeps to swap in. The two sets share no name once the article is dropped, and no kind, the kinds kept for later (titles/kinds.json, `deferred`) included, except those in `known`.",
   "personalities": {
+    "steady-hand": "a steady hand",
+    "regular": "a regular",
     "cameo": "a cameo",
     "metronome": "a metronome",
-    "regular": "a regular",
     "homebody": "a homebody",
-    "steady-hand": "a steady hand",
-    "scribbler": "a scribbler",
+    "workhorse": "a workhorse",
     "late-bloomer": "a late bloomer",
     "early-bird": "an early bird",
-    "workhorse": "a workhorse",
     "opening-act": "an opening act",
-    "meddler": "a meddler",
     "wanderer": "a wanderer",
+    "meddler": "a meddler",
     "top-billing": "a headliner",
+    "scribbler": "a scribbler",
     "all-rounder": "an all-rounder"
   },
   "ceremony": {

@@ -74,14 +74,12 @@ const inputs = (
 
 const rules = read<{
   version: number;
-  firstGuess: boolean;
   enough: number;
   kinds: { kind: PersonalityKind; rate: number; bar: object }[];
 }>("personalities/rules.json");
 describe("vectors/endgame/personalities/rules.json: the shipped table", () => {
-  it("is the vector's: its kinds in order, their rates and bars, and that they are guesses", () => {
+  it("is the vector's: its kinds in order, their rates and bars", () => {
     expect(PERSONALITY_RULES).toEqual({
-      firstGuess: rules.firstGuess,
       enough: rules.enough,
       kinds: rules.kinds,
     });

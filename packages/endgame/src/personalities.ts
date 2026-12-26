@@ -20,6 +20,8 @@ import type { TitleInputs } from "./titles";
 import { titleLog } from "./titles-log";
 import type { TitleKey } from "./titles-log";
 
+const ORDER = new Map(PERSONALITY_RULES.kinds.map((k, i) => [k.kind, i]));
+
 /** One person who placed a square, and every kind they meet, in the table's order. */
 export interface PersonMet {
   readonly userId: string;
@@ -221,6 +223,7 @@ export function personalitiesMet(input: TitleInputs): PersonMet[] {
     meets("all-rounder", {
       answers: answers.filter((w) => theirs(w) > 0).length,
     });
+    met.sort((a, b) => ORDER.get(a.kind)! - ORDER.get(b.kind)!);
     return { userId, met };
   });
 }

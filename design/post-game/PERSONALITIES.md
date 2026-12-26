@@ -57,26 +57,35 @@ bar. A quarter is `TITLES.md`'s: the grid split at row `ceil(rows / 2)` and colu
 
 | Kind           | Name           | Who                                                                                                                                                                |
 | -------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `steady-hand`  | a steady hand  | enough squares, and every letter they typed was right                                                                                                              |
+| `regular`      | a regular      | in a game of two sittings or more, typed in every one, when someone else who placed a square did not                                                               |
 | `cameo`        | a cameo        | 1 to 3 squares, by someone who missed a sitting or in a game of one sitting; one of their squares is in an answer                                                  |
 | `metronome`    | a metronome    | a grid of 50 squares or more, and in each tenth of the solve at least a twentieth of their squares, half an even share: placement `i` is in tenth `floor(10i / T)` |
-| `regular`      | a regular      | in a game of two sittings or more, typed in every one, when someone else who placed a square did not                                                               |
 | `homebody`     | a homebody     | enough squares, three fifths or more in one quarter                                                                                                                |
-| `steady-hand`  | a steady hand  | enough squares, and every letter they typed was right                                                                                                              |
-| `scribbler`    | a scribbler    | enough squares, and two letters typed or more for each; an erasure is no letter                                                                                    |
+| `workhorse`    | a workhorse    | three placers or more, enough squares, nobody placed more, and somebody placed fewer; a tie names everyone in it                                                   |
 | `late-bloomer` | a late bloomer | enough squares, half or more placed with two thirds of the grid already done (`3i >= 2T`)                                                                          |
 | `early-bird`   | an early bird  | enough squares, half or more placed with less than a third of the grid done (`3i < T`)                                                                             |
-| `workhorse`    | a workhorse    | three placers or more, enough squares, nobody placed more, and somebody placed fewer; a tie names everyone in it                                                   |
 | `opening-act`  | an opening act | placed the first square of 3 answers or more whose last was someone else's, and of a third as many answers as they have squares                                    |
-| `meddler`      | a meddler      | the same the other way round: the last square, where the first was someone else's                                                                                  |
 | `wanderer`     | a wanderer     | enough squares, some in every quarter and no more than a third of them in any one                                                                                  |
+| `meddler`      | a meddler      | the opening act's rule the other way round: the last square, where the first was someone else's                                                                    |
 | `top-billing`  | a headliner    | more than half the squares of 2 long answers or more; long is the ceremony's: 7 or more, among the grid's six longest                                              |
+| `scribbler`    | a scribbler    | enough squares, and two letters typed or more for each; an erasure is no letter                                                                                    |
 | `all-rounder`  | an all-rounder | anyone else who placed a square                                                                                                                                    |
 
 **Choosing.** A person takes the rarest kind they meet, by the fixed `rate` of each kind in
 `PERSONALITY_RULES`: the share of people who meet it. A tie goes to the table's order, which is
-the order above. Nobody else's personality enters into it. The rates are **first guesses**,
-measured on simulated rooms. They are to be replaced by real ones before anyone sees a
-personality, and `firstGuess` says so in the vector and in the code.
+the order above, rare to common. Nobody else's personality enters into it.
+
+The rates are from finished games of two people or more over 50 squares, 186 people, read as totals
+on 2026-12-25. The steady hand and the regular were each met by fewer than five of them, so both
+are set at 0.02. The steady hand goes first: it is one person's own doing, while everyone but
+whoever missed a sitting can be a regular at once. The scribbler is common because a big
+room types over itself a lot, so someone is a scribbler when little else stands out.
+
+**Open: small grids.** Too few finished games of 50 squares or fewer had two people or more to
+measure, so minis read these rates too. In a mini, three squares can be a fair share of the
+grid, and a cameo's "dropped in" may be the wrong thing to say. The rule stays at 1 to 3
+squares on every grid until there are games enough to tell.
 
 ## Rooms
 

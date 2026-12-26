@@ -9,19 +9,19 @@ import type { ClueRef } from "./play-log";
 
 /** The kinds, in the table's order (vectors/endgame/personalities/rules.json). */
 export type PersonalityKind =
+  | "steady-hand"
+  | "regular"
   | "cameo"
   | "metronome"
-  | "regular"
   | "homebody"
-  | "steady-hand"
-  | "scribbler"
+  | "workhorse"
   | "late-bloomer"
   | "early-bird"
-  | "workhorse"
   | "opening-act"
-  | "meddler"
   | "wanderer"
+  | "meddler"
   | "top-billing"
+  | "scribbler"
   | "all-rounder";
 
 /** What each kind counts. `count` is the person's squares unless it says otherwise. */
