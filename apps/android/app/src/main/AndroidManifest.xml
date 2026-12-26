@@ -62,12 +62,39 @@
                     android:host="auth"
                     android:path="/callback" />
             </intent-filter>
+            <!-- The https links (App Links). Android opens them here with no question once each host's
+                 /.well-known/assetlinks.json names the key this build is signed with
+                 (apps/api/src/well-known/android.ts); until then, and for any other build, the browser has
+                 them. The same links as the iPhone's, and a crew's and a waiting room's. A filter sees only
+                 the shape of an address: a link the app cannot read goes on to the browser (WebLinks).
+
+                 The invite host's codes, eight characters and an optional slash. The rest of that host is
+                 pages for the browser: a TV's code (/tv/...) and a finished puzzle (/s/...). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="crossy.ing" />
+                <data android:pathPattern="/........" />
+                <data android:pathPattern="/......../" />
+            </intent-filter>
+            <!-- crossy.party's: an invite, an emailed sign-in, a crew's link, a waiting room's. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="crossy.party" />
+                <data android:pathPrefix="/game/" />
+                <data android:pathPrefix="/g/" />
+                <data android:pathPrefix="/auth/confirm" />
+                <data android:pathPrefix="/crew/" />
+                <data android:pathPrefix="/slop/" />
+            </intent-filter>
             <!-- The custom-scheme invite route (iOS CrossyApp.onOpenURL crossy://game/<id>?code=):
                  the web invite gate's "Open in the Crossy app" button, for taps that never became an
                  App Link. DeepLinkRouter digests it through the same InviteScan the QR and paste
                  paths use, so the join flow honors it identically. Host pinned to `game` so the auth
-                 lanes above are untouched; App Links (the https invite shapes /g/<code>, /<code>)
-                 stay owner-gated (PARITY.md) and are not registered here. -->
+                 lanes above are untouched; the https shapes are above. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -76,8 +103,7 @@
                     android:scheme="crossy"
                     android:host="game" />
             </intent-filter>
-            <!-- A crew's link, crossy://crew/<token>, from the button on its page on the web. The https
-                 link waits on App Links with the invite's (PARITY.md). -->
+            <!-- A crew's link, crossy://crew/<token>, from the button on its page on the web. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -100,10 +126,8 @@
                  Supabase email link carrying token_hash + type. AuthConfirm parses the crossy-scheme
                  shape registered here (host `auth`, path `/confirm`, distinct from /callback above)
                  into completeMagicLink. Pointing Supabase's email template at the crossy scheme is
-                 the OWNER's server-side switch; until then the link stays https. AuthConfirm ALSO
-                 parses that https /auth/confirm shape, so the day App Links land (owner-gated
-                 verification, PARITY.md) the same parser drops in with no change and the https
-                 filter joins the invite App Links then. -->
+                 the owner's server-side switch; until then the link stays https, which AuthConfirm
+                 also parses and the filter above takes. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
