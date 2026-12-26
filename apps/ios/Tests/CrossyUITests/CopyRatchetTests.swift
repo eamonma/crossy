@@ -419,6 +419,11 @@ final class CopyRatchetTests: XCTestCase {
         "Sources/CrossyUI/TerminalChrome.swift",
         "Crossy/Crossy/RealRoom.swift",
         "Crossy/Crossy/ContentView.swift",
+        // Everyone round the board, and your colour there.
+        "Sources/CrossyUI/Around/AroundModel.swift",
+        "Sources/CrossyUI/Around/AroundPeople.swift",
+        "Sources/CrossyUI/Around/AroundLine.swift",
+        "Sources/CrossyUI/Around/YourColour.swift",
         // Show on a TV (Screens/): its words are copy/remote.yaml's remote.tv and join's camera lines.
         "Sources/CrossyUI/Screens/ScreensModel.swift",
         "Sources/CrossyUI/Screens/ScreensMenu.swift",

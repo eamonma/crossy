@@ -254,73 +254,77 @@ messages:
 
   room.around.label:
     text: Everyone in the room
-    platforms: [web]
+    platforms: [web, ios]
     note: Spoken name of the group of people round the board. Not visible.
   room.around.back:
     text: Back to the board
-    platforms: [web]
+    platforms: [web, ios]
     note: Spoken label of the small board in the middle of everyone, which a press brings back to its size. Not visible.
   room.around.person:
     text: "{here, select, away {{name}, {colour}, away} other {{name}, {colour}}}"
     args: { here: string, name: string, colour: string }
-    platforms: [web]
+    platforms: [web, ios]
     note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open. Not visible.
   room.around.away:
     text: Away
-    platforms: [web]
+    platforms: [web, ios]
     note: Under the name of somebody round the board whose connection dropped.
   room.around.squares:
     text: "{count, plural, one {# square} other {# squares}}"
     args: { count: number }
-    platforms: [web]
+    platforms: [web, ios]
     note: Beside a person's name and colour once their place is pressed. count is how many squares on the board hold a letter of theirs.
   room.around.yourColour:
     text: Your colour
-    platforms: [web]
+    platforms: [web, ios]
     note: Over the person's own colour, once they press their own place round the board. The colours nobody has stand round the board to be chosen.
   room.around.inCrew:
     text: "{colour}, in {crew} too"
     args: { colour: string, crew: string }
-    platforms: [web]
+    platforms: [web, ios]
     note: Under Your colour in a crew's game, where a change of colour changes the person's colour in the crew as well. colour is room.colour.title; crew is the crew's name, or the names of its other people.
   room.around.take:
     text: Take {colour}
     args: { colour: string }
-    platforms: [web]
+    platforms: [web, ios]
     note: Spoken label of an empty place round the board in a colour nobody has. A press makes that colour the person's own. colour is room.colour.name. Shown as its tooltip too.
   room.around.now:
     text: Your colour is {colour}
     args: { colour: string }
-    platforms: [web]
+    platforms: [web, ios]
     note: Read out after a change of colour. colour is room.colour.name. Not visible.
   room.around.taken:
     text: Somebody else has {colour} now
     args: { colour: string }
-    platforms: [web]
+    platforms: [web, ios]
     note: Under Your colour when somebody took the colour a moment before. colour is room.colour.name. What is still free stays round the board.
   room.around.failed:
     text: Your colour did not change. Try again.
-    platforms: [web]
+    platforms: [web, ios]
     note: Under Your colour when the change did not reach the server.
   room.around.full:
     text: Every colour is taken
-    platforms: [web]
+    platforms: [web, ios]
     note: Under Your colour in a room where twelve people or more wear all twelve colours.
   room.around.fullCrew:
     text: Every colour is taken until somebody leaves {crew}
     args: { crew: string }
-    platforms: [web]
+    platforms: [web, ios]
     note: Under Your colour in the game of a crew of twelve, whose people keep their colours whether they are in the room or not. crew is the crew's name, or the names of its other people.
   room.colour.name:
     text: "{colour, select, violet {violet} orange {orange} teal {teal} pink {pink} gold {gold} blue {blue} green {green} brown {brown} plum {plum} sky {sky blue} red {red} other {slate}}"
     args: { colour: string }
-    platforms: [web]
+    platforms: [web, ios]
     note: A player's colour inside a sentence. colour is one of the twelve player colours.
   room.colour.title:
     text: "{colour, select, violet {Violet} orange {Orange} teal {Teal} pink {Pink} gold {Gold} blue {Blue} green {Green} brown {Brown} plum {Plum} sky {Sky blue} red {Red} other {Slate}}"
     args: { colour: string }
-    platforms: [web]
+    platforms: [web, ios]
     note: A player's colour on its own, or at the start of a line. colour is one of the twelve player colours.
+  room.around.step:
+    text: See everyone round the board
+    platforms: [ios]
+    note: VoiceOver action on the faces at the top of a room, where a press without VoiceOver steps back from the board to everyone round it. Not visible.
   room.you:
     text: You
     platforms: [web, ios, android]

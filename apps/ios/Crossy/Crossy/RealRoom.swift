@@ -350,6 +350,24 @@ final class RealRoom {
         }
     }
 
+    /// The person's colour in the room (PROTOCOL.md section 12g). A refusal of any kind but a colour
+    /// taken is a change that did not happen; a server from before this answers 404, and offers nothing.
+    var colours: RoomColours {
+        let api = api
+        let gameId = gameId
+        return RoomColours(
+            crew: crew, ask: { try? await api.roomColour(gameId: gameId) },
+            change: { slot in
+                do {
+                    return .changed(try await api.changeRoomColour(gameId: gameId, to: slot))
+                } catch CrossyAPIError.api(_, let envelope) where envelope.colour != nil {
+                    return .taken(envelope.colour!)
+                } catch {
+                    return .failed
+                }
+            })
+    }
+
     /// The push-token registration the island binds to (§12a): this room's game id and
     /// itself as the REST sink. The island threads it through `.solveActivity`, so the
     /// controller reaches the two token endpoints without a singleton or an ambient URL.

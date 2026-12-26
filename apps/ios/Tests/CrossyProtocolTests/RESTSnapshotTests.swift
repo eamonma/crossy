@@ -79,6 +79,7 @@ final class RESTSnapshotTests: XCTestCase {
             "SLOP_DAY_FULL": 429,
             "SLOP_BUSY": 503,
             "SLOP_CLOSED": 503,
+            "COLOUR_TAKEN": 409,
         ]
         XCTAssertEqual(Set(APIErrorCode.allCases.map(\.rawValue)), Set(table.keys))
         for code in APIErrorCode.allCases {

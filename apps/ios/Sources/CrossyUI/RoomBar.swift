@@ -242,6 +242,8 @@ struct RoomBarInputs {
     let onJoinIn: () -> Void
     let onKick: (String) -> Void
     let onGoTo: (RosterMember) -> Void
+    /// What a press on the faces does where the board can be stepped back from (Around/).
+    var onStepBack: (() -> Void)? = nil
     /// The bar items' frame sink (the integration trap, DESIGN.md §4): the back
     /// button and the time pill hand their GLOBAL frames here, escaping the
     /// toolbar's preference boundary, and the solve screen converts them into
@@ -351,7 +353,8 @@ struct RoomBarInputs {
                         ground: inputs.ground, members: inputs.members,
                         selfUserId: inputs.selfUserId, status: inputs.status,
                         onJoinIn: inputs.onJoinIn,
-                        onKick: inputs.onKick, onGoTo: inputs.onGoTo)
+                        onKick: inputs.onKick, onGoTo: inputs.onGoTo,
+                        onStepBack: inputs.onStepBack)
                 }
             }
         }
@@ -414,7 +417,8 @@ struct RoomToolbarFallback: ToolbarContent {
                     ground: inputs.ground, members: inputs.members,
                     selfUserId: inputs.selfUserId, status: inputs.status,
                     onJoinIn: inputs.onJoinIn,
-                    onKick: inputs.onKick, onGoTo: inputs.onGoTo)
+                    onKick: inputs.onKick, onGoTo: inputs.onGoTo,
+                        onStepBack: inputs.onStepBack)
             }
         }
     }

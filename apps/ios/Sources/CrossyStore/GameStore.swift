@@ -398,6 +398,17 @@ public final class GameStore {
         emit(.setScreenOptions(SetScreenOptionsMessage(openClues: openClues, joinCode: joinCode)))
     }
 
+    /// Somebody's colour as this phone was just told of it (the answer to a change of the person's own,
+    /// PROTOCOL.md §12g), ahead of the notice to the whole room, which says the same. An unknown userId
+    /// is a no-op.
+    public func recolour(userId: String, color: String) {
+        guard let index = participants.firstIndex(where: { $0.userId == userId }) else { return }
+        let one = participants[index]
+        participants[index] = Participant(
+            userId: one.userId, displayName: one.displayName, avatarUrl: one.avatarUrl, color: color,
+            role: one.role, connected: one.connected)
+    }
+
     /// Drop a participant from the roster after a host kick the server has confirmed
     /// (`DELETE /games/{id}/members/{userId}`, PROTOCOL.md §12). The kick removes the
     /// membership row server-side, but nothing tells this host's own socket: the

@@ -456,7 +456,7 @@ private struct PuckCluster: View {
 
 /// One puck: the member's roster color at the frame's opacity, the initial in the
 /// Observatory cell tone (the value mirrors Ground.observatory cell, 0x14171E), and, when the
-/// shared container held one, the avatar image clipped to the same circle over that ground
+/// shared container held one, the avatar image over that ground inside a rim of the color
 /// (owner ask 2026-07-11). The initial is the floor: no image (nil key, missing file, or no
 /// container) is the colored initial, byte-identical to before the avatar track. The ring,
 /// the opacity, and the away-dim wrap the whole stack, so they apply to the image exactly as
@@ -481,10 +481,12 @@ private struct PuckView: View {
                     .foregroundStyle(Color(red: 0x14 / 255, green: 0x17 / 255, blue: 0x1E / 255))
             }
             if let avatar = puck.avatar {
+                // Inside a rim of the member's colour, as on every small face in the app.
+                let photo = diameter - max(2, diameter * 0.09) * 2
                 avatar
                     .resizable()
                     .scaledToFill()
-                    .frame(width: diameter, height: diameter)
+                    .frame(width: photo, height: photo)
                     .clipShape(Circle())
             }
         }
