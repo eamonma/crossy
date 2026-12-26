@@ -143,6 +143,8 @@ final class SlopStage {
     }
     /// Letters that are each put in their place: what is typed on the poster, and the promise over it.
     let type = SlopStruckType()
+    /// What this is drawn in. Its points are the letters' points, also while the page is still coming on.
+    fileprivate(set) weak var page: UIView?
     /// The board's top and bottom, which the ground draws back from.
     var gap: ClosedRange<CGFloat> = 0...0
     /// The ground is on its way out since this many seconds.
@@ -336,6 +338,11 @@ final class SlopStage {
         type.strike(group, kind, letters, flies: flies, isStill: isStill, clip: clip)
         wake()
     }
+    /// Puts these there as they are, without a strike: an example, not something typed.
+    func print(_ group: String, _ kind: SlopMetalKind, _ letters: [SlopStruck], alpha: Float) {
+        type.strike(group, kind, letters, flies: false, isStill: true, clip: nil, alpha: alpha)
+        wake()
+    }
 
     fileprivate func fillType(_ out: inout [SlopLetter]) {
         for group in type.groups {
@@ -443,6 +450,7 @@ struct SlopStageView: UIViewRepresentable {
     func makeCoordinator() -> Drawer { Drawer(stage: stage) }
     func makeUIView(context: Context) -> MTKView {
         let view = SlopMetalView.make(context.coordinator)
+        stage.page = view
         SlopPress.shared.warm()
         return view
     }
