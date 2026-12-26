@@ -1,6 +1,6 @@
 // A made-up crew and what it has solved, for the crew page's lab: the same every time.
 import { nextPlace, paintingFor, paintingOf } from "@crossy/protocol";
-import type { Crew, CrewTile, TilePlace } from "@crossy/protocol";
+import type { Crew, CrewLead, CrewTile, TilePlace } from "@crossy/protocol";
 
 /** A crew id, for its places. */
 export const LAB_CREW = "b8a1abcd-1a69-46c7-8da4-f9fc3c6da5d7";
@@ -86,6 +86,32 @@ const SIZES = [
   [15, 15],
 ] as const;
 
+/** The common kinds more often, as they are. One night in seven earns none. */
+const KINDS = [
+  ...["sprinter", "closer", "sprinter", "ice-breaker", "closer", "bloodhound"],
+  ...["dominoes", "seesaw", "hinge", "house-sitter", "blitz", "jinx"],
+  ...["proofreader", "slow-burn", "wave", "can-opener", "headliner", "veto"],
+  ...["potluck", "hunt", "rush-hour", "safecracker", "cavalry", "all-hands"],
+  ...["second-wind", "saboteur", "referee", "pillow-fight", "slow-cooker"],
+];
+/** Titles for the whole room. */
+const ROOMS = new Set(["wave", "slow-burn", "all-hands", "blitz", "hunt"]);
+
+function labLead(
+  i: number,
+  lot: () => number,
+  mask: readonly string[],
+): CrewLead | null {
+  if (i % 7 === 5) return null;
+  const kind = KINDS[Math.floor(lot() ** 1.7 * KINDS.length)]!;
+  const white = [...mask.join("")].flatMap((c, at) => (c === "." ? [at] : []));
+  return {
+    kind,
+    by: ROOMS.has(kind) ? [] : kind === "seesaw" ? [0, 1] : [i % 2],
+    cell: white[Math.floor(lot() * white.length)]!,
+  };
+}
+
 export function labTiles(count: number, people: number): CrewTile[] {
   const places: TilePlace[] = [];
   while (places.length < count) places.push(nextPlace(LAB_CREW, places));
@@ -149,6 +175,7 @@ export function labTiles(count: number, people: number): CrewTile[] {
         by: there.map(([id]) => id),
         others: gone ? 1 : 0,
         open: i % 5 !== 3,
+        lead: labLead(i, lot, mask),
         ...paintingFor(
           paintingOf(rows * cols, placed, slots),
           PEOPLE.map(([id]) => id),

@@ -2,6 +2,7 @@
 // they hold no letter, that nothing laid ever moves, and that they say what the room's own analysis says.
 // Over a real Postgres.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PICKER_VERSION, TITLES_VERSION } from "@crossy/endgame";
 import { assignRoomSlots, nextPlace } from "@crossy/protocol";
 import type { CrewTile, CrewTiles } from "@crossy/protocol";
 import {
@@ -124,6 +125,7 @@ describe("GET /crews/{id}/tiles", () => {
       ],
       squares: [1, 0, null, 1, 0, 1, null, 0, 0],
       order: [4, 0, 1, 3, 5, 7, 8],
+      lead: null,
     } satisfies CrewTile);
 
     // The room itself says the same.
@@ -236,6 +238,71 @@ describe("GET /crews/{id}/tiles", () => {
       expect(JSON.stringify(tile)).not.toContain(theo!.id);
       expect(JSON.stringify(tile)).not.toContain(june!.id);
     }
+  });
+
+  it("INV-6: the rarest title, by its kind and whom it is for, with no line and no clue", async () => {
+    const [maya, theo, june] = await h.people("Maya", "Theo", "June");
+    const { crewId } = await h.crew(maya!, theo!, june!);
+    const title = (kind: string, who: Person, cells: number[]) => ({
+      kind,
+      userIds: [who.id],
+      atSeconds: 9,
+      cells,
+      facts: { clue: { number: 41, direction: "down" }, heldSeconds: 180 },
+    });
+    const keep = (gameId: string, reveal: object[], version = TITLES_VERSION) =>
+      h.admin.query(
+        "insert into game_picks (game_id, picker_version, picks) values ($1, $2, $3)",
+        [
+          gameId,
+          PICKER_VERSION,
+          {
+            windowSeconds: 10,
+            picks: [],
+            titlesVersion: version,
+            titles: { solo: false, reveal },
+          },
+        ],
+      );
+    const [first, second, older] = [
+      await solved(crewId, [maya!, theo!], [[maya!, 0]]),
+      await solved(crewId, [maya!, theo!], [[maya!, 0]]),
+      await solved(crewId, [maya!, theo!], [[maya!, 0]]),
+    ];
+    // The reveal plays the rarest last.
+    await keep(first, [
+      title("jinx", theo!, [1]),
+      title("closer", maya!, [7, 8]),
+    ]);
+    // For somebody who placed no square, and with no square of its own.
+    await keep(second, [title("referee", theo!, [])]);
+    await keep(older, [title("closer", maya!, [8])], TITLES_VERSION - 1);
+    const text = await (
+      await h.call(june!, "GET", `/crews/${crewId}/tiles`)
+    ).text();
+    expect(text).not.toMatch(/"clue"|direction|heldSeconds|"line"/);
+    const { tiles } = JSON.parse(text) as CrewTiles;
+    const of = (gameId: string) => tiles.find((t) => t.gameId === gameId)!;
+    expect(of(first).lead).toEqual({ kind: "closer", by: [0], cell: 8 });
+    expect(of(second).lead).toEqual({ kind: "referee", by: [1], cell: null });
+    expect(of(second).people[1]).toEqual({ userId: theo!.id, slot: null });
+    expect(of(older).lead).toBeNull();
+  });
+
+  it("a room nobody has opened the finish of is picked once, and kept", async () => {
+    const [maya, theo] = await h.people("Maya", "Theo");
+    const { crewId } = await h.crew(maya!, theo!);
+    const gameId = await solved(crewId, [maya!, theo!], [[maya!, 0]]);
+    const kept = () =>
+      h.rows("select picks, computed_at from game_picks where game_id = $1", [
+        gameId,
+      ]);
+    expect(await kept()).toEqual([]);
+    await read(maya!, crewId);
+    const once = await kept();
+    expect(once).toHaveLength(1);
+    await read(theo!, crewId);
+    expect(await kept()).toEqual(once);
   });
 
   it("colours are what the room wore, not what the crew wears today", async () => {

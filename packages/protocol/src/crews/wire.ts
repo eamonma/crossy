@@ -9,7 +9,7 @@ import type { Role } from "../board";
 import type { CrewInvitations } from "./quiet";
 import type { InvitationEnd } from "./state";
 import type { CrewBrief } from "./brief";
-import type { CrewPainting, TilePlace } from "./tiles";
+import type { CrewLead, CrewPainting, TilePlace } from "./tiles";
 import type { GameSlop, SlopLevel, SlopSize } from "../slop/wire";
 
 /** The most chairs a crew has: its people and the questions not yet answered. */
@@ -129,6 +129,8 @@ export interface CrewTile extends CrewPuzzleFace, CrewSolve, CrewPainting {
   readonly completedAt: string;
   /** The caller has a seat in the room and can go in. */
   readonly open: boolean;
+  /** The room's rarest title. Null when it earned none. */
+  readonly lead: CrewLead | null;
 }
 
 /** `GET /crews/{id}/tiles`: solved puzzles where they lie, the last laid first, fifty at a time. */

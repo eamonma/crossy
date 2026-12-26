@@ -207,6 +207,37 @@ messages:
     text: Sound
     platforms: [web]
     note: Spoken label of a button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered in this browser.
+  crews.laid.earned:
+    text: "{title}, {date}"
+    args: { title: string, date: string }
+    platforms: [web]
+    note: Under a title's name, as "The closer", and who it was for, when its animal is touched among a crew's solved puzzles. title is the puzzle it was earned on, date the day.
+  crews.laid.titles:
+    text: "Titles earned. Arrow keys move from one to the next."
+    platforms: [web]
+    note: Spoken label of the group of animals that stand among a crew's solved puzzles, one for each kind of title.
+  crews.laid.goBack:
+    text: Go back to an earlier puzzle
+    platforms: [web]
+    note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go. On screen only while the keyboard is on it.
+  crews.laid.today:
+    text: Today
+    platforms: [web]
+    note: Said in place of a date when every solved puzzle is shown.
+  crews.laid.before:
+    text: Before the first puzzle
+    platforms: [web]
+    note: The same when the picture has been taken back past the first puzzle and none is shown.
+  crews.laid.shown:
+    text: "{count, plural, one {# puzzle} other {# puzzles}}"
+    args: { count: number }
+    platforms: [web]
+    note: Under that date. count is how many puzzles the crew had solved by then.
+  crews.laid.newest:
+    text: "{title} was the newest."
+    args: { title: string }
+    platforms: [web]
+    note: Under that count when the picture has been taken back. title is the last puzzle solved by then.
   crews.laid.list:
     text: Show a list of solved puzzles
     platforms: [web]

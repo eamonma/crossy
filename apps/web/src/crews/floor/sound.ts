@@ -42,6 +42,7 @@ export class Sound {
     readonly slab: readonly AudioBuffer[];
     readonly heavy: readonly AudioBuffer[];
     readonly tick: readonly AudioBuffer[];
+    readonly small: readonly AudioBuffer[];
   } | null = null;
   private last = 0;
   private voices = 0;
@@ -75,6 +76,15 @@ export class Sound {
         return this.play("heavy", note, 0.35 + 0.9 * told.force, pan, 0);
       case "lift":
         return this.play("slab", note, 0.3, pan);
+      case "night":
+        return this.play("slab", note, 0.22);
+      case "pick":
+      case "foot":
+      case "joint":
+      case "bump":
+      case "stood":
+      case "off":
+        return this.play("small", note, 0.1 + 0.25 * told.force, pan, 0.02);
       case "turn":
         return this.play("slab", note + 2, 0.26, pan);
     }
@@ -86,7 +96,7 @@ export class Sound {
   }
 
   private play(
-    kind: "slab" | "heavy" | "tick",
+    kind: "slab" | "heavy" | "tick" | "small",
     note: number,
     loud: number,
     pan = 0,
@@ -157,6 +167,18 @@ function make() {
       ],
       0.5,
       700,
+    ),
+    // An animal, which is small and hollow.
+    small: struck(
+      2,
+      0.16,
+      [
+        [1, 1, 0.035],
+        [1.61, 0.4, 0.02],
+        [2.7, 0.16, 0.012],
+      ],
+      0.2,
+      2600,
     ),
     tick: struck(
       1.5,

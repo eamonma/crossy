@@ -1678,6 +1678,48 @@ export const crews = {
      */
     sound: "Sound",
     /**
+     * {title}, {date}
+     * Note: Under a title's name, as "The closer", and who it was for, when its animal is touched among a crew's solved puzzles. title is the puzzle it was earned on, date the day.
+     */
+    earned: (args: { title: string; date: string }): string => args.title + ", " + args.date,
+    /**
+     * Titles earned. Arrow keys move from one to the next.
+     * Note: Spoken label of the group of animals that stand among a crew's solved puzzles, one for each kind of title.
+     */
+    titles: "Titles earned. Arrow keys move from one to the next.",
+    /**
+     * Go back to an earlier puzzle
+     * Note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go. On screen only while the keyboard is on it.
+     */
+    goBack: "Go back to an earlier puzzle",
+    /**
+     * Today
+     * Note: Said in place of a date when every solved puzzle is shown.
+     */
+    today: "Today",
+    /**
+     * Before the first puzzle
+     * Note: The same when the picture has been taken back past the first puzzle and none is shown.
+     */
+    before: "Before the first puzzle",
+    /**
+     * {count, plural, one {# puzzle} other {# puzzles}}
+     * Note: Under that date. count is how many puzzles the crew had solved by then.
+     */
+    shown: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return integer.format(args.count) + " puzzle";
+        default:
+          return integer.format(args.count) + " puzzles";
+      }
+    },
+    /**
+     * {title} was the newest.
+     * Note: Under that count when the picture has been taken back. title is the last puzzle solved by then.
+     */
+    newest: (args: { title: string }): string => args.title + " was the newest.",
+    /**
      * Show a list of solved puzzles
      * Note: Button on a crew's page. The list has the same puzzles as the picture beside it.
      */

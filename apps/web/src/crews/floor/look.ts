@@ -4,6 +4,7 @@
 import type { Mask } from "@crossy/protocol";
 import type { Rgb } from "./bake";
 import { NO_SLOT } from "./bake";
+import { PER_TURN } from "./table";
 import { IDENTITY_ROSTER } from "../../ui/identityRoster";
 
 export interface Look {
@@ -20,6 +21,7 @@ export interface Look {
   readonly top: Rgb;
   readonly edge: Rgb;
   readonly under: Rgb;
+  readonly notch: Rgb;
   /** Each roster slot on this ground, and last the colour of somebody nobody remembers. */
   readonly people: readonly Rgb[];
   /** The face names are set in. */
@@ -38,6 +40,7 @@ const NAMES = [
   "top",
   "edge",
   "under",
+  "notch",
   "nobody",
 ] as const;
 
@@ -87,8 +90,8 @@ export function readLook(host: HTMLElement, dark: boolean): Look {
 
 // The table
 
-/** The table's top, and a chair's width, in places. */
-export const TABLE = { radius: 0.285, high: 0.16, chair: 0.25 };
+/** A chair's width, in places. */
+export const CHAIR = 0.25;
 /** The chairs of the crew's table (CrewTable.tsx, `ShellChair`), in a drawing 72 across. */
 const SHELL =
   "M5 38C4 16 15 5 36 5s32 11 31 33c-.4 9-2 17-6 23-2 3-5 5-9 5.6-3 .4-6 .4-16 .4s-13 0-16-.4c-4-.6-7-2.6-9-5.6-4-6-5.6-14-6-23z";
@@ -138,6 +141,15 @@ export function drawTop(look: Look, mask: Mask | null) {
   };
   disc(mid - 2, look.edge);
   disc(mid - 7, look.top);
+  // Twelve notches, a puzzle to each, so that a turn is seen and can be counted.
+  g.fillStyle = css(look.notch);
+  for (let k = 0; k < PER_TURN; k += 1) {
+    const a = (k / PER_TURN) * Math.PI * 2 - Math.PI / 2;
+    const [x, y] = [mid + Math.cos(a) * 103, mid + Math.sin(a) * 103];
+    g.beginPath();
+    g.arc(x, y, k === 0 ? 8.5 : 4, 0, 7);
+    g.fill();
+  }
   if (mask !== null) {
     const side = Math.max(mask.length, mask[0]!.length);
     const s = 116 / side;

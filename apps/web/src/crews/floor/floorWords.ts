@@ -46,13 +46,63 @@ export function sayWhen(tile: CrewTile): string {
 export const sayPlaced = (tile: CrewTile, placed: number): string =>
   C.squares({ placed, count: tile.order.length });
 
+const camel = (kind: string): string =>
+  kind.replace(/-[a-z]/g, (part) => part[1]!.toUpperCase());
+
+/** A title's name, "The closer", or null for one this build has never heard of. */
+export function sayTitle(kind: string): string | null {
+  const names: Readonly<
+    Record<string, { readonly name?: unknown } | undefined>
+  > = Copy.endgame.title;
+  const name = names[camel(kind)]?.name;
+  return typeof name === "string" ? name : null;
+}
+
+/** Whom a puzzle's rarest title is for: the crew's people by name, and everyone there for the room's own. */
+export function sayEarned(
+  tile: CrewTile,
+  people: readonly CrewPerson[],
+  you: string,
+): string {
+  const by = tile.lead?.by ?? [];
+  if (by.length === 0) return sayWho(tile, people, you);
+  const ids = by.map((i) => tile.people[i]!.userId);
+  const named = ids.filter((id): id is string => id !== null);
+  return sayWho(
+    { ...tile, by: named, others: ids.length - named.length },
+    people,
+    you,
+  );
+}
+
+export const sayPuzzle = (tile: CrewTile): string =>
+  C.earned({ title: puzzleName(tile), date: sayDay(tile.completedAt) });
+
+/** How the floor is while the table is turned back: when, how many, and the newest then. */
+export function sayNight(
+  shown: number,
+  all: number,
+  tile: CrewTile | null,
+): readonly [string, string, string] {
+  if (shown === 0) return [C.before, C.shown({ count: 0 }), ""];
+  const count = C.shown({ count: shown });
+  return shown >= all || tile === null
+    ? [C.today, count, ""]
+    : [sayDay(tile.completedAt), count, C.newest({ title: puzzleName(tile) })];
+}
+
 /** Everything about it in one breath, for whoever hears it. */
 export const sayAll = (
   tile: CrewTile,
   people: readonly CrewPerson[],
   you: string,
 ): string =>
-  [puzzleName(tile), sayWhen(tile), sayWho(tile, people, you)]
+  [
+    puzzleName(tile),
+    sayWhen(tile),
+    sayWho(tile, people, you),
+    tile.lead === null ? "" : (sayTitle(tile.lead.kind) ?? ""),
+  ]
     .filter((part) => part !== "")
     .join(". ");
 

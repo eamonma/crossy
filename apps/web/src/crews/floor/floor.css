@@ -13,6 +13,7 @@
   --floor-top: var(--table-lit);
   --floor-edge: var(--table-edge);
   --floor-under: var(--color-gold-7);
+  --floor-notch: var(--color-gold-8);
   --floor-nobody: var(--color-sand-9);
   position: relative;
   width: 100%;
@@ -26,6 +27,7 @@
   --floor-deep: var(--color-sand-6);
   --floor-shade: black;
   --floor-under: var(--color-sand-3);
+  --floor-notch: var(--color-sand-10);
 }
 
 /* A finger that goes up or down is the page's. Every other way it is the floor's (stage.ts). */
@@ -88,6 +90,7 @@
   white-space: nowrap;
 }
 .crew-floor-said > p {
+  min-height: 1.25rem;
   margin: 0;
   overflow: hidden;
   color: var(--color-text-muted);
@@ -102,9 +105,35 @@
 .crew-floor-buttons {
   display: flex;
   flex-wrap: wrap;
+  /* As tall with none, so what is said never moves the picture. */
+  min-height: 2.25rem;
   gap: var(--spacing-2);
 }
-.crew-floor-slider {
+/* Turning the table, for a keyboard: there while the keyboard is on it. */
+.crew-floor-back {
+  position: absolute;
+  z-index: 1;
+  /* Under the sidebar's toggle, which stands over the page's corner. */
+  top: 3.25rem;
+  left: var(--spacing-3);
+  display: grid;
+  width: min(20rem, 100% - 2 * var(--spacing-3));
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-5);
+  background: var(--color-panel);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+  font-size: var(--text-ui);
+}
+.crew-floor-back:not(:focus-within) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.crew-floor-slider,
+.crew-floor-back > input {
   width: 100%;
   height: 2.75rem;
   margin: 0;

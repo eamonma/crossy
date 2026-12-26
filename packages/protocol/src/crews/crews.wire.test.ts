@@ -78,6 +78,8 @@ type Allowed =
   | ("completedAt" | "seconds" | "by" | "others" | "open" | "solve")
   // the same laid out: where each lies, and who placed which square, as numbers and colours
   | ("tiles" | "places" | "number" | "at" | "x" | "y" | "squares" | "order")
+  // and its rarest title: the kind, who, and one square of it, but no line and no clue
+  | ("lead" | "cell")
   // invitations
   | ("waiting" | "passed" | "ended" | "notices" | "invitations")
   | ("invitationId" | "kind" | "askedAt" | "askedBy" | "fromGameId")
@@ -237,6 +239,7 @@ const TILE = {
   ],
   squares: [1, null],
   order: [0],
+  lead: { kind: "closer", by: [1], cell: 0 },
 };
 const TILES = {
   tiles: [TILE],
@@ -340,11 +343,20 @@ describe("reading answers (PROTOCOL.md section 12d)", () => {
       { people: [{ userId: "maya", slot: 0 }, null] },
       { people: [{ userId: "maya", slot: SLOT_COUNT }] },
       { at: { x: 0.5, y: 1 } },
+      { lead: { kind: "closer", by: [2], cell: 0 } },
+      { lead: { kind: "closer", by: [], cell: 2 } },
     ])
       expect(
         readCrewTiles({ ...TILES, tiles: [{ ...TILE, ...wrong }, TILE] })
           ?.tiles,
       ).toEqual([TILE]);
+  });
+
+  it("reads a tile from before titles as having none", () => {
+    const older = { ...TILE, lead: undefined };
+    expect(readCrewTiles({ ...TILES, tiles: [older] })?.tiles).toEqual([
+      { ...TILE, lead: null },
+    ]);
   });
 
   it("reads a server that does not say whom the caller asked as having said nobody", () => {

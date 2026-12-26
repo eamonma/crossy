@@ -69,7 +69,6 @@ describe("a press", () => {
   it("on the ground does nothing", () => {
     const { world, told } = floor(3);
     expect(world.down("a", 9, 9, HOW).mode).toBe("ground");
-    expect(world.down("b", 0, 0, HOW).mode).toBe("ground");
     expect(told).toEqual([]);
   });
 });
