@@ -10,18 +10,19 @@
 # copy/titles.yaml, sharing copy/share.yaml.
 # The session server reads the solved line and completion.alert for the alert an iPhone shows when
 # a room it follows on the lock screen is solved; every key only the apps show says
-# platforms: [web, ios]. The Live Activity (copy/liveActivity.yaml) reads the solved line too,
-# so the surface ships to widgets; only completion.solved goes there.
+# platforms: [web, ios]. The Live Activity (copy/liveActivity.yaml) and Android's notification of a
+# room read the solved line too, so the surface ships to widgets and Android; only completion.solved
+# goes there.
 # The endgame is pinned for a rethink (design/post-game/RETHINK.md): keep these few and plain.
 surface: completion
-platforms: [web, ios, server, widgets]
+platforms: [web, ios, android, server, widgets]
 banned:
   cell: Say square, the solver's word.
 messages:
   completion.solved:
     text: "{company, select, solo {Solved} other {Solved together}}"
     args: { company: string }
-    note: Says the puzzle is solved. In small capitals over the analysis. company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line. And it replaces the room's name in that Live Activity once the room is solved, on the lock screen (about 16 characters fit) and in the expanded Dynamic Island, again the together form for every solve.
+    note: Says the puzzle is solved. In small capitals over the analysis, and the title of the notification an Android phone keeps for a room, once the room is solved. company is solo when one person solved the puzzle, anything else when several did. Solved together is the product's word for a finished room. Shown in capitals by styling; write it in sentence case. The together form is also the title of the alert an iPhone shows when a room it follows on the lock screen (a Live Activity) is solved, sent by the server for every solve today; an alert title shows on one line. And it replaces the room's name in that Live Activity once the room is solved, on the lock screen (about 16 characters fit) and in the expanded Dynamic Island, again the together form for every solve.
   completion.badge:
     text: Solved
     platforms: [web]
