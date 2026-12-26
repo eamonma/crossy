@@ -1,5 +1,5 @@
-// A question before something that cannot be undone. The button says what it does, stays down while the
-// server answers, and says why not where it stands.
+// A question before something grave. The button says what it does, stays down while the server answers,
+// and says why not where it stands.
 import { useState } from "react";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,8 @@ export interface Question {
   readonly grave: boolean;
   /** Do it. Resolves to why not as a sentence, or null once it is done. */
   readonly act: () => Promise<string | null>;
+  /** A quieter thing the person may have come for, beside the answer. */
+  readonly instead?: Pick<Question, "yes" | "act"> | undefined;
 }
 
 export function Confirm({
@@ -36,11 +38,10 @@ export function Confirm({
     setRefused(null);
     onClose();
   }
-  async function act(): Promise<void> {
-    if (question === null) return;
+  async function act(does: Question["act"]): Promise<void> {
     setBusy(true);
     setRefused(null);
-    const why = await question.act();
+    const why = await does();
     setBusy(false);
     if (why === null) onClose();
     else setRefused(why);
@@ -61,11 +62,21 @@ export function Confirm({
               <Button variant="secondary" size="lg" onClick={close}>
                 {Copy.crews.settings.cancel}
               </Button>
+              {question.instead !== undefined && (
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  disabled={busy}
+                  onClick={() => void act(question.instead!.act)}
+                >
+                  {question.instead.yes}
+                </Button>
+              )}
               <Button
                 variant={question.grave ? "destructive" : "default"}
                 size="lg"
                 disabled={busy}
-                onClick={() => void act()}
+                onClick={() => void act(question.act)}
               >
                 {question.yes}
               </Button>

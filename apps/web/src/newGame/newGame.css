@@ -1,6 +1,6 @@
 /*
- * New game (NewGamePage.tsx): the chosen puzzle on a square board with a chair for each person, the next
- * puzzles under it, and the words and Start beside it. The page lays itself out by its own width
+ * New game (NewGamePage.tsx): the chosen puzzle on a square board with a chair for each person, and the
+ * words and Start beside it, where the list of puzzles stands too. The page lays itself out by its own width
  * (`data-wide`), since the sidebar takes some of the window. The board's top and the chairs are the
  * crews' (crews/crews.css), so a palette's board is that palette's.
  *
@@ -104,11 +104,12 @@
   -webkit-line-clamp: 5;
   overflow: hidden;
 }
-/* Over the board: two lines are kept for every name, so a long one never moves the board down. */
+/* Over the board: two lines are kept for every name, and a line for the buttons under it, so a long one
+   never moves the board down. */
 .ng:not([data-wide], [data-none]) .ng-head {
   display: flex;
   flex-direction: column;
-  height: calc(2.24 * var(--text-masthead) + 5rem);
+  height: calc(2.24 * var(--text-masthead) + 8.5rem);
 }
 .ng:not([data-wide]) .ng-title {
   display: -webkit-box;
@@ -122,6 +123,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: none;
+}
+
+/* The two ways to another puzzle, under the name. */
+.ng-change {
+  display: flex;
+  flex: none;
+  gap: var(--spacing-2);
+  padding-top: var(--spacing-3);
+}
+/* Alone, the borderless button stands with its words on the page's left edge. */
+.ng-change > :only-child {
+  margin-left: calc(-1 * var(--spacing-4));
 }
 
 /* ---- The board ---- */
@@ -294,137 +307,6 @@
   direction: rtl;
 }
 
-/* ---- A puzzle in the row or on the wall: --m for each square, whatever its size ---- */
-
-.ng-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.625rem;
-  cursor: pointer;
-}
-/* The radio button is the tile: unseen, and as big as what is pressed, for a finger, a pointer and the
-   frame a screen reader draws round what it is on. */
-.ng-tile > input {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.ng-art {
-  position: relative;
-  display: block;
-  width: calc(var(--cols) * var(--m));
-  height: calc(var(--rows) * var(--m));
-}
-.ng-art-puzzle {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.ng-art[data-chosen] {
-  outline: 2px solid var(--color-text);
-  outline-offset: 3px;
-}
-.ng-tile:has(:focus-visible) > .ng-art {
-  outline: 3px solid var(--color-focus-ring);
-  outline-offset: 4px;
-}
-.ng-check {
-  position: absolute;
-  right: -0.625rem;
-  bottom: -0.625rem;
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: var(--color-text);
-  color: var(--color-background);
-  box-shadow: 0 0 0 3px var(--ground);
-  scale: 0.6;
-  opacity: 0;
-  transition:
-    scale 160ms var(--ease-out),
-    opacity 100ms;
-}
-.ng-art[data-chosen] > .ng-check {
-  scale: 1;
-  opacity: 1;
-}
-@media (hover: hover) {
-  .ng-tile > .ng-art {
-    transition: translate 160ms var(--ease-out);
-  }
-  .ng-tile:hover > .ng-art:not([data-chosen]) {
-    translate: 0 -3px;
-  }
-}
-
-/* ---- The row under the board ---- */
-
-.ng-shelf {
-  flex: none;
-  display: grid;
-  gap: var(--spacing-3);
-  padding: 0 var(--spacing-4) var(--spacing-4);
-  --m: 4px;
-}
-.ng-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 1.125rem;
-  min-width: 0;
-  margin-inline: calc(-1 * var(--spacing-4));
-  padding: 0.5rem var(--spacing-5) 0.875rem;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-.ng-row > .ng-tile {
-  flex: none;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  align-items: center;
-  justify-content: flex-end;
-}
-.ng-row .ng-check {
-  right: -0.5rem;
-  bottom: -0.5rem;
-  width: 1.125rem;
-  height: 1.125rem;
-}
-.ng-row .ng-check > svg {
-  width: 0.75rem;
-}
-.ng-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-2);
-}
-.ng[data-wide] .ng-shelf {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  padding: 0 var(--spacing-5) var(--spacing-4);
-}
-.ng[data-wide] .ng-shelf > .ng-buttons {
-  flex-direction: column;
-}
-.ng[data-wide] .ng-shelf > .ng-buttons > button {
-  justify-content: flex-start;
-}
-.ng[data-wide] .ng-row {
-  /* As tall as the biggest puzzle there is (25 squares): the board has what the row leaves, and no puzzle
-     in the row may change how much. */
-  min-height: calc(25 * var(--m) + 1.375rem);
-  margin-inline: calc(-1 * var(--spacing-3)) 0;
-  padding-inline: var(--spacing-3);
-}
-
 /* ---- Who to play with ---- */
 
 .ng-heading {
@@ -571,11 +453,11 @@
   align-items: center;
   gap: var(--spacing-3);
 }
-.ng [data-size="lg"] {
+:is(.ng, .ng-over) [data-size="lg"] {
   height: 2.5rem;
 }
 @media (pointer: coarse) {
-  .ng [data-size="lg"] {
+  :is(.ng, .ng-over) [data-size="lg"] {
     height: 2.75rem;
   }
 }
@@ -641,33 +523,10 @@
   overscroll-behavior: contain;
 }
 
-/* ---- Every puzzle, over the board and the row ---- */
+/* ---- Every puzzle, in a list beside the board ---- */
 
-.ng-wall {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  overflow-y: auto;
-  container-type: inline-size;
-  padding: var(--spacing-4);
-  background: var(--ground);
-  --gap: 1.125rem;
-  --least: 4.75rem;
-  animation: ng-lay 160ms var(--ease-out);
-}
-.ng-wall > * {
-  --m: clamp(6px, (100cqw - 2.25rem) / 45, 8px);
-}
-.ng[data-wide] > .ng-wall {
-  right: 25rem;
-  padding: 2.75rem var(--spacing-5) var(--spacing-6);
-  border-right: 1px dashed var(--color-border-dashed);
-  --gap: 1.75rem;
-  --least: 5.5rem;
-}
 /* The sidebar's toggle stands in a strip of its own, and nothing scrolls under it. */
 @media (min-width: 48rem) {
-  .ng .ng-wall,
   .ng:not([data-wide]) > .ng-page {
     padding-top: var(--spacing-1);
     border-top: 2.25rem solid var(--ground);
@@ -676,25 +535,28 @@
     padding-top: 0;
   }
 }
-.ng-wall-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-2);
+.ng[data-wide] .ng-side[data-instead] {
+  padding: 0;
+  overflow: hidden;
 }
-/* A line of its own, so the name of the place and the way out of the place stay where they are. */
-.ng-tools {
-  flex: 0 0 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+.ng-list {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--spacing-5) var(--spacing-5);
+}
+.ng-list-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
   gap: var(--spacing-2);
+  margin-inline: calc(-1 * var(--spacing-2));
+  padding: 1.75rem var(--spacing-2) var(--spacing-3);
+  background: var(--color-panel);
 }
 .ng-search {
   position: relative;
-  flex: 1 1 11rem;
-  max-width: 20rem;
 }
 .ng-search > svg {
   position: absolute;
@@ -710,53 +572,93 @@
   background: var(--color-panel);
   font-size: var(--text-body);
 }
-.ng-group {
-  padding-top: var(--spacing-5);
+.ng-list h3 {
+  margin: var(--spacing-4) 0 var(--spacing-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  line-height: 1.25rem;
 }
-.ng-group > h3 {
-  margin-bottom: var(--spacing-4);
+.ng-list section:first-child > h3 {
+  margin-top: 0;
 }
-.ng-tiles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--spacing-3) var(--gap);
+.ng-list h3 > span {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  font-weight: 400;
 }
-.ng-tiles > .ng-tile {
-  width: max(calc(var(--cols) * var(--m)), var(--least));
+.ng-puzzle {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-3);
+  min-height: 3.75rem;
+  margin-inline: calc(-1 * var(--spacing-2));
+  padding: 0.375rem var(--spacing-2);
+  border-radius: var(--radius-4);
+  /* Under the head, which stays. */
+  scroll-margin-top: 7.5rem;
+  cursor: pointer;
 }
-/* One height for every tile's words, so the puzzles in a line stand on one foot. */
-.ng-tile-words {
-  display: flex;
-  flex-direction: column;
-  width: 0;
-  min-width: 100%;
-  height: 3.75rem;
+/* The radio button is the line: unseen, and as big as what is pressed, for a finger, a pointer and the
+   frame a screen reader draws round what it is on. */
+.ng-puzzle > input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
-.ng-group:not([data-played="not"]) .ng-tile-words {
-  height: 4.75rem;
+/* Every puzzle is drawn at one size for each square, so a big puzzle is big. */
+.ng-art {
+  --m: min(2.25px, 3rem / var(--cols), 3rem / var(--rows));
+  justify-self: center;
+  width: calc(var(--cols) * var(--m));
+  height: calc(var(--rows) * var(--m));
+  box-shadow: 0 0 0 1px var(--color-border);
 }
-.ng-tile-title {
+.ng-art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ng-puzzle-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
-  color: var(--color-text);
-  font-size: var(--text-caption);
-  line-height: 1rem;
-  font-weight: 600;
+  font-size: var(--text-body);
+  line-height: 1.375rem;
+  font-weight: 500;
 }
-.ng-tile-note {
+.ng-puzzle-note {
+  display: block;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--color-text-muted);
   font-size: var(--text-caption);
   line-height: 1.125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.ng-group[data-played="solved"] .ng-tile-note {
-  white-space: normal;
+.ng-puzzle:has(:checked) {
+  background: var(--color-fill-gold-strong);
+}
+.ng-puzzle:has(:checked) .ng-puzzle-title {
+  font-weight: 600;
+}
+.ng-puzzle:has(:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .ng-puzzle:not(:has(:checked)):hover {
+    background: var(--color-fill-quiet);
+  }
 }
 .ng-aside {
   display: grid;
@@ -764,75 +666,146 @@
   gap: var(--spacing-3);
   padding: var(--spacing-5) 0;
 }
-
-/* ---- Adding a puzzle ---- */
-
-.ng-add {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+/* The words somebody looked for may be long. */
+.ng-list > .ng-aside > button {
+  max-width: 100%;
+  height: auto;
+  min-height: 2.5rem;
+  padding-block: var(--spacing-2);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
-.ng-add-way {
+
+/* On a narrow page the list, or the field for pasted text, comes over the page. */
+[data-slot="sheet-content"]:has(> .ng-over) {
+  overflow: hidden;
+  border-radius: var(--radius-6) var(--radius-6) 0 0;
+}
+.ng-over > .ng-list {
+  height: calc(100dvh - 3.5rem);
+  padding-inline: var(--spacing-4);
+  padding-bottom: calc(var(--spacing-4) + env(safe-area-inset-bottom));
+}
+.ng-over .ng-list-head {
+  padding-top: var(--spacing-3);
+}
+.ng-over .ng-search > input {
+  height: 2.75rem;
+}
+
+/* ---- The ways to another puzzle ---- */
+
+.ng-menu > [data-slot="dropdown-menu-item"] {
+  min-height: 2.5rem;
+  gap: var(--spacing-3);
+  padding-inline: var(--spacing-2);
+}
+@media (pointer: coarse) {
+  .ng-menu > [data-slot="dropdown-menu-item"] {
+    min-height: 2.75rem;
+  }
+}
+.ng-menu-site {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: var(--spacing-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: 1.125rem;
+}
+.ng-site-mark {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.ng-ways {
+  display: grid;
+  gap: var(--spacing-6);
+}
+.ng-way {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--spacing-2);
+  gap: var(--spacing-3);
   min-width: 0;
-  padding: var(--spacing-4) 0;
 }
-.ng-add-way + .ng-add-way {
+.ng-ways > .ng-way + .ng-way {
+  padding-top: var(--spacing-6);
   border-top: 1px dashed var(--color-border-dashed);
 }
-.ng-add-way > .ng-line {
-  max-width: 36ch;
-  margin-bottom: var(--spacing-1);
+.ng-way.ng-way-site {
+  flex-direction: row;
+  align-items: center;
 }
+.ng-way-site > .ng-site-mark {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.4375rem;
+  border-radius: var(--radius-4);
+  background: var(--color-fill-quiet);
+}
+.ng-way-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.25rem;
+}
+.ng-words,
 .ng-paste {
   width: 100%;
-  padding: var(--spacing-2);
-  font-family: var(--font-mono);
+  padding: var(--spacing-2) var(--spacing-3);
   font-size: var(--text-body);
   line-height: 1.4;
+}
+.ng-words {
+  font-size: var(--text-lead);
+  resize: none;
+}
+.ng-paste {
+  font-family: var(--font-mono);
   resize: vertical;
 }
-.ng-add-refused {
-  grid-column: 1 / -1;
-  padding-bottom: var(--spacing-4);
+.ng[data-wide] .ng-way[data-alone] {
+  padding: 1.75rem var(--spacing-5) var(--spacing-5);
 }
-.ng-add-close {
+.ng-over > .ng-way {
+  padding: var(--spacing-3) var(--spacing-4)
+    calc(var(--spacing-4) + env(safe-area-inset-bottom));
+}
+
+/* On the empty board: where a file goes. */
+.ng[data-none] .ng-left {
+  position: relative;
+}
+.ng-drop {
   position: absolute;
-  top: var(--spacing-3);
-  right: 0;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-6);
+  pointer-events: none;
 }
-.ng-wall > .ng-add {
-  margin-top: var(--spacing-4);
-  border-block: 1px dashed var(--color-border-dashed);
+.ng-drop > p {
+  margin: 0;
+  padding: 0 var(--spacing-2);
+  background: var(--silhouette-open);
+  font-size: var(--text-lead);
+  font-weight: 500;
 }
-.ng[data-wide] > .ng-wall > .ng-add {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: var(--spacing-5) 0;
+.ng-drop > button {
+  pointer-events: auto;
 }
-.ng[data-wide] > .ng-wall .ng-add-way {
-  padding: 0 var(--spacing-5) 0 0;
-}
-.ng[data-wide] > .ng-wall .ng-add-way + .ng-add-way {
-  padding-left: var(--spacing-5);
-  border-top: 0;
-  border-left: 1px dashed var(--color-border-dashed);
-}
-.ng[data-wide] > .ng-wall .ng-add-refused {
-  padding: var(--spacing-4) 0 0;
-}
-/* The whole page, for someone with no puzzles. */
-.ng[data-none] .ng-side > .ng-add > .ng-add-way:first-child {
-  border-top: 1px dashed var(--color-border-dashed);
-}
-.ng[data-none] .ng-add-way {
-  padding: var(--spacing-5) 0;
-}
-.ng[data-none] .ng-add-refused {
-  /* Under the first way, where the button that was pressed is. */
-  order: -1;
+.ng-drop-refused {
+  max-width: 22rem;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-3);
+  background: var(--color-panel);
 }
 
 .ng-dropping {
@@ -869,15 +842,7 @@
   .ng-seat {
     animation: ng-lay 120ms;
   }
-  .ng-board-top[data-pulled="false"],
-  .ng-tile > .ng-art {
+  .ng-board-top[data-pulled="false"] {
     transition: none;
-  }
-  .ng-tile:hover > .ng-art {
-    translate: none !important;
-  }
-  .ng-check {
-    scale: 1;
-    transition: opacity 100ms;
   }
 }

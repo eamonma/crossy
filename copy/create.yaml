@@ -9,8 +9,8 @@
 # extension reads the puzzle rejections here; every other key names the platforms that show the key.
 # Every button names its thing, and no line points at a thing without naming it.
 # Read from other surfaces: the page's name, and the buttons that open the page, are shell.nav.newGame;
-# who to play with is crews.newGame; making a puzzle from a few words is slop.newGame; the sign-in
-# buttons on the gate are in copy/arrival.yaml; the grid size is common.geometry; the network and
+# who to play with is crews.newGame; making a puzzle from a few words is slop.newGame, under the
+# question slop.ask.words; the list of puzzles is called shell.nav.puzzles; the sign-in buttons on the gate are in copy/arrival.yaml; the grid size is common.geometry; the network and
 # expired sign-in errors are common.errors; loading the puzzles is puzzles.loading.
 surface: create
 platforms: [web, ios, android, extension]
@@ -53,24 +53,20 @@ messages:
     note: The New game page's heading for someone who has no puzzles, where the chosen puzzle's name stands for everyone else. The ways to add a puzzle follow.
   create.yourPuzzles:
     text: Your puzzles
-    platforms: [web, android]
-    note: Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game. On web, also the spoken name of the row of puzzles.
-  create.all.show:
-    text: Show all puzzles
+    platforms: [android]
+    note: Label over the puzzles the person has. Choosing one of the puzzles sets the puzzle for the new game.
+  create.change:
+    text: Change puzzle
     platforms: [web]
-    note: Button beside the row of puzzles. It opens every puzzle the person has, with a search.
+    note: Button under the name of the chosen puzzle. It opens a list of every puzzle the person has, with a search.
   create.all.close:
     text: Close puzzles
     platforms: [web]
-    note: Button that closes the list Show all puzzles opened.
-  create.search.label:
-    text: Search your puzzles
-    platforms: [web]
-    note: Spoken label of the search field over every puzzle.
+    note: Spoken label of the small × that closes the list Change puzzle opened.
   create.search.placeholder:
     text: Search puzzles
     platforms: [web]
-    note: Shown in the empty search field. The search looks at titles, authors and sizes.
+    note: Shown in the empty search field over the list, and the field's spoken label. The search looks at titles, authors and sizes.
   create.search.none:
     text: "No puzzle matches “{words}”."
     args: { words: string }
@@ -80,6 +76,11 @@ messages:
     text: Clear search
     platforms: [web]
     note: Button under No puzzle matches. It empties the search field.
+  create.search.make:
+    text: "Make a puzzle about “{words}”"
+    args: { words: string }
+    platforms: [web]
+    note: Button under No puzzle matches, for an account with Slop. It opens Slop with the words already typed. words is what the person looked for.
   create.restFailed:
     text: Couldn't load the rest of your puzzles.
     platforms: [web]
@@ -109,22 +110,22 @@ messages:
   # Adding a puzzle
 
   create.add.show:
-    text: Add a puzzle
+    text: New puzzle
     platforms: [web]
-    note: Button beside the row of puzzles. It opens the ways to add one, a file, pasted text or the browser extension. Also the spoken name of that place.
-  create.add.close:
-    text: Close Add a puzzle
+    note: Button beside Change puzzle. It opens a menu of the ways to get another puzzle, making one with Slop, a file, pasted text or the browser extension.
+  create.add.slop:
+    text: Make a puzzle with Slop
     platforms: [web]
-    note: Spoken label of the small × that closes the ways to add a puzzle.
+    note: In the menu New puzzle opens, for an account with Slop. It opens Slop, where someone types a few words and gets a crossword. Slop is a name; keep the name as is.
+  create.add.drop:
+    text: Drop a puzzle file here
+    platforms: [web]
+    note: On the empty board, for someone who has no puzzles, over Choose JSON file. Shown only where there is room to drag a file.
   create.add.adding:
     text: Adding puzzle…
     inProgress: true
     platforms: [web]
     note: Shown while a dropped, chosen or pasted puzzle is being added.
-  create.add.file.title:
-    text: Add a file
-    platforms: [web]
-    note: Heading of the first way to add a puzzle.
   create.add.file.choose:
     text: Choose JSON file
     platforms: [web]
@@ -140,23 +141,19 @@ messages:
   create.add.paste.title:
     text: Paste a puzzle
     platforms: [web]
-    note: Heading of the way to add a puzzle by pasting text.
+    note: Label over the field for a puzzle's text.
   create.add.paste.show:
     text: Paste puzzle JSON
     platforms: [web]
-    note: Button that opens a field for the pasted text.
-  create.add.paste.label:
-    text: Puzzle JSON
+    note: In the menu New puzzle opens. It opens a field for the pasted text. JSON is a file format; keep it as is.
+  create.add.paste.close:
+    text: Close Paste a puzzle
     platforms: [web]
-    note: Spoken label of the field for the pasted text.
+    note: Spoken label of the small × that closes the field for the pasted text.
   create.add.paste.submit:
     text: Add pasted puzzle
     platforms: [web]
     note: Button under the pasted text. It adds the puzzle.
-  create.add.paste.cancel:
-    text: Cancel pasting
-    platforms: [web]
-    note: Button beside Add pasted puzzle. It closes the field and forgets the text.
   create.add.site.title:
     text: Use the browser extension
     platforms: [web]
@@ -164,7 +161,7 @@ messages:
   create.add.site.body:
     text: On a crossword site, press the Crossy button.
     platforms: [web]
-    note: Line under Use the browser extension. The Crossy button is the extension's, in the browser's toolbar and on the page.
+    note: Line under Use the browser extension, and by itself at the end of the menu New puzzle opens. Never shown on a phone or a tablet. The Crossy button is the extension's, in the browser's toolbar and on the page.
 
   # The room's name, and starting
 

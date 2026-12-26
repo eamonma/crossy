@@ -72,7 +72,8 @@ async function solve(page: Page, row?: string): Promise<void> {
 }
 /** New game: pick one of the puzzles, and start. */
 async function start(page: Page, title: keyof typeof PUZZLES): Promise<string> {
-  await page.getByRole("radio", { name: title }).check({ force: true });
+  await button(page, "Change puzzle").click();
+  await page.getByRole("radio", { name: title }).click();
   await button(page, "Start game").click();
   await page.waitForURL(/\/game\//);
   await live(page);

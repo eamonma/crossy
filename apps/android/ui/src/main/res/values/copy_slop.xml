@@ -199,9 +199,9 @@
     <string name="slop_card_ready">%1$s is ready</string>
     <!-- Button in the message slop.card.ready. At most 24 characters. -->
     <string name="slop_card_play">Open puzzle</string>
-    <!-- Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword. -->
+    <!-- Button in New game that opens Slop, where someone types a few words and gets a crossword. -->
     <string name="slop_new_game_make">Make a puzzle</string>
-    <!-- Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle. -->
+    <!-- Beside Make a puzzle in New game, saying what Make a puzzle asks for. -->
     <string name="slop_new_game_title">Type a few words</string>
     <!-- Spoken by a screen reader while the page behind a waiting room's link loads. -->
     <string name="slop_link_loading">Opening the room link…</string>

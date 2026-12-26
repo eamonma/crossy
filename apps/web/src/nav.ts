@@ -3,7 +3,7 @@
 // `/` (home), `/puzzles` (the library, with `?play=<puzzleId>` as the extension's post-ingest
 // play intent, D22), `/new` (create), `/studio`, `/studio/new` and `/studio/<id>` (the Studio, for making crosswords:
 // open to a full account, linked for one with the feature), `/crews` and `/crews/<id>`
-// (your crews and one of them), `/crew/<token>` (a crew's link, which lets whoever has it join: never
+// (your crews and one of them; `/crews/new` is a crew that is not made yet), `/crew/<token>` (a crew's link, which lets whoever has it join: never
 // built here, since only the server's answer holds one), `/slop` (asking Slop for a puzzle) and
 // `/slop/<token>` (a waiting room's link, and the waiting room itself), `/game/<id>` (the live game, with
 // `?code=` riding along on invite links). Old query-routed URLs (`?game=`, `?puzzles=1`,
@@ -136,6 +136,9 @@ export function studioNewHref(params: URLSearchParams): string {
 export function crewsHref(params: URLSearchParams): string {
   return `/crews${qs(preservedParams(params))}`;
 }
+
+/** In the place of a crew's id while the crew is not made yet (crews/newCrew.ts). */
+export const NEW_CREW = "new";
 
 /** A crew's page. */
 export function crewHref(crewId: string, params: URLSearchParams): string {
