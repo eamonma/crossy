@@ -312,6 +312,8 @@ struct RealRoomView: View {
     private let onBack: () -> Void
     private let onExit: () -> Void
     @State private var ready = false
+    /// Why the room is not on the screen (RealRoom.fatal, which nothing observes).
+    @State private var fatal: RoomOpenFailureMessage?
     /// The push's settle beat (the mid-transition paint finding, DESIGN.md §4): bar
     /// item content hosted or re-hosted while the zoom push is in flight is measured
     /// but never composited — the capsules stand hollow until the next whole-bar
@@ -422,7 +424,7 @@ struct RealRoomView: View {
 
     var body: some View {
         Group {
-            if let fatal = room.fatal, pushSettled {
+            if let fatal, pushSettled {
                 // The failure branch keeps a way out (DESIGN.md §4, the live-data birth
                 // rule): OUR back button stands so a room that cannot open is never a
                 // dead end. A seeded room stands its identity-true players and share
@@ -575,9 +577,11 @@ struct RealRoomView: View {
         .task {
             await room.run(onReady: {
                 if let start = landing?.start { room.selection.jump(to: start) }
+                fatal = room.fatal
                 ready = true
                 landing?.arrived(failed: room.fatal != nil)
             })
+            fatal = room.fatal
         }
         // The settle clock starts with the push (this view mounts when the zoom
         // begins). 0.8s clears the zoom's ~0.6s run with margin; a slow network

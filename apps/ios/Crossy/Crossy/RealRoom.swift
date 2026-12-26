@@ -77,8 +77,8 @@ final class RealRoom {
     var puzzleTitle: String? { puzzleFacts.title }
 
     /// A fatal wiring failure (no room, the view fetch refused, an unusable endpoint),
-    /// surfaced plainly rather than papered over: the heading and the lobby's code-keyed
-    /// sentence, never the raw code. Nil on the happy path.
+    /// or a refusal of the socket that is final, surfaced plainly rather than papered over: the
+    /// heading and the lobby's code-keyed sentence, never the raw code. Nil on the happy path.
     private(set) var fatal: RoomOpenFailureMessage?
 
     /// The room's id (PROTOCOL.md §12). Exposed so the composition root can
@@ -280,7 +280,13 @@ final class RealRoom {
         // ContentView `.task` owns this task's lifetime: when the room leaves the
         // screen the task is cancelled, driver.run() returns, and the live socket
         // closes with 1000 (SessionDriver teardown; PROTOCOL.md §2).
-        await driver.run()
+        switch await driver.run() {
+        case .stopped: break
+        // Told by the first dial after a sleep, or as it happened (onKicked): one screen for both.
+        case .removed: chrome.kicked = true
+        case .refused(let code):
+            fatal = RoomOpenFailureMessage(ArrivalFailure(code: code.rawValue))
+        }
     }
 
     /// End the game (host abandon, `POST /games/{id}/abandon`; PROTOCOL.md §12).
