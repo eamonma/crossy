@@ -63,6 +63,7 @@ import { CreateGame } from "./ui/CreateGame";
 import { Settings } from "./ui/Settings";
 import { AuthConfirm } from "./ui/AuthConfirm";
 import { DisplayNameOnboarding } from "./ui/DisplayNameOnboarding";
+import { Copy } from "@crossy/copy/web";
 import { useBearer, useResource } from "./ui/useResource";
 import type { Resource } from "./ui/useResource";
 import { ROOMS_PAGE, fetchGames } from "./ui/homeData";
@@ -83,6 +84,7 @@ import {
   crewsHref,
   gameHref,
   homeHref,
+  linkUnknown,
   parseRoute,
   waitingRoomHref,
 } from "./nav";
@@ -592,6 +594,16 @@ function Router({
         onHome={() => navigate(homeHref(params))}
         onStart={(crewId) => navigate(createHref(params, { crewId }))}
       />,
+    );
+  }
+
+  if (route.kind === "home" && linkUnknown(params)) {
+    return (
+      <WontOpen
+        message={Copy.join.error.notFound}
+        params={params}
+        navigate={navigate}
+      />
     );
   }
 
