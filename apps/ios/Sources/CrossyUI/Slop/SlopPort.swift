@@ -16,6 +16,8 @@ public struct SlopFailure: Error, Equatable, Sendable {
         /// Asking is not open to this account.
         case notOpen
         case code(APIErrorCode)
+        /// There was no crew to ask for, and why, in the crews' own words.
+        case noCrew(String)
         /// Nothing a screen has words for.
         case unknown
     }

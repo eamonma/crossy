@@ -21,7 +21,6 @@ struct CrewsSection: View {
     @Environment(\.gridGround) private var ground
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isMaking = false
     @State private var showsAll = false
 
     /// The crews shown before All crews.
@@ -88,21 +87,12 @@ struct CrewsSection: View {
     }
 
     private var newCrew: some View {
-        Button(action: make) {
+        Button(action: crews.newCrew) {
             Label(Copy.crews.new, systemImage: "plus").labelStyle(.titleAndIcon).lineLimit(1)
                 .frame(minHeight: 44).contentShape(Rectangle())
         }
         .font(.subheadline.weight(.semibold)).foregroundStyle(Color(rgb: ground.tokens.ink))
         .buttonStyle(.plain)
-        .disabled(isMaking)
-    }
-
-    private func make() {
-        isMaking = true
-        Task {
-            await crews.newCrew()
-            isMaking = false
-        }
     }
 
     // MARK: Invitations
@@ -153,7 +143,7 @@ struct CrewsSection: View {
             if all.isEmpty {
                 // Somebody with an invitation to answer has something better to read.
                 if showsCard {
-                    NoCrewsCard(isMaking: isMaking, onMake: make) { crews.hideCard() }
+                    NoCrewsCard(onNew: crews.newCrew) { crews.hideCard() }
                         .transition(.opacity)
                 }
             } else {
@@ -254,9 +244,7 @@ private struct CrewPin: View {
                 }
             }
             Button(action: onStart) {
-                Label(
-                    crew.lastSolvedAt == nil ? Copy.crews.page.startFirst : Copy.crews.page.start,
-                    systemImage: "squareshape.split.3x3")
+                Label(crew.startTitle, systemImage: "squareshape.split.3x3")
             }
         }
     }
@@ -272,6 +260,10 @@ private struct CrewPin: View {
             Image(systemName: systemImage)
         }
     }
+}
+
+extension Crew {
+    var startTitle: String { lastSolvedAt == nil ? Copy.crews.page.startFirst : Copy.crews.page.start }
 }
 
 /// Stamps a crew's picture as what the room of its puzzle grows out of.
@@ -557,8 +549,7 @@ private struct CrewNoticeCard: View {
 /// For someone in no crew. The cross or a swipe takes the card away for good, and Crews with New crew
 /// stands where it was, so there is nothing to bring back.
 private struct NoCrewsCard: View {
-    let isMaking: Bool
-    let onMake: () -> Void
+    let onNew: () -> Void
     let onClose: () -> Void
     @Environment(\.gridGround) private var ground
 
@@ -575,7 +566,7 @@ private struct NoCrewsCard: View {
             Text(verbatim: Copy.crews.empty.body).font(.subheadline)
                 .foregroundStyle(Color(rgb: ground.tokens.ink))
                 .multilineTextAlignment(.center)
-            CrewMainButton(Copy.crews.new, isBusy: isMaking, action: onMake)
+            CrewMainButton(Copy.crews.new, action: onNew)
         }
         .padding(20)
         .frame(maxWidth: .infinity)

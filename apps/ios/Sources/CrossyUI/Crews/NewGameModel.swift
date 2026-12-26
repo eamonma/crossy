@@ -92,9 +92,13 @@ final class NewGameModel {
     private var you: String { crews.you }
 
     private var known: [Crew] {
-        guard let made, crews.crew(made.crewId) == nil else { return crews.known }
-        return [made] + crews.known
+        let known = crews.toChoose(for: next?.crewId)
+        guard let made, crews.crew(made.crewId) == nil else { return known }
+        return [made] + known
     }
+
+    /// The crew whose page this was asked for from.
+    private var asked: String? { next?.crewId.map(crews.idNow) }
 
     private var near: NearCrew? {
         guard let after = next?.after else { return nil }
@@ -132,14 +136,14 @@ final class NewGameModel {
     /// Who was chosen before anybody pressed anything here.
     private var opening: Whom {
         if let made { return .crew(made.crewId) }
-        if let crewId = next?.crewId ?? near?.crewId { return .crew(crewId) }
+        if let crewId = asked ?? near?.crewId { return .crew(crewId) }
         return .same
     }
 
     /// What the reader has to be told before they press: that starting makes a crew, or that the crew they
     /// opened is not one of theirs.
     var line: String? {
-        if let crewId = next?.crewId, case .ready = crews.crews, crews.crew(crewId) == nil {
+        if let asked, case .ready = crews.crews, !known.contains(where: { $0.crewId == asked }) {
             return Copy.crews.newGame.missing
         }
         return same == nil ? nil : Copy.crews.newGame.sameLine
@@ -153,13 +157,22 @@ final class NewGameModel {
         defer { starting = nil }
         var crewId: String?
         switch whom {
+        case .crew(NewCrew.id):
+            switch await crews.keepNewCrew() {
+            case .success(let crew):
+                crewId = crew.crewId
+                starting = .crew(crew.crewId)
+            case .failure(let failure):
+                problem = CrewWords.whyNot(failure)
+                return nil
+            }
         case .crew(let id): crewId = id
         case .anyone: break
         case .same:
             guard let after = next?.after else { return nil }
             // One press makes the crew and starts its puzzle, and each of the others hears of it once.
             let others = after.solvers.map(\.userId).filter { $0 != you }
-            switch await crews.port.makeCrew(MakeCrewRequest(fromGameId: after.gameId, people: others)) {
+            switch await crews.makeCrew(MakeCrewRequest(fromGameId: after.gameId, people: others)) {
             case .success(let crew):
                 made = crew
                 crewId = crew.crewId

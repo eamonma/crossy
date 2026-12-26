@@ -1136,7 +1136,8 @@ final class ArrivalModel {
         // five), so the fan and the Settings slots wear the synced five and the
         // UserDefaults cache holds it for the next offline cold start (D25).
         reactionSets.mirror(fromServer: loaded.reactionSet)
-        crews.account(loaded.userId, features: loaded.features)
+        crews.account(
+            loaded.userId, features: loaded.features, name: loaded.displayName, avatarUrl: loaded.avatarUrl)
         slop.account(loaded.userId, features: loaded.features)
         plan.account(loaded.userId, features: loaded.features, isGuest: loaded.isAnonymous)
         return loaded
@@ -1145,9 +1146,10 @@ final class ArrivalModel {
     /// Back in front, for somebody without crews or without Slop: they may have been given either since. One
     /// `GET /me`, of which only the features are taken, so a name or a set being changed is left alone.
     func readFeaturesAgain() async {
-        guard isSignedIn, selfProfile != nil, !crews.isOn || !slop.isOn else { return }
+        guard isSignedIn, let selfProfile, !crews.isOn || !slop.isOn else { return }
         guard let read = await profile?.loadProfile(), read.userId == session.userId else { return }
-        crews.account(read.userId, features: read.features)
+        crews.account(
+            read.userId, features: read.features, name: selfProfile.displayName, avatarUrl: selfProfile.avatarUrl)
         slop.account(read.userId, features: read.features)
         plan.account(read.userId, features: read.features, isGuest: read.isAnonymous)
     }
@@ -1165,6 +1167,7 @@ final class ArrivalModel {
             needsName: false,
             reactionSet: existing.reactionSet,
             features: existing.features)
+        crews.called(canonical)
     }
 
     /// The display-name write, digested to the typed outcome the onboarding sheet and the

@@ -131,6 +131,10 @@ struct ArrivalRootView: View {
     @State private var slopGame: (waitingRoomId: String, gameId: String)?
     /// A waiting room's link put by while somebody signs in another way.
     @State private var slopLinkWaits: SlopToken?
+    /// A crew's link in the system share sheet.
+    @State private var sharedCrewLink: SharedCrewLink?
+    /// From the press that shares a crew's link to the end of its sheet: a new crew is made in between.
+    @State private var isSharingCrew = false
     /// How the person came into the room they are in, where it was from their crews.
     @State private var arrival: CrewsArrival?
     @Namespace private var joinZoom
@@ -260,6 +264,9 @@ struct ArrivalRootView: View {
         }
         .sheet(isPresented: showsCrewLink) { crewLinkSheet }
         .sheet(isPresented: showsSlopLink) { slopLinkSheet }
+        .sheet(item: $sharedCrewLink, onDismiss: { isSharingCrew = false }) { link in
+            ShareSheet(activityItems: [link.url]).presentationDetents([.medium, .large])
+        }
         .sheet(item: $notificationAsk, onDismiss: { model.crews.answerNotifications() }) { reason in
             NotificationAskSheet(
                 reason: reason, you: model.crews.you,
@@ -921,7 +928,7 @@ struct ArrivalRootView: View {
     private var crewsScreen: CrewsScreen {
         let isCovered =
             sheets.join || sheets.settings || showNameOnboarding || isChoosing || pendingCrew.token != nil
-            || pendingSlop.token != nil
+            || pendingSlop.token != nil || isSharingCrew
             || notificationAsk != nil
         switch tab == .rooms ? path.last : puzzlesPath.last {
         case .room(let gameId, _): return .room(gameId)
@@ -984,12 +991,25 @@ struct ArrivalRootView: View {
         return CrewPageScreen(
             crewId: crewId, crews: model.crews, zoom: RoomZoomSource(namespace: roomZoom),
             onRoom: openCrewRoom(_:), onWait: openCrewWait(_:), onStart: startPuzzle(for:),
-            onHome: { path.removeAll() },
+            onShare: shareCrewLink(_:), onHome: { path.removeAll() },
             onNotificationSettings: settings, onTurnOnNotifications: turnOn
         )
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews) }
+    }
+
+    private func shareCrewLink(_ link: @escaping () async -> URL?) {
+        guard !isSharingCrew else { return }
+        isSharingCrew = true
+        Task {
+            // Somebody who has gone back meanwhile finds the crew on Rooms.
+            if let url = await link(), tab == .rooms, case .crew? = path.last {
+                sharedCrewLink = SharedCrewLink(url: url)
+            } else {
+                isSharingCrew = false
+            }
+        }
     }
 
     /// Into a crew's room, out of the picture that was pressed where there is one on screen.
@@ -1147,6 +1167,11 @@ struct ArrivalRootView: View {
     private func roomRoute(for gameId: String, opening: RoomOpening = .room) -> ArrivalRoute {
         model.liveRoomFacts == nil ? .fixtureRoom : .room(gameId: gameId, opening: opening)
     }
+}
+
+private struct SharedCrewLink: Identifiable {
+    let url: URL
+    var id: URL { url }
 }
 
 /// The room's navigation-bar chrome (the toolbar-adoption ruling, DESIGN.md §4).

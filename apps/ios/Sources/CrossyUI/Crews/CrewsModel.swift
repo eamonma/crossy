@@ -12,6 +12,7 @@
 
 import CrossyCopy
 import CrossyCrews
+import CrossyDesign
 import CrossyProtocol
 import Foundation
 import Observation
@@ -140,6 +141,10 @@ public final class CrewsModel {
     /// This account has answered about notifications on this phone, and is not asked again.
     private var answeredNotifications = false
 
+    private let unmade = NewCrew()
+    /// What the reader is called, and their picture, for the chair of a crew that is not made yet.
+    private var me: (name: String?, avatarUrl: String?) = (nil, nil)
+
     // MARK: Where things lead (the shell sets these once)
 
     /// Go to a room or a crew's page. `from` is the invitation that was pressed, for the picture the
@@ -208,9 +213,14 @@ public final class CrewsModel {
     }
 
     /// `MeResponse.features`, each time they are read, and whose they are.
-    public func account(_ userId: String, features: [String]) {
-        if turn(userId, features: features), isOn { Task { await reload() } }
+    public func account(_ userId: String, features: [String], name: String? = nil, avatarUrl: String? = nil) {
+        let isNew = turn(userId, features: features)
+        me = (name, avatarUrl)
+        if isNew, isOn { Task { await reload() } }
     }
+
+    /// The reader has changed their name.
+    public func called(_ name: String) { me.name = name }
 
     /// True when this account's crews went on or off, or the account is another.
     private func turn(_ userId: String, features: [String]) -> Bool {
@@ -232,7 +242,7 @@ public final class CrewsModel {
     /// The server has answered as it only does for somebody with crews, before `GET /me` said so.
     private func hasCrews() {
         guard !isOn, !expected.isEmpty else { return }
-        account(expected, features: [AccountFeature.crews])
+        account(expected, features: [AccountFeature.crews], name: me.name, avatarUrl: me.avatarUrl)
     }
 
     /// Signed out: nothing of one account is left for the next.
@@ -249,6 +259,8 @@ public final class CrewsModel {
             (false, "", .loading, nil, nil, [:], [], nil, [])
         (list, finish, undone, done, marked) = (nil, nil, nil, [], [])
         (hidesCard, answeredNotifications, blanks, expected, went) = (false, false, nil, "", [:])
+        me = (nil, nil)
+        unmade.forget()
         reading += 1
     }
 
@@ -363,16 +375,50 @@ public final class CrewsModel {
         shelf.hideCard(for: you)
     }
 
-    /// Make a crew of one, whose page has the name and the link.
-    public func newCrew() async {
+    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<Crew> { await port.makeCrew(body) }
+
+    // MARK: - A new crew
+
+    /// To the page of a crew that is not made yet, where its name and its link are.
+    public func newCrew() {
         message = nil
-        switch await port.makeCrew(MakeCrewRequest()) {
-        case .success(let crew):
-            await reload()
-            onGo(.crew(crewId: crew.crewId), nil)
-        case .failure(let failure): say(CrewWords.whyNot(failure))
-        }
+        unmade.forget()
+        onGo(.crew(crewId: NewCrew.id), nil)
     }
+
+    /// There is something to keep: make the crew, once, and call it `name`.
+    func keepNewCrew(named name: String? = nil) async -> CrewsAnswer<Crew> {
+        await unmade.keep(named: name, in: self)
+    }
+
+    /// The new crew as it stands: the crew it became, or the reader alone at the table.
+    var theNewCrew: Crew {
+        if let crew = unmade.crew { return crew }
+        let you = CrewPerson(
+            userId: you, name: me.name, avatarUrl: me.avatarUrl, slot: IdentityRoster.wireSlot(for: you),
+            joinedAt: nil, asked: false)
+        return Crew(
+            brief: CrewBrief(crewId: NewCrew.id, name: nil, people: [you]), madeBy: you.userId,
+            canRemove: you.userId, you: .init(invitations: .on, asked: []), on: [], lastSolvedAt: nil)
+    }
+
+    /// The id of a crew now: the new one has `NewCrew.id` until it is made.
+    func idNow(_ crewId: String) -> String { crewId == NewCrew.id ? theNewCrew.crewId : crewId }
+
+    /// The crews to choose from on a page that was opened for `crewId`: the new one is among them for
+    /// whoever comes from its page.
+    func toChoose(for crewId: String?) -> [Crew] {
+        let new = theNewCrew
+        guard crewId == NewCrew.id, !known.contains(where: { $0.crewId == new.crewId }) else { return known }
+        return [new] + known
+    }
+
+    /// Whether a new game has anybody to choose besides anyone with the link.
+    func hasChoice(for next: NextGame?) -> Bool {
+        isOn && (!toChoose(for: next?.crewId).isEmpty || next?.after != nil)
+    }
+
+    // MARK: - Into a crew's puzzle
 
     /// Into a crew's puzzle from the crew's picture on Rooms, with no invitation where the reader has no
     /// seat yet.

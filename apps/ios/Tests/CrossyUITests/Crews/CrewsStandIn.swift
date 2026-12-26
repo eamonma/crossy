@@ -29,6 +29,8 @@ final class CrewsStandIn: CrewsPort {
 
     /// Runs before `GET /crews` answers, to hold one read while another overtakes it.
     var beforeCrews: (Int) async -> Void = { _ in }
+    /// Runs before `POST /crews` answers.
+    var beforeMade: () async -> Void = {}
 
     func crews() async -> CrewsAnswer<[Crew]> {
         note("crews")
@@ -44,7 +46,8 @@ final class CrewsStandIn: CrewsPort {
         return older
     }
     func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<Crew> {
-        note("make \(body.people?.joined(separator: ",") ?? "alone")")
+        note("make \(body.people?.joined(separator: ",") ?? body.name ?? "alone")")
+        await beforeMade()
         return made
     }
     func addPeople(to crewId: String, _ body: AddPeopleRequest) async -> CrewsAnswer<Crew> {

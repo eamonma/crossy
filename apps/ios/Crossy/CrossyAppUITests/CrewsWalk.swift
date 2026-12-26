@@ -144,6 +144,7 @@ final class CrewsWalk: XCTestCase {
     func test_somebodyWhoCannotMakeACrew_isToldSo() {
         launch("-i3Crews none -i3CrewsNew refused")
         press("New crew")
+        press("Share crew link")
         sees("Your account can't make crews yet.")
         still("42-new-crew-refused")
     }
@@ -192,6 +193,7 @@ final class CrewsWalk: XCTestCase {
         launch("-i3Crews none")
         press("New crew")
         sees("Send the crew link to invite people.")
+        XCTAssertTrue(button("Start the first puzzle").exists)
         still("58-new-crew", after: 2)
     }
 

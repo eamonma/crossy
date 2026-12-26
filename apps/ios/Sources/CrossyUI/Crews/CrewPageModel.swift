@@ -32,8 +32,9 @@ final class CrewPageModel {
         case failed
     }
 
-    let crewId: String
-    private(set) var load = Load.loading
+    /// Whose page it is. The new crew's becomes the page of the crew that was made, under the reader's hand.
+    private(set) var crewId: String
+    private(set) var load: Load
     private(set) var games: CrewGames?
     private(set) var link: CrewLink?
     /// What the last press came to, where its control does not show it.
@@ -47,12 +48,17 @@ final class CrewPageModel {
     @ObservationIgnored let crews: CrewsModel
 
     init(crewId: String, crews: CrewsModel) {
-        self.crewId = crewId
+        let id = crews.idNow(crewId)
+        self.crewId = id
         self.crews = crews
+        load = id == NewCrew.id ? .ready : .loading
     }
 
+    /// False for the new crew while there is nothing to keep: nobody to invite, no link, nothing to leave.
+    var isMade: Bool { crewId != NewCrew.id }
+
     var you: String { crews.you }
-    var crew: Crew? { read ?? crews.crew(crewId) }
+    var crew: Crew? { isMade ? read ?? crews.crew(crewId) : crews.theNewCrew }
     var name: String { crew.map { CrewWords.name($0.brief, you: you) } ?? "" }
     var invitationsAreOn: Bool { switched ?? (crew?.you.invitations == .on) }
 
@@ -67,6 +73,11 @@ final class CrewPageModel {
     }
 
     func reload() async {
+        if isMade { _ = await fetch() }
+    }
+
+    /// Read the page. Answers why it could not be, or nil.
+    private func fetch() async -> CrewsFailure? {
         switch await crews.port.crew(crewId) {
         case .success(let page):
             read = page.crew
@@ -74,12 +85,35 @@ final class CrewPageModel {
             let newest = CrewGames(games: page.games, nextBefore: page.nextBefore)
             games = games.map { newest.readAgain(over: $0) } ?? newest
             load = .ready
-        case .failure(let failure) where failure.has(.crewNotFound):
-            load = .missing
-        case .failure:
+            return nil
+        case .failure(let failure):
             // What is on the page stays through one read that failed.
-            if load != .ready { load = .failed }
+            if failure.has(.crewNotFound) { load = .missing } else if load != .ready { load = .failed }
+            return failure
         }
+    }
+
+    // MARK: Something to keep
+
+    /// Make the new crew and be its page. Answers why there is no crew, or nil.
+    private func keep(named name: String? = nil) async -> CrewsFailure? {
+        let answer = await crews.keepNewCrew(named: name)
+        // A crew that would not take its name is made all the same.
+        let now = crews.theNewCrew
+        if now.crewId != NewCrew.id { (read, crewId) = (now, now.crewId) }
+        if case .failure(let failure) = answer { return failure }
+        return nil
+    }
+
+    /// The crew's link. The new crew is made for it. Nil when there is none to share, which is then said.
+    func linkToShare() async -> String? {
+        if let link { return link.address }
+        await working {
+            var why = isMade ? nil : await keep()
+            if why == nil { why = await fetch() }
+            if let why { said = CrewWords.whyNot(why) }
+        }
+        return link?.address
     }
 
     func older() async {
@@ -108,6 +142,10 @@ final class CrewPageModel {
     func rename(_ text: String) async {
         let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard name != (crew?.name ?? "") else { return }
+        guard isMade else {
+            await working { if let why = await keep(named: name) { said = CrewWords.whyNot(why) } }
+            return await reload()
+        }
         await working {
             switch await crews.port.nameCrew(crewId, name.isEmpty ? nil : name) {
             case .success(let crew): read = crew
