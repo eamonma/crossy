@@ -14,6 +14,7 @@ import type { IdentitySession } from "../identity";
 import { cx, CapsLabel } from "./primitives";
 import { PageFrame, PanelShell } from "./PagePanel";
 import { Silhouette } from "./Silhouette";
+import { ErrorLine } from "./ErrorLine";
 import { lostKind } from "./arrivals/arrivals";
 import { LostPlinth } from "./arrivals/LostPlinth";
 import { QuietAlcove } from "./arrivals/QuietAlcove";
@@ -27,6 +28,7 @@ import {
   writeSkeletonCount,
 } from "./skeletonCount";
 import {
+  ROOMS_PAGE,
   featureLabels,
   fetchPuzzles,
   gameTitle,
@@ -58,6 +60,12 @@ import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 
 export type HomeSurface = "games" | "puzzles";
 
+/** The way to rooms older than the ones shown. */
+export interface OlderRooms {
+  readonly state: "rest" | "reading" | "failed";
+  readonly show: () => void;
+}
+
 export function Home({
   surface,
   playIntent = null,
@@ -65,6 +73,7 @@ export function Home({
   bearer,
   session,
   games,
+  olderRooms = null,
   reloadGames,
   onOpenGame,
   onNewGame,
@@ -82,6 +91,8 @@ export function Home({
   session: IdentitySession | null;
   /** The games read is shared with the sidebar (one GET /games, owned by the Router). */
   games: Resource<GameSummary[]>;
+  /** Null when every room is shown. */
+  olderRooms?: OlderRooms | null;
   reloadGames: () => void;
   onOpenGame: (gameId: string) => void;
   /** To New game, with a puzzle from the library chosen. */
@@ -99,6 +110,7 @@ export function Home({
           apiBase={apiBase}
           bearer={bearer}
           state={games}
+          older={olderRooms}
           reload={reloadGames}
           session={session}
           onOpen={onOpenGame}
@@ -222,6 +234,7 @@ function GamesPanel({
   apiBase,
   bearer,
   state,
+  older,
   reload,
   session,
   onOpen,
@@ -233,6 +246,7 @@ function GamesPanel({
   apiBase: string;
   bearer: Bearer;
   state: Resource<GameSummary[]>;
+  older: OlderRooms | null;
   reload: () => void;
   session: IdentitySession | null;
   onOpen: (gameId: string) => void;
@@ -280,6 +294,17 @@ function GamesPanel({
       <div className="slop-home px-3 pt-3 empty:hidden md:px-5 md:pt-4">
         {making}
       </div>
+      {/* The rooms below are what there was: the older ones say so by their own button. */}
+      {state.phase === "ready" &&
+        state.stale === true &&
+        older?.state !== "failed" && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pt-3 md:px-5 md:pt-4">
+            <ErrorLine>{Copy.rooms.loadFailed}</ErrorLine>
+            <Button variant="quietLink" onClick={reload}>
+              {Copy.rooms.retry}
+            </Button>
+          </div>
+        )}
       {crewsLead && crews}
       {state.phase === "error" && (
         <PanelError
@@ -296,6 +321,7 @@ function GamesPanel({
             games={state.phase === "ready" ? state.data : null}
             selfId={session?.userId}
             onOpen={onOpen}
+            older={older}
           />
         )
       )}
@@ -521,10 +547,12 @@ function GamesList({
   games,
   onOpen,
   selfId,
+  older,
 }: {
   games: readonly GameSummary[] | null;
   onOpen: (id: string) => void;
   selfId: string | undefined;
+  older: OlderRooms | null;
 }) {
   const now = useRoomClock();
   const phone = useIsMobile();
@@ -535,7 +563,8 @@ function GamesList({
   );
   const { live, recent, archive, ended } = homeShelves(games ?? [], now, limit);
   useEffect(() => {
-    if (!games) return;
+    // The next visit opens on the newest rooms alone, however far down this one went.
+    if (!games || games.length > ROOMS_PAGE) return;
     writeRoomsShelf({
       live: live.length,
       solved: recent.length + archive.length,
@@ -617,6 +646,20 @@ function GamesList({
               </summary>
               {cards(ended, endedCount, "row")}
             </details>
+          )}
+        </div>
+      )}
+      {older !== null && (
+        <div className="flex flex-col items-start gap-2">
+          <Button
+            variant="quietLink"
+            disabled={older.state === "reading"}
+            onClick={older.show}
+          >
+            {Copy.rooms.showOlder}
+          </Button>
+          {older.state === "failed" && (
+            <ErrorLine>{Copy.rooms.loadFailed}</ErrorLine>
           )}
         </div>
       )}

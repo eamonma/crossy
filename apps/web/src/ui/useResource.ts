@@ -8,13 +8,16 @@ import type { Bearer } from "../net/authedFetch";
 import { withDevLoadingHold } from "./devLoadingHold";
 
 export type Resource<T> =
-  { phase: "loading" } | { phase: "error" } | { phase: "ready"; data: T };
+  | { phase: "loading" }
+  | { phase: "error" }
+  /** `stale`: reading it again failed, so this is what there was before. */
+  | { phase: "ready"; data: T; stale?: boolean };
 
 /**
  * Load a resource when its loader is non-null, re-running on the listed deps or a reload().
  * Stale-while-revalidate: a re-run keeps the data it already has and refreshes it quietly,
  * so only the first load (or a load after an error) surfaces the loading state, and a
- * failed refresh keeps the stale rows instead of blanking them. The sidebar's recents
+ * failed refresh keeps the stale rows, marked `stale`, instead of blanking them. The sidebar's recents
  * depend on this: the router re-reads on every surface change, and each read must not
  * flash skeletons over a list that is already on screen.
  */
@@ -32,7 +35,11 @@ export function useResource<T>(
       return;
     }
     let live = true;
-    setState((prev) => (prev.phase === "ready" ? prev : { phase: "loading" }));
+    setState((prev) =>
+      prev.phase === "ready"
+        ? { phase: "ready", data: prev.data }
+        : { phase: "loading" },
+    );
     // `?holdLoading=<ms>` stands the loading state for review; dev builds only.
     const load = import.meta.env.DEV ? withDevLoadingHold(loader) : loader;
     load()
@@ -42,7 +49,9 @@ export function useResource<T>(
       .catch(() => {
         if (live)
           setState((prev) =>
-            prev.phase === "ready" ? prev : { phase: "error" },
+            prev.phase === "ready"
+              ? { ...prev, stale: true }
+              : { phase: "error" },
           );
       });
     return () => {

@@ -5765,7 +5765,7 @@ export const rooms = {
   loading: "Loading your rooms…",
   /**
    * Couldn't load your rooms.
-   * Note: Shown in place of the list, on the home page and in the sidebar, when it failed to load. A Try again button follows.
+   * Note: Shown in place of the list, on the home page and in the sidebar, when it failed to load. A Try again button follows. Also over the list, when it could not be brought up to date and the rooms from before are still there, and by Show older rooms when those could not be loaded.
    */
   loadFailed: "Couldn’t load your rooms.",
   /**
@@ -5773,6 +5773,11 @@ export const rooms = {
    * Note: Button under Couldn't load your rooms. It loads the list again.
    */
   retry: "Try again",
+  /**
+   * Show older rooms
+   * Note: Button under the rooms on the home page, when there are more than the fifty made most recently. It adds fifty more to the page.
+   */
+  showOlder: "Show older rooms",
   /**
    * No rooms yet. Start a game and share the link.
    * Note: Shown in place of the list when the person is in no rooms. A Join button sits at the top of the screen.
