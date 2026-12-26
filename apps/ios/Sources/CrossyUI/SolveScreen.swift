@@ -136,6 +136,8 @@ public struct SolveScreen: View {
     @State private var endgameData: EndgameData = .loading
     /// The titles the picks route carried (ENDGAME.md section 5.9); none before titles.
     @State private var endgameTitles: [EndgameTitle] = []
+    /// What everyone was like, beside the picks (PERSONALITIES.md); none from an older server.
+    @State private var endgamePersonalities: [EndgamePersonality] = []
     @State private var endgameLoading = false
     /// The endgame room's clue list, a sheet from the bar (18.5.4), and the word it asks the
     /// endgame to open.
@@ -1018,6 +1020,7 @@ public struct SolveScreen: View {
         Task { @MainActor in
             let load = await endgame.loadTitled()
             endgameTitles = load.titles
+            endgamePersonalities = load.personalities
             endgameData = load.data
         }
     }
@@ -1056,7 +1059,9 @@ public struct SolveScreen: View {
                 firedAt: completion.celebrationFiredAt, heardLive: store.finalCell != nil,
                 completedAt: store.completedAt),
             // A later joiner's finished board wears its solvers' colours, as the share card does.
-            owners: analysis.bundle?.owners)
+            owners: analysis.bundle?.owners,
+            personalities: endgamePersonalities, me: store.selfUserId,
+            finishedAt: store.completedAt.flatMap(AmbientClock.parse))
         // What the endgame reports up: the word open in Story (the clue list opens on it) and the
         // replay's moment (the time pill shows it). Both go back to nil with the endgame.
         .onPreferenceChange(EndgameOpenWordKey.self) { word in
@@ -1132,8 +1137,13 @@ public struct SolveScreen: View {
         if let crewFinish, let finishOffer, let (room, offer) = crewOffer {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                FinishOfferCard(room: room, finish: crewFinish, model: finishOffer, offer: offer)
-                    .padding(.horizontal, 12).padding(.top, 8)
+                let isTight = FinishOfferCard.isTight(
+                    page: EndgameSurface.page(in: layout),
+                    says: !PersonalityWords.said(endgamePersonalities).isEmpty)
+                FinishOfferCard(
+                    room: room, finish: crewFinish, model: finishOffer, offer: offer, isTight: isTight
+                )
+                    .padding(.horizontal, 12).padding(.top, FinishOfferCard.above(isTight: isTight))
                     .padding(.bottom, max(12, layout.safeArea.bottom))
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { offerHeight = $0 }
             }

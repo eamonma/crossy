@@ -225,6 +225,13 @@
       "when": 1798305267895,
       "tag": "0033_room_colours",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798322473391,
+      "tag": "0034_crew_stones",
+      "breakpoints": true
     }
   ]
 }

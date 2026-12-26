@@ -78,6 +78,7 @@ type Allowed =
   | ("completedAt" | "seconds" | "by" | "others" | "open" | "solve")
   // the same laid out: where each lies, and who placed which square, as numbers and colours
   | ("tiles" | "places" | "number" | "at" | "x" | "y" | "squares" | "order")
+  | ("stone" | "stones")
   // and its rarest title: the kind, who, and one square of it, but no line and no clue
   | ("lead" | "cell")
   // invitations
@@ -228,6 +229,7 @@ const TILE = {
   ...FACE,
   number: 2,
   at: { x: -1, y: 1 },
+  stone: { x: -1, y: -13 },
   completedAt: "2026-12-22T19:41:00.000Z",
   seconds: null,
   by: ["maya"],
@@ -246,6 +248,10 @@ const TILES = {
   places: [
     { x: 0, y: 1 },
     { x: -1, y: 1 },
+  ],
+  stones: [
+    { number: 1, x: -7, y: 12, cols: 15, rows: 15 },
+    { number: 2, x: -1, y: -13, cols: 2, rows: 1 },
   ],
   nextBefore: 2,
 };
@@ -343,6 +349,7 @@ describe("reading answers (PROTOCOL.md section 12d)", () => {
       { people: [{ userId: "maya", slot: 0 }, null] },
       { people: [{ userId: "maya", slot: SLOT_COUNT }] },
       { at: { x: 0.5, y: 1 } },
+      { stone: { x: 0.5, y: 12 } },
       { lead: { kind: "closer", by: [2], cell: 0 } },
       { lead: { kind: "closer", by: [], cell: 2 } },
     ])
@@ -350,6 +357,17 @@ describe("reading answers (PROTOCOL.md section 12d)", () => {
         readCrewTiles({ ...TILES, tiles: [{ ...TILE, ...wrong }, TILE] })
           ?.tiles,
       ).toEqual([TILE]);
+  });
+
+  it("reads an answer from before stones as having none, and not as an empty floor", () => {
+    const older = { ...TILES, stones: undefined };
+    const tile = { ...TILE, stone: undefined };
+    expect(readCrewTiles({ ...older, tiles: [tile] })).toEqual({
+      ...TILES,
+      tiles: [{ ...TILE, stone: null }],
+      stones: null,
+    });
+    expect(readCrewTiles({ ...TILES, stones: [] })?.stones).toEqual([]);
   });
 
   it("reads a tile from before titles as having none", () => {

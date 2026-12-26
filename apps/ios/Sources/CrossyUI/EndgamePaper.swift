@@ -65,6 +65,8 @@ struct EndgamePaperForm: View {
     /// The titles' credits (EndgameMarquee), at rest; a press plays one title's moment alone.
     var marquee: EndgameMarquee? = nil
     var playMoment: ((Int) -> Void)? = nil
+    /// What everyone was like, at rest on the finished board, over the log (Personalities/).
+    var personalities: PersonalitiesRoom? = nil
 
     private let numbers = EndgamePaperNumbers.ios
     /// Story's close has committed: the bar takes Paper's faces while the sheet goes.
@@ -77,6 +79,14 @@ struct EndgamePaperForm: View {
     @State private var dragAxis: Axis?
     /// The Marquee's height as laid out: past the running line's when its names stack.
     @State private var marqueeHeight: CGFloat = 0
+    /// The sentence: how tall its words are, where its parts stand on the page, how far it is drawn up
+    /// where it runs past its place, and the part under a finger.
+    @State private var wordsMeasured = PersonalityMeasured()
+    @State private var wordTargets: [PersonalityTarget.Kind: [CGRect]] = [:]
+    @State private var wordsPan: CGFloat = 0
+    @State private var wordTouched: PersonalityTarget.Kind?
+    /// Where the sentence stood as this touch landed on it; nil for a touch on the log.
+    @State private var wordsPanFrom: CGFloat?
     /// A touch on the page: where and when it landed, and the place on the log under the line
     /// then. A touch with a new origin is a new touch, so a cancelled one leaves nothing.
     @State private var pageTouch: (origin: CGPoint, at: TimeInterval, logY: Double)?
@@ -174,6 +184,9 @@ struct EndgamePaperForm: View {
         let sentence = sentenceSize(p)
         let heights = p.heights(rows, sentences: sentenceHeights)
         let line = p.line(longest: sentenceHeights.values.max() ?? 0, sentence: sentence)
+        let light = personalities?.light(model)
+        // Read here so a press or a measure re-renders the timeline's content even while it is paused.
+        let _ = (wordsMeasured, wordsPan, wordTouched)
         TimelineView(.animation(minimumInterval: nil, paused: !animating)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
             let f = player.frame(at: t)
@@ -184,7 +197,8 @@ struct EndgamePaperForm: View {
             let sheetY: CGFloat = sheetOffset(at: t)
             let presence: Double = sheetPresence(sheetY)
             let snapshot = model.memory.take(
-                stageFrame(f, t: t, parts: parts, step: step, presence: presence))
+                stageFrame(
+                    f, t: t, parts: parts, step: step, presence: presence, light: resting(f) ? light : nil))
             let scene = detail.flatMap { d in
                 parts.map { model.storyScene(d, parts: $0, step: step, at: t, ground: ground, people: people) }
             }
@@ -272,6 +286,13 @@ struct EndgamePaperForm: View {
                 if finished { settle() }
             }
             .onChange(of: f.lit) { _, lit in restChanged(lit) }
+            // Playing, a drag, a step or a word takes the sentence away, and its light with it.
+            .onChange(of: resting(f)) { _, rests in
+                guard !rests, personalities != nil else { return }
+                personalities?.press.release()
+                wordsPan = 0
+                wordTouched = nil
+            }
             // The row play has reached, for the handle: it changes only as lit or ink does.
             .onChange(of: f.lit >= 0 ? f.lit : f.ink) { _, _ in player.report(at: now) }
             .onChange(of: shows(freezeOn, f)) { _, hit in if hit { frozen = true } }
@@ -303,6 +324,7 @@ struct EndgamePaperForm: View {
             layoutLog()
         }
         .onChange(of: scaled) { _, _ in fit = 1 }
+        .onChange(of: light) { _, _ in wake() }
         .onChange(of: place) { _, _ in layoutLog() }
         .onChange(of: command) { _, next in
             if let next { run(next.action) }
@@ -352,7 +374,7 @@ struct EndgamePaperForm: View {
 
     private func stageFrame(
         _ f: EndgamePlayer.Frame, t: TimeInterval, parts: EndgameStoryParts?, step: Int,
-        presence: Double
+        presence: Double, light: PersonalityLight?
     ) -> StageFrame {
         let log = player.log
         if let parts, let detail {
@@ -371,7 +393,7 @@ struct EndgamePaperForm: View {
         return StageFrame(
             paints: model.board(atIndex: index), lit: litCells(f), strong: false,
             dots: restDots ? model.dots : [], instant: f.instant, flashes: flashes, now: t,
-            playing: f.playing)
+            playing: f.playing, light: light)
     }
 
     /// The squares lit on a frame: the lit row's. A moment told live in play lights the squares
@@ -436,6 +458,7 @@ struct EndgamePaperForm: View {
         // While the room plays on a TV the TV tells the moments big: the log steps away, and the
         // page is the board, the strip and the bar.
         let quiet = liveRemote?.quiet ?? false
+        let words = wordsPlace(f, p: p)
         return ZStack(alignment: .topLeading) {
             // The board's column line, carried on down the page. It belongs to the log, so it
             // goes with the log while Story has the page.
@@ -450,6 +473,9 @@ struct EndgamePaperForm: View {
                 .opacity(1 - presence)
                 .opacity(quiet ? 0 : 1)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: quiet)
+                // The sentence stands over the log, which a drag or a play brings back.
+                .opacity(words == nil ? 1 : 0)
+                .animation(.easeOut(duration: 0.2), value: words == nil)
                 .allowsHitTesting(false)
                 .accessibilityHidden(detail != nil || quiet)
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.record))
@@ -461,7 +487,7 @@ struct EndgamePaperForm: View {
             }
 
             // At rest on the finished room, the running line holds the titles' credits.
-            if let marquee = marqueeUp(f) {
+            if let marquee = marqueeUp(f), words?.keepsCredits ?? true {
                 // As tall as its names need: stacked, they take the running line past its height,
                 // and the log clears to match (logTop).
                 EndgameMarqueeView(marquee: marquee, ground: ground) { playMoment?($0) }
@@ -471,6 +497,12 @@ struct EndgamePaperForm: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { marqueeHeight = $0 }
                     .offset(x: p.textX)
                     .transition(.opacity)
+                    .accessibilitySortPriority(EndgameReadingOrder.priority(.head))
+            }
+
+            if let words, let personalities {
+                wordsView(personalities, at: words, p: p)
+                    .transition(.opacity.animation(.easeOut(duration: 0.24)))
                     .accessibilitySortPriority(EndgameReadingOrder.priority(.head))
             }
 
@@ -492,7 +524,88 @@ struct EndgamePaperForm: View {
         // No container of its own: the head and the log read in the room's order, either side of
         // the bar.
         .contentShape(Rectangle())
+        .coordinateSpace(.named(PersonalityType.space))
         .gesture(pageGesture(p: p, line: line, heights: heights, sentence: sentence))
+    }
+
+    // MARK: - What everyone was like (Personalities/)
+
+    /// The board rests on the finished room, with nothing over it: no play, no drag or glide, no word,
+    /// no TV playing the room.
+    private func resting(_ f: EndgamePlayer.Frame) -> Bool {
+        player.motion == .still && f.lit == player.endRow && detail == nil && sheet == nil
+            && !(liveRemote?.quiet ?? false)
+    }
+
+    /// Where the sentence stands this frame; nil while there is none.
+    private func wordsPlace(_ f: EndgamePlayer.Frame, p: EndgamePaperPage) -> PersonalityPlace? {
+        guard let personalities, resting(f) else { return nil }
+        let credits = marqueeUp(f) != nil
+        let band =
+            credits
+            ? max(numbers.runningLine, marqueeHeight)
+            : caption(f) != nil || stamp(f) != nil || liftWord(f) != nil ? numbers.runningLine : 0
+        return PersonalityPlace(
+            glassTop: p.glassTop, band: band, bandIsCredits: credits,
+            least: wordsMeasured.heights(open: personalities.isOpen)?.last ?? 0)
+    }
+
+    private func wordsWindow(_ place: PersonalityPlace, open: Bool, p: EndgamePaperPage)
+        -> PersonalityWordsView.Window?
+    {
+        guard let least = wordsMeasured.heights(open: open)?.last,
+            let size = PersonalitySizes.of(open: open).last
+        else { return nil }
+        return wordsMeasured.window(
+            least: least, in: place.height, open: open,
+            reserved: PersonalityWordsView.reserved(size, p.type), pan: wordsPan)
+    }
+
+    private func wordsView(_ room: PersonalitiesRoom, at place: PersonalityPlace, p: EndgamePaperPage)
+        -> some View
+    {
+        PersonalitiesPlaced(
+            told: room.told, open: room.press.isOpen, lit: room.lit, people: people, ground: ground,
+            scale: p.type, width: p.column, room: place.height,
+            window: wordsWindow(place, open: room.isOpen, p: p), measured: wordsMeasured,
+            touched: wordTouched, press: pressWords, onTargets: { wordTargets = $0 },
+            onMeasure: { $0(&wordsMeasured) }
+        )
+        .frame(width: p.column, height: place.height, alignment: .topLeading)
+        .offset(x: p.textX, y: place.top)
+        // The page's one gesture reads a press.
+        .allowsHitTesting(false)
+    }
+
+    /// The part at a point on the page, none past the sentence's window or its place.
+    private func wordTarget(at point: CGPoint, p: EndgamePaperPage) -> PersonalityTarget.Kind? {
+        guard let personalities, let place = wordsPlace(player.frame(at: now), p: p),
+            point.y >= place.top, point.y <= place.top + place.height
+        else { return nil }
+        if let window = wordsWindow(place, open: personalities.isOpen, p: p),
+            point.y > place.top + window.height
+        {
+            return nil
+        }
+        return PersonalityTarget.hit(point, in: wordTargets)
+    }
+
+    /// How far the sentence runs past its window now.
+    private func wordsOver(_ p: EndgamePaperPage) -> CGFloat {
+        guard let personalities, let place = wordsPlace(player.frame(at: now), p: p) else { return 0 }
+        return wordsWindow(place, open: personalities.isOpen, p: p)?.over ?? 0
+    }
+
+    private func pressWords(_ target: PersonalityTarget.Kind) {
+        guard let personalities else { return }
+        var said: String?
+        withAnimation(.easeOut(duration: 0.22)) {
+            if target == .everyone { wordsPan = 0 }
+            said = personalities.pressed(target, nameOf: people.name)
+        }
+        if case .person = target { SolveHaptics.shared.play(.travelTick) }
+        if let said { announce(said) }
+        wake()
     }
 
     /// The running line: the strip tells the moment up, set from the margin's text column to the
@@ -1007,8 +1120,13 @@ struct EndgamePaperForm: View {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 if pageTouch?.origin != value.startLocation {
-                    pageTouch = (value.startLocation, now, player.frame(at: now).y)
+                    let f = player.frame(at: now)
+                    pageTouch = (value.startLocation, now, f.y)
                     dragAxis = nil
+                    // A touch on the sentence presses a part of it, or draws it along; what it has no
+                    // use for is the log's.
+                    wordsPanFrom = wordsPlace(f, p: p) == nil ? nil : wordsPan
+                    wordTouched = wordsPanFrom == nil ? nil : wordTarget(at: value.startLocation, p: p)
                     // A standing fan yields to a touch on the page, which still lands.
                     if let key = reactions { reactDriver(key).tapAway() }
                     // During play, or while a word replays, a still press is the hold.
@@ -1022,25 +1140,47 @@ struct EndgamePaperForm: View {
                 if dragAxis == nil {
                     guard EndgameTouch.isDrag(value.translation) else { return }
                     dragAxis = abs(dx) > abs(dy) ? .horizontal : .vertical
-                    if dragAxis == .vertical { player.beginDrag(at: now) }
+                    wordTouched = nil
+                    if dragAxis == .vertical, wordsPanFrom == nil { player.beginDrag(at: now) }
                 }
-                if dragAxis == .vertical { player.drag(by: dy) }
+                guard dragAxis == .vertical else { return }
+                guard let from = wordsPanFrom else { return player.drag(by: dy) }
+                let drag = PersonalityPlace.drag(dy, from: from, over: wordsOver(p))
+                if player.motion == .still, drag.log > 0 {
+                    player.beginDrag(at: now)
+                } else if player.motion == .still {
+                    wordsPan = drag.pan
+                }
+                player.drag(by: drag.log)
             }
             .onEnded { value in
                 let touch = pageTouch
                 let axis = dragAxis
+                let from = wordsPanFrom
                 pageTouch = nil
                 dragAxis = nil
+                wordsPanFrom = nil
+                wordTouched = nil
                 if endHold() { return }
                 guard detail == nil else { return }
                 switch axis {
                 case .vertical:
-                    player.endDrag(predicted: value.predictedEndTranslation.height, at: now)
+                    let fling = value.predictedEndTranslation.height
+                    if let from, player.motion == .still {
+                        // The sentence carries on by the finger's momentum and stops at its ends.
+                        withAnimation(.easeOut(duration: 0.3)) {
+                            wordsPan = PersonalityPlace.drag(fling, from: from, over: wordsOver(p)).pan
+                        }
+                        return
+                    }
+                    player.endDrag(predicted: fling - (from ?? 0), at: now)
                     wake()
                 case .horizontal:
                     let dx = value.translation.width
                     let flung = value.predictedEndTranslation.width
                     if abs(dx) > 36 || abs(flung) > 90 { step(dx < 0 || flung < -90 ? 1 : -1) }
+                case nil where from != nil:
+                    if let target = wordTarget(at: value.startLocation, p: p) { pressWords(target) }
                 case nil:
                     let travel = hypot(value.translation.width, value.translation.height)
                     guard let touch, touch.origin == value.startLocation,

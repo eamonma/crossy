@@ -168,15 +168,38 @@ public struct EndgameTitle: Sendable, Equatable {
     }
 }
 
-/// GET /games/{id}/picks whole: the picks, and the titles beside them (additive, PROTOCOL.md section
-/// 14): none for a room stored before titles, in the order sent, the rarest last.
+/// What one person was like over the whole game (design/post-game/PERSONALITIES.md): a name and a
+/// counted line. Shape only, as a title's is; no word is ever chosen from `kind`.
+public struct EndgamePersonality: Sendable, Equatable {
+    public let userId: String
+    /// Information. Never used to choose words, and empty where it was not sent.
+    public let kind: String
+    /// A key under `personality` with typed values, as a title's are.
+    public let name: EndgameSentence
+    public let line: EndgameSentence
+
+    public init(userId: String, kind: String, name: EndgameSentence, line: EndgameSentence) {
+        self.userId = userId
+        self.kind = kind
+        self.name = name
+        self.line = line
+    }
+}
+
+/// GET /games/{id}/picks whole: the picks, and beside them (additive, PROTOCOL.md section 14) the
+/// titles, none for a room stored before titles, in the order sent, the rarest last; and what
+/// everyone was like, none from a server that predates it, in the order sent.
 public struct EndgamePicksBody: Sendable, Equatable {
     public let picks: [EndgamePick]
     public let titles: [EndgameTitle]
+    public let personalities: [EndgamePersonality]
 
-    public init(picks: [EndgamePick], titles: [EndgameTitle]) {
+    public init(
+        picks: [EndgamePick], titles: [EndgameTitle], personalities: [EndgamePersonality] = []
+    ) {
         self.picks = picks
         self.titles = titles
+        self.personalities = personalities
     }
 }
 
@@ -238,7 +261,8 @@ public enum EndgameWire {
 
     /// The picks and the titles, or nil when the body carries no list of picks. A body without
     /// `titles`, or whose `titles` is not `{ reveal: [...] }`, has none. A title not of the
-    /// contract's shape is dropped and the rest stand, in the order sent.
+    /// contract's shape is dropped and the rest stand, in the order sent; so is a person of
+    /// `personalities`.
     public static func readPicksBody(_ data: Data) -> EndgamePicksBody? {
         guard case .object(let body)? = parse(data), case .array(let raw)? = body["picks"]
         else { return nil }
@@ -246,7 +270,9 @@ public enum EndgameWire {
         if case .object(let t)? = body["titles"], case .array(let reveal)? = t["reveal"] {
             titles = reveal.compactMap(title)
         }
-        return EndgamePicksBody(picks: raw.compactMap(pick), titles: titles)
+        var people: [EndgamePersonality] = []
+        if case .array(let sent)? = body["personalities"] { people = sent.compactMap(personality) }
+        return EndgamePicksBody(picks: raw.compactMap(pick), titles: titles, personalities: people)
     }
 
     /// A clue value as the wire spells it: `{number, direction}`.
@@ -308,6 +334,14 @@ public enum EndgameWire {
         }
         return EndgameTitle(
             kind: kind, userIds: userIds, atSeconds: at, cells: cells, name: name, line: line)
+    }
+
+    private static func personality(_ json: EndgameJSON) -> EndgamePersonality? {
+        guard case .object(let p) = json, case .string(let userId)? = p["userId"],
+            let name = p["name"].flatMap(sentence), let line = p["line"].flatMap(sentence)
+        else { return nil }
+        let kind = if case .string(let k)? = p["kind"] { k } else { "" }
+        return EndgamePersonality(userId: userId, kind: kind, name: name, line: line)
     }
 
     /// A sentence as the wire spells it: `{key, args}`.

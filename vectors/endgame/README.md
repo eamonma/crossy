@@ -29,6 +29,8 @@ Status: six files and the `picks/`, `titles/` and `personalities/` folders, each
 - `personalities/` pins the personalities (`design/post-game/PERSONALITIES.md`), what each person
   who placed a square was like over the game. Its readers are
   `packages/endgame/src/personalities.test.ts` and `packages/copy/src/personalityKeys.test.ts`.
+  A device reads `keys.json`, `lines.json`, `names.json` and `tonight.json`: iOS in
+  `apps/ios/Tests/CrossyUITests/Personalities/PersonalityVectorTests.swift`.
 - `log-rows.json` pins `logRows`, the order of the play's log on a device: its rows and
   their fingerprint, built from the two route bodies alone. It is written ahead of its
   readers, the web's `logRows`, iOS's `EndgameRows` and Android's `LogRows`.

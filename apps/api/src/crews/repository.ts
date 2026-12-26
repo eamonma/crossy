@@ -30,6 +30,7 @@ import type {
   InvitationFacts,
   Painting,
   Role,
+  StoneSize,
   TilePlace,
 } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
@@ -1190,7 +1191,7 @@ export async function seatOf(
 export interface Unlaid {
   readonly gameId: string;
   readonly crewSlots: Record<string, number>;
-  readonly squares: number;
+  readonly size: StoneSize;
 }
 
 /** A crew's solved puzzles that are not laid, in the order they were solved. */
@@ -1219,7 +1220,7 @@ export async function unlaidOf(
   return rows.map((row) => ({
     gameId: row.gameId,
     crewSlots: row.crewSlots ?? {},
-    squares: row.rows * row.cols,
+    size: { cols: row.cols, rows: row.rows },
   }));
 }
 
@@ -1259,21 +1260,69 @@ export async function seatsOf(
   return byGame;
 }
 
+/** A laid puzzle and where it lies. */
+export interface Laid extends TilePlace {
+  readonly gameId: string;
+  readonly number: number;
+  readonly size: StoneSize;
+  /** Null for one laid before there were stones, until somebody next asks. */
+  readonly stone: TilePlace | null;
+}
+
+const stoneAt = ({
+  stoneX,
+  stoneY,
+}: {
+  readonly stoneX: number | null;
+  readonly stoneY: number | null;
+}): TilePlace | null =>
+  stoneX === null || stoneY === null ? null : { x: stoneX, y: stoneY };
+
 /** Where a crew's puzzles lie, in the order laid. */
 export async function placesLaid(
   db: Reader,
   crewId: string,
-): Promise<readonly (TilePlace & { readonly number: number })[]> {
-  return db
-    .select({ x: crewTiles.x, y: crewTiles.y, number: crewTiles.number })
+): Promise<readonly Laid[]> {
+  const rows = await db
+    .select({
+      gameId: crewTiles.gameId,
+      number: crewTiles.number,
+      x: crewTiles.x,
+      y: crewTiles.y,
+      stoneX: crewTiles.stoneX,
+      stoneY: crewTiles.stoneY,
+      rows: faceColumns.rows,
+      cols: faceColumns.cols,
+    })
     .from(crewTiles)
+    .innerJoin(games, eq(games.gameId, crewTiles.gameId))
     .where(eq(crewTiles.crewId, crewId))
     .orderBy(crewTiles.number);
+  return rows.map(({ gameId, number, x, y, stoneX, stoneY, rows, cols }) => ({
+    ...{ gameId, number, x, y, size: { cols, rows } },
+    stone: stoneAt({ stoneX, stoneY }),
+  }));
+}
+
+/** Give puzzles their stones, those alone that have none. The caller holds the crew. */
+export async function setStones(
+  tx: DbTx,
+  stones: readonly (TilePlace & { readonly gameId: string })[],
+): Promise<void> {
+  if (stones.length === 0) return;
+  const rows = stones.map(
+    ({ gameId, x, y }) => sql`(${gameId}::uuid, ${x}::int, ${y}::int)`,
+  );
+  await tx.execute(sql`
+    UPDATE ${crewTiles} AS t SET stone_x = s.x, stone_y = s.y
+    FROM (VALUES ${sql.join(rows, sql`, `)}) AS s (game_id, x, y)
+    WHERE t.game_id = s.game_id AND t.stone_x IS NULL`);
 }
 
 export interface NewTile extends TilePlace {
   readonly gameId: string;
   readonly number: number;
+  readonly stone: TilePlace;
   readonly painting: Painting;
 }
 
@@ -1285,12 +1334,14 @@ export async function addTiles(
 ): Promise<void> {
   if (tiles.length === 0) return;
   await tx.insert(crewTiles).values(
-    tiles.map(({ gameId, number, x, y, painting }) => ({
+    tiles.map(({ gameId, number, x, y, stone, painting }) => ({
       gameId,
       crewId,
       number,
       x,
       y,
+      stoneX: stone.x,
+      stoneY: stone.y,
       people: painting.people,
       squares: painting.squares,
       placed: painting.order,
@@ -1301,6 +1352,7 @@ export async function addTiles(
 export interface TileRow extends SolveFacts {
   readonly number: number;
   readonly at: TilePlace;
+  readonly stone: TilePlace | null;
   readonly face: CrewPuzzleFace;
   readonly completedAt: string;
   readonly open: boolean;
@@ -1338,6 +1390,7 @@ export async function tilesOf(
   return rows.map(({ tile, ...row }) => ({
     number: tile.number,
     at: { x: tile.x, y: tile.y },
+    stone: stoneAt(tile),
     face: faceOf(row),
     seconds: row.seconds,
     seated: row.seated,

@@ -138,4 +138,25 @@ final class EndgameRoutesTests: XCTestCase {
         ).load()
         XCTAssertEqual(none.data, plain)
     }
+
+    // MARK: - Personalities ride the picks route (design/post-game/PERSONALITIES.md)
+
+    private static let personalPicks = Data(
+        """
+        {"picks": [], "personalities": [{"userId": "u1", "kind": "wanderer",
+           "name": {"key": "wanderer.name", "args": {}}, "line": {"key": "wanderer.lineAll", "args": {}}}]}
+        """.utf8)
+
+    func test_whatEveryoneWasLikeArrivesWithThePicks_forThePlayAndForALaterJoiner() async {
+        for keystrokes in [EndgameAnswer.ok(Self.keystrokesBody), .forbidden] {
+            let load = await EndgameSource(
+                keystrokes: { keystrokes }, picks: { .ok(Self.personalPicks) }
+            ).loadTitled()
+            XCTAssertEqual(load.personalities.map(\.userId), ["u1"])
+        }
+        let none = await EndgameSource(
+            keystrokes: { .ok(Self.keystrokesBody) }, picks: { .failed }
+        ).loadTitled()
+        XCTAssertEqual(none.personalities, [])
+    }
 }

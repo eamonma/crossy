@@ -1232,8 +1232,9 @@ export const crewWaits = pgTable(
 /**
  * `crew_tiles` (writer: API). A crew's solved puzzles where they lie round its table, and each as colours
  * (PROTOCOL.md section 12d, "Puzzles laid out"). A finished game does not change, so a row is written
- * once, the first time anyone in the crew asks after the puzzle is solved, and never updated: `number`,
- * `x` and `y` are where the puzzle lies for good.
+ * once, the first time anyone in the crew asks after the puzzle is solved, and never changed: `number`, `x`
+ * and `y`, and `stoneX` and `stoneY`, are where the puzzle lies for good. A row from before stones has none,
+ * and is given its own once.
  *
  * `people` is `[{ userId, slot }]`, those who first placed a square with the colour each wore in that room;
  * `squares` is an index into it for each square, row by row, or null; `placed` is the squares in the order
@@ -1252,6 +1253,9 @@ export const crewTiles = pgTable(
     number: integer("number").notNull(),
     x: smallint("x").notNull(),
     y: smallint("y").notNull(),
+    // Where it lies as a stone of its own size: its top left square. Null until it is laid as one.
+    stoneX: smallint("stone_x"),
+    stoneY: smallint("stone_y"),
     people: jsonb("people").notNull(),
     squares: jsonb("squares").notNull(),
     placed: jsonb("placed").notNull(),
@@ -1260,7 +1264,12 @@ export const crewTiles = pgTable(
     // Also the index a page is read by.
     unique("crew_tiles_crew_id_number_key").on(t.crewId, t.number),
     unique("crew_tiles_crew_id_x_y_key").on(t.crewId, t.x, t.y),
+    unique("crew_tiles_crew_id_stone_key").on(t.crewId, t.stoneX, t.stoneY),
     check("crew_tiles_not_the_table", sql`${t.x} <> 0 OR ${t.y} <> 0`),
+    check(
+      "crew_tiles_stone",
+      sql`(${t.stoneX} IS NULL) = (${t.stoneY} IS NULL)`,
+    ),
   ],
 );
 

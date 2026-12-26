@@ -73,6 +73,8 @@ struct StageFrame {
     var beneath: [Int] = []
     /// Play runs: the lit squares are outlined with no veil.
     var playing = false
+    /// One person's squares lit, on the finished board at rest (PersonalityLight).
+    var light: PersonalityLight? = nil
 }
 
 /// The board's memory between frames: what each square showed and when it changed, so a change
@@ -87,6 +89,9 @@ final class StageMemory {
     private(set) var litBefore: [Int] = []
     private(set) var litChangedAt: TimeInterval = -.infinity
     private(set) var litStrong = false
+    private var light: PersonalityLight?
+    private var lightBefore: PersonalityLight?
+    private var lightChangedAt: TimeInterval = -.infinity
     /// The last frame's presence: a word closed with Story fully gone hands the board back to
     /// the log with nothing left to fade.
     private var presence: Double?
@@ -123,15 +128,22 @@ final class StageMemory {
             litChangedAt = frame.instant || handedBack ? -.infinity : now
         }
         presence = frame.presence
+        if frame.light != light {
+            lightBefore = light
+            light = frame.light
+            lightChangedAt = now
+        }
         return StageSnapshot(
             shown: shown, previous: previous, changedAt: changedAt, flashes: flashes, lit: lit,
             litBefore: litBefore, litChangedAt: litChangedAt, strong: litStrong, dots: frame.dots,
-            now: now, presence: frame.presence, beneath: frame.beneath, playing: frame.playing)
+            now: now, presence: frame.presence, beneath: frame.beneath, playing: frame.playing,
+            light: light, lightBefore: lightBefore, lightChangedAt: lightChangedAt)
     }
 
     /// Whether anything is still fading, so the timeline must keep running.
     func settling(at now: TimeInterval) -> Bool {
         !flashes.isEmpty || now - litChangedAt < EndgameTiming.squareFade
+            || now - lightChangedAt < PersonalityLight.fade
             || changedAt.contains { now - $0 < EndgameTiming.squareFade }
     }
 }
@@ -150,6 +162,18 @@ struct StageSnapshot {
     var presence: Double? = nil
     var beneath: [Int] = []
     var playing = false
+    /// Whose squares are lit, and whose were, while the one fades into the other.
+    var light: PersonalityLight? = nil
+    var lightBefore: PersonalityLight? = nil
+    var lightChangedAt: TimeInterval = -.infinity
+
+    /// The looks to draw a square in and how much of each: one at rest, two while the light changes.
+    var looks: [(light: PersonalityLight?, weight: Double)] {
+        let x = min(1, max(0, (now - lightChangedAt) / PersonalityLight.fade))
+        guard x < 1, light != lightBefore else { return [(light, 1)] }
+        let f = EndgamePlayer.easeOut(x)
+        return [(lightBefore, 1 - f), (light, f)]
+    }
 
     /// The same board with no one's colour on it: its letters, outline and dots, but no wash, ring
     /// or flash. The quiet phone's board while the TV says the names (ENDGAME.md ruling 50).
@@ -233,6 +257,7 @@ struct EndgameStageCanvas: View {
         context.scaleBy(x: camera.scale, y: camera.scale)
         let visible = camera.visibleCells(viewport: viewport, rows: puzzle.rows, cols: puzzle.cols)
         let glyphWeight = Font.Weight(cssAxis: ground.glyphWeight)
+        let looks = snapshot.looks
 
         // Paper and the squares' fills: the wash under a correct letter, crossfading on change.
         for row in visible.rows {
@@ -243,15 +268,17 @@ struct EndgameStageCanvas: View {
                 context.fill(Path(rect), with: .color(Color(rgb: block ? board.block : board.cell)))
                 guard !block, cell < snapshot.shown.count else { continue }
                 let f = fade(snapshot, since: snapshot.changedAt[cell])
-                if f < 1, let wash = snapshot.previous[cell]?.wash {
-                    context.fill(
-                        Path(rect),
-                        with: .color(Color(rgb: wash).opacity(StageModule.washAlpha * (1 - f))))
+                func wash(_ paint: StagePaint?, _ opacity: Double) {
+                    for look in looks {
+                        guard let (color, alpha) = Self.wash(paint, cell: cell, light: look.light, ground) else {
+                            continue
+                        }
+                        context.fill(
+                            Path(rect), with: .color(Color(rgb: color).opacity(alpha * opacity * look.weight)))
+                    }
                 }
-                if let wash = snapshot.shown[cell]?.wash {
-                    context.fill(
-                        Path(rect), with: .color(Color(rgb: wash).opacity(StageModule.washAlpha * f)))
-                }
+                if f < 1 { wash(snapshot.previous[cell], 1 - f) }
+                wash(snapshot.shown[cell], f)
             }
         }
 
@@ -310,12 +337,16 @@ struct EndgameStageCanvas: View {
                 }
                 guard cell < snapshot.shown.count else { continue }
                 let f = fade(snapshot, since: snapshot.changedAt[cell])
-                if f < 1, let old = snapshot.previous[cell] {
-                    drawLetter(old, origin: origin, opacity: 1 - f, ink: ink, weight: glyphWeight, &context)
+                func letter(_ paint: StagePaint, _ opacity: Double) {
+                    for look in looks {
+                        let (glyph, alpha) = Self.ink(cell, light: look.light, ground)
+                        drawLetter(
+                            paint, origin: origin, opacity: opacity * alpha * look.weight,
+                            ink: Color(rgb: glyph), weight: glyphWeight, &context)
+                    }
                 }
-                if let now = snapshot.shown[cell] {
-                    drawLetter(now, origin: origin, opacity: f, ink: ink, weight: glyphWeight, &context)
-                }
+                if f < 1, let old = snapshot.previous[cell] { letter(old, 1 - f) }
+                if let now = snapshot.shown[cell] { letter(now, f) }
             }
         }
 
@@ -353,15 +384,16 @@ struct EndgameStageCanvas: View {
             spotlight(snapshot.lit, weight: lf)
         }
 
-        // The pick dots, at rest only.
-        for cell in snapshot.dots where !puzzle.blocks.contains(cell) {
+        // The pick dots, at rest only, and not while one person's squares are lit.
+        let dots = looks.reduce(0) { $0 + ($1.light == nil ? $1.weight : 0) }
+        for cell in snapshot.dots where dots > 0 && !puzzle.blocks.contains(cell) {
             let origin = GridModule.cellOrigin(cell, cols: puzzle.cols)
             let r = StageModule.dotRadius
             let c = CGPoint(
                 x: origin.x + GridModule.unit - StageModule.dotInset, y: origin.y + StageModule.dotInset)
             context.fill(
                 Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
-                with: .color(ink.opacity(StageModule.dotAlpha)))
+                with: .color(ink.opacity(StageModule.dotAlpha * dots)))
         }
 
         // The flash: the actor's colour over the square, fading out on the flash's own curve.
@@ -381,6 +413,24 @@ struct EndgameStageCanvas: View {
                 CGRect(origin: .zero, size: size).insetBy(
                     dx: GridModule.frameStroke / 2, dy: GridModule.frameStroke / 2)),
             with: .color(Color(rgb: board.gridLine)), lineWidth: GridModule.frameStroke)
+    }
+
+    /// A square's wash: its owner's, or while one person is lit theirs near solid and everyone else's
+    /// stepped back.
+    private static func wash(_ paint: StagePaint?, cell: Int, light: PersonalityLight?, _ ground: GridGround)
+        -> (CrossyDesign.RGBColor, Double)?
+    {
+        guard let light else { return paint?.wash.map { ($0, StageModule.washAlpha) } }
+        if light.cells.contains(cell) { return (light.color, PersonalityPaint.wash(ground)) }
+        return paint?.wash.map { ($0, PersonalityLight.restWash) }
+    }
+
+    private static func ink(_ cell: Int, light: PersonalityLight?, _ ground: GridGround)
+        -> (CrossyDesign.RGBColor, Double)
+    {
+        guard let light else { return (ground.tokens.ink, 1) }
+        return light.cells.contains(cell)
+            ? (PersonalityPaint.litInk(ground), 1) : (ground.tokens.ink, PersonalityLight.restInk)
     }
 
     private static func drawLetter(
