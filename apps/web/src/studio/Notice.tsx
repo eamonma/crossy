@@ -1,8 +1,8 @@
-// A line at the foot of the grid after something a person may want back, a puzzle deleted or a panel
-// closed, or a change that did not go in. It waits longer than a toast, holds still while it is
-// pointed at or focused, and carries its Undo or another way on. The foot of the grid has one place for
-// words, and autofill speaks there too: while a notice is up what autofill says waits behind it, with
-// its buttons, and comes back (studio.css, "One place for words").
+// A line at the foot of the grid after something a person may want back, such as a panel closed, or a
+// change that did not go in. It waits longer than a toast, holds still while it is pointed at or
+// focused, and carries its Undo or another way on. The foot of the grid has one place for words, and
+// autofill speaks there too: while a notice is up what autofill says waits behind it, with its buttons,
+// and comes back (studio.css, "One place for words").
 import { useCallback, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { Cross2Icon } from "@radix-ui/react-icons";
@@ -46,7 +46,7 @@ export function useNotices(): NoticeLine {
 export function Notice({
   notices: { shown, done },
   standing = null,
-  under = "page",
+  under,
   waits = false,
   low = false,
   style,
@@ -54,8 +54,8 @@ export function Notice({
   notices: NoticeLine;
   /** What is so for now, and stays until it is not: said whenever there is no news. */
   standing?: NoticeMessage | null;
-  /** What it stands at the foot of: the grid, a phone's row of tabs, or a page without a grid. */
-  under?: "page" | "grid" | "tabs";
+  /** What it stands at the foot of: the grid, or a phone's row of tabs. */
+  under: "grid" | "tabs";
   /** Something else has the place for now. */
   waits?: boolean;
   /** There is no room kept for it under the grid. */
