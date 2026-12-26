@@ -181,7 +181,7 @@ function Case({
       saveToAccount: nothing,
       editHere: nothing,
       restore: nothing,
-      signInHref: "/",
+      signIn: nothing,
       inviteHref,
       roomHref: ({ gameId }) => `/game/${gameId}`,
       now: Date.now,

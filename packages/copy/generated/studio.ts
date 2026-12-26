@@ -4392,7 +4392,7 @@ export const studioPublish = {
     signedOut: "Sign in to publish.",
     /**
      * Sign in
-     * Note: Button beside that line.
+     * Note: Button beside that line, and beside every line over a puzzle that asks the person to sign in again. After signing in they are back at the puzzle.
      */
     signIn: "Sign in",
     /**

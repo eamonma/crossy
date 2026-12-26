@@ -28,6 +28,7 @@ import type {
   Versions,
   VersionsState,
 } from "../contracts";
+import { SignInButton } from "../SignInButton";
 import { useKeptFocus } from "../useKeptFocus";
 import { byDay, timeOf } from "./byDay";
 import { differences } from "./differences";
@@ -95,10 +96,11 @@ function List({
       </header>
       <div className="sv-scroll">
         <Naming versions={versions} state={state} />
-        {state.stop !== null && <Stopped stop={state.stop} />}
+        {state.stop !== null && <Stopped stop={state.stop} online={online} />}
         {state.trouble !== null && state.stop === null && (
           <Stopped
             stop={state.trouble === "offline" ? "offline" : "signIn"}
+            online={online}
             quiet
           />
         )}
@@ -410,9 +412,11 @@ function Change({
 
 function Stopped({
   stop,
+  online,
   quiet = false,
 }: {
   stop: VersionStop;
+  online: PuzzleOnline;
   quiet?: boolean;
 }) {
   const { stopped } = words;
@@ -443,12 +447,13 @@ function Stopped({
     }
   };
   return (
-    <p
+    <div
       role="alert"
       className="sv-line sv-stopped"
       data-quiet={quiet || undefined}
     >
       {line()}
-    </p>
+      {stop === "signIn" && <SignInButton online={online} size="lg" />}
+    </div>
   );
 }

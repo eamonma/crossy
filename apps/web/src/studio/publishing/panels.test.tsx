@@ -417,6 +417,34 @@ describe("the list of versions", () => {
   });
 });
 
+describe("a sign-in the account no longer takes", () => {
+  const { signIn } = publish.cannot;
+  /** The buttons that say so, each beside its line. */
+  const buttons = () =>
+    [...document.querySelectorAll<HTMLElement>("button")].filter(
+      (b) => b.textContent === signIn,
+    );
+  it("has the same button in Review and in Versions, wherever it was noticed", async () => {
+    const it = await show();
+    await press(publish.publish.action);
+    await reads(publish.published.body);
+    it.refuseSignIn();
+    void it.online.versions.refresh();
+    await reads(versions.stopped.signIn);
+    expect(buttons()).toHaveLength(1);
+    await doing(() => buttons()[0]!.click());
+    expect(it.signIns.count).toBe(1);
+
+    // A press of Publish that waits for it, too.
+    await doing(() => it.puzzle.store.run(says("It purrs")));
+    await press(publish.published.publishChanges);
+    await reads(publish.publish.signInToFinish);
+    expect(buttons()).toHaveLength(2);
+    await doing(() => buttons()[1]!.click());
+    expect(it.signIns.count).toBe(2);
+  });
+});
+
 describe("a named version's menu", () => {
   const row = (label: string): HTMLElement | undefined =>
     [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(

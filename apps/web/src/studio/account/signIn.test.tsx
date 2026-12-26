@@ -26,12 +26,27 @@ const CONFIG = {
 };
 const words = SiteCopy.arrival.welcome;
 
+/** One for both tests: the Studio takes hold of the browser and who is here once. */
+const identity = createMockIdentity({
+  initialSession: {
+    userId: "g1",
+    displayName: "Guest",
+    isAnonymous: true,
+    avatarUrl: null,
+  },
+  features: ["studio"],
+});
 /** Every puzzle the account was sent, by its id. */
 const sent = new Map<string, string>();
+/** The account takes nobody's sign-in. */
+let refusing = false;
 let host: HTMLElement;
 let root: Root;
 beforeEach(() => {
+  sent.clear();
+  refusing = false;
   vi.stubGlobal("fetch", (url: string, init: RequestInit = {}) => {
+    if (refusing) return Promise.resolve(new Response("{}", { status: 401 }));
     const id = /\/studio\/puzzles\/([^/?]+)$/.exec(url)?.[1];
     if (id === undefined || init.method !== "PUT")
       return Promise.resolve(new Response("{}", { status: 503 }));
@@ -80,16 +95,6 @@ it("a puzzle made signed out is listed and opens for whoever signs in at its add
     channel: createTabChannel(),
   });
   const id = await device.create(drawn(["CAT", "ORE"]));
-  const guest = {
-    userId: "g1",
-    displayName: "Guest",
-    isAnonymous: true,
-    avatarUrl: null,
-  };
-  const identity = createMockIdentity({
-    initialSession: guest,
-    features: ["studio"],
-  });
   window.history.replaceState({}, "", `/studio/${id}`);
   await act(async () =>
     root.render(<App config={CONFIG} identity={identity} />),
@@ -130,4 +135,54 @@ it("a puzzle made signed out is listed and opens for whoever signs in at its add
   await goTo(`/studio/${id}`);
   await until(() => expect(sent.has(id)).toBe(true));
   expect(sent.get(id)).toContain('"fill"');
+});
+
+it("a maker whose sign-in has run out signs in from their puzzle, and comes back to it with what was typed", async () => {
+  // The same page as before may be signed in by now.
+  if (identity.getSession()?.isAnonymous)
+    await identity.signInWithProvider("apple");
+  const maker = identity.getSession()!;
+  const device = createDeviceRepository({
+    indexedDB,
+    now: Date.now,
+    newId: () => crypto.randomUUID(),
+    channel: createTabChannel(),
+  });
+  const id = await device.createFor(drawn(["CAT", "ORE"]), maker.userId);
+  refusing = true;
+  window.history.replaceState({}, "", `/studio/${id}?look=1`);
+  await act(async () =>
+    root.render(<App config={CONFIG} identity={identity} />),
+  );
+  const grid = () => document.querySelector<HTMLElement>('[role="grid"]');
+  await until(() => expect(grid()).not.toBeNull());
+  await until(() =>
+    expect(document.body.textContent).toContain(Copy.studio.account.signIn),
+  );
+  await act(async () => grid()!.focus());
+  await act(
+    async () =>
+      void grid()!.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "b",
+          bubbles: true,
+          cancelable: true,
+        }),
+      ),
+  );
+
+  await press(Copy.studioPublish.cannot.signIn);
+  await until(() =>
+    expect(document.querySelector("h1")?.textContent).toBe(words.headline),
+  );
+  refusing = false;
+  await press(words.continueWith({ provider: "apple" }));
+  await until(() => expect(sent.get(id)).toBeDefined());
+  expect(location.pathname + location.search).toBe(`/studio/${id}?look=1`);
+  await until(() =>
+    expect(document.querySelector('[data-layer="letters"]')?.textContent).toBe(
+      "BATORE",
+    ),
+  );
+  expect(document.body.textContent).not.toContain(Copy.studio.account.signIn);
 });

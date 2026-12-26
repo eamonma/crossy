@@ -531,6 +531,7 @@ export function Editor({
       )}
       <Banners
         puzzle={puzzle}
+        online={online}
         clashWays={
           ClashWays &&
           ((settled) => (

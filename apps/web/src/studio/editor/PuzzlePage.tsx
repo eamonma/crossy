@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Copy } from "@crossy/copy/studio";
 import { Button } from "@/components/ui/button";
-import { gameHref, homeHref, studioHref } from "../../nav";
+import { gameHref, studioHref } from "../../nav";
 import type { Navigate } from "../../nav";
 import { openOnline } from "../account/openOnline";
 import { AccountUnreachable } from "../contracts";
@@ -51,7 +51,6 @@ export function PuzzlePage({
           beside = openOnline(found.puzzle, device.online, {
             saveToAccount: () =>
               void device.account?.saveToAccount(puzzleId).catch(() => {}),
-            signInHref: homeHref(latest.current),
             inviteHref,
             roomHref: ({ gameId }) => gameHref(gameId, latest.current),
           });

@@ -51,6 +51,10 @@
   color: var(--color-text-muted);
 }
 .sv-stopped {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  align-items: flex-start;
   padding: var(--spacing-3);
   border-radius: var(--radius-4);
   background: var(--color-red-3);
