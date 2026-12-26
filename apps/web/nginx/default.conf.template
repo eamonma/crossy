@@ -75,6 +75,15 @@ server {
         add_header Cache-Control "no-cache";
     }
 
+    # The Android twin: Digital Asset Links, which lets the Android app take this host's links.
+    # Google fetches it as Apple fetches the file above, so it is pinned the same way. Its content
+    # is held equal to what the API serves on the invite host (apps/api/src/well-known/android.ts).
+    location = /.well-known/assetlinks.json {
+        default_type application/json;
+        try_files /.well-known/assetlinks.json =404;
+        add_header Cache-Control "no-cache";
+    }
+
     # The privacy policy is a static page (public/privacy.html), served at a clean /privacy
     # path so it never depends on the SPA shell: a legal page must load for crawlers and app
     # reviewers with JavaScript off. The .html file is also reachable directly via the SPA

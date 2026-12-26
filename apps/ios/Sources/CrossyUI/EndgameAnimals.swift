@@ -1,13 +1,12 @@
 // The titles' porcelain animals (owner ruling 2026-12-19, design/post-game/ENDGAME.md 5.9), one for
 // each of the 28 kinds, rendered once in Blender (docs/design/titles/animals/fable) and shipped as
-// stills in Resources/Animals.xcassets (scripts/animals/catalog.sh): per kind its bisque, where the
-// glaze lies (mask), how deep it runs (shade), its satin (sheen), its shadow, and the thrown sheet,
-// 30 bisque frames of a tile pulled up into the figure on a wheel. The ink-dot eyes only.
+// stills in Resources/Animals.xcassets (scripts/animals/catalog.sh): per kind its bisque, its
+// shading (shade), its satin (sheen), its shadow, and the thrown sheet, 30 bisque frames of a tile
+// pulled up into the figure on a wheel. The ink-dot eyes only.
 //
-// What each wears: one person's title their colour; a shared title every named person's, in equal
-// bands across the figure, each run a little into the next; the room's moment everyone's; the veto
-// no one's, bisque. The arrival is Thrown: the deed's last tile is pulled up into the animal,
-// turning, and at the name the glaze runs down it. A title with no squares brings its own spare
+// No animal wears a colour. The arrival is Thrown: the deed's last tile is pulled up into the animal,
+// turning, in bisque, and at the name a clear glaze runs down it and it is white porcelain, whoever
+// the title names; the veto names nobody, so its animal stays bisque. A title with no squares brings its own spare
 // tile, in the caption band beside its name. At rest each animal stands at four fifths size on the
 // free black square nearest its deed (nearest the middle for a title with no squares), never over a
 // letter; with no black square free, on a shelf under the board.
@@ -29,20 +28,16 @@ import ImageIO
 #endif
 
 enum EndgameAnimals {
-    enum Wears: String, Sendable { case one, shared, room, nobody }
-
     struct Kind: Equatable, Sendable {
         let animal: String
-        let wears: Wears
+        /// Whether the clear glaze runs down it at its name.
+        var glazes = true
         /// Whether its title has squares to throw it from; one without brings a spare tile.
         let squares: Bool
-        /// Where the glaze lies across the still, as fractions of its width: the span its bands are
-        /// cut over.
-        let glazed: ClosedRange<Double>
     }
 
     /// The stills of one kind, and the catalog's name for each: `<kind>-<part>`.
-    enum Part: String, CaseIterable, Sendable { case bisque, mask, shade, sheen, shadow, thrown }
+    enum Part: String, CaseIterable, Sendable { case bisque, shade, sheen, shadow, thrown }
 
     /// A still is 1.6 squares across, centred on the square; the figure's foot is here in it.
     static let frame = 1.6
@@ -56,60 +51,35 @@ enum EndgameAnimals {
 
     /// The manifest of the render (manifest.json), by kind.
     static let kinds: [String: Kind] = [
-        "sprinter": Kind(animal: "hare", wears: .one, squares: true, glazed: 0.237...0.7904),
-        "headliner": Kind(animal: "peacock", wears: .one, squares: true, glazed: 0.2565...0.7826),
-        "ice-breaker": Kind(animal: "penguin", wears: .one, squares: true, glazed: 0.2812...0.7266),
-        "can-opener": Kind(animal: "crab", wears: .one, squares: true, glazed: 0.2135...0.7656),
-        "saboteur": Kind(animal: "cat", wears: .one, squares: true, glazed: 0.2461...0.7227),
-        "proofreader": Kind(animal: "owl", wears: .one, squares: true, glazed: 0.319...0.6927),
-        "referee": Kind(animal: "zebra", wears: .one, squares: true, glazed: 0.2396...0.7578),
-        "house-sitter": Kind(animal: "hen", wears: .one, squares: true, glazed: 0.2695...0.7331),
-        "bloodhound": Kind(animal: "hound", wears: .one, squares: true, glazed: 0.2643...0.7305),
-        "closer": Kind(animal: "tortoise", wears: .one, squares: true, glazed: 0.362...0.7253),
-        "safecracker": Kind(animal: "squirrel", wears: .one, squares: true, glazed: 0.293...0.7292),
-        "cavalry": Kind(animal: "horse", wears: .one, squares: true, glazed: 0.2565...0.7409),
-        "seesaw": Kind(animal: "dachshund", wears: .shared, squares: true, glazed: 0.2148...0.7839),
-        "pillow-fight": Kind(animal: "goose", wears: .shared, squares: true, glazed: 0.3008...0.7708),
-        "jinx": Kind(animal: "parrot", wears: .shared, squares: true, glazed: 0.3568...0.6667),
-        "potluck": Kind(animal: "pelican", wears: .shared, squares: true, glazed: 0.237...0.7617),
-        "hinge": Kind(animal: "butterfly", wears: .one, squares: true, glazed: 0.2266...0.7604),
-        "dominoes": Kind(animal: "ladybird", wears: .one, squares: true, glazed: 0.2539...0.793),
-        "all-hands": Kind(animal: "octopus", wears: .room, squares: true, glazed: 0.2109...0.7878),
-        "hunt": Kind(animal: "pig", wears: .room, squares: true, glazed: 0.2383...0.7565),
-        "second-wind": Kind(animal: "whale", wears: .room, squares: true, glazed: 0.25...0.7917),
-        "slow-cooker": Kind(animal: "snail", wears: .room, squares: true, glazed: 0.388...0.7266),
-        "blitz": Kind(animal: "roadrunner", wears: .room, squares: true, glazed: 0.2253...0.7747),
-        "rush-hour": Kind(animal: "bee", wears: .room, squares: true, glazed: 0.2161...0.7435),
-        "wave": Kind(animal: "caterpillar", wears: .room, squares: true, glazed: 0.2174...0.7799),
-        "slow-burn": Kind(animal: "camel", wears: .room, squares: true, glazed: 0.2292...0.7682),
-        "full-house": Kind(animal: "chicks", wears: .room, squares: true, glazed: 0.2305...0.7682),
-        "veto": Kind(animal: "ram", wears: .nobody, squares: true, glazed: 0.2617...0.7383),
+        "sprinter": Kind(animal: "hare", squares: true),
+        "headliner": Kind(animal: "peacock", squares: true),
+        "ice-breaker": Kind(animal: "penguin", squares: true),
+        "can-opener": Kind(animal: "crab", squares: true),
+        "saboteur": Kind(animal: "cat", squares: true),
+        "proofreader": Kind(animal: "owl", squares: true),
+        "referee": Kind(animal: "zebra", squares: true),
+        "house-sitter": Kind(animal: "hen", squares: true),
+        "bloodhound": Kind(animal: "hound", squares: true),
+        "closer": Kind(animal: "tortoise", squares: true),
+        "safecracker": Kind(animal: "squirrel", squares: true),
+        "cavalry": Kind(animal: "horse", squares: true),
+        "seesaw": Kind(animal: "dachshund", squares: true),
+        "pillow-fight": Kind(animal: "goose", squares: true),
+        "jinx": Kind(animal: "parrot", squares: true),
+        "potluck": Kind(animal: "pelican", squares: true),
+        "hinge": Kind(animal: "butterfly", squares: true),
+        "dominoes": Kind(animal: "ladybird", squares: true),
+        "all-hands": Kind(animal: "octopus", squares: true),
+        "hunt": Kind(animal: "pig", squares: true),
+        "second-wind": Kind(animal: "whale", squares: true),
+        "slow-cooker": Kind(animal: "snail", squares: true),
+        "blitz": Kind(animal: "roadrunner", squares: true),
+        "rush-hour": Kind(animal: "bee", squares: true),
+        "wave": Kind(animal: "caterpillar", squares: true),
+        "slow-burn": Kind(animal: "camel", squares: true),
+        "full-house": Kind(animal: "chicks", squares: true),
+        "veto": Kind(animal: "ram", glazes: false, squares: true),
     ]
-
-    // MARK: - What each wears
-
-    /// Whose colours an animal is glazed in: the people its title names, in their order; the room's
-    /// moment everyone's; the veto no one's.
-    static func wears(kind: String?, userIds: [String], cast: [String]) -> [String] {
-        if let kind, kinds[kind]?.wears == .nobody { return [] }
-        return userIds.isEmpty ? cast : userIds
-    }
-
-    static func wears(_ title: EndgameTitle, cast: [String]) -> [String] {
-        wears(kind: title.kind, userIds: title.userIds, cast: cast)
-    }
-
-    /// How much of each band's colour lies at `x` across the glazed span (0 its left edge, 1 its
-    /// right): equal bands, each run a little into the next over `soft` of the span, as two dips do.
-    static func bandWeights(at x: Double, count: Int, soft: Double = 0.07) -> [Double] {
-        guard count > 1 else { return count == 1 ? [1] : [] }
-        func edge(_ at: Double) -> Double { min(1, max(0, (x - at) / soft + 0.5)) }
-        return (0..<count).map { i in
-            let lo = i == 0 ? 1 : edge(Double(i) / Double(count))
-            let hi = i == count - 1 ? 0 : edge(Double(i + 1) / Double(count))
-            return lo - hi
-        }
-    }
 
     // MARK: - Where each rests
 
@@ -153,30 +123,28 @@ enum EndgameAnimals {
         return out
     }
 
-    /// A title's animal at rest: which title (its index in the order they played), where it stands
-    /// and whose colours it wears.
+    /// A title's animal at rest: which title (its index in the order they played) and where it stands.
     struct Resting: Equatable, Sendable {
         let index: Int
         let kind: String
         let spot: Spot
-        let wears: [String]
 
         func draw(opacity: Double) -> EndgameAnimalDraw {
             EndgameAnimalDraw(
-                kind: kind, place: .rest(spot), wears: wears, glaze: 1, frame: nil, shadow: 1,
+                kind: kind, place: .rest(spot), glaze: 1, frame: nil, shadow: 1,
                 opacity: opacity)
         }
     }
 
     /// Every animal at rest, for the titles in the order they played. A title of a kind this build
     /// has no animal for stands nowhere and takes no square.
-    static func resting(_ said: [EndgameTitleSaid], board: EndgameFiring.Board, cast: [String]) -> [Resting] {
+    static func resting(_ said: [EndgameTitleSaid], board: EndgameFiring.Board) -> [Resting] {
         let spots = rest(
             deeds: said.map { kinds[$0.title.kind] == nil ? nil : $0.title.cells }, cols: board.cols,
             rows: board.rows, blocks: board.blocks)
         return zip(said.indices, spots).compactMap { i, spot in
             spot.map {
-                Resting(index: i, kind: said[i].title.kind, spot: $0, wears: wears(said[i].title, cast: cast))
+                Resting(index: i, kind: said[i].title.kind, spot: $0)
             }
         }
     }
@@ -325,7 +293,6 @@ final class EndgameAnimalStills: @unchecked Sendable {
 
     struct Stills {
         let bisque: CGImage
-        let mask: CGImage
         let shade: CGImage
         let sheen: CGImage
         let shadow: CGImage
@@ -341,14 +308,13 @@ final class EndgameAnimalStills: @unchecked Sendable {
         defer { lock.unlock() }
         if let s = stills[kind] { return s }
         guard !missing.contains(kind), EndgameAnimals.kinds[kind] != nil,
-            let bisque = Self.image(kind, .bisque), let mask = Self.image(kind, .mask),
-            let shade = Self.image(kind, .shade), let sheen = Self.image(kind, .sheen),
+            let bisque = Self.image(kind, .bisque), let shade = Self.image(kind, .shade), let sheen = Self.image(kind, .sheen),
             let shadow = Self.image(kind, .shadow)
         else {
             missing.insert(kind)
             return nil
         }
-        let s = Stills(bisque: bisque, mask: mask, shade: shade, sheen: sheen, shadow: shadow)
+        let s = Stills(bisque: bisque, shade: shade, sheen: sheen, shadow: shadow)
         stills[kind] = s
         return s
     }

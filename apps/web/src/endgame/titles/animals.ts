@@ -1,12 +1,11 @@
 // The titles' porcelain animals (design/post-game/ENDGAME.md 5.9, ruling 57): one per kind, Fable's
 // 28, rendered once in Blender and shipped as stills (docs/design/titles/animals/fable, rebuilt by
-// its render.sh). Each kind has five stills at 256 and 512 px, the ink-dot look only (bisque, mask,
-// shade, sheen and the shadow), and a sheet of 30 bisque frames at 256 px for the Thrown arrival.
+// its render.sh). Each kind has four stills at 256 and 512 px, the ink-dot look only (bisque, shade,
+// sheen and the shadow), and a sheet of 30 bisque frames at 256 px for the Thrown arrival.
 // The page fetches only the kinds a room earned.
 //
 // Every still is 1.6 squares across (`frame`), centred on the square it stands on, its foot at
-// `foot` of the still; `glazed` is the share of the frame's width the glaze spans, which a shared
-// title's bands are cut over.
+// `foot` of the still.
 const manifest = Object.values(
   import.meta.glob<unknown>("./animals/manifest.json", {
     eager: true,
@@ -14,13 +13,11 @@ const manifest = Object.values(
   }),
 )[0];
 
-export type Wears = "one" | "shared" | "room" | "nobody";
-
 export interface AnimalKind {
   readonly animal: string;
-  readonly wears: Wears;
+  /** Whether the clear glaze runs down it at its name; the veto's stays bisque. */
+  readonly glazes: boolean;
   readonly squares: boolean;
-  readonly glazed: readonly [number, number];
 }
 
 export const ANIMALS = manifest as unknown as {
@@ -39,10 +36,9 @@ export const ANIMAL_KINDS: ReadonlySet<string> = new Set(
   Object.keys(ANIMALS.kinds),
 );
 
-export type StillName = "bisque" | "mask" | "shade" | "sheen" | "shadow";
+export type StillName = "bisque" | "shade" | "sheen" | "shadow";
 export const STILLS: readonly StillName[] = [
   "bisque",
-  "mask",
   "shade",
   "sheen",
   "shadow",

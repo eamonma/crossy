@@ -1,0 +1,103 @@
+{
+  "purpose": "The keys of the personalities (design/post-game/PERSONALITIES.md). A personality is said as a name and a line, each a key and typed values, as a title is (titles/keys.json, whose value types these are). A device looks the key up in its copy catalog under `prefix`. `kinds` gives each kind its name key and the line keys it may say. `personalitiesBody` (packages/endgame) emits only these, with exactly these arguments, and copy/personality.yaml holds a message for every key here (packages/copy/src/personalityKeys.test.ts). A key in use is never renamed or removed. A `count` is printed as digits where no `amount` rides with it: a share reads 9 of 14.",
+  "prefix": "personality",
+  "kinds": {
+    "steady-hand": { "name": "steadyHand.name", "lines": ["steadyHand.line"] },
+    "regular": {
+      "name": "regular.name",
+      "lines": ["regular.line", "regular.lineBoth"]
+    },
+    "cameo": { "name": "cameo.name", "lines": ["cameo.line"] },
+    "metronome": { "name": "metronome.name", "lines": ["metronome.line"] },
+    "homebody": {
+      "name": "homebody.name",
+      "lines": ["homebody.line", "homebody.lineAll"]
+    },
+    "workhorse": { "name": "workhorse.name", "lines": ["workhorse.line"] },
+    "late-bloomer": {
+      "name": "lateBloomer.name",
+      "lines": ["lateBloomer.line", "lateBloomer.lineAll"]
+    },
+    "early-bird": {
+      "name": "earlyBird.name",
+      "lines": ["earlyBird.line", "earlyBird.lineAll"]
+    },
+    "opening-act": { "name": "openingAct.name", "lines": ["openingAct.line"] },
+    "wanderer": {
+      "name": "wanderer.name",
+      "lines": ["wanderer.line", "wanderer.lineAll"]
+    },
+    "meddler": { "name": "meddler.name", "lines": ["meddler.line"] },
+    "top-billing": { "name": "topBilling.name", "lines": ["topBilling.line"] },
+    "scribbler": { "name": "scribbler.name", "lines": ["scribbler.line"] },
+    "all-rounder": { "name": "allRounder.name", "lines": ["allRounder.line"] }
+  },
+  "keys": [
+    { "key": "steadyHand.name", "args": {} },
+    {
+      "key": "steadyHand.line",
+      "args": { "count": "count", "amount": "numeral" }
+    },
+    { "key": "regular.name", "args": {} },
+    {
+      "key": "regular.line",
+      "args": { "count": "count", "amount": "numeral" }
+    },
+    { "key": "regular.lineBoth", "args": {} },
+    { "key": "cameo.name", "args": {} },
+    {
+      "key": "cameo.line",
+      "args": { "count": "count", "amount": "numeral", "clue": "clue" }
+    },
+    { "key": "metronome.name", "args": {} },
+    {
+      "key": "metronome.line",
+      "args": { "count": "count", "amount": "numeral" }
+    },
+    { "key": "homebody.name", "args": {} },
+    { "key": "homebody.line", "args": { "part": "number", "count": "count" } },
+    { "key": "homebody.lineAll", "args": { "count": "count" } },
+    { "key": "workhorse.name", "args": {} },
+    {
+      "key": "workhorse.line",
+      "args": { "count": "count", "amount": "numeral" }
+    },
+    { "key": "lateBloomer.name", "args": {} },
+    {
+      "key": "lateBloomer.line",
+      "args": { "part": "number", "count": "count" }
+    },
+    { "key": "lateBloomer.lineAll", "args": { "count": "count" } },
+    { "key": "earlyBird.name", "args": {} },
+    { "key": "earlyBird.line", "args": { "part": "number", "count": "count" } },
+    { "key": "earlyBird.lineAll", "args": { "count": "count" } },
+    { "key": "openingAct.name", "args": {} },
+    {
+      "key": "openingAct.line",
+      "args": { "count": "count", "amount": "numeral" }
+    },
+    { "key": "wanderer.name", "args": {} },
+    { "key": "wanderer.line", "args": { "part": "number", "count": "count" } },
+    { "key": "wanderer.lineAll", "args": {} },
+    { "key": "meddler.name", "args": {} },
+    {
+      "key": "meddler.line",
+      "args": { "count": "count", "amount": "numeral" }
+    },
+    { "key": "topBilling.name", "args": {} },
+    {
+      "key": "topBilling.line",
+      "args": { "count": "count", "amount": "numeral" }
+    },
+    { "key": "scribbler.name", "args": {} },
+    {
+      "key": "scribbler.line",
+      "args": { "count": "count", "amount": "numeral" }
+    },
+    { "key": "allRounder.name", "args": {} },
+    {
+      "key": "allRounder.line",
+      "args": { "count": "count", "amount": "numeral" }
+    }
+  ]
+}

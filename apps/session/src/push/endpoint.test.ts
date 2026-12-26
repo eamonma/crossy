@@ -6,6 +6,7 @@ import { createFakeAuthProvider } from "@crossy/auth";
 import { createSessionServer } from "../server";
 import type { SessionServer, SessionServerConfig } from "../server";
 import type { AlertRequest, AlertResult } from "./apns";
+import type { DataMessage } from "./fcm";
 
 const BEARER = "the-internal-secret";
 const phone = (n: number) => ({
@@ -55,17 +56,19 @@ function apple(...results: AlertResult[]) {
   const sent: AlertRequest[] = [];
   return {
     sent,
-    alerts: {
-      alert: (request: AlertRequest): Promise<AlertResult> =>
-        Promise.resolve(results[sent.push(request) - 1] ?? { as: "sent" }),
+    phones: {
+      apple: {
+        alert: (request: AlertRequest): Promise<AlertResult> =>
+          Promise.resolve(results[sent.push(request) - 1] ?? { as: "sent" }),
+      },
     },
   };
 }
 
 describe("an invitation, sent to a phone", () => {
   it("goes to each phone, and answers what became of them", async () => {
-    const { alerts, sent } = apple({ as: "sent" }, { as: "dead" });
-    const res = await ask(await start({ alerts }), BODY);
+    const { phones, sent } = apple({ as: "sent" }, { as: "dead" });
+    const res = await ask(await start({ phones }), BODY);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       sent: 1,
@@ -77,9 +80,32 @@ describe("an invitation, sent to a phone", () => {
     );
   });
 
+  it("goes to an Android phone through Google", async () => {
+    const { phones, sent } = apple();
+    const messages: DataMessage[] = [];
+    const google = {
+      send: (message: DataMessage): Promise<AlertResult> => {
+        messages.push(message);
+        return Promise.resolve({ as: "dead" });
+      },
+    };
+    const droid = { token: "fJq3:kR2m_Zb-9", platform: "android" };
+    const res = await ask(await start({ phones: { ...phones, google } }), {
+      ...BODY,
+      devices: [phone(1), droid],
+    });
+    expect(await res.json()).toEqual({
+      sent: 1,
+      failed: 0,
+      dead: [droid.token],
+    });
+    expect(sent.map(({ token }) => token)).toEqual([phone(1).token]);
+    expect(messages.map(({ token }) => token)).toEqual([droid.token]);
+  });
+
   it("takes the longest words there are, for ten phones", async () => {
-    const { alerts } = apple();
-    const res = await ask(await start({ alerts }), {
+    const { phones } = apple();
+    const res = await ask(await start({ phones }), {
       ...BODY,
       title: "👩‍👩‍👧".repeat(80),
       body: "👩‍👩‍👧".repeat(40),
@@ -88,27 +114,27 @@ describe("an invitation, sent to a phone", () => {
     expect(await res.json()).toEqual({ sent: 10, failed: 0, dead: [] });
   });
 
-  it("sends nothing without Apple's key, and says that nothing was sent", async () => {
+  it("sends nothing without either key, and says that nothing was sent", async () => {
     const res = await ask(await start({}), BODY);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ sent: 0, failed: 0, dead: [] });
   });
 
   it("refuses a body that is not an invitation", async () => {
-    const { alerts, sent } = apple();
-    const base = await start({ alerts });
+    const { phones, sent } = apple();
+    const base = await start({ phones });
     for (const body of [null, {}, { ...BODY, devices: [] }])
       expect((await ask(base, body)).status).toBe(400);
     expect(sent).toEqual([]);
   });
 
   it("is on the private listener alone, behind the same bearer", async () => {
-    const { alerts, sent } = apple();
-    const base = await start({ alerts });
+    const { phones, sent } = apple();
+    const base = await start({ phones });
     expect((await ask(base, BODY, null)).status).toBe(401);
     expect((await ask(base, BODY, "wrong")).status).toBe(403);
     await server!.close();
-    const split = await start({ alerts, internalPort: 0 });
+    const split = await start({ phones, internalPort: 0 });
     expect((await ask(split, BODY)).status).toBe(404);
     expect(sent).toEqual([]);
   });

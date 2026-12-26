@@ -7,9 +7,7 @@
 //
 // It parses BOTH shapes the link can wear: the custom-scheme form the crossy invite route already
 // owns (`crossy://auth/confirm?...`, host `auth`, path `/confirm`), and the https App Links form
-// (`https://{host}/auth/confirm?...`, path `/auth/confirm`). Pointing Supabase's email template at
-// the crossy scheme is the owner's server-side switch, so the https shape is ready here for the day
-// App Links land (that manifest verification is owner-gated, PARITY.md), no further parser change.
+// (`https://{host}/auth/confirm?...`, path `/auth/confirm`). The email carries the https form.
 //
 // The parser stays here beside InviteScan (the deep-link parsers live in :ui, tested headless on
 // the JVM via java.net.URI, never android.net.Uri) rather than in the app target.

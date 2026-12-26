@@ -1,0 +1,253 @@
+{
+  "purpose": "The bodies of POST /devices (register) and POST /devices/forget (forget): which phone each one is, or null for one that is refused.",
+  "register": [
+    {
+      "name": "an iPhone from the App Store",
+      "input": {
+        "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "environment": "production"
+      },
+      "then": {
+        "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "environment": "production"
+      }
+    },
+    {
+      "name": "an iPhone's development build",
+      "input": {
+        "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "environment": "sandbox"
+      },
+      "then": {
+        "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "environment": "sandbox"
+      }
+    },
+    {
+      "name": "an iPhone: a field nobody knows is left behind",
+      "input": {
+        "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "environment": "production",
+        "name": "Maya's iPhone"
+      },
+      "then": {
+        "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "environment": "production"
+      }
+    },
+    {
+      "name": "an iPhone's token is lowercase hex",
+      "input": {
+        "token": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF",
+        "environment": "production"
+      },
+      "then": null
+    },
+    {
+      "name": "an iPhone's token is not Firebase's",
+      "input": {
+        "token": "fJq3xT0kR2m_Zb-9aLwQeY",
+        "environment": "production"
+      },
+      "then": null
+    },
+    {
+      "name": "an iPhone's token is 32 characters at least",
+      "input": {
+        "token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "environment": "production"
+      },
+      "then": null
+    },
+    {
+      "name": "an iPhone names Apple's host",
+      "input": {
+        "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      },
+      "then": null
+    },
+    {
+      "name": "a host Apple does not have",
+      "input": {
+        "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "environment": "staging"
+      },
+      "then": null
+    },
+    {
+      "name": "an Android phone, by its Firebase installation ID",
+      "input": {
+        "token": "fJq3xT0kR2m_Zb-9aLwQeY",
+        "platform": "android"
+      },
+      "then": {
+        "token": "fJq3xT0kR2m_Zb-9aLwQeY",
+        "platform": "android"
+      }
+    },
+    {
+      "name": "an Android phone: the ID is opaque, and one with a colon and dots is one",
+      "input": {
+        "token": "fJq3:APA91b.x=~",
+        "platform": "android"
+      },
+      "then": {
+        "token": "fJq3:APA91b.x=~",
+        "platform": "android"
+      }
+    },
+    {
+      "name": "an Android phone: a field nobody knows is left behind",
+      "input": {
+        "token": "fJq3xT0kR2m_Zb-9aLwQeY",
+        "platform": "android",
+        "model": "Pixel"
+      },
+      "then": {
+        "token": "fJq3xT0kR2m_Zb-9aLwQeY",
+        "platform": "android"
+      }
+    },
+    {
+      "name": "an Android phone has no host: one that is sent is left behind",
+      "input": {
+        "token": "fJq3xT0kR2m_Zb-9aLwQeY",
+        "platform": "android",
+        "environment": "production"
+      },
+      "then": {
+        "token": "fJq3xT0kR2m_Zb-9aLwQeY",
+        "platform": "android"
+      }
+    },
+    {
+      "name": "an Android phone's ID is not empty",
+      "input": {
+        "token": "",
+        "platform": "android"
+      },
+      "then": null
+    },
+    {
+      "name": "an Android phone's ID has no space in it",
+      "input": {
+        "token": "fJq3 xT0k",
+        "platform": "android"
+      },
+      "then": null
+    },
+    {
+      "name": "an Android phone's ID has no line end in it",
+      "input": {
+        "token": "fJq3xT0kR2m_Zb-9aLwQeY\n",
+        "platform": "android"
+      },
+      "then": null
+    },
+    {
+      "name": "an Android phone's ID is ASCII",
+      "input": {
+        "token": "fJq3é",
+        "platform": "android"
+      },
+      "then": null
+    },
+    {
+      "name": "an Android phone's ID is 512 characters at most",
+      "input": {
+        "token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "platform": "android"
+      },
+      "then": null
+    },
+    {
+      "name": "a phone with no token",
+      "input": {
+        "platform": "android"
+      },
+      "then": null
+    },
+    {
+      "name": "a kind of phone nobody makes",
+      "input": {
+        "token": "fJq3xT0kR2m_Zb-9aLwQeY",
+        "platform": "palm"
+      },
+      "then": null
+    },
+    {
+      "name": "platform is text",
+      "input": {
+        "token": "fJq3xT0kR2m_Zb-9aLwQeY",
+        "platform": 1
+      },
+      "then": null
+    },
+    {
+      "name": "no platform is not a platform of null",
+      "input": {
+        "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "environment": "production",
+        "platform": null
+      },
+      "then": null
+    }
+  ],
+  "forget": [
+    {
+      "name": "an iPhone",
+      "input": {
+        "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+      },
+      "then": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "name": "an Android phone",
+      "input": {
+        "token": "fJq3xT0kR2m_Zb-9aLwQeY"
+      },
+      "then": "fJq3xT0kR2m_Zb-9aLwQeY"
+    },
+    {
+      "name": "a phone that says what it is, which does not matter",
+      "input": {
+        "token": "fJq3xT0kR2m_Zb-9aLwQeY",
+        "platform": "android"
+      },
+      "then": "fJq3xT0kR2m_Zb-9aLwQeY"
+    },
+    {
+      "name": "no token",
+      "input": {},
+      "then": null
+    },
+    {
+      "name": "an empty one",
+      "input": {
+        "token": ""
+      },
+      "then": null
+    },
+    {
+      "name": "a number",
+      "input": {
+        "token": 7
+      },
+      "then": null
+    },
+    {
+      "name": "one with a space",
+      "input": {
+        "token": "fJq3 xT0k"
+      },
+      "then": null
+    },
+    {
+      "name": "one of 513 characters",
+      "input": {
+        "token": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "then": null
+    }
+  ]
+}

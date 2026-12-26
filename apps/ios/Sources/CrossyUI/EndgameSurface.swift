@@ -542,7 +542,7 @@ public struct EndgameSurface: View {
         if !said.isEmpty {
             let resting = (titlesRun == nil || titlesAtRest) && !kilnCovers
             EndgameTitlesRest(
-                said: said, model: model, ground: ground, frame: titlesFrame(model), cast: cast(model).cast
+                said: said, model: model, ground: ground, frame: titlesFrame(model)
             )
             .opacity(resting && boardAtRest && reactions?.fan.wrappedValue.isOpen != true ? 1 : 0)
             .animation(.easeOut(duration: reduceMotion ? 0.2 : 0.6), value: boardAtRest)
@@ -561,9 +561,7 @@ public struct EndgameSurface: View {
                 fireAt: staged ? nil : kilnFireAt, decided: titlesDecided,
                 glazes: kilnQuiet ? EndgameFiring.glazes(said) : [:],
                 resting: kilnQuiet
-                    ? model.map {
-                        EndgameAnimals.resting(said, board: EndgameFiring.Board(puzzle), cast: cast($0).cast)
-                    } ?? [] : [],
+                    ? EndgameAnimals.resting(said, board: EndgameFiring.Board(puzzle)) : [],
                 owners: model?.owners ?? [:],
                 colorOf: { KilnColor.guarded(people.color($0)) }, reduced: reduceMotion,
                 frozenAt: EndgameTitlesRig.kilnAt,

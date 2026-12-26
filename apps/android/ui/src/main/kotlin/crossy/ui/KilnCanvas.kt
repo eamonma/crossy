@@ -63,7 +63,6 @@ internal data class AnimalAt(
     val opacity: Double,
     val shadow: Double,
     val pour: Double,
-    val wears: List<String>,
     val sx: Double = 1.0,
     val sy: Double = 1.0,
     /** Four fifths at rest, and lower in its square. */
@@ -109,7 +108,7 @@ internal fun KilnCanvas(
     boardY: Float,
     cellPx: Float,
     coats: Set<Kiln.Coat>,
-    kinds: List<Pair<String, List<String>>>,
+    kinds: List<String>,
     modifier: Modifier,
     picture: () -> KilnPicture,
 ) {
@@ -122,13 +121,12 @@ internal fun KilnCanvas(
     LaunchedEffect(sprites, tilePx, coats, people) {
         withContext(Dispatchers.Default) { for (coat in coats) sprites.tile(coatColors(coat, people), tilePx) }
     }
-    LaunchedEffect(sprites, kinds, people, cellPx) {
+    LaunchedEffect(sprites, kinds, cellPx) {
         withContext(Dispatchers.Default) {
             val px = figurePx(cellPx)
-            for ((kind, wears) in kinds) {
+            for (kind in kinds) {
                 val a = KilnStills.animal(context, kind) ?: continue
-                val colors = wears.map(people::glazeOf)
-                for (l in 0..12) sprites.figure(kind, a, colors, l, px)
+                for (l in 0..12) sprites.figure(kind, a, l, px)
             }
         }
     }
@@ -381,8 +379,7 @@ private class KilnPainter(
             n.drawBitmap(stills.thrown, Rect(sx, sy, sx + px, sy + px), dst, paint.bitmap)
             return
         }
-        val colors = if (a.pour > 0) a.wears.map(people::glazeOf) else emptyList()
-        n.drawBitmap(sprites.figure(a.kind, stills, colors, sprites.level(a.pour), figurePx(cell)), null, dst, paint.bitmap)
+        n.drawBitmap(sprites.figure(a.kind, stills, sprites.level(a.pour), figurePx(cell)), null, dst, paint.bitmap)
     }
 }
 

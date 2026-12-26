@@ -83,6 +83,10 @@ serves several routes documented near their code rather than here:
   format scoped to `/g/*` only, appID from `APPLE_APP_ID` (`<TeamID>.<bundleID>`); when that
   is unset the route is 404, fail closed, since the Apple app record is owner-held and does
   not exist yet. `webcredentials` (passkeys) is a post-v1 addition to the same file.
+- `GET /.well-known/assetlinks.json`: public, no auth, no redirect. The Android twin, on this host
+  and on the invite host: which app may take the host's links, by the fingerprints of its signing
+  keys (`well-known/android.ts`, one list for every host). An empty list until there is a release
+  key. crossy.party's copy is the web app's static file, held equal by a test.
 - `GET /g/{code}`: public, no auth. The shareable invite link: an HTML shell with OpenGraph
   tags for link unfurlers (PROTOCOL.md section 12), which never execute JavaScript, so the
   SPA cannot serve its own preview. The copy is generic: no puzzle content is read at all
@@ -97,7 +101,7 @@ serves several routes documented near their code rather than here:
   and `ground=light|dark`; an unknown token or unrecognized value is a soft 404
   (`share/routes.ts`).
 
-Every route except the well-known file, `GET /g/{code}`, and the public `/s/{token}`
+Every route except the well-known files, `GET /g/{code}`, and the public `/s/{token}`
 surface (the token is the only capability) is bearer-authenticated through the `AuthPort`; the
 first authenticated request mirrors the identity into `users` (JIT upsert, the API being the
 single writer on `users`).

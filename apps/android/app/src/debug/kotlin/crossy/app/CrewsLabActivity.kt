@@ -2,7 +2,7 @@
 // crews (FixtureCrews), for review and screenshots without a backend. The screens are the app's own and
 // answer presses. Not a product surface: the release build never carries it.
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.CrewsLabActivity --es state one
+//   adb shell am start -n party.crossy.app/crossy.app.CrewsLabActivity --es state one
 //     --es state   empty | none | one | three | unnamed | question | solved | passed | quiet | arriving | making | slop
 //     --es at      rooms (default) | puzzles | crew | link | newGame | room | finish | settings
 //     --es with    room and finish: who else is in it, by id (maya,theo,priya)
