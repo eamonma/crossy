@@ -55,7 +55,7 @@ internal object MakeRoomFacts {
     val NAMED = listOf(4, 9, 14, 19)
 
     data class Friend(val color: IdentityColor, val square: Int)
-    val FRIENDS = listOf(Friend(IdentityRoster.violet, 7), Friend(IdentityRoster.poppy, 13), Friend(IdentityRoster.teal, 16))
+    val FRIENDS = listOf(Friend(IdentityRoster.violet, 7), Friend(IdentityRoster.orange, 13), Friend(IdentityRoster.teal, 16))
 
     /** The strength friends keep when the switch is on: less than on the board, because a diagram is read
      *  in a glance. */

@@ -6,6 +6,7 @@ import { initialOf } from "@crossy/protocol";
 import type { Direction } from "@crossy/engine";
 import type { PresenceEntry } from "./CrosswordGrid";
 import { IDENTITY_ROSTER, identityColor } from "./identityRoster";
+import { initialInk } from "./initialInk";
 
 interface Person {
   readonly userId: string;
@@ -43,11 +44,13 @@ export function boardPresence(
   for (const { userId, cell, direction } of cursors) {
     if (userId === selfUserId) continue;
     const person = participants.find((p) => p.userId === userId);
+    const color = boardColor(participants, userId, isDark);
     const entry: PresenceEntry = {
       userId,
       initial: initialOf(person?.displayName ?? Copy.common.someone),
       avatarUrl: person?.avatarUrl ?? null,
-      color: boardColor(participants, userId, isDark),
+      color,
+      ink: initialInk(color, isDark),
       direction,
     };
     const here = byCell.get(cell);

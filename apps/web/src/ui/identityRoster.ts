@@ -22,18 +22,18 @@ export interface IdentitySlot {
  * are hand-tuned to read at the same weight on either ground; the dark column matches apps/session
  * push/roster.ts ROSTER_DARK_GROUND and iOS IdentityRoster.swift. */
 export const IDENTITY_ROSTER: readonly IdentitySlot[] = [
-  { name: "violet", light: "#6F66D4", dark: "#9D95FF" },
-  { name: "poppy", light: "#DE5722", dark: "#FF7A50" },
-  { name: "teal", light: "#17917F", dark: "#3BC7B4" },
-  { name: "magenta", light: "#C2497D", dark: "#E06B9E" },
-  { name: "ochre", light: "#C98A1B", dark: "#E0A93E" },
-  { name: "cobalt", light: "#3D6BD6", dark: "#6E93E8" },
-  { name: "moss", light: "#6B8F3C", dark: "#90B45E" },
-  { name: "rust", light: "#B0503C", dark: "#D97862" },
-  { name: "plum", light: "#8A4E9E", dark: "#B278C6" },
-  { name: "cyan", light: "#2596A8", dark: "#4FBCCE" },
-  { name: "coral", light: "#E06A5A", dark: "#F4917F" },
-  { name: "slate", light: "#5E6B8C", dark: "#8C99BA" },
+  { name: "violet", light: "#8B68E8", dark: "#C0A8FF" },
+  { name: "orange", light: "#F56C2A", dark: "#FF7C00" },
+  { name: "teal", light: "#01887E", dark: "#16C2A5" },
+  { name: "pink", light: "#E5619D", dark: "#FF8CC0" },
+  { name: "gold", light: "#C29C0C", dark: "#E9B12C" },
+  { name: "blue", light: "#0A6ADB", dark: "#5295FE" },
+  { name: "green", light: "#599D33", dark: "#93C850" },
+  { name: "brown", light: "#98551B", dark: "#B98963" },
+  { name: "plum", light: "#883498", dark: "#C56ED6" },
+  { name: "sky", light: "#37A5D3", dark: "#68C3ED" },
+  { name: "red", light: "#D32C3B", dark: "#FC596C" },
+  { name: "slate", light: "#485570", dark: "#9698BA" },
 ];
 
 /**

@@ -72,7 +72,7 @@ public struct GridGround: CaseIterable, Hashable, Sendable, CustomStringConverti
     /// is the person's color, full strength, wherever that already clears
     /// WCAG 1.4.11's 3:1 non-text floor against the paper the rim meets (the open
     /// square, and your word's tinted paper, the worse of the two). Where it does not
-    /// (ochre on bone), it deepens toward ink in 1% steps, only as far as the floor
+    /// (gold on bone), it deepens toward ink in 1% steps, only as far as the floor
     /// needs, so the slot keeps its hue and the rule holds for all twelve.
     public func rim(_ color: RGBColor) -> RGBColor {
         let cell = board.cell
@@ -86,6 +86,13 @@ public struct GridGround: CaseIterable, Hashable, Sendable, CustomStringConverti
             if clears(candidate) { return candidate }
         }
         return tokens.ink
+    }
+
+    /// The ink of an initial (or a small mark) drawn on a person's colour: the paper, white by
+    /// day and dark by night, or the ground's ink on a colour too light for the paper to reach
+    /// the floor (orange, gold and sky by day).
+    public func initialInk(on color: RGBColor) -> RGBColor {
+        tokens.cell.contrast(with: color) >= BoardPaint.initialFloor ? tokens.cell : tokens.ink
     }
 
     /// The room-card silhouette's tones (CrossyDesign Grounds), apart from the board's.

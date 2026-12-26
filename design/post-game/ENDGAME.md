@@ -985,7 +985,7 @@ back as clay. Under the closing line the rest of the clay glazes in one wave, a 
 each square's writer's colour over the bone body, and lets go to the flat mosaic: the board rests
 as it always has, the titles' squares kept as glazed tiles. A quiet phone holds its clay until
 its reveal is over, then glazes in the same one wave. A room with no titles blooms as before. The
-amber guard holds for every glaze: ochre fires toward umber, so no glaze reads as the house gold,
+amber guard holds for every glaze: the gold player's colour fires toward umber, so no glaze reads as the house gold,
 which is only ever the cell Crosstopher watches.
 
 **The animals** (ruling 57). Each kind has a porcelain animal, Fable's 28

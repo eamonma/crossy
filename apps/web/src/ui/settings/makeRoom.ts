@@ -12,7 +12,7 @@ export const MAKE_ROOM = {
   named: { number: 5, squares: [4, 9, 14, 19] },
   friends: [
     { color: "violet", square: 7 },
-    { color: "poppy", square: 13 },
+    { color: "orange", square: 13 },
     { color: "teal", square: 16 },
   ],
   friendsLeft: 0.3,

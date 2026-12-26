@@ -338,7 +338,7 @@
   overflow: hidden;
   border-radius: 999px;
   background: var(--who);
-  color: #ffffff;
+  color: var(--tv-ground);
   font-size: calc(var(--u) * 2);
   font-weight: 700;
   line-height: 1;
@@ -978,7 +978,7 @@
   height: calc(var(--u) * 4.4);
   border-radius: 999px;
   background: var(--who);
-  color: #ffffff;
+  color: var(--tv-ground);
   font-size: calc(var(--u) * 2);
   font-weight: 700;
   line-height: 1;
@@ -1685,7 +1685,7 @@
   height: calc(var(--u) * 3.6);
   border-radius: 999px;
   background: var(--who);
-  color: #ffffff;
+  color: var(--tv-ground);
   font-size: calc(var(--u) * 2.25);
   font-weight: 700;
   line-height: 1;

@@ -376,7 +376,7 @@ come in, which is not the same: the next morning the chairs would still be full.
 - Only the crew's people are named. Someone else in the room is not mentioned.
 
 **Colours.** Within a room the server spreads clashing colours apart in join order (D28), so one person
-could be violet on the crew's page and ochre in that crew's room. Each person therefore keeps one slot
+could be violet on the crew's page and gold in that crew's room. Each person therefore keeps one slot
 in a crew, and starting a game copies the crew's slots onto it. The session gives those first and
 spreads anyone else around them. Slots are kept for people still on their way: otherwise a stranger who
 came in early would take one, and somebody would change colour in the middle of a solve. Until the

@@ -160,7 +160,7 @@ private fun Pucks(people: List<FlareLinePerson>, ground: GridGround) {
                     .border(1.5.dp, paper, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(person.initial, color = paper, fontSize = fixedSp(11f), lineHeight = fixedSp(24f), fontWeight = FontWeight.Bold)
+                Text(person.initial, color = ground.initialInk(person.colour).toColor(), fontSize = fixedSp(11f), lineHeight = fixedSp(24f), fontWeight = FontWeight.Bold)
             }
         }
     }
