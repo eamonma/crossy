@@ -6056,6 +6056,11 @@ export const settings = {
      */
     howToSend: "Press / in a game to open them. ! and ? send the first two.",
     /**
+     * To send an emoji, tap one under the grid in a game.
+     * Note: Second line of the Reactions section on a phone or tablet, where there may be no keyboard. The five stand in a row under the grid of every game.
+     */
+    howToSendTouch: "To send an emoji, tap one under the grid in a game.",
+    /**
      * Click one to replace it.
      * Note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
      */

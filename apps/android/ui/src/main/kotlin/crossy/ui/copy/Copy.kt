@@ -4509,7 +4509,7 @@ object Copy {
             val intro: String get() = CopyRuntime.string(R.string.settings_reactions_intro)
 
             /**
-             * Tap or hold the reaction button in a game to send one.
+             * In a game, tap or hold the reaction key, bottom left of the keyboard, to send one.
              * Note: Second line of the Reactions page, telling the person how to send a reaction during a game.
              */
             val howToSend: String get() = CopyRuntime.string(R.string.settings_reactions_how_to_send)

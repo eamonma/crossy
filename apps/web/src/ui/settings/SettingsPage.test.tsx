@@ -181,6 +181,13 @@ describe("Settings, signed in", () => {
     expect(page).toContain(C.reactions.howToSend);
     expect(page).toContain(C.reactions.editInstruction);
     expect(page).toContain(C.reactions.footer);
+    // The keys are taught where there are keys, and the row under the board where there is a finger.
+    const line = (words: string) =>
+      new RegExp(`<p class="([^"]*)">${escape(words)}</p>`).exec(html)![1]!;
+    expect(line(C.reactions.howToSend)).toContain("pointer-coarse:hidden");
+    expect(line(C.reactions.howToSendTouch).split(" ")).toEqual(
+      expect.arrayContaining(["hidden", "pointer-coarse:block"]),
+    );
     expect(html).toMatch(/<kbd[^>]*>!<\/kbd>/);
     expect(html).toMatch(/<kbd[^>]*>\?<\/kbd>/);
   });

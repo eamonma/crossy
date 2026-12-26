@@ -42,7 +42,7 @@
     <!-- First line of the Reactions page. -->
     <string name="settings_reactions_intro">The five emoji you can drop on the grid for your room to see.</string>
     <!-- Second line of the Reactions page, telling the person how to send a reaction during a game. -->
-    <string name="settings_reactions_how_to_send">Tap or hold the reaction button in a game to send one.</string>
+    <string name="settings_reactions_how_to_send">In a game, tap or hold the reaction key, bottom left of the keyboard, to send one.</string>
     <!-- Instruction above the five emoji. Choosing one opens the picker that replaces it. -->
     <string name="settings_reactions_edit_instruction">Tap one to replace it.</string>
     <!-- Spoken label of one of the five emoji. position counts from 1; emoji is the emoji itself. -->
