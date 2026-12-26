@@ -113,10 +113,9 @@ import {
   seatVerdict,
   type SeatFacts,
 } from "./party/seat";
-import type { ApnsAdapter } from "./push/apns";
 import type { ActivityPushEmitter } from "./push/emitter";
 import { readInvitationPush, sendInvitation } from "./push/invitation";
-import type { InvitationPushed } from "./push/invitation";
+import type { InvitationPushed, PhoneSenders } from "./push/invitation";
 import { ActorRegistry } from "./registry";
 import type { RoomMembers } from "./repo";
 import {
@@ -245,9 +244,10 @@ export interface SessionServerConfig {
   readonly pushEmitter?: ActivityPushEmitter;
   /**
    * What sends an invitation to a phone (PROTOCOL.md section 12d, "Notifications"): the Live
-   * Activity's own sender. Omitted without Apple's key, and then none is sent.
+   * Activity's own sender for an iPhone, and Firebase's for an Android phone. A kind of phone whose key is
+   * not set is sent nothing.
    */
-  readonly alerts?: Pick<ApnsAdapter, "alert">;
+  readonly phones?: PhoneSenders;
   /**
    * The product analytics port (src/analytics). When present it is passed to every actor
    * (terminal transitions) and fed at the join seam here; when omitted nothing captures and
@@ -399,7 +399,7 @@ export function createSessionServer(
         }
         void handleInvitationPush(req, res, {
           internalBearer: config.internalBearer,
-          alerts: config.alerts,
+          phones: config.phones,
         }).catch(() => sendJson(res, 500, { error: "INTERNAL" }));
         return;
       }
@@ -1543,13 +1543,13 @@ async function handlePresence(
 /**
  * Serve `POST /internal/push/invitation` (DESIGN.md section 6, D39): one invitation in the API's words, to
  * the phones the API names, answered `{sent, failed, dead}`. The API does this after it has answered the
- * person who started, so it can wait for Apple here.
+ * person who started, so it can wait for Apple and Google here.
  */
 async function handleInvitationPush(
   req: IncomingMessage,
   res: ServerResponse,
   deps: Pick<InternalRequestDeps, "internalBearer"> & {
-    readonly alerts: Pick<ApnsAdapter, "alert"> | undefined;
+    readonly phones: PhoneSenders | undefined;
   },
 ): Promise<void> {
   const parsed = await readAuthorized(
@@ -1564,10 +1564,11 @@ async function handleInvitationPush(
     sendJson(res, 400, { error: "VALIDATION" });
     return;
   }
-  const pushed: InvitationPushed =
-    deps.alerts === undefined
-      ? { sent: 0, failed: 0, dead: [] }
-      : await sendInvitation(deps.alerts, push.invitation, push.devices);
+  const pushed: InvitationPushed = await sendInvitation(
+    deps.phones ?? {},
+    push.invitation,
+    push.devices,
+  );
   sendJson(res, 200, pushed);
 }
 

@@ -125,15 +125,17 @@ describe("a puzzle started for a crew", () => {
     }
   });
 
-  it("goes to every phone a person has", async () => {
+  it("goes to every phone a person has, of either kind", async () => {
     const [maya, theo] = await withPhones("Maya", "Theo");
-    await addPhone(theo!);
+    const droid = { token: "fJq3:kR2m_Zb-9", platform: "android" };
+    await h.ok(theo!, "POST", "/devices", droid, 204);
     const crew = await h.crew(maya!, theo!);
     await sent();
     asked = [];
     await h.start(maya!, crew.crewId);
     await sent();
     expect(asked.map(({ devices }) => devices.length)).toEqual([2]);
+    expect(asked[0]!.devices).toContainEqual(droid);
   });
 
   it("has no second line for a crew nobody named, and names a puzzle that has no title by its size", async () => {
@@ -347,8 +349,10 @@ describe("the session's answer", () => {
     expect(said.join("\n")).not.toContain("SECRET");
   });
 
-  it("forgets the phones Apple says are gone, and not one registered again since", async () => {
+  it("forgets the phones Apple or Google says are gone, and not one registered again since", async () => {
     const [maya, theo, priya] = await withPhones("Maya", "Theo", "Priya");
+    const droid = { token: "fJq3:gone_Zb-9", platform: "android" };
+    await h.ok(theo!, "POST", "/devices", droid, 204);
     const crew = await h.crew(maya!, theo!, priya!);
     await sent();
     answer = async (to) => {

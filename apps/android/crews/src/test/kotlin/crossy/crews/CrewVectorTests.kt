@@ -87,7 +87,7 @@ class CrewVectorTests {
                 // The API's alone: what an invitation is, and who is asked.
                 "quiet.json", "state.json",
                 // The session's, and a phone's that is sent notifications. This app is sent none.
-                "notification.json",
+                "notification.json", "devices.json",
             ),
             folder.list().orEmpty().toSet(),
         )

@@ -62,15 +62,17 @@ export interface CrewNotificationPayload {
   };
 }
 
+const expiresAt = ({ kind, askedAt }: InvitationToSend): string =>
+  new Date(at(askedAt) + WORTH_MS[kind]).toISOString();
+
 export function crewNotification(
   invitation: InvitationToSend,
 ): CrewNotificationSent {
-  const { invitationId, kind, crewId, gameId, askedAt, title, body } =
-    invitation;
+  const { invitationId, kind, crewId, gameId, title, body } = invitation;
   const waitingRoomId = invitation.waitingRoomId ?? null;
   return {
     collapseId: invitationId,
-    expiresAt: new Date(at(askedAt) + WORTH_MS[kind]).toISOString(),
+    expiresAt: expiresAt(invitation),
     payload: {
       aps: {
         alert: { title, ...(body === null ? {} : { body }) },
@@ -86,6 +88,40 @@ export function crewNotification(
         ...(gameId === null ? {} : { gameId }),
         ...(waitingRoomId === null ? {} : { waitingRoomId }),
       },
+    },
+  };
+}
+
+/**
+ * An Android phone's message: data, which its app draws. Firebase takes only text for a value, and an app
+ * tells one notification from another by `id`.
+ */
+export interface CrewNotificationForAndroid {
+  readonly expiresAt: string;
+  readonly data: {
+    /** What the message is about. An app does nothing with one it does not know. */
+    readonly about: "invitation";
+    readonly id: string;
+    readonly kind: InvitationKind;
+    readonly crewId: string;
+    readonly gameId?: string;
+    readonly waitingRoomId?: string;
+    readonly title: string;
+    readonly body?: string;
+  };
+}
+
+export function crewNotificationForAndroid(
+  invitation: InvitationToSend,
+): CrewNotificationForAndroid {
+  const { title, body } = invitation;
+  return {
+    expiresAt: expiresAt(invitation),
+    data: {
+      about: "invitation",
+      ...crewNotification(invitation).payload.invitation,
+      title,
+      ...(body === null ? {} : { body }),
     },
   };
 }
