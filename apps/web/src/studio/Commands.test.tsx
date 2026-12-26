@@ -6,9 +6,6 @@ import { act as reactAct } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CommandMenuProvider } from "../commands/CommandMenuProvider";
-import { NavPrefsProvider } from "../ui/useNavPrefs";
-import { ThemeProvider } from "../ui/useTheme";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   drawing,
@@ -26,6 +23,7 @@ import type {
 import type { StudioDevice } from "./device";
 import { Editor } from "./editor/Editor";
 import type { OpenedPuzzle, PuzzleNotice } from "./store/openPuzzle";
+import { InApp } from "./inApp.test-util";
 import { createUnsavedStore } from "./storage/unsaved";
 
 /** `act`, on only while it runs: a menu finishes closing whenever it does, and that is no mistake. */
@@ -101,21 +99,17 @@ async function open(
   } as unknown as StudioDevice;
   await act(async () =>
     root.render(
-      <ThemeProvider>
-        <NavPrefsProvider>
-          <CommandMenuProvider>
-            <TooltipProvider>
-              <Editor
-                puzzle={puzzle}
-                device={device}
-                params={new URLSearchParams()}
-                navigate={() => {}}
-                slots={slots}
-              />
-            </TooltipProvider>
-          </CommandMenuProvider>
-        </NavPrefsProvider>
-      </ThemeProvider>,
+      <InApp>
+        <TooltipProvider>
+          <Editor
+            puzzle={puzzle}
+            device={device}
+            params={new URLSearchParams()}
+            navigate={() => {}}
+            slots={slots}
+          />
+        </TooltipProvider>
+      </InApp>,
     ),
   );
   await act(async () => grid().focus());

@@ -231,6 +231,30 @@ describe("versions over HTTP", () => {
     expect(await versions.name("p", 3, "x")).toEqual({ status: "tooMany" });
   });
 
+  it("renames and deletes one, and one that has gone is deleted already", async () => {
+    says(200, { ...VERSION, kind: "named", name: "After" });
+    expect(await versions.rename("p", "v", "After")).toMatchObject({
+      status: "renamed",
+      version: { id: "v", kind: "named", name: "After" },
+    });
+    says(204);
+    expect(await versions.remove("p", "v")).toEqual({ status: "removed" });
+    expect(calls).toMatchObject([
+      {
+        method: "PATCH",
+        path: "/studio/puzzles/p/versions/v",
+        body: { name: "After" },
+      },
+      { method: "DELETE", path: "/studio/puzzles/p/versions/v" },
+    ]);
+    refuses(404, "VERSION_NOT_FOUND");
+    expect(await versions.rename("p", "v", "x")).toEqual({ status: "none" });
+    refuses(404, "VERSION_NOT_FOUND");
+    expect(await versions.remove("p", "v")).toEqual({ status: "removed" });
+    refuses(409, "PUZZLE_DELETED");
+    expect(await versions.remove("p", "v")).toEqual({ status: "deleted" });
+  });
+
   it("INV-S6: uses a version from the revision it replaces", async () => {
     says(200, { revision: 8, updatedAt: T });
     expect(await versions.use("p", "v", 7)).toEqual({

@@ -117,7 +117,7 @@ export interface Publishing {
   /** Take the latest edition back. */
   withdraw(): Promise<void>;
   startRoom(): Promise<void>;
-  /** Back online, or signed in: ask again now. */
+  /** Back online, signed in, or looked at again: ask again now, and hear what another device did. */
   wake(): void;
   close(): void;
 }

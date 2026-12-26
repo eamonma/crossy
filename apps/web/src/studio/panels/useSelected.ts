@@ -48,9 +48,6 @@ export function goToEntry(studio: StudioStore, entry: EntryView): void {
     area: null,
   });
 }
-export function goToSquare(studio: StudioStore, square: number): void {
-  studio.session.set({ cursor: square, area: null });
-}
 
 /** The last survey, for the grid as it is or as it was a moment ago; null before the first. */
 export function useSurvey(autofill: AutofillSession): Survey | null {

@@ -7,14 +7,13 @@ import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CommandMenuProvider } from "../commands/CommandMenuProvider";
-import { NavPrefsProvider } from "../ui/useNavPrefs";
-import { ThemeProvider } from "../ui/useTheme";
+import { AccountUnreachable } from "./contracts";
 import { fakeServices } from "./contracts/fakes";
 import type { StudioDevice } from "./device";
 import Studio from "./Studio";
 import { createDeviceRepository } from "./storage/deviceRepository";
 import { fakeLocks, tabRow } from "./storage/testTabs";
+import { InApp } from "./inApp.test-util";
 import { createUnsavedStore } from "./storage/unsaved";
 
 /** `act`, on only while it runs: a save lands whenever it lands, and that is not a mistake here. */
@@ -90,21 +89,17 @@ async function show(): Promise<void> {
   const id = at.split("/")[2];
   await doing(async () =>
     root.render(
-      <ThemeProvider>
-        <NavPrefsProvider>
-          <CommandMenuProvider>
-            <Studio
-              puzzleId={id}
-              params={new URLSearchParams()}
-              device={device}
-              navigate={(to) => {
-                at = to;
-                void show();
-              }}
-            />
-          </CommandMenuProvider>
-        </NavPrefsProvider>
-      </ThemeProvider>,
+      <InApp>
+        <Studio
+          puzzleId={id}
+          params={new URLSearchParams()}
+          device={device}
+          navigate={(to) => {
+            at = to;
+            void show();
+          }}
+        />
+      </InApp>,
     ),
   );
 }
@@ -244,6 +239,75 @@ describe("your puzzles", () => {
     device = makeDevice(null);
     await show();
     await find("This browser isn’t saving puzzles.", "h2");
+  });
+
+  it("holds the page's frame while a puzzle comes, says so once it is slow, and lets the maker leave", async () => {
+    await newPuzzle();
+    const { repository } = device;
+    let arrive = (): void => {};
+    const slow = new Promise<void>((resolve) => (arrive = resolve));
+    device = {
+      ...device,
+      repository: {
+        ...repository,
+        open: (id) => slow.then(() => repository.open(id)),
+      },
+    };
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await reload();
+      expect(document.querySelector(".st-editor > .st-bar")).not.toBeNull();
+      const line = () => named("Opening the puzzle…", "p")!;
+      // A screen reader hears it at once.
+      expect(line().closest('[role="status"]')).not.toBeNull();
+      expect(line().className).toBe("sr-only");
+      await doing(async () => void vi.advanceTimersByTime(2_900));
+      expect(line().className).toBe("sr-only");
+      await doing(async () => void vi.advanceTimersByTime(200));
+      expect(line().className).not.toBe("sr-only");
+    } finally {
+      vi.useRealTimers();
+    }
+    arrive();
+    await find(/crossword|grid/i, '[role="grid"]');
+    expect(named("Opening the puzzle…", "p")).toBeUndefined();
+
+    device.repository = {
+      ...repository,
+      open: () => new Promise(() => {}),
+    };
+    await reload();
+    await press("Your puzzles");
+    expect(at).toBe("/studio");
+  });
+
+  it("says a deleted puzzle was deleted at its own address, and brings it back there", async () => {
+    await newPuzzle();
+    await device.repository.remove("p1");
+    await reload();
+    await find("This puzzle was deleted.", "h1");
+    expect(text()).not.toContain("in this browser");
+    await press("Restore puzzle");
+    await find(/crossword|grid/i, '[role="grid"]');
+    expect(at).toBe("/studio/p1");
+    expect(await device.repository.listDeleted()).toEqual([]);
+  });
+
+  it("says why a deleted puzzle could not be restored, and leaves the way to the others", async () => {
+    await newPuzzle();
+    await device.repository.remove("p1");
+    device = {
+      ...device,
+      repository: {
+        ...device.repository,
+        restore: () => Promise.reject(new AccountUnreachable()),
+      },
+    };
+    await reload();
+    await press("Restore puzzle");
+    await find(/^Your account can’t be reached/, '[role="alert"]');
+    await press("Your puzzles");
+    expect(at).toBe("/studio");
   });
 
   it("says plainly when a puzzle is not here", async () => {
