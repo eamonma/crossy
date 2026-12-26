@@ -86,8 +86,8 @@ class CrewVectorTests {
                 "README.md", "names.json", "nearest.json", "placement.json", "table.json",
                 // The API's alone: what an invitation is, and who is asked.
                 "quiet.json", "state.json",
-                // The session's, and a phone's that is sent notifications. This app is sent none.
-                "notification.json",
+                // The session's, and :protocol's (CrewNotificationTests).
+                "notification.json", "devices.json",
             ),
             folder.list().orEmpty().toSet(),
         )

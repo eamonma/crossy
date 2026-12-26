@@ -5,7 +5,10 @@
 // immediately; the queue drains on its own microtask chain, and any failure logs and drops. The
 // island degrades to today's frozen behavior, never a broken room.
 //
-// Inert path: with any of APNS_TEAM_ID / APNS_KEY_ID / APNS_PRIVATE_KEY absent the emitter is a
+// Two kinds of phone, one policy (PROTOCOL.md "On an Android phone"): a decision goes to iPhones as an
+// ActivityKit envelope and to Android phones as a data message (live-update.ts), each by its own sender.
+//
+// Inert path: with neither Apple's key (APNS_*) nor Google's (FCM_*) the emitter is a
 // no-op (createInertEmitter), so dev machines and CI behave identically to before. The disabled
 // path is proven a no-op by emitter.test.ts.
 //
@@ -37,8 +40,10 @@ import {
 import type { Observation, PolicyState, PushDecision } from "./policy";
 import { clusterPucks } from "./roster";
 import type { RosterMember } from "./roster";
-import { loadLiveTokens } from "./tokens";
-import type { LiveActivityToken } from "./tokens";
+import type { FcmAdapter } from "./fcm";
+import { liveUpdate } from "./live-update";
+import { loadFollowingPhones, loadLiveTokens } from "./tokens";
+import type { FollowingPhone, LiveActivityToken } from "./tokens";
 
 /**
  * The board facts an observation carries, produced synchronously by the actor so nothing on the hot
@@ -133,11 +138,17 @@ export function readApnsCredentials(
 /** Everything the live emitter needs; the transport and clock are injectable for tests. */
 export interface EmitterDeps {
   readonly pool: Pool;
-  readonly adapter: ApnsAdapter;
+  /** For iPhones. Absent without Apple's key. */
+  readonly adapter?: ApnsAdapter;
+  /** For Android phones. Absent without Google's. */
+  readonly android?: Pick<FcmAdapter, "send">;
   readonly now?: () => number;
   /** Arm a debounce timer; defaults to setTimeout. Injectable so tests drive the debounce. */
   readonly setTimer?: (fn: () => void, ms: number) => { cancel: () => void };
 }
+
+/** How long Google has to answer one attempt. There are two at most, and nobody waits for them. */
+const ANDROID_WAIT_MS = 4_000;
 
 /** Per-game queue and policy memory. One chain per game keeps a slow game off another's path. */
 interface GameChannel {
@@ -162,6 +173,9 @@ interface GameChannel {
  */
 export class LiveActivityPushEmitter implements ActivityPushEmitter {
   private readonly channels = new Map<string, GameChannel>();
+  /** Android phones Google said are gone, and when. A phone can come back with the same token, so one that
+   *  has registered since is sent to again. */
+  private readonly gone = new Map<string, number>();
   private readonly now: () => number;
   private readonly setTimer: (
     fn: () => void,
@@ -318,12 +332,66 @@ export class LiveActivityPushEmitter implements ActivityPushEmitter {
    * Enact decisions: read the game's live tokens (TTL-windowed), select the audience per decision,
    * build the envelope, and send through the adapter. Sends run concurrently; each is independent
    * and its failure logs-and-drops inside the adapter (never throws). A dead token is skipped.
+   *
+   * Android phones are apart from iPhones, and the room's chain does not wait for them, so a slow or
+   * broken Google holds up nothing of Apple's. Each message says when it was sent and a phone drops one
+   * that comes late, so they need no order here.
    */
   private async dispatch(
     gameId: string,
     decisions: readonly PushDecision[],
     nowMs: number,
   ): Promise<void> {
+    void this.dispatchToAndroid(gameId, decisions, nowMs).catch(
+      (error: unknown) =>
+        console.error(
+          `live-update push fault for game ${gameId}:`,
+          error instanceof Error ? error.message : error,
+        ),
+    );
+    await this.dispatchToApple(gameId, decisions, nowMs);
+  }
+
+  private async dispatchToAndroid(
+    gameId: string,
+    decisions: readonly PushDecision[],
+    nowMs: number,
+  ): Promise<void> {
+    const { android, pool } = this.deps;
+    if (android === undefined) return;
+    const phones = await loadFollowingPhones(pool, gameId, nowMs);
+    const send = async (
+      phone: FollowingPhone,
+      decision: PushDecision,
+    ): Promise<void> => {
+      if (phone.sinceMs <= (this.gone.get(phone.token) ?? -Infinity)) return;
+      const state = JSON.stringify(contentStateJson(decision.contentState));
+      const result = await android.send(
+        { token: phone.token, ...liveUpdate(decision, gameId, state, nowMs) },
+        ANDROID_WAIT_MS,
+      );
+      if (result.as === "dead") this.gone.set(phone.token, this.now());
+      if (result.as === "failed")
+        console.warn(
+          `live-update push to a phone for game ${gameId} failed: ${result.why}`,
+        );
+    };
+    await Promise.all(
+      decisions.flatMap((decision) =>
+        audienceTokens(phones, decision.audience).map((phone) =>
+          send(phone, decision),
+        ),
+      ),
+    );
+  }
+
+  private async dispatchToApple(
+    gameId: string,
+    decisions: readonly PushDecision[],
+    nowMs: number,
+  ): Promise<void> {
+    const { adapter } = this.deps;
+    if (adapter === undefined) return;
     const tokens = await loadLiveTokens(this.deps.pool, gameId, nowMs);
     if (tokens.length === 0) return;
     const sends: Promise<unknown>[] = [];
@@ -331,14 +399,15 @@ export class LiveActivityPushEmitter implements ActivityPushEmitter {
       const targets = audienceTokens(tokens, decision.audience);
       const body = buildEnvelope(decision, nowMs);
       for (const token of targets) {
-        if (this.deps.adapter.isDead(token.token)) continue;
-        sends.push(this.sendOne(gameId, token, decision, body));
+        if (adapter.isDead(token.token)) continue;
+        sends.push(this.sendOne(adapter, gameId, token, decision, body));
       }
     }
     await Promise.all(sends);
   }
 
   private async sendOne(
+    adapter: ApnsAdapter,
     gameId: string,
     token: LiveActivityToken,
     decision: PushDecision,
@@ -353,7 +422,7 @@ export class LiveActivityPushEmitter implements ActivityPushEmitter {
         ? { expirationS: decision.expirationS }
         : {}),
     };
-    const result = await this.deps.adapter.send(req);
+    const result = await adapter.send(req);
     if (!result.ok && result.status !== 410) {
       // 410 dead tokens are expected churn; louder statuses (auth, payload) are worth a line.
       // Counts-only context, never board content (INV-6).
@@ -380,10 +449,10 @@ function minWakeAtMs(a: number | null, b: number | null): number | null {
 }
 
 /** The tokens a decision targets, per its audience (whole game, one user, or all but one user). */
-function audienceTokens(
-  tokens: readonly LiveActivityToken[],
+function audienceTokens<T extends { readonly userId: string }>(
+  tokens: readonly T[],
   audience: PushDecision["audience"],
-): LiveActivityToken[] {
+): T[] {
   switch (audience.kind) {
     case "game":
       return [...tokens];
@@ -429,7 +498,7 @@ export function buildEnvelope(decision: PushDecision, nowMs: number): string {
 }
 
 /** The content-state as the widget's Codable reads it (the vectors' shape, fixed key order). */
-function contentStateJson(
+export function contentStateJson(
   cs: LiveActivityContentState,
 ): Record<string, unknown> {
   return {

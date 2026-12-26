@@ -2972,7 +2972,7 @@ public enum Copy {
 
         public enum ask {
             /// Know when your crew starts a puzzle
-            /// Note: Title of a small sheet that asks once, over the picture of the person's crew, before the iPhone's own question about notifications. The buttons Turn on notifications and Not now follow.
+            /// Note: Title of a small sheet that asks once, over the picture of the person's crew, before the phone's own question about notifications. The buttons Turn on notifications and Not now follow.
             public static var crew: String { CopyTable.string("notifications.ask.crew", "Notifications") }
 
             /// Know when friends invite you
@@ -2985,15 +2985,15 @@ public enum Copy {
         }
 
         /// Turn on notifications
-        /// Note: The main button of that sheet, and later a button on a crew's page, where the crew's invitations are set, for someone who has not been asked by the iPhone. It brings the iPhone's own question.
+        /// Note: The main button of that sheet, and later a button on a crew's page, where the crew's invitations are set, for someone who has not been asked by the phone. It brings the phone's own question.
         public static var turnOn: String { CopyTable.string("notifications.turnOn", "Notifications") }
 
         /// Notifications are off for Crossy on this iPhone.
-        /// Note: One quiet line where a crew's invitations are set, for someone who has not allowed notifications. The crew's own switch still rules the invitations inside Crossy. Open iPhone Settings follows.
+        /// Note: One quiet line where a crew's invitations are set, for someone who has not allowed notifications. The crew's own switch still rules the invitations inside Crossy. Open iPhone Settings follows, or Open Android Settings.
         public static var off: String { CopyTable.string("notifications.off", "Notifications") }
 
         /// Open iPhone Settings
-        /// Note: Button after that line. It leaves Crossy for the app's own page in iPhone Settings.
+        /// Note: Button after that line. It leaves Crossy for the app's own page in the phone's Settings.
         public static var openSettings: String { CopyTable.string("notifications.openSettings", "Notifications") }
     }
 

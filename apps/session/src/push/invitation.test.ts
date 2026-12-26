@@ -3,10 +3,11 @@
 // fake transport stands in for Apple, so nothing leaves the process.
 import { generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { crewNotification } from "@crossy/protocol";
+import { crewNotification, crewNotificationForAndroid } from "@crossy/protocol";
 import type { InvitationToSend } from "@crossy/protocol";
 import { ApnsAdapter } from "./apns";
-import type { Http2Transport } from "./apns";
+import type { AlertResult, Http2Transport } from "./apns";
+import type { DataMessage } from "./fcm";
 import {
   ATTEMPT_WAIT_MS,
   readInvitationPush,
@@ -85,7 +86,9 @@ describe("the request to Apple", () => {
       phone(1),
       { token: "ab".repeat(32), environment: "sandbox" as const },
     ];
-    expect(await sendInvitation(adapter, INVITATION, devices)).toEqual({
+    expect(
+      await sendInvitation({ apple: adapter }, INVITATION, devices),
+    ).toEqual({
       sent: 2,
       failed: 0,
       dead: [],
@@ -124,7 +127,9 @@ describe("what comes back", () => {
     ];
     const { adapter } = apple(...answers);
     const devices = answers.map((_, i) => phone(i));
-    expect(await sendInvitation(adapter, INVITATION, devices)).toEqual({
+    expect(
+      await sendInvitation({ apple: adapter }, INVITATION, devices),
+    ).toEqual({
       sent: 1,
       failed: 2,
       dead: [phone(1).token, phone(2).token, phone(3).token],
@@ -133,8 +138,10 @@ describe("what comes back", () => {
 
   it("asks Apple again about a token that was gone: the same phone can come back with it", async () => {
     const { adapter, sent } = apple(no(410, "Unregistered"), OK);
-    await sendInvitation(adapter, INVITATION, [phone(1)]);
-    const again = await sendInvitation(adapter, INVITATION, [phone(1)]);
+    await sendInvitation({ apple: adapter }, INVITATION, [phone(1)]);
+    const again = await sendInvitation({ apple: adapter }, INVITATION, [
+      phone(1),
+    ]);
     expect(again).toEqual({ sent: 1, failed: 0, dead: [] });
     expect(sent).toHaveLength(2);
     expect(adapter.isDead(phone(1).token)).toBe(false);
@@ -142,7 +149,9 @@ describe("what comes back", () => {
 
   it("sends once more over a new connection when the first broke, and then lets it go", async () => {
     const once = apple(new Error("read ECONNRESET"), OK);
-    expect(await sendInvitation(once.adapter, INVITATION, [phone(1)])).toEqual({
+    expect(
+      await sendInvitation({ apple: once.adapter }, INVITATION, [phone(1)]),
+    ).toEqual({
       sent: 1,
       failed: 0,
       dead: [],
@@ -153,16 +162,16 @@ describe("what comes back", () => {
     );
 
     const never = apple(new Error("read ECONNRESET"));
-    expect(await sendInvitation(never.adapter, INVITATION, [phone(1)])).toEqual(
-      { sent: 0, failed: 1, dead: [] },
-    );
+    expect(
+      await sendInvitation({ apple: never.adapter }, INVITATION, [phone(1)]),
+    ).toEqual({ sent: 0, failed: 1, dead: [] });
     expect(never.sent).toHaveLength(2);
   });
 
   it("does not wait for ever on a connection that says nothing", async () => {
     vi.useFakeTimers();
     const { adapter, sent } = apple("never");
-    const result = sendInvitation(adapter, INVITATION, [phone(1)]);
+    const result = sendInvitation({ apple: adapter }, INVITATION, [phone(1)]);
     await vi.advanceTimersByTimeAsync(2 * ATTEMPT_WAIT_MS);
     expect(await result).toEqual({ sent: 0, failed: 1, dead: [] });
     expect(sent).toHaveLength(2);
@@ -170,7 +179,7 @@ describe("what comes back", () => {
 
   it("answers a refusal once: Apple has said no", async () => {
     const { adapter, sent } = apple(no(500, "InternalServerError"));
-    await sendInvitation(adapter, INVITATION, [phone(1)]);
+    await sendInvitation({ apple: adapter }, INVITATION, [phone(1)]);
     expect(sent).toHaveLength(1);
   });
 
@@ -182,7 +191,7 @@ describe("what comes back", () => {
       new Error(`cannot reach ${phone(1).token} SECRET`),
     );
     await sendInvitation(
-      adapter,
+      { apple: adapter },
       INVITATION,
       [1, 2, 3, 4].map((n) => phone(n)),
     );
@@ -195,8 +204,96 @@ describe("what comes back", () => {
 
   it("says nothing when nothing went wrong", async () => {
     const { adapter } = apple(OK);
-    await sendInvitation(adapter, INVITATION, [phone(1)]);
+    await sendInvitation({ apple: adapter }, INVITATION, [phone(1)]);
     expect(said).toEqual([]);
+  });
+});
+
+describe("an Android phone", () => {
+  const droid = { token: "fJq3:kR2m_Zb-9", platform: "android" as const };
+  const NOW = Date.parse("2026-12-23T21:00:00.000Z");
+  const firebase = (...results: AlertResult[]) => {
+    const messages: [DataMessage, number][] = [];
+    return {
+      messages,
+      google: {
+        send: (message: DataMessage, waitMs: number) =>
+          Promise.resolve(
+            results[messages.push([message, waitMs]) - 1] ?? {
+              as: "sent" as const,
+            },
+          ),
+      },
+    };
+  };
+
+  it("is sent the vectors' data, to wake it, until the notification is worth nothing", async () => {
+    const { google, messages } = firebase();
+    const { adapter, sent } = apple(OK);
+    expect(
+      await sendInvitation(
+        { apple: adapter, google },
+        INVITATION,
+        [phone(1), droid],
+        () => NOW,
+      ),
+    ).toEqual({ sent: 2, failed: 0, dead: [] });
+    expect(sent).toHaveLength(1);
+    expect(messages).toEqual([
+      [
+        {
+          token: droid.token,
+          data: crewNotificationForAndroid(INVITATION).data,
+          priority: "HIGH",
+          ttlS: 3 * 60 * 60,
+        },
+        ATTEMPT_WAIT_MS,
+      ],
+    ]);
+  });
+
+  it("is counted, forgotten and logged with the iPhones", async () => {
+    const { google } = firebase(
+      { as: "dead" },
+      { as: "failed", why: "403 SENDER_ID_MISMATCH" },
+    );
+    const { adapter } = apple(no(403, "InvalidProviderToken"));
+    expect(
+      await sendInvitation({ apple: adapter, google }, INVITATION, [
+        droid,
+        { ...droid, token: "fJq3:other" },
+        phone(1),
+      ]),
+    ).toEqual({ sent: 0, failed: 2, dead: [droid.token] });
+    expect(said).toEqual([
+      "invitation push failed: 403 SENDER_ID_MISMATCH: 1, 403 InvalidProviderToken: 1",
+    ]);
+  });
+
+  it("is sent nothing without Google's key, and nor is an iPhone without Apple's; neither is a failure", async () => {
+    const { google } = firebase();
+    const devices = [phone(1), droid];
+    const one = { sent: 1, failed: 0, dead: [] };
+    const { adapter } = apple(OK);
+    expect(
+      await sendInvitation({ apple: adapter }, INVITATION, devices),
+    ).toEqual(one);
+    expect(await sendInvitation({ google }, INVITATION, devices)).toEqual(one);
+    expect(said).toEqual([]);
+  });
+
+  it("INV-6: is sent a name, a title, a crew's name and three ids", async () => {
+    const { google, messages } = firebase();
+    await sendInvitation({ google }, INVITATION, [droid]);
+    expect(Object.keys(messages[0]![0].data).sort()).toEqual([
+      "about",
+      "body",
+      "crewId",
+      "gameId",
+      "id",
+      "kind",
+      "title",
+    ]);
   });
 });
 
@@ -208,6 +305,10 @@ describe("the API's request, read", () => {
       invitation: INVITATION,
       devices: [phone(1)],
     });
+    const droid = { token: "fJq3:kR2m_Zb-9", platform: "android" };
+    expect(
+      readInvitationPush({ ...body, devices: [phone(1), droid] })?.devices,
+    ).toEqual([phone(1), droid]);
     const question = { ...body, kind: "crew", gameId: null, body: null };
     expect(readInvitationPush(question)?.invitation.gameId).toBeNull();
     const wait = { ...body, kind: "wait", gameId: null, waitingRoomId: ROOM };
@@ -237,6 +338,7 @@ describe("the API's request, read", () => {
       { ...body, body: 7 },
       { ...body, devices: [] },
       { ...body, devices: [{ token: "../x", environment: "sandbox" }] },
+      { ...body, devices: [phone(1), { token: "x", platform: "palm" }] },
       { ...body, devices: Array.from({ length: 11 }, (_, n) => phone(n)) },
     ])
       expect(readInvitationPush(wrong), JSON.stringify(wrong)).toBeNull();

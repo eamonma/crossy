@@ -3641,6 +3641,104 @@ object Copy {
         }
     }
 
+    object liveUpdate {
+        /**
+         * Rooms you left
+         * Note: What Android calls this kind of notification on Crossy's page in Android Settings, where each kind has a switch. It is one room at a time, the last puzzle the person was solving and has not finished.
+         */
+        val channel: String get() = CopyRuntime.string(R.string.live_update_channel)
+
+        /**
+         * {filled} of {total} squares
+         * Note: How much of the grid is filled, under the room's name. filled is the number of squares holding a letter, total the number of squares in the grid (at most 625, a 25 by 25 grid). Says how full the grid is, never whether it is right. Who is in the room may follow (liveUpdate.line).
+         */
+        fun progress(filled: Int, total: Int): String = CopyRuntime.string(R.string.live_update_progress, filled, total)
+
+        /**
+         * {progress} · {here}
+         * Note: The line under the room's name when somebody is in the room. progress is liveUpdate.progress and here one of the lines below.
+         */
+        fun line(progress: String, here: String): String = CopyRuntime.string(R.string.live_update_line, progress, here)
+
+        object here {
+            /**
+             * {name} is here
+             * Note: Who has the room open, when one other person does. name is their name, or Someone.
+             */
+            fun one(name: String): String = CopyRuntime.string(R.string.live_update_here_one, name)
+
+            /**
+             * {name} and {other} are here
+             * Note: The same for two people.
+             */
+            fun two(name: String, other: String): String = CopyRuntime.string(R.string.live_update_here_two, name, other)
+
+            /**
+             * {name}, {other}, and others are here
+             * Note: The same for three or more. How many is not said, because the phone is told of four people at most.
+             */
+            fun more(name: String, other: String): String = CopyRuntime.string(R.string.live_update_here_more, name, other)
+        }
+    }
+
+    object notifications {
+        /**
+         * Join
+         * Note: First button under the notification, for a puzzle, a puzzle being made and a crew. The line over it names which. It opens Crossy.
+         */
+        val join: String get() = CopyRuntime.string(R.string.notifications_join)
+
+        /**
+         * Not now
+         * Note: Second button under the notification, for a puzzle, a puzzle being made and a crew. The invitation moves below the rooms, nobody is told and Crossy stays closed.
+         */
+        val notNow: String get() = CopyRuntime.string(R.string.notifications_not_now)
+
+        object ask {
+            /**
+             * Know when your crew starts a puzzle
+             * Note: Title of a small sheet that asks once, over the picture of the person's crew, before the phone's own question about notifications. The buttons Turn on notifications and Not now follow.
+             */
+            val crew: String get() = CopyRuntime.string(R.string.notifications_ask_crew)
+
+            /**
+             * Know when friends invite you
+             * Note: The same title for someone who is in no crew yet and has an invitation waiting.
+             */
+            val invitation: String get() = CopyRuntime.string(R.string.notifications_ask_invitation)
+
+            /**
+             * Not now
+             * Note: The other button of that sheet. It closes the sheet, which does not come back.
+             */
+            val notNow: String get() = CopyRuntime.string(R.string.notifications_ask_not_now)
+        }
+
+        /**
+         * Turn on notifications
+         * Note: The main button of that sheet, and later a button on a crew's page, where the crew's invitations are set, for someone who has not been asked by the phone. It brings the phone's own question.
+         */
+        val turnOn: String get() = CopyRuntime.string(R.string.notifications_turn_on)
+
+        /**
+         * Notifications are off for Crossy on this phone.
+         * Note: One quiet line where a crew's invitations are set, for someone who has not allowed notifications. The crew's own switch still rules the invitations inside Crossy. Open iPhone Settings follows, or Open Android Settings.
+         */
+        val off: String get() = CopyRuntime.string(R.string.notifications_off)
+
+        /**
+         * Open Android Settings
+         * Note: Button after that line. It leaves Crossy for the app's own page in the phone's Settings.
+         */
+        val openSettings: String get() = CopyRuntime.string(R.string.notifications_open_settings)
+
+        /**
+         * Invitations
+         * Note: What Android calls this kind of notification on Crossy's page in Android Settings, where each kind has a switch. It covers invitations to a puzzle, to a puzzle being made and to a crew.
+         */
+        val channel: String get() = CopyRuntime.string(R.string.notifications_channel)
+    }
+
     object plan {
         object name {
             /**
@@ -4981,6 +5079,26 @@ object Copy {
                     val off: String get() = CopyRuntime.string(R.string.settings_solving_board_outline_off)
                 }
             }
+        }
+
+        object liveUpdate {
+            /**
+             * Live Updates
+             * Note: Switch on the Settings screen. Live Updates is the Android feature's own name, as Android's settings show it in this language. When on, a room you leave keeps showing in the notifications and on the lock screen, and before Android 16 as an ordinary notification.
+             */
+            val title: String get() = CopyRuntime.string(R.string.settings_live_update_title)
+
+            /**
+             * Follow the solve from your lock screen.
+             * Note: Explanation under the Live Updates switch. The solve is the crossword the person is solving with their room.
+             */
+            val footer: String get() = CopyRuntime.string(R.string.settings_live_update_footer)
+
+            /**
+             * Off for Crossy in Android Settings.
+             * Note: Shown under the Live Updates switch, which is then off and cannot be changed, when notifications are turned off for Crossy in Android's settings, or the kind called Rooms you left is. Keep Crossy as is. notifications.openSettings follows.
+             */
+            val offInSystem: String get() = CopyRuntime.string(R.string.settings_live_update_off_in_system)
         }
 
         object appearance {

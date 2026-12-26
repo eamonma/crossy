@@ -2,4 +2,6 @@
 <!-- Android 11 and before: as data_extraction_rules says for those after. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="crossy.slop.xml" />
+    <exclude domain="sharedpref" path="crossy.push.xml" />
+    <exclude domain="sharedpref" path="crossy.liveRoom.xml" />
 </full-backup-content>

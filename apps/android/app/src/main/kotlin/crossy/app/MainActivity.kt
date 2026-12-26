@@ -1,5 +1,5 @@
-// The composition root's entry point: build the shared HTTP client, the session/API wiring, and
-// the room transport factory once, then hand them to CrossyApp. Adapters are wired here and nowhere
+// The composition root's entry point: take the process's session (CrossyApplication) and build the room
+// transport factory, then hand them to CrossyApp. Adapters are wired here and nowhere
 // else (ARCHITECTURE.md: ":app wires everything"). This is also where every deep link lands: the
 // crossy://auth/callback OAuth redirect re-enters through onNewIntent (singleTask, the warm return)
 // or through the launch intent (a cold start after the tab outlived the app), and either way the
@@ -16,8 +16,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import crossy.api.TurnstileMintPolicy
+import crossy.app.liveroom.LiveRoomPress
+import crossy.app.liveroom.LiveRoomsInApp
+import crossy.app.notifications.InvitationPress
+import crossy.app.notifications.NotificationsInApp
 import crossy.ui.copy.CopyRuntime
-import okhttp3.OkHttpClient
 
 class MainActivity : ComponentActivity() {
     /** The OAuth callback hand-off into compose. Lives with the activity so both intent entry
@@ -27,6 +30,9 @@ class MainActivity : ComponentActivity() {
     /** The other deep links' hand-off into compose (invite, magic link, play): the OAuthRedirects
      *  twin, delivered into by the same two intent entry points and observed by the signed-in shell. */
     private val pendingLinks = PendingLinks()
+
+    private val app get() = application as CrossyApplication
+    private var turnstile: TurnstileMintPolicy? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The launch window wears the ground and shows the mark until Compose paints. Installed before
@@ -40,31 +46,38 @@ class MainActivity : ComponentActivity() {
         // Edge-to-edge with contrast-aware system bar icons (dark-on-light, light-on-dark); the
         // safe-area shell in CrossyApp keeps content out from under the bars.
         enableEdgeToEdge()
-        val http = OkHttpClient()
         // The captcha minter is a hidden WebView owned here by the app target (WebKit is not in :ui
         // or :api, AAD-2; the twin of iOS's app-target TurnstileProvider). Built only when this build
         // carries a site key; the pure policy wraps it with the timeout/retry/error mapping. Empty
         // site key = no policy = the plain pre-captcha send. The WebView attaches lazily on first
         // mint (after setContent), so building the minter here is safe.
         val siteKey = AppConfig.turnstileSiteKey()
-        val turnstile =
-            if (siteKey.isNotEmpty()) TurnstileMintPolicy(WebViewTurnstileMinter(this, siteKey)) else null
-        // The Keystore-backed store is built here (platform storage is a :app concern, AAD-2) and
-        // injected, so :api stays free of Android storage types. restore() then rehydrates any
-        // persisted (or refreshable) session before the first frame, so a returning user lands in
-        // Rooms with no sign-in; it is synchronous and network-free, the twin of iOS restoring from
-        // the Keychain at ArrivalModel init.
-        val session =
-            AppSession(AppConfig.urls(), AppConfig.supabase(), http, turnstile, KeystoreTokenStore(this))
-        session.restore()
+        turnstile = if (siteKey.isNotEmpty()) TurnstileMintPolicy(WebViewTurnstileMinter(this, siteKey)) else null
+        // The process's one session, already restored from its Keystore-backed store: synchronous and
+        // network-free, so a returning user lands in Rooms with no sign-in before the first frame, the
+        // twin of iOS restoring from the Keychain at ArrivalModel init. Asked again for somebody signed
+        // out, since the store could not be read before the phone was first unlocked.
+        val session = app.session
+        if (!session.isSignedIn) session.restore()
+        session.turnstile = turnstile
         val factory = ScriptedRoomTransportFactory()
         // The cold-start half of every deep-link return: the URI arrived as this launch's intent.
         // Guarded on a fresh instance state so a recreation (rotation) never re-digests the same
         // intent: once per intent, not once per onCreate.
         if (savedInstanceState == null) dispatchDeepLink(intent)
         setContent {
-            CrossyApp(session = session, factory = factory, redirects = redirects, pendingLinks = pendingLinks)
+            CrossyApp(
+                session = session, factory = factory, redirects = redirects, pendingLinks = pendingLinks,
+                phone = NotificationsInApp(app.notifications, app.phone),
+                away = LiveRoomsInApp(app.liveRooms, app.liveRoomPhone),
+            )
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // The next screen may have set its own by now.
+        if (app.session.turnstile === turnstile) app.session.turnstile = null
     }
 
     /** The warm return: singleTask routes the deep-link VIEW intent into the standing instance. */
@@ -74,13 +87,15 @@ class MainActivity : ComponentActivity() {
         dispatchDeepLink(intent)
     }
 
-    /** Route one intent's URI. The OAuth callback keeps its own untouched lane into [redirects];
+    /** Route one intent's URI, or a press on a notification of ours. The OAuth callback keeps its own untouched lane into [redirects];
      *  every other recognized route (invite, magic link, play) goes through [DeepLinkRouter] into
      *  [pendingLinks]. Both are once-per-intent (the onCreate/onNewIntent guards above). Never logs
      *  the URI: an invite carries a code, a magic link, a crew's link or a waiting room's a token (type-only logging, the
      *  standing policy). */
     private fun dispatchDeepLink(intent: Intent?) {
         applyEndgameFlag(intent)
+        InvitationPress.of(intent)?.let(app.notifications::pressed)
+        LiveRoomPress.of(intent)?.let { app.liveRooms.pressed(it) }
         deliverAuthRedirect(intent)
         deliverPendingLink(intent)
     }

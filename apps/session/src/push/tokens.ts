@@ -54,3 +54,37 @@ export async function loadLiveTokens(
     environment: toEnvironment(r.apns_environment),
   }));
 }
+
+/** One Android phone that is following a room (`android_live_rooms`, migration 0029). */
+export interface FollowingPhone {
+  /** The Firebase installation ID. */
+  readonly token: string;
+  readonly userId: string;
+  /** When it last said that it follows the room. */
+  readonly sinceMs: number;
+}
+
+/** The Android phones following a game, inside the same window and by the same kind of read. */
+export async function loadFollowingPhones(
+  pool: Pool,
+  gameId: string,
+  nowMs: number,
+): Promise<FollowingPhone[]> {
+  const cutoff = new Date(nowMs - LIVE_ACTIVITY_MAX_AGE_MS).toISOString();
+  const { rows } = await pool.query<{
+    installation_id: string;
+    user_id: string;
+    created_at: Date;
+  }>(
+    `select installation_id, user_id, created_at
+       from android_live_rooms
+      where game_id = $1 and created_at > $2
+      order by created_at`,
+    [gameId, cutoff],
+  );
+  return rows.map((r) => ({
+    token: r.installation_id,
+    userId: r.user_id,
+    sinceMs: r.created_at.getTime(),
+  }));
+}

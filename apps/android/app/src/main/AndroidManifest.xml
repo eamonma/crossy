@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -10,6 +11,13 @@
     <!-- Invitations are asked for at once on coming back online (PROTOCOL.md section 12d). A normal
          permission: granted at install, nothing is asked. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Invitations as notifications (PROTOCOL.md section 12d). Android 13 and later ask for this, and only after
+         a press on Turn on notifications (CrossyApp). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The room left running, as a Live Update on Android 16 (section 12a). Granted at install, and Android's
+         settings can take it away: the notification is then an ordinary one. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <!-- The camera-first invite scan (JoinCameraScan): a back camera reads the host's QR. Both the
          camera and autofocus are required=false, so a device without either still installs and joins
@@ -24,8 +32,9 @@
     <!-- Cleartext is dev-only: the dev stack serves http on the emulator's host loopback
          (10.0.2.2:8790-8792). A release variant pins https and drops this (a later track). -->
     <!-- Backups and a move to another phone take everything but the links of Slop's waiting rooms, which are
-         secrets (INV-S11): data_extraction_rules from Android 12 on, backup_rules before. -->
+         secrets (INV-S11), and what the server believes of this phone and the room it follows, which are not true of another: data_extraction_rules from Android 12 on, backup_rules before. -->
     <application
+        android:name=".CrossyApplication"
         android:label="@string/common_app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -133,6 +142,30 @@
                     android:host="endgame" />
             </intent-filter>
         </activity>
+
+        <!-- Firebase hands messages over here. It is set up in code (FirebaseSetup), so its own start from a
+             google-services.json is taken out; it registers this phone only when told to, once somebody has
+             allowed notifications; and a phone is known by its installation ID, not by the older token. -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true" />
+        <service
+            android:name=".notifications.CrossyMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name=".notifications.NotNowReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".liveroom.LiveRoomDismissedReceiver"
+            android:exported="false" />
 
         <!-- The completion share card's FileProvider (design/post-game/SHARE.md; Wave 14.6): the
              download of the server-rendered card PNG lands in the cache and is handed to the system
