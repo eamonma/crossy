@@ -43,7 +43,8 @@ import crossy.ui.crews.InvitationsAnswer
 import java.time.Instant
 import kotlinx.coroutines.delay
 
-/** [state]: empty, none, one, three, unnamed, question, solved, passed, quiet, arriving, making. [count]: how many
+/** [state]: empty, none, one, three, unnamed, question, solved, passed, quiet, arriving, making, slop (two crews
+ *  have a puzzle being made and nobody was invited). [count]: how many
  *  are in the first crew. [name]: null for the usual, "none" for no name, "long" for 40 characters. */
 internal class FixtureCrews(private val state: String, count: Int = 4, name: String? = null, hardNames: Boolean = false) : CrewsPort {
     private val ids = listOf("maya", "theo", "priya", "lena", "jun", "bea", "sam", "ines", "ravi", "wes", "dot")
@@ -87,6 +88,9 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
         lastSolvedAt = solved?.let(::time),
     )
 
+    private fun making(by: String, inRoom: Boolean) =
+        CrewMaking(FixtureSlop.ROOM, by, time(0.02), 9, SlopLevel.MEDIUM, "birds of the north", here = listOf(by), inRoom = inRoom)
+
     private fun asker(i: Int) = Invitation.Asker(ids[i], names[i], inCrew = true)
     private fun puzzle(id: String, crew: Crew, title: String, by: Int, vararg here: String) =
         Invitation(id, time(0.1), asker(by), crew.brief, null, Invitation.Puzzle(face("g-$id", title), here.toList()))
@@ -125,6 +129,11 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
                 "passed" -> list.copy(passed = listOf(PassedInvitation(first, null)))
                 "quiet" -> list.copy(notices = listOf(CrewNotice.Quiet(lunch.brief), CrewNotice.Removed(CrewName("x", "Night owls"))))
                 else -> list
+            }
+            if (state == "slop") {
+                putOn(first)
+                change("sun") { it.copy(making = listOf(making("maya", inRoom = false))) }
+                change("lunch") { it.copy(making = listOf(making(YOU, inRoom = true))) }
             }
             for (row in list.waiting.map { it.invitation } + list.passed.map { it.invitation }) putOn(row)
         }

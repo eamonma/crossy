@@ -9,6 +9,39 @@
 /* Shown in the empty field as an example of what to type. Lower case, as people type. Any small, particular, slightly silly subject works; naming a thing in particular is the point. */
 "slop.ask.example" = "a pigeon's five year plan";
 
+/* What a screen reader says of the example in the empty field, after the field's label, so nobody takes the example for words already typed. words is one of the examples, for example "For example, an opera about soup". */
+"slop.ask.exampleSaid" = "For example, %1$@";
+
+/* As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. */
+"slop.ask.examples.geese" = "a wedding with too many geese";
+
+/* As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. */
+"slop.ask.examples.sea" = "one star reviews of the sea";
+
+/* As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. */
+"slop.ask.examples.soup" = "an opera about soup";
+
+/* As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. */
+"slop.ask.examples.knight" = "a knight's laundry day";
+
+/* As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. */
+"slop.ask.examples.bottle" = "the crew of a ship in a bottle";
+
+/* As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. */
+"slop.ask.examples.sofa" = "things lost in the sofa";
+
+/* As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. */
+"slop.ask.examples.moth" = "a moth in a lamp shop";
+
+/* As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. */
+"slop.ask.examples.dracula" = "dracula at the dentist";
+
+/* As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. */
+"slop.ask.examples.viking" = "a viking at the library";
+
+/* As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. */
+"slop.ask.examples.salmon" = "a salmon's morning commute";
+
 /* Under the field where someone types the words, before they ask. The one place that says a machine writes the puzzle, and that the person who asks does not see the answers either, since they are about to solve the puzzle. */
 "slop.ask.about" = "AI writes the puzzle from your words. Nobody sees the answers, including you.";
 

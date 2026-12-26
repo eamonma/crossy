@@ -40,6 +40,9 @@ data class SlopFailure(
         data object NotOpen : Why
         data class Code(val code: APIErrorCode) : Why
 
+        /** There was no crew to ask for, and why, in the crews' own words. */
+        data class NoCrew(val said: String) : Why
+
         /** Nothing a screen has words for. */
         data object Unknown : Why
     }

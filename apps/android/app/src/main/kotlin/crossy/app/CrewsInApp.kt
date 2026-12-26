@@ -29,7 +29,11 @@ import crossy.ui.crews.CrewsShelf
 import crossy.ui.crews.LocalCrewAvatars
 import crossy.ui.crews.LocalCrewsWaiting
 import crossy.ui.crews.NextGame
+import crossy.ui.crews.UNDO_LEAVING_MS
 import crossy.ui.rememberReduceMotion
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /** [CrewsShelf] over plain preferences, by account. */
@@ -50,6 +54,9 @@ internal class PrefsCrewsShelf(private val prefs: SharedPreferences) : CrewsShel
 /** How long a message with Undo stands, before the reader's own accessibility timeout lengthens it. */
 private const val MESSAGE_MS = 10_000L
 
+/** Sends a crew just left while the screens are taken down with the app behind another, or by a turned phone. */
+private val farewells = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
 /** The account's crews, for as long as the app is open, standing where [screen] says the person is. */
 @Composable
 internal fun rememberCrewsModel(session: AppSession, screen: CrewsScreen): CrewsModel {
@@ -57,15 +64,17 @@ internal fun rememberCrewsModel(session: AppSession, screen: CrewsScreen): Crews
     val scope = rememberCoroutineScope()
     val still = rememberUpdatedState(rememberReduceMotion())
     val reader = rememberUpdatedState(LocalAccessibilityManager.current)
+    fun forReader(millis: Long): Long =
+        reader.value?.calculateRecommendedTimeoutMillis(millis, containsText = true, containsControls = true) ?: millis
     val crews = remember(session) {
         CrewsModel(
-            port = RealCrews(session.api),
+            RealCrews(session.api),
             scope = scope,
             shelf = PrefsCrewsShelf(context.getSharedPreferences("crossy.crews", Context.MODE_PRIVATE)),
             lessMotion = { still.value },
-            messageFor = {
-                reader.value?.calculateRecommendedTimeoutMillis(MESSAGE_MS, containsText = true, containsControls = true) ?: MESSAGE_MS
-            },
+            messageFor = { forReader(MESSAGE_MS) },
+            undoLeavingFor = { forReader(UNDO_LEAVING_MS) },
+            farewells = farewells,
         )
     }
     LaunchedEffect(crews, screen) { crews.stand(screen) }

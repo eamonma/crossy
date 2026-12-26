@@ -6,9 +6,12 @@ package crossy.ui.slop
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
@@ -20,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import crossy.design.Theme
@@ -77,21 +81,24 @@ class SlopWaitScreenTests {
         scope.cancel()
     }
 
-    private fun show(wait: SlopWait, you: String = "mara"): SlopRoomModel {
+    private fun show(wait: SlopWait, you: String = "mara", fontScale: Float = 1f): SlopRoomModel {
         server.waits(wait)
         val model = SlopRoomModel("w1", you, server, SlopLately(SlopShelf.InMemory()), scope)
         scenario = ActivityScenario.launch(ComponentActivity::class.java)
         scenario!!.onActivity { activity ->
             activity.setContent {
-                CrossyTheme(GridGround(Theme.studio, isDark = false)) {
-                    SlopWaitScreen(
-                        model, onLeave = { went += "leave" }, onGone = { went += "gone" }, onShare = { went += "share $it" },
-                        load = { id -> loads.also { went += "load $id" } },
-                        onRoom = { id, at ->
-                            went += "room $id"
-                            start = at
-                        },
-                    )
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                    CrossyTheme(GridGround(Theme.studio, isDark = false)) {
+                        SlopWaitScreen(
+                            model, onLeave = { went += "leave" }, onGone = { went += "gone" }, onShare = { went += "share $it" },
+                            load = { id -> loads.also { went += "load $id" } },
+                            onRoom = { id, at ->
+                                went += "room $id"
+                                start = at
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -113,6 +120,52 @@ class SlopWaitScreenTests {
         text("Ivo").assertIsDisplayed()
         text(Copy.slop.wait.share).performClick()
         assertEquals(listOf("share https://crossy.party/slop/${SlopMade.token.value}"), went)
+    }
+
+    /** The news has a band of its own at every size of screen and of text: under the line, and over what is
+     *  read and pressed. */
+    private fun newsHasItsBand(fontScale: Float) {
+        val long = SlopMade.settled().let { it.copy(ask = it.ask.copy(idea = "A goose keeps a little hotel, and the answers mix the feathered with the front desk and the bill.")) }
+        for (wait in listOf(SlopMade.wait(SlopState.WORDS), long, SlopMade.wait(SlopState.STOPPED))) {
+            show(wait, fontScale = fontScale)
+            compose.waitForIdle()
+            val strip = compose.onNode(SemanticsMatcher.keyIsDefined(SlopNewsShown)).assertIsDisplayed().fetchSemanticsNode()
+            val line = when (wait.ask.state) {
+                SlopState.WORDS -> Copy.slop.line.finding
+                SlopState.STOPPED -> Copy.slop.over.stoppedYou
+                else -> Copy.slop.line.writing(count = 30)
+            }
+            assertTrue(text(line).fetchSemanticsNode().boundsInRoot.bottom <= strip.boundsInRoot.top)
+            assertEquals(strip.size.width, strip.root!!.semanticsOwner.rootSemanticsNode.size.width)
+            val people = compose.onNodeWithText(if (wait.ask.state == SlopState.STOPPED) Copy.slop.wait.sameWords else Copy.slop.wait.share)
+            assertTrue("$fontScale ${wait.ask.state}", people.fetchSemanticsNode().positionInRoot.y >= strip.boundsInRoot.bottom)
+            // At the usual text size the buttons are over the foot of the screen, with nothing to scroll.
+            val button = people.fetchSemanticsNode()
+            val foot = strip.root!!.semanticsOwner.rootSemanticsNode.size.height - 15 * button.layoutInfo.density.density
+            if (fontScale == 1f) assertTrue("${wait.ask.state} ${button.positionInRoot.y + button.size.height} over $foot", button.positionInRoot.y + button.size.height <= foot)
+            scenario?.close()
+        }
+    }
+
+    @Test
+    fun theNews_hasABandOfItsOwn() = newsHasItsBand(1f)
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-320dpi")
+    fun theNews_hasABandOfItsOwn_onASmallPhone() = newsHasItsBand(1f)
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-320dpi")
+    fun theNews_hasABandOfItsOwn_withTheLargestText() = newsHasItsBand(2f)
+
+    @Test
+    fun theNewsFollowsTheLine_andAScreenReaderHearsNone() {
+        show(SlopMade.wait(SlopState.WORDS))
+        fun news(line: String) = compose.onNode(SemanticsMatcher.expectValue(SlopNewsShown, line)).assertIsDisplayed()
+        news("Octopus brings eight typewriters, needs one chair")
+        compose.onNode(hasText("typewriters", substring = true, ignoreCase = true)).assertDoesNotExist()
+        server.waits(SlopMade.settled())
+        until { runCatching { news("Octopus asks intern to hold ninth typewriter") }.isSuccess }
     }
 
     @Test
