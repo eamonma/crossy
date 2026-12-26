@@ -2881,7 +2881,7 @@ public enum Copy {
         public static var typeInstead: String { CopyTable.string("join.typeInstead", "Join") }
 
         /// Invite code or link
-        /// Note: Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label.
+        /// Note: Label of the field for the room's invite code. A pasted invite link works too. On iOS and Android the field is a row of eight squares and this is its spoken label; on web it stands over a plain field, in Join with code.
         public static var field: String { CopyTable.string("join.field", "Join") }
 
         /// The camera's off for Crossy. Type the code, or turn the camera on in Settings.
@@ -2922,7 +2922,7 @@ public enum Copy {
             public static var notFound: String { CopyTable.string("join.error.notFound", "Join") }
 
             /// That isn't a code Crossy recognizes.
-            /// Note: Shown when the server could not read what was sent as a code.
+            /// Note: Shown when what was sent could not be read as a code, and on web also when no room has the code that was typed.
             public static var invalidCode: String { CopyTable.string("join.error.invalidCode", "Join") }
         }
 
@@ -4150,8 +4150,8 @@ public enum Copy {
                 /// Note: Title of the confirmation dialog.
                 public static var title: String { CopyTable.string("settings.account.deleteConfirm.title", "Settings") }
 
-                /// This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.
-                /// Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
+                /// This can't be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.
+                /// Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
                 public static var body: String { CopyTable.string("settings.account.deleteConfirm.body", "Settings") }
 
                 /// Delete account

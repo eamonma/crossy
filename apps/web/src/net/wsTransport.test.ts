@@ -298,3 +298,96 @@ describe("ws transport unknown notices (PROTOCOL.md section 3)", () => {
     expect(onConnectionLost).not.toHaveBeenCalled();
   });
 });
+
+describe("ws transport refusals (PROTOCOL.md section 11)", () => {
+  function open(): {
+    transport: WsTransport;
+    sockets: FakeSocket[];
+    delivered: string[];
+    refused: string[];
+  } {
+    const sockets: FakeSocket[] = [];
+    const delivered: string[] = [];
+    const refused: string[] = [];
+    const transport = new WsTransport({
+      url: "wss://session.test/games/g1/ws",
+      getToken: () => Promise.resolve("token-1"),
+      onMessage: (message) => delivered.push(message.type),
+      onConnectionLost: () => undefined,
+      onRefused: (code) => refused.push(code),
+      createSocket: (() => {
+        const socket = new FakeSocket();
+        sockets.push(socket);
+        return socket;
+      }) as unknown as (url: string) => WebSocket,
+    });
+    live = transport;
+    transport.connect();
+    sockets[0]!.open();
+    return { transport, sockets, delivered, refused };
+  }
+  const say = (socket: FakeSocket, frame: unknown): void =>
+    socket.onmessage?.({ data: JSON.stringify(frame) } as MessageEvent);
+  const fatal = (code: string): unknown => ({
+    type: "error",
+    code,
+    message: "",
+    fatal: true,
+  });
+
+  it.each([
+    "DENIED",
+    "NOT_PARTICIPANT",
+    "GAME_NOT_FOUND",
+    "PROTOCOL_VERSION_UNSUPPORTED",
+  ])("%s is the answer however often it is asked: no redial", async (code) => {
+    const { sockets, delivered, refused } = open();
+    await flush();
+    say(sockets[0]!, fatal(code));
+    sockets[0]!.drop(1008);
+    await flush();
+    expect(refused).toEqual([code]);
+    // The store still hears the frame, as the vectors have it.
+    expect(delivered).toEqual(["error"]);
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("a removal is final too, and reads as DENIED", async () => {
+    const { sockets, delivered, refused } = open();
+    await flush();
+    say(sockets[0]!, { type: "kicked", reason: "removed by the host" });
+    sockets[0]!.drop(1008);
+    await flush();
+    expect(refused).toEqual(["DENIED"]);
+    expect(delivered).toEqual(["kicked"]);
+    expect(sockets).toHaveLength(1);
+  });
+
+  it.each(["UNAUTHORIZED", "INTERNAL"])(
+    "%s may pass, so it is dialled again",
+    async (code) => {
+      const { sockets, refused } = open();
+      await flush();
+      say(sockets[0]!, fatal(code));
+      sockets[0]!.drop(1008);
+      await flush();
+      expect(refused).toEqual([]);
+      expect(sockets).toHaveLength(2);
+    },
+  );
+
+  it("a lost connection is dialled for ever", async () => {
+    vi.useFakeTimers();
+    try {
+      const { sockets, refused } = open();
+      for (let i = 0; i < 40; i++) {
+        sockets.at(-1)!.drop();
+        await vi.advanceTimersByTimeAsync(60_000);
+      }
+      expect(sockets).toHaveLength(41);
+      expect(refused).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

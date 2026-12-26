@@ -84,6 +84,12 @@ export function preservedParams(params: URLSearchParams): URLSearchParams {
   return next;
 }
 
+/** Whether the invite host sent somebody to home because their link names no room
+ * (apps/api/src/invite-host/routes.ts). Leaving for home by `homeHref` drops it. */
+export function linkUnknown(params: URLSearchParams): boolean {
+  return params.get("link") === "unknown";
+}
+
 function qs(p: URLSearchParams): string {
   const s = p.toString();
   return s === "" ? "" : `?${s}`;

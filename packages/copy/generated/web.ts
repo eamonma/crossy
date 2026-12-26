@@ -257,7 +257,7 @@ export const arrival = {
       sendFailed: "Couldn’t send the code. Check the address and try again.",
       /**
        * Too many tries just now. Wait a moment, then try again.
-       * Note: Shown on the email or code step when the person sent or tried codes too often in a short time.
+       * Note: Shown on the email or code step when the person sent or tried codes too often in a short time. Also when somebody tried to join rooms too often, by a link or in Join with code.
        */
       rateLimited: "Too many tries just now. Wait a moment, then try again.",
     },
@@ -877,6 +877,13 @@ export const common = {
      * Note: Shown in a development build with no server address set, when a room is opened or a game is started. Seen by developers. API_BASE is a setting's name; keep it as is.
      */
     noServer: "No server is configured. Set API_BASE and reload.",
+  },
+  page: {
+    /**
+     * This page didn't load
+     * Note: Heading shown in place of a page of the web app that broke or whose files could not be loaded, beside Crosstopher. Try again (join.failed.retry) and Back to start (join.failed.back) follow; without a connection the sentence for that comes between.
+     */
+    loadFailed: "This page didn’t load",
   },
   /**
    * {cols} × {rows}
@@ -4156,6 +4163,11 @@ export const endgame = {
 
 export const join = {
   /**
+   * Invite code or link
+   * Note: Label of the field for the room's invite code. A pasted invite link works too. On iOS and Android the field is a row of eight squares and this is its spoken label; on web it stands over a plain field, in Join with code.
+   */
+  field: "Invite code or link",
+  /**
    * Join
    * Note: Button that joins the room whose code is in the field.
    */
@@ -4168,7 +4180,7 @@ export const join = {
     notFound: "That link doesn’t match any room.",
     /**
      * That isn't a code Crossy recognizes.
-     * Note: Shown when the server could not read what was sent as a code.
+     * Note: Shown when what was sent could not be read as a code, and on web also when no room has the code that was typed.
      */
     invalidCode: "That isn’t a code Crossy recognizes.",
     /**
@@ -4195,12 +4207,12 @@ export const join = {
     title: "This room won’t open",
     /**
      * Try again
-     * Note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
+     * Note: Button under This room won't open, above Back to start, when the reason was the network or the server, not the link. It tries to open the room again. Also under This page didn't load, where it loads the page again.
      */
     retry: "Try again",
     /**
      * Back to start
-     * Note: Button under This room won't open. It goes to the home page.
+     * Note: Button under This room won't open, and under This page didn't load. It goes to the home page.
      */
     back: "Back to start",
   },
@@ -4235,6 +4247,11 @@ export const join = {
      * Note: Quiet link under Get the Crossy app. It opens this room in the app on this iPhone or iPad. Also on the page behind a Slop waiting room's link, where it opens that link in the app.
      */
     openApp: "Already have the app? Open Crossy",
+    /**
+     * Nothing happened? Update Crossy, or carry on here.
+     * Note: Appears under Already have the app? Open Crossy on the pages behind a crew's link and a Slop waiting room's link, about two seconds after a press that left the page where it was. An app from before crews or Slop does nothing with such a link. Crossy is the app's name; here is this page, which has the same way in.
+     */
+    openAppNothing: "Nothing happened? Update Crossy, or carry on here.",
     /**
      * or solve on the web
      * Note: Words set in a dashed rule between the app buttons and the sign-in buttons, which solve in the browser. Hidden from screen readers.
@@ -5770,7 +5787,7 @@ export const rooms = {
   loading: "Loading your rooms…",
   /**
    * Couldn't load your rooms.
-   * Note: Shown in place of the list, on the home page and in the sidebar, when it failed to load. A Try again button follows.
+   * Note: Shown in place of the list, on the home page and in the sidebar, when it failed to load. A Try again button follows. Also over the list, when it could not be brought up to date and the rooms from before are still there, and by Show older rooms when those could not be loaded.
    */
   loadFailed: "Couldn’t load your rooms.",
   /**
@@ -5778,6 +5795,11 @@ export const rooms = {
    * Note: Button under Couldn't load your rooms. It loads the list again.
    */
   retry: "Try again",
+  /**
+   * Show older rooms
+   * Note: Button under the rooms on the home page, when there are more than the fifty made most recently. It adds fifty more to the page.
+   */
+  showOlder: "Show older rooms",
   /**
    * No rooms yet. Start a game and share the link.
    * Note: Shown in place of the list when the person is in no rooms. A Join button sits at the top of the screen.
@@ -5971,7 +5993,7 @@ export const rooms = {
   },
   /**
    * Join with code
-   * Note: Opens a form to enter an invite code.
+   * Note: Opens a form to enter an invite code or paste an invite link, and is the form's title.
    */
   joinCode: "Join with code",
 } as const;
@@ -6050,6 +6072,11 @@ export const settings = {
      * Note: Second line of the Reactions page, telling the person how to send a reaction during a game.
      */
     howToSend: "Press / in a game to open them. ! and ? send the first two.",
+    /**
+     * To send an emoji, tap one under the grid in a game.
+     * Note: Second line of the Reactions section on a phone or tablet, where there may be no keyboard. The five stand in a row under the grid of every game.
+     */
+    howToSendTouch: "To send an emoji, tap one under the grid in a game.",
     /**
      * Click one to replace it.
      * Note: Instruction above the five emoji. Choosing one opens the picker that replaces it.
@@ -6530,10 +6557,10 @@ export const settings = {
        */
       title: "Delete your account?",
       /**
-       * This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.
-       * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
+       * This can't be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.
+       * Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
        */
-      body: "This can’t be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.",
+      body: "This can’t be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.",
       /**
        * Delete account
        * Note: Destructive button in the confirmation dialog.
