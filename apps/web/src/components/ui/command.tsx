@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
-import { CheckIcon, MagnifyingGlassIcon } from "@radix-ui/react-icons";
+import { CheckIcon } from "@radix-ui/react-icons";
+import { SquareIcon } from "../../ui/SquareIcon";
 
 import { cn } from "@/lib/utils";
 import {
@@ -79,8 +80,8 @@ function CommandInput({
       className="flex h-8 items-center gap-3 border-b border-border px-4"
     >
       {leading ?? (
-        <MagnifyingGlassIcon
-          aria-hidden
+        <SquareIcon
+          name="search"
           className="size-4 shrink-0 text-text-subtle"
         />
       )}

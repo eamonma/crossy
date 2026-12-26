@@ -29,6 +29,9 @@ apps/ios/scripts/.room-derived/
 .gradle/
 apps/android/**/build/
 apps/android/local.properties
+apps/android/signing.properties
+*.jks
+*.keystore
 .kotlin/
 
 # OS / editor

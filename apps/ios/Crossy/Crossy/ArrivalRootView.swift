@@ -553,7 +553,7 @@ struct ArrivalRootView: View {
     /// design/settings/UX.md), so its pages push within the sheet.
     private var signedInShell: some View {
         TabView(selection: $tab) {
-            Tab(Copy.shell.nav.rooms, systemImage: "house", value: ShellTab.rooms) {
+            Tab(value: ShellTab.rooms) {
                 NavigationStack(path: $path) {
                     RoomsScreen(
                         loadPage: { before in await model.rooms.loadPage(before: before) },
@@ -640,9 +640,11 @@ struct ArrivalRootView: View {
                 // here has no such race, and the path empties at the start of a button
                 // pop so the bar rides that animation.
                 .toolbar(path.contains(where: \.isRoom) ? .hidden : .visible, for: .tabBar)
+            } label: {
+                Label { Text(verbatim: Copy.shell.nav.rooms) } icon: { SquareIcon.rooms.image }
             }
             .badge(model.crews.waiting)
-            Tab(Copy.shell.nav.puzzles, systemImage: "squareshape.split.3x3", value: ShellTab.puzzles) {
+            Tab(value: ShellTab.puzzles) {
                 NavigationStack(path: $puzzlesPath) {
                     PuzzlesScreen(
                         loadPage: { before in await model.puzzles.loadPage(before: before) },
@@ -699,6 +701,8 @@ struct ArrivalRootView: View {
                 // path exactly as Rooms keys off its own (and for the same first-push
                 // reason: never attached to the destination).
                 .toolbar(puzzlesPath.isEmpty ? .visible : .hidden, for: .tabBar)
+            } label: {
+                Label { Text(verbatim: Copy.shell.nav.puzzles) } icon: { SquareIcon.puzzles.image }
             }
         }
         // What a board says of the invitations: how many, on its way out.

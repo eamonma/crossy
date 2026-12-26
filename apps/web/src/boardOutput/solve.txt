@@ -1,19 +1,19 @@
 <svg class="board ph-no-capture" viewBox="0 0 216 180" role="img" aria-label="6 by 5 crossword grid">
 <g data-cell="0">
-<rect class="cell-ground" x="0" y="0" width="36" height="36" fill="var(--cell-teammate)" stroke="var(--stroke)" stroke-width="0.6" data-square="0" style="cursor:pointer;fill:color-mix(in srgb, #3BC7B4 calc(var(--teammate-coat) * 100%), var(--cell-teammate))">
+<rect class="cell-ground" x="0" y="0" width="36" height="36" fill="var(--cell-teammate)" stroke="var(--stroke)" stroke-width="0.6" data-square="0" style="cursor:pointer;fill:color-mix(in srgb, #16C2A5 calc(var(--teammate-coat) * 100%), var(--cell-teammate))">
 </rect>
 <text class="cell-mark" x="2" y="10" font-size="10" font-weight="700" fill="var(--clue-number)">1</text>
 <text class="cell-letter" data-letters="0" fill="var(--letter)" x="15" y="32" font-size="24" text-anchor="middle">
 <tspan x="15" y="32">A</tspan>
 </text>
 <g class="presence">
-<g class="presence-mark" transform="translate(27,3) scale(0.5833333333333334)" fill="#3BC7B4">
+<g class="presence-mark" transform="translate(27,3) scale(0.5833333333333334)" fill="#16C2A5">
 <path d="M0 0 L12 6 L0 12 Z">
 </path>
 </g>
-<circle class="presence-mark" cx="30" cy="30" r="5" fill="#3BC7B4">
+<circle class="presence-mark" cx="30" cy="30" r="5" fill="#16C2A5">
 </circle>
-<text class="presence-mark" x="30" y="30" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--presence-avatar-fg)">A</text>
+<text class="presence-mark" x="30" y="30" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--cell-block)">A</text>
 </g>
 </g>
 <g data-cell="1">
@@ -73,13 +73,13 @@
 <tspan x="85.5" y="69.39">RT</tspan>
 </text>
 <g class="presence">
-<g class="presence-mark" transform="translate(99,39) scale(0.5833333333333334)" fill="#9D95FF">
+<g class="presence-mark" transform="translate(99,39) scale(0.5833333333333334)" fill="#C0A8FF">
 <path d="M0 0 L6 12 L12 0 Z">
 </path>
 </g>
-<circle class="presence-mark" cx="102" cy="66" r="5" fill="#9D95FF">
+<circle class="presence-mark" cx="102" cy="66" r="5" fill="#C0A8FF">
 </circle>
-<text class="presence-mark" x="102" y="66" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--presence-avatar-fg)">B</text>
+<text class="presence-mark" x="102" y="66" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--cell-block)">B</text>
 </g>
 </g>
 <g data-cell="9">
@@ -97,7 +97,7 @@
 </rect>
 </g>
 <g data-cell="12">
-<rect class="cell-ground" x="0" y="72" width="36" height="36" fill="var(--cell-teammate)" stroke="var(--stroke)" stroke-width="0.6" data-square="12" style="cursor:pointer;fill:color-mix(in srgb, #9D95FF calc(var(--teammate-coat) * 100%), var(--cell-teammate))">
+<rect class="cell-ground" x="0" y="72" width="36" height="36" fill="var(--cell-teammate)" stroke="var(--stroke)" stroke-width="0.6" data-square="12" style="cursor:pointer;fill:color-mix(in srgb, #C0A8FF calc(var(--teammate-coat) * 100%), var(--cell-teammate))">
 </rect>
 <text class="cell-mark" x="2" y="82" font-size="10" font-weight="700" fill="var(--clue-number)">7</text>
 <text class="cell-letter" data-letters="12" fill="var(--letter)" x="13.5" y="94.30556872037914" font-size="6.812796208530805" text-anchor="middle" letter-spacing="0.20438388625592413">
@@ -105,13 +105,13 @@
 <tspan x="13.5" y="101.66338862559242">BERRY</tspan>
 </text>
 <g class="presence">
-<g class="presence-mark" transform="translate(27,75) scale(0.5833333333333334)" fill="#9D95FF">
+<g class="presence-mark" transform="translate(27,75) scale(0.5833333333333334)" fill="#C0A8FF">
 <path d="M0 0 L6 12 L12 0 Z">
 </path>
 </g>
-<circle class="presence-mark" cx="30" cy="102" r="5" fill="#9D95FF">
+<circle class="presence-mark" cx="30" cy="102" r="5" fill="#C0A8FF">
 </circle>
-<text class="presence-mark" x="30" y="102" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--presence-avatar-fg)">B</text>
+<text class="presence-mark" x="30" y="102" font-size="8" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="var(--cell-block)">B</text>
 </g>
 </g>
 <g data-cell="13">
@@ -208,7 +208,7 @@
 <tspan x="198" y="176">I</tspan>
 </text>
 </g>
-<rect class="conflict-flash" x="180" y="144" width="36" height="36" fill="#3BC7B4" pointer-events="none">
+<rect class="conflict-flash" x="180" y="144" width="36" height="36" fill="#16C2A5" pointer-events="none">
 </rect>
 <rect class="board-frame" x="1" y="1" width="214" height="178" fill="none" stroke="var(--board-frame)" stroke-width="2" pointer-events="none">
 </rect>

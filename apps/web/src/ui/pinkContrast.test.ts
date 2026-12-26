@@ -104,7 +104,7 @@ describe("Crossy pink: player colours stay the loudest thing on the board", () =
   });
 });
 
-describe("Crossy pink: player colours stay distinct from the pink, magenta and plum included", () => {
+describe("Crossy pink: player colours stay distinct from the paper's pink, pink and plum included", () => {
   for (const mode of MODES)
     it(`${mode}: every roster colour keeps 90% of its distance from the paper`, () => {
       for (const { name, colour } of player(mode))

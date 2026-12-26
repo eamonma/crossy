@@ -2,7 +2,7 @@
 // finish's bisque wave and the closing wave (or, on a quiet phone, its glaze wave after the TV's
 // titles), from FrameMetrics, logged under the tag KilnPerf, then a summary of each.
 //
-//   adb shell am start -n dev.crossy.android/crossy.app.EndgameLabActivity \
+//   adb shell am start -n party.crossy.app/crossy.app.EndgameLabActivity \
 //       --es titles thursday-four --es finish 1 --es perf 1
 //   adb logcat -s KilnPerf
 

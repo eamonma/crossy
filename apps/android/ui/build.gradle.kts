@@ -27,8 +27,7 @@ android {
 // their class files, and a 17 runtime cannot read a 21-compiled dependency.
 kotlin { jvmToolchain(21) }
 
-// TitleLabelsVectorTests reads vectors/analysis off disk by path, outside the classpath Gradle
-// fingerprints. Declared as an input of every unit-test variant so a vectors-only change reruns the
+// The vector tests read vectors/ off disk by path, outside the classpath Gradle fingerprints. Declared as an input of every unit-test variant so a vectors-only change reruns the
 // suite instead of being answered UP-TO-DATE or FROM-CACHE with a stale result.
 val sharedVectors = rootProject.file("../../vectors")
 tasks.withType<Test>().configureEach {
@@ -60,8 +59,7 @@ dependencies {
     // Test-only: virtual time for the reconnect-overlay grace flow (RoomWeatherGraceTests drives
     // RoomWeather.overlayGrace on the test scheduler, the SessionDriverTests idiom).
     testImplementation(libs.kotlinx.coroutines.test)
-    // Test-only: the JVM twin of the vector readers, so TitleLabelsVectorTests can pin
-    // TitleLadder's labels to vectors/analysis/title-labels.json (the DisplayNameVectorTests idiom).
+    // Test-only: the JVM twin of the vector readers (the DisplayNameVectorTests idiom).
     testImplementation(libs.kotlinx.serialization.json)
     testRuntimeOnly(libs.junit.platform.launcher)
     // Test-only: Compose UI tests on the JVM (RoomDeckBackspaceTests), JUnit 4 under Robolectric,

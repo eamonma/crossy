@@ -115,7 +115,7 @@ struct FlareCallKey: View {
             Text(verbatim: face.initial)
                 .font(.system(size: puckDiameter * 0.5, weight: .bold))
                 .foregroundStyle(
-                    Color(rgb: face.resting ? face.color : ground.board.cell))
+                    Color(rgb: face.resting ? face.color : ground.initialInk(on: face.color)))
         }
         .frame(width: puckDiameter, height: puckDiameter)
     }

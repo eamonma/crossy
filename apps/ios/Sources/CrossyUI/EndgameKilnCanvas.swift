@@ -8,7 +8,7 @@
 // The tile is the reveal's own porcelain (Resources/Kiln): the bisque, the glaze's shading and sheen,
 // and the shadow, the colour a flat fill clipped to the tile. The glazes (the porcelain board's
 // numbers): a solver's own colour thinned 60% over the bone body for the closing wave; blocks in
-// Crosstopher's ink; the amber guard fires the ochre player toward umber, so a satin ochre never
+// Crosstopher's ink; the amber guard fires the gold player toward umber, so a satin gold never
 // reads as the house gold. An animal's glaze is clear: white porcelain, in no one's colour.
 
 import CrossyDesign
@@ -108,15 +108,15 @@ enum KilnColor {
     /// The bone body a thin glaze shows, and a clear glaze in no one's colour.
     static let bone = CrossyDesign.RGBColor(0xEDEAE2)
     static let clear = CrossyDesign.RGBColor(0xF7F5F0)
-    /// What the amber guard fires the ochre player toward.
+    /// What the amber guard fires the gold player toward.
     static let umber = CrossyDesign.RGBColor(0x5A2E0E)
     /// The closing wave's glaze: a solver's colour, this much of it over the bone.
     static let thin = 0.6
 
-    /// The amber guard: the ochre player's colour fired toward umber.
+    /// The amber guard: the gold player's colour fired toward umber.
     static func guarded(_ c: CrossyDesign.RGBColor) -> CrossyDesign.RGBColor {
-        let ochre = IdentityRoster.ochre
-        return c == ochre.lightGround || c == ochre.darkGround ? mix(c, umber, 0.32) : c
+        let gold = IdentityRoster.gold
+        return c == gold.lightGround || c == gold.darkGround ? mix(c, umber, 0.32) : c
     }
 
     static func thinned(_ c: CrossyDesign.RGBColor) -> CrossyDesign.RGBColor { mix(c, bone, 1 - thin) }
