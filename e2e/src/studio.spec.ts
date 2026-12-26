@@ -1,14 +1,14 @@
 // Making a crossword from nothing to a clue, on a phone (design/studio/ARCHITECTURE.md): theme
 // entries, a grid built and filled round them, the words accepted, a clue written, and all of it
-// there after a reload. The built client as static files and no backend at all: the Studio keeps a
-// puzzle in the browser and asks no server for anything, which this holds it to. Autofill is the
+// there after a reload. The built client as static files and no backend at all: for an account without
+// the feature the Studio keeps a puzzle in the browser and sends it nowhere, which this holds it to. Autofill is the
 // real one, in its worker, over the real word list.
 
 import { expect, test } from "@playwright/test";
 import type { Browser } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
-import { PINNED } from "./settle";
+import { API, makerPage } from "./makerPage";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -24,25 +24,30 @@ test.afterAll(async () => {
 });
 
 test("a puzzle made on a phone is all there after a reload, with no server", async () => {
-  const context = await browser.newContext({
-    ...PINNED,
-    viewport: { width: 390, height: 699 },
-    isMobile: true,
-    hasTouch: true,
-    // The first search is not played, so the letters are in as soon as they are found.
-    reducedMotion: "reduce",
-  });
-  const page = await context.newPage();
   const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
   const elsewhere: string[] = [];
-  page.on("request", (request) => {
-    const url = request.url();
-    if (/^https?:/.test(url) && !url.startsWith(web.url)) elsewhere.push(url);
+  /** What the API was sent of a puzzle. */
+  const sent: string[] = [];
+  // Motion is reduced, so the first search is not played and the letters are in as soon as they are
+  // found.
+  const page = await makerPage(browser, web.url, "/studio", {
+    width: 390,
+    height: 699,
+    phone: true,
+    ready(page) {
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("request", (request) => {
+        const url = request.url();
+        if (url.startsWith(`${API}/`)) {
+          if (url.includes("/studio/") && request.method() !== "GET")
+            sent.push(`${request.method()} ${url}`);
+        } else if (/^https?:/.test(url) && !url.startsWith(web.url))
+          elsewhere.push(url);
+      });
+    },
   });
   const tab = (name: string) => page.getByRole("tab", { name, exact: true });
 
-  await page.goto(`${web.url}/studio`);
   await page.getByRole("button", { name: "New puzzle" }).tap();
   // So small that every search ends at once. A search starts from a new seed each time and has half a
   // minute: at 15 a side, on a busy machine, a poor seed finds no grid in it.
@@ -84,5 +89,6 @@ test("a puzzle made on a phone is all there after a reload, with no server", asy
 
   expect(errors).toEqual([]);
   expect(elsewhere).toEqual([]);
-  await context.close();
+  expect(sent).toEqual([]);
+  await page.context().close();
 });

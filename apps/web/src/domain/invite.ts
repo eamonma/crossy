@@ -42,6 +42,40 @@ export function buildShareUrl(args: { code: string | null }): string | null {
   return `${INVITE_ORIGIN}/${code}`;
 }
 
+/** One invite code, in either case (PROTOCOL.md §12; ASCII only, INV-1). */
+const CODE = /^[2-9A-HJ-NP-Za-hj-np-z]{8}$/;
+
+const asCode = (text: string): string | null =>
+  CODE.test(text) ? text.toUpperCase() : null;
+
+/** Whether somebody pasted a link, or the start of one, and not a code. */
+export const looksLikeLink = (text: string): boolean => /[/.:]/.test(text);
+
+/**
+ * The invite code in what somebody typed or pasted, or null: the code itself with any spaces or
+ * hyphens, a link with `?code=`, `/g/{code}`, or the short link. What the phones read (iOS InviteScan),
+ * and a link that lost its `https://` on the way too.
+ */
+export function inviteCodeIn(text: string): string | null {
+  const bare = asCode(text.replace(/[\s-]/g, ""));
+  if (bare !== null) return bare;
+  const link = text.trim();
+  if (!looksLikeLink(link)) return null;
+  let url: URL;
+  try {
+    url = new URL(
+      /^[a-z][a-z0-9+.-]*:\/\//i.test(link) ? link : `https://${link}`,
+    );
+  } catch {
+    return null;
+  }
+  const named = url.searchParams.get("code");
+  if (named !== null) return asCode(named);
+  const path = url.pathname.split("/").filter((segment) => segment !== "");
+  if (path.length === 2 && path[0] === "g") return asCode(path[1]!);
+  return path.length === 1 ? asCode(path[0]!) : null;
+}
+
 /**
  * Build the `crossy://` deep link that hands a signed-out invitee straight into the iOS app,
  * bypassing web sign-in. Universal Links already open the app from a QR or a Messages tap, but

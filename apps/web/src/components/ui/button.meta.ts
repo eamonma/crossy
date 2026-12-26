@@ -47,7 +47,7 @@ export const buttonMeta = {
     maxPerView: { prop: "variant", value: "default", max: 1 },
   },
   example: `<Button type="button" variant="secondary" onClick={() => setAll(true)}>
-  {Copy.create.all.show}
+  {Copy.create.change}
 </Button>
 <Button type="submit" variant="default" disabled={game.starting}>
   {game.starting && <Spinner />}

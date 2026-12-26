@@ -410,7 +410,47 @@ one.
 **Deletion.** Section 1. `created_by`, `asked_by` and `removed_by` keep an id with no name behind it, as
 `cell_events` does.
 
-## 8. What each app decides for itself
+## 8. What the server is not told yet
+
+**The server hears of a crew when there is something to keep, and of a leaving when the time to undo it
+has passed.** Both are the app's alone: no route, row or message changes.
+
+**New crew keeps nothing.** It opens a crew's page with the reader at the table, and sends nothing. The
+first of these makes the crew, once: a name is saved, the link is copied or shared, or a puzzle is started
+with it, a game or one of Slop's. From then on the page is that crew's, without being drawn again. The
+page has no invitations switch, no Replace crew link and no Leave crew before that, since there is nobody
+to invite, no link and nothing to leave. Making a crew at a finish has people in it, and is sent at once.
+
+- Starting needs the crew's id, so the crew is made first. If the puzzle is then refused, the crew stays,
+  and the next try is for the same one.
+- Safari lets a page write to the clipboard only inside the press. The link is still on its way then, so
+  the page hands over a promise of it (`apps/web/src/lib/clipboard.ts`).
+
+**Leaving waits eight seconds.** The crew and its invitations go from every list at once, and "You left
+{crew}." stands with Undo. The time starts again when the pointer or the keyboard leaves the line. Undo
+sends nothing, so it brings back what a leave and a rejoin would lose: the colour, how long somebody has
+been in the crew, who can remove people, and a crew of one, which would have ended. Opening the crew's
+page or its link meanwhile is Undo too. Each crew that is left has a line and a time of its own.
+
+- The app sends at once when it may not be there later: the page is hidden or closed, or the reader signs
+  out. It also sends before the reader joins or makes a crew, or the limit of twenty would count a crew
+  they have left. Someone who looks at another tab can no longer undo, which is the price of a leaving
+  that is never lost.
+- Focus moves to Undo, because the button that was pressed has gone and the line is the last thing on the
+  page. Only focus from the keyboard holds the line: a mouse user's focus would hold it for good.
+- A failure brings the crew back, with a sentence.
+- Nothing is sent for an account that is being deleted. The deletion leaves its crews, and a request after
+  it would write the person's name back (`apps/api/src/auth/jit-upsert.ts`).
+
+**The question offers the quieter thing.** While the reader's invitations from the crew are on, Turn off
+invitations stands beside Leave crew. When they are off or paused there is nothing to turn off.
+
+**A puzzle being made comes first in a crew's line.** Home says "Theo is making a puzzle" before what is
+being solved: making takes minutes, and a puzzle on the table can stay for days. The picture still shows
+the one on the table. On the web a press on the picture opens the crew's page, where each has its way in.
+Where the picture has a menu, the menu has a way into both.
+
+## 9. What each app decides for itself
 
 The answer is data and the words are each app's. `crewTitle` gives the names to say for a crew nobody
 named, and each app joins them by its own list rules and has its own words for "Someone", "2 more" and a

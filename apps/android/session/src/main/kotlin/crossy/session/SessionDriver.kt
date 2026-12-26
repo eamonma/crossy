@@ -8,12 +8,17 @@
 
 package crossy.session
 
+import crossy.protocol.ClientMessage
+import crossy.protocol.ErrorCode
+import crossy.protocol.ServerMessage
 import crossy.store.GameStore
 import crossy.store.ReconnectPolicy
 import crossy.store.Transport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -30,22 +35,27 @@ import kotlinx.coroutines.withContext
  * root feeds it to the room chrome's reconnect countdown (DESIGN.md §8). The store owns the delay
  * (AD-6); the driver owns the clock, so the deadline is computed here and never in the store, which
  * holds no clock. Null by default: previews and vector tests want no deadline.
+ *
+ * [onRefused] fires once, as the loop ends, when the server refused the person in a way no redial can
+ * change ([isFinal]): they were removed while their phone slept, say, so `kicked` never reached them.
  */
 public class SessionDriver(
     private val store: GameStore,
     private val clock: SessionClock = MonotonicSessionClock(),
     private val onReconnectScheduled: ((deadlineEpochMillis: Long) -> Unit)? = null,
+    private val onRefused: ((ErrorCode) -> Unit)? = null,
     private val makeTransport: () -> Transport,
 ) {
     /**
      * The loop: dial immediately, run the store's mailbox until the inbound flow completes (the
      * drop, PROTOCOL.md §7), report survival, sleep the policy's next delay, redial. Returns on
      * cancellation (deliberate teardown, closing the live socket with 1000) or when the token
-     * provider says signed out (the web transport's stop-not-busy-loop posture, mirrored).
+     * provider says signed out (the web transport's stop-not-busy-loop posture, mirrored), or when the
+     * server's refusal is final.
      */
     public suspend fun run(): Unit = coroutineScope {
         while (true) {
-            val transport = makeTransport()
+            val transport = RefusalWatch(makeTransport())
             try {
                 transport.connect()
             } catch (e: CancellationException) {
@@ -75,6 +85,11 @@ public class SessionDriver(
                 throw e
             }
             heartbeat.cancel()
+            transport.refusal?.let { refusal ->
+                transport.close()
+                onRefused?.invoke(refusal)
+                return@coroutineScope
+            }
             // The duration arrives at the store as data; 30 s or more resets the schedule there,
             // never here (PROTOCOL.md §7; AD-6).
             store.connectionSurvived(clock.now() - openedAt)
@@ -104,4 +119,38 @@ public class SessionDriver(
             store.heartbeat()
         }
     }
+}
+
+/**
+ * The refusals a redial cannot change (PROTOCOL.md §11): the denylist, the membership, the game and the
+ * version stay what they are. `INTERNAL` means reconnect, and `UNAUTHORIZED` is about a token every dial
+ * reads afresh, so both are dialled again.
+ */
+internal val ErrorCode.isFinal: Boolean
+    get() = when (this) {
+        ErrorCode.DENIED,
+        ErrorCode.NOT_PARTICIPANT,
+        ErrorCode.GAME_NOT_FOUND,
+        ErrorCode.PROTOCOL_VERSION_UNSUPPORTED,
+        -> true
+        else -> false
+    }
+
+/** One attempt's transport, keeping the final refusal it carried. The store reads the refusal as it reads
+ *  every fatal error (§7), and the inbound flow ends there. */
+private class RefusalWatch(private val transport: Transport) : Transport {
+    var refusal: ErrorCode? = null
+        private set
+
+    override val inbound: Flow<ServerMessage> = transport.inbound.transformWhile { message ->
+        emit(message)
+        refusal = (message as? ServerMessage.Error)?.message?.takeIf { it.fatal && it.code.isFinal }?.code
+        refusal == null
+    }
+
+    override suspend fun connect() = transport.connect()
+
+    override suspend fun send(message: ClientMessage) = transport.send(message)
+
+    override suspend fun close() = transport.close()
 }

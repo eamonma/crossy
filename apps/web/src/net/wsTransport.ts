@@ -9,11 +9,29 @@ import {
   decodeServerMessage,
   encode,
 } from "@crossy/protocol";
-import type { ClientMessage, ServerMessage } from "@crossy/protocol";
+import type { ClientMessage, ErrorCode, ServerMessage } from "@crossy/protocol";
 import type { GameTransport } from "../store/transport";
 import { BackoffSchedule } from "./backoff";
 
 const HEARTBEAT_INTERVAL_MS = 15_000; // PROTOCOL.md section 9
+
+/** The fatal errors that are the same however often they are asked for (PROTOCOL.md section 11).
+ * Not UNAUTHORIZED: every hello takes a fresh token, and an account that is truly signed out has
+ * none to send. Not INTERNAL, whose fatal form means reconnect. */
+const FINAL: ReadonlySet<ErrorCode> = new Set<ErrorCode>([
+  "DENIED",
+  "NOT_PARTICIPANT",
+  "GAME_NOT_FOUND",
+  "PROTOCOL_VERSION_UNSUPPORTED",
+]);
+
+/** Why the server will not have this person in the room, or null when it may yet. A `kicked` notice
+ * is what the next hello would be told: DENIED. */
+function finalRefusal(message: ServerMessage): ErrorCode | null {
+  if (message.type === "kicked") return "DENIED";
+  if (message.type !== "error" || !message.fatal) return null;
+  return FINAL.has(message.code) ? message.code : null;
+}
 
 export interface WsTransportOptions {
   /** wss://{session-host}/games/{gameId}/ws (PROTOCOL.md section 2). */
@@ -33,6 +51,9 @@ export interface WsTransportOptions {
   onMessage: (message: ServerMessage) => void;
   /** The socket dropped; typically store.connectionLost. Reconnection is internal. */
   onConnectionLost: () => void;
+  /** The server's last word on this person and this room: the transport has stopped. A connection
+   * that was only lost never comes here; it is dialled for ever. */
+  onRefused?: (code: ErrorCode) => void;
   /** Injectable for tests and non-browser contexts; defaults to the browser API. */
   createSocket?: (url: string) => WebSocket;
 }
@@ -77,6 +98,10 @@ export class WsTransport implements GameTransport {
         return;
       }
       this.options.onMessage(decoded.value);
+      const refusal = finalRefusal(decoded.value);
+      if (refusal === null) return;
+      this.close();
+      this.options.onRefused?.(refusal);
     };
 
     socket.onclose = (event: CloseEvent) => {
@@ -94,7 +119,7 @@ export class WsTransport implements GameTransport {
       );
       this.socket = null;
       if (this.closedDeliberately) return;
-      // Both fatal-error closes (1008) and transport drops land here; the store is
+      // A fatal error that may pass (1008) and a transport drop both land here; the store is
       // already or now becomes `reconnecting` and keeps its overlay (section 7).
       // Only report survival when this socket actually opened: a failed reconnect
       // attempt (server still down) never opened, so it must not reset the backoff

@@ -2,6 +2,7 @@
 // and the URL query param is the expand/contract fallback, so old invite links keep working.
 import { describe, expect, it } from "vitest";
 import {
+  inviteCodeIn,
   buildAppLink,
   buildIosAppUrl,
   buildShareUrl,
@@ -66,5 +67,43 @@ describe("buildIosAppUrl (the /ios install page, the first-class path for invite
 
   it("returns the bare /ios when there is no code (still worth offering)", () => {
     expect(buildIosAppUrl({ code: null })).toBe("/ios");
+  });
+});
+
+describe("inviteCodeIn (PROTOCOL.md section 12: a code from any form an invite is passed on in)", () => {
+  it.each([
+    "AB23CD45",
+    "AB23-CD45",
+    " AB23 CD45 \n",
+    "https://crossy.ing/AB23CD45",
+    "https://crossy.ing/AB23CD45/",
+    "https://crossy.party/g/AB23CD45",
+    "https://crossy.party/game/g-1?code=AB23CD45&name=Tuesday%20evening",
+    "https://crossy.party/?game=g-1&code=AB23CD45",
+    "crossy://game/g-1?code=AB23CD45",
+    // As a person copies one out of a sentence.
+    "crossy.ing/AB23CD45",
+  ])("reads %j", (text) => {
+    expect(inviteCodeIn(text)).toBe("AB23CD45");
+  });
+
+  it("INV-1: reads ASCII lowercase, and no letter that only looks like one", () => {
+    expect(inviteCodeIn("ab23cd45")).toBe("AB23CD45");
+    expect(inviteCodeIn("https://crossy.ing/ab23cd45")).toBe("AB23CD45");
+    expect(inviteCodeIn("ab23cdſ5")).toBeNull();
+  });
+
+  it.each([
+    "",
+    "HELLO WORLD",
+    "WIFI:S:cafe;T:WPA;P:secret;;",
+    "AB23CD4",
+    "https://crossy.party/game/g-1",
+    "https://crossy.party/game/g-1?code=NOPE",
+    "https://crossy.party/g/AB23CD450",
+    "https://crossy.party/puzzles",
+    "https://",
+  ])("finds none in %j", (text) => {
+    expect(inviteCodeIn(text)).toBeNull();
   });
 });

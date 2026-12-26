@@ -64,7 +64,10 @@ class NewGameModel(val puzzleId: String, private val crews: CrewsModel, val next
     val you: String get() = crews.you
 
     private val known: List<Crew>
-        get() = listOfNotNull(made?.takeIf { crews.crew(it.crewId) == null }) + crews.known
+        get() = listOfNotNull(made?.takeIf { crews.crew(it.crewId) == null }) + crews.toChoose(next?.crewId)
+
+    /** The crew whose page this was asked for from. */
+    private val asked: String? get() = next?.crewId?.let(crews::idNow)
 
     private val near: NearCrew?
         get() = next?.after?.let { after ->
@@ -98,14 +101,14 @@ class NewGameModel(val puzzleId: String, private val crews: CrewsModel, val next
 
     /** Who was chosen before anybody pressed anything here. */
     private val opening: Whom
-        get() = (made?.crewId ?: next?.crewId ?: near?.crewId)?.let(Whom::OfCrew) ?: Whom.Same
+        get() = (made?.crewId ?: asked ?: near?.crewId)?.let(Whom::OfCrew) ?: Whom.Same
 
     /** What the reader has to be told before they press: that starting makes a crew, or that the crew they
      *  opened is not one of theirs. */
     val line: String?
         get() {
-            val asked = next?.crewId
-            if (asked != null && crews.crews is CrewsModel.Crews.Ready && crews.crew(asked) == null) return Copy.crews.newGame.missing
+            val asked = asked
+            if (asked != null && crews.crews is CrewsModel.Crews.Ready && known.none { it.crewId == asked }) return Copy.crews.newGame.missing
             return if (same == null) null else Copy.crews.newGame.sameLine
         }
 
@@ -121,7 +124,13 @@ class NewGameModel(val puzzleId: String, private val crews: CrewsModel, val next
 
     private suspend fun started(whom: Whom): String? {
         val crewId = when (whom) {
-            is Whom.OfCrew -> whom.crewId
+            is Whom.OfCrew -> if (whom.crewId != NEW_CREW) whom.crewId else when (val crew = crews.keepNewCrew()) {
+                is CrewsAnswer.Got -> crew.value.crewId.also { starting = Whom.OfCrew(it) }
+                is CrewsAnswer.Failed -> {
+                    problem = CrewWords.whyNot(crew.failure)
+                    return null
+                }
+            }
             Whom.Anyone -> null
             Whom.Same -> {
                 val after = next?.after ?: return null
@@ -149,4 +158,4 @@ class NewGameModel(val puzzleId: String, private val crews: CrewsModel, val next
 }
 
 /** Whether a new game has anybody to choose between. */
-fun CrewsModel.hasChoice(next: NextGame?): Boolean = isOn && (known.isNotEmpty() || next?.after != null)
+fun CrewsModel.hasChoice(next: NextGame?): Boolean = isOn && (known.isNotEmpty() || next?.after != null || next?.crewId == NEW_CREW)

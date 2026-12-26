@@ -8,7 +8,7 @@ import type { Identity } from "../identity";
 import { CrewsRoute } from "./CrewsRoute";
 import { CrewsDeskProvider, useCrewsDesk } from "./desk";
 import { emptyClosed } from "./emptyCard";
-import { HomeCrews } from "./HomeCrews";
+import { HomeCrews, crewLine } from "./HomeCrews";
 import { SidebarCrews } from "./SidebarCrews";
 import { crewPageLine } from "./CrewScreen";
 import {
@@ -66,6 +66,7 @@ const page = (identity = maya()) =>
       onCrew={went.crew}
       onRoom={went.room}
       onHome={went.home}
+      onKept={vi.fn()}
       onWait={went.wait}
       onStart={vi.fn()}
     />,
@@ -377,14 +378,27 @@ describe("home and the sidebar", () => {
     expect(open.text()).not.toContain("Crew 6");
   });
 
-  it("make a crew and open its page, where its link is", async () => {
-    const { shown } = lists([], {
-      "POST /crews": { status: 201, json: { crew: crew({ crewId: "new" }) } },
-    });
+  it("open the page of a new crew, and ask the server for nothing", async () => {
+    const { shown, api } = lists([]);
     open = await shown;
     expect(open.text()).toContain("Make a crew for the people you solve with");
+    const before = api.calls.length;
     await open.press("New crew");
     expect(went.crew).toHaveBeenCalledWith("new");
+    expect(api.calls).toHaveLength(before);
+  });
+
+  it("say that a crew's puzzle is being made, and by whom, before anything else about the crew", () => {
+    const line = (it: Crew) => crewLine(it, MAYA, new Date());
+    expect(line(crew({ making: [beingMade()] }))).toBe(
+      "Theo is making a puzzle",
+    );
+    expect(line(crew({ making: [beingMade({ askedBy: MAYA })] }))).toBe(
+      "You’re making a puzzle",
+    );
+    const both = { making: [beingMade()], on: [puzzleOn()] };
+    expect(line(crew(both))).toBe("Theo is making a puzzle");
+    expect(line(crew({ on: [puzzleOn()] }))).toBe("Solving Second Breakfast");
   });
 
   it("put away what a crew is, for good and for this account, and leave the way to make one", async () => {
@@ -411,6 +425,7 @@ describe("home and the sidebar", () => {
           onCrew={went.crew}
           onRoom={went.room}
           onHome={went.home}
+          onKept={vi.fn()}
           onWait={vi.fn()}
           onStart={vi.fn()}
         />,
@@ -419,11 +434,5 @@ describe("home and the sidebar", () => {
     expect(open.text()).toContain(about);
     expect(open.find("Close message")).toBeUndefined();
     expect(emptyClosed("theo")).toBe(false);
-  });
-
-  it("say so to someone who was asked into a crew and cannot make one yet", async () => {
-    open = await lists([crew()]).shown;
-    await open.press("New crew");
-    expect(open.text()).toContain("Your account can’t make crews yet");
   });
 });

@@ -28,8 +28,11 @@ import type {
   Versions,
   VersionsState,
 } from "../contracts";
+import { SignInButton } from "../SignInButton";
+import { useKeptFocus } from "../useKeptFocus";
 import { byDay, timeOf } from "./byDay";
 import { differences } from "./differences";
+import { VersionMenu } from "./VersionMenu";
 import "./versions.css";
 
 const words = Copy.studioVersions;
@@ -58,6 +61,7 @@ function List({
   onClose: () => void;
 }) {
   const { versions } = online;
+  const kept = useKeptFocus<HTMLElement>();
   const state = useSyncExternalStore(versions.subscribe, versions.read);
   useEffect(() => {
     void versions.refresh();
@@ -71,7 +75,12 @@ function List({
     [state.versions, online],
   );
   return (
-    <section className="sv-list" data-form={form} aria-labelledby={id}>
+    <section
+      {...kept}
+      className="sv-list"
+      data-form={form}
+      aria-labelledby={id}
+    >
       <header className="sv-top">
         <h2 id={id} className="sv-title">
           {words.title}
@@ -87,10 +96,11 @@ function List({
       </header>
       <div className="sv-scroll">
         <Naming versions={versions} state={state} />
-        {state.stop !== null && <Stopped stop={state.stop} />}
+        {state.stop !== null && <Stopped stop={state.stop} online={online} />}
         {state.trouble !== null && state.stop === null && (
           <Stopped
             stop={state.trouble === "offline" ? "offline" : "signIn"}
+            online={online}
             quiet
           />
         )}
@@ -114,13 +124,13 @@ function List({
           days.map((day) => (
             <section key={day.name}>
               <h3 className="sv-day">{day.name}</h3>
-              <ul className="sv-rows">
+              <ul className="sv-rows sv-kept">
                 {day.versions.map((version) => (
                   <VersionRow
                     key={version.id}
                     version={version}
                     chosen={chosen?.version.id === version.id ? chosen : null}
-                    busy={busy === "using"}
+                    busy={busy}
                     versions={versions}
                     studio={studio}
                   />
@@ -225,7 +235,7 @@ function VersionRow({
 }: {
   version: Version;
   chosen: ChosenVersion | null;
-  busy: boolean;
+  busy: VersionsState["busy"];
   versions: Versions;
   studio: StudioStore;
 }) {
@@ -234,7 +244,7 @@ function VersionRow({
     <li>
       <Row
         on={chosen !== null}
-        disabled={busy && chosen === null}
+        disabled={busy === "using" && chosen === null}
         onChoose={() => void versions.choose(version)}
         first={
           <>
@@ -257,10 +267,17 @@ function VersionRow({
           })}
         </span>
       </Row>
+      {version.kind === "named" && (
+        <VersionMenu
+          version={version}
+          versions={versions}
+          disabled={busy !== null}
+        />
+      )}
       {chosen !== null && (
         <Chosen
           chosen={chosen}
-          busy={busy}
+          busy={busy === "using"}
           versions={versions}
           studio={studio}
         />
@@ -395,9 +412,11 @@ function Change({
 
 function Stopped({
   stop,
+  online,
   quiet = false,
 }: {
   stop: VersionStop;
+  online: PuzzleOnline;
   quiet?: boolean;
 }) {
   const { stopped } = words;
@@ -428,12 +447,13 @@ function Stopped({
     }
   };
   return (
-    <p
+    <div
       role="alert"
       className="sv-line sv-stopped"
       data-quiet={quiet || undefined}
     >
       {line()}
-    </p>
+      {stop === "signIn" && <SignInButton online={online} size="lg" />}
+    </div>
   );
 }

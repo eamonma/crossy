@@ -40,6 +40,8 @@ export interface MakerPuzzles extends PuzzleRepository {
   isKeeping(): boolean;
   /** Put a puzzle that is on this device only in the account too. */
   saveToAccount(id: string): Promise<void>;
+  /** Whether people can start a room on a puzzle, heard from publishing it or withdrawing it here. */
+  publishedNow(id: string, published: boolean): void;
   close(): void;
 }
 
@@ -88,6 +90,14 @@ export function createMakerPuzzles({
     deleted: readonly ListedPuzzle[];
   } | null = null;
   let askedAt = -Infinity;
+  /** What publishing has said since the account last listed anything. */
+  const heard = new Map<string, boolean>();
+  /** What the account would not take, as it is here. The same again would be refused again, unless a
+   * full account has room since. */
+  const refused = new Map<
+    string,
+    { readonly revision: number; readonly full: boolean }
+  >();
   /** The puzzle being sent from here. */
   let sending: { id: string; sync: RunningSync } | null = null;
   let closed = false;
@@ -112,22 +122,45 @@ export function createMakerPuzzles({
     };
   }
 
+  /** The account has room for one puzzle more. */
+  function hasRoom(): void {
+    const waiting = [...refused].filter(([, { full }]) => full);
+    for (const [id] of waiting) refused.delete(id);
+    if (waiting.length > 0) goRound();
+  }
+
   // ---- the account's list
   async function readList(account: string, port: AccountPort): Promise<void> {
     askedAt = now();
+    const known = new Map(heard);
     const [kept, deleted] = await Promise.all([
       port.list("kept"),
       port.list("deleted"),
     ]);
     if (closed || session.read().account !== account) return;
     if (kept.status !== "listed" || deleted.status !== "listed") return;
+    const before = seen?.kept.length ?? Infinity;
     seen = { account, kept: kept.puzzles, deleted: deleted.puzzles };
+    if (kept.puzzles.length < before) hasRoom();
+    // What was heard while it was asked is later than what it says.
+    for (const [id, published] of known)
+      if (heard.get(id) === published) heard.delete(id);
+    const listed = new Map(
+      [...kept.puzzles, ...deleted.puzzles].map((puzzle) => [
+        puzzle.id,
+        puzzle,
+      ]),
+    );
     for (const row of await device.rows()) {
-      const news = isMine(row, account)
-        ? trashNews(row, kept.puzzles, deleted.puzzles)
-        : null;
+      if (!isMine(row, account)) continue;
+      const news = trashNews(row, kept.puzzles, deleted.puzzles);
       if (news !== null)
         await device.accountDeleted(row.id, news.deletedAt !== undefined, news);
+      const there = listed.get(row.id);
+      if (there === undefined || heard.has(row.id)) continue;
+      const published = there.published === true;
+      if (published !== (row.account?.published === true))
+        await device.accountPublished(row.id, published);
     }
     changed.tell();
   }
@@ -145,8 +178,10 @@ export function createMakerPuzzles({
         return true;
       case "remove": {
         const { status } = await port.remove(id);
-        if (status === "removed") await device.accountDeleted(id, true);
-        else if (status === "gone") await device.forgetAccount(id);
+        if (status === "removed") {
+          await device.accountDeleted(id, true);
+          hasRoom();
+        } else if (status === "gone") await device.forgetAccount(id);
         else return false;
         return true;
       }
@@ -154,11 +189,12 @@ export function createMakerPuzzles({
         const { status } = await port.restore(id);
         if (status === "restored") await device.accountDeleted(id, false);
         else if (status === "gone") await device.forgetAccount(id);
-        else return false;
+        // A full account may still take what is typed in the puzzles it has.
+        else return status === "refused";
         return true;
       }
       case "save":
-        return save(id);
+        return refused.get(id)?.revision === row.revision ? true : save(id);
     }
   }
   async function save(id: string): Promise<boolean> {
@@ -196,8 +232,13 @@ export function createMakerPuzzles({
         await sync.rest();
         sync.stop();
         sending = null;
-        const { status } = sync.read().status;
-        return status !== "offline" && status !== "notSignedIn";
+        const { status } = sync.read();
+        if (status.status === "refused" || status.status === "tooNew")
+          refused.set(id, {
+            revision,
+            full: status.status === "refused" && status.reason === "tooMany",
+          });
+        return status.status !== "offline" && status.status !== "notSignedIn";
       },
     );
     return goOn as boolean;
@@ -275,7 +316,13 @@ export function createMakerPuzzles({
       : device.listDeleted());
     if (who.account !== null && now() - askedAt > LIST_AGAIN_MS) goRound(true);
     const there = seen !== null && seen.account === who.account ? seen : null;
-    return listWith(here, rows, there?.[which] ?? [], who);
+    return listWith(here, rows, there?.[which] ?? [], who).map((puzzle) => {
+      const published = heard.get(puzzle.id);
+      if (published === undefined) return puzzle;
+      const now = { ...puzzle, published };
+      if (!published) delete (now as { published?: boolean }).published;
+      return now as PuzzleSummary;
+    });
   }
   /** Do it to a puzzle that is in the account and not on this device. */
   async function inAccount(
@@ -288,6 +335,7 @@ export function createMakerPuzzles({
     const { status } = await port[what](id);
     if (status === "offline" || status === "notSignedIn")
       throw new AccountUnreachable();
+    if (status === "refused") throw new Error("the account is full");
     await readList(account, port);
   }
   const rowOf = async (id: string): Promise<DevicePuzzle | undefined> =>
@@ -300,6 +348,8 @@ export function createMakerPuzzles({
     }),
     session.subscribe(() => {
       turn += 1;
+      heard.clear();
+      refused.clear();
       for (const sync of following) sync.stop();
       following.clear();
       sending?.sync.stop();
@@ -342,16 +392,29 @@ export function createMakerPuzzles({
       await device.put(id, account, held, { createdAt, savedAt });
       return device.open(id);
     },
+    async isDeleted(id) {
+      const { account } = session.read();
+      const row = await rowOf(id);
+      if (row !== undefined)
+        return (
+          (row.account === undefined || isMine(row, account)) &&
+          device.isDeleted(id)
+        );
+      if (account === null) return false;
+      const { status } = await whileSignedIn(account).open(id, null);
+      if (status === "offline" || status === "notSignedIn")
+        throw new AccountUnreachable();
+      return status === "deleted";
+    },
     save: device.save,
     async create(document, copyOf) {
       const who = session.read();
-      // A copy holds someone's work as much as the puzzle did.
-      const owner = allInAccount(who)
-        ? who.account
-        : copyOf && (await device.record(copyOf))?.owner;
-      const id = await device.create(document);
-      if (owner !== undefined) await device.give(id, owner);
-      return id;
+      // A copy holds someone's work as much as the puzzle did, whoever is here by now (INV-S10).
+      const whose = copyOf && (await device.record(copyOf))?.owner;
+      const owner = whose || (allInAccount(who) ? who.account : undefined);
+      return owner === undefined
+        ? device.create(document)
+        : device.createFor(document, owner);
     },
     async remove(id) {
       if ((await rowOf(id)) === undefined) return inAccount("remove", id);
@@ -389,7 +452,14 @@ export function createMakerPuzzles({
       const who = session.read();
       if (!allInAccount(who)) return;
       await device.give(id, who.account);
+      refused.delete(id);
       goRound();
+    },
+    publishedNow(id, published) {
+      heard.set(id, published);
+      changed.tell();
+      // For a page that starts where the account cannot be asked.
+      void device.accountPublished(id, published).catch(() => {});
     },
     close() {
       closed = true;

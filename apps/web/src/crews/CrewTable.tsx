@@ -76,7 +76,7 @@ export function CrewTable({
   /** What the picture is called. Without one it is decoration, and the words beside it say it all. */
   label?: string;
   /** What a press on a chair opens beside it. Only a table with a label has chairs to press. */
-  chairDetails?: (id: string, close: () => void) => ReactNode;
+  chairDetails?: ((id: string, close: () => void) => ReactNode) | undefined;
   /** Chairs that a press takes away and brings back. */
   toggle?: {
     readonly can: (id: string) => boolean;

@@ -22,6 +22,7 @@ import type { PressStore, SentPress } from "./pressStore";
 import { printOf } from "./print";
 
 type Heard<T> = Exclude<T, NoAnswer> | null;
+const NOT_SIGNED_IN: NoAnswer = { status: "notSignedIn" };
 const later: Later = (ms, run) => {
   const timer = setTimeout(run, ms);
   return () => clearTimeout(timer);
@@ -34,6 +35,7 @@ export function openPublishing({
   copy,
   presses,
   newKey,
+  signedIn,
   after = later,
 }: {
   id: string;
@@ -42,6 +44,8 @@ export function openPublishing({
   copy: AccountCopy;
   presses: PressStore;
   newKey: () => string;
+  /** Who is signed in at this moment. */
+  signedIn: () => string | null;
   after?: Later;
 }): Publishing {
   const told = createListeners();
@@ -67,6 +71,15 @@ export function openPublishing({
         put({ trouble: asking.trouble() });
     },
   });
+  /** Ask until there is an answer, in this maker's name alone: the asking may outlast their being
+   * signed in (INV-S10). */
+  const askFor = <T extends { readonly status: string }>(
+    maker: string | null,
+    call: () => Promise<T | NoAnswer>,
+  ): Promise<T | null> =>
+    asking.ask(() =>
+      signedIn() === maker ? call() : Promise.resolve(NOT_SIGNED_IN),
+    );
   const over = (): boolean => closed;
   /** The edition people solve now. */
   const live = (): PublishedEdition | null => {
@@ -80,6 +93,28 @@ export function openPublishing({
     const answer = await asking.ask(() => port.editions(id));
     if (answer === null) return;
     show(answer.status === "listed" ? answer.editions : []);
+  }
+  /** Another device may have published the puzzle since, or withdrawn it. */
+  let listingAgain = false;
+  async function listAgain(): Promise<void> {
+    if (state.editions === null || listingAgain) return;
+    listingAgain = true;
+    let before: readonly PublishedEdition[];
+    do {
+      before = state.editions;
+      const answer = await asking.ask(() => port.editions(id));
+      if (answer?.status !== "listed") break;
+      // What was published or withdrawn here while this was asked is later than what it says.
+      if (state.editions === before) {
+        const [was] = before;
+        const [is] = answer.editions;
+        // Most looks bring no news, and what is known of the latest one stands.
+        if (is?.number !== was?.number || is?.withdrawnAt !== was?.withdrawnAt)
+          show(answer.editions);
+        break;
+      }
+    } while (!closed);
+    listingAgain = false;
   }
   function show(editions: readonly PublishedEdition[]): void {
     const before = live();
@@ -142,7 +177,7 @@ export function openPublishing({
   // ---- a press
   async function finish(press: SentPress): Promise<void> {
     put({ publishing: "sent" });
-    const answer = await asking.ask(() =>
+    const answer = await askFor(press.account ?? signedIn(), () =>
       port.publish(id, press.revision, press.key),
     );
     if (answer === null) return; // The next page asks, with the same key.
@@ -166,18 +201,20 @@ export function openPublishing({
   // ---- rooms
   async function findRoom(
     puzzleId: string,
-    /** One that is known already is not the one just asked for. */
+    /** One that is known already is not the one just asked for. It is still there to go to. */
     not?: string,
   ): Promise<boolean> {
     const answer = await asking.ask(() => port.room(puzzleId));
     if (answer === null || live()?.puzzleId !== puzzleId) return true;
     // One was started while this was asked.
     if (state.room.step !== "looking") return true;
-    const found = answer.status === "open" && answer.room.gameId !== not;
     put({
-      room: found ? { step: "open", room: answer.room } : { step: "none" },
+      room:
+        answer.status === "open"
+          ? { step: "open", room: answer.room }
+          : { step: "none" },
     });
-    return found;
+    return answer.status === "open" && answer.room.gameId !== not;
   }
 
   /** Hear what was published once the puzzle is in the account, whatever was in the way. */
@@ -190,7 +227,13 @@ export function openPublishing({
     if (hurdle === null) await list();
     else listing = false;
   }
-  const stopHeeding = copy.subscribe(() => void heed());
+  /** The last press came to nothing for want of the account's copy, which may be had by now. */
+  let waited: PublishingState["stop"] = null;
+  const stopHeeding = copy.subscribe(() => {
+    void heed();
+    if (waited !== null && state.stop === waited && copy.hurdle() === null)
+      put({ stop: null });
+  });
   void heed();
   const left = presses.sent(id);
   if (left !== null) void finish(left);
@@ -202,14 +245,23 @@ export function openPublishing({
       if (state.publishing !== null || closed) return;
       const print = printOf(document);
       const key = newKey();
+      const maker = signedIn();
       put({ publishing: "saving", stop: null });
       const held = await whenSaved(copy, over);
       if (held === null) return;
-      if (typeof held === "string")
-        return put({ publishing: null, stop: { why: held } });
+      if (typeof held === "string") {
+        const stop = { why: held };
+        waited = held === "clash" ? null : stop;
+        return put({ publishing: null, stop });
+      }
       if (printOf(held.document) !== print)
         return put({ publishing: null, stop: { why: "movedOn" } });
-      const press = { key, revision: held.revision, print };
+      const press = {
+        key,
+        ...(maker !== null && { account: maker }),
+        revision: held.revision,
+        print,
+      };
       presses.keepSent(id, press);
       await finish(press);
     },
@@ -217,7 +269,9 @@ export function openPublishing({
       const edition = live();
       if (edition === null || state.withdrawing) return;
       put({ withdrawing: true, stop: null });
-      const answer = await asking.ask(() => port.withdraw(id, edition.number));
+      const answer = await askFor(signedIn(), () =>
+        port.withdraw(id, edition.number),
+      );
       if (answer === null) return;
       put({ withdrawing: false });
       if (answer.status === "withdrawn") show(withEdition(answer.edition));
@@ -227,15 +281,15 @@ export function openPublishing({
       const edition = live();
       if (edition === null || state.room.step === "starting") return;
       const { puzzleId } = edition;
-      const before =
-        state.room.step === "open" ? state.room.room.gameId : undefined;
+      const { room } = state;
+      const before = room.step === "open" ? room.room.gameId : undefined;
       put({ room: { step: "starting" }, stop: null });
       const answer = await port.startRoom(puzzleId);
       if (closed || live()?.puzzleId !== puzzleId) return;
       if (answer.status === "open")
         return put({ room: { step: "open", room: answer.room } });
       if (answer.status === "notSignedIn")
-        return put({ room: { step: "none" }, stop: { why: "signIn" } });
+        return put({ room, stop: { why: "signIn" } });
       if (answer.status === "none") {
         // Withdrawn or replaced from another device.
         put({ room: { step: "none" }, stop: { why: "noRoom" } });
@@ -245,7 +299,10 @@ export function openPublishing({
       put({ room: { step: "looking" } });
       if (!(await findRoom(puzzleId, before))) put({ stop: { why: "noRoom" } });
     },
-    wake: () => asking.wake(),
+    wake() {
+      asking.wake();
+      void listAgain();
+    },
     close() {
       closed = true;
       stopHeeding();

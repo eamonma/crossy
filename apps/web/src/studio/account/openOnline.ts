@@ -23,16 +23,24 @@ export interface OnlineDeps {
   readonly presses: PressStore;
   readonly newKey: () => string;
   readonly now: () => number;
+  /** Go to where a person signs in, which comes back to this page. */
+  readonly signIn: () => void;
   readonly after?: Later;
 }
 
 export function openOnline(
   puzzle: OpenedPuzzle,
-  { session, moments, presses, newKey, now, after, ...ports }: OnlineDeps,
-  ways: Pick<
-    PuzzleOnline,
-    "saveToAccount" | "signInHref" | "inviteHref" | "roomHref"
-  >,
+  {
+    session,
+    moments,
+    presses,
+    newKey,
+    now,
+    signIn,
+    after,
+    ...ports
+  }: OnlineDeps,
+  ways: Pick<PuzzleOnline, "saveToAccount" | "inviteHref" | "roomHref">,
 ): PuzzleOnline & { close(): void } {
   const { id } = puzzle.store.read();
   /** Why this page sends the puzzle to no account at all. */
@@ -58,6 +66,7 @@ export function openOnline(
     copy,
     presses,
     newKey,
+    signedIn: () => session.read().account,
     ...timers,
   });
   const wake = (): void => {
@@ -89,6 +98,7 @@ export function openOnline(
     editHere: puzzle.editHere,
     restore: () => void puzzle.restore().catch(() => {}),
     now,
+    signIn,
     ...ways,
     close() {
       for (const stop of stops) stop();

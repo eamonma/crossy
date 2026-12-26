@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -22,11 +23,14 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -109,7 +113,7 @@ class CrewsScreensTests {
     private val opened = ArrayList<String>()
     private fun showRooms(fontScale: Float = 1f) = show(fontScale) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            CrewsSection(CrewsOnRooms(model, { opened += it }, { _, _ -> }, {}))
+            CrewsSection(CrewsOnRooms(model, { opened += it }, { _, on -> opened += "puzzle ${on.face.gameId}" }, { _, making -> opened += "making ${making.waitingRoomId}" }, {}))
             CrewsPassed(model)
         }
     }
@@ -125,6 +129,23 @@ class CrewsScreensTests {
         assertEquals("Solving Loose Change", pin.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
         pin.performClick()
         assertEquals(listOf("sun"), opened)
+    }
+
+    /** The picture has one menu, so each way in says which puzzle it leads to. */
+    @Test
+    fun aHeldCrewLeadsIntoThePuzzleBeingMade_andIntoTheOneOnTheTable() {
+        server.crewList = CrewsAnswer.Got(listOf(Sample.crew(on = listOf(Sample.on(inRoom = true)), making = listOf(Sample.making()))))
+        showRooms()
+        val pin = compose.onNodeWithContentDescription(Copy.crews.openCrew(crew = "Sunday crew"))
+        assertEquals("Maya Lindqvist is making a puzzle", pin.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        pin.performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNode(hasText(Copy.crews.page.joinPuzzle) and hasText("Maya Lindqvist is making a puzzle")).assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        pin.performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNode(hasText(Copy.crews.page.openPuzzle) and hasText("Loose Change")).performClick()
+        assertEquals(listOf("making w", "puzzle g"), opened)
     }
 
     @Test
@@ -190,6 +211,30 @@ class CrewsScreensTests {
     }
 
     @Test
+    fun aNewCrewsPageHasOnlyWhatAnUnmadeCrewCan_andItsLinkMakesTheCrew() {
+        val made = Sample.crew("made", name = null, people = listOf(Sample.priya))
+        server.made = CrewsAnswer.Got(made)
+        server.page = CrewsAnswer.Got(CrewPage(made, CrewLink("https://crossy.party/crew/a"), emptyList(), null))
+        show { CrewPageScreen(NEW_CREW, model, {}, {}, { opened += "start $it" }, { opened += it }, {}) }
+        compose.onNodeWithText(Copy.crews.new).assertIsDisplayed()
+        compose.onNodeWithText(Copy.crews.page.startFirst).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(Copy.crews.settings.title).performClick()
+        compose.onNodeWithText(Copy.crews.settings.name).assertIsDisplayed()
+        // No link to replace, and nothing to leave.
+        compose.onNodeWithText(Copy.crews.settings.newLink).assertDoesNotExist()
+        compose.onNodeWithText(Copy.crews.settings.leave).assertDoesNotExist()
+        assertEquals(emptyList<String>(), server.calls("make"))
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.settings.shareLink).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("make alone"), server.calls("make"))
+        assertEquals(listOf("start $NEW_CREW", "https://crossy.party/crew/a"), opened)
+        compose.onNodeWithContentDescription(Copy.crews.settings.title).performClick()
+        compose.onNodeWithText(Copy.crews.settings.leave).assertIsDisplayed()
+    }
+
+    @Test
     fun aPuzzleBeingMadeIsOnThePage_withTheWayIn() {
         showPage(Sample.crew(making = listOf(Sample.making(words = "ham"))))
         compose.onNodeWithText(Copy.crews.page.making).performScrollTo().assertIsDisplayed()
@@ -232,10 +277,30 @@ class CrewsScreensTests {
         compose.onNodeWithText(Copy.crews.settings.leave).performClick()
         compose.onNodeWithText(Copy.crews.confirm.leave.title(crew = "Sunday crew")).assertIsDisplayed()
         assertEquals(emptyList<String>(), server.calls("leave"))
+        compose.onNodeWithText(Copy.crews.confirm.leave.instead).assertIsDisplayed()
         compose.onNodeWithText(Copy.crews.confirm.leave.yes).performClick()
         compose.waitForIdle()
-        assertEquals(listOf("leave sun"), server.calls("leave"))
+        assertEquals(emptyList<String>(), server.calls("leave"))
         assertEquals(listOf("home"), opened)
+        // The page's own bar is the app's.
+        compose.onNodeWithText(Copy.crews.said.left(crew = "Sunday crew")).assertIsDisplayed()
+        compose.onNodeWithText(Copy.crews.said.undo).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.said.left(crew = "Sunday crew")).assertDoesNotExist()
+        assertEquals(listOf("sun"), model.known.map { it.crewId })
+        assertEquals(emptyList<String>(), server.calls("leave"))
+    }
+
+    @Test
+    fun aLineSwipedAwayIsSentAtOnce() {
+        server.crewList = CrewsAnswer.Got(listOf(Sample.crew()))
+        show { CrewLeftBars(model) }
+        scenario!!.onActivity { model.leave(Sample.crew(), null) }
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.said.left(crew = "Sunday crew")).performTouchInput { swipe(center, center + Offset(800f, 0f)) }
+        compose.waitForIdle()
+        compose.onNodeWithText(Copy.crews.said.left(crew = "Sunday crew")).assertDoesNotExist()
+        assertEquals(listOf("leave sun"), server.calls("leave"))
     }
 
     /** No name fits in the picture at the largest text, so the names are words under it. */

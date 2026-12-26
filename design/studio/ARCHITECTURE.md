@@ -4,7 +4,10 @@ status: proposed
 
 # The Studio: data model, versioning, API and services
 
-Status: proposal for review, 2026-12-21. Nothing here is built.
+Proposed 2026-12-21. Built: the document, saving to the device and the account, publishing, rooms
+and versions, on the web. Not built: import and export (6.4), the account's copy of the maker's
+own words, clue book, layouts and preferences (6.1 to 6.3), renaming or deleting a named version
+in the web app, and a new puzzle from an old version (4.4).
 
 The Studio is where people make crosswords in Crossy. This document decides how a puzzle in the
 making is stored, how it changes over time, how it becomes something people solve, and which
@@ -490,7 +493,9 @@ is unanswered.
 
 1. Every command updates the working copy and writes it to the device's storage at once, then at
    most every 300 ms while changes keep coming. What is still unsaved as a page closes is written
-   to storage that does not wait, and taken up when the puzzle next opens.
+   to storage that does not wait, and taken up when the puzzle next opens. If the puzzle was saved
+   from somewhere else since, that save stands, what was unsaved becomes a puzzle of its own, and a
+   line over the grid says so.
 2. After two seconds of quiet, ten seconds of typing, or at once when the page is left, the device sends
    `PUT /studio/puzzles/{id}` with the whole working copy and `If-Match: "r{base revision}"`.
 3. `200`: the sent document becomes the base.
@@ -558,10 +563,12 @@ lost is kept as a puzzle of its own.
 
 **Whose puzzle it is.** A puzzle made signed in, with the `studio` feature, belongs to that account
 and is saved there by itself. Only its maker sees it in that browser, and a copy of it is theirs
-too, even after the feature or the account's own copy is gone. Any other puzzle is nobody's: it is on
-the device, listed to whoever uses the browser, until a maker with the feature presses "Save to your
-account". Signing out deletes nothing. Whether anything is sent is decided in one place,
-`apps/web/src/studio/account/session.ts`.
+too, whoever has signed in since, even after the feature or the account's own copy is gone. The web
+Studio opens for full accounts only. Any other puzzle is nobody's: one made without the feature, or
+signed out while the Studio still opened that way. It is on the device, listed to every account that
+opens the Studio in that browser, until a maker with the feature presses "Save to your account", and
+is theirs alone from then on. Signing out deletes nothing. Whether anything is sent is decided in one
+place, `apps/web/src/studio/account/session.ts`.
 
 **What the maker reads.** "Saved" means the account has it, for a maker whose puzzles go there.
 Work that is on this device only says so. A deleted puzzle can be restored for 30 days. A browser
@@ -672,8 +679,9 @@ returns the current edition.
 saves first and publishes that revision. If the puzzle changes in between, by the maker's own typing
 or from another device, the press comes to nothing and says so: half a word typed after it is not to
 be published. The press is written down with its `Idempotency-Key` before it is sent, and asked again
-with that key until there is an answer, on the next page if this one ends. Starting a room has no
-key, so a lost answer is never asked again: the device looks for the room among the maker's own.
+with that key until there is an answer, on the next page if this one ends, and only while the maker who
+pressed is the one signed in. Starting a room has no key, so a lost answer is never asked again: the
+device looks for the room among the maker's own.
 
 **Changed since you published** compares what would be published now with what was, by one hash of
 `compile`'s result, so a private note is not a change. The device keeps the hash of what it published
@@ -716,8 +724,7 @@ Studio routes.** Six layers hold it, the first three at compile time:
    web app, and the API's games, share, archive and screens modules from importing Studio
    document code (section 10).
 3. **The golden.** `inv6-no-solution-leak.test.ts` is extended: no solving payload type contains
-   `Fill` or `Solution`, at any depth. Today it looks only for `Solution`, so a draft of plain
-   strings would pass unseen.
+   `Fill` or `Solution`, at any depth.
 4. **Grants.** The session's database role has no grant on any `studio_` table.
 5. **One door.** Every Studio read goes through one repository function that takes the caller's
    id. There is no read by puzzle id alone.

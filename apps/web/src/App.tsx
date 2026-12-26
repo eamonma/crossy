@@ -55,16 +55,20 @@ import { SettingsStrip } from "./ui/SettingsStrip";
 import { AuthBar } from "./ui/AuthBar";
 import { Landing } from "./ui/Landing";
 import { Home } from "./ui/Home";
+import type { OlderRooms } from "./ui/Home";
 import { AppShell } from "./ui/AppShell";
+import { PageBoundary } from "./ui/PageBoundary";
 import { PageFrame } from "./ui/PagePanel";
 import { overPuzzle } from "./ui/railRest";
 import { CreateGame } from "./ui/CreateGame";
 import { Settings } from "./ui/Settings";
 import { AuthConfirm } from "./ui/AuthConfirm";
 import { DisplayNameOnboarding } from "./ui/DisplayNameOnboarding";
+import { Copy } from "@crossy/copy/web";
 import { useBearer, useResource } from "./ui/useResource";
-import { fetchGames } from "./ui/homeData";
-import type { GameSummary } from "./ui/homeData";
+import type { Resource } from "./ui/useResource";
+import { ROOMS_PAGE, fetchGames } from "./ui/homeData";
+import type { GameSummary, Rooms } from "./ui/homeData";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "./ui/useTheme";
@@ -81,6 +85,7 @@ import {
   crewsHref,
   gameHref,
   homeHref,
+  linkUnknown,
   parseRoute,
   waitingRoomHref,
 } from "./nav";
@@ -89,6 +94,7 @@ import { CrewsRoute } from "./crews/CrewsRoute";
 import { CrewsDeskProvider } from "./crews/desk";
 import { InvitationsProvider } from "./crews/InvitationsProvider";
 import { useFeature } from "./hooks/useFeature";
+import { useReturns } from "./hooks/useReturns";
 import { PlanProvider } from "./plan/PlanProvider";
 import type { Arrival } from "./slop/arrival";
 import { HomeSlop } from "./slop/HomeSlop";
@@ -136,9 +142,11 @@ export function App({
   return (
     <ThemeProvider>
       <NavPrefsProvider>
-        <CommandMenuProvider>
-          <Router config={config} identity={identity} />
-        </CommandMenuProvider>
+        <PageBoundary>
+          <CommandMenuProvider>
+            <Router config={config} identity={identity} />
+          </CommandMenuProvider>
+        </PageBoundary>
         <Toaster />
       </NavPrefsProvider>
     </ThemeProvider>
@@ -206,10 +214,9 @@ function Router({
   const signedIn =
     identity.getSession() !== null || params.get("token") !== null;
 
-  // The Studio opens for anyone. A full account has it in the shell; a guest, and someone signed out,
-  // as a page of its own.
+  // The Studio is for a full account, with the feature or without it.
   const account = identity.getSession();
-  const studioInShell = account !== null && !account.isAnonymous;
+  const studioOpens = account !== null && !account.isAnonymous;
 
   // A waiting room's address is the page behind its link until this browser is in the room, and then the
   // room. Coming in or going out changes nothing about the address, so it asks to be looked at again.
@@ -231,7 +238,8 @@ function Router({
 
   // The recents read (GET /games) backs both the sidebar and the home panel, so it lives
   // here and is fetched once. It re-reads on every surface change (routeEpoch) so a game
-  // created or joined a moment ago shows up without a manual refresh; one first-page read.
+  // created or joined a moment ago shows up without a manual refresh, and on coming back to the
+  // page (returns), so one finished meanwhile does; as far down as somebody has asked to see.
   const apiBase = params.get("api") ?? config.apiBase;
   const bearer = useBearer(identity, params.get("token"));
   const routeEpoch =
@@ -240,18 +248,40 @@ function Router({
       : route.kind === "crews"
         ? `crews:${route.crewId ?? ""}`
         : route.kind;
-  const [games, reloadGames] = useResource<GameSummary[]>(
-    // The Studio without the shell has no sidebar, and no rooms to list.
-    // Nor has the page behind a crew's link, or a waiting room's, or where a puzzle is asked for.
+  const returns = useReturns();
+  const [roomsAsked, setRoomsAsked] = useState(ROOMS_PAGE);
+  const [rooms, reloadGames] = useResource<Rooms>(
+    // Asking someone to sign in to the Studio takes no sidebar, and no rooms to list. Nor does the page
+    // behind a crew's link, or a waiting room's, or where a puzzle is asked for.
     signedIn &&
       route.kind !== "crew-link" &&
       !(route.kind === "slop" && slopOn) &&
       (route.kind !== "slop-link" || waitingIn !== undefined) &&
-      (route.kind !== "studio" || studioInShell)
-      ? () => fetchGames(apiBase, bearer)
+      (route.kind !== "studio" || studioOpens)
+      ? () => fetchGames(apiBase, bearer, roomsAsked)
       : null,
-    [apiBase, bearer, routeEpoch, signedIn],
+    [apiBase, bearer, routeEpoch, signedIn, returns, roomsAsked],
   );
+  const games = useMemo<Resource<GameSummary[]>>(
+    () =>
+      rooms.phase === "ready" ? { ...rooms, data: rooms.data.games } : rooms,
+    [rooms],
+  );
+  const olderRooms: OlderRooms | null =
+    rooms.phase === "ready" && rooms.data.more
+      ? {
+          state:
+            roomsAsked === rooms.data.asked
+              ? "rest"
+              : rooms.stale === true
+                ? "failed"
+                : "reading",
+          show: () => {
+            setRoomsAsked(rooms.data.asked + ROOMS_PAGE);
+            reloadGames();
+          },
+        }
+      : null;
 
   // A room that won't open, handed up by a LiveApp in the shell: the Lost Plinth page takes the
   // shell's place for this location, and any navigation (a new `loc`) lets it go. Try again lets
@@ -383,7 +413,7 @@ function Router({
         identity={identity}
         apiBase={apiBase}
         bearer={bearer}
-        epoch={routeEpoch}
+        epoch={`${routeEpoch} ${returns}`}
       >
         <InvitationsProvider
           epoch={routeEpoch}
@@ -498,23 +528,29 @@ function Router({
     return signedIn && !party ? shell(live) : live;
   }
 
-  // It keeps puzzles on this device, and in the account of a maker who is signed in.
   if (route.kind === "studio") {
-    const studio = (
+    // Signing in comes back to this address, a puzzle's own included. The page is as private as what is
+    // behind it, so a search engine lists neither.
+    if (!studioOpens)
+      return (
+        <>
+          <meta name="robots" content="noindex" />
+          <Landing identity={identity} config={config} />
+        </>
+      );
+    return shell(
       <Suspense
         // The page's frame stands while its code comes.
-        fallback={studioInShell && !overPuzzle(route) ? <PageFrame /> : null}
+        fallback={overPuzzle(route) ? null : <PageFrame />}
       >
         <Studio
           puzzleId={route.puzzleId}
           params={params}
           navigate={navigate}
           server={{ identity, apiBase }}
-          inShell={studioInShell}
         />
-      </Suspense>
+      </Suspense>,
     );
-    return studioInShell ? shell(studio) : studio;
   }
 
   if (route.kind === "create") {
@@ -540,6 +576,7 @@ function Router({
     return shell(
       <Settings
         identity={identity}
+        config={config}
         apiBase={apiBase}
         bearer={bearer}
         navigate={navigate}
@@ -551,15 +588,27 @@ function Router({
   if (route.kind === "crews" && signedIn) {
     return shell(
       <CrewsRoute
-        key={route.crewId}
         crewId={route.crewId}
         identity={identity}
         onCrew={(crewId) => navigate(crewHref(crewId, params))}
+        onKept={(crewId) =>
+          navigate(crewHref(crewId, params), { replace: true })
+        }
         onRoom={(gameId) => navigate(gameHref(gameId, params))}
         onWait={toWait}
         onHome={() => navigate(homeHref(params))}
         onStart={(crewId) => navigate(createHref(params, { crewId }))}
       />,
+    );
+  }
+
+  if (route.kind === "home" && linkUnknown(params)) {
+    return (
+      <WontOpen
+        message={Copy.join.error.notFound}
+        params={params}
+        navigate={navigate}
+      />
     );
   }
 
@@ -579,6 +628,7 @@ function Router({
       bearer={bearer}
       session={identity.getSession()}
       games={games}
+      olderRooms={olderRooms}
       reloadGames={reloadGames}
       onOpenGame={(gameId) => navigate(gameHref(gameId, params))}
       onNewGame={(puzzleId) => navigate(createHref(params, { puzzleId }))}

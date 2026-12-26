@@ -9,6 +9,7 @@ import type {
 import { deletingAccounts } from "../identity";
 import type { Identity } from "../identity";
 import { httpAccount } from "./account/httpAccount";
+import { hearing } from "./account/hearing";
 import { httpPublishing } from "./account/httpPublishing";
 import { httpVersions } from "./account/httpVersions";
 import type { OnlineDeps } from "./account/openOnline";
@@ -138,7 +139,7 @@ function accountsAt(
     account,
     online: {
       ...whoeverIsHere(session, (maker) => ({
-        publishing: httpPublishing(maker, http),
+        publishing: hearing(httpPublishing(maker, http), account),
         versions: httpVersions(maker, http),
       })),
       session,
@@ -146,6 +147,9 @@ function accountsAt(
       presses: createPressStore(storage),
       newKey: newId,
       now,
+      // The app asks whoever is signed out to sign in, at the address they are on. What is on this
+      // device stays, and is its maker's when they are back.
+      signIn: () => void identity.signOut(),
     },
   };
 }

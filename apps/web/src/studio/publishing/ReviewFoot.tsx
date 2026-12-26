@@ -26,6 +26,8 @@ import type {
   StudioStore,
 } from "../contracts";
 import { findingsOf } from "../panels/findings";
+import { SignInButton } from "../SignInButton";
+import { useKeptFocus } from "../useKeptFocus";
 import { printOf } from "./print";
 import { viewOf } from "./view";
 import type { PublishView } from "./view";
@@ -50,6 +52,7 @@ function Foot({
   form: PanelProps["form"];
 }) {
   const { publishing } = online;
+  const kept = useKeptFocus<HTMLDivElement>();
   const state = useSyncExternalStore(publishing.subscribe, publishing.read);
   const hurdle = useSyncExternalStore(online.subscribe, online.hurdle);
   const document = useStudio(studio, (s) => s.document);
@@ -59,7 +62,7 @@ function Foot({
   const shown = viewOf(state, { errors, print, hurdle });
   const publish = (): void => void publishing.publish(studio.read().document);
   return (
-    <div className="sp-foot" data-form={form}>
+    <div {...kept} className="sp-foot" data-form={form}>
       {state.stop !== null && shown.stage !== "busy" && (
         <Stopped stop={state.stop} online={online} />
       )}
@@ -98,7 +101,14 @@ function Stage({
         </>
       );
     case "busy":
-      return <Busy step={view.step} trouble={state.trouble} />;
+      return (
+        <>
+          <Busy step={view.step} trouble={state.trouble} />
+          {state.trouble === "notSignedIn" && (
+            <SignInButton online={online} size="lg" />
+          )}
+        </>
+      );
     case "published":
       return (
         <>
@@ -314,16 +324,15 @@ function Cannot({
       )}
     </>
   );
+  const signIn = (line: string) => (
+    <>
+      <p className="sp-line">{line}</p>
+      <SignInButton online={online} size="lg" />
+    </>
+  );
   switch (hurdle) {
     case "signedOut":
-      return (
-        <>
-          <p className="sp-line">{cannot.signedOut}</p>
-          <Button asChild variant="secondary" size="lg">
-            <a href={online.signInHref}>{cannot.signIn}</a>
-          </Button>
-        </>
-      );
+      return signIn(cannot.signedOut);
     case "notAllowed":
       return says(cannot.notAllowed);
     case "here":
@@ -334,7 +343,7 @@ function Cannot({
     case "offline":
       return says(cannot.offline);
     case "signIn":
-      return says(cannot.signInAgain);
+      return signIn(cannot.signInAgain);
     case "newer":
       return says(cannot.newer, Copy.studio.newer.action, () =>
         window.location.reload(),

@@ -5,11 +5,13 @@
 // Two states share one dashed-underlined bar. A full account is one tap from solving, so it reads
 // as an invitation to upgrade. A guest can never hold solver or host (DESIGN.md section 8, server
 // FULL_ACCOUNT_REQUIRED), so the bar states the honest deal instead: solving needs an account, and
-// a tap starts that sign-in with either provider. Copy never surfaces an error code.
+// a tap starts that sign-in with either provider, or opens the other ways (ContinueAnotherWay). Copy never surfaces an error code.
 //
 // The guest's line is one message, room.spectator.signIn, split at its two args (richText.ts): each
 // provider button sits where the message puts its name. Discord and Apple are brand names.
 import { Copy } from "@crossy/copy/web";
+import type { Identity } from "../identity";
+import { ContinueAnotherWay } from "./ContinueAnotherWay";
 import { richParts } from "./richText";
 
 const PROVIDERS = { first: "Discord", second: "Apple" } as const;
@@ -21,6 +23,8 @@ export function SpectateBanner({
   onAppleSignIn,
   upgrading,
   signingIn,
+  failed = null,
+  anotherWay,
 }: {
   /** True for a guest (or a stale client the server refused): show the sign-in deal, not upgrade. */
   guest: boolean;
@@ -29,10 +33,14 @@ export function SpectateBanner({
   onAppleSignIn: () => void;
   upgrading: boolean;
   signingIn: boolean;
+  /** Why the last Join in did not happen. It stands where Watching was until the next try. */
+  failed?: string | null;
+  /** What the other ways to sign in need, an email code among them. They follow the two providers. */
+  anotherWay?: { identity: Identity; turnstileSiteKey?: string | undefined };
 }) {
   if (guest) {
     return (
-      <div className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-gold-3 border-b border-dashed border-border-dashed text-ui">
+      <div className="w-full flex flex-wrap items-center justify-center gap-x-2 px-4 py-2 bg-gold-3 border-b border-dashed border-border-dashed text-ui">
         {signingIn ? (
           <span className="text-text-muted">
             {Copy.room.spectator.signingIn}
@@ -58,25 +66,45 @@ export function SpectateBanner({
               ),
           )
         )}
+        {/* As tall as a thumb, without making the bar so. */}
+        {!signingIn && anotherWay !== undefined && (
+          <ContinueAnotherWay {...anotherWay} className="-my-3" />
+        )}
       </div>
     );
   }
 
+  const problem = upgrading ? null : failed;
   return (
-    <button
-      type="button"
-      onClick={onUpgrade}
-      disabled={upgrading}
-      className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-gold-3 border-b border-dashed border-border-dashed text-ui disabled:opacity-70"
-    >
-      <span className="text-text-muted">
-        {upgrading ? Copy.room.spectator.joining : Copy.room.spectator.status}
-      </span>
-      {!upgrading && (
-        <span className="font-medium text-text underline decoration-dashed underline-offset-4">
-          {Copy.room.spectator.joinIn}
+    <>
+      <button
+        type="button"
+        onClick={onUpgrade}
+        disabled={upgrading}
+        className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-gold-3 border-b border-dashed border-border-dashed text-ui disabled:opacity-70"
+      >
+        <span
+          className={
+            problem === null ? "text-text-muted" : "text-start text-danger-text"
+          }
+        >
+          {problem ??
+            (upgrading
+              ? Copy.room.spectator.joining
+              : Copy.room.spectator.status)}
         </span>
+        {!upgrading && (
+          <span className="shrink-0 font-medium text-text underline decoration-dashed underline-offset-4">
+            {Copy.room.spectator.joinIn}
+          </span>
+        )}
+      </button>
+      {/* A button's own words are not announced when they change, so this says them. */}
+      {problem !== null && (
+        <p role="alert" className="sr-only">
+          {problem}
+        </p>
       )}
-    </button>
+    </>
   );
 }

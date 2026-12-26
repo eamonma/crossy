@@ -112,4 +112,20 @@ class PendingLinksTests {
         assertNull(links.slop)
         assertEquals(crew, links.crew)
     }
+
+    @Test
+    fun `a held invite is said wherever it cannot open at once, and nowhere else`() {
+        fun on(screen: Screen) = InvitePlace.of("AB23CD45", screen)
+        val room = Screen.Room(RoomScripts.demoPuzzle, "Loose Change", demo = false, inviteCode = "EF67GH89")
+
+        assertEquals(InvitePlace.OPENS, on(Screen.Shell))
+        for (screen in listOf(
+            room, room.copy(inviteCode = null), Screen.Crew("sun"), Screen.Settings(), Screen.Create, Screen.SlopWait("w"),
+        )) assertEquals(InvitePlace.SAID, on(screen), "$screen")
+        // The gates lead home by themselves, and the invite opens there.
+        for (gate in listOf(Screen.SignIn, Screen.Arrival, Screen.Onboarding(prefill = ""))) {
+            assertEquals(InvitePlace.WAITS, on(gate), "$gate")
+        }
+        assertEquals(InvitePlace.HERE, on(room.copy(inviteCode = "AB23CD45")), "the person is in that room")
+    }
 }

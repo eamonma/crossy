@@ -1146,6 +1146,28 @@
     color: var(--color-text-muted);
   }
 }
+/* One headline from the waiting room's news, for as long as the step lasts. */
+.slop-making-words > .slop-making-news {
+  /* Its row is there before the words are. */
+  min-height: 1.1em;
+  margin-top: 4px;
+  color: var(--color-text);
+  font-family: "Saira Extra Condensed", system-ui, sans-serif;
+  font-size: var(--text-body);
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+  text-wrap: pretty;
+
+  & > b {
+    margin-right: 3px;
+    color: #b0061e;
+    font-style: italic;
+  }
+}
+[data-theme="dark"] .slop-making-news > b {
+  color: #ff6a74;
+}
 
 /* The waiting room as it last stood is drawn anew while the room loads, and nothing in it comes in
    twice (arrival.ts). */

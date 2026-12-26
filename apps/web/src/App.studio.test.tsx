@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
-// `/studio` opens by its address for anyone, and the app links to it for an account with the feature
+// `/studio` opens by its address for a full account, and the app links to it for one with the feature
 // (ANALYTICS.md, "The Studio"). Its code loads only there, so the solving product never carries it.
-// Someone signed in has it inside the app; a guest and someone signed out have it as a page of its own.
+// A guest and someone signed out are asked to sign in at the same address.
 import { existsSync } from "node:fs";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
+import { Copy } from "@crossy/copy/web";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { createMockIdentity } from "./identity";
@@ -60,6 +61,8 @@ async function open(path: string, identity: Identity): Promise<void> {
 }
 const heading = (): string | null | undefined =>
   host.querySelector("h1")?.textContent;
+const robots = (): string | null | undefined =>
+  document.head.querySelector('meta[name="robots"]')?.getAttribute("content");
 const sidebar = () => host.querySelector('[data-slot="sidebar"]');
 const named = (name: string): Element | undefined =>
   [...host.querySelectorAll("a, button")].find(
@@ -136,15 +139,23 @@ describe("/studio", () => {
       .filter((url) => url.includes("/games"));
 
   it.each([
-    ["a guest", { initialSession: { ...ACCOUNT, isAnonymous: true } }],
-    ["someone signed out", {}],
+    ["a guest", "/studio", { ...ACCOUNT, isAnonymous: true }],
+    ["a guest", "/studio/p1?look=1", { ...ACCOUNT, isAnonymous: true }],
+    ["someone signed out", "/studio", null],
+    ["someone signed out", "/studio/p1?look=1", null],
   ])(
-    "opens for %s as a page of its own, and asks no server for rooms",
-    async (_who, options) => {
-      await openStudio(createMockIdentity(options));
+    "asks %s to sign in at %s, and loads none of its code",
+    async (_who, path, initialSession) => {
+      await open(path, createMockIdentity({ initialSession }));
+      expect(heading()).toBe(Copy.arrival.welcome.headline);
+      expect(
+        named(Copy.arrival.welcome.continueWith({ provider: "apple" })),
+      ).toBeDefined();
+      expect(location.pathname + location.search).toBe(path);
+      expect(robots()).toBe("noindex");
       expect(sidebar()).toBeNull();
-      expect(named("Back to Crossy")).toBeDefined();
       expect(rooms()).toEqual([]);
+      expect(loaded).not.toHaveBeenCalled();
     },
   );
 
@@ -152,17 +163,13 @@ describe("/studio", () => {
   it.each([
     ["an account with the feature", MAKER],
     ["an account without it", ACCOUNT],
-  ])(
-    "opens for %s inside the app, with one way home and one title",
-    async (_who, session) => {
-      await openStudio(createMockIdentity({ initialSession: session }));
-      expect(sidebar()).not.toBeNull();
-      expect(rooms()).toHaveLength(1);
-      expect(named("Back to Crossy")).toBeUndefined();
-      expect(host.querySelectorAll("h1")).toHaveLength(1);
-      expect(host.querySelectorAll("main")).toHaveLength(1);
-    },
-  );
+  ])("opens for %s inside the app, with one title", async (_who, session) => {
+    await openStudio(createMockIdentity({ initialSession: session }));
+    expect(sidebar()).not.toBeNull();
+    expect(rooms()).toHaveLength(1);
+    expect(host.querySelectorAll("h1")).toHaveLength(1);
+    expect(host.querySelectorAll("main")).toHaveLength(1);
+  });
 
   it("INV-S11: the sidebar beside it is out of analytics with it", async () => {
     await openStudio(createMockIdentity({ initialSession: MAKER }));
@@ -172,25 +179,15 @@ describe("/studio", () => {
       expect(row.closest(".ph-no-capture"), row.textContent!).not.toBeNull();
   });
 
-  it.each([
-    ["on its own", {}],
-    ["inside the app", { initialSession: MAKER }],
-  ])(
-    "INV-S11: %s, is kept out of search engines and analytics while it is open, and only then",
-    async (_where, options) => {
-      const robots = () =>
-        document.head
-          .querySelector('meta[name="robots"]')
-          ?.getAttribute("content");
-      await openStudio(createMockIdentity(options));
-      expect(robots()).toBe("noindex");
-      expect(document.body.classList.contains("ph-no-capture")).toBe(true);
-      await act(async () => {
-        window.history.replaceState({}, "", "/");
-        window.dispatchEvent(new PopStateEvent("popstate"));
-      });
-      expect(robots()).toBeUndefined();
-      expect(document.body.classList.contains("ph-no-capture")).toBe(false);
-    },
-  );
+  it("INV-S11: is kept out of search engines and analytics while it is open, and only then", async () => {
+    await openStudio(createMockIdentity({ initialSession: MAKER }));
+    expect(robots()).toBe("noindex");
+    expect(document.body.classList.contains("ph-no-capture")).toBe(true);
+    await act(async () => {
+      window.history.replaceState({}, "", "/");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(robots()).toBeUndefined();
+    expect(document.body.classList.contains("ph-no-capture")).toBe(false);
+  });
 });

@@ -7,6 +7,7 @@ import { Crop } from "../kit/Crop";
 import { card } from "../kit/deal";
 import { Him } from "../kit/Him";
 import { FONTS } from "../kit/Metal";
+import { News } from "../kit/news/NewsStrip";
 import { Numbers } from "../kit/Numbers";
 import { srcsOf } from "../kit/pictures";
 import type { PictureName } from "../kit/pictures";
@@ -139,6 +140,7 @@ export const look: Look = {
     Frame: ({ board }) => board && <div className="art-board-frame" />,
     Words,
     Window,
+    Foot: News,
   },
   decks: { captions: CAPTIONS, readouts: READOUTS },
   needs: {

@@ -2,6 +2,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawing, drawn } from "../contracts/fakes";
+import { StorageFailed } from "../contracts";
 import type { Command, PuzzleRepository } from "../contracts";
 import { createDeviceRepository } from "../storage/deviceRepository";
 import { HAND_OVER_MS } from "../storage/editLock";
@@ -126,16 +127,106 @@ describe("an open puzzle", () => {
     ]);
   });
 
-  it("drops what a page left behind once something newer is saved", async () => {
+  it("INV-S6: what could not be saved is not lost with the page it was typed on", async () => {
+    const here = tab();
+    const id = await here.repository.create(drawn(["..."]));
+    const full = await here.open(id, {
+      ...here.repository,
+      save: () => Promise.resolve({ status: "failed", reason: "full" }),
+    });
+    await editable(full);
+    full.store.run(letter(0, "C"));
+    await vi.waitFor(() =>
+      expect(full.store.read().save.status).toBe("failed"),
+    );
+    // Back to the list, which the browser does not ask about.
+    full.close();
+    const again = await tab().open(id);
+    await vi.waitFor(() => expect(row(again)).toBe("C.."));
+    await vi.waitFor(() => expect(kept.size).toBe(0));
+  });
+
+  it("INV-S6: takes a new title from the list in another tab, and types on in the same puzzle", async () => {
+    const here = tab();
+    const id = await here.repository.create(drawn(["..."]));
+    const puzzle = await here.open(id);
+    await editable(puzzle);
+    puzzle.store.run(letter(0, "C"));
+    await puzzle.save();
+    const list = tab().repository;
+    const stored = (await list.open(id))!;
+    const { meta } = stored.document;
+    const document = { ...stored.document, meta: { ...meta, title: "Pets" } };
+    await list.save(id, document, stored.revision, stored.history);
+    await vi.waitFor(() =>
+      expect(puzzle.store.read().document.meta.title).toBe("Pets"),
+    );
+    puzzle.store.run(letter(1, "A"));
+    await puzzle.save();
+    expect(puzzle.notice.read().copyId).toBeNull();
+    expect(await list.list()).toHaveLength(1);
+    const saved = (await list.open(id))!.document;
+    expect(saved.meta.title).toBe("Pets");
+    expect(drawing(saved)).toEqual(["CA."]);
+  });
+
+  it("INV-S6: keeps what a page left behind as a puzzle of its own once something newer is saved, and says so", async () => {
+    const here = tab();
+    const id = await here.repository.create(drawn(["..."]));
+    const full = await here.open(id, {
+      ...here.repository,
+      save: () => Promise.resolve({ status: "failed", reason: "full" }),
+    });
+    await editable(full);
+    full.store.run(letter(0, "C"));
+    await vi.waitFor(() =>
+      expect(full.store.read().save.status).toBe("failed"),
+    );
+    full.close();
+    await here.repository.save(id, drawn(["DOG"]), 1);
+    const puzzle = await tab().open(id);
+    await vi.waitFor(() => expect(puzzle.notice.read().copyId).not.toBeNull());
+    expect(row(puzzle)).toBe("DOG");
+    const copy = await here.repository.open(puzzle.notice.read().copyId!);
+    expect(drawing(copy!.document)).toEqual(["C.."]);
+    // Once is enough.
+    await vi.waitFor(() => expect(kept.size).toBe(0));
+    puzzle.close();
+    const again = await tab().open(id);
+    await editable(again);
+    expect(again.notice.read().copyId).toBeNull();
+    expect(await here.repository.list()).toHaveLength(2);
+  });
+
+  it("makes no copy of what was saved all the same, nor of what cannot be read", async () => {
+    const here = tab();
+    const id = await here.repository.create(drawn(["CAT"]));
+    for (const document of [drawn(["CAT"]), { schemaVersion: 99 }]) {
+      kept.set(
+        `crossy-studio-unsaved:${id}`,
+        JSON.stringify({ after: [0], document }),
+      );
+      const puzzle = await here.open(id);
+      await vi.waitFor(() => expect(kept.size).toBe(0));
+      await editable(puzzle);
+      expect(puzzle.notice.read().copyId).toBeNull();
+      puzzle.close();
+    }
+    expect(await here.repository.list()).toHaveLength(1);
+  });
+
+  it("INV-S6: goes on keeping what a page left behind while there is no room for a copy", async () => {
     const here = tab();
     const id = await here.repository.create(drawn(["..."]));
     kept.set(
       `crossy-studio-unsaved:${id}`,
       JSON.stringify({ after: [0], document: drawn(["OLD"]) }),
     );
-    const puzzle = await here.open(id);
-    await vi.waitFor(() => expect(kept.size).toBe(0));
-    expect(row(puzzle)).toBe("...");
+    const create = vi.fn(() => Promise.reject(new StorageFailed("full")));
+    const puzzle = await here.open(id, { ...here.repository, create });
+    await vi.waitFor(() => expect(create).toHaveBeenCalled());
+    await editable(puzzle);
+    expect(kept.size).toBe(1);
   });
 
   it("saves the undo steps on a pause and on the way out, never with every letter", async () => {

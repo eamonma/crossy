@@ -62,8 +62,12 @@ messages:
     platforms: [web]
     note: Shown in a development build with no server address set, when a room is opened or a game is started. Seen by developers. API_BASE is a setting's name; keep it as is.
 
-  # A page the server renders for a browser
+  # A whole page: one that did not load, and one the server renders for a browser
 
+  common.page.loadFailed:
+    text: This page didn't load
+    platforms: [web]
+    note: Heading shown in place of a page of the web app that broke or whose files could not be loaded, beside Crosstopher. Try again (join.failed.retry) and Back to start (join.failed.back) follow; without a connection the sentence for that comes between.
   common.page.tooManyRequests:
     text: Too many requests. Wait a moment and try again.
     platforms: [server]

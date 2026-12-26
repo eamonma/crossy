@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -72,6 +73,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import crossy.ui.copy.Copy
 import crossy.ui.rememberReduceMotion
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -93,7 +96,7 @@ internal sealed interface SlopTyped {
     }
 }
 
-/** [foot]: room kept clear under the prompt, for what stands over the poster there. [isAtRest]: nobody is typing,
+/** [example]: something to type, which stands there faintly until the first letter and is never the prompt. [foot]: room kept clear under the prompt, for what stands over the poster there. [isAtRest]: nobody is typing,
  *  and the rows can be made even. */
 @Composable
 internal fun SlopPosterField(
@@ -102,6 +105,7 @@ internal fun SlopPosterField(
     focus: FocusRequester,
     label: String,
     modifier: Modifier = Modifier,
+    example: String? = null,
     foot: Dp = 0.dp,
     isReadOnly: Boolean = false,
     isAtRest: Boolean = false,
@@ -115,16 +119,20 @@ internal fun SlopPosterField(
     if (value.text != words) value = TextFieldValue(words, TextRange(words.length))
     var laidOut by remember { mutableStateOf<TextLayoutResult?>(null) }
     var isFocused by remember { mutableStateOf(false) }
+    // What is cast: the prompt, or an example while there is none.
+    val hint = example.takeIf { words.isEmpty() }
+    val cast = hint ?: words
     val land = landing(words)
 
     BoxWithConstraints(modifier) {
         val room = SlopPoster.Room(maxWidth.value - SIDE.value * 2, (maxHeight - foot).value, density.fontScale)
         val last = remember { arrayOfNulls<Any>(2) }
-        val setting = remember(words, room) {
+        val hinted = remember(hint, room) { hint?.let { SlopPoster.example(it, room, type::advance) } }
+        val setting = hinted?.setting ?: remember(words, room) {
             val was = (last[1] as? SlopPoster.Setting)?.takeIf { last[0] == room && words.isNotEmpty() }
             SlopPoster.setting(words, room, was, type::advance).also { last[0] = room; last[1] = it }
         }
-        val side = if (!isAtRest) SIDE else remember(words, room, setting) {
+        val side = if (hinted != null) ((maxWidth.value - hinted.wide) / 2).dp else if (!isAtRest) SIDE else remember(words, room, setting) {
             ((maxWidth.value - SlopPoster.balanced(words, setting, room, type::advance)) / 2).dp
         }
         val kind = if (setting.face == SlopPoster.Face.WIDE) SlopMetalKind.GOLD else SlopMetalKind.NARROW
@@ -134,8 +142,8 @@ internal fun SlopPosterField(
         val em = with(density) { setting.em.dp.toSp() }
         // The field sets its own ink on the face's line, and the metal stands in the middle of the row.
         var drop by remember { mutableFloatStateOf(0f) }
-        val shown = remember(words, em, drop) {
-            dressed(words, with(density) { (setting.em * SlopType.PLAIN).dp.toSp() }, density.density * setting.em, drop / (SlopType.PLAIN * type.plainAscent))
+        val shown = remember(cast, em, drop) {
+            dressed(cast, with(density) { (setting.em * SlopType.PLAIN).dp.toSp() }, density.density * setting.em, drop / (SlopType.PLAIN * type.plainAscent))
         }
 
         Box(
@@ -152,16 +160,29 @@ internal fun SlopPosterField(
             val top = with(density) { EDGE.toPx() }
             // Kept as a picture between frames, since the rays behind it move. One taller than the screen is not.
             val keeping = if (setting.scrolls) CompositingStrategy.Auto else CompositingStrategy.Offscreen
-            Canvas(Modifier.matchParentSize().graphicsLayer { compositingStrategy = keeping }.clearAndSetSemantics {}) {
+            Canvas(Modifier.matchParentSize().graphicsLayer { compositingStrategy = keeping; if (hint != null) alpha = FAINT }.clearAndSetSemantics {}) {
                 val laid = laidOut?.takeIf { it.layoutInput.text.text == shown.text } ?: return@Canvas
                 val emPx = laid.layoutInput.style.fontSize.toPx()
-                val struck = metalIn(words).map { (at, letter) ->
+                val struck = metalIn(cast).map { (at, letter) ->
                     SlopStruck(
                         letter, inset + laid.getBoundingBox(at).left, top + laid.footOf(laid.getLineForOffset(at), cap), emPx,
-                        grow = if (at == words.lastIndex) land() else 1f,
+                        grow = if (hint == null && at == words.lastIndex) land() else 1f,
                     )
                 }
                 drawIntoCanvas { metal.draw(it.nativeCanvas, struck, size.width) }
+            }
+            val style = TextStyle(
+                color = Color.Transparent, fontFamily = FontFamily(type.face(setting.face)), fontSize = em,
+                lineHeight = em * SlopPoster.line(setting.face), textAlign = TextAlign.Center,
+                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+            )
+            if (hint != null) {
+                BasicText(
+                    shown, onTextLayout = { laidOut = it }, style = style.copy(letterSpacing = SlopPoster.AIR.em),
+                    modifier = Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClick = focus::requestFocus)
+                        .padding(horizontal = side, vertical = EDGE).clearAndSetSemantics {},
+                )
             }
             CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(SlopColors.gold1, SlopColors.gold1.copy(alpha = 0.35f))) {
                 BasicTextField(
@@ -177,12 +198,7 @@ internal fun SlopPosterField(
                     },
                     readOnly = isReadOnly,
                     enabled = !isReadOnly,
-                    textStyle = TextStyle(
-                        color = Color.Transparent, fontFamily = FontFamily(type.face(setting.face)), fontSize = em,
-                        lineHeight = em * SlopPoster.line(setting.face), textAlign = TextAlign.Center,
-                        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
-                        platformStyle = PlatformTextStyle(includeFontPadding = false),
-                    ),
+                    textStyle = style,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { onNext() }),
                     visualTransformation = remember(shown) {
@@ -192,7 +208,7 @@ internal fun SlopPosterField(
                         }
                     },
                     onTextLayout = {
-                        laidOut = it
+                        if (hint == null) laidOut = it
                         drop = (it.footOf(0, cap) - it.getLineBaseline(0)) / (setting.em * density.density)
                     },
                     // The system's caret is a hair's breadth at any size.
@@ -201,7 +217,7 @@ internal fun SlopPosterField(
                         // A field is at least as tall as a row of its face would like to be, which is more than a row here.
                         .layout { field, limits ->
                             val placed = field.measure(limits)
-                            val rows = laidOut?.multiParagraph?.height?.roundToInt() ?: placed.height
+                            val rows = if (hint != null) placed.height else laidOut?.multiParagraph?.height?.roundToInt() ?: placed.height
                             layout(placed.width, minOf(placed.height, rows)) { placed.place(0, 0) }
                         }
                         .focusRequester(focus)
@@ -209,17 +225,25 @@ internal fun SlopPosterField(
                             isFocused = it.isFocused
                             onFocus(it.isFocused)
                         }
-                        .semantics { contentDescription = label },
+                        // An example is said to be one, and is never the field's own text.
+                        .semantics { contentDescription = if (hint == null) label else "$label ${Copy.slop.ask.exampleSaid(words = hint)}" },
                 )
             }
             if (isFocused && value.selection.collapsed) {
-                SlopCaret(Modifier.matchParentSize(), value) { caret(laidOut, value.selection.start, cap, Offset(inset, top)) }
+                SlopCaret(Modifier.matchParentSize(), value) {
+                    // Clear of an example's first letter, which is to the right of the caret.
+                    val clear = if (hint == null) 0f else setting.em * density.density * 0.09f
+                    caret(laidOut, value.selection.start, cap, Offset(inset - clear, top))
+                }
             }
         }
     }
 }
 
 private val SIDE = 16.dp
+
+/** How much of an example is there. */
+private const val FAINT = 0.5f
 
 /** Room for the edge of the metal over the first row and under the last. */
 private val EDGE = 6.dp

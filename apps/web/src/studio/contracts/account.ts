@@ -17,6 +17,11 @@ export type NoAnswer =
 /** Why the account will not take a document. Sending the same one again would not help. */
 export type Refusal = "tooLarge" | "tooMany" | "other";
 
+export interface RefusedByAccount {
+  readonly status: "refused";
+  readonly reason: Refusal;
+}
+
 export type AccountSaveAnswer =
   | { readonly status: "saved"; readonly revision: number }
   /** Another save landed first. Nothing was written. */
@@ -27,7 +32,7 @@ export type AccountSaveAnswer =
   | { readonly status: "gone" }
   /** This page and the account disagree about the format: a newer page is needed. */
   | { readonly status: "tooNew" }
-  | { readonly status: "refused"; readonly reason: Refusal }
+  | RefusedByAccount
   | NoAnswer;
 export type AccountOpenAnswer =
   /** The document is as it was saved: bring it to today's shape before use. */
@@ -65,9 +70,12 @@ export interface AccountPort {
   remove(
     id: string,
   ): Promise<{ readonly status: "removed" | "gone" } | NoAnswer>;
+  /** Refused by an account that is full. */
   restore(
     id: string,
-  ): Promise<{ readonly status: "restored" | "gone" } | NoAnswer>;
+  ): Promise<
+    { readonly status: "restored" | "gone" } | RefusedByAccount | NoAnswer
+  >;
 }
 
 /** Two sets of changes to one document. A clash is when they touch the same entry (INV-S7). */
@@ -164,6 +172,8 @@ export interface AccountMark {
   readonly deleted: boolean;
   /** The account no longer has it. It is still its owner's, and only they see it here. */
   readonly gone?: true;
+  /** People could start a room on it, when this device last heard. */
+  readonly published?: true;
 }
 export type DevicePuzzle = PuzzleSummary & {
   /** The device's own save counter. */
@@ -182,6 +192,8 @@ export interface AccountStorage {
     readonly gone: boolean;
     readonly record: SyncRecord;
   } | null>;
+  /** A new puzzle that is this account's from the moment it is on the device. Its id. */
+  createFor(document: StudioDocument, owner: string): Promise<string>;
   /** The puzzle belongs to this account from now on, and goes there. One that belongs to another
    * stays with it. */
   give(id: string, owner: string): Promise<void>;
@@ -209,6 +221,8 @@ export interface AccountStorage {
     deleted: boolean,
     follow?: { readonly deletedAt?: number },
   ): Promise<void>;
+  /** Remember whether people can start a room on it. */
+  accountPublished(id: string, published: boolean): Promise<void>;
   /** The account no longer has the puzzle. It keeps its owner. */
   forgetAccount(id: string): Promise<void>;
 }

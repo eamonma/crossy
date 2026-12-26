@@ -369,6 +369,11 @@ shows between.
 - **What a look is told.** The step, the scenes so far, and the words unless they are kept, and nothing it
   could act with. A joke is never the only word on anything: all of a look is hidden from a screen reader
   and takes no press.
+- **The news.** Along the foot of every look, and one headline of it on home's card for a puzzle being made.
+  `apps/web/src/slop/looks/kit/news/` has the lines (`lines.ts`) and how they are dealt (`dealing.ts`), with no look
+  or screen in either, so that the phones can copy both. A wait has one running story, and its next chapter
+  opens every step. A desk's strip goes round; a phone has one whole headline at a time. A phone on its side
+  has none: the board has the height.
 - **When a look loads.** When it is picked, and nowhere outside Slop. Until it has come, and if it never
   does, the room is Slop's own.
 - **When it goes.** All of it, before the solving starts, and the board does not move as it does.
