@@ -5,6 +5,7 @@
 // The failure never claims "Nothing changed": the API commits the tombstone before the vendor
 // call, so a failure can leave a partial deletion that a retry completes.
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { deletingAccounts } from "../../identity";
 import type { IdentitySession } from "../../identity";
 import { Divider } from "../primitives";
@@ -26,12 +27,15 @@ const COPY = Copy.settings.account;
 
 export function AccountSection({
   session,
+  signIn,
   apiBase,
   bearer,
   onSignOut,
   onDeleted,
 }: {
   session: IdentitySession;
+  /** The ways to sign in, for a guest. */
+  signIn?: ReactNode;
   apiBase: string;
   bearer: Bearer;
   onSignOut: () => void;
@@ -44,6 +48,12 @@ export function AccountSection({
       title={COPY.title}
       intro={guest ? COPY.guestExplanation : undefined}
     >
+      {guest && (
+        <>
+          <div className="max-w-sm pt-2 pb-3">{signIn}</div>
+          <Divider />
+        </>
+      )}
       <SettingRow
         label={Copy.common.signOut}
         description={guest ? COPY.signOutGuestFooter : COPY.signOutFooter}

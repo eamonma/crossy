@@ -50,6 +50,15 @@ test.afterEach(() => {
 const button = (on: Page | Locator, name: string) =>
   on.getByRole("button", { name, exact: true });
 const title = (on: Page) => on.getByRole("heading", { level: 1 });
+/** Change puzzle: a press like anybody's on a puzzle in the list, which closes. */
+async function change(on: Page, puzzle: string): Promise<void> {
+  await button(on, "Change puzzle").click();
+  const list = on.getByRole("region", { name: "Puzzles", exact: true });
+  const line = list.getByRole("radio", { name: new RegExp(`^${puzzle}`) });
+  await line.first().click();
+  await expect(list).toHaveCount(0);
+  await expect(title(on)).toHaveText(new RegExp(`^${puzzle}`));
+}
 async function startsARoom(on: Page): Promise<void> {
   await button(on, "Start game").click();
   await on.waitForURL(/\/game\//);
@@ -60,9 +69,6 @@ test("from the sidebar with nothing chosen to a room, in one press", async () =>
   await page.goto(`${harness.webUrl}/`);
   await button(page, "New game").first().click();
   await expect(title(page)).toHaveText("Second Breakfast");
-  await expect(
-    page.getByRole("radio", { name: /^Second Breakfast/ }),
-  ).toBeChecked();
   await startsARoom(page);
   const room = await fetch(
     `${harness.apiUrl}${new URL(page.url()).pathname.replace("/game/", "/games/")}`,
@@ -272,10 +278,7 @@ for (const [width, height] of [
     await settle(her);
     const box = await board.boundingBox();
     for (const puzzle of ["Slow Burn", "Second Breakfast", "Everything I"]) {
-      await her
-        .getByRole("radio", { name: new RegExp(`^${puzzle}`) })
-        .first()
-        .check({ force: true });
+      await change(her, puzzle);
       await settle(her);
       expect(await board.boundingBox()).toEqual(box);
     }

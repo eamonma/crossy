@@ -71,6 +71,12 @@ function page(session: IdentitySession | null): string[] {
       <SidebarProvider>
         <Settings
           identity={identity}
+          config={{
+            supabaseUrl: "",
+            supabasePublishableKey: "",
+            apiBase: "https://api.example",
+            guestsEnabled: true,
+          }}
           apiBase="https://api.example"
           bearer={{
             getToken: () => Promise.resolve("t"),

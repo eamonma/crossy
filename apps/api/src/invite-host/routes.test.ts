@@ -93,7 +93,21 @@ describe("invite host: GET /{code} pre-DB behavior (PROTOCOL.md §12; INV-6)", (
       headers: { "sec-fetch-mode": "navigate" },
     });
     expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe(`${WEB_ORIGIN}/`);
+    expect(res.headers.get("location")).toBe(`${WEB_ORIGIN}/?link=unknown`);
+  });
+
+  it("says the same of a code no room has, so the two cannot be told apart", async () => {
+    const none = {
+      select: () => ({
+        from: () => ({ where: () => ({ limit: async () => [] }) }),
+      }),
+    } as unknown as Db;
+    const app = await makeApp({ ...enabled, db: none });
+    const res = await app.request(`https://${INVITE_HOST}/K7X4PM2Q`, {
+      headers: { "sec-fetch-mode": "navigate" },
+    });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(`${WEB_ORIGIN}/?link=unknown`);
   });
 
   it("bounces the bare root (no code) to the web home", async () => {

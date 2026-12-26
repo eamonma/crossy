@@ -5,13 +5,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, RefObject } from "react";
 import { Copy } from "@crossy/copy/web";
 import { typeset } from "../say";
-import { setting } from "./setting";
+import { AIR, setting } from "./setting";
 import type { Advance, Face, Setting } from "./setting";
 
 const FACES: Readonly<Record<Face, string>> = {
   wide: '"Bowlby One", Impact, system-ui, sans-serif',
   narrow: "Anton, Impact, system-ui, sans-serif",
 };
+/** An example is cast with air between its letters. */
+const airy: Advance = (face, character) => advance(face, character) + AIR;
 let pen: CanvasRenderingContext2D | null = null;
 const known = new Map<string, number>();
 const advance: Advance = (face, character) => {
@@ -74,8 +76,8 @@ export function Cast({
   /** The poster's faces are here (useFaces.ts). Letters in some other face would be the wrong size, and
    * then jump. */
   here: boolean;
-  /** Nothing is typed and nobody is about to: something to type stands there, quietly. */
-  example: boolean;
+  /** Something to type, which stands there quietly while nothing is typed and nobody is about to. */
+  example: string | null;
   /** Nobody is in the middle of a word (setting.ts). */
   done?: boolean;
   field: RefObject<HTMLTextAreaElement | null>;
@@ -109,8 +111,10 @@ export function Cast({
     return () => watch.disconnect();
   }, []);
 
-  const shown =
-    words !== "" ? words : example ? typeset(Copy.slop.ask.example) : "";
+  const shown = words !== "" ? words : example !== null ? typeset(example) : "";
+  // The last character is one of no width, so a space at the end of a row counts. After an example it would
+  // only take air for itself.
+  const end = words === "" && shown !== "" ? "" : "\u200b";
   const caret = useCaret(field);
   const last = useRef<{ room: typeof room; set: Setting } | null>(null);
   const set = here
@@ -118,7 +122,7 @@ export function Cast({
         // An empty poster has a caret as large as one word's letters.
         shown === "" ? "a" : shown,
         room,
-        advance,
+        words === "" ? airy : advance,
         last.current?.room === room ? last.current.set : null,
         done,
       )
@@ -138,6 +142,7 @@ export function Cast({
         style={
           {
             fontSize: `${set.em.toFixed(1)}px`,
+            ...(words === "" && { letterSpacing: `${AIR}em` }),
             ...(set.measure !== undefined && {
               width: `${set.measure}px`,
               marginInline: "auto",
@@ -145,14 +150,13 @@ export function Cast({
           } as CSSProperties
         }
       >
-        {/* The last character is one of no width, so a space at the end of a row counts. */}
         <i aria-hidden>
           {shown}
-          {"​"}
+          {end}
         </i>
         <b aria-hidden>
           {shown}
-          {"​"}
+          {end}
         </b>
         {/* The caret stands in a copy of the words that nobody sees, and that breaks where the field breaks. */}
         {caret !== null && (
@@ -162,7 +166,7 @@ export function Cast({
             <em key={`${caret}:${words.length}`} />
             {/* Before the example, while there is nothing else. */}
             {words === "" ? shown : words.slice(caret)}
-            {"\u200b"}
+            {end}
           </span>
         )}
         <textarea
@@ -172,7 +176,12 @@ export function Cast({
           value={words}
           readOnly={readOnly}
           aria-label={Copy.slop.ask.words}
-          placeholder={example ? typeset(Copy.slop.ask.example) : undefined}
+          // Never seen. A screen reader is told that it is an example, not something typed.
+          placeholder={
+            example !== null
+              ? Copy.slop.ask.exampleSaid({ words: typeset(example) })
+              : undefined
+          }
           enterKeyHint="next"
           autoComplete="off"
           autoCapitalize="none"

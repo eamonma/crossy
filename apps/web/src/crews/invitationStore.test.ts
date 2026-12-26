@@ -54,6 +54,7 @@ let answer: Invitations;
 let clock: number;
 let tell: ((moment: Moment) => void) | null;
 let paces: number[];
+let left: ReadonlySet<string>;
 const ok = <T>(value: T) => Promise.resolve({ ok: true as const, value });
 const api = {
   invitations: vi.fn(() => ok({ list: answer, tag: '"1"' })),
@@ -74,6 +75,7 @@ const make = () =>
       return () => (tell = null);
     },
     now: () => clock,
+    left: () => left,
     lessMotion: () => false,
   });
 const home = (over: Partial<Extract<Place, { at: "home" }>> = {}) =>
@@ -87,6 +89,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
   answer = list();
+  left = new Set();
   clock = NOW;
   paces = [];
 });
@@ -214,6 +217,22 @@ describe("answers", () => {
     expect(drawn(store)).toEqual(["p1"]);
   });
 
+  it("a notice's answer that did not go through is read again from the start", async () => {
+    const store = make();
+    store.stand(home());
+    store.start();
+    await flush();
+    api.me.mockImplementationOnce(
+      () => Promise.resolve({ ok: false, why: "offline" }) as never,
+    );
+    await store.answerNotice(
+      { kind: "quiet", crew: { crewId: "c1", name: null, people: [] } },
+      true,
+    );
+    // With the tag it had, the server would say that nothing has changed.
+    expect(api.invitations).toHaveBeenLastCalledWith(null);
+  });
+
   it("puts every invitation aside that the toast stood for", async () => {
     answer = list({ waiting: [row("p1"), row("p2")] });
     const store = make();
@@ -224,5 +243,21 @@ describe("answers", () => {
     store.putAside(["p1", "p2"]);
     expect(store.getSnapshot().placement?.toast).toBeNull();
     expect(marks()).toEqual(["p1 aside", "p2 aside"]);
+  });
+
+  it("says nothing of a crew the reader has just left, and brings all of it back after Undo", async () => {
+    answer = list({ waiting: [row("p1"), row("p2")] });
+    const store = make();
+    store.stand(home());
+    store.start();
+    await flush();
+    left = new Set([answer.waiting[0]!.crew.crewId]);
+    store.settle();
+    expect(drawn(store)).toEqual(["p2"]);
+    expect(store.getSnapshot().placement?.count).toBe(1);
+    left = new Set();
+    store.settle();
+    expect(store.getSnapshot().list?.waiting).toHaveLength(2);
+    expect(store.getSnapshot().placement?.count).toBe(2);
   });
 });

@@ -6,11 +6,12 @@ import type { RefObject } from "react";
 import { askedWords, SLOP_WORDS_MAX } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
-import type { WhyNot } from "../api";
 import { lengthOf, requestOf } from "../asking";
 import { dealOf } from "../looks/pick";
 import { isVague, sayWhyNot } from "../say";
+import type { Refused } from "../say";
 import type { Ask } from "../useAsk";
+import { exampleOf } from "./examples";
 import { useFaces } from "./useFaces";
 
 /** The three ways to say more come once the typing has stopped. */
@@ -19,7 +20,7 @@ const PAUSE_MS = 1100;
 const VAGUE_MOST = 24;
 
 /** Pressing Make could come to nothing else, so there is nothing to type and nothing to press. */
-const blocks = (refused: WhyNot | null): boolean =>
+const blocks = (refused: Refused | null): boolean =>
   refused?.why === "SLOP_CLOSED" ||
   refused?.why === "FULL_ACCOUNT_REQUIRED" ||
   refused?.why === "notOpen";
@@ -33,6 +34,8 @@ export interface Poster {
   readonly quiet: number;
   /** Deals the promise and the costume. */
   readonly deal: number;
+  /** Something to type, one to a visit. */
+  readonly example: string;
   /** The poster's faces have come. */
   readonly here: boolean;
   /** Less motion. */
@@ -101,12 +104,14 @@ export function usePoster(ask: Ask, visit: string): Poster {
     await send(requestOf({ ...asking, words: typed.words }));
     setBusy(false);
   };
+  const deal = dealOf(visit);
   return {
     ask,
     field,
     count,
     quiet: Math.min(1, Math.max(0, (count - 24) / 90)),
-    deal: dealOf(visit),
+    deal,
+    example: exampleOf(deal),
     here,
     still,
     choosing,

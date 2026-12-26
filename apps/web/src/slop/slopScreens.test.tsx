@@ -13,6 +13,8 @@ import type { Identity } from "../identity";
 import { CLOSE, deluxe, free, USAGE } from "../plan/plan.test-util";
 import { dropDraft } from "./draft";
 import { latelyIn, remember } from "./lately";
+import { dealOf } from "./looks/pick";
+import { headlineOf } from "./looks/kit/news/dealing";
 import {
   MASK,
   person,
@@ -790,6 +792,31 @@ describe("the ways in", () => {
     });
   });
 
+  it("the card has one headline under the line that is true, and a screen reader hears only the line", async () => {
+    remember("mara", { roomId: ROOM, token: TOKEN, mine: true });
+    let wait = making;
+    const { page } = await open("/", signedInAs("mara"), {
+      [READ]: () => ({ json: wait }),
+    });
+    const news = () => page.host.querySelectorAll(".slop-making-news");
+    for (const [state, step] of [
+      ["words", "finding"],
+      ["clues", "writing"],
+    ] as const) {
+      wait = waiting({ state, mask: state === "clues" ? MASK : null });
+      await look();
+      await vi.waitFor(async () => {
+        await page.settle();
+        expect(news()).toHaveLength(1);
+        expect(news()[0]!.textContent).toBe(
+          `Slop news ${headlineOf(step, dealOf(wait.ask.askId))}`,
+        );
+      });
+      expect(news()[0]!.getAttribute("aria-hidden")).toBe("true");
+      expect(news()[0]!.closest("[aria-live]")).toBeNull();
+    }
+  });
+
   it("the card is gone once the room itself is there", async () => {
     remember("mara", { roomId: ROOM, token: TOKEN, mine: true });
     let wait = making;
@@ -806,7 +833,8 @@ describe("the ways in", () => {
     await look();
     expect(page.host.querySelector("[data-testid=slop-making]")).toBeNull();
     expect(page.text()).toContain("Field Work is ready");
-    expect(lists()).toBe(before + 1);
+    // Once for coming back, and once for the room there is now.
+    expect(lists()).toBe(before + 2);
   });
 
   it("an account without Slop is shown nothing of it, and nothing is asked", async () => {

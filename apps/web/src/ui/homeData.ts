@@ -1,5 +1,6 @@
 // Data and formatting for the signed-in home (GET /games, GET /puzzles, POST /games). These
-// endpoints are additive and cursor-paginated (limit/before); the home reads the first page.
+// endpoints are additive and cursor-paginated (limit/before); the home reads the newest page of rooms,
+// and as many more as somebody asks for.
 // Kept apart from the view so the pure formatters (relative time, the untitled room name,
 // feature labels) stay trivially testable and the fetch shapes live in one place.
 //
@@ -222,14 +223,38 @@ export interface PuzzleSummary {
 // and other callers keep importing the TokenSource shape from one place.
 export type { Bearer, TokenSource } from "../net/authedFetch";
 
+/** How many rooms one read answers with (PROTOCOL.md section 12, the default `limit`). */
+export const ROOMS_PAGE = 50;
+
+/** The caller's newest rooms. `asked` is how many were wanted, and `more` whether there are older ones. */
+export interface Rooms {
+  readonly games: GameSummary[];
+  readonly asked: number;
+  readonly more: boolean;
+}
+
+/** Read the newest `asked` rooms, a page at a time. The server says where the next page starts: rooms are
+ * paged by when they were made and shown by when they were played. */
 export async function fetchGames(
   apiBase: string,
   bearer: Bearer,
-): Promise<GameSummary[]> {
-  const res = await authedFetch(bearer, `${apiBase}/games`);
-  if (!res.ok) throw new Error(`GET /games ${res.status}`);
-  const body = (await res.json()) as { games?: GameSummary[] };
-  return body.games ?? [];
+  asked: number = ROOMS_PAGE,
+): Promise<Rooms> {
+  const games: GameSummary[] = [];
+  let before: string | null = null;
+  do {
+    const from: string =
+      before === null ? "" : `?before=${encodeURIComponent(before)}`;
+    const res = await authedFetch(bearer, `${apiBase}/games${from}`);
+    if (!res.ok) throw new Error(`GET /games ${res.status}`);
+    const body = (await res.json()) as {
+      games?: GameSummary[];
+      nextBefore?: string | null;
+    };
+    games.push(...(body.games ?? []));
+    before = body.nextBefore ?? null;
+  } while (before !== null && games.length < asked);
+  return { games, asked, more: before !== null };
 }
 
 export async function fetchPuzzles(
@@ -375,11 +400,9 @@ export function homeShelves(
   return { live, recent, archive: solved.slice(recent.length), ended };
 }
 
+/** A live room you are alone in is still waiting for its people, whether or not you have started it. */
 export function canCopyInvite(game: GameSummary) {
   return (
-    roomState(game) === "live" &&
-    game.memberCount === 1 &&
-    game.lastActivityAt === null &&
-    !!game.inviteCode
+    roomState(game) === "live" && game.memberCount === 1 && !!game.inviteCode
   );
 }

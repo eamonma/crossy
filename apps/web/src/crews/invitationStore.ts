@@ -48,6 +48,8 @@ export interface InvitationStoreDeps {
   ) => () => void;
   readonly now: () => number;
   readonly lessMotion: () => boolean;
+  /** The crews the reader has just left, which invite them to nothing (leaving.ts). */
+  readonly left: () => ReadonlySet<string>;
 }
 
 /** Where the person is, asked each time it matters: how far down home is, and when they last pressed,
@@ -92,6 +94,8 @@ export class InvitationStore {
     placement: null,
     rows: new Map(),
   };
+  /** As the server last had it, and as answers have changed it since. */
+  private list: Invitations | null = null;
   private listeners = new Set<() => void>();
   private places: PlaceSource[] = [];
   private base: "elsewhere" | "board" = "elsewhere";
@@ -161,7 +165,7 @@ export class InvitationStore {
   };
 
   /** Look again at where things go, with the same list. */
-  readonly settle = (): void => this.show(this.view.list);
+  readonly settle = (): void => this.show(this.list);
 
   /** Not now: kept below the rooms, and nobody is told. Undo within a moment brings it back. */
   readonly pass = (id: string): Promise<Answer<true>> =>
@@ -215,11 +219,11 @@ export class InvitationStore {
   readonly join = async (id: string): Promise<Answer<JoinedInvitation>> => {
     this.turn += 1;
     const answer = await this.deps.api.joinInvitation(id);
-    if (answer.ok && this.view.list !== null)
+    if (answer.ok && this.list !== null)
       this.show({
-        ...this.view.list,
-        waiting: this.view.list.waiting.filter((r) => r.invitationId !== id),
-        passed: this.view.list.passed.filter((r) => r.invitationId !== id),
+        ...this.list,
+        waiting: this.list.waiting.filter((r) => r.invitationId !== id),
+        passed: this.list.passed.filter((r) => r.invitationId !== id),
       });
     this.ask();
     return answer;
@@ -231,15 +235,16 @@ export class InvitationStore {
     keepShowing: boolean,
   ): Promise<Answer<true>> => {
     this.turn += 1;
-    if (this.view.list !== null)
+    if (this.list !== null)
       this.show({
-        ...this.view.list,
-        notices: this.view.list.notices.filter((one) => one !== notice),
+        ...this.list,
+        notices: this.list.notices.filter((one) => one !== notice),
       });
     const answer = await this.deps.api.me(
       notice.crew.crewId,
       keepShowing ? { invitations: "on" } : { seen: notice.kind },
     );
+    this.tag = null;
     this.ask();
     return answer;
   };
@@ -250,7 +255,7 @@ export class InvitationStore {
     change: (list: Invitations) => Invitations,
   ): Promise<Answer<true>> {
     this.turn += 1;
-    if (this.view.list !== null) this.show(change(this.view.list));
+    if (this.list !== null) this.show(change(this.list));
     const answer = await this.deps.api.mark(id, mark);
     // Right or wrong, the server has the last word.
     this.tag = null;
@@ -272,7 +277,9 @@ export class InvitationStore {
       : place;
   }
 
-  private show(list: Invitations | null): void {
+  private show(all: Invitations | null): void {
+    this.list = all;
+    const list = all && ofOtherCrews(all, this.deps.left());
     if (list === null) {
       this.view = { ...this.view, placement: null };
       return this.tell();
@@ -355,6 +362,21 @@ export class InvitationStore {
   private tell(): void {
     for (const listener of [...this.listeners]) listener();
   }
+}
+
+function ofOtherCrews(
+  list: Invitations,
+  left: ReadonlySet<string>,
+): Invitations {
+  if (left.size === 0) return list;
+  const other = (row: { readonly crew: { readonly crewId: string } }) =>
+    !left.has(row.crew.crewId);
+  return {
+    waiting: list.waiting.filter(other),
+    passed: list.passed.filter(other),
+    ended: list.ended.filter(other),
+    notices: list.notices.filter(other),
+  };
 }
 
 /** Whether something in the list is waiting for the page to be still before it is drawn. */

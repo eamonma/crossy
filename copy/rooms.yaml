@@ -40,18 +40,22 @@ messages:
   rooms.loadFailed:
     text: Couldn't load your rooms.
     platforms: [web]
-    note: Shown in place of the list, on the home page and in the sidebar, when it failed to load. A Try again button follows.
+    note: Shown in place of the list, on the home page and in the sidebar, when it failed to load. A Try again button follows. Also over the list, when it could not be brought up to date and the rooms from before are still there, and by Show older rooms when those could not be loaded.
   rooms.retry:
     text: Try again
     platforms: [web]
     note: Button under Couldn't load your rooms. It loads the list again.
+  rooms.showOlder:
+    text: Show older rooms
+    platforms: [web]
+    note: Button under the rooms on the home page, when there are more than the fifty made most recently. It adds fifty more to the page.
   rooms.empty:
     text: No rooms yet. Join a friend's room with a code.
     note: Shown in place of the list when the person is in no rooms. A Join button sits at the top of the screen.
     overrides:
       web:
         text: No rooms yet. Start a game and share the link.
-        why: The web has no code entry. People join a room on the web by its link, and the New game button sits under this line.
+        why: A friend's link opens the room by itself on the web, and the New game button sits under this line. Join with code is at the top of the page.
   rooms.join:
     text: Join
     platforms: [ios, android]
@@ -188,4 +192,4 @@ messages:
   rooms.joinCode:
     text: Join with code
     platforms: [web]
-    note: Opens a form to enter an invite code.
+    note: Opens a form to enter an invite code or paste an invite link, and is the form's title.

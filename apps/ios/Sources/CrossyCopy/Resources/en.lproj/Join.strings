@@ -6,7 +6,7 @@
 /* Line with the camera view, which scans a room's QR code (also a TV's in Show on a TV). It points at the field below the camera, where the code can be typed instead; the field is a row of squares and the line sits under them. Lowercase, as it continues the camera view. */
 "join.typeInstead" = "or type the code";
 
-/* Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label. */
+/* Label of the field for the room's invite code. A pasted invite link works too. On iOS and Android the field is a row of eight squares and this is its spoken label; on web it stands over a plain field, in Join with code. */
 "join.field" = "Invite code or link";
 
 /* Shown in place of the camera view when Crossy may not use the camera, in Join a room and in Show on a TV. Settings is the phone's own settings app, not Crossy's. Open Settings (join.openSettings) follows it. */
@@ -33,7 +33,7 @@
 /* Shown when no room has the code the person typed or scanned. Wording fixed by the product's lexicon. */
 "join.error.notFound" = "That code doesn't match any room.";
 
-/* Shown when the server could not read what was sent as a code. */
+/* Shown when what was sent could not be read as a code, and on web also when no room has the code that was typed. */
 "join.error.invalidCode" = "That isn't a code Crossy recognizes.";
 
 /* Heading shown in place of a room that could not be opened. The reason follows on the next line. On web it heads the page beside Crosstopher (in the signed-in app, a card); on iOS it fills the screen under the room's back arrow. */
