@@ -1,10 +1,20 @@
 // One puzzle, open in this tab: its store, its saving and its turn to edit, tied together. React
 // mounts one of these for `/studio/<id>` and closes it on the way out.
-import { DocumentUnreadable, SchemaTooNew, migrate } from "@crossy/studio";
+import {
+  DocumentUnreadable,
+  SchemaTooNew,
+  canonical,
+  migrate,
+} from "@crossy/studio";
 import type { MakerPuzzles } from "../account/makerPuzzles";
 import type { RunningSync, WorkingCopy } from "../account/runSync";
 import { AccountUnreachable, StorageFailed } from "../contracts";
-import type { PuzzleRepository, StoredPuzzle, SyncNotice } from "../contracts";
+import type {
+  PuzzleRepository,
+  StoredPuzzle,
+  StudioDocument,
+  SyncNotice,
+} from "../contracts";
 import type { TabChannel } from "../storage/changes";
 import { createEditLock } from "../storage/editLock";
 import type { Locks } from "../storage/editLock";
@@ -18,7 +28,8 @@ import type { OwnedStudioStore } from "./studioStore";
 export interface PuzzleNotice {
   /** Another tab is editing, so this one only shows it. */
   readonly elsewhere: boolean;
-  /** Two tabs saved. This tab's version was kept as a puzzle of its own, by this id. */
+  /** Two tabs saved, or one saved what another had left unsaved. The version that lost was kept as a
+   * puzzle of its own, by this id. */
   readonly copyId: string | null;
   /** Where it stands with the maker's account. Null: it is on this device only, or another tab is
    * editing it. */
@@ -140,19 +151,31 @@ export async function openPuzzle(
       );
     },
   });
-  /** Take up what was typed as this puzzle's page last closed, if nothing was saved since. */
+  /** Take up what was typed as this puzzle's page last closed. If the puzzle was saved since, that
+   * stands, and what was typed is kept as a puzzle of its own (INV-S6). */
   function takeUp(): void {
     const left = unsaved.read(id);
     if (left === null) return;
+    let ours: StudioDocument;
+    try {
+      ours = migrate(left.document);
+    } catch {
+      return unsaved.forget(id); // It cannot be read; the saved copy stands.
+    }
     // This tab has just read the puzzle, so nothing is on its way and there is one revision.
     if (left.after.includes(loop.revisions()[0]!))
-      try {
-        store.replace(migrate(left.document), store.history());
-        return; // Kept until it is saved.
-      } catch {
-        // It cannot be read; the saved copy stands.
-      }
-    unsaved.forget(id);
+      return store.replace(ours, store.history()); // Kept until it is saved.
+    // Its save landed after all, though the page never heard.
+    if (canonical(ours) === canonical(store.read().document))
+      return unsaved.forget(id);
+    void repository.create(ours, id).then(
+      (copyId) => {
+        // Something typed since may be there by now.
+        if (canonical(unsaved.read(id)) === canonical(left)) unsaved.forget(id);
+        if (!closed) say({ copyId });
+      },
+      () => {}, // No room for a copy. It is still kept for the next time.
+    );
   }
   /** Write down what is not saved, in storage that does not wait. */
   function putBy(): void {
