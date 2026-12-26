@@ -55,6 +55,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -72,10 +73,14 @@ import crossy.api.AuthProvider
 import crossy.api.CrossyApiError
 import crossy.api.EndgameRoutes
 import crossy.api.ShareCard
+import crossy.app.liveroom.LiveRoomsInApp
+import crossy.app.liveroom.liveRoomFacts
+import crossy.app.notifications.NotificationsInApp
 import crossy.protocol.AnalysisView
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.CrewBrief
 import crossy.protocol.CreateGameRequest
+import crossy.protocol.CrewNotification
 import crossy.protocol.ErrorCode
 import crossy.protocol.GameSummary
 import crossy.protocol.GameView
@@ -99,6 +104,8 @@ import crossy.ui.DisplayNameOnboardingScreen
 import crossy.ui.DisplayNameOutcome
 import crossy.ui.EmailOtpStep
 import crossy.ui.GridGround
+import crossy.ui.LiveUpdateSwitch
+import crossy.ui.crews.CrewsScreen
 import crossy.ui.currentGround
 import crossy.ui.ColoursControl
 import crossy.ui.groundFor
@@ -160,6 +167,8 @@ import crossy.ui.crews.CrewsOnRooms
 import crossy.ui.crews.NewGameSheet
 import crossy.ui.crews.NewGameModel
 import crossy.ui.crews.NextGame
+import crossy.ui.crews.NotificationAskSheet
+import crossy.ui.crews.NotificationReason
 import crossy.ui.crews.hasChoice
 import crossy.ui.plan.LocalPageFoot
 import crossy.ui.plan.PlanCard
@@ -299,6 +308,8 @@ fun CrossyApp(
     factory: RoomTransportFactory,
     redirects: OAuthRedirects,
     pendingLinks: PendingLinks = PendingLinks(),
+    phone: NotificationsInApp,
+    away: LiveRoomsInApp,
 ) {
     // The colours (Settings, Colours), one store for the whole app: Appearance's mode and the day or
     // night theme it picks build the shell's ground, CrossyTheme provides it to every screen, and a
@@ -345,8 +356,11 @@ fun CrossyApp(
     val takesLinks = !linkWaits && screen != Screen.Arrival && screen !is Screen.Onboarding
     val showsCrewLink = pendingLinks.crew != null && takesLinks
     val showsSlopLink = pendingLinks.slop != null && !showsCrewLink && takesLinks
+    // The app's own question about notifications, while it is up.
+    var notificationAsk by remember { mutableStateOf<NotificationReason?>(null) }
     val standsOn = crewsScreen(
-        screen, tab == ShellTab.ROOMS, isCovered = joinPrefill != null || isChoosing || showsCrewLink || showsSlopLink,
+        screen, tab == ShellTab.ROOMS,
+        isCovered = joinPrefill != null || isChoosing || showsCrewLink || showsSlopLink || notificationAsk != null,
     )
     val crews = rememberCrewsModel(session, standsOn)
     val plan = rememberPlanModel(session)
@@ -371,6 +385,7 @@ fun CrossyApp(
         tab = ShellTab.ROOMS
         joinPrefill = null
         nextGame = null
+        notificationAsk = null
         signedInAs(null)
         screen = Screen.SignIn
     }
@@ -482,6 +497,8 @@ fun CrossyApp(
         )
     // A room by its id alone, from a crew: its view first, then the room.
     fun openGame(gameId: String, arrival: CrewsArrival = CrewsArrival.JOINED) {
+        // Already in: its notification was still up.
+        if ((screen as? Screen.Room)?.gameId == gameId) return
         val from = screen.takeIf { it is Screen.Crew } ?: Screen.Shell
         scope.launch {
             runCatching { session.api.game(gameId) }
@@ -530,9 +547,45 @@ fun CrossyApp(
             }
         }
         crews.onShowInvitations = {
+            joinPrefill = null
             tab = ShellTab.ROOMS
             screen = Screen.Shell
         }
+    }
+
+    // A press on an invitation's notification (PROTOCOL.md section 12d): its puzzle's room opens, or the
+    // waiting room of a puzzle being made, or its crew's page, or Rooms, where the invitation is or what became
+    // of it is said. It waits until somebody is signed in and has a name.
+    val isIn = screen !is Screen.SignIn && screen !is Screen.Arrival && screen !is Screen.Onboarding
+    val pressed = phone.notifications.pending
+    LaunchedEffect(pressed, isIn) {
+        if (pressed == null || !isIn) return@LaunchedEffect
+        phone.notifications.took(pressed)
+        scope.launch {
+            when (pressed) {
+                is CrewNotification.Answer.Join -> crews.join(pressed.id, fromNotification = true)
+                is CrewNotification.Answer.Open -> crews.open(pressed.id)
+                is CrewNotification.Answer.NotNow -> Unit
+            }
+        }
+    }
+    // A press on the notification of the room this phone had left leads back into it.
+    val leftRoom = away.rooms.pressed
+    LaunchedEffect(leftRoom, isIn) {
+        if (leftRoom == null || !isIn) return@LaunchedEffect
+        away.rooms.took(leftRoom)
+        openGame(leftRoom)
+    }
+    val turnOnNotifications = phone.rememberTurnOn()
+    // Somebody with a reason to want notifications has not been asked, and is on Rooms or a crew's page with
+    // nothing over it, the plan's card included. Never in a room. Whatever is still moving finishes first.
+    val asksAboutNotifications = phone.notifications.canAsk && crews.notificationReason != null &&
+        !(PlanCardPlace.stands(standsOn, crews.standing) && plan.card != null) &&
+        (standsOn == CrewsScreen.Home || (screen is Screen.Crew && (standsOn as? CrewsScreen.Elsewhere)?.covered == false))
+    LaunchedEffect(asksAboutNotifications) {
+        if (!asksAboutNotifications) return@LaunchedEffect
+        delay(1_000)
+        notificationAsk = crews.notificationReason
     }
 
     // System back from a room, Join or New game returns to the shell rather than leaving the app.
@@ -647,6 +700,7 @@ fun CrossyApp(
                         session = session,
                         colours = themeStore,
                         plan = remember(plan) { PlanOnSettings(plan, ::openOwnGame) },
+                        liveUpdates = away.onSettings(phone.notifications, turnOnNotifications),
                         onBack = { screen = s.from },
                         deleteAccount = { crews.whileDeleting { session.api.deleteAccount() } },
                         onSignOut = {
@@ -678,6 +732,7 @@ fun CrossyApp(
                         onWait = ::openCrewWait,
                         onStart = { choosePuzzle(NextGame(crewId = it)) },
                         onHome = { screen = Screen.Shell },
+                        notifications = phone.onCrewPage(turnOnNotifications),
                     )
 
                     is Screen.SlopAsk -> SlopAskScreen(
@@ -717,6 +772,7 @@ fun CrossyApp(
                         crewFinish = remember(crews, s.gameId, s.crew) {
                             s.gameId?.let { CrewFinishRoom(crews, it, s.crew, onNext = ::choosePuzzle, onCrew = ::openCrew) }
                         },
+                        away = away,
                         onExit = { screen = s.from },
                     )
                 }
@@ -729,6 +785,20 @@ fun CrossyApp(
             exit = fadeOut(),
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 60.dp),
         ) { HeldInviteBar(onJoin = { screen = Screen.Shell }) }
+        notificationAsk?.let { reason ->
+            fun answered() {
+                notificationAsk = null
+                crews.answerNotifications()
+            }
+            NotificationAskSheet(
+                reason, crews.you,
+                onTurnOn = {
+                    answered()
+                    turnOnNotifications()
+                },
+                onNotNow = ::answered,
+            )
+        }
         // Somebody signed out signs in from the sheet of a link.
         val linkSignIn = if (screen != Screen.SignIn) null else CrewLinkSignIn(
             isBusy = linkProvider != null, onProvider = { linkProvider = it }, onOther = { linkWaits = true },
@@ -1441,6 +1511,7 @@ private fun SettingsHost(
     session: AppSession,
     colours: ColoursControl,
     plan: PlanOnSettings,
+    liveUpdates: LiveUpdateSwitch,
     onBack: () -> Unit,
     deleteAccount: suspend () -> Unit,
     onSignOut: () -> Unit,
@@ -1465,6 +1536,7 @@ private fun SettingsHost(
         SettingsLoading(
             onDone = onBack,
             plan = plan,
+            liveUpdates = liveUpdates,
             onOpenLegal = { page -> AuthBrowser.open(context, legalUrl(page)) },
             version = appVersion(),
         )
@@ -1497,7 +1569,7 @@ private fun SettingsHost(
         }
         return
     }
-    SettingsContent(session, loaded, colours, plan, onBack, deleteAccount, onSignOut, onDeleted, onReactionSetChanged, onMeChanged)
+    SettingsContent(session, loaded, colours, plan, liveUpdates, onBack, deleteAccount, onSignOut, onDeleted, onReactionSetChanged, onMeChanged)
 }
 
 @Composable
@@ -1506,6 +1578,7 @@ private fun SettingsContent(
     me: MeResponse,
     colours: ColoursControl,
     plan: PlanOnSettings,
+    liveUpdates: LiveUpdateSwitch,
     onBack: () -> Unit,
     deleteAccount: suspend () -> Unit,
     onSignOut: () -> Unit,
@@ -1539,6 +1612,7 @@ private fun SettingsContent(
         onSolvingChange = navPrefs::update,
         // Colours: the root's store, so a choice repaints the app the moment it is tapped.
         colours = colours,
+        liveUpdates = liveUpdates,
         onSignOut = onSignOut,
         onDone = onBack,
         // The two-beat delete: tombstone the account (DELETE /account), purge the local session the
@@ -1717,6 +1791,7 @@ private fun RoomHost(
     arrival: CrewsArrival?,
     landing: RoomLanding?,
     crewFinish: CrewFinishRoom?,
+    away: LiveRoomsInApp,
     onExit: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -1821,6 +1896,14 @@ private fun RoomHost(
                     .onFailure { android.util.Log.w("CrossyRoom", "share link failed: ${it::class.simpleName}") }
                     .getOrThrow()
             }
+        }
+    }
+    // What this phone keeps of the room while its person is away, asked for at the moment they leave.
+    if (gameId != null) {
+        val isInRoom by rememberUpdatedState(!kicked && refused == null)
+        DisposableEffect(store, gameId) {
+            val takeDown = away.rooms.shows { liveRoomFacts(store.render.value, puzzle, gameId, roomName, isInRoom) }
+            onDispose { takeDown() }
         }
     }
     DisposableEffect(puzzle) {

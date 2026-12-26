@@ -5,7 +5,7 @@
 // A seat from before slots were kept has none, and its room is coloured by the rule over who is in it. So
 // before the first change to who is in such a room, or to a colour, everyone's slot is written down as it
 // is, and nobody is repainted by it.
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { assignRoomSlots, freeSlots, slotOnJoining } from "@crossy/protocol";
 import type { RoomColour, Slots } from "@crossy/protocol";
@@ -101,6 +101,41 @@ export async function slotForNewSeat(
 }
 
 /**
+ * Remember what somebody wore in a crew's room, where that room has the crew's colours, as their seat goes.
+ * Their squares are still theirs on the crew's table (crews/tiles.ts), and a seat is all else that knew.
+ * `gameId` alone, or every such room of theirs. The rooms are held, and the seats written down.
+ */
+export async function rememberColours(
+  tx: DbTx,
+  userId: string,
+  gameId?: string,
+): Promise<void> {
+  await tx.execute(sql`update ${games}
+    set crew_slots = ${games.crewSlots} || jsonb_build_object(${userId}::text, ${memberships.slot})
+    from ${memberships}
+    where ${memberships.gameId} = ${games.gameId} and ${memberships.userId} = ${userId}
+      and ${memberships.slot} is not null and ${games.crewSlots} is not null
+      ${gameId === undefined ? sql`` : sql`and ${games.gameId} = ${gameId}`}`);
+}
+
+/**
+ * Hold every crew's room a person has a seat in, before anything else is: the first cleanup of account
+ * deletion, since a game comes before a crew in the order every path takes, and the last one writes there.
+ */
+export async function holdCrewRoomsOf(tx: DbTx, userId: string): Promise<void> {
+  const theirs = tx
+    .select({ gameId: memberships.gameId })
+    .from(memberships)
+    .where(eq(memberships.userId, userId));
+  await tx
+    .select({ gameId: games.gameId })
+    .from(games)
+    .where(and(inArray(games.gameId, theirs), isNotNull(games.crewSlots)))
+    .orderBy(asc(games.gameId))
+    .for("no key update");
+}
+
+/**
  * Write down the colours of every room a person is about to leave for good, so their going repaints nobody.
  * A cleanup of account deletion (identity/deletion.ts), after the ones that hold a crew: rows of seats come
  * last everywhere, and these are taken in order.
@@ -144,6 +179,7 @@ export async function keepRoomColours(tx: DbTx, userId: string): Promise<void> {
       ),
     ),
   );
+  await rememberColours(tx, userId);
 }
 
 /** Somebody's own colour in a room and the ones they may change to. Null when they have no seat in it. */

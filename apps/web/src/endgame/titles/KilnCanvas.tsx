@@ -52,7 +52,7 @@ function loadFigure(kind: string, px: Px): Promise<FigureStills | null> {
   const key = `${kind}@${px}`;
   let p = figures.get(key);
   if (p !== undefined) return p;
-  const names = ["bisque", "mask", "shade", "sheen", "shadow"] as const;
+  const names = ["bisque", "shade", "sheen", "shadow"] as const;
   const urls = names.map((n) => stillUrl(kind, px, n));
   const sheet = thrownUrl(kind);
   if (urls.some((u) => u === null)) p = Promise.resolve(null);
@@ -61,9 +61,8 @@ function loadFigure(kind: string, px: Px): Promise<FigureStills | null> {
       ...urls.map((u) => u!.then(img)),
       sheet === null ? Promise.resolve(null) : sheet.then(img),
     ]).then(
-      ([bisque, mask, shade, sheen, shadow, thrown]) => ({
+      ([bisque, shade, sheen, shadow, thrown]) => ({
         bisque: bisque!,
-        mask: mask!,
         shade: shade!,
         sheen: sheen!,
         shadow: shadow!,

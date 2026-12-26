@@ -1,0 +1,111 @@
+{
+  "purpose": "A solved puzzle as colours: who first placed each square and in what order, as numbers for people and no letter (PROTOCOL.md section 12d, 'Puzzles laid out'; INV-6). The rule is in README.md.",
+  "painting": [
+    {
+      "name": "two people, numbered by who placed a square first",
+      "given": {
+        "squares": 4,
+        "placed": [
+          { "cell": 3, "userId": "theo" },
+          { "cell": 0, "userId": "maya" },
+          { "cell": 1, "userId": "theo" }
+        ],
+        "slots": { "maya": 2, "theo": 7 },
+        "crew": ["maya", "theo"]
+      },
+      "then": {
+        "people": [
+          { "userId": "theo", "slot": 7 },
+          { "userId": "maya", "slot": 2 }
+        ],
+        "squares": [1, 0, null, 0],
+        "order": [3, 0, 1]
+      }
+    },
+    {
+      "name": "someone who has left keeps their squares and colour, and is not named",
+      "given": {
+        "squares": 2,
+        "placed": [
+          { "cell": 0, "userId": "gone" },
+          { "cell": 1, "userId": "maya" }
+        ],
+        "slots": { "gone": 4, "maya": 2 },
+        "crew": ["maya"]
+      },
+      "then": {
+        "people": [
+          { "userId": null, "slot": 4 },
+          { "userId": "maya", "slot": 2 }
+        ],
+        "squares": [0, 1],
+        "order": [0, 1]
+      }
+    },
+    {
+      "name": "two who have left are still two",
+      "given": {
+        "squares": 3,
+        "placed": [
+          { "cell": 2, "userId": "ana" },
+          { "cell": 1, "userId": "bo" },
+          { "cell": 0, "userId": "ana" }
+        ],
+        "slots": { "ana": 1, "bo": 5 },
+        "crew": ["maya"]
+      },
+      "then": {
+        "people": [
+          { "userId": null, "slot": 1 },
+          { "userId": null, "slot": 5 }
+        ],
+        "squares": [0, 1, 0],
+        "order": [2, 1, 0]
+      }
+    },
+    {
+      "name": "two people who wore one colour are still two",
+      "given": {
+        "squares": 2,
+        "placed": [
+          { "cell": 0, "userId": "maya" },
+          { "cell": 1, "userId": "theo" }
+        ],
+        "slots": { "maya": 3, "theo": 3 },
+        "crew": ["maya", "theo"]
+      },
+      "then": {
+        "people": [
+          { "userId": "maya", "slot": 3 },
+          { "userId": "theo", "slot": 3 }
+        ],
+        "squares": [0, 1],
+        "order": [0, 1]
+      }
+    },
+    {
+      "name": "a colour nobody remembers is null",
+      "given": {
+        "squares": 1,
+        "placed": [{ "cell": 0, "userId": "gone" }],
+        "slots": {},
+        "crew": ["maya"]
+      },
+      "then": {
+        "people": [{ "userId": null, "slot": null }],
+        "squares": [0],
+        "order": [0]
+      }
+    },
+    {
+      "name": "a room with nothing written down is a pattern and no colours",
+      "given": {
+        "squares": 3,
+        "placed": [],
+        "slots": { "maya": 2 },
+        "crew": ["maya"]
+      },
+      "then": { "people": [], "squares": [null, null, null], "order": [] }
+    }
+  ]
+}

@@ -21,6 +21,8 @@ import crossy.api.SupabaseConfig
 import crossy.api.TokenStore
 import crossy.api.TurnstileMintPolicy
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -70,16 +72,24 @@ class AppSession(
     supabaseConfig: SupabaseConfig,
     http: OkHttpClient,
     // The captcha mint policy for the OTP send, null when this build carries no Turnstile site key
-    // (the plain pre-captcha send). Built in the composition root over a WebView-backed minter; the
+    // (the plain pre-captcha send). Its WebView belongs to the screen that is up, which sets this; the
     // policy owns the timeout/retry/error mapping and is tested against a fake (TurnstileMintPolicyTests).
-    private val turnstile: TurnstileMintPolicy? = null,
+    var turnstile: TurnstileMintPolicy? = null,
     // Secure storage arrives via the port (AAD-2): the activity injects KeystoreTokenStore; the
     // default in-memory store keeps existing unit tests pure and network-free.
     private val tokenStore: TokenStore = InMemoryTokenStore(),
 ) {
     private val authClient = SupabaseAuthClient(supabaseConfig, http)
     private val ended = Channel<Unit>(Channel.CONFLATED)
-    val auth = AuthSession(authClient, tokenStore, onEnded = { ended.trySend(Unit) })
+    private val who = MutableStateFlow<String?>(null)
+    val auth = AuthSession(
+        authClient, tokenStore,
+        onEnded = {
+            // There may be no screen up to clear the session yet.
+            who.value = null
+            ended.trySend(Unit)
+        },
+    )
     private val bearer = SwitchableTokenProvider()
 
     /** The shared OkHttpClient, for the composition root's own public GETs that ride no bearer and no
@@ -98,7 +108,13 @@ class AppSession(
     /** The signed-in user id, for seeding the room's self identity. Display only; the token is the
      *  identity authority (DESIGN.md §8). */
     var selfUserId: String? = null
-        private set
+        private set(id) {
+            field = id
+            who.value = id
+        }
+
+    /** Whoever is signed in, as it changes, or null. For what goes on with no screen up. */
+    val user: StateFlow<String?> get() = who
 
     val isSignedIn: Boolean get() = bearer.delegate != null
 

@@ -56,6 +56,7 @@ import {
   sayRemovalTold,
   setInvitations,
 } from "./settings";
+import { crewTiles } from "./tiles";
 import { crewGames, crewPage, crewSeenBy, crewsSeenBy } from "./view";
 
 const MINUTE_MS = 60_000;
@@ -190,6 +191,24 @@ function crewRoutes(
       crewId === null
         ? null
         : await crewGames(deps, byUser(c), crewId, cursor.before);
+    return page === null ? refuse(c, noCrew) : c.json(page);
+  });
+
+  // Every solved puzzle as colours, for people who missed one too. INV-6: no letter.
+  app.get("/:id/tiles", async (c) => {
+    const crewId = readId(c.req.param("id"));
+    const before = c.req.query("before");
+    if (before !== undefined && !/^\d{1,9}$/.test(before))
+      return fail(c, "VALIDATION", "before must be a number");
+    const page =
+      crewId === null
+        ? null
+        : await crewTiles(
+            deps,
+            byUser(c),
+            crewId,
+            before === undefined ? null : Number(before),
+          );
     return page === null ? refuse(c, noCrew) : c.json(page);
   });
 

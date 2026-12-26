@@ -227,12 +227,15 @@ to the proposal as made. Recorded, not reopened. 5.9 holds the mechanics.
     the board glazes in one wave; then the board rests on the flat mosaic with the titles'
     squares kept glazed. Never a fully glazed board at rest: it reads as coloured grid tiles.
 57. The animals. A porcelain animal for every kind, Fable's 28, with ink-dot eyes. Thrown: the
-    deed's last tile is pulled up into the animal, turning, and the glaze runs down it at the
-    name. A shared title glazes it in each named person's colour in equal bands, the room's own
-    in everyone's colours; a title with no squares brings its own spare tile in the caption
-    band. At rest each stands at four fifths size on the free black square nearest its deed (the
+    deed's last tile is pulled up into the animal, turning, in bisque, and a clear glaze runs down
+    it at the name: matt bisque turns to shining white porcelain, in no one's colour, whoever the
+    title names. A title with no squares brings its own spare tile in the caption band. At rest each stands at four fifths size on the free black square nearest its deed (the
     nearest the middle for a squareless title), never covering a letter; a board with no black
     square free gets a shelf under it.
+    Rewritten 2026-12-25, the owner looking at the animals: "i think we should remove all the
+    colour from the animals, even for todays' ceremony". Superseded: "the glaze runs down it at
+    the name. A shared title glazes it in each named person's colour in equal bands, the room's
+    own in everyone's colours". The board's squares and the name keep the person's colour.
 58. Android's Studio room card takes Crossy's warm grey, as iOS and the web have it, in place of
     Material's lavender.
 
@@ -991,9 +994,11 @@ which is only ever the cell Crosstopher watches.
 **The animals** (ruling 57). Each kind has a porcelain animal, Fable's 28
 (`docs/design/titles/animals/fable/`): the sprinter a hare, the proofreader an owl, the seesaw a
 dachshund, the hunt a pig, the closer a tortoise, and so on. With the deed, the deed's last tile is
-thrown into the animal, turning, in bisque; at the name the glaze runs down it. A title for one
-glazes it in their colour; for two or more, in each named person's colour in equal bands; the
-room's own moment, in everyone's; the veto, nobody's, so it stays bisque. A title with no squares
+thrown into the animal, turning, in bisque; at the name a clear glaze runs down it, and it is white
+porcelain: a title for one, for several and the room's own moment all alike, for no animal wears a
+colour. Its ink-dot eyes stay. The veto names nobody, so its animal stays bisque. White stands off a
+board by shadow and shine: a soft shade lies close round a glazed animal, so its lit edge is seen on
+a white board, and under it is the shadow it always had. A title with no squares
 brings its own spare tile to the caption band and is thrown from that. In the card's gap the last
 tile comes back, glazed, and the animal goes home: at rest each animal stands at four fifths size
 on the free black square nearest its deed's last square, so it stays inside that square and

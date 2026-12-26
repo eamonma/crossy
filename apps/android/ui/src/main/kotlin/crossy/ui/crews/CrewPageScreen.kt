@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -80,6 +82,7 @@ import crossy.ui.SettingsDivider
 import crossy.ui.SettingsFooter
 import crossy.ui.SettingsGround
 import crossy.ui.SettingsGroup
+import crossy.ui.SettingsRow
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
 import crossy.ui.toColor
@@ -87,6 +90,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** How long a line said on the page stands (CrewsModel's own message has its own). */
+/** What this phone lets the page offer about notifications. */
+class CrewPageNotifications(
+    /** Brings the system's question, for somebody it can still ask. Null for anybody else. */
+    val onTurnOn: (() -> Unit)? = null,
+    /** To Android's settings, for somebody who has notifications off. Null for anybody else. */
+    val onSettings: (() -> Unit)? = null,
+)
+
 private const val SAID_MS = 6_000L
 
 /** Who is solving changes while the page is open. */
@@ -104,6 +115,7 @@ fun CrewPageScreen(
     /** The system share sheet with the crew's link. */
     onShareLink: (String) -> Unit,
     onHome: () -> Unit,
+    notifications: CrewPageNotifications = CrewPageNotifications(),
 ) {
     val model = remember(crewId, crews) { CrewPageModel(crewId, crews) }
     val ground = currentGround()
@@ -180,7 +192,7 @@ fun CrewPageScreen(
                 },
                 modifier = Modifier.padding(inner).fillMaxSize(),
             ) {
-                CrewPageBody(model, crew, onRoom, onWait, onStart, share)
+                CrewPageBody(model, crew, onRoom, onWait, onStart, share, notifications)
             }
             model.load == CrewPageModel.Load.FAILED ->
                 CrewNothingHere(Copy.crews.page.loadFailed, null, Copy.crews.retry, Modifier.padding(inner)) { scope.launch { model.reload() } }
@@ -300,6 +312,7 @@ private fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, on
 @Composable
 private fun CrewPageBody(
     model: CrewPageModel, crew: Crew, onRoom: (String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onShare: (() -> Unit)?,
+    notifications: CrewPageNotifications,
 ) {
     val g = SettingsGround(currentGround())
     val scope = rememberCoroutineScope()
@@ -339,7 +352,7 @@ private fun CrewPageBody(
                 }
             }
         }
-        if (model.hasSwitch) InvitationsSwitch(model, g)
+        if (model.hasSwitch) InvitationsSwitch(model, g, notifications)
         val games = model.games
         if (games != null && games.games.isNotEmpty()) {
             SettingsGroup(g, header = Copy.crews.page.together.title) {
@@ -465,10 +478,23 @@ private fun ColumnScope.PersonMenu(person: CrewPerson, crew: Crew, model: CrewPa
 }
 
 @Composable
-private fun InvitationsSwitch(model: CrewPageModel, g: SettingsGround) {
+private fun InvitationsSwitch(model: CrewPageModel, g: SettingsGround, notifications: CrewPageNotifications) {
     val scope = rememberCoroutineScope()
     val note = model.invitationsNote
-    SettingsGroup(g, footer = note?.let { { SettingsFooter(it, g) } }) {
+    // A crew that is off sends this phone nothing, so there is nothing to say of the phone.
+    val turnOn = notifications.onTurnOn.takeIf { model.invitationsAreOn }
+    val settings = notifications.onSettings.takeIf { model.invitationsAreOn && turnOn == null }
+    val footer: (@Composable ColumnScope.() -> Unit)? = when {
+        note != null -> ({ SettingsFooter(note, g) })
+        settings != null -> ({
+            SettingsFooter(Copy.notifications.off, g)
+            TextButton(settings, contentPadding = PaddingValues(0.dp), colors = ButtonDefaults.textButtonColors(contentColor = g.ink)) {
+                Text(Copy.notifications.openSettings, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
+            }
+        })
+        else -> null
+    }
+    SettingsGroup(g, footer = footer) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -479,6 +505,12 @@ private fun InvitationsSwitch(model: CrewPageModel, g: SettingsGround) {
         ) {
             Text(Copy.crews.settings.invitations, fontSize = 17.sp, lineHeight = 22.sp, color = g.ink, modifier = Modifier.weight(1f))
             Switch(checked = model.invitationsAreOn, onCheckedChange = null)
+        }
+        if (turnOn != null) {
+            SettingsDivider(g)
+            SettingsRow(g, turnOn) {
+                Text(Copy.notifications.turnOn, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = g.ink)
+            }
         }
     }
 }

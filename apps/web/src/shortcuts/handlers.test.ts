@@ -157,6 +157,17 @@ const HANDLERS: Record<string, Entry> = {
   "crews/CrewNameForm.tsx": {
     widget: "The field for a crew's name: Escape leaves the name as it was.",
   },
+  "crews/floor/CrewFloor.tsx": {
+    widget:
+      "A crew's solved puzzles, one in the tab order: arrows move to the one beside it, plus and minus come closer and go back, and Escape puts down the one held up.",
+  },
+  "crews/floor/stage.ts": {
+    widget:
+      "The same picture notes whether Control is down, to tell a trackpad's pinch from the browser's own zoom. It takes no key.",
+  },
+  "demo/CrewFloorLab.tsx": {
+    widget: "A design bench behind ?demo, never in the product.",
+  },
   "crews/HomeInvitations.tsx": {
     widget:
       "Home notes when any key was last pressed, so an invitation that arrives never moves the page under a hand. It takes no key.",

@@ -1,0 +1,425 @@
+[
+  {
+    "name": "an update, with who has the room open",
+    "input": {
+      "about": "room",
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z",
+      "state": {
+        "pucks": [
+          {
+            "initial": "E",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": false,
+            "userId": "a1b2c3d4-0001-4a1a-8b2b-000000000001"
+          },
+          {
+            "initial": "M",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": true,
+            "userId": "a1b2c3d4-0002-4a1a-8b2b-000000000002"
+          }
+        ],
+        "filled": 34,
+        "total": 78,
+        "status": "ongoing",
+        "completedAt": null
+      }
+    },
+    "then": {
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z",
+      "until": null,
+      "here": ["a1b2c3d4-0002-4a1a-8b2b-000000000002"],
+      "filled": 34,
+      "total": 78,
+      "status": "ongoing"
+    }
+  },
+  {
+    "name": "the finish",
+    "input": {
+      "about": "room",
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "finish",
+      "at": "2026-12-25T20:00:00.000Z",
+      "state": {
+        "pucks": [
+          {
+            "initial": "E",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": false,
+            "userId": "a1b2c3d4-0001-4a1a-8b2b-000000000001"
+          },
+          {
+            "initial": "M",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": true,
+            "userId": "a1b2c3d4-0002-4a1a-8b2b-000000000002"
+          }
+        ],
+        "filled": 78,
+        "total": 78,
+        "status": "completed",
+        "completedAt": "2026-12-25T19:59:59.000Z"
+      }
+    },
+    "then": {
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "finish",
+      "at": "2026-12-25T20:00:00.000Z",
+      "until": null,
+      "here": ["a1b2c3d4-0002-4a1a-8b2b-000000000002"],
+      "filled": 78,
+      "total": 78,
+      "status": "completed"
+    }
+  },
+  {
+    "name": "the end, and until when its last word stands",
+    "input": {
+      "about": "room",
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "end",
+      "at": "2026-12-25T20:00:00.000Z",
+      "state": {
+        "pucks": [
+          {
+            "initial": "E",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": false,
+            "userId": "a1b2c3d4-0001-4a1a-8b2b-000000000001"
+          },
+          {
+            "initial": "M",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": true,
+            "userId": "a1b2c3d4-0002-4a1a-8b2b-000000000002"
+          }
+        ],
+        "filled": 40,
+        "total": 78,
+        "status": "abandoned",
+        "completedAt": null
+      },
+      "until": "2026-12-25T20:05:00.000Z"
+    },
+    "then": {
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "end",
+      "at": "2026-12-25T20:00:00.000Z",
+      "until": "2026-12-25T20:05:00.000Z",
+      "here": ["a1b2c3d4-0002-4a1a-8b2b-000000000002"],
+      "filled": 40,
+      "total": 78,
+      "status": "abandoned"
+    }
+  },
+  {
+    "name": "nobody is there",
+    "input": {
+      "about": "room",
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z",
+      "state": {
+        "pucks": [],
+        "filled": 34,
+        "total": 78,
+        "status": "ongoing",
+        "completedAt": null
+      }
+    },
+    "then": {
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z",
+      "until": null,
+      "here": [],
+      "filled": 34,
+      "total": 78,
+      "status": "ongoing"
+    }
+  },
+  {
+    "name": "somebody there whom nobody can name is still somebody",
+    "input": {
+      "about": "room",
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z",
+      "state": {
+        "pucks": [
+          {
+            "initial": "Q",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": true,
+            "userId": null
+          }
+        ],
+        "filled": 34,
+        "total": 78,
+        "status": "ongoing",
+        "completedAt": null
+      }
+    },
+    "then": {
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z",
+      "until": null,
+      "here": [null],
+      "filled": 34,
+      "total": 78,
+      "status": "ongoing"
+    }
+  },
+  {
+    "name": "a field this phone does not know changes nothing",
+    "input": {
+      "about": "room",
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z",
+      "state": {
+        "pucks": [
+          {
+            "initial": "E",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": false,
+            "userId": "a1b2c3d4-0001-4a1a-8b2b-000000000001"
+          },
+          {
+            "initial": "M",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": true,
+            "userId": "a1b2c3d4-0002-4a1a-8b2b-000000000002"
+          }
+        ],
+        "filled": 34,
+        "total": 78,
+        "status": "ongoing",
+        "completedAt": null,
+        "mood": "blue"
+      },
+      "later": "yes"
+    },
+    "then": {
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z",
+      "until": null,
+      "here": ["a1b2c3d4-0002-4a1a-8b2b-000000000002"],
+      "filled": 34,
+      "total": 78,
+      "status": "ongoing"
+    }
+  },
+  {
+    "name": "a status this phone does not know is a room still going",
+    "input": {
+      "about": "room",
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z",
+      "state": {
+        "pucks": [
+          {
+            "initial": "E",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": false,
+            "userId": "a1b2c3d4-0001-4a1a-8b2b-000000000001"
+          },
+          {
+            "initial": "M",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": true,
+            "userId": "a1b2c3d4-0002-4a1a-8b2b-000000000002"
+          }
+        ],
+        "filled": 34,
+        "total": 78,
+        "status": "paused",
+        "completedAt": null
+      }
+    },
+    "then": {
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z",
+      "until": null,
+      "here": ["a1b2c3d4-0002-4a1a-8b2b-000000000002"],
+      "filled": 34,
+      "total": 78,
+      "status": "ongoing"
+    }
+  },
+  {
+    "name": "an event this phone does not know is nothing it can show",
+    "input": {
+      "about": "room",
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "rewind",
+      "at": "2026-12-25T20:00:00.000Z",
+      "state": {
+        "pucks": [
+          {
+            "initial": "E",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": false,
+            "userId": "a1b2c3d4-0001-4a1a-8b2b-000000000001"
+          },
+          {
+            "initial": "M",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": true,
+            "userId": "a1b2c3d4-0002-4a1a-8b2b-000000000002"
+          }
+        ],
+        "filled": 34,
+        "total": 78,
+        "status": "ongoing",
+        "completedAt": null
+      }
+    },
+    "then": null
+  },
+  {
+    "name": "a message about something else",
+    "input": {
+      "about": "invitation",
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z",
+      "state": {
+        "pucks": [
+          {
+            "initial": "E",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": false,
+            "userId": "a1b2c3d4-0001-4a1a-8b2b-000000000001"
+          },
+          {
+            "initial": "M",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": true,
+            "userId": "a1b2c3d4-0002-4a1a-8b2b-000000000002"
+          }
+        ],
+        "filled": 34,
+        "total": 78,
+        "status": "ongoing",
+        "completedAt": null
+      }
+    },
+    "then": null
+  },
+  {
+    "name": "no room is none",
+    "input": {
+      "about": "room",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z",
+      "state": {
+        "pucks": [
+          {
+            "initial": "E",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": false,
+            "userId": "a1b2c3d4-0001-4a1a-8b2b-000000000001"
+          },
+          {
+            "initial": "M",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": true,
+            "userId": "a1b2c3d4-0002-4a1a-8b2b-000000000002"
+          }
+        ],
+        "filled": 34,
+        "total": 78,
+        "status": "ongoing",
+        "completedAt": null
+      }
+    },
+    "then": null
+  },
+  {
+    "name": "no time is none: nothing says whether it is newer than what is shown",
+    "input": {
+      "about": "room",
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "state": {
+        "pucks": [
+          {
+            "initial": "E",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": false,
+            "userId": "a1b2c3d4-0001-4a1a-8b2b-000000000001"
+          },
+          {
+            "initial": "M",
+            "red": 214,
+            "green": 178,
+            "blue": 92,
+            "connected": true,
+            "userId": "a1b2c3d4-0002-4a1a-8b2b-000000000002"
+          }
+        ],
+        "filled": 34,
+        "total": 78,
+        "status": "ongoing",
+        "completedAt": null
+      }
+    },
+    "then": null
+  },
+  {
+    "name": "no state is none",
+    "input": {
+      "about": "room",
+      "gameId": "b1000000-0000-4000-8000-000000000001",
+      "event": "update",
+      "at": "2026-12-25T20:00:00.000Z"
+    },
+    "then": null
+  }
+]

@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import crossy.protocol.CrewBrief
 import crossy.ui.RosterAvatars
+import crossy.ui.crews.CrewPageNotifications
 import crossy.ui.crews.CrewPageScreen
 import crossy.ui.crews.CrewRoomArrival
 import crossy.ui.crews.CrewsModel
@@ -49,6 +50,11 @@ internal class PrefsCrewsShelf(private val prefs: SharedPreferences) : CrewsShel
     override fun hidesCard(userId: String): Boolean = prefs.getBoolean("crews.cardClosed.$userId", false)
 
     override fun hideCard(userId: String) = prefs.edit().putBoolean("crews.cardClosed.$userId", true).apply()
+
+    override fun answeredNotifications(userId: String): Boolean = prefs.getBoolean("crews.notificationsAnswered.$userId", false)
+
+    override fun answerNotifications(userId: String) =
+        prefs.edit().putBoolean("crews.notificationsAnswered.$userId", true).apply()
 }
 
 /** How long a message with Undo stands, before the reader's own accessibility timeout lengthens it. */
@@ -144,6 +150,7 @@ internal class CrewsInShell(
 @Composable
 internal fun CrewHost(
     crewId: String, crews: CrewsModel, onRoom: (String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onHome: () -> Unit,
+    notifications: CrewPageNotifications = CrewPageNotifications(),
 ) {
     val context = LocalContext.current
     CrewPageScreen(
@@ -157,6 +164,7 @@ internal fun CrewHost(
             context.startActivity(Intent.createChooser(send, null))
         },
         onHome = onHome,
+        notifications = notifications,
     )
 }
 
