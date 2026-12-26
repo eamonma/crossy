@@ -34,6 +34,15 @@ class RoomNoticeTests {
         assertEquals(Copy.room.share.copied, RoomNotice.LINK_COPIED.text)
     }
 
+    // The website's times for the same words (useLiveFlare.tsx, ShowOnTv.tsx).
+    @Test
+    fun theCallsLinesAndTheTvsStandAsLongAsOnTheWeb_F3_F5() {
+        val clue = FlareClue(12, isAcross = true, text = "", cells = listOf(0))
+        assertEquals(RoomNotice(FlareWords.sent(clue), 2_500), RoomNotice.flareSent(clue))
+        assertEquals(RoomNotice(Copy.room.flare.holdHint, 2_500), RoomNotice.FLARE_HOLD_HINT)
+        assertEquals(4_000, RoomNotice.TV_CONNECTED.durationMs)
+    }
+
     // Join in says why it did not happen: no connection, or the server's no.
     @Test
     fun aFailedJoinInReadsTheSentenceOfItsFailure_ID5() {

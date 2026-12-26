@@ -39,7 +39,7 @@ class CrewsModelTests {
     private var clock = 1_797_969_600_000
 
     /** The timing asks again for as long as somebody is looking, so the model lives in the background. */
-    private fun TestScope.model(messageFor: () -> Long = { 10_000 }) =
+    private fun TestScope.model(messageFor: (Long) -> Long = { it }) =
         CrewsModel(server, backgroundScope, shelf, now = { clock }, messageFor = messageFor)
 
     private fun TestScope.open(screen: CrewsScreen = CrewsScreen.Home, features: List<String> = listOf("crews")): CrewsModel {
@@ -221,15 +221,41 @@ class CrewsModelTests {
 
     @Test
     fun `a message stands for as long as its reader needs`() = runTest {
-        var time = 10_000L
-        val model = model(messageFor = { time })
-        model.say("Said", undo = "p1")
-        advanceTimeBy(10_001)
+        var times = 1
+        val model = model(messageFor = { it * times })
+        model.say("Said")
+        advanceTimeBy(CrewMessage.Stands.WHY_NOT.ms + 1)
         assertNull(model.message)
-        time = 60_000
-        model.say("Said", undo = "p1")
-        advanceTimeBy(59_000)
-        assertEquals(CrewMessage("Said", undo = "p1"), model.message)
+        times = 10
+        model.say("Said")
+        advanceTimeBy(CrewMessage.Stands.WHY_NOT.ms * 9)
+        assertEquals(CrewMessage("Said"), model.message)
+    }
+
+    // The website's times (components/ui/sonner.tsx, InvitationsProvider.tsx).
+    @Test
+    fun `each kind of line stands as long as it does on the web`() {
+        assertEquals(listOf(2_000L, 3_200L, 4_000L, 6_000L), CrewMessage.Stands.entries.map { it.ms })
+    }
+
+    @Test
+    fun `Not now can be undone for six seconds, and a later line takes its place with a time of its own`() = runTest {
+        server.list = waits("p1")
+        val model = open()
+        model.notNow("p1")
+        advanceTimeBy(5_900)
+        assertEquals("p1", model.message?.undo)
+        // Another press on a crew's page does not take the Undo away.
+        model.hush()
+        assertEquals("p1", model.message?.undo)
+        model.say("Done", CrewMessage.Stands.DONE)
+        advanceTimeBy(1_900)
+        assertEquals(CrewMessage("Done"), model.message)
+        advanceTimeBy(200)
+        assertNull(model.message)
+        model.notNow("p1")
+        advanceTimeBy(6_001)
+        assertNull(model.message)
     }
 
     @Test
