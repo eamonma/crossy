@@ -5199,6 +5199,74 @@ object Copy {
             val example: String get() = CopyRuntime.string(R.string.slop_ask_example)
 
             /**
+             * For example, {words}
+             * Note: What a screen reader says of the example in the empty field, after the field's label, so nobody takes the example for words already typed. words is one of the examples, for example "For example, an opera about soup".
+             */
+            fun exampleSaid(words: String): String = CopyRuntime.string(R.string.slop_ask_example_said, words)
+
+            object examples {
+                /**
+                 * a wedding with too many geese
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val geese: String get() = CopyRuntime.string(R.string.slop_ask_examples_geese)
+
+                /**
+                 * one star reviews of the sea
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val sea: String get() = CopyRuntime.string(R.string.slop_ask_examples_sea)
+
+                /**
+                 * an opera about soup
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val soup: String get() = CopyRuntime.string(R.string.slop_ask_examples_soup)
+
+                /**
+                 * a knight's laundry day
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val knight: String get() = CopyRuntime.string(R.string.slop_ask_examples_knight)
+
+                /**
+                 * the crew of a ship in a bottle
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val bottle: String get() = CopyRuntime.string(R.string.slop_ask_examples_bottle)
+
+                /**
+                 * things lost in the sofa
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val sofa: String get() = CopyRuntime.string(R.string.slop_ask_examples_sofa)
+
+                /**
+                 * a moth in a lamp shop
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val moth: String get() = CopyRuntime.string(R.string.slop_ask_examples_moth)
+
+                /**
+                 * dracula at the dentist
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val dracula: String get() = CopyRuntime.string(R.string.slop_ask_examples_dracula)
+
+                /**
+                 * a viking at the library
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val viking: String get() = CopyRuntime.string(R.string.slop_ask_examples_viking)
+
+                /**
+                 * a salmon's morning commute
+                 * Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                 */
+                val salmon: String get() = CopyRuntime.string(R.string.slop_ask_examples_salmon)
+            }
+
+            /**
              * AI writes the puzzle from your words. Nobody sees the answers, including you.
              * Note: Under the field where someone types the words, before they ask. The one place that says a machine writes the puzzle, and that the person who asks does not see the answers either, since they are about to solve the puzzle.
              */

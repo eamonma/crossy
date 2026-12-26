@@ -7,6 +7,28 @@
     <string name="slop_ask_words">What should the puzzle be about?</string>
     <!-- Shown in the empty field as an example of what to type. Lower case, as people type. Any small, particular, slightly silly subject works; naming a thing in particular is the point. -->
     <string name="slop_ask_example">a pigeon\'s five year plan</string>
+    <!-- What a screen reader says of the example in the empty field, after the field's label, so nobody takes the example for words already typed. words is one of the examples, for example "For example, an opera about soup". -->
+    <string name="slop_ask_example_said">For example, %1$s</string>
+    <!-- As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. -->
+    <string name="slop_ask_examples_geese">a wedding with too many geese</string>
+    <!-- As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. -->
+    <string name="slop_ask_examples_sea">one star reviews of the sea</string>
+    <!-- As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. -->
+    <string name="slop_ask_examples_soup">an opera about soup</string>
+    <!-- As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. -->
+    <string name="slop_ask_examples_knight">a knight\'s laundry day</string>
+    <!-- As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. -->
+    <string name="slop_ask_examples_bottle">the crew of a ship in a bottle</string>
+    <!-- As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. -->
+    <string name="slop_ask_examples_sofa">things lost in the sofa</string>
+    <!-- As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. -->
+    <string name="slop_ask_examples_moth">a moth in a lamp shop</string>
+    <!-- As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. -->
+    <string name="slop_ask_examples_dracula">dracula at the dentist</string>
+    <!-- As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. -->
+    <string name="slop_ask_examples_viking">a viking at the library</string>
+    <!-- As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about. -->
+    <string name="slop_ask_examples_salmon">a salmon\'s morning commute</string>
     <!-- Under the field where someone types the words, before they ask. The one place that says a machine writes the puzzle, and that the person who asks does not see the answers either, since they are about to solve the puzzle. -->
     <string name="slop_ask_about">AI writes the puzzle from your words. Nobody sees the answers, including you.</string>
     <!-- Beside the field as the words come near the limit or go past the limit. max is 140 today. -->
