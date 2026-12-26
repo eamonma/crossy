@@ -6,6 +6,21 @@
 /* Your own, when the puzzle was finished in the daytime or the room is opened on a later day, when tonight would be false. personality is one of the names in this file, article included, like a wanderer or an early bird. */
 "personality.yoursAnyTime" = "You were %1$@ in this puzzle.";
 
+/* One other person's part of the sentence that says what everyone was like, as in Ivo was a workhorse, Sena was an early bird, and Dario was a homebody. The parts join with common.list. No full stop. Each part is a button in that person's color, and pressing it lights the squares they placed. personality is one of the names in this file, article included. */
+"personality.theirs" = "%1$@ was %2$@";
+
+/* The whole sentence about everyone else, after your own. people is the parts of personality.theirs already joined into a list. This message adds the full stop. */
+"personality.others" = "%1$@.";
+
+/* Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead. */
+"personality.everyone" = "Everyone";
+
+/* Spoken name of the part of a finished room that says what each person was like. Not visible. */
+"personality.everyoneName" = "What everyone was like";
+
+/* Spoken hint on a person's part of the sentence. Pressing it lights the squares that person placed, and pressing it again puts the board back. Not visible. */
+"personality.light" = "Lights the squares on the board.";
+
 /* A name for one person's game, under their name or inside You were a cameo tonight. Lower case, no full stop. Someone who placed one to three squares. A cameo is a short, welcome appearance by a star, so never a word for doing little. */
 "personality.cameo.name" = "a cameo";
 

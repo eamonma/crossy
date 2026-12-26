@@ -581,6 +581,57 @@ describe("the server card's words come from the catalog, end to end (copy-catalo
   });
 });
 
+describe("the card says what each person was like (PERSONALITIES.md; SHARE.md)", () => {
+  const credits = async (gameId: string): Promise<unknown[]> =>
+    (await assembleShareCard(deps.db, gameId))!.card.solvers.map((s) => [
+      s.name,
+      s.title,
+    ]);
+
+  it("credits everyone in the order of their first square with the kept name alone, and no older title", async () => {
+    const { gameId } = await completedGame();
+    // Two squares each in one sitting: a cameo apiece.
+    const cameo = { label: Copy.personality.cameo.name };
+    expect(await credits(gameId)).toEqual([
+      ["Ada", cameo],
+      ["Grace", cameo],
+    ]);
+    const { card } = (await assembleShareCard(deps.db, gameId))!;
+    for (const variant of ["og", "portrait"] as const) {
+      const { svg } = completionCardSvg(card, { ground: "light", variant });
+      expect(svg).toContain(Copy.personality.cameo.name);
+      for (const old of Object.values(Copy.titles))
+        expect(svg).not.toContain(old.label);
+    }
+  });
+
+  it("a link posted before personalities still opens, and its card says what the room says", async () => {
+    const { gameId, hostToken } = await completedGame();
+    const { token } = (await (
+      await post(`/games/${gameId}/share`, hostToken, {})
+    ).json()) as { token: string };
+    // The room as an older server left it: its picks kept, and no personality.
+    await adminPool.query(
+      `insert into game_picks (game_id, picker_version, picks)
+         values ($1, 2, '{"windowSeconds":60,"picks":[]}')`,
+      [gameId],
+    );
+    expect((await getPublic(`/s/${token}`)).status).toBe(200);
+    expect((await getPublic(`/s/${token}/card.png`)).status).toBe(200);
+    const kept = await adminPool.query<{
+      picker_version: number;
+      picks: { personalities: { kind: string }[] };
+    }>("select picker_version, picks from game_picks where game_id = $1", [
+      gameId,
+    ]);
+    expect(kept.rows[0]!.picker_version).toBe(2);
+    expect(kept.rows[0]!.picks.personalities.map((p) => p.kind)).toEqual([
+      "cameo",
+      "cameo",
+    ]);
+  });
+});
+
 describe("public share routes rate-limit like the unfurl (defense in depth)", () => {
   it("returns a plain-text 429 once the per-IP window is spent", async () => {
     // A dedicated app instance so this test's flood does not spend the shared app's window.

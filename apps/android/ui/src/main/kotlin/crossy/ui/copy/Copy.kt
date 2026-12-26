@@ -3654,6 +3654,36 @@ object Copy {
          */
         fun yoursAnyTime(personality: String): String = CopyRuntime.string(R.string.personality_yours_any_time, personality)
 
+        /**
+         * {name} was {personality}
+         * Note: One other person's part of the sentence that says what everyone was like, as in Ivo was a workhorse, Sena was an early bird, and Dario was a homebody. The parts join with common.list. No full stop. Each part is a button in that person's color, and pressing it lights the squares they placed. personality is one of the names in this file, article included.
+         */
+        fun theirs(name: String, personality: String): String = CopyRuntime.string(R.string.personality_theirs, name, personality)
+
+        /**
+         * {people}.
+         * Note: The whole sentence about everyone else, after your own. people is the parts of personality.theirs already joined into a list. This message adds the full stop.
+         */
+        fun others(people: String): String = CopyRuntime.string(R.string.personality_others, people)
+
+        /**
+         * Everyone
+         * Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+         */
+        val everyone: String get() = CopyRuntime.string(R.string.personality_everyone)
+
+        /**
+         * What everyone was like
+         * Note: Spoken name of the part of a finished room that says what each person was like. Not visible.
+         */
+        val everyoneName: String get() = CopyRuntime.string(R.string.personality_everyone_name)
+
+        /**
+         * Lights the squares on the board.
+         * Note: Spoken hint on a person's part of the sentence. Pressing it lights the squares that person placed, and pressing it again puts the board back. Not visible.
+         */
+        val light: String get() = CopyRuntime.string(R.string.personality_light)
+
         object cameo {
             /**
              * a cameo

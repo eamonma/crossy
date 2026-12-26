@@ -4762,6 +4762,31 @@ export const personality = {
    * Note: Your own, when the puzzle was finished in the daytime or the room is opened on a later day, when tonight would be false. personality is one of the names in this file, article included, like a wanderer or an early bird.
    */
   yoursAnyTime: (args: { personality: string }): string => "You were " + args.personality + " in this puzzle.",
+  /**
+   * {name} was {personality}
+   * Note: One other person's part of the sentence that says what everyone was like, as in Ivo was a workhorse, Sena was an early bird, and Dario was a homebody. The parts join with common.list. No full stop. Each part is a button in that person's color, and pressing it lights the squares they placed. personality is one of the names in this file, article included.
+   */
+  theirs: (args: { name: string; personality: string }): string => args.name + " was " + args.personality,
+  /**
+   * {people}.
+   * Note: The whole sentence about everyone else, after your own. people is the parts of personality.theirs already joined into a list. This message adds the full stop.
+   */
+  others: (args: { people: string }): string => args.people + ".",
+  /**
+   * Everyone
+   * Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+   */
+  everyone: "Everyone",
+  /**
+   * What everyone was like
+   * Note: Spoken name of the part of a finished room that says what each person was like. Not visible.
+   */
+  everyoneName: "What everyone was like",
+  /**
+   * Lights the squares on the board.
+   * Note: Spoken hint on a person's part of the sentence. Pressing it lights the squares that person placed, and pressing it again puts the board back. Not visible.
+   */
+  light: "Lights the squares on the board.",
   cameo: {
     /**
      * a cameo

@@ -3,7 +3,7 @@
 //
 //   portrait (1080x1620)  the flagship: lockup header, puzzle title + byline, the
 //                         owners mosaic, the stats strip, the film-credits block.
-//   og (1200x630)         grid left, text right, credits compressed to titles only.
+//   og (1200x630)         grid left, text right, a credit to a line.
 //   solo                  portrait geometry, mosaic painted by fill order (the gold
 //                         ramp), a first/last ramp key instead of credits.
 //
@@ -97,13 +97,14 @@ export const BUDGETS = {
   ogCreditLabel: 22,
 } as const;
 
-/** The most credit entries a portrait card seats (2 columns x 4 rows); the rest are
- * dropped from the card, never squeezed (the caller sends ladder order, so what
- * survives is the most memorable). */
-export const MAX_CREDITS = 8;
+/** The most credits a card seats, on every size: a colour each is all a room has twelve of, and
+ * everyone who placed a square is promised their name (PERSONALITIES.md). Any more are dropped,
+ * from the end of the caller's order. */
+export const MAX_CREDITS = 12;
 
-/** The most credit lines the og card seats. */
-export const MAX_OG_CREDITS = 5;
+/** The og card's credit line and its type at their usual size, and past the lines that fit at it
+ * the pitch shrinks to fit and the type with it. */
+const OG_CREDIT = { pitch: 38, size: 22 } as const;
 
 // Family stacks only; the caller may inject @font-face CSS via options.fontCss, and a
 // consumer without it falls down the stack instead of blanking.
@@ -393,7 +394,10 @@ function portraitCard(
   const belowGap = 44;
   const credits = solo ? [] : data.solvers.slice(0, MAX_CREDITS);
   const creditRows = Math.ceil(credits.length / 2);
-  const creditRowH = 92;
+  // A credit with no line under it takes one line's height, and the board the rest.
+  const creditRowH = credits.some((s) => s.title?.detail !== undefined)
+    ? 92
+    : 56;
   const tailH = solo ? 64 : creditRows > 0 ? 40 + creditRows * creditRowH : 0;
   const boardMaxH =
     H - cy - (boardGap + statsH + (tailH > 0 ? belowGap : 0) + tailH + M);
@@ -496,7 +500,7 @@ function portraitCard(
   };
 }
 
-/** OG: 1200x630, grid left, text right, credits compressed to titles only. */
+/** OG: 1200x630, grid left, text right, a credit to a line. */
 function ogCard(data: OgCardData, options: ShareCardOptions): RenderedCard {
   const W = OG_FRAME.width;
   const H = OG_FRAME.height;
@@ -592,18 +596,25 @@ function ogCard(data: OgCardData, options: ShareCardOptions): RenderedCard {
   );
   cy += 58;
 
-  // Credits compressed to titles only: chip, then the flowed name + title line.
+  // Credits, a line each: chip, then the flowed name + title line.
   const titled = data.solvers
     .filter((s) => s.title !== undefined)
-    .slice(0, MAX_OG_CREDITS);
+    .slice(0, MAX_CREDITS);
+  const first = cy + 22;
+  const pitch = Math.min(
+    OG_CREDIT.pitch,
+    Math.floor((H - M - first) / Math.max(1, titled.length - 1)),
+  );
+  const size = Math.min(OG_CREDIT.size, Math.round(pitch * 0.72));
+  const chip = Math.min(15, size - 4);
   titled.forEach((s, k) => {
-    const ly = cy + 22 + k * 38;
+    const ly = first + k * pitch;
     parts.push(
-      `<rect x="${textX}" y="${ly - 13}" width="15" height="15" rx="4" fill="${solverHex(s, options.ground)}"/>`,
+      `<rect x="${textX}" y="${ly - chip + 2}" width="${chip}" height="${chip}" rx="4" fill="${solverHex(s, options.ground)}"/>`,
       flowedText(
         textX + 26,
         ly,
-        22,
+        size,
         span(F_GROTESK, p.ink, truncate(s.name, BUDGETS.ogCreditName), {
           weight: 600,
         }) +
