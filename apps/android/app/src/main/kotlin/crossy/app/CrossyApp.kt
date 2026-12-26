@@ -405,6 +405,9 @@ fun CrossyApp(
     }
     LaunchedEffect(session) { session.whenEnded(::signedOut) }
 
+    // An email link that did not sign the person in, for Sign in to say.
+    var linkFailed by remember { mutableStateOf(false) }
+
     // --- Deep-link honoring (parity-deeplinks): three self-contained blocks that consume the
     // PendingLinks slots MainActivity's router fills. Kept narrow and top-level so the tab-shell
     // restructuring landing this wave can reconcile them; nothing here reaches into a screen.
@@ -413,15 +416,18 @@ fun CrossyApp(
     // as a sign-in does (SignInHost.onSignedIn -> Arrival). One stable effect collecting the slot,
     // never keyed on the value: consume() nulls the observed state, and a keyed effect would restart
     // and cancel its own in-flight verify (the OAuthRedirects shape). Never logs the token (type-only
-    // logging, the standing policy). A failed or expired link is swallowed: SignIn already shows its
-    // plain retry for that phase, so a second surface would only double the message (iOS
-    // completePendingMagicLink).
+    // logging, the standing policy). A link that failed, or was used or too old, is said on Sign in, which
+    // is where it leaves the person. False is another sign-in already under way, which speaks for itself.
     LaunchedEffect(pendingLinks) {
         snapshotFlow { pendingLinks.magicLink }.filterNotNull().collect { link ->
             pendingLinks.consumeMagicLink(link)
-            val ok = runCatching { session.completeMagicLink(link.tokenHash, link.type) }
-                .getOrDefault(false)
-            if (ok) screen = Screen.Arrival
+            runCatching { session.completeMagicLink(link.tokenHash, link.type) }
+                .onSuccess { ok -> if (ok) screen = Screen.Arrival }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    android.util.Log.w("CrossyAuth", "email link failed: ${it::class.simpleName}")
+                    if (screen == Screen.SignIn) linkFailed = true
+                }
         }
     }
 
@@ -583,6 +589,8 @@ fun CrossyApp(
                         session, redirects,
                         asked = linkProvider,
                         onAsked = { linkProvider = null },
+                        linkFailed = linkFailed,
+                        onLinkFailedSaid = { linkFailed = false },
                         onSignedIn = { screen = Screen.Arrival },
                     )
 
@@ -995,6 +1003,9 @@ private fun SignInHost(
     // A provider pressed on the sheet of a crew's link, over this screen.
     asked: SignInProvider?,
     onAsked: () -> Unit,
+    // An email link was refused or never reached the server, and has not been said.
+    linkFailed: Boolean,
+    onLinkFailedSaid: () -> Unit,
     onSignedIn: () -> Unit,
 ) {
     // Which provider's browser trip is out (the tapped button's busy state), and the shared inline
@@ -1061,6 +1072,13 @@ private fun SignInHost(
         onAsked()
     }
 
+    LaunchedEffect(linkFailed) {
+        if (!linkFailed) return@LaunchedEffect
+        val sentence = Copy.arrival.welcome.signInFailed
+        if (otpStep == EmailOtpStep.Closed) error = sentence else otpStep = otpStep.saying(sentence)
+        onLinkFailedSaid()
+    }
+
     SignInScreen(
         busyProvider = busyProvider,
         error = error,
@@ -1085,10 +1103,10 @@ private fun SignInHost(
             val step = otpStep
             if (step is EmailOtpStep.Code) scope.launch {
                 otpBusy = true
-                // A failed resend keeps the code entry standing (the screen's countdown already
-                // restarted); the user still has the prior code and can retry the send.
-                runCatching { session.sendEmailOtp(step.email) }
+                // A failed resend keeps the code entry standing: the person still has the code before it.
+                val sent = runCatching { session.sendEmailOtp(step.email) }.isSuccess
                 otpBusy = false
+                otpStep = step.resent(sent)
             }
         },
         onVerifyCode = { code ->
@@ -1101,7 +1119,7 @@ private fun SignInHost(
                 if (ok) {
                     onSignedIn()
                 } else {
-                    otpStep = EmailOtpStep.Code(step.email, Copy.arrival.code.error.verifyFailed)
+                    otpStep = step.copy(error = Copy.arrival.code.error.verifyFailed)
                 }
             }
         },
