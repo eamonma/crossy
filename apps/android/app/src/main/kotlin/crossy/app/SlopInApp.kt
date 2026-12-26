@@ -128,7 +128,7 @@ internal class AccountModels(private val crews: CrewsModel, private val plan: Pl
             plan.forget()
             slop.forget()
         } else {
-            crews.account(whose.userId, whose.features)
+            crews.account(whose.userId, whose.features, whose.displayName, whose.avatarUrl)
             plan.account(whose.userId, whose.features, whose.isAnonymous)
             slop.account(whose.userId, whose.features)
         }

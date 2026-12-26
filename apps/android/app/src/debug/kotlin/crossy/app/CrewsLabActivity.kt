@@ -3,12 +3,12 @@
 // answer presses. Not a product surface: the release build never carries it.
 //
 //   adb shell am start -n dev.crossy.android/crossy.app.CrewsLabActivity --es state one
-//     --es state   empty | none | one | three | unnamed | question | solved | passed | quiet | arriving | making
+//     --es state   empty | none | one | three | unnamed | question | solved | passed | quiet | arriving | making | slop
 //     --es at      rooms (default) | puzzles | crew | link | newGame | room | finish | settings
 //     --es with    room and finish: who else is in it, by id (maya,theo,priya)
 //     --es came    room: started (default) | joined; finish: late, after the puzzle was solved
 //     --es endgame 0   finish: as a device that turned the endgame off sees it
-//     --es crew    the crew whose page opens (sun)
+//     --es crew    the crew whose page opens (sun), or new
 //     --es token   the link's last letter: R replaced, N not found, F full, D denied on Join
 //     --ez signedOut true   the link as somebody signed out sees it
 //     --es at settings, --es plan   none (default) | new | regular | used | bar | loading | failed
@@ -147,7 +147,7 @@ class CrewsLabActivity : ComponentActivity() {
             }
             crews.onShowInvitations = { tab = ShellTab.ROOMS }
             LaunchedEffect(Unit) {
-                crews.account(FixtureCrews.YOU, listOf(AccountFeature.CREWS))
+                crews.account(FixtureCrews.YOU, listOf(AccountFeature.CREWS), name = "Ada Lovelace")
                 if (intent.hasExtra("plan")) plan.account(FixtureCrews.YOU, listOf(AccountFeature.SLOP), isGuest = false)
                 slop.account(FixtureCrews.YOU, listOfNotNull(AccountFeature.SLOP.takeIf { slopStage != null }))
                 waiting = at == "wait"
@@ -251,7 +251,9 @@ class CrewsLabActivity : ComponentActivity() {
                                 RoomsListScreen(
                                     games = games, ground = ground, isLoading = false, isRefreshing = false, error = null, onOpen = {},
                                     onRefresh = { scope.launch { crews.reload() } }, onLoadMore = {}, onJoinByCode = {}, onCreate = {}, onOpenDemo = {},
-                                    crews = CrewsOnRooms(crews, { page = it }, { _, _ -> }, start),
+                                    crews = CrewsOnRooms(
+                                        crews, { page = it }, { _, _ -> }, { crew, making -> scope.launch { crews.enter(making, crew.crewId) } }, start,
+                                    ),
                                 )
                             } else {
                                 SlopWatch(slop)
