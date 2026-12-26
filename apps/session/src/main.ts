@@ -25,7 +25,7 @@ import {
   readApnsCredentials,
 } from "./push/emitter";
 import type { ActivityPushEmitter } from "./push/emitter";
-import { FcmAdapter, readFcmCredentials } from "./push/fcm";
+import { fcmFrom } from "./push/fcm";
 import { createSessionServer } from "./server";
 
 // The JWK Set shape the auth port expects, named without importing `jose` (a service never
@@ -96,15 +96,9 @@ async function main(): Promise<void> {
         createInertEmitter())
       : new LiveActivityPushEmitter({ pool, adapter: apns });
 
-  // Firebase, for Android phones. With any of its three absent it is not built, and an Android phone is
-  // sent nothing.
-  const fcmCreds = readFcmCredentials(process.env);
-  if (fcmCreds === null)
-    console.log(
-      "FCM env incomplete (FCM_PROJECT_ID / FCM_CLIENT_EMAIL / FCM_PRIVATE_KEY): " +
-        "nothing is sent to Android phones",
-    );
-  const fcm = fcmCreds === null ? null : new FcmAdapter(fcmCreds);
+  // Firebase, for Android phones. Without its three variables, or with a key that cannot be read, an Android
+  // phone is sent nothing and the service runs as it did.
+  const fcm = fcmFrom(process.env, (line) => console.log(line));
 
   // Product analytics (posthog-node behind the src/analytics port). Absent POSTHOG_TOKEN
   // selects the noop and the SDK is never constructed, so dev machines and CI capture
