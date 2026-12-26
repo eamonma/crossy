@@ -26,7 +26,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,13 +61,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -908,7 +905,7 @@ internal fun ShellFrame(
                         ) { Icon(Icons.Filled.Home, contentDescription = null) }
                     }
                     ShellTabItem(tab, ShellTab.PUZZLES, Copy.shell.nav.puzzles, onTabChange) {
-                        PuzzlesTabGlyph()
+                        Icon(painterResource(R.drawable.squares_puzzles), contentDescription = null)
                     }
                 }
             }
@@ -967,26 +964,6 @@ private fun androidx.compose.foundation.layout.RowScope.ShellTabItem(
             unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
     )
-}
-
-/** The Puzzles tab glyph: a 3x3 crossword lattice (iOS "squareshape.split.3x3"). The icon set carries
- *  no grid, so the app draws its own motif rather than borrow an unrelated glyph; tinted by the item's
- *  content color so it darkens with selection exactly as the Material icons beside it do. */
-@Composable
-private fun PuzzlesTabGlyph() {
-    val tint = androidx.compose.material3.LocalContentColor.current
-    Canvas(Modifier.size(24.dp)) {
-        val inset = size.minDimension * 0.16f
-        val side = size.minDimension - inset * 2
-        val step = side / 3f
-        val stroke = Stroke(width = size.minDimension * 0.08f)
-        // The outer square, then the two interior lines each way: a clean 3x3.
-        drawRect(color = tint, topLeft = Offset(inset, inset), size = Size(side, side), style = stroke)
-        for (i in 1..2) {
-            drawLine(tint, Offset(inset + step * i, inset), Offset(inset + step * i, inset + side), strokeWidth = stroke.width)
-            drawLine(tint, Offset(inset, inset + step * i), Offset(inset + side, inset + step * i), strokeWidth = stroke.width)
-        }
-    }
 }
 
 /** The system bars' icons follow the app's mode, not the device's: with Appearance on Dark over a

@@ -244,7 +244,7 @@ private struct CrewPin: View {
                 }
             }
             Button(action: onStart) {
-                Label(crew.startTitle, systemImage: "squareshape.split.3x3")
+                Label { Text(verbatim: crew.startTitle) } icon: { SquareIcon.newGame.image }
             }
         }
     }

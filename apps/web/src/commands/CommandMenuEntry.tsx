@@ -8,7 +8,7 @@
 // `hover: none`) the keycap goes, since a shortcut nobody can press is noise. At rail width the
 // row is its icon; the tooltip carries the label and the chord.
 import { useMemo } from "react";
-import { MagnifyingGlassIcon } from "@radix-ui/react-icons";
+import { SquareIcon } from "../ui/SquareIcon";
 import { Copy } from "@crossy/copy/web";
 import {
   SidebarMenuButton,
@@ -51,7 +51,7 @@ export function CommandMenuEntry() {
           } else openMenu(e.currentTarget);
         }}
       >
-        <MagnifyingGlassIcon />
+        <SquareIcon name="search" />
         {/* The label and keycap hold the open rail's width (styles.css), so as the rail
             narrows the button clips them from the right on the same clock as every other
             row's label, rather than the keycap fading on its own. */}

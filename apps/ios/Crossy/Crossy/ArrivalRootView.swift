@@ -642,7 +642,7 @@ struct ArrivalRootView: View {
                 .toolbar(path.contains(where: \.isRoom) ? .hidden : .visible, for: .tabBar)
             }
             .badge(model.crews.waiting)
-            Tab(Copy.shell.nav.puzzles, systemImage: "squareshape.split.3x3", value: ShellTab.puzzles) {
+            Tab(value: ShellTab.puzzles) {
                 NavigationStack(path: $puzzlesPath) {
                     PuzzlesScreen(
                         loadPage: { before in await model.puzzles.loadPage(before: before) },
@@ -699,6 +699,8 @@ struct ArrivalRootView: View {
                 // path exactly as Rooms keys off its own (and for the same first-push
                 // reason: never attached to the destination).
                 .toolbar(puzzlesPath.isEmpty ? .visible : .hidden, for: .tabBar)
+            } label: {
+                Label { Text(verbatim: Copy.shell.nav.puzzles) } icon: { SquareIcon.puzzles.image }
             }
         }
         // What a board says of the invitations: how many, on its way out.
