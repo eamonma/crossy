@@ -10,7 +10,7 @@ import { Hono } from "hono";
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { Copy } from "@crossy/copy/server";
-import { deriveMask, toClientPuzzle } from "@crossy/protocol";
+import { deriveMask, isSlot, toClientPuzzle } from "@crossy/protocol";
 import type {
   ClientPuzzle,
   CrewBrief,
@@ -32,6 +32,7 @@ import { comeIntoRoom } from "../crews/rooms";
 import { startForCrew } from "../crews/starting";
 import { crewBriefFor } from "../crews/view";
 import { slopOf } from "../slop/of-game";
+import { chooseColour, colourFor, holdRoom, keepColours } from "./colours";
 import { createGameWithHost } from "./create";
 import type { CreatedGame } from "./create";
 import { findGameByInviteCode } from "./lookup";
@@ -390,6 +391,10 @@ export async function loadGameView(
 const JOIN_LIMIT_PER_WINDOW = 30;
 const JOIN_WINDOW_MS = 60_000;
 
+/** Changes of one person's colour, in any room (PROTOCOL.md §12g). Each one repaints a room. */
+const COLOUR_LIMIT_PER_WINDOW = 30;
+const COLOUR_WINDOW_MS = 60_000;
+
 /** `crewStarts` counts one person's starts for a crew, with the ones asked of Slop (PROTOCOL.md section 12d). */
 export function gameRoutes(
   deps: AppDeps,
@@ -405,6 +410,14 @@ export function gameRoutes(
     createRateLimiter({
       limit: JOIN_LIMIT_PER_WINDOW,
       windowMs: JOIN_WINDOW_MS,
+    }),
+    (c) => c.get("identity").userId,
+  );
+
+  const limitColours = rateLimit(
+    createRateLimiter({
+      limit: COLOUR_LIMIT_PER_WINDOW,
+      windowMs: COLOUR_WINDOW_MS,
     }),
     (c) => c.get("identity").userId,
   );
@@ -1209,8 +1222,11 @@ export function gameRoutes(
       );
     }
 
-    // One transaction: drop the membership row and write the denylist (DESIGN.md §7).
+    // One transaction: drop the membership row and write the denylist (DESIGN.md §7). Their going
+    // repaints nobody who stays (D40).
     await deps.db.transaction(async (tx) => {
+      await holdRoom(tx, gameId);
+      await keepColours(tx, gameId);
       await tx
         .delete(schema.memberships)
         .where(
@@ -1231,6 +1247,56 @@ export function gameRoutes(
     // refuses the kicked user at their next connect (DENIED, PROTOCOL.md §2).
     await notifyMembership(deps, gameId, { change: "kick", userId: targetId });
     return c.json({ gameId, removed: targetId });
+  });
+
+  // GET /games/{id}/colour: the caller's own colour in the room, and the ones they may change to
+  // (PROTOCOL.md section 12g). Any member, guests included. The free ones are the server's to say,
+  // since a colour can be held by somebody of the room's crew who is not here, and a member who is not
+  // in that crew is told only that it is not free.
+  app.get("/:id/colour", async (c) => {
+    const gameId = c.req.param("id");
+    if (!UUID.test(gameId)) return fail(c, "GAME_NOT_FOUND", "no such game");
+    const colour = await colourFor(deps.db, gameId, c.get("identity").userId);
+    // A room that does not exist is not told apart, as on the analysis route.
+    if (colour === null) {
+      return fail(c, "NOT_PARTICIPANT", "not a member of this game");
+    }
+    return c.json(colour);
+  });
+
+  // PUT /games/{id}/colour: change the caller's own colour, `{slot}` (PROTOCOL.md section 12g). The room
+  // hears over the internal channel, best-effort: the row is the truth, and a session that did not hear
+  // paints it in its next snapshot. Choosing the colour one has already is said again and is no error, so
+  // a request whose answer was lost can be sent again.
+  app.put("/:id/colour", limitColours, async (c) => {
+    const { userId } = c.get("identity");
+    const gameId = c.req.param("id");
+    if (!UUID.test(gameId)) return fail(c, "GAME_NOT_FOUND", "no such game");
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return fail(c, "VALIDATION", "request body must be JSON");
+    }
+    const slot = (body as { slot?: unknown } | null)?.slot;
+    if (!isSlot(slot)) {
+      return fail(c, "VALIDATION", "slot must be a whole number from 0 to 11");
+    }
+    const chosen = await chooseColour(deps.db, gameId, userId, slot);
+    if (!("error" in chosen)) {
+      await notifyMembership(deps, gameId, { change: "colour", userId });
+      return c.json(chosen.colour);
+    }
+    switch (chosen.error) {
+      case "NOT_PARTICIPANT":
+        return fail(c, chosen.error, "not a member of this game");
+      case "GAME_ENDED":
+        return fail(c, chosen.error, "this puzzle is over", {
+          how: chosen.how,
+        });
+      case "COLOUR_TAKEN":
+        return fail(c, chosen.error, "somebody has this colour", chosen.colour);
+    }
   });
 
   // POST /games/{id}/abandon: terminal state, executed via the session service (PROTOCOL.md

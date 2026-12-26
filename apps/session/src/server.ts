@@ -1282,19 +1282,36 @@ async function buildPlayerConnected(
   gameId: string,
   conn: Connection,
 ): Promise<PlayerConnectedMessage> {
+  return (
+    (await personNow(pool, gameId, conn.userId)) ?? {
+      type: "playerConnected",
+      userId: conn.userId,
+      displayName: Copy.common.someone,
+      avatarUrl: null,
+      color: colorForUser(conn.userId),
+      role: conn.role,
+    }
+  );
+}
+
+/** The notice for a person as the room's rows have them now, or null for one with no seat in it. */
+async function personNow(
+  pool: Pool,
+  gameId: string,
+  userId: string,
+): Promise<PlayerConnectedMessage | null> {
   const { members, crewSlots } = await loadMembers(pool, gameId);
-  const member = members.find((m) => m.userId === conn.userId);
+  const member = members.find((m) => m.userId === userId);
+  if (member === undefined) return null;
   return {
     type: "playerConnected",
-    userId: conn.userId,
-    displayName: member?.displayName ?? Copy.common.someone,
-    // Same opaque nullable field the participant carries (PROTOCOL.md §4, §6); null when the member
-    // row is absent, which matches the initial-avatar fallback clients already render.
-    avatarUrl: member?.avatarUrl ?? null,
+    userId,
+    displayName: member.displayName ?? Copy.common.someone,
+    // Same opaque nullable field the participant carries (PROTOCOL.md §4, §6).
+    avatarUrl: member.avatarUrl,
     color:
-      assignRoomColors(members, crewSlots).get(conn.userId) ??
-      colorForUser(conn.userId),
-    role: member?.role ?? conn.role,
+      assignRoomColors(members, crewSlots).get(userId) ?? colorForUser(userId),
+    role: member.role,
   };
 }
 
@@ -1446,7 +1463,11 @@ async function handleInternalRequest(
   }
 
   await applyMembershipChange(
-    { registry: deps.registry, pool: deps.pool },
+    {
+      registry: deps.registry,
+      pool: deps.pool,
+      personNow: (id, userId) => personNow(deps.pool, id, userId),
+    },
     gameId,
     body,
   );

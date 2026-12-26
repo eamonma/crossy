@@ -7,6 +7,7 @@ import type { JoinedSlop, SlopLinkView } from "@crossy/protocol";
 import { comeIntoCrewRoom, comeIntoCrewWait } from "../crews/rooms";
 import { lockWithCrew } from "../crews/wait-rows";
 import type { Db } from "../db/client";
+import { holdRoom } from "../games/colours";
 import { seatJoiner } from "../games/seat";
 import type { Refusal } from "./errors";
 import {
@@ -72,6 +73,9 @@ export async function joinByLink(
 ): Promise<JoinedSlop | Refusal> {
   if (!isSlopToken(token)) return { error: "SLOP_LINK_NOT_FOUND" };
   return db.transaction(async (tx): Promise<JoinedSlop | Refusal> => {
+    // The room it became comes first, in the order every path takes, since a seat there is given a colour.
+    const landed = (await readRoom(tx, byToken(token)))?.gameId ?? null;
+    if (landed !== null) await holdRoom(tx, landed);
     const room = await lockWithCrew(tx, byToken(token));
     if (room === null) return { error: "SLOP_LINK_NOT_FOUND" };
     const latest = await latestAsk(tx, room.roomId);

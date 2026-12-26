@@ -28,6 +28,7 @@ import { usageRoutes } from "./plans/routes";
 import { slopRoutes } from "./slop/routes";
 import { forgetPerson } from "./slop/upkeep";
 import { slopPuzzlesUsage } from "./slop/usage";
+import { keepRoomColours } from "./games/colours";
 import { deleteMakersWork } from "./studio/publishing";
 import { studioRoutes } from "./studio/routes";
 
@@ -148,6 +149,7 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
       forgetDevicesOf,
       (tx, userId) => forgetPerson(tx, userId, deps.clock?.() ?? new Date()),
       forgetPlan,
+      keepRoomColours,
     ]),
   );
   // The caller's plan and what is left of each limited thing (section 12f). Another limited thing is

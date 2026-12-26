@@ -560,9 +560,19 @@ describe("the server card's words come from the catalog, end to end (copy-catalo
     const grace = [1, 2]
       .map((step) => (preferredSlot(joinerId) + step) % SLOT_COUNT)
       .find((slot) => slot !== ada)!;
+    const crew = { [hostId]: ada, [joinerId]: grace };
     await adminPool.query(
       "update games set crew_slots = $1::jsonb where game_id = $2",
-      [JSON.stringify({ [hostId]: ada, [joinerId]: grace }), gameId],
+      [JSON.stringify(crew), gameId],
+    );
+    // The room kept the colours it gave them (D40), so they are what is drawn until there are none.
+    expect(await colours()).toEqual({
+      Ada: drawn(own.get(hostId)!),
+      Grace: drawn(own.get(joinerId)!),
+    });
+    await adminPool.query(
+      "update memberships set slot = null where game_id = $1",
+      [gameId],
     );
     expect(await colours()).toEqual({ Ada: drawn(ada), Grace: drawn(grace) });
   });

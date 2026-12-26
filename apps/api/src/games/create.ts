@@ -3,7 +3,9 @@
 // without a routes <-> middleware import cycle. The API is the single writer on games and memberships
 // (INV-7); game_state stays session-owned and materializes on first connect (DESIGN.md §6, §9).
 import { schema } from "@crossy/db";
+import { slotOnJoining } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
+import { chosenSlotOf } from "../identity/chosen-slot";
 import { generateInviteCode } from "./invite-code";
 
 /** How many codes are tried before a clash is taken for a fault. */
@@ -62,9 +64,17 @@ export async function addGameWithHost(
       .returning({ gameId: schema.games.gameId });
     if (added[0] === undefined) continue;
     const { gameId } = added[0];
-    await tx
-      .insert(schema.memberships)
-      .values({ gameId, userId: createdBy, role: "host" });
+    await tx.insert(schema.memberships).values({
+      gameId,
+      userId: createdBy,
+      role: "host",
+      slot: slotOnJoining(
+        createdBy,
+        {},
+        crew?.slots ?? {},
+        await chosenSlotOf(tx, createdBy),
+      ),
+    });
     return { gameId, inviteCode, name };
   }
   throw new Error("could not allocate a unique invite code");

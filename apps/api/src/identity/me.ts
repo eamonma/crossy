@@ -44,6 +44,9 @@ export interface MePayload {
   readonly needsName: boolean;
   readonly reactionSet: readonly string[] | null;
   readonly features: readonly Feature[];
+  /** The slot of the colour they chose last, which their next game starts with if it is free; null until
+   * they choose one (PROTOCOL.md §12g). A choice is made in a room, so this is only read here. */
+  readonly colour: number | null;
 }
 
 /**
@@ -69,6 +72,7 @@ async function readMe(
         isAnonymous: schema.users.isAnonymous,
         avatar: schema.users.avatar,
         reactionSet: schema.users.reactionSet,
+        chosenSlot: schema.users.chosenSlot,
       })
       .from(schema.users)
       .where(eq(schema.users.userId, userId)),
@@ -90,6 +94,7 @@ async function readMe(
     features: FEATURES.filter(
       (feature) => flagged.includes(feature) || reached.includes(feature),
     ),
+    colour: row?.chosenSlot ?? null,
   };
 }
 

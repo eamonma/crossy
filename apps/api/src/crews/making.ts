@@ -7,6 +7,7 @@ import {
 } from "@crossy/protocol";
 import type { MakeCrewRequest } from "@crossy/protocol";
 import type { Db, DbTx } from "../db/client";
+import { chosenSlotOf } from "../identity/chosen-slot";
 import type { Refusal } from "./errors";
 import { readName } from "./names";
 import type { Written } from "./push";
@@ -117,7 +118,15 @@ async function start(
       retryAfterSec: untilADayAfter(today[CREWS_A_DAY - 1]!, now),
     };
 
-  const [first, ...rest] = coloured([maker, ...asked], room);
+  const [first, ...rest] =
+    room === null
+      ? [
+          {
+            userId: maker,
+            slot: slotFor(maker, [], await chosenSlotOf(tx, maker)),
+          },
+        ]
+      : coloured([maker, ...asked], room);
   const crewId = await addCrew(
     tx,
     { name, madeBy: maker, slot: first!.slot },
@@ -179,19 +188,19 @@ async function crewOfThese(
  */
 export function coloured(
   people: readonly string[],
-  room: TogetherRoom | null,
+  room: TogetherRoom,
   there: readonly Pick<Chair, "userId" | "slot">[] = [],
 ): readonly Pick<Chair, "userId" | "slot">[] {
-  const inRoom =
-    room === null
-      ? new Map<string, number>()
-      : assignRoomSlots(room.seats, room.crewSlots);
+  const inRoom = assignRoomSlots(room.seats, room.crewSlots);
   const chairs = [...there];
   for (const userId of people) {
     const theirs = inRoom.get(userId);
     const free =
       theirs !== undefined && !chairs.some((chair) => chair.slot === theirs);
-    chairs.push({ userId, slot: free ? theirs : slotFor(userId, chairs) });
+    chairs.push({
+      userId,
+      slot: free ? theirs : slotFor(userId, chairs, null),
+    });
   }
   return chairs.slice(there.length);
 }

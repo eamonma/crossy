@@ -5,7 +5,8 @@
 // recorded in that package: it is a rare admin mutation paired with an API-owned write, not the
 // per-request verification the port exists for.
 //
-// The tombstone scrubs PII (display_name, avatar) and keeps the stable `user_id`, because
+// The tombstone scrubs PII (display_name, avatar) and the last chosen colour (D40), and keeps the
+// stable `user_id`, because
 // `cell_events` is immutable and INV-1 replay plus INV-2 contiguity depend on the id surviving
 // deletion. `cell_events.user_id` is ON DELETE NO ACTION and is never touched here, so the
 // event log stays contiguous through deletion (DESIGN.md §9). Host succession (DESIGN.md §7)
@@ -87,7 +88,7 @@ export async function deleteAccount(
     // Tombstone: scrub PII, keep the stable id. cell_events is left untouched (DESIGN.md §9).
     await tx
       .update(schema.users)
-      .set({ displayName: null, avatar: null })
+      .set({ displayName: null, avatar: null, chosenSlot: null })
       .where(eq(schema.users.userId, userId));
   });
 
