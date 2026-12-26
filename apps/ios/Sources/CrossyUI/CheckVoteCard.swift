@@ -11,8 +11,9 @@
 // only exit and their card shows no grabber; the proposer and a non-elector — who have no verb
 // and no vote-cancel on the wire — get the sheet grammar (grabber, swipe down, scrim tap) and
 // may return to the board while the vote runs. The resolution re-presents in the card, scrim
-// lifted (the room has answered; the board is already back), for the ~2.5 s recess (U7). A
-// pass condenses into CheckVoteStatusCapsule instead: "Checking…" through the breath and the
+// lifted (the room has answered; the board is already back), for the ~2.5 s recess (U7), on
+// paper: by then the card is a message that passes (NoticePaper), not a question. A
+// pass condenses into NoticeCapsule instead: "Checking…" through the breath and the
 // wash, then "{n} to fix" lands there last (U6).
 
 import CrossyCopy
@@ -71,6 +72,29 @@ struct CheckVoteScrim: View {
 
 // MARK: - The card
 
+/// Glass while the card asks, paper once it only says what the room decided.
+@available(iOS 17.0, macOS 14.0, *)
+private struct CheckVoteCardSurface: ViewModifier {
+    let isMessage: Bool
+    let ground: GridGround
+
+    func body(content: Content) -> some View {
+        if isMessage {
+            content.modifier(NoticePaper(ground: ground, cornerRadius: 28))
+        } else {
+            content
+                // The paper liner (canvas under glass for legibility): the card floats over
+                // live cells, block cells included, and raw glass refracts their contrast
+                // into smears. A translucent canvas wash between the glass and the words
+                // keeps the surface calm without giving up the material.
+                .background(
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .fill(Color(rgb: ground.tokens.canvas).opacity(0.55)))
+                .modifier(ChromeGlassSurface(cornerRadius: 28))
+        }
+    }
+}
+
 @available(iOS 17.0, macOS 14.0, *)
 struct CheckVoteCard: View {
     let model: CheckVoteCardModel
@@ -106,14 +130,7 @@ struct CheckVoteCard: View {
             }
         }
         .frame(maxWidth: 340)
-        // The paper liner (the ClueFeather principle: canvas under glass for legibility):
-        // the card floats over live cells — block cells included — and raw glass refracts
-        // their contrast into smears. A translucent canvas wash between the glass and the
-        // words keeps the surface calm without giving up the material.
-        .background(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(Color(rgb: ground.tokens.canvas).opacity(0.55)))
-        .modifier(ChromeGlassSurface(cornerRadius: 28))
+        .modifier(CheckVoteCardSurface(isMessage: resolution != nil, ground: ground))
         // The one shadow in the vote's chrome: the card floats OVER the room (a modal
         // fact), so it separates from the canvas the way a system alert does. Standing
         // bars never carry this.
@@ -272,29 +289,5 @@ struct CheckVoteCard: View {
                 guard dismissible, value.translation.height > 32 else { return }
                 onDismiss()
             }
-    }
-}
-
-// MARK: - The status capsule
-
-/// The pass's condensed voice (U6): a small glass capsule above the clue bar carrying
-/// "Checking…" through the breath and the wash, then "{n} to fix", landing last. Inert to
-/// touch — the board is the star; this is the caption.
-@available(iOS 17.0, macOS 14.0, *)
-struct CheckVoteStatusCapsule: View {
-    let text: String
-    let ground: GridGround
-
-    var body: some View {
-        Text(verbatim: text)
-            .font(.subheadline.weight(.semibold))
-            .monospacedDigit()
-            .foregroundStyle(Color(rgb: ground.tokens.ink))
-            .padding(.horizontal, 18)
-            .frame(minHeight: 40)
-            .modifier(ChromeGlassSurface(cornerRadius: 20))
-            .allowsHitTesting(false)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: text))
     }
 }

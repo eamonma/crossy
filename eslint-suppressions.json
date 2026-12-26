@@ -45,7 +45,7 @@
       "count": 5
     },
     "shadcn/no-restyle": {
-      "count": 20
+      "count": 18
     }
   },
   "apps/web/src/ui/AuthBar.tsx": {
