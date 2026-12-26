@@ -678,7 +678,7 @@ describe("a finish", () => {
       "GET /crews": crews(duo()),
       "POST /crews": (body) => {
         sent = body;
-        return { status: 201, json: { crew: crew({ crewId: "new" }) } };
+        return { status: 201, json: { crew: crew({ crewId: "made" }) } };
       },
     });
     await page.press("Make a new crew");
@@ -779,7 +779,7 @@ describe("a finish", () => {
         "GET /invitations": list({}),
         "POST /crews": (body) => {
           sent = body;
-          return { status: 201, json: { crew: crew({ crewId: "new" }) } };
+          return { status: 201, json: { crew: crew({ crewId: "made" }) } };
         },
       },
     );
@@ -791,7 +791,7 @@ describe("a finish", () => {
     ].filter((one) => one.textContent === "Make a crew");
     await page.press(keep!);
     expect(sent).toEqual({ name: null, fromGameId: "g0", people: ["theo"] });
-    expect(went.crew).toHaveBeenCalledWith("new");
+    expect(went.crew).toHaveBeenCalledWith("made");
   });
 
   it("shows the question instead when somebody kept the table first", async () => {

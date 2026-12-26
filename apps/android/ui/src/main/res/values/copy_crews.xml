@@ -5,7 +5,7 @@
     <string name="crews_title">Crews</string>
     <!-- Link under the six crews played most recently, on home and in the sidebar, when there are more. It opens the page that lists every crew. -->
     <string name="crews_all">All crews</string>
-    <!-- Button that makes a crew of one, the person pressing, with a link to send. Also what a crew is called while its maker is alone in it and has not named it. -->
+    <!-- Button that opens the page of a new crew, with the reader alone at the table. The crew is made once there is something to keep, which is a name, a copied or shared link, or a puzzle started. Also what a crew is called while its maker is alone in it and has not named it. -->
     <string name="crews_new">New crew</string>
     <!-- Spoken by screen readers while the crews first load. The placeholders on screen are silent. -->
     <string name="crews_loading">Loading your crews…</string>
@@ -78,7 +78,7 @@
     <string name="crews_page_on_now">In progress</string>
     <!-- Heading on a crew's page over the puzzles Slop is making for the crew. -->
     <string name="crews_page_making">Being made</string>
-    <!-- Name of a row under that heading when the reader is who asked Slop. For anyone else the row says crews.invitation.making. -->
+    <!-- Name of a row under that heading when the reader is who asked Slop, and the line under the crew's name on home meanwhile. For anyone else both say crews.invitation.making. -->
     <string name="crews_page_you_make">You\'re making a puzzle</string>
     <!-- Under that name, before the puzzle has a title. size is common.geometry, level is slop.ask.easy, medium or hard. crews.invitation.about may follow. -->
     <string name="crews_page_kind">%1$s, %2$s.</string>
@@ -156,8 +156,10 @@
     <string name="crews_confirm_leave_successor">Once you leave, %1$s can remove people.</string>
     <!-- Under Leave the crew? for the last person in it. -->
     <string name="crews_confirm_leave_last">You\'re the only person in this crew, so the crew ends when you leave. You keep your past rooms.</string>
-    <!-- Button that leaves the crew. -->
+    <!-- Button that leaves the crew. A line with Undo follows (crews.said.left). -->
     <string name="crews_confirm_leave_yes">Leave crew</string>
+    <!-- Button beside Leave crew, while the crew's invitations are on for the reader. Pressing the button does what the switch does, and leaves the reader in the crew. -->
+    <string name="crews_confirm_leave_instead">Turn off invitations</string>
     <!-- Heading of the question before removing a person from a crew. -->
     <string name="crews_confirm_remove_title">Remove %1$s from %2$s?</string>
     <!-- Under Remove from the crew? There is no way to undo removing a person. -->
@@ -176,8 +178,10 @@
     <string name="crews_confirm_new_link_body">The old link stops working right away.</string>
     <!-- Button that replaces the link. -->
     <string name="crews_confirm_new_link_yes">Replace link</string>
-    <!-- Toast on home after leaving a crew. -->
+    <!-- On home after leaving a crew, with crews.said.undo beside it for eight seconds, or for as long as the pointer or the keyboard is on the line. The server hears of it only then. -->
     <string name="crews_said_left">You left %1$s.</string>
+    <!-- Toast after Undo on the line that says the reader left a crew. Everything about the crew is as it was. -->
+    <string name="crews_said_stayed">You\'re still in %1$s.</string>
     <!-- Toast on a crew's page after making a crew, or joining by link or invitation. -->
     <string name="crews_said_joined">You\'re in %1$s.</string>
     <!-- Toast after removing a person from a crew. -->
@@ -190,6 +194,8 @@
     <string name="crews_error_limit">You\'re in 20 crews, the most anyone can be in. Leave a crew first.</string>
     <!-- Shown when joining a crew, or adding people to one, is refused because it would have more than twelve people. -->
     <string name="crews_error_full">This crew is full.</string>
+    <!-- Shown when leaving a crew failed after the time for Undo had passed. The crew is back in every list. -->
+    <string name="crews_error_not_left">Couldn\'t leave %1$s. Try again from the crew\'s page.</string>
     <!-- Shown when a person who was invited to a crew tries to make one of their own before crews are open to everyone. -->
     <string name="crews_error_not_yet">Your account can\'t make crews yet.</string>
     <!-- Shown when joining a crew's puzzle comes too late. -->
@@ -341,7 +347,7 @@
     <string name="crews_removed_title_unnamed">You\'re no longer in one of your crews.</string>
     <!-- Toast after Not now, with Undo for six seconds. -->
     <string name="crews_said_passed">Moved below your rooms. Nobody is notified.</string>
-    <!-- Button on that toast. The invitation goes back to the top of home. -->
+    <!-- Button on that toast, and on the line that says the reader left a crew. The invitation goes back to the top of home, or the reader is back in the crew. -->
     <string name="crews_said_undo">Undo</string>
     <!-- Shown when answering an invitation that is no longer there for the reader. -->
     <string name="crews_error_withdrawn">The invitation was withdrawn.</string>

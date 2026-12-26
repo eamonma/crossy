@@ -5,6 +5,7 @@ import { ExitIcon, Link2Icon, Pencil1Icon } from "@radix-ui/react-icons";
 import type { Crew, CrewInvitations } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Switch } from "@/components/ui/switch";
+import { NEW_CREW } from "../nav";
 import { ErrorLine } from "../ui/ErrorLine";
 import type { CrewsApi } from "./api";
 import { sayWhyNot } from "./words";
@@ -36,6 +37,8 @@ export function CrewSettings({
   onLeave: () => void;
 }) {
   const [refused, setRefused] = useState<string | null>(null);
+  /** A crew that is not made yet has nobody to invite, no link and nobody in it to leave. */
+  const made = crew.crewId !== NEW_CREW;
   const was = crew.you.invitations;
   async function flip(on: boolean): Promise<void> {
     const to = on ? "on" : "muted";
@@ -51,30 +54,32 @@ export function CrewSettings({
       <h2 id="crew-settings" className="text-body font-semibold">
         {C.title}
       </h2>
-      <div className="mt-2 flex items-center gap-3 border-y border-dashed border-border-dashed py-3">
-        {/* The words are the switch's label, so a thumb has the whole row. */}
-        <label htmlFor="crew-switch" className="min-w-0 flex-1">
-          <span
-            id="crew-invitations"
-            className="block text-ui font-medium text-text"
-          >
-            {C.invitations}
-          </span>
-          <span
-            id="crew-invitations-note"
-            className="block text-caption text-pretty text-text-muted"
-          >
-            {NOTE[was]}
-          </span>
-        </label>
-        <Switch
-          id="crew-switch"
-          aria-labelledby="crew-invitations"
-          aria-describedby="crew-invitations-note"
-          checked={was === "on"}
-          onCheckedChange={(on) => void flip(on)}
-        />
-      </div>
+      {made && (
+        <div className="mt-2 flex items-center gap-3 border-y border-dashed border-border-dashed py-3">
+          {/* The words are the switch's label, so a thumb has the whole row. */}
+          <label htmlFor="crew-switch" className="min-w-0 flex-1">
+            <span
+              id="crew-invitations"
+              className="block text-ui font-medium text-text"
+            >
+              {C.invitations}
+            </span>
+            <span
+              id="crew-invitations-note"
+              className="block text-caption text-pretty text-text-muted"
+            >
+              {NOTE[was]}
+            </span>
+          </label>
+          <Switch
+            id="crew-switch"
+            aria-labelledby="crew-invitations"
+            aria-describedby="crew-invitations-note"
+            checked={was === "on"}
+            onCheckedChange={(on) => void flip(on)}
+          />
+        </div>
+      )}
       {refused !== null && (
         <ErrorLine role="alert" className="mt-2">
           {refused}
@@ -85,19 +90,23 @@ export function CrewSettings({
           <Pencil1Icon aria-hidden />
           {crew.name === null ? C.name : C.rename}
         </button>
-        <button type="button" className="crew-item" onClick={onNewLink}>
-          <Link2Icon aria-hidden />
-          {C.newLink}
-        </button>
-        <button
-          type="button"
-          className="crew-item"
-          data-grave
-          onClick={onLeave}
-        >
-          <ExitIcon aria-hidden />
-          {C.leave}
-        </button>
+        {made && (
+          <>
+            <button type="button" className="crew-item" onClick={onNewLink}>
+              <Link2Icon aria-hidden />
+              {C.newLink}
+            </button>
+            <button
+              type="button"
+              className="crew-item"
+              data-grave
+              onClick={onLeave}
+            >
+              <ExitIcon aria-hidden />
+              {C.leave}
+            </button>
+          </>
+        )}
       </div>
     </section>
   );

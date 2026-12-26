@@ -6,10 +6,10 @@ import type { RefObject } from "react";
 import { askedWords, SLOP_WORDS_MAX } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { useReducedMotion } from "../../ui/settings/useReducedMotion";
-import type { WhyNot } from "../api";
 import { lengthOf, requestOf } from "../asking";
 import { dealOf } from "../looks/pick";
 import { isVague, sayWhyNot } from "../say";
+import type { Refused } from "../say";
 import type { Ask } from "../useAsk";
 import { useFaces } from "./useFaces";
 
@@ -19,7 +19,7 @@ const PAUSE_MS = 1100;
 const VAGUE_MOST = 24;
 
 /** Pressing Make could come to nothing else, so there is nothing to type and nothing to press. */
-const blocks = (refused: WhyNot | null): boolean =>
+const blocks = (refused: Refused | null): boolean =>
   refused?.why === "SLOP_CLOSED" ||
   refused?.why === "FULL_ACCOUNT_REQUIRED" ||
   refused?.why === "notOpen";
