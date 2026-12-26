@@ -7,15 +7,14 @@ import type { ReactNode } from "react";
 import type { JoinedSlop, SlopLinkView } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import type { AppConfig } from "../config/config";
 import { crewsApi } from "../crews/api";
 import type { Identity } from "../identity";
 import type { Bearer } from "../net/authedFetch";
 import { isAppleMobile } from "../lib/platform";
 import { SIGN_IN_CTA, SignInButtons } from "../ui/AuthBar";
-import { QUIET_LINK } from "../ui/ContinueAnotherWay";
 import { ErrorLine } from "../ui/ErrorLine";
+import { OpenInApp } from "../ui/OpenInApp";
 import { joinList } from "../ui/listJoin";
 import { SceneControls, SceneIntro, SceneLayout } from "../ui/scene/SceneShell";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
@@ -248,15 +247,8 @@ export function LinkPage({
             />
           </>
         )}
-        {/* Every installed iPhone would take a link its build may not know, so the site association file
-            leaves /slop to the browser and whoever has the app is offered it here. */}
         {isAppleMobile(navigator.userAgent, navigator.maxTouchPoints) && (
-          <a
-            href={`crossy://slop/${token}`}
-            className={cn(QUIET_LINK, "ph-no-capture self-start")}
-          >
-            {Copy.join.invite.openApp}
-          </a>
+          <OpenInApp href={`crossy://slop/${token}`} />
         )}
       </SceneControls>
     </SceneLayout>

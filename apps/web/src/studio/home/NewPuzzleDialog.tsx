@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Symmetry } from "../contracts";
 import { Select } from "../Select";
-import { GridPicture } from "./GridPicture";
+import { SizeChoice } from "./SizeChoice";
 import {
   MAX_SIDE,
   MIN_SIDE,
@@ -25,19 +25,22 @@ import {
 import type { NamedSize, NewPuzzle } from "./newPuzzle";
 
 const words = Copy.studio.create;
-const NAMED: readonly NamedSize[] = ["daily", "sunday", "mini"];
+const NAMED: readonly NamedSize[] = ["mini", "daily", "sunday"];
 
 export function NewPuzzleDialog({
   open,
   onOpenChange,
   onCreate,
   error,
+  word,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Make it and open it. False leaves the box open, with `error` saying why. */
   onCreate: (puzzle: NewPuzzle) => Promise<void>;
   error: string | null;
+  /** What was typed on the page behind. The box opens on the sizes that page does not have. */
+  word: string;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -50,6 +53,7 @@ export function NewPuzzleDialog({
         </DialogHeader>
         <Form
           error={error}
+          word={word}
           onCreate={onCreate}
           onCancel={() => onOpenChange(false)}
         />
@@ -60,18 +64,20 @@ export function NewPuzzleDialog({
 
 function Form({
   error,
+  word,
   onCreate,
   onCancel,
 }: {
   error: string | null;
+  word: string;
   onCreate: (puzzle: NewPuzzle) => Promise<void>;
   onCancel: () => void;
 }) {
   const id = useId();
-  const [size, setSize] = useState<NamedSize | "custom">("daily");
+  const [size, setSize] = useState<NamedSize | "custom">("custom");
   const [typed, setTyped] = useState({ cols: "15", rows: "15" });
   const [symmetry, setSymmetry] = useState<Symmetry>("rotational");
-  const [theme, setTheme] = useState("");
+  const [theme, setTheme] = useState(word);
   const [making, setMaking] = useState(false);
 
   const cols = size === "custom" ? readSide(typed.cols) : SIZES[size];
@@ -214,45 +220,5 @@ function Form({
         </Button>
       </DialogFooter>
     </form>
-  );
-}
-
-function SizeChoice({
-  name,
-  checked,
-  onChoose,
-  side,
-  label,
-  note,
-}: {
-  name: string;
-  checked: boolean;
-  onChoose: () => void;
-  side?: number;
-  label: string;
-  note?: string;
-}) {
-  return (
-    <label className="st-size">
-      <input
-        type="radio"
-        className="sr-only"
-        name={name}
-        checked={checked}
-        onChange={onChoose}
-      />
-      {side === undefined ? (
-        <span className="st-size-any" aria-hidden />
-      ) : (
-        <GridPicture
-          className="st-size-picture"
-          puzzle={{ rows: side, cols: side, blocks: [], filled: [] }}
-        />
-      )}
-      <span className="text-ui font-medium">{label}</span>
-      {note !== undefined && (
-        <span className="text-caption text-text-muted">{note}</span>
-      )}
-    </label>
   );
 }

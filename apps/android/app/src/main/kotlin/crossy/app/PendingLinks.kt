@@ -21,6 +21,31 @@ import crossy.protocol.SlopToken
 /** A held invite code (crossy://game/<id>?code=, or any recognized invite shape). */
 data class PendingInvite(val id: Int, val code: String)
 
+/** What becomes of a held invite where the person is. It opens on the tabs, and never takes somebody out of
+ *  a room or off a page. */
+internal enum class InvitePlace {
+    /** On the tabs: Join a room opens with the code. */
+    OPENS,
+
+    /** Over the tabs: the invite waits, and is said to. */
+    SAID,
+
+    /** A gate that leads to the tabs by itself. */
+    WAITS,
+
+    /** The room it invites to: the person is in it. */
+    HERE;
+
+    companion object {
+        fun of(code: String, screen: Screen): InvitePlace = when (screen) {
+            Screen.Shell -> OPENS
+            Screen.SignIn, Screen.Arrival, is Screen.Onboarding -> WAITS
+            is Screen.Room -> if (screen.inviteCode == code) HERE else SAID
+            is Screen.Crew, is Screen.Settings, Screen.Create, is Screen.SlopAsk, is Screen.SlopWait -> SAID
+        }
+    }
+}
+
 /** A held magic link, ready for completeMagicLink (roadmap I3b). */
 data class PendingMagicLink(val id: Int, val tokenHash: String, val type: String)
 

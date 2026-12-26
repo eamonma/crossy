@@ -3,6 +3,9 @@
 import type { StudioDocument } from "./document";
 import type { SaveFailure } from "./store";
 
+/** Why an account will not take a puzzle. Sending the same one again would not help. */
+export type Refusal = "tooLarge" | "tooMany" | "other";
+
 export interface PuzzleSummary {
   readonly id: string;
   /** Empty when the maker has not named it. */
@@ -24,6 +27,8 @@ export interface PuzzleSummary {
   readonly published?: true;
   /** It was in this maker's account and is not any more. */
   readonly goneFromAccount?: true;
+  /** The account would not take what is here, and why. As this page last heard. */
+  readonly refused?: Refusal;
 }
 
 export interface StoredPuzzle {
@@ -55,6 +60,12 @@ export class AccountUnreachable extends Error {
   override readonly name = "AccountUnreachable";
 }
 
+/** Thrown when a puzzle that is only in the account cannot be restored: the account has as many as it
+ * takes. */
+export class AccountFull extends Error {
+  override readonly name = "AccountFull";
+}
+
 export interface PuzzleRepository {
   /** Newest first, without deleted ones. */
   list(): Promise<PuzzleSummary[]>;
@@ -62,6 +73,8 @@ export interface PuzzleRepository {
   listDeleted(): Promise<PuzzleSummary[]>;
   /** Null when there is no such puzzle, or it is deleted. */
   open(id: string): Promise<StoredPuzzle | null>;
+  /** It is deleted, and can still be restored. */
+  isDeleted(id: string): Promise<boolean>;
   /** The document may be mid-edit; it is stored whole. Without a history, the one kept stays. */
   save(
     id: string,

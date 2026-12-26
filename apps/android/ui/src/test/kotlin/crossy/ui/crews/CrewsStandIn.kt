@@ -57,6 +57,14 @@ internal class CrewsStandIn : CrewsPort {
     /** Runs before `GET /crews` answers, to hold one read while another overtakes it. */
     var beforeCrews: suspend (Int) -> Unit = {}
 
+    var leaves: CrewsAnswer<Unit> = CrewsAnswer.Got(Unit)
+
+    /** Runs before leaving is answered. */
+    var beforeLeft: suspend () -> Unit = {}
+
+    /** Runs before `POST /crews` answers. */
+    var beforeMade: suspend () -> Unit = {}
+
     private fun note(call: String) {
         calls += call
     }
@@ -68,17 +76,22 @@ internal class CrewsStandIn : CrewsPort {
     }
     override suspend fun crew(crewId: String): CrewsAnswer<CrewPage> = page.also { note("crew $crewId") }
     override suspend fun crewGames(crewId: String, before: String): CrewsAnswer<CrewGames> = older.also { note("games $before") }
-    override suspend fun makeCrew(body: MakeCrewRequest): CrewsAnswer<Crew> =
-        made.also {
-            lastMade = body
-            note("make ${body.people?.joinToString(",") ?: "alone"}")
-        }
+    override suspend fun makeCrew(body: MakeCrewRequest): CrewsAnswer<Crew> {
+        lastMade = body
+        note("make ${body.people?.joinToString(",") ?: body.name ?: "alone"}")
+        beforeMade()
+        return made
+    }
     override suspend fun addPeople(crewId: String, body: AddPeopleRequest): CrewsAnswer<Crew> =
         made.also { note("add $crewId ${body.people.joinToString(",")}") }
     override suspend fun nameCrew(crewId: String, name: String?): CrewsAnswer<Crew> = made.also { note("name ${name ?: "none"}") }
     override suspend fun updateMe(crewId: String, body: CrewMeRequest): CrewsAnswer<Unit> =
         changed.also { note("me $crewId ${body.invitations ?: "seen ${body.seen}"}") }
-    override suspend fun leave(crewId: String): CrewsAnswer<Unit> = changed.also { note("leave $crewId") }
+    override suspend fun leave(crewId: String): CrewsAnswer<Unit> {
+        note("leave $crewId")
+        beforeLeft()
+        return leaves
+    }
     override suspend fun remove(userId: String, crewId: String): CrewsAnswer<Unit> = changed.also { note("remove $userId") }
     override suspend fun newLink(crewId: String): CrewsAnswer<CrewLink> =
         CrewsAnswer.Got(CrewLink("https://crossy.party/crew/new")).also { note("link") }

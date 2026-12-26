@@ -6,6 +6,7 @@
 // never on a screen twice at once: a finish cuts a glance or a blink short and plays in full; any
 // other moment that comes while one plays is dropped (spotlight.ts).
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { orNothing } from "../lib/orNothing";
 import { useReducedMotion } from "../ui/settings/useReducedMotion";
 import type { LiveFill } from "../store/gameStore";
 import { MilestoneWatch, spentMemory } from "./milestone";
@@ -18,7 +19,7 @@ import type { WakeKind } from "./wakeBeats";
 import { finishWake } from "./wakeChooser";
 import type { Wake, WakeBoard } from "./wakeChooser";
 
-const FinishWake = lazy(() => import("./FinishWake"));
+const FinishWake = lazy(orNothing(() => import("./FinishWake")));
 
 /** A wake and its run: a new run restarts the drawing from its first beat. */
 interface Run {

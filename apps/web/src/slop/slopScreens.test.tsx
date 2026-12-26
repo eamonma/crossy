@@ -833,7 +833,8 @@ describe("the ways in", () => {
     await look();
     expect(page.host.querySelector("[data-testid=slop-making]")).toBeNull();
     expect(page.text()).toContain("Field Work is ready");
-    expect(lists()).toBe(before + 1);
+    // Once for coming back, and once for the room there is now.
+    expect(lists()).toBe(before + 2);
   });
 
   it("an account without Slop is shown nothing of it, and nothing is asked", async () => {

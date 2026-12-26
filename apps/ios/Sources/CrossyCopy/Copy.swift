@@ -2881,7 +2881,7 @@ public enum Copy {
         public static var typeInstead: String { CopyTable.string("join.typeInstead", "Join") }
 
         /// Invite code or link
-        /// Note: Label of the field for the room's invite code. A pasted invite link works too. The field is a row of eight squares and this is its spoken label.
+        /// Note: Label of the field for the room's invite code. A pasted invite link works too. On iOS and Android the field is a row of eight squares and this is its spoken label; on web it stands over a plain field, in Join with code.
         public static var field: String { CopyTable.string("join.field", "Join") }
 
         /// The camera's off for Crossy. Type the code, or turn the camera on in Settings.
@@ -2936,7 +2936,7 @@ public enum Copy {
             public static var notFound: String { CopyTable.string("join.error.notFound", "Join") }
 
             /// That isn't a code Crossy recognizes.
-            /// Note: Shown when the server could not read what was sent as a code.
+            /// Note: Shown when what was sent could not be read as a code, and on web also when no room has the code that was typed.
             public static var invalidCode: String { CopyTable.string("join.error.invalidCode", "Join") }
 
             /// You need an invite link to join this room.
@@ -2950,7 +2950,7 @@ public enum Copy {
             public static var title: String { CopyTable.string("join.failed.title", "Join") }
 
             /// Try again
-            /// Note: Button under This room won't open, on web above Back to start, when the reason was the network or the server, not the link. It tries to open the room again.
+            /// Note: Button under This room won't open, on web above Back to start, when the reason was the network or the server, not the link. It tries to open the room again. On web also under This page didn't load, where it loads the page again.
             public static var retry: String { CopyTable.string("join.failed.retry", "Join") }
         }
 
@@ -4198,8 +4198,8 @@ public enum Copy {
                 /// Note: Title of the confirmation dialog.
                 public static var title: String { CopyTable.string("settings.account.deleteConfirm.title", "Settings") }
 
-                /// This can't be undone. Your name and photo are removed and you leave every game. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered stay, without your name.
-                /// Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator.
+                /// This can't be undone. Your name and photo are removed and you leave every game and crew. Your Studio puzzles and the words you asked Slop with are deleted. Games you host pass to the solver who joined first, or end if no solver is left. Letters you entered and puzzles you published stay, without your name.
+                /// Note: Body of the confirmation dialog. A solver is a player who fills in the grid, as opposed to a spectator. A crew is a group that solves together. The Studio is where a person makes their own crosswords, and Slop makes one from words a person types. It says what the privacy page says under Deleting your account.
                 public static var body: String { CopyTable.string("settings.account.deleteConfirm.body", "Settings") }
 
                 /// Delete account
@@ -4276,6 +4276,54 @@ public enum Copy {
             /// a pigeon's five year plan
             /// Note: Shown in the empty field as an example of what to type. Lower case, as people type. Any small, particular, slightly silly subject works; naming a thing in particular is the point.
             public static var example: String { CopyTable.string("slop.ask.example", "Slop") }
+
+            /// For example, {words}
+            /// Note: What a screen reader says of the example in the empty field, after the field's label, so nobody takes the example for words already typed. words is one of the examples, for example "For example, an opera about soup".
+            public static func exampleSaid(words: String) -> String {
+                CopyTable.format("slop.ask.exampleSaid", "Slop", words)
+            }
+
+            public enum examples {
+                /// a wedding with too many geese
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var geese: String { CopyTable.string("slop.ask.examples.geese", "Slop") }
+
+                /// one star reviews of the sea
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var sea: String { CopyTable.string("slop.ask.examples.sea", "Slop") }
+
+                /// an opera about soup
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var soup: String { CopyTable.string("slop.ask.examples.soup", "Slop") }
+
+                /// a knight's laundry day
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var knight: String { CopyTable.string("slop.ask.examples.knight", "Slop") }
+
+                /// the crew of a ship in a bottle
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var bottle: String { CopyTable.string("slop.ask.examples.bottle", "Slop") }
+
+                /// things lost in the sofa
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var sofa: String { CopyTable.string("slop.ask.examples.sofa", "Slop") }
+
+                /// a moth in a lamp shop
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var moth: String { CopyTable.string("slop.ask.examples.moth", "Slop") }
+
+                /// dracula at the dentist
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var dracula: String { CopyTable.string("slop.ask.examples.dracula", "Slop") }
+
+                /// a viking at the library
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var viking: String { CopyTable.string("slop.ask.examples.viking", "Slop") }
+
+                /// a salmon's morning commute
+                /// Note: As slop.ask.example. Each visit shows one of the examples in the empty field. Two worlds put together, so there is plenty for a crossword to be about.
+                public static var salmon: String { CopyTable.string("slop.ask.examples.salmon", "Slop") }
+            }
 
             /// AI writes the puzzle from your words. Nobody sees the answers, including you.
             /// Note: Under the field where someone types the words, before they ask. The one place that says a machine writes the puzzle, and that the person who asks does not see the answers either, since they are about to solve the puzzle.
@@ -4699,11 +4747,11 @@ public enum Copy {
 
         public enum newGame {
             /// Make a puzzle
-            /// Note: Button in New game beside Add a puzzle. It opens Slop, where someone types a few words and gets a crossword.
+            /// Note: Button in New game that opens Slop, where someone types a few words and gets a crossword.
             public static var make: String { CopyTable.string("slop.newGame.make", "Slop") }
 
             /// Type a few words
-            /// Note: Heading in New game for someone who has no puzzles, over Make a puzzle. One of the ways to get a first puzzle, beside Add a file and Paste a puzzle.
+            /// Note: Beside Make a puzzle in New game, saying what Make a puzzle asks for.
             public static var title: String { CopyTable.string("slop.newGame.title", "Slop") }
         }
 

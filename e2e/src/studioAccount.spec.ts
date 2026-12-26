@@ -47,12 +47,10 @@ async function open(context: BrowserContext, id: string): Promise<Page> {
 /** Make a mini, and wait for the account to have it. */
 async function make(context: BrowserContext): Promise<[Page, string]> {
   const page = await context.newPage();
-  await page.goto(`${harness.webUrl}/studio`);
-  const start = page.getByRole("button", { name: "New puzzle" });
-  await expect(start).toBeVisible();
+  await page.goto(`${harness.webUrl}/studio/new`);
+  await says(page, "Start with a word");
   // Gone once the page knows whose puzzles these are, and that they go to an account.
   await expect(page.getByText("Saved in this browser only.")).toHaveCount(0);
-  await start.click();
   await page.getByText("Mini", { exact: true }).click();
   await page.getByRole("button", { name: "Create puzzle" }).click();
   await expect(grid(page)).toBeVisible();
@@ -221,7 +219,7 @@ test("what is typed offline is all in the account after coming back, its page cl
   await type(page, 4, "AGAIN");
   await expect(letters(page)).toHaveText("HELLOWORLDAGAIN");
   // Back to the list, still offline: the puzzle is no longer open anywhere.
-  await page.getByRole("button", { name: "Your puzzles" }).click();
+  await page.locator(".st-bar").getByRole("button", { name: "Studio" }).click();
   await expect(grid(page)).toBeHidden();
   await here.setOffline(false);
   await holds(id, "HELLO ..... ##### WORLD AGAIN");
@@ -253,7 +251,7 @@ test("INV-S10: signed out, the Studio asks for a sign-in, and a second person fi
     [SESSION_KEY, second],
   );
   await page.goto(`${harness.webUrl}/studio`);
-  await says(page, "No puzzles yet.");
+  await says(page, "Start with a word");
   await page.goto(`${harness.webUrl}/studio/${id}`);
   await says(page, "This puzzle isn’t in this browser.");
   await expect(grid(page)).toBeHidden();

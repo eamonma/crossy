@@ -21,25 +21,33 @@ import crossy.crews.PLACEMENT_STILL_MS
 import crossy.crews.Placement
 import crossy.crews.ShownAtHome
 import crossy.crews.placeInvitations
+import crossy.design.IdentityRoster
 import crossy.protocol.APIErrorCode
 import crossy.protocol.AccountFeature
 import crossy.protocol.AddPeopleRequest
 import crossy.protocol.Crew
+import crossy.protocol.CrewBrief
+import crossy.protocol.CrewInvitations
+import crossy.protocol.CrewLink
+import crossy.protocol.CrewMaking
 import crossy.protocol.CrewMeRequest
 import crossy.protocol.CrewNotice
+import crossy.protocol.CrewPerson
 import crossy.protocol.CrewPuzzleOn
+import crossy.protocol.CrewToken
 import crossy.protocol.EndedInvitation
 import crossy.protocol.Invitation
 import crossy.protocol.InvitationMark
 import crossy.protocol.Invitations
 import crossy.protocol.JoinedInvitation
-import crossy.protocol.MakeCrewRequest
+import crossy.protocol.JoinedSlop
 import crossy.protocol.PassedInvitation
 import crossy.protocol.WaitingInvitation
 import crossy.ui.copy.Copy
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -75,6 +83,13 @@ sealed interface CrewDestination {
     /** Where a puzzle is being made (PROTOCOL.md section 12e). It turns into the puzzle's room. */
     data class WaitingRoom(val waitingRoomId: String) : CrewDestination
     data class CrewPage(val crewId: String) : CrewDestination
+
+    companion object {
+        fun of(joined: JoinedSlop): CrewDestination = when (joined) {
+            is JoinedSlop.WaitingRoom -> WaitingRoom(joined.waitingRoomId)
+            is JoinedSlop.Game -> Room(joined.gameId)
+        }
+    }
 }
 
 /** One line said after a press whose own control has gone. [undo] is the invitation Undo brings back. */
@@ -116,13 +131,17 @@ data class CrewsFinish(
 
 @Stable
 class CrewsModel(
-    val port: CrewsPort,
+    server: CrewsPort,
     private val scope: CoroutineScope,
     private val shelf: CrewsShelf = CrewsShelf.InMemory(),
     private val now: () -> Long = System::currentTimeMillis,
     private val lessMotion: () -> Boolean = { false },
     /** How long a message and its Undo stand, for whoever is reading now. */
     private val messageFor: () -> Long = { 10_000 },
+    /** How long a leaving can be undone, for whoever is reading now. */
+    undoLeavingFor: () -> Long = { UNDO_LEAVING_MS },
+    /** Where a leaving is sent from. It has to outlive the screens, and nothing else runs there. */
+    farewells: CoroutineScope = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job])),
 ) {
     sealed interface Crews {
         data object Loading : Crews
@@ -138,9 +157,15 @@ class CrewsModel(
     var you by mutableStateOf("")
         private set
 
-    /** Most recently played first, as the server sends them. */
-    var crews by mutableStateOf<Crews>(Crews.Loading)
-        private set
+    /** Every crew the server says the reader is in. */
+    private var all by mutableStateOf<Crews>(Crews.Loading)
+
+    /** Most recently played first, as the server sends them, without any the reader has just left. */
+    val crews: Crews
+        get() = when (val all = all) {
+            is Crews.Ready -> if (leavings.hidden.isEmpty()) all else Crews.Ready(all.crews.filter { it.crewId !in leavings.hidden })
+            else -> all
+        }
 
     /** Where things go on the screen the person is on. Null until the first answer. */
     var placement by mutableStateOf<Placement?>(null)
@@ -175,6 +200,27 @@ class CrewsModel(
     var blanks by mutableStateOf<Int?>(null)
         private set
 
+    /** The crews just left, each with a line and a while to undo it. */
+    val left: List<CrewLeft> get() = leavings.lines
+
+    private var isBeingDeleted = false
+    private val leavings = CrewLeavings(
+        scope, farewells, undoLeavingFor,
+        tell = { if (isBeingDeleted) CrewsAnswer.Failed(CrewsFailure(CrewsFailure.Why.Unknown)) else server.leave(it) },
+        onTold = ::toldOf,
+        onHidden = {
+            settle()
+            // What is on screen is ahead of the list the server last sent.
+            feed(InvitationTiming.Input.Acted)
+        },
+    )
+
+    /** The server, which hears of the crews just left before it is asked for another. */
+    val port: CrewsPort = LeavingFirst(server, leavings)
+    private val newCrew = NewCrew(port, scope) { scope.launch { reload() } }
+    private var myName by mutableStateOf<String?>(null)
+    private var myPicture by mutableStateOf<String?>(null)
+
     // MARK: Where things lead (the shell sets these)
 
     var onGo: (CrewDestination) -> Unit = {}
@@ -193,6 +239,9 @@ class CrewsModel(
 
     /** The app is in front. */
     private var front = false
+
+    /** Something to say that came while the app was behind another. */
+    private var owed: String? = null
     private var undone: String? = null
 
     /** Ended cards put away with Done, which the list may still hold for a moment. */
@@ -211,7 +260,9 @@ class CrewsModel(
     // MARK: - The account
 
     /** `MeResponse.features`, each time they are read, and whose they are. */
-    fun account(userId: String, features: List<String>) {
+    fun account(userId: String, features: List<String>, name: String? = null, avatarUrl: String? = null) {
+        myName = name
+        myPicture = avatarUrl
         if (turn(userId, features) && isOn) scope.launch { reload() }
     }
 
@@ -246,7 +297,8 @@ class CrewsModel(
         timing.handle(InvitationTiming.Input.Screen(screen.name), now())
         isOn = false
         you = ""
-        crews = Crews.Loading
+        newCrew.forget()
+        all = Crews.Loading
         placement = null
         home = null
         rows = emptyMap()
@@ -260,13 +312,22 @@ class CrewsModel(
         marked.clear()
         hidesCard = false
         blanks = null
+        owed = null
         reading += 1
+        leavings.forget()
+        isBeingDeleted = false
     }
 
     // MARK: - Where the person is
 
     fun inFront(front: Boolean) {
         this.front = front
+        if (front) {
+            owed?.let { say(it) }
+            owed = null
+        } else {
+            leavings.sendAll()
+        }
         feed(InvitationTiming.Input.InFront(front))
         if (front && isOn) scope.launch { reload() }
     }
@@ -330,16 +391,20 @@ class CrewsModel(
     }
 
     private suspend fun read(mine: Int) {
+        // The app may have started again, by turning the phone, while a leaving was on its way.
+        if (all !is Crews.Ready) leavings.settled()
+        val gone = leavings.gone()
         val answer = port.crews()
         if (mine != reading) return
         when (answer) {
             is CrewsAnswer.Got -> {
-                crews = Crews.Ready(answer.value)
+                all = Crews.Ready(answer.value)
+                leavings.readSince(gone)
                 blanks = null
-                shelf.remember(answer.value.size, you)
+                shelf.remember(known.size, you)
             }
             // What is on screen is not taken away by one read that failed.
-            is CrewsAnswer.Failed -> if (crews !is Crews.Ready) crews = Crews.Failed
+            is CrewsAnswer.Failed -> if (all !is Crews.Ready) all = Crews.Failed
         }
     }
 
@@ -356,16 +421,33 @@ class CrewsModel(
         shelf.hideCard(you)
     }
 
-    /** Make a crew of one, whose page has the name and the link. */
-    suspend fun newCrew() {
+    // MARK: - A new crew
+
+    /** To the page of a crew that is not made yet, where its name and its link are. */
+    fun newCrew() {
         message = null
-        when (val made = port.makeCrew(MakeCrewRequest())) {
-            is CrewsAnswer.Got -> {
-                reload()
-                onGo(CrewDestination.CrewPage(made.value.crewId))
-            }
-            is CrewsAnswer.Failed -> say(CrewWords.whyNot(made.failure))
-        }
+        newCrew.forget()
+        onGo(CrewDestination.CrewPage(NEW_CREW))
+    }
+
+    /** There is something to keep: make the crew, once, and call it [name]. */
+    suspend fun keepNewCrew(name: String? = null): CrewsAnswer<Crew> = newCrew.keep(name)
+
+    /** The new crew as it stands: the crew it became, or the reader alone at the table. */
+    val theNewCrew: Crew
+        get() = newCrew.crew ?: Crew(
+            CrewBrief(NEW_CREW, null, listOf(CrewPerson(you, myName, myPicture, IdentityRoster.wireSlot(you), joinedAt = null, asked = false))),
+            madeBy = you, canRemove = you, Crew.You(CrewInvitations.On, emptyList()), on = emptyList(), lastSolvedAt = null,
+        )
+
+    /** The id of a crew now: the new one has [NEW_CREW] until it is made. */
+    fun idNow(crewId: String): String = if (crewId == NEW_CREW) theNewCrew.crewId else crewId
+
+    /** The crews to choose from on a page that was opened for [crewId]: the new one is among them for whoever
+     *  comes from its page. */
+    fun toChoose(crewId: String?): List<Crew> {
+        val new = theNewCrew.takeIf { crewId == NEW_CREW && known.none { one -> one.crewId == it.crewId } }
+        return listOfNotNull(new) + known
     }
 
     /** Into a crew's puzzle from the crew's picture on Rooms, with no invitation where the reader has no
@@ -382,10 +464,77 @@ class CrewsModel(
         }
     }
 
+    /** Into the waiting room of a puzzle being made for a crew, from the crew's picture on Rooms, or into the
+     *  puzzle's room when the puzzle has landed since. */
+    suspend fun enter(making: CrewMaking, crewId: String) {
+        message = null
+        if (making.inRoom) return onGo(CrewDestination.WaitingRoom(making.waitingRoomId))
+        when (val answer = port.joinMaking(making.waitingRoomId, crewId)) {
+            is CrewsAnswer.Got -> onGo(CrewDestination.of(answer.value))
+            is CrewsAnswer.Failed -> {
+                say(whyNotIn(answer.failure))
+                reload()
+            }
+        }
+    }
+
     /** The puzzle of [gameId], solved in a room of no crew, is one of this crew's. Nobody is asked anything,
      *  and it outlives the room it is said from. */
     fun solvedBy(crewId: String, gameId: String) {
         scope.launch { port.addPeople(crewId, AddPeopleRequest(gameId, emptyList())) }
+    }
+
+    // MARK: - Leaving a crew
+
+    /** Leave a crew, with a while to undo it. */
+    fun leave(crew: Crew, link: CrewLink?) {
+        if (newCrew.crew?.crewId == crew.crewId) newCrew.forget()
+        leavings.leave(CrewLeft(crew.crewId, CrewWords.name(crew.brief, you), link?.address?.substringAfterLast('/')))
+    }
+
+    /** Undo was pressed on the line. */
+    fun stay(crewId: String) {
+        val called = left.firstOrNull { it.crewId == crewId }?.called ?: return
+        if (leavings.undo(crewId)) say(Copy.crews.said.stayed(crew = called))
+    }
+
+    /** Whoever has just left this crew and comes to its page has thought again. */
+    fun comesBack(crewId: String) {
+        leavings.undo(crewId)
+    }
+
+    /** The same for whoever opens a crew's link. */
+    fun comesBackBy(link: CrewToken) = leavings.undoBy(link)
+
+    /** A finger or the keyboard is on the line, or has gone from it. */
+    fun hold(crewId: String, isHeld: Boolean) = leavings.hold(crewId, isHeld)
+
+    /** The line was swiped away. */
+    fun putAway(crewId: String) = leavings.send(crewId)
+
+    /** Before signing out, while there is still somebody to say it for. */
+    fun sendLeavings() {
+        leavings.sendAll()
+    }
+
+    /** Deleting an account leaves its crews, and a request after it would bring some of the account back. */
+    suspend fun <T> whileDeleting(delete: suspend () -> T): T {
+        isBeingDeleted = true
+        try {
+            return delete()
+        } catch (e: Throwable) {
+            isBeingDeleted = false
+            throw e
+        }
+    }
+
+    private fun toldOf(crew: CrewLeft, isGone: Boolean) {
+        if (isGone) {
+            list = list?.outside(setOf(crew.crewId))
+            return
+        }
+        val sentence = Copy.crews.error.notLeft(crew = crew.called)
+        if (front) say(sentence) else owed = sentence
     }
 
     // MARK: - Answering
@@ -395,6 +544,7 @@ class CrewsModel(
         if (id in busy) return null
         busy = busy + id
         message = null
+        if (rows[id]?.invitation?.subject is Invitation.ToCrew) leavings.sendNow()
         feed(InvitationTiming.Input.Acting)
         val answer = port.joinInvitation(id)
         busy = busy - id
@@ -530,9 +680,10 @@ class CrewsModel(
         list?.let(::show)
     }
 
-    private fun show(next: Invitations) {
+    private fun show(whole: Invitations) {
         if (!isOn) return
-        list = next
+        list = whole
+        val next = whole.outside(leavings.hidden)
         rows = rows +
             next.waiting.associate { it.invitation.invitationId to CrewInvitation.Waiting(it) } +
             next.passed.associate { it.invitation.invitationId to CrewInvitation.Passed(it) } +
@@ -611,6 +762,14 @@ private const val QUESTION_KEPT_MS = 30L * 24 * 60 * 60 * 1000
 internal fun Invitations.without(id: String): Invitations = copy(
     waiting = waiting.filter { it.invitation.invitationId != id },
     passed = passed.filter { it.invitation.invitationId != id },
+)
+
+/** Without what these crews say. */
+internal fun Invitations.outside(crewIds: Set<String>): Invitations = if (crewIds.isEmpty()) this else copy(
+    waiting = waiting.filter { it.invitation.crew.crewId !in crewIds },
+    passed = passed.filter { it.invitation.crew.crewId !in crewIds },
+    ended = ended.filter { it.invitation.crew.crewId !in crewIds },
+    notices = notices.filter { it.crewId !in crewIds },
 )
 
 internal fun Invitations.passing(id: String, now: Long): Invitations {

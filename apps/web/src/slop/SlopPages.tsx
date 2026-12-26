@@ -86,6 +86,7 @@ export default function SlopPages({
       you={session.userId}
       guest={session.isAnonymous}
       identity={identity}
+      turnstileSiteKey={config.turnstileSiteKey}
       asked={asked}
       onGame={onArrive}
       onGone={onMoved}

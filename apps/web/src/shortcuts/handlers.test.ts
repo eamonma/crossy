@@ -142,9 +142,13 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "Snake on a waiting room's empty crossword: the arrows and W, A, S, D steer.",
   },
+  "newGame/AddPuzzle.tsx": {
+    widget:
+      "The words for a new puzzle, for somebody who has none: Enter goes on to Slop.",
+  },
   "newGame/Puzzles.tsx": {
     widget:
-      "Every puzzle, a radio group with a search over it: up and down go to the puzzle above and below, Enter takes one, Escape clears the search and then closes.",
+      "Every puzzle, a radio group with a search over it: Enter takes the puzzle it is on, Escape clears the search and then closes on the puzzle that was chosen before.",
   },
   "crews/CrewNameForm.tsx": {
     widget: "The field for a crew's name: Escape leaves the name as it was.",

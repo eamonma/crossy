@@ -41,6 +41,12 @@ function render(session: IdentitySession | null): string {
     <SidebarProvider>
       <Settings
         identity={identity}
+        config={{
+          supabaseUrl: "",
+          supabasePublishableKey: "",
+          apiBase: "https://api.example",
+          guestsEnabled: true,
+        }}
         apiBase="https://api.example"
         bearer={{
           getToken: () => Promise.resolve("t"),
@@ -175,6 +181,13 @@ describe("Settings, signed in", () => {
     expect(page).toContain(C.reactions.howToSend);
     expect(page).toContain(C.reactions.editInstruction);
     expect(page).toContain(C.reactions.footer);
+    // The keys are taught where there are keys, and the row under the board where there is a finger.
+    const line = (words: string) =>
+      new RegExp(`<p class="([^"]*)">${escape(words)}</p>`).exec(html)![1]!;
+    expect(line(C.reactions.howToSend)).toContain("pointer-coarse:hidden");
+    expect(line(C.reactions.howToSendTouch).split(" ")).toEqual(
+      expect.arrayContaining(["hidden", "pointer-coarse:block"]),
+    );
     expect(html).toMatch(/<kbd[^>]*>!<\/kbd>/);
     expect(html).toMatch(/<kbd[^>]*>\?<\/kbd>/);
   });
@@ -330,6 +343,20 @@ describe("Settings, signed in", () => {
 });
 
 describe("Settings, a guest", () => {
+  it("can sign in from Account, every way there is", () => {
+    const { welcome } = Copy.arrival;
+    expect(
+      inOrder(text(render(GUEST)), [
+        Copy.settings.account.guestExplanation,
+        welcome.continueWith({ provider: "apple" }),
+        welcome.continueWith({ provider: "discord" }),
+        welcome.anotherWay,
+        Copy.settings.account.signOutGuestFooter,
+      ]),
+    ).toBe(true);
+    expect(text(render(ACCOUNT))).not.toContain(welcome.anotherWay);
+  });
+
   const page = text(render(GUEST));
 
   it("names the guest account and its limits", () => {

@@ -52,11 +52,13 @@ async function room(page: Page): Promise<Page> {
 test("a puzzle is made, published, solved by a friend, corrected and published again", async () => {
   const page = await maker.newPage();
   await page.goto(`${harness.webUrl}/studio`);
-  await button(page, "New puzzle").click();
-  await page.getByText("Another size", { exact: true }).click();
+  await button(page, "Another size").click();
   await page.getByLabel("Columns").fill("3");
   await page.getByLabel("Rows").fill("3");
-  await button(page, "Create puzzle").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Create puzzle" })
+    .click();
 
   const grid = page.getByRole("grid");
   await expect(grid).toHaveAttribute("aria-readonly", "false");

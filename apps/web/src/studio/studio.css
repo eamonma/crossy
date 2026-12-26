@@ -22,96 +22,176 @@
   }
 }
 
-/* ---- Your puzzles ---- */
+/* ---- The first page, and what a puzzle's address says when there is no puzzle ---- */
 .st-home {
-  min-height: 100dvh;
+  min-height: 100%;
   max-width: 72rem;
   margin: 0 auto;
   padding: var(--spacing-4) var(--spacing-4) var(--spacing-9);
 }
-/* Inside the app the page is the app's (ui/PagePanel.tsx), and what a puzzle's address says when there
-   is no puzzle has the room beside the sidebar. */
+/* The page is the app's (ui/PagePanel.tsx), and has the room beside the sidebar. */
 .st-root:has(> .st-editor, > .st-home),
 .st-root:has(.st-home-in-app),
 .st-home-in-app {
   height: 100%;
 }
-[data-slot="sidebar-inset"] .st-home {
-  min-height: 100%;
-}
-.st-home-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--grid-touch-target);
-  border-radius: var(--radius-3);
-  color: inherit;
-  text-decoration: none;
-}
 .st-prose {
   max-width: 60ch;
 }
-.st-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
-  gap: var(--spacing-5) var(--spacing-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.st-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-  min-width: 0;
-  padding: var(--spacing-3);
-  border-radius: var(--radius-4);
-  background: var(--color-panel);
-  box-shadow: inset 0 0 0 1px var(--color-border);
-  transition: box-shadow var(--duration-fast) var(--ease-standard);
-}
-.st-card-picture {
-  width: 100%;
-  aspect-ratio: 1;
-}
-.st-card-link {
-  flex: 1;
-  min-width: 0;
+/* All of a puzzle's line opens the puzzle; what else can be pressed there stands over it. */
+.st-puzzle-link {
   color: inherit;
   text-decoration: none;
   outline: none;
+  overflow-wrap: anywhere;
 }
-/* The whole card opens the puzzle; the menu sits above it. */
-.st-card-link::after {
+.st-puzzle-link::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: var(--radius-4);
 }
-.st-card-link:focus-visible::after {
+.st-puzzle-link:focus-visible::after {
   outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+.st-latest .st-puzzle-link:focus-visible::after {
   outline-offset: 2px;
 }
-.st-card-menu {
+:is(.st-row, .st-latest) button {
+  position: relative;
   z-index: 1;
 }
-@media (hover: hover) and (pointer: fine) {
-  .st-card:hover {
-    box-shadow:
-      inset 0 0 0 1px var(--color-border-strong),
-      var(--shadow-sm);
+/* Room for a finger round the words, and none of it on the line above or below. */
+:is(.st-row, .st-latest) [data-variant="quietLink"]::after {
+  height: calc(100% + var(--spacing-3));
+}
+@media (hover: hover) {
+  .st-row:hover {
+    background: var(--color-fill-quiet);
+  }
+  .st-latest:has(.st-puzzle-link:hover) .st-puzzle-link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 }
-.st-trash {
-  width: min(100%, 32rem);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+
+/* ---- Starting a puzzle: the word on the left, and the grid it goes in as large as the page allows ---- */
+.st-home-in-app:has(> .st-start) {
+  container-type: size;
 }
-.st-trash-picture {
-  width: var(--spacing-7);
-  height: var(--spacing-7);
-  opacity: var(--silhouette-terminal-opacity);
+.st-start {
+  --words: 21rem;
+  --side: min(100cqw - 21rem - 7rem, 100cqh - var(--spacing-8));
+  display: grid;
+  grid-template:
+    "head stage" auto
+    "word stage" 2fr
+    "rest stage" 3fr / var(--words) minmax(0, 1fr);
+  column-gap: var(--spacing-7);
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--spacing-2) var(--spacing-4) var(--spacing-4);
+}
+.st-start-head {
+  grid-area: head;
+}
+.st-start-word-field {
+  grid-area: word;
+  align-self: end;
+  display: grid;
+  gap: var(--spacing-3);
+}
+.st-start-word-field > input {
+  height: var(--spacing-8);
+  padding-inline: var(--spacing-3);
+  font-size: var(--text-lead);
+}
+.st-start-stage {
+  grid-area: stage;
+  place-self: center;
+  width: var(--side);
+}
+.st-start-rest {
+  grid-area: rest;
+  align-self: start;
+  display: grid;
+  gap: var(--spacing-4);
+  padding-top: var(--spacing-4);
+}
+.st-start-grid {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.st-start-square,
+.st-start-block {
+  fill: var(--cell-default);
+  stroke: var(--stroke);
+  stroke-width: 0.6;
+}
+.st-start-word {
+  fill: var(--cell-theme);
+  stroke: var(--stroke);
+  stroke-width: 0.6;
+}
+.st-start-cursor {
+  fill: var(--cell-current);
+}
+.st-start-block {
+  fill: var(--cell-block);
+  transition:
+    transform var(--duration-slow) var(--ease-standard),
+    opacity var(--duration-base) var(--ease-standard);
+}
+.st-start-block[data-off] {
+  opacity: 0;
+}
+@starting-style {
+  .st-start-block {
+    opacity: 0;
+  }
+}
+.st-start-numbers {
+  fill: var(--clue-number);
+}
+.st-start-letters {
+  fill: var(--letter);
+}
+.st-start-grid[data-example] .st-start-letters {
+  fill: var(--letter-preview);
+}
+.st-start-frame {
+  fill: none;
+  stroke: var(--board-frame);
+  stroke-width: 2;
+}
+@container (max-width: 60rem) {
+  .st-start {
+    --words: 17rem;
+    --side: min(100cqw - 17rem - 5rem, 100cqh - var(--spacing-8));
+    column-gap: var(--spacing-5);
+  }
+}
+/* One under another: the grid under the word it holds. */
+@container (max-width: 40rem) {
+  .st-start {
+    --side: min(100%, 26rem);
+    grid-template: "head" auto "word" auto "stage" auto "rest" 1fr / minmax(
+        0,
+        1fr
+      );
+    row-gap: var(--spacing-4);
+    padding-top: var(--spacing-4);
+  }
+  .st-start-rest {
+    padding-top: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-start-block {
+    transition: none;
+  }
 }
 
 /* ---- New puzzle ---- */
@@ -119,6 +199,9 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--spacing-2);
+}
+.st-sizes-named {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .st-size {
   display: flex;
@@ -139,12 +222,16 @@
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
-.st-size-picture,
-.st-size-any {
+.st-size-picture {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
   width: var(--spacing-8);
   height: var(--spacing-8);
 }
 .st-size-any {
+  width: 100%;
+  height: 100%;
   border: 1px dashed var(--color-border-dashed);
 }
 .st-select {
@@ -257,6 +344,13 @@
 .st-title-field:focus {
   background: var(--color-panel);
   box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+/* A title that is on its way, over the room of the facts under it. */
+.st-title-waits {
+  display: flex;
+  align-items: center;
+  height: 1.375rem;
+  margin-bottom: 1rem;
 }
 .st-title-facts {
   display: flex;
@@ -423,6 +517,11 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+.st-opening {
+  display: grid;
+  place-items: center;
+  padding: var(--spacing-4);
 }
 .st-panel {
   position: absolute;
@@ -1150,7 +1249,6 @@
   .st-notice-card {
     animation: none;
   }
-  .st-card,
   .st-segment,
   .st-line::after,
   .st-handle-grip,

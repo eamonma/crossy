@@ -271,6 +271,12 @@ export function createDeviceRepository({
           ? null
           : read(row, store);
       }),
+    isDeleted: (id) =>
+      transact("readonly", async (store) => {
+        const row = (await done(store(SUMMARIES).get(id))) as
+          SummaryRow | undefined;
+        return row?.deletedAt !== undefined && !expired(row);
+      }),
     async save(id, document, baseRevision, history): Promise<SaveResult> {
       let result: SaveResult;
       try {
@@ -400,6 +406,15 @@ export function createDeviceRepository({
             },
       );
       if (follow !== undefined) tellAll(id);
+    },
+    async accountPublished(id, published) {
+      await change(id, (row) => {
+        if ((row.account?.published === true) === published) return null;
+        if (row.account === undefined || row.account.gone) return null;
+        const account: AccountMark = { ...row.account, published: true };
+        if (!published) delete (account as { published?: true }).published;
+        return { ...row, account };
+      });
     },
     async forgetAccount(id) {
       const forgotten = await change(

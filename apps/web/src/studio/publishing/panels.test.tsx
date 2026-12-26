@@ -417,6 +417,122 @@ describe("the list of versions", () => {
   });
 });
 
+describe("a sign-in the account no longer takes", () => {
+  const { signIn } = publish.cannot;
+  /** The buttons that say so, each beside its line. */
+  const buttons = () =>
+    [...document.querySelectorAll<HTMLElement>("button")].filter(
+      (b) => b.textContent === signIn,
+    );
+  it("has the same button in Review and in Versions, wherever it was noticed", async () => {
+    const it = await show();
+    await press(publish.publish.action);
+    await reads(publish.published.body);
+    it.refuseSignIn();
+    void it.online.versions.refresh();
+    await reads(versions.stopped.signIn);
+    expect(buttons()).toHaveLength(1);
+    await doing(() => buttons()[0]!.click());
+    expect(it.signIns.count).toBe(1);
+
+    // A press of Publish that waits for it, too.
+    await doing(() => it.puzzle.store.run(says("It purrs")));
+    await press(publish.published.publishChanges);
+    await reads(publish.publish.signInToFinish);
+    expect(buttons()).toHaveLength(2);
+    await doing(() => buttons()[1]!.click());
+    expect(it.signIns.count).toBe(2);
+  });
+});
+
+describe("a named version's menu", () => {
+  const row = (label: string): HTMLElement | undefined =>
+    [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (item) => item.textContent === label,
+    );
+  const options = (title: string): HTMLElement | null =>
+    document.querySelector(
+      `[aria-label="${Copy.studio.list.options({ title })}"]`,
+    );
+  async function choose(title: string, label: string): Promise<void> {
+    await vi.waitFor(async () => {
+      await doing(() => {});
+      expect(options(title)).not.toBeNull();
+    });
+    await doing(() => {
+      options(title)!.focus();
+      options(title)!.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    await doing(() => row(label)!.click());
+  }
+  async function named(...names: string[]): Promise<Opened> {
+    const it = await show();
+    await doing(() => {
+      it.server.keep(it.id, "automatic", drawn(["C..", "..."]), 1);
+      for (const name of names)
+        it.server.keep(it.id, "named", drawn(["BAT", "ORE"]), 1, name);
+    });
+    await doing(() => it.online.versions.refresh());
+    return it;
+  }
+  const { rename, delete: remove } = Copy.studio.list;
+  /** A box gives the keyboard back a moment after it has gone. */
+  const hasKeyboard = (element: () => Element | null): Promise<void> =>
+    vi.waitFor(async () => {
+      await doing(() => {});
+      expect(document.activeElement).toBe(element());
+    });
+
+  it("renames the version, and one kept by itself has no menu", async () => {
+    const { id, server } = await named("Bats");
+    await reads(versions.why.automatic);
+    expect(document.querySelectorAll(".sv-rows .sv-menu")).toHaveLength(1);
+    await choose("Bats", rename);
+    const field = document.querySelector<HTMLInputElement>(
+      '[role="dialog"] input',
+    )!;
+    expect(field.value).toBe("Bats");
+    await doing(() => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!.set!.call(field, "Flying mice");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await press(Copy.studio.rename.save);
+    await vi.waitFor(async () => {
+      await doing(() => {});
+      expect(options("Flying mice")).not.toBeNull();
+    });
+    expect(options("Bats")).toBeNull();
+    expect(server.versions.get(id)![0]!.name).toBe("Flying mice");
+    await hasKeyboard(() => options("Flying mice"));
+  });
+
+  it("asks before it deletes the version, and the keyboard stays in the list", async () => {
+    const { id, server } = await named("Bats", "Cats");
+    await choose("Bats", remove);
+    await reads(versions.delete.title({ name: "Bats" }));
+    await press(Copy.studio.create.cancel);
+    expect(server.versions.get(id)).toHaveLength(3);
+    await hasKeyboard(() => options("Bats"));
+
+    await choose("Bats", remove);
+    await press(versions.delete.confirm);
+    await vi.waitFor(async () => {
+      await doing(() => {});
+      expect(options("Bats")).toBeNull();
+    });
+    expect(server.versions.get(id)!.map(({ name }) => name)).toEqual([
+      "Cats",
+      null,
+    ]);
+    await hasKeyboard(() => document.querySelector(".sv-list"));
+  });
+});
+
 describe("deleting a published puzzle", () => {
   async function ask(over: Partial<PublishingPort> = {}, withdraw = true) {
     const { id, server } = await show();

@@ -9,14 +9,13 @@ import type { CrewLinkView } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
-import { cn } from "@/lib/utils";
 import type { AppConfig } from "../config/config";
 import type { Identity } from "../identity";
 import { isAppleMobile } from "../lib/platform";
 import type { Bearer } from "../net/authedFetch";
 import { SIGN_IN_CTA, SignInButtons } from "../ui/AuthBar";
-import { QUIET_LINK } from "../ui/ContinueAnotherWay";
 import { ErrorLine } from "../ui/ErrorLine";
+import { OpenInApp } from "../ui/OpenInApp";
 import { Divider } from "../ui/primitives";
 import {
   SceneControls,
@@ -223,15 +222,8 @@ export function CrewLinkPage({
             />
           </>
         )}
-        {/* An iPhone build from before crews would take the link and do nothing with it, so the site
-            association file leaves /crew to the browser and whoever has the app is offered it here. */}
         {isAppleMobile(navigator.userAgent, navigator.maxTouchPoints) && (
-          <a
-            href={`crossy://crew/${token}`}
-            className={cn(QUIET_LINK, "ph-no-capture self-start")}
-          >
-            {Copy.join.invite.openApp}
-          </a>
+          <OpenInApp href={`crossy://crew/${token}`} />
         )}
       </SceneControls>
     </SceneLayout>

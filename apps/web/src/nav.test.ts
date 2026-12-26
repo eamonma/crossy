@@ -16,6 +16,7 @@ import {
   preservedParams,
   puzzlesHref,
   settingsHref,
+  studioNewHref,
   togglePartyHref,
 } from "./nav";
 
@@ -39,6 +40,10 @@ describe("parseRoute (paths select the surface)", () => {
     expect(parseRoute("/studio/a%2Fb", p(""))).toEqual({
       kind: "studio",
       puzzleId: "a/b",
+    });
+    expect(parseRoute(studioNewHref(p("")), p(""))).toEqual({
+      kind: "studio",
+      starting: true,
     });
     // An address that cannot be decoded is the list, never a page that fails to render.
     expect(parseRoute("/studio/%", p(""))).toEqual({ kind: "studio" });

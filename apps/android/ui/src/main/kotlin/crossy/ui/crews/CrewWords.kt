@@ -125,9 +125,10 @@ object CrewWords {
 
     // MARK: A crew on Rooms
 
-    /** What stands under a crew's name: what is on now, before the reader's own switch, before how long
-     *  ago the last puzzle was. */
-    fun line(crew: Crew, now: Long): String {
+    /** What stands under a crew's name: what is being made, which takes minutes, before what is being solved,
+     *  which can take days; then the reader's own switch, then how long ago the last puzzle was. */
+    fun line(crew: Crew, you: String, now: Long): String {
+        crew.making.firstOrNull()?.let { return say(it, crew, you).title }
         crew.on.firstOrNull()?.let { return Copy.crews.card.on(title = puzzle(it.face)) }
         return when (crew.you.invitations) {
             CrewInvitations.Muted -> Copy.crews.card.muted
