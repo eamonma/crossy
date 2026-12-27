@@ -13,7 +13,12 @@
         override class var layerClass: AnyClass { CAMetalLayer.self }
         private var metal: CAMetalLayer { layer as! CAMetalLayer }
 
-        private let renderer = MTLCreateSystemDefaultDevice().flatMap { FloorRenderer(device: $0) }
+        private var renderer: FloorRenderer?
+        /// What the first frame waits for, and what to do when it does not come.
+        private var start = FloorStart()
+        private var begins: Task<Void, Never>?
+        private var warden: Task<Void, Never>?
+        private var stepsSeen = 0
         private(set) var world: FloorWorld?
         private var laid: FloorLaid?
         private var look: FloorLook?
@@ -44,28 +49,105 @@
             super.init(frame: frame)
             isMultipleTouchEnabled = true
             isOpaque = true
-            metal.device = renderer?.device
             metal.pixelFormat = FloorRenderer.format
             metal.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
             metal.framebufferOnly = true
             metal.isOpaque = true
             sight.hasSound = speaker.sounds.isOn
-            Task { [weak self] in
-                do { try await self?.renderer?.warm() } catch { self?.say(error) }
-                self?.wake()
+            begin()
+        }
+
+        /// Makes what the floor is drawn with, at first and again from nothing.
+        private func begin() {
+            begins?.cancel()
+            let began = Date()
+            renderer = MTLCreateSystemDefaultDevice().flatMap { FloorRenderer(device: $0) }
+            metal.device = renderer?.device
+            guard let renderer else {
+                times.note("no renderer")
+                start.failed()
+                return
+            }
+            times.note(String(format: "renderer %.2f s", Date().timeIntervalSince(began)))
+            stepsSeen = 0
+            begins = Task { [weak self] in
+                do { try await renderer.warm() } catch {
+                    self?.start.failed()
+                    return
+                }
+                guard let self, self.renderer === renderer else { return }
+                self.start.set(.shaders, true)
+                self.wake()
+                // The finish comes after: the light the crystal gathers, and its shoulder drawn finer.
+                await renderer.kit.finished()
+                self.wake()
             }
         }
-        /// A debug build says why there is only bare ground.
-        private func say(_ error: Error) {
-            #if DEBUG
-                let label = UILabel(frame: bounds.insetBy(dx: 20, dy: 120))
-                label.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-                label.numberOfLines = 0
-                label.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
-                label.text = String(describing: error)
-                addSubview(label)
-            #endif
+        /// Everything from nothing: what may have gone wrong is not known.
+        private func beginAgain() {
+            if let device = renderer?.device { FloorKit.forget(device) }
+            times.note("again, from nothing")
+            begin()
+            if let look { renderer?.dress(look) }
+            if let laid {
+                renderer?.lay(laid.puzzles, chairs: chairs)
+                fetchAnimals(laid)
+            }
+            written = nil
+            if window != nil { makeLink() }
+            fit()
         }
+
+        /// Looks now and then whether a frame has come, for as long as there is a floor to be seen.
+        private func watchOver() {
+            warden?.cancel()
+            warden = nil
+            guard window != nil, !start.hasGivenUp else { return }
+            warden = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(250))
+                    guard let self, !Task.isCancelled else { return }
+                    self.check()
+                }
+            }
+        }
+        private func check() {
+            // The app behind another draws nothing, and is not late for that.
+            guard UIApplication.shared.applicationState == .active else { return }
+            let now = CACurrentMediaTime()
+            let steps = renderer?.kit.steps.steps ?? []
+            if steps.count > stepsSeen {
+                stepsSeen = steps.count
+                start.stepped(at: now)
+            }
+            let done = times.takeDone()
+            if done.seen > 0 { start.drew(at: now) }
+            for _ in 0..<done.broken { start.broke() }
+            let action = start.check(at: now)
+            #if DEBUG
+                sight.set(\.steps, told(steps))
+            #endif
+            switch action {
+            case .again: beginAgain()
+            case .giveUp:
+                times.note("given up")
+                link?.isPaused = true
+                hand.quiet()
+                sight.hasGivenUp = true
+                warden?.cancel()
+            case nil: break
+            }
+            sight.set(\.waited, start.waited(at: now))
+        }
+        #if DEBUG
+            /// Each step to the first frame, for a debug build to show.
+            private func told(_ steps: [FloorSteps.Step]) -> [String] {
+                FloorStepsReadout.lines(
+                    notes: times.notes, steps: steps, missing: FloorStart.Need.allCases.filter { !start.has($0) },
+                    link: link.map { !$0.isPaused }, size: bounds.size, drawnAt: drawnAt, counts: times.counts)
+            }
+        #endif
+
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError("never made from a file") }
 
@@ -86,6 +168,7 @@
             backgroundColor = UIColor(
                 red: CGFloat(look.ground.x), green: CGFloat(look.ground.y), blue: CGFloat(look.ground.z), alpha: 1)
             renderer?.dress(look)
+            start.set(.look, true)
             world?.isDark = look.isDark
             world?.tones = laid?.puzzles.map { $0?.tone(look.people) } ?? []
             written = nil
@@ -107,20 +190,24 @@
                 world.setSound(speaker.sounds.isOn)
                 self.world = world
                 grips.removeAll()
-                (written, sight.held) = (nil, nil)
+                written = nil
                 fit()
                 self.world!.arrive()
-                look(.table(laid.plan.slabs.count))
+                start.set(.puzzles, true)
             }
             world!.paint(laid.puzzles.map { $0 != nil })
             world!.stand(laid.standing(shown: world!.shown))
             world!.canOpen = laid.puzzles.map { $0?.opens ?? false }
             wake()
-            let kinds = laid.standing().map(\.kind).filter { renderer?.has($0) == false }
+            fetchAnimals(laid)
+        }
+        private func fetchAnimals(_ laid: FloorLaid) {
+            guard let renderer else { return }
+            let kinds = laid.standing().map(\.kind).filter { !renderer.has($0) }
             Task { [weak self] in
                 for kind in kinds {
                     guard let picture = await Self.picture(kind) else { continue }
-                    self?.renderer?.add(kind, picture: picture)
+                    renderer.add(kind, picture: picture)
                     self?.world?.standUp(kind)
                     self?.wake()
                 }
@@ -133,7 +220,8 @@
             fit()
         }
         private func fit() {
-            guard bounds.width > 0 else { return }
+            start.set(.size, bounds.width > 0 && bounds.height > 0)
+            guard start.has(.size) else { return }
             let scale = min(density, traitCollection.displayScale)
             metal.contentsScale = scale
             metal.drawableSize = CGSize(width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
@@ -145,35 +233,46 @@
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            link?.invalidate()
-            link = nil
+            start.set(.window, window != nil)
             if let window {
                 density = window.screen.scale
-                let link = CADisplayLink(target: self, selector: #selector(frame(_:)))
-                link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
-                link.isPaused = true
-                link.add(to: .main, forMode: .common)
-                self.link = link
+                makeLink()
                 fit()
                 comeBack()
             } else {
+                link?.invalidate()
+                link = nil
                 hand.quiet()
                 speaker.close()
                 letEverythingGo()
             }
             follow()
+            watchOver()
+        }
+        private func makeLink() {
+            link?.invalidate()
+            let link = CADisplayLink(target: self, selector: #selector(frame(_:)))
+            link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+            link.isPaused = true
+            link.add(to: .main, forMode: .common)
+            (self.link, last) = (link, nil)
         }
 
         // MARK: - Frames
 
+        /// There is something new to draw.
         func wake() {
-            guard renderer?.isReady == true, world != nil, look != nil, link?.isPaused == true else { return }
+            start.wake()
+            guard let link, start.runs, link.isPaused else { return }
             last = nil
-            link?.isPaused = false
+            link.isPaused = false
         }
 
         @objc private func frame(_ link: CADisplayLink) {
-            guard let renderer, world != nil, bounds.width > 0 else { return }
+            guard let renderer, world != nil, start.runs else {
+                link.isPaused = true
+                return
+            }
             let due = link.targetTimestamp - link.timestamp
             let apart = last.map { link.targetTimestamp - $0 }
             last = link.targetTimestamp
@@ -185,15 +284,21 @@
             feel()
             tell()
             let stepped = CACurrentMediaTime() - began
-            guard let drawable = metal.nextDrawable() else { return }
+            times.asked()
+            guard let drawable = metal.nextDrawable() else { return times.note("no drawable") }
             let times = times
-            renderer.draw(world!, to: drawable.texture) { work in
-                work.addCompletedHandler { times.drew($0.gpuEndTime - $0.gpuStartTime) }
+            drawable.addPresentedHandler { times.presented(at: $0.presentedTime) }
+            let isSent = renderer.draw(world!, to: drawable.texture) { work in
+                work.addCompletedHandler { work in
+                    times.done(error: work.error, isWhole: work.status == .completed, seconds: work.gpuEndTime - work.gpuStartTime)
+                }
                 work.present(drawable)
             }
+            if !isSent { times.note("nothing to draw with") }
             times.frame(apart: apart, due: due, step: stepped)
             keepUp(due)
             if !moves {
+                start.rests()
                 link.isPaused = true
                 hand.quiet()
             }
@@ -251,6 +356,8 @@
                 sight.set(\.placed, placed)
             } else {
                 sight.set(\.placed, nil)
+                // Somebody has only now come, and the table is up.
+                if sight.looking == nil, now.isRaised { look(.table(now.shown)) }
                 if case .table = sight.looking {
                     look(.table(now.shown))
                     sight.set(\.isTableFresh, now.isRaised && now.turning.turn == 0)

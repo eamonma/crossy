@@ -2,6 +2,7 @@
 // cannot keep up.
 
 import Foundation
+import OSLog
 
 final class FloorTimes: @unchecked Sendable {
     struct Told: Equatable {
@@ -22,6 +23,19 @@ final class FloorTimes: @unchecked Sendable {
     private var steps: [Double] = []
     private var draws: [Double] = []
     private var drawn = 0
+    private var (seen, broken) = (0, 0)
+    /// Every frame since the start: asked for, ended well, seen on the screen, and ended badly, and why the last of
+    /// those did.
+    struct Counts {
+        var asked = 0
+        var whole = 0
+        var presented = 0
+        var broken = 0
+        var error: String?
+    }
+    private var ever = Counts()
+    private var said: [String] = []
+    private static let log = Logger(subsystem: "CrossyUI", category: "floor")
 
     /// A frame was asked for so long after the last, `due` when the screen next wanted one. Nil after a rest.
     func frame(apart seconds: Double?, due: Double, step: Double) {
@@ -31,11 +45,57 @@ final class FloorTimes: @unchecked Sendable {
         if let seconds { Self.keep(&apart, (seconds, due)) }
         Self.keep(&steps, step)
     }
-    /// The graphics chip took this long over one.
-    func drew(_ seconds: Double) {
+    /// A frame has come to its end: whole, or with an error.
+    func done(error: (any Error)?, isWhole: Bool, seconds: Double) {
         lock.lock()
         defer { lock.unlock() }
+        guard isWhole else {
+            (broken, ever.broken) = (broken + 1, ever.broken + 1)
+            ever.error = error.map { String(describing: $0) } ?? "did not complete"
+            Self.log.error("a frame ended in an error: \(self.ever.error ?? "", privacy: .public)")
+            return
+        }
+        (ever.whole, broken) = (ever.whole + 1, 0)
+        #if targetEnvironment(simulator)
+            // The simulator does not say when a frame was seen.
+            seen += 1
+        #endif
         Self.keep(&draws, seconds)
+    }
+    /// Since this was last asked: frames seen on the screen, and those that ended in an error with none whole after.
+    func takeDone() -> (seen: Int, broken: Int) {
+        lock.lock()
+        defer { (seen, broken) = (0, 0); lock.unlock() }
+        return (seen, broken)
+    }
+    func asked() {
+        lock.lock()
+        ever.asked += 1
+        lock.unlock()
+    }
+    /// The screen is done with a frame. The time is zero for one that it passed over.
+    func presented(at time: Double) {
+        guard time > 0 else { return }
+        lock.lock()
+        (seen, ever.presented) = (seen + 1, ever.presented + 1)
+        lock.unlock()
+    }
+    /// Something worth knowing when no frame comes. The last few are kept, and one said again is not added.
+    func note(_ line: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        if said.last != line { Self.keep(&said, line) }
+        if said.count > 8 { said.removeFirst() }
+    }
+    var notes: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return said
+    }
+    var counts: Counts {
+        lock.lock()
+        defer { lock.unlock() }
+        return ever
     }
     private static func keep<Time>(_ all: inout [Time], _ one: Time) {
         all.append(one)

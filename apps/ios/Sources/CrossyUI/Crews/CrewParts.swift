@@ -144,3 +144,38 @@ extension CrewInvitation {
         return CrewMark(chairs: chairs(you: you), you: you, size: size, face: face, isMaking: isMaking)
     }
 }
+
+/// A solved puzzle in a crew's list: its pattern, its name, when and in how long, and who was there.
+struct CrewSolvedRow: View {
+    let game: CrewPuzzleSolved
+    let people: [CrewPerson]
+    @Environment(\.gridGround) private var ground
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        let called = CrewWords.calledAtTable(people)
+        let ago = CrewWords.ago(game.completedAt, now: .now)
+        let by = game.solve.by.compactMap { id in people.first { $0.userId == id } }
+        HStack(spacing: 12) {
+            CrewPuzzleFaceView(face: game.face).frame(width: 44, height: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: CrewWords.puzzle(game.face)).font(.body.weight(.semibold))
+                    .foregroundStyle(Color(rgb: ground.tokens.ink))
+                Text(
+                    verbatim: game.solve.seconds.map {
+                        Copy.crews.page.together.solvedIn(ago: ago, time: CrewWords.time($0))
+                    } ?? Copy.crews.page.together.solved(ago: ago)
+                )
+                .font(.footnote).foregroundStyle(ground.crewQuiet)
+            }
+            Spacer(minLength: 4)
+            if !type.isAccessibilitySize {
+                CrewFaces(
+                    people: by, others: game.solve.others,
+                    label: Copy.crews.page.together.by(names: CrewWords.solvers(game.solve, called)))
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}

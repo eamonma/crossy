@@ -17,10 +17,29 @@ final class FloorTimesTests: XCTestCase {
 
     func test_itAnswersForTheChipOnlyOnceThereAreEnoughFrames_andThenStartsOver() {
         let times = FloorTimes()
-        for _ in 0..<9 { times.drew(0.009) }
+        for _ in 0..<9 { times.done(error: nil, isWhole: true, seconds: 0.009) }
         XCTAssertNil(times.takeDraw(over: 10))
-        times.drew(0.1)
+        times.done(error: nil, isWhole: true, seconds: 0.1)
         XCTAssertEqual(times.takeDraw(over: 10), 0.009)
         XCTAssertNil(times.takeDraw(over: 10))
+    }
+
+    func test_aFrameThatEndsInAnErrorIsCounted_andItsErrorKept() {
+        struct Lost: Error {}
+        let times = FloorTimes()
+        times.asked()
+        times.asked()
+        times.done(error: nil, isWhole: true, seconds: 0.001)
+        times.done(error: Lost(), isWhole: false, seconds: 0)
+        times.presented(at: 0)
+        XCTAssertTrue(times.takeDone() == (0, 1), "whole, and passed over by the screen")
+        times.presented(at: 12)
+        XCTAssertTrue(times.takeDone() == (1, 0))
+        let counts = times.counts
+        XCTAssertEqual([counts.asked, counts.whole, counts.presented, counts.broken], [2, 1, 1, 1])
+        XCTAssertEqual(counts.error?.contains("Lost"), true)
+        times.done(error: Lost(), isWhole: false, seconds: 0)
+        times.done(error: nil, isWhole: true, seconds: 0.001)
+        XCTAssertTrue(times.takeDone() == (0, 0), "a whole one ends the run")
     }
 }

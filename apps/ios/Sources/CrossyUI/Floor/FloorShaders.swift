@@ -546,8 +546,9 @@ enum FloorShaders {
             float3 d = turned(page.turn, normalize(v + refract(v, n, 1 / 1.5) * 0.35));
             c = mix(behind(page, scene, place, d) * 0.86 + 0.03, b.rgb * b.rgb, b.a);
         } else {
-            c = float3(through(page, scene, board, p, n, v, 1.472).r, through(page, scene, board, p, n, v, 1.50).g,
-                       through(page, scene, board, p, n, v, 1.53).b);
+            const float3 bends = float3(1.472, 1.50, 1.53);
+            c = 0;
+            for (int i = 0; i < 3; i++) c[i] = through(page, scene, board, p, n, v, bends[i])[i];
         }
         float3 r = reflect(eye, turned(page.turn, n));
         float f = 0.018 + 0.86 * pow(1 - saturate(-dot(v, n)), 4.2);

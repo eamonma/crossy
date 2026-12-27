@@ -325,10 +325,10 @@ public struct CrewPageScreen: View {
                 way(crew)
                 ForEach(games.games, id: \.face.gameId) { game in
                     if game.open {
-                        Button { onRoom(game.face.gameId) } label: { row(game, crew) }
+                        Button { onRoom(game.face.gameId) } label: { CrewSolvedRow(game: game, people: crew.people) }
                             .buttonStyle(.plain)
                     } else {
-                        row(game, crew)
+                        CrewSolvedRow(game: game, people: crew.people)
                     }
                 }
                 if games.nextBefore != nil {
@@ -350,33 +350,6 @@ public struct CrewPageScreen: View {
                     .listRowInsets(EdgeInsets())
             }
         #endif
-    }
-
-    private func row(_ game: CrewPuzzleSolved, _ crew: Crew) -> some View {
-        let called = CrewWords.calledAtTable(crew.people)
-        let ago = CrewWords.ago(game.completedAt, now: .now)
-        let by = game.solve.by.compactMap { id in crew.people.first { $0.userId == id } }
-        return HStack(spacing: 12) {
-            CrewPuzzleFaceView(face: game.face).frame(width: 44, height: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: CrewWords.puzzle(game.face)).font(.body.weight(.semibold))
-                    .foregroundStyle(Color(rgb: ground.tokens.ink))
-                Text(
-                    verbatim: game.solve.seconds.map {
-                        Copy.crews.page.together.solvedIn(ago: ago, time: CrewWords.time($0))
-                    } ?? Copy.crews.page.together.solved(ago: ago)
-                )
-                .font(.footnote).foregroundStyle(ground.crewQuiet)
-            }
-            Spacer(minLength: 4)
-            if !type.isAccessibilitySize {
-                CrewFaces(
-                    people: by, others: game.solve.others,
-                    label: Copy.crews.page.together.by(names: CrewWords.solvers(game.solve, called)))
-            }
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: The bar

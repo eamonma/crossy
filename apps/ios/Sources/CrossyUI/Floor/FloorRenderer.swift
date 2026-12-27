@@ -32,11 +32,6 @@
         private struct PuzzleRow { var first: UInt32, cols: UInt32, rows: UInt32, pad: UInt32 = 0 }
         private struct Corner { var place: (Float, Float, Float), way: (Float, Float, Float), part: Float }
 
-        /// Everything compiled, made away from the main thread.
-        private struct Made: @unchecked Sendable {
-            var drawn: [String: MTLRenderPipelineState]
-            var painted: [String: MTLComputePipelineState]
-        }
         private struct Shape {
             let corners: MTLBuffer
             let count: Int
@@ -44,7 +39,9 @@
 
         let device: MTLDevice
         private let queue: MTLCommandQueue
-        private var made: Made?
+        /// What it draws with, which it shares with every other floor.
+        let kit: FloorKit
+        private(set) var isReady = false
         private let slab, table, chair, bell, crystal: Shape
         /// The corners of the crystal's shoulder, which are drawn finer than the rest.
         private let shoulder: Range<Int>
@@ -89,11 +86,11 @@
         private var ring: [MTLBuffer?] = [nil, nil, nil]
         private let room = DispatchSemaphore(value: 3)
 
-        nonisolated static let format = MTLPixelFormat.bgra8Unorm
-        private nonisolated static let samples = 4
+        nonisolated static let format = FloorKit.format
+        private nonisolated static let samples = FloorKit.samples
         private static let pictureSide = 256
 
-        init?(device: MTLDevice) {
+        init?(device: MTLDevice, kit: FloorKit? = nil) {
             func shape(_ corners: [FloorCorner]) -> Shape? {
                 let packed = corners.map {
                     Corner(place: ($0.place.x, $0.place.y, $0.place.z), way: ($0.way.x, $0.way.y, $0.way.z), part: $0.part)
@@ -158,6 +155,7 @@
                 let pictures = device.makeTexture(descriptor: stand)
             else { return nil }
             (self.device, self.queue) = (device, queue)
+            self.kit = kit ?? FloorKit.shared(device)
             let parts = FloorShapes.crystal().map(\.part)
             shoulder = (parts.firstIndex(of: 2) ?? 0)..<((parts.lastIndex(of: 2) ?? -1) + 1)
             (self.slab, self.table, self.chair, self.bell, self.crystal) = (slab, table, chair, bell, crystal)
@@ -179,56 +177,12 @@
 
         // MARK: - Made once
 
-        /// Compiles the shaders. Nothing is drawn before it is done.
+        /// Waits for the shaders. Nothing is drawn before they are compiled, and it throws what keeps them from being.
         func warm() async throws {
-            guard made == nil else { return }
-            let compiling = Self.compiled[device.registryID] ?? Task { [device] in try await Self.compile(device) }
-            Self.compiled[device.registryID] = compiling
-            do { made = try await compiling.value } catch {
-                Self.compiled[device.registryID] = nil
-                throw error
-            }
+            guard !isReady else { return }
+            try await kit.ready()
+            isReady = true
         }
-        /// Compiled once for every floor there is.
-        private static var compiled: [UInt64: Task<Made, Error>] = [:]
-        private nonisolated static func compile(_ device: MTLDevice) async throws -> Made {
-            let library = try await device.makeLibrary(source: FloorShaders.source, options: nil)
-            var ready = Made(drawn: [:], painted: [:])
-            for (name, vertex, isMixed) in [
-                ("ground", "page", false), ("shade", "shade", true), ("slab", "slab", false), ("solid", "solid", false),
-                ("thrown", "thrown", true), ("figure", "figure", true), ("copy", "page", false), ("gem", "gem", false),
-                ("edge", "gem", false),
-            ] {
-                let how = MTLRenderPipelineDescriptor()
-                how.vertexFunction = library.makeFunction(name: "\(vertex)_v")
-                how.fragmentFunction = library.makeFunction(name: "\(name)_f")
-                how.rasterSampleCount = samples
-                how.colorAttachments[0].pixelFormat = format
-                how.depthAttachmentPixelFormat = .depth32Float
-                if isMixed { mix(how.colorAttachments[0], over: .oneMinusSourceAlpha) }
-                ready.drawn[name] = try await device.makeRenderPipelineState(descriptor: how)
-            }
-            for (name, vertex) in [("caustic", "caustic"), ("kept", "page"), ("soft", "page")] {
-                let how = MTLRenderPipelineDescriptor()
-                how.vertexFunction = library.makeFunction(name: "\(vertex)_v")
-                how.fragmentFunction = library.makeFunction(name: "\(name)_f")
-                how.rasterSampleCount = name == "soft" ? 1 : samples
-                how.colorAttachments[0].pixelFormat = .rgba16Float
-                if name != "soft" { mix(how.colorAttachments[0], over: .one) }
-                ready.drawn[name] = try await device.makeRenderPipelineState(descriptor: how)
-            }
-            for name in ["field", "blocks"] {
-                guard let paint = library.makeFunction(name: "\(name)_k") else { continue }
-                ready.painted[name] = try await device.makeComputePipelineState(function: paint)
-            }
-            return ready
-        }
-        private nonisolated static func mix(_ colour: MTLRenderPipelineColorAttachmentDescriptor, over: MTLBlendFactor) {
-            colour.isBlendingEnabled = true
-            (colour.sourceRGBBlendFactor, colour.sourceAlphaBlendFactor) = (.one, .one)
-            (colour.destinationRGBBlendFactor, colour.destinationAlphaBlendFactor) = (over, over)
-        }
-        var isReady: Bool { made != nil }
 
         // MARK: - What is there
 
@@ -321,20 +275,21 @@
         /// False when there is nothing to draw it with yet.
         @discardableResult
         func draw(_ world: FloorWorld, to target: MTLTexture, end: (MTLCommandBuffer) -> Void = { _ in }) -> Bool {
-            guard let made, let look else { return false }
+            guard isReady, let look else { return false }
             size(target.width, target.height)
             guard let scene, let many, let depth, let work = queue.makeCommandBuffer() else { return false }
-            room.wait()
+            // Never for good: a chip that has stopped would take the whole app with it.
+            guard room.wait(timeout: .now() + 1) == .success else { return false }
             work.addCompletedHandler { [room] _ in room.signal() }
-            paint(work, made, look)
+            paint(work, look)
             let light = world.light
-            gather(work, made, sun: light.sun)
+            gather(work, sun: light.sun)
 
             var page = page(world, light, look)
             turnOf = (turnOf + 1) % 3
             let rows = rows(world, light, look)
             let long = MemoryLayout<Page>.stride
-            if world.held != nil { drawBoard(rows, light, look, page, work, made) }
+            if world.held != nil { drawBoard(rows, light, look, page, work) }
 
             let first = MTLRenderPassDescriptor()
             first.colorAttachments[0].texture = many
@@ -350,24 +305,24 @@
                 pen.setFragmentBytes(&page, length: long, index: 0)
                 pen.setFragmentTexture(caustic, index: 0)
                 pen.setDepthStencilState(looksOnly)
-                pen.setRenderPipelineState(made.drawn["ground"]!)
+                pen.setRenderPipelineState(kit.drawn["ground"]!)
                 pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
 
-                pen.setRenderPipelineState(made.drawn["shade"]!)
+                pen.setRenderPipelineState(kit.drawn["shade"]!)
                 pen.setVertexBuffer(rows.buffer, offset: rows.shades.offset, index: 1)
                 pen.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: rows.shades.count)
 
                 pen.setDepthStencilState(nearest)
                 pen.setCullMode(.back)
                 if rows.slabs.count > 0, let field, let blocks {
-                    pen.setRenderPipelineState(made.drawn["slab"]!)
+                    pen.setRenderPipelineState(kit.drawn["slab"]!)
                     pen.setVertexBuffer(slab.corners, offset: 0, index: 1)
                     pen.setVertexBuffer(rows.buffer, offset: rows.slabs.offset, index: 2)
                     puzzles(for: pen, field, blocks, look)
                     pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: slab.count, instanceCount: rows.slabs.count)
                 }
                 pen.setCullMode(.none)
-                pen.setRenderPipelineState(made.drawn["solid"]!)
+                pen.setRenderPipelineState(kit.drawn["solid"]!)
                 let stride = MemoryLayout<SolidRow>.stride
                 for (shape, from, count) in [(table, 0, 1), (chair, 1, chairs.count), (bell, 1 + chairs.count, 1)] where count > 0 {
                     pen.setVertexBuffer(shape.corners, offset: 0, index: 1)
@@ -376,8 +331,8 @@
                     pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: shape.count, instanceCount: count)
                 }
                 pen.setDepthStencilState(looksOnly)
-                draw(rows.thrown, "thrown", rows.buffer, pen, made)
-                draw(rows.figures, "figure", rows.buffer, pen, made)
+                draw(rows.thrown, "thrown", rows.buffer, pen)
+                draw(rows.figures, "figure", rows.buffer, pen)
                 pen.endEncoding()
             }
 
@@ -396,19 +351,19 @@
                 pen.setFragmentTexture(scene, index: 0)
                 pen.setFragmentTexture(board, index: 1)
                 pen.setDepthStencilState(looksOnly)
-                pen.setRenderPipelineState(made.drawn["copy"]!)
+                pen.setRenderPipelineState(kit.drawn["copy"]!)
                 pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
                 pen.setCullMode(.back)
                 pen.setVertexBuffer(crystal.corners, offset: 0, index: 1)
                 for (name, part) in [
                     ("gem", 0..<shoulder.lowerBound), ("gem", shoulder.upperBound..<crystal.count), ("edge", shoulder),
                 ] where !part.isEmpty {
-                    pen.setRenderPipelineState(made.drawn[name]!)
+                    pen.setRenderPipelineState(kit.drawn[name] ?? kit.drawn["gem"]!)
                     pen.drawPrimitives(type: .triangle, vertexStart: part.lowerBound, vertexCount: part.count)
                 }
                 pen.setCullMode(.none)
                 // Whoever stands before the crystal, or on it, is not behind the glass.
-                draw(rows.inFront, "figure", rows.buffer, pen, made)
+                draw(rows.inFront, "figure", rows.buffer, pen)
                 pen.endEncoding()
             }
             end(work)
@@ -428,7 +383,7 @@
 
         /// The puzzle in the hand by itself, square on and evenly lit, for the crystal to look at.
         private func drawBoard(
-            _ rows: Rows, _ light: FloorLight, _ look: FloorLook, _ scene: Page, _ work: MTLCommandBuffer, _ made: Made
+            _ rows: Rows, _ light: FloorLight, _ look: FloorLook, _ scene: Page, _ work: MTLCommandBuffer
         ) {
             guard rows.held.count > 0, let field, let blocks else { return }
             var page = scene
@@ -457,7 +412,7 @@
             pen.setFrontFacing(.counterClockwise)
             pen.setCullMode(.back)
             pen.setDepthStencilState(nearest)
-            pen.setRenderPipelineState(made.drawn["slab"]!)
+            pen.setRenderPipelineState(kit.drawn["slab"]!)
             pen.setVertexBytes(&page, length: MemoryLayout<Page>.stride, index: 0)
             pen.setFragmentBytes(&page, length: MemoryLayout<Page>.stride, index: 0)
             pen.setFragmentTexture(caustic, index: 0)
@@ -469,10 +424,10 @@
         }
 
         private func draw(
-            _ some: Rows.Part, _ name: String, _ buffer: MTLBuffer, _ pen: MTLRenderCommandEncoder, _ made: Made
+            _ some: Rows.Part, _ name: String, _ buffer: MTLBuffer, _ pen: MTLRenderCommandEncoder
         ) {
             guard some.count > 0 else { return }
-            pen.setRenderPipelineState(made.drawn[name]!)
+            pen.setRenderPipelineState(kit.drawn[name]!)
             pen.setVertexBuffer(buffer, offset: some.offset, index: 1)
             pen.setFragmentBuffer(buffer, offset: some.offset, index: 1)
             pen.setFragmentTexture(pictures, index: 0)
@@ -480,7 +435,7 @@
         }
 
         /// The puzzles in their people's colours, all of them again when those change.
-        private func paint(_ work: MTLCommandBuffer, _ made: Made, _ look: FloorLook) {
+        private func paint(_ work: MTLCommandBuffer, _ look: FloorLook) {
             if isUnpainted, let field, let blocks, let squares, let puzzleRows,
                 let pen = work.makeComputeCommandEncoder()
             {
@@ -489,7 +444,7 @@
                 pen.setBuffer(puzzleRows, offset: 0, index: 1)
                 pen.setBytes(&people, length: people.count * MemoryLayout<SIMD4<Float>>.stride, index: 2)
                 for (name, texture) in [("field", field), ("blocks", blocks)] {
-                    guard let state = made.painted[name] else { continue }
+                    guard let state = kit.painted[name] else { continue }
                     pen.setComputePipelineState(state)
                     pen.setTexture(texture, index: 0)
                     pen.dispatchThreadgroups(
@@ -513,9 +468,9 @@
         }
 
         /// The light the crystal gathers, worked out again when the sun has moved.
-        private func gather(_ work: MTLCommandBuffer, _ made: Made, sun: SIMD3<Float>) {
-            guard simd_distance(sun, causticFor) > 0.005, let light = made.drawn["caustic"],
-                let kept = made.drawn["kept"], let soft = made.drawn["soft"]
+        private func gather(_ work: MTLCommandBuffer, sun: SIMD3<Float>) {
+            guard kit.gathers, simd_distance(sun, causticFor) > 0.005, let light = kit.drawn["caustic"],
+                let kept = kit.drawn["kept"], let soft = kit.drawn["soft"]
             else { return }
             causticFor = sun
             let pass = MTLRenderPassDescriptor()
@@ -580,7 +535,7 @@
                     at.x / frame.size.x * 2 - 1, 1 - at.y / frame.size.y * 2, size / frame.size.x, size / frame.size.y)
                 (page.shows.x, page.shows.y) = (playing.picture, Float(star))
             }
-            page.glow = SIMD4(world.glow, world.gathers)
+            page.glow = SIMD4(world.glow, kit.gathers ? world.gathers : 0)
             (page.ground, page.far, page.shade) = (SIMD4(look.ground, 0), SIMD4(look.far, 0), SIMD4(look.shade, 0))
             (page.paper, page.block, page.clay) = (SIMD4(look.paper, 0), SIMD4(look.block, 0), SIMD4(look.clay, 0))
             (page.notch, page.seat) = (SIMD4(look.notch, 0), SIMD4(look.seat, 0))

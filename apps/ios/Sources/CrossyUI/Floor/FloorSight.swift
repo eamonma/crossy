@@ -32,6 +32,13 @@ final class FloorSight {
     /// The table is up, and not turned: the card says that it can be.
     var isTableFresh = false
 
+    /// Seconds that the first frame has been waited for. None once it has come.
+    var waited = 0.0
+    /// None will. The puzzles are shown as a list.
+    var hasGivenUp = false
+    /// Each step on the way to the first frame. Debug builds only.
+    var steps: [String] = []
+
     /// Set only when it is another, so that nothing is told twice.
     func set<Value: Equatable>(_ path: ReferenceWritableKeyPath<FloorSight, Value>, _ value: Value) {
         if self[keyPath: path] != value { self[keyPath: path] = value }

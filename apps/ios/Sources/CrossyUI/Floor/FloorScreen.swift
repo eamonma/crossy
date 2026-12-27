@@ -56,11 +56,26 @@
                 .accessibilityLabel(Text(verbatim: name))
                 .accessibilityChildren { spoken }
                 .accessibilityAction(.escape) { floor.putBack() }
+                .accessibilityHidden(sight.hasGivenUp)
             }
             .background(color.ignoresSafeArea())
             .overlay(alignment: .bottom) { card.animation(.easeOut(duration: 0.25), value: sight.isPlaying) }
+            .overlay {
+                if sight.hasGivenUp {
+                    FloorList(tiles: tiles, people: words.people, onOpen: onOpen)
+                } else if sight.waited > 0.7 {
+                    ProgressView().controlSize(.large).allowsHitTesting(false)
+                        .accessibilityLabel(Text(verbatim: Copy.crews.page.loading))
+                }
+            }
             #if DEBUG
-                .overlay(alignment: .topLeading) { if showsTimes { FloorReadout(times: times ?? .init(), drawnAt: drawnAt) } }
+                .overlay(alignment: .topLeading) {
+                    if showsTimes { FloorReadout(times: times ?? .init(), drawnAt: drawnAt) }
+                }
+                .overlay(alignment: .bottom) {
+                    // Each step to the first frame, when that does not come, and with the frame times.
+                    if showsTimes || sight.hasGivenUp || sight.waited > 2.5 { FloorStepsReadout(steps: sight.steps) }
+                }
             #endif
             .defersSystemGestures(on: .all)
             .persistentSystemOverlays(.hidden)
@@ -97,7 +112,7 @@
         }
 
         @ViewBuilder private var card: some View {
-            if let said, !sight.isPlaying {
+            if let said, !sight.isPlaying, !sight.hasGivenUp {
                 // In the hand, a puzzle the reader was there for has the way into its room said, and to press.
                 let opens = sight.held.flatMap(tile).flatMap { $0.open ? Copy.crews.page.openPuzzle : nil }
                 FloorCard(said: said, isDark: ground.isDark, button: opens) { floor.goThrough() }

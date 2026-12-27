@@ -28,4 +28,45 @@
             String(format: "%@ %.1f ms, worst %.1f", name, time.mid, time.worst)
         }
     }
+
+    /// Each step on the way to the first frame and what came of it, large enough to be read off a screenshot.
+    struct FloorStepsReadout: View {
+        let steps: [String]
+
+        /// `link` is whether frames are being asked for, and nil without anything to ask for them.
+        static func lines(
+            notes: [String], steps: [FloorSteps.Step], missing: [FloorStart.Need], link: Bool?, size: CGSize,
+            drawnAt: CGFloat, counts: FloorTimes.Counts
+        ) -> [String] {
+            var lines = notes
+            lines += steps.map { step in
+                let line = String(format: "%@ %.2f s", step.name, step.seconds)
+                return step.error.map { "\(line) FAILED: \($0.prefix(600))" } ?? line
+            }
+            if !missing.isEmpty { lines.append("missing: " + missing.map { "\($0)" }.joined(separator: ", ")) }
+            let runs = link.map { $0 ? "running" : "paused" } ?? "none"
+            lines.append("link: \(runs), \(Int(size.width)) by \(Int(size.height)) at \(drawnAt)")
+            lines.append(
+                "frames: \(counts.asked) asked, \(counts.whole) whole, \(counts.presented) seen, \(counts.broken) broken")
+            if let error = counts.error { lines.append("last error: \(error.prefix(600))") }
+            return lines
+        }
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(steps.indices, id: \.self) { index in
+                    Text(verbatim: steps[index])
+                        .foregroundStyle(steps[index].contains("FAILED") || steps[index].contains("error") ? .red : .primary)
+                }
+            }
+            .font(.system(size: 14, weight: .medium, design: .monospaced))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(.background, in: RoundedRectangle(cornerRadius: 10))
+            .padding(8)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
 #endif

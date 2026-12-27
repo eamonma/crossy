@@ -1189,6 +1189,12 @@ floor, and the page then has no picture and no gap where one would be.
   crystal, the table and the animals are never too small to take hold of or make out.
 - **Nothing is drawn at rest.** A frame is drawn only while something moves; the tip of the phone moves the light
   a little and counts as moving. Where a phone cannot keep up it draws fewer points, never fewer frames.
+- **Never bare ground.** Frames are asked for when everything a frame needs is there, in whatever order it came
+  (`FloorStart`). With none seen on the screen in a few seconds everything is made once more from nothing, and
+  after that the puzzles are shown as the list on the crew's page. What only finishes the picture, the light the
+  crystal gathers and its finer shoulder, is compiled last and done without where it fails (`FloorKit`). A debug
+  build writes each step, its time and its error over a floor that is late, and three fingers show them on one
+  that is not.
 - **Sound** is off until the small bell on the table's rim is pressed and stands up. It is remembered on the
   phone, silent with the ringer switch, and made from sums: struck clay on the scale the TV rings on.
 - **The floor keeps every swipe** on its screen, so the back button is the way out.
