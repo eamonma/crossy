@@ -19,4 +19,6 @@
     <string name="notifications_open_settings">Open Android Settings</string>
     <!-- What Android calls this kind of notification on Crossy's page in Android Settings, where each kind has a switch. It covers invitations to a puzzle, to a puzzle being made and to a crew. -->
     <string name="notifications_channel">Invitations</string>
+    <!-- What Android calls the other kind of notification on Crossy's page in Android Settings, sent when somebody asks the reader about a clue. -->
+    <string name="notifications_clue_channel">Questions about clues</string>
 </resources>

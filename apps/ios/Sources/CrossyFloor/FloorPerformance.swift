@@ -37,6 +37,10 @@ public struct FloorPerformance: Sendable {
         ends = isCalm ? 0.1 : starts + row + one + 0.25
     }
 
+    var hasStarted: Bool { time > 0 }
+    /// The puzzles are flat once the table is a fifth of its way up.
+    private static let flatBy: Float = 5
+
     public mutating func stop() { isStopped = true }
 
     /// False once it is over.
@@ -59,7 +63,8 @@ public struct FloorPerformance: Sendable {
         return smooth(0, 1, t) * (1 - smooth(2.6, 3.3, t)) * strength
     }
 
-    public func slab(_ index: Int) -> Slab {
+    /// `covered` is how far up the table is.
+    public func slab(_ index: Int, covered: Float = 0) -> Slab {
         guard !isCalm else { return Slab(along: 1, settled: 1, up: 0, turn: 0) }
         let place = Float(index) / Float(max(1, count - 1))
         // First they turn over in one wave from the table, and come round with nothing on them.
@@ -71,9 +76,10 @@ public struct FloorPerformance: Sendable {
         let along = isBlank ? 1 - pow(1 - plays, 1.6) : 1
         let rests = smooth(0, 0.5, time - begins - one)
         let bump = sin(.pi * clamp((time - begins) / 0.62, 0, 1))
+        let free = strength * clamp(1 - covered * Self.flatBy, 0, 1)
         return Slab(
             along: 1 - (1 - along) * strength, settled: isBlank ? 1 - (1 - rests) * strength : 1,
-            up: max(0, sin(.pi * turns) * 0.62 + bump * 0.2) * strength,
-            turn: turns < 1 ? smooth(0, 1, turns) * .pi * 2 * strength : 0)
+            up: max(0, sin(.pi * turns) * 0.62 + bump * 0.2) * free,
+            turn: turns < 1 ? smooth(0, 1, turns) * .pi * 2 * free : 0)
     }
 }

@@ -48,6 +48,15 @@ describe("@crossy/copy/server", () => {
     );
   });
 
+  it("says a question about a clue as the apps do", () => {
+    for (const direction of ["across", "down"]) {
+      const clue = { number: 36, direction };
+      expect(Server.notifications.clue.title({ name: "Greg", ...clue })).toBe(
+        Web.asking.asked({ names: "Greg", label: Web.solve.clueName(clue) }),
+      );
+    }
+  });
+
   it("leaves out what only a client shows", () => {
     // @ts-expect-error the panel's loading line is not the server's
     expect(Server.analysis.loading).toBeUndefined();

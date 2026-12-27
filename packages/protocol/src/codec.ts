@@ -65,6 +65,7 @@ import type {
   PlaybackWord,
   RoomPlayback,
 } from "./playback";
+import type { AskedNotice } from "./asks/wire";
 import type { FlareMessage, FlareNotice } from "./flare";
 import type {
   BoardScreenOptions,
@@ -829,6 +830,20 @@ function decodeFlareNotice(o: Record<string, unknown>): FlareNotice {
   };
 }
 
+/** Somebody asked this connection's person about a clue (PROTOCOL.md §6, §12h). Letter-free (INV-6). */
+function decodeAsked(o: Record<string, unknown>): AskedNotice {
+  const clue = asObject(o.clue, "clue");
+  return {
+    type: "asked",
+    by: asString(o.by, "by"),
+    clue: {
+      number: asInt(clue.number, "clue.number"),
+      direction: asDirection(clue.direction, "clue.direction"),
+    },
+    askedAt: asString(o.askedAt, "askedAt"),
+  };
+}
+
 function decodePuzzleChecked(o: Record<string, unknown>): PuzzleCheckedEvent {
   const base = {
     type: "puzzleChecked" as const,
@@ -955,6 +970,8 @@ export function decodeServerMessage(raw: unknown): Decoded<ServerMessage> {
         return { ok: true, value: decodeReaction(o) };
       case "flare":
         return { ok: true, value: decodeFlareNotice(o) };
+      case "asked":
+        return { ok: true, value: decodeAsked(o) };
       case "playback":
         return { ok: true, value: decodePlaybackNotice(o) };
       case "screens":

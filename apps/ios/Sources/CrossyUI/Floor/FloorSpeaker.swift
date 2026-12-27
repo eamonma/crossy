@@ -30,7 +30,7 @@
             engine = nil
             voices = []
         }
-        /// The bell on the table rings, or is laid down.
+        /// The bell rings, or is stilled.
         func set(_ on: Bool, at time: Double) {
             if !on { play(sounds.hear(.stuck, note: 0, at: time)) }
             sounds.isOn = on

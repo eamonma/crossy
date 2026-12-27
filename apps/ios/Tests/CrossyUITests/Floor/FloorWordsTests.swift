@@ -1,5 +1,6 @@
 import CrossyCopy
 import CrossyProtocol
+import SwiftUI
 import XCTest
 
 @testable import CrossyUI
@@ -75,4 +76,19 @@ final class FloorWordsTests: XCTestCase {
             XCTAssertGreaterThan(laid.standing().count, 5)
         }
     #endif
+
+    /// Turned past every puzzle there is, the card is one size.
+    @MainActor
+    func test_theCardIsOneSize_whateverTheTableIsTurnedTo() throws {
+        let tiles = FloorFixture.answer(25).tiles
+        let room = FloorWords.longest(tiles)
+        var sizes: Set<[Int]> = []
+        for shown in 0...25 {
+            let said = shown == 25 ? FloorWords.table(25) : FloorWords.night(shown, of: 25, newest: tiles[shown])
+            let card = FloorCard(said: said, room: room, isDark: false).padding(.leading, 16).padding(.trailing, 92).frame(width: 375)
+            let image = try XCTUnwrap(ImageRenderer(content: card).cgImage)
+            sizes.insert([image.width, image.height])
+        }
+        XCTAssertEqual(sizes.count, 1, "\(sizes)")
+    }
 }

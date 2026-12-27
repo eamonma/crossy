@@ -170,6 +170,20 @@ export const notifications = {
    * Note: The only line when someone invites the reader to a crew nobody has named.
    */
   askedUnnamed: (args: { name: string }): string => args.name + " invited you to a crew",
+  clue: {
+    /**
+     * {direction, select, across {{name} asked you about {number} Across} other {{name} asked you about {number} Down}}
+     * Note: First line when someone asks the reader about one clue of a puzzle. The clue's own text stands under the line, alone, cut at a word when the clue is long. The app says the same as asking.asked. name is who asked, number the clue's number, direction across or down. The one button under the notification is asking.mute.mute.
+     */
+    title: (args: { name: string; number: number; direction: string }): string => {
+      switch (args.direction) {
+        case "across":
+          return args.name + " asked you about " + integer.format(args.number) + " Across";
+        default:
+          return args.name + " asked you about " + integer.format(args.number) + " Down";
+      }
+    },
+  },
 } as const;
 
 export const personality = {

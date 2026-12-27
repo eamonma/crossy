@@ -1,5 +1,5 @@
-# What a phone shows of an invitation while Crossy is not in front (PROTOCOL.md section 12d,
-# "Notifications"). The API writes its lines and the phone shows them as they come; its two buttons, the
+# What a phone shows of an invitation, and of a question about a clue, while Crossy is not in front
+# (PROTOCOL.md section 12d, "Notifications", and section 12h, "On a phone"). The API writes its lines and the phone shows them as they come; its two buttons, the
 # question that comes before the system's own, and the line that says notifications are off, are the app's.
 # On Android the app draws the whole notification, with the API's lines and its own buttons, and names the
 # channel it is in.
@@ -33,6 +33,11 @@ messages:
     args: { name: string }
     platforms: [server]
     note: The only line when someone invites the reader to a crew nobody has named.
+  notifications.clue.title:
+    text: "{direction, select, across {{name} asked you about {number} Across} other {{name} asked you about {number} Down}}"
+    args: { name: string, number: number, direction: string }
+    platforms: [server]
+    note: First line when someone asks the reader about one clue of a puzzle. The clue's own text stands under the line, alone, cut at a word when the clue is long. The app says the same as asking.asked. name is who asked, number the clue's number, direction across or down. The one button under the notification is asking.mute.mute.
 
   notifications.join:
     text: Join
@@ -78,3 +83,7 @@ messages:
     text: Invitations
     platforms: [android]
     note: What Android calls this kind of notification on Crossy's page in Android Settings, where each kind has a switch. It covers invitations to a puzzle, to a puzzle being made and to a crew.
+  notifications.clue.channel:
+    text: Questions about clues
+    platforms: [android]
+    note: What Android calls the other kind of notification on Crossy's page in Android Settings, sent when somebody asks the reader about a clue.

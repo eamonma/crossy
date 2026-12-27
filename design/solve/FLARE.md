@@ -52,14 +52,17 @@ hard to perform there.
 **F4 What it sends.** The sender's current cursor square and direction, as `flare {cell,
 direction}`. It moves nothing on the sender's own board. If no word runs through the cursor's
 square in the current direction, it sends the other direction, which always has one; the
-sender's own direction does not change.
+sender's own direction does not change. The menu of a held clue calls the room to that clue instead, which
+may not be the one the cursor is on; which square it then sends is A7 of `ASKING.md`.
 
 **F5 After sending.** The button rests for about 8 seconds, visibly at rest, and does not send.
 The rest is longer than the server's limit of one per 5 seconds on purpose, so a well-behaved
 client never meets the limit. While resting its spoken value is `room.flare.resting`. The
 sender sees one quiet line, `room.flare.sent` ("Called the room to 12 Across"), for about 2.5
 seconds, where the platform shows its other quiet lines. A phone plays one light haptic on send.
-The sender's own board shows no marks: their cursor is already there.
+The sender's own board shows no marks: their cursor is already there. When somebody of the
+room is away, the same line also shows their faces and stays longer, so the sender can ask one of them
+(A8 of `ASKING.md`).
 
 **F6 A key on a computer.** Desktop web also sends from the keyboard, holding a key for the same
 500 ms. Which key is open: the web client picks one against the shortcut catalog

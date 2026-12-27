@@ -369,9 +369,15 @@ function readOracle(
   if (row.revokedAt !== null) return err(403, "DENIED");
   if (expired(world, row)) return err(401, "UNAUTHORIZED");
   if (route === "/games/{id}") {
-    // The view is served in any status; the invite code only in the lobby, null otherwise.
+    // The view is served in any status, and says which: the invite code only in the lobby, null
+    // otherwise, and the two times that a game ends at, as a member reads them.
     const game = world.games[gameId]!;
-    return { status: 200, inviteCode: inLobby(game) ? game.inviteCode : null };
+    return {
+      status: 200,
+      inviteCode: inLobby(game) ? game.inviteCode : null,
+      completedAt: game.completedAt,
+      abandonedAt: game.abandonedAt,
+    };
   }
   // The play log and the picks exist only for a completed game, before any entitlement check.
   if (world.games[gameId]!.completedAt === null) {
@@ -391,7 +397,12 @@ function checkReads(c: SeatCase): void {
   if (result.error !== undefined)
     expect(keys(result)).toEqual(["error", "status"]);
   else if (result.inviteCode !== undefined) {
-    expect(keys(result)).toEqual(["inviteCode", "status"]);
+    expect(keys(result)).toEqual([
+      "abandonedAt",
+      "completedAt",
+      "inviteCode",
+      "status",
+    ]);
   } else expect(keys(result)).toEqual(["status"]);
   expect(result).toEqual(readOracle(world, request));
 }
