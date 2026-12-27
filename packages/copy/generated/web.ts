@@ -1706,17 +1706,17 @@ export const crews = {
     zoomOut: "Zoom out",
     /**
      * Sound
-     * Note: Button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered on this device.
+     * Note: Spoken label of a switch, on while touching the puzzles makes a sound. In the picture it is a desk bell. Off until asked for, and remembered on this device.
      */
     sound: "Sound",
     /**
      * Sound on
-     * Note: On the card for a moment after the small bell in the picture is pressed and stands up.
+     * Note: On the card after the desk bell in the picture is pressed, when that turned the sound on.
      */
     soundOn: "Sound on",
     /**
      * Sound off
-     * Note: The same after the bell is pressed again and lies down.
+     * Note: The same when it turned the sound off.
      */
     soundOff: "Sound off",
     /**
@@ -1736,7 +1736,7 @@ export const crews = {
     goBack: "Go back to an earlier puzzle",
     /**
      * Turn the rim to go back.
-     * Note: On the card while a round disc in the middle of the picture is up. Its edge is turned with a finger, twelve puzzles to a turn, and the picture goes back to how it was then.
+     * Note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
      */
     turnBack: "Turn the rim to go back.",
     /**
@@ -2546,7 +2546,7 @@ export const crews = {
   finish: {
     /**
      * Make a crew with {names}?
-     * Note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
+     * Note: Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
      */
     title: (args: { names: string }): string => "Make a crew with " + args.names + "?",
     /**
@@ -2633,11 +2633,6 @@ export const crews = {
      * Note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
      */
     keep: "Make a crew",
-    /**
-     * Hide offer
-     * Note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
-     */
-    close: "Hide offer",
     name: {
       /**
        * Make a crew
@@ -4947,9 +4942,14 @@ export const personality = {
   others: (args: { people: string }): string => args.people + ".",
   /**
    * Everyone
-   * Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+   * Note: Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou.
    */
   everyone: "Everyone",
+  /**
+   * Only you
+   * Note: The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page.
+   */
+  onlyYou: "Only you",
   /**
    * What everyone was like
    * Note: Spoken name of the part of a finished room that says what each person was like. Not visible.
