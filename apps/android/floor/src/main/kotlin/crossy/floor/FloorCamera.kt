@@ -33,6 +33,14 @@ data class FloorCamera(
         return Seen(frame.size / 2f + V2(d.dot(RIGHT), -d.dot(UP)) * s, s)
     }
 
+    /** Where a point of the screen is on a level so high over the floor, as the table's top is. */
+    internal fun onLevel(p: V2, high: Float, frame: FloorFrame): V2 {
+        val eye = eye(frame)
+        val ray = RIGHT * ((p.x - frame.size.x / 2) / frame.focal) + UP * ((frame.size.y / 2 - p.y) / frame.focal) - NEAR
+        val at = eye + ray * ((high - eye.z) / ray.z)
+        return V2(at.x, -at.y)
+    }
+
     /** Where a point of the screen is on the floor. */
     fun floor(p: V2, frame: FloorFrame): V2 {
         val right = (p.x - frame.size.x / 2) / frame.focal

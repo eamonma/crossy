@@ -71,6 +71,7 @@ fun FloorWorld.letGoTable(p: V2, speed: V2) {
 /** Back to when so many puzzles were solved, and kept there. */
 fun FloorWorld.turnBack(shown: Int) {
     touch()
+    showAll()
     turning.hold(shown)
 }
 
@@ -80,11 +81,12 @@ fun FloorWorld.turnForward() {
     turning.letGo(0f)
 }
 
-/** Round the table as it is when it is all the way up. It is higher then, and so a little further up the screen, and an
- *  angle taken from a middle that moves would turn it. */
+/** Round the table as it is when it is all the way up, and on the table itself and not on the glass, so that what is
+ *  under the finger stays under it. The table is higher then, and so a little further up the screen, and an angle taken
+ *  from a middle that moves would turn it. */
 private fun FloorWorld.angle(p: V2): Float {
-    val way = p - camera.see(V3(0f, 0f, tableUp * FloorShapes.TABLE_TOP), frame).at
-    return atan2(way.y, way.x)
+    val at = camera.onLevel(p, tableUp * FloorShapes.TABLE_TOP, frame)
+    return atan2(at.y, at.x)
 }
 
 /** One for each puzzle that has gone or come. */

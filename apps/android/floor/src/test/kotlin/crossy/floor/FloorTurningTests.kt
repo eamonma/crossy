@@ -122,7 +122,9 @@ class FloorTurningTests {
         raiseTable(true)
         run(2f)
     }
-    private fun FloorWorld.rim(angle: Float): V2 = tableSeen.let { it.middle + V2(cos(angle), sin(angle)) * (it.radius * 0.8f) }
+
+    /** The point of the screen where the rim is, this far round. */
+    private fun FloorWorld.rim(angle: Float): V2 = onScreen(V2(cos(angle), sin(angle)) * (table.radius * 0.8f), high = table.top)
 
     /** The rule of it. The view used to fit itself to the puzzles left, which moved the table under the finger, which
      *  turned the table again. */
@@ -140,11 +142,11 @@ class FloorTurningTests {
             var was = 0f
             for (i in 1..frames) {
                 val by = speed * i / 120
-                world.turnTable(seen.middle + V2(cos(from + by), sin(from + by)) * (seen.radius * 0.8f))
+                world.turnTable(world.rim(from + by))
                 world.step(1f / 120)
                 assertTrue(world.tableSeen.middle.far(seen.middle) < 0.1f, "$count at $i: its middle moved ${world.tableSeen.middle.far(seen.middle)}")
                 assertNear(seen.radius, world.tableSeen.radius, 0.1f, "$count at $i")
-                assertNear(by, world.turning.turn, 0.002f, "$count at $i: its angle")
+                assertNear(by, world.turning.turn, 0.002f, "$count at $i: what is under the finger")
                 assertTrue(world.turning.turn < was, "$count at $i: it went back")
                 assertEquals(camera, world.camera)
                 was = world.turning.turn

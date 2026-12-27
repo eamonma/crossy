@@ -18,6 +18,14 @@ class FloorCameraTests {
         }
     }
 
+    @Test
+    fun `and so is a point of the table's top, which is higher`() {
+        val camera = FloorCamera(V2(0.4f, -0.7f), 82f)
+        for (high in listOf(0f, 0.3f, 0.9f)) for (point in listOf(V2(0f, 0f), V2(0.8f, -0.4f))) {
+            assertTrue(camera.onLevel(camera.see(V3(point.x, -point.y, high), frame).at, high, frame).far(point) < 1e-3f)
+        }
+    }
+
     /** What the shaders multiply by puts a thing where `see` says it is. OpenGL's depth goes from -1 to 1. */
     @Test
     fun `the matrix and the finger agree`() {
