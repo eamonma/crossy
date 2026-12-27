@@ -15,6 +15,8 @@
         ) async -> CGImage? {
             guard let device = MTLCreateSystemDefaultDevice(), let renderer = FloorRenderer(device: device) else { return nil }
             do { try await renderer.warm() } catch { return nil }
+            // It is drawn once, so with everything.
+            await renderer.kit.finished()
             renderer.dress(look)
             renderer.lay(laid.puzzles, chairs: chairs)
             for kind in laid.standing().map(\.kind) {

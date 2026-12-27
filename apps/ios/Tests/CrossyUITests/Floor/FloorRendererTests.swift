@@ -31,6 +31,8 @@
             // A machine in a cloud has a stand-in for one, which draws only some of this.
             guard !device.name.contains("Paravirtual") else { throw XCTSkip("not a whole Metal device") }
             try await renderer.warm()
+            // The light the crystal gathers comes after what a first frame needs.
+            await renderer.kit.finished()
             let puzzles = FloorFixture.puzzles(count)
             let look = FloorLook(isDark ? .observatory : .studio)
             renderer.dress(look)

@@ -5,13 +5,13 @@ import simd
 /// Every puzzle played, one after another in the order they were solved, and at the end one picture of them all.
 final class FloorPerformanceTests: XCTestCase {
     func test_eachPlaysInItsTurn_andEndsWhole() {
-        var playing = FloorPerformance(count: 40, isCalm: false)
+        var playing = FloorPerformance(count: 80, isCalm: false)
         var (first, last) = (0, 0)
         var seconds: Float = 0
         var most: Float = 0
         while playing.step(1 / 60) {
             seconds += 1 / 60
-            let (a, z) = (playing.slab(0), playing.slab(39))
+            let (a, z) = (playing.slab(0), playing.slab(79))
             if a.along > 0.5, a.settled < 1 { first += 1 }
             if a.along == 1, z.along < 0.5 { last += 1 }
             most = max(most, playing.picture)
@@ -24,35 +24,38 @@ final class FloorPerformanceTests: XCTestCase {
         XCTAssertGreaterThan(last, 60, "the last one is still to come when the first is done")
         XCTAssertGreaterThan(most, 0.99)
         XCTAssertLessThan(seconds, 20)
-        XCTAssertEqual(playing.begun, 40)
-        let end = playing.slab(39)
+        XCTAssertEqual(playing.begun, 80)
+        let end = playing.slab(79)
         XCTAssertEqual(end.along, 1)
         XCTAssertEqual(end.settled, 1, accuracy: 0.01)
     }
 
     func test_fewPuzzlesMakeNoPicture() {
-        var playing = FloorPerformance(count: 6, isCalm: false)
-        while playing.step(1 / 60) { XCTAssertEqual(playing.picture, 0) }
+        // Fewer than sixty leave gaps the picture is lost in.
+        for count in [6, 25, 59] {
+            var playing = FloorPerformance(count: count, isCalm: false)
+            while playing.step(1 / 60) { XCTAssertEqual(playing.picture, 0) }
+        }
     }
 
     func test_stopped_everythingIsBackInAThirdOfASecond() {
-        var playing = FloorPerformance(count: 40, isCalm: false)
+        var playing = FloorPerformance(count: 80, isCalm: false)
         for _ in 0..<150 { _ = playing.step(1 / 60) }
         playing.stop()
         var frames = 0
         while playing.step(1 / 60) { frames += 1 }
         XCTAssertLessThan(frames, 20)
-        for i in 0..<40 {
+        for i in 0..<80 {
             XCTAssertEqual(playing.slab(i).along, 1, accuracy: 0.01)
             XCTAssertEqual(playing.slab(i).up, 0, accuracy: 0.01)
         }
     }
 
     func test_withLessMotion_nothingTurnsOrRises_andOnlyThePictureComesAndGoes() {
-        var playing = FloorPerformance(count: 40, isCalm: true)
+        var playing = FloorPerformance(count: 80, isCalm: true)
         var most: Float = 0
         while playing.step(1 / 60) {
-            for i in [0, 20, 39] {
+            for i in [0, 40, 79] {
                 XCTAssertEqual(playing.slab(i).turn, 0)
                 XCTAssertEqual(playing.slab(i).up, 0)
                 XCTAssertEqual(playing.slab(i).along, 1)

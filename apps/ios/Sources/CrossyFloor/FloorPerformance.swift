@@ -51,7 +51,7 @@ public struct FloorPerformance: Sendable {
         return strength > 0 && time < ends + (makesPicture ? 3.5 : 0.4)
     }
     /// A picture wants enough slabs to be seen in.
-    private var makesPicture: Bool { count >= 20 }
+    private var makesPicture: Bool { count >= 60 }
     /// How much of the last picture there is.
     public var picture: Float {
         guard makesPicture else { return 0 }
