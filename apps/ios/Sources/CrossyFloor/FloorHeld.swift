@@ -31,6 +31,8 @@ public struct FloorHeld: Sendable {
     public internal(set) var effort: Float = 0
     var effortSpeed: Float = 0
     var isPressed = false
+    /// How far two fingers have it given.
+    var pinched: Float?
     var isStuck = false
     /// How far through it the reader has gone, into the room.
     public internal(set) var through: Float = 0
@@ -42,6 +44,8 @@ public struct FloorHeld: Sendable {
     public internal(set) var settled: Float = 1
     var isPlayed = false
 
+    /// Somebody has its squares coming off or going on.
+    public var isBeingPlayed: Bool { isPlayed }
     /// Its back is to the reader.
     public var isOver: Bool { cos(turn) < 0 }
 
@@ -141,6 +145,22 @@ extension FloorWorld {
         held!.isPlayed = held!.turn < -0.04
         held!.alongTo = held!.isPlayed ? clamp(1 + (held!.turn + 0.04) / (FloorHeld.takes - 0.04), 0, 1) : 1
     }
+    /// Two fingers come apart on it, by this many times: further is into its room, and together is home.
+    public mutating func pinchHand(by times: Float) {
+        guard held != nil, !held!.isGoing, !held!.isReleased else { return }
+        if times < 0.8 { return putBack() }
+        held!.from = nil
+        held!.isPressed = false
+        held!.pinched = clamp(log(times) / log(1.7), 0, 1)
+    }
+    public mutating func letGoPinch() { held?.pinched = nil }
+    /// So much of the puzzle filled in, for somebody who sets it and does not turn it. Nil lets the rest come.
+    public mutating func play(to share: Float?) {
+        guard held != nil, !held!.isReleased else { return }
+        held!.isPlayed = share != nil
+        held!.alongTo = clamp(share ?? 1, 0, 1)
+    }
+
     /// The finger is up, having gone at so many points a second.
     public mutating func letGoHand(speed: SIMD2<Float>, wasTap: Bool) {
         guard held != nil, !held!.isGoing, !held!.isReleased else { return }
@@ -223,7 +243,9 @@ extension FloorWorld {
     private mutating func push(_ dt: Float) -> Bool {
         let most: Float = opens(held!.slab) ? 1 : FloorHeld.closed
         if held!.isGoing || held!.isReleased { return false }
-        if held!.isPressed {
+        if let pinched = held!.pinched {
+            (held!.effort, held!.effortSpeed) = (min(most, pinched), 0)
+        } else if held!.isPressed {
             held!.effortSpeed = 0
             held!.effort = min(most, held!.effort + dt / FloorHeld.gives)
         } else {
@@ -234,11 +256,11 @@ extension FloorWorld {
             held!.effort = min(0.75 * most, held!.effort)
             if held!.effort < 0.002, abs(held!.effortSpeed) < 0.02 { (held!.effort, held!.effortSpeed) = (0, 0) }
         }
-        let isStuck = most < 1 && held!.isPressed && held!.effort >= most
+        let isStuck = most < 1 && (held!.isPressed || held!.pinched != nil) && held!.effort >= most
         if isStuck, !held!.isStuck { told.append(.stuck) }
         held!.isStuck = isStuck
         if held!.effort >= 1 { goThrough() }
-        return held!.effort > 0 && !isStuck
+        return held!.effort > 0 && !isStuck && held!.pinched == nil
     }
     private mutating func go(_ dt: Float) -> Bool {
         let to: Float = held!.isGoing ? 1 : 0

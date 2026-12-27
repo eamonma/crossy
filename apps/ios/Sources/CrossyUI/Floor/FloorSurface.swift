@@ -19,6 +19,15 @@
         private var look: FloorLook?
         private var chairs: [FloorChair] = []
         private let hand = FloorHand()
+        private let speaker = FloorSpeaker()
+        /// What is being looked at, for whatever says it.
+        let sight = FloorSight()
+        /// Into a puzzle's room, by the puzzle's place in the plan.
+        var onOpen: (Int) -> Void = { _ in }
+        /// The words for the back of a puzzle.
+        var backOf: (Int) -> FloorPressed? = { _ in nil }
+        /// The puzzle whose words are on the back now.
+        private var written: Int?
         private var link: CADisplayLink?
         private var last: CFTimeInterval?
         /// The tip of the phone the last frame was drawn for.
@@ -40,6 +49,7 @@
             metal.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
             metal.framebufferOnly = true
             metal.isOpaque = true
+            sight.hasSound = speaker.sounds.isOn
             Task { [weak self] in
                 do { try await self?.renderer?.warm() } catch { self?.say(error) }
                 self?.wake()
@@ -78,6 +88,7 @@
             renderer?.dress(look)
             world?.isDark = look.isDark
             world?.tones = laid?.puzzles.map { $0?.tone(look.people) } ?? []
+            written = nil
             wake()
         }
         func lay(_ laid: FloorLaid, chairs: [FloorChair]) {
@@ -93,12 +104,17 @@
                 var world = FloorWorld(plan: laid.plan, tones: tones)
                 world.isDark = look?.isDark ?? false
                 world.isCalm = isCalm
+                world.setSound(speaker.sounds.isOn)
                 self.world = world
                 grips.removeAll()
+                (written, sight.held) = (nil, nil)
                 fit()
+                self.world!.arrive()
+                look(.table(laid.plan.slabs.count))
             }
             world!.paint(laid.puzzles.map { $0 != nil })
-            world!.stand(laid.standing())
+            world!.stand(laid.standing(shown: world!.shown))
+            world!.canOpen = laid.puzzles.map { $0?.opens ?? false }
             wake()
             let kinds = laid.standing().map(\.kind).filter { renderer?.has($0) == false }
             Task { [weak self] in
@@ -139,8 +155,11 @@
                 link.add(to: .main, forMode: .common)
                 self.link = link
                 fit()
+                comeBack()
             } else {
                 hand.quiet()
+                speaker.close()
+                letEverythingGo()
             }
             follow()
         }
@@ -164,6 +183,7 @@
             world!.tip = tipped
             let moves = world!.step(Float(min(0.05, max(0.001, apart ?? due))))
             feel()
+            tell()
             let stepped = CACurrentMediaTime() - began
             guard let drawable = metal.nextDrawable() else { return }
             let times = times
@@ -182,11 +202,163 @@
         private func feel() {
             guard let now = world else { return }
             let told = world!.takeTold()
-            // One of each kind in a frame is all a hand can tell apart.
-            for (index, one) in told.enumerated() where index < 3 { hand.feel(one) }
+            let time = CACurrentMediaTime()
+            for (index, one) in told.enumerated() {
+                // A few in a frame are all a hand can tell apart.
+                if index < 3 { hand.feel(one) }
+                speaker.hear(one, note: note(for: one, now), at: time)
+            }
+            if told.contains(.night), let laid { world!.stand(laid.standing(shown: now.shown)) }
             let isMoving = simd_length(now.crystal.speed) > 0
             let speed = now.crystal.isOnTable || now.crystal.high > 0.08 ? 0 : simd_length(now.crystal.speed) * now.camera.scale
             hand.drag(speed: isMoving ? speed : 0, isOnGlaze: now.plan.slab(at: now.crystal.at) != nil)
+        }
+
+        /// Each puzzle sounds a note of its own, and so does each animal.
+        private func note(for told: FloorTold, _ now: FloorWorld) -> Int {
+            switch told {
+            case .night: now.shown
+            case .plays: now.playing?.begun ?? 0
+            case .climbs, .bump, .foot: now.rider ?? now.herd.count
+            default: now.held?.slab ?? now.plan.slab(at: now.crystal.at) ?? 0
+            }
+        }
+
+        /// What there is to be said now.
+        private func tell() {
+            guard let now = world else { return }
+            if let opened = world!.takeOpened() { onOpen(opened) }
+            let held = now.held.flatMap { $0.isReleased ? nil : $0 }
+            sight.set(\.held, held?.slab)
+            sight.set(\.isOver, held?.isOver ?? false)
+            sight.set(\.isPlaying, now.playing != nil && now.playing?.isStopped == false)
+            sight.set(\.isNear, now.isNear)
+            // A press says what going on would do, and says it a moment longer than it lasts.
+            if (held?.effort ?? 0) > 0.05 {
+                pressedAt = CACurrentMediaTime()
+                later(1) { $0.tell() }
+            }
+            sight.set(\.isPressed, held != nil && CACurrentMediaTime() - pressedAt < 0.9)
+            if let held {
+                look(.puzzle(held.slab))
+                write(held.slab)
+                let count = laid?.puzzles[held.slab]?.order.count ?? 0
+                let placed = held.along < 1 ? Int((held.along * Float(count)).rounded()) : nil
+                if let placed, placed != sight.placed, let puzzle = laid?.puzzles[held.slab], held.isBeingPlayed {
+                    let last = puzzle.order[max(0, min(count, placed) - 1)]
+                    speaker.square(of: Int(puzzle.squares[last]), at: CACurrentMediaTime())
+                }
+                sight.set(\.placed, placed)
+            } else {
+                sight.set(\.placed, nil)
+                if case .table = sight.looking {
+                    look(.table(now.shown))
+                    sight.set(\.isTableFresh, now.isRaised && now.turning.turn == 0)
+                    // The table is down again and in today: the crystal's puzzle, or the last of all.
+                    if !now.isRaised, !now.turning.isAway, now.playing == nil { lookDown(now) }
+                } else {
+                    lookDown(now)
+                }
+            }
+        }
+        private var pressedAt = -9.0
+        /// Once, so long after the last time this was asked for. Nothing is drawn meanwhile.
+        private func later(_ seconds: Double, _ run: @escaping (FloorSurface) -> Void) {
+            soon?.cancel()
+            soon = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(seconds))
+                if let self, !Task.isCancelled { run(self) }
+            }
+        }
+        private var soon: Task<Void, Never>?
+        /// Whatever is under the crystal, and the last puzzle solved while it is in its place.
+        private func lookDown(_ now: FloorWorld) {
+            if case .animal = sight.looking { return }
+            if now.crystal.isOnTable {
+                if now.shown > 0 { look(.puzzle(now.shown - 1)) }
+            } else if let slab = now.slab(at: now.crystal.at), now.takes == nil {
+                look(.puzzle(slab))
+            }
+        }
+        private func look(_ at: FloorSight.Looking?) {
+            guard sight.looking != at else { return }
+            sight.looking = at
+            sight.set(\.hasRung, false)
+        }
+        /// The words on a puzzle's back, before it is turned to them.
+        private func write(_ index: Int) {
+            guard written != index, let look else { return }
+            written = index
+            let words = backOf(index)
+            renderer?.press(nil)
+            Task { [weak self] in
+                let picture = await Task.detached { words.flatMap { FloorPicture.words($0, look: look) } }.value
+                guard let self, self.written == index else { return }
+                self.renderer?.press(picture)
+                self.wake()
+            }
+        }
+
+        // MARK: - For whoever does not touch it
+
+        func takeUp(_ index: Int) {
+            guard laid?.puzzles.indices.contains(index) == true, laid?.puzzles[index] != nil else { return }
+            world?.takeUp(index)
+            look(.puzzle(index))
+            wake()
+        }
+        func putBack() {
+            world?.putBack()
+            wake()
+        }
+        /// From a puzzle's room, and the puzzle is still in the hand.
+        func comeBack() {
+            world?.comeBack()
+            wake()
+        }
+        func turnOver() {
+            world?.turnOver()
+            wake()
+        }
+        func goThrough() {
+            world?.goThrough()
+            wake()
+        }
+        /// So many squares of the puzzle in the hand. Nil lets the rest come.
+        func play(to placed: Int?) {
+            guard let held = world?.held, let count = laid?.puzzles[held.slab]?.order.count, count > 0 else { return }
+            world?.play(to: placed.map { Float($0) / Float(count) })
+            wake()
+        }
+        /// Back to when so many were solved. Nil lets it come forward to today.
+        func turn(to shown: Int?) {
+            if let shown { world?.turnBack(to: shown) } else { world?.turnForward() }
+            if let shown { look(.table(shown)) }
+            wake()
+        }
+        func playAll() {
+            world?.showAll()
+            world?.sitDown()
+            wake()
+        }
+        func showAll() {
+            world?.showAll()
+            wake()
+        }
+        func setSound(_ on: Bool) {
+            world?.setSound(on)
+            speaker.set(on, at: CACurrentMediaTime())
+            sight.hasSound = on
+            sight.hasRung = true
+            later(1.6) { $0.sight.set(\.hasRung, false) }
+            wake()
+        }
+        private func letEverythingGo() {
+            grips.removeAll()
+            pinch = nil
+            world?.letGo(speed: .zero)
+            world?.letGoPinch()
+            world?.turnForward()
         }
 
         /// The graphics chip has most of a frame to itself, and no more.
@@ -219,40 +391,44 @@
         // MARK: - Fingers
 
         private struct Grip {
+            /// What it has hold of. `spent` is for one that has done what it came for.
+            enum On { case crystal, rim, bell, floor, hand, off, spent }
             let touch: UITouch
             let from: CGPoint
             let since: TimeInterval
             var at: CGPoint
+            var on: On
             var hasMoved = false
-            /// It has the crystal, by this much off its middle.
-            var crystal: SIMD2<Float>?
+            /// How far off the crystal's middle it has that.
+            var off = SIMD2<Float>(0, 0)
             /// Where it has been a moment ago, for how fast it goes when it lets go.
             var trail: [(at: CGPoint, when: TimeInterval)]
         }
         private var grips: [Grip] = []
-        private var pinch: (apart: CGFloat, scale: Float, held: SIMD2<Float>)?
+        private var pinch: (apart: CGFloat, scale: Float, held: SIMD2<Float>, isHand: Bool)?
         private var hadThree = false
+        /// What was being looked at when the finger came down.
+        private var lookedAt: FloorSight.Looking?
+        /// The table was up already when the crystal on it was pressed.
+        private var wasRaised = false
 
         /// How far a finger goes before it is a drag and not a press.
         private static let slop: CGFloat = 6
 
         private func point(_ p: CGPoint) -> SIMD2<Float> { SIMD2(Float(p.x), Float(p.y)) }
+        private func placed(_ p: CGPoint) -> SIMD2<Float> { world!.onFloor(point(p)) }
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
             guard world != nil else { return }
             hand.wake()
+            speaker.wake()
             for touch in touches {
                 let at = touch.location(in: self)
-                var grip = Grip(touch: touch, from: at, since: touch.timestamp, at: at, trail: [(at, touch.timestamp)])
                 // Another finger beside one that has the crystal does nothing.
-                if grips.contains(where: { $0.crystal != nil && $0.hasMoved }) { continue }
-                if grips.isEmpty, world!.takesCrystal(at: point(at)) {
-                    let on = world!.onFloor(point(at))
-                    grip.crystal = world!.crystal.at - on
-                    world!.press(at: on)
-                } else {
-                    world!.touch()
-                }
+                if grips.contains(where: { $0.on == .crystal && $0.hasMoved }) { continue }
+                var grip = Grip(
+                    touch: touch, from: at, since: touch.timestamp, at: at, on: .spent, trail: [(at, touch.timestamp)])
+                if grips.isEmpty { comes(&grip) } else { world!.touch() }
                 grips.append(grip)
             }
             if grips.count == 3 { hadThree = true }
@@ -260,14 +436,65 @@
             wake()
         }
 
-        private func startPinch() {
-            for index in grips.indices where grips[index].crystal != nil {
-                grips[index].crystal = nil
-                world!.letGo(speed: .zero)
+        /// The first finger down.
+        private func comes(_ grip: inout Grip) {
+            let at = point(grip.at)
+            lookedAt = sight.looking
+            if case .animal = sight.looking { sight.looking = nil }
+            // What plays stops for a hand, which has then done what it came for.
+            let stops = world!.playing != nil && world!.playing?.isStopped == false
+            if let held = world!.held {
+                world!.touch()
+                grip.on = held.isReleased || held.through > 0 ? .spent : world!.pressHand(at: at) ? .hand : .off
+                return
             }
+            let table = world!.table(at: at)
+            if stops, table == .bell || !world!.takesCrystal(at: at) {
+                world!.touch()
+                grip.hasMoved = true
+                return
+            }
+            if table == .bell {
+                grip.on = .bell
+                world!.takeTable(at: at)
+            } else if world!.takesCrystal(at: at) {
+                grip.on = .crystal
+                let isHome = world!.crystal.isOnTable
+                grip.off = world!.crystal.at - placed(grip.at)
+                world!.press(at: world!.crystal.at)
+                if isHome, !stops {
+                    // Pressed in its place, the table under it answers at once.
+                    wasRaised = world!.isRaised
+                    world!.raiseTable(true)
+                    look(.table(world!.shown))
+                }
+            } else if table == .rim {
+                grip.on = .rim
+                world!.takeTable(at: at)
+                look(.table(world!.shown))
+            } else {
+                grip.on = .floor
+                world!.touch()
+                world!.raiseTable(false)
+            }
+            if stops { grip.hasMoved = true }
+        }
+
+        private func startPinch() {
+            let isHand = world!.held != nil
+            for index in grips.indices {
+                switch grips[index].on {
+                case .crystal: world!.letGo(speed: .zero)
+                case .rim, .bell: world!.turnForward()
+                case .hand: world!.letGoHand(speed: .zero, wasTap: false)
+                default: break
+                }
+                grips[index].on = .spent
+            }
+            world!.raiseTable(false)
             let (a, b) = (grips[0].at, grips[1].at)
-            let middle = point(CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2))
-            pinch = (max(20, hypot(a.x - b.x, a.y - b.y)), world!.camera.scale, world!.onFloor(middle))
+            let middle = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+            pinch = (max(20, hypot(a.x - b.x, a.y - b.y)), world!.camera.scale, placed(middle), isHand)
         }
 
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -280,20 +507,30 @@
                     grips[index].trail.append((one.preciseLocation(in: self), one.timestamp))
                 }
                 grips[index].trail.removeAll { touch.timestamp - $0.when > 0.06 }
-                if hypot(at.x - grips[index].from.x, at.y - grips[index].from.y) > Self.slop { grips[index].hasMoved = true }
+                let from = grips[index].from
+                if hypot(at.x - from.x, at.y - from.y) > Self.slop { grips[index].hasMoved = true }
                 guard pinch == nil, grips[index].hasMoved else { continue }
-                if let off = grips[index].crystal {
-                    world!.drag(to: world!.onFloor(point(at)) + off)
-                } else if world!.isNear, grips.count == 1 {
-                    world!.look(scale: world!.camera.scale, holding: world!.onFloor(point(was)), under: point(at))
+                switch grips[index].on {
+                case .crystal: world!.drag(to: placed(at) + grips[index].off)
+                case .rim, .bell:
+                    world!.turnTable(to: point(at))
+                    look(.table(world!.shown))
+                case .hand: world!.turnHand(by: point(at) - point(from))
+                case .floor where world!.isNear && grips.count == 1:
+                    world!.look(scale: world!.camera.scale, holding: placed(was), under: point(at))
+                default: break
                 }
             }
             if let pinch, grips.count >= 2 {
                 let (a, b) = (grips[0].at, grips[1].at)
                 let by = Float(hypot(a.x - b.x, a.y - b.y) / pinch.apart)
-                world!.look(
-                    scale: pinch.scale * by, holding: pinch.held,
-                    under: point(CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)))
+                if pinch.isHand {
+                    world!.pinchHand(by: by)
+                } else {
+                    world!.look(
+                        scale: pinch.scale * by, holding: pinch.held,
+                        under: point(CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)))
+                }
             }
             wake()
         }
@@ -306,24 +543,56 @@
             for touch in touches {
                 guard let index = grips.firstIndex(where: { $0.touch === touch }) else { continue }
                 let grip = grips.remove(at: index)
-                if grip.crystal != nil {
-                    world!.letGo(speed: isCancelled || !grip.hasMoved ? .zero : speed(of: grip, at: touch.timestamp))
-                } else if pinch == nil, !grip.hasMoved, !isCancelled, touch.timestamp - grip.since < 0.4 {
-                    // Pressed, a puzzle has the crystal come to it, and so has the table.
-                    let on = world!.onFloor(point(grip.at))
-                    if world!.isTable(on) {
-                        world!.sitDown()
-                    } else if let slab = world!.plan.slab(at: on) {
-                        world!.send(to: slab)
-                    }
-                }
+                if pinch != nil { continue }
+                let isTap = !grip.hasMoved && !isCancelled && touch.timestamp - grip.since < 0.4
+                goes(grip, isTap: isTap, speed: isCancelled || !grip.hasMoved ? .zero : speed(of: grip, at: touch.timestamp))
             }
+            if pinch != nil { world!.letGoPinch() }
             if grips.isEmpty {
                 if hadThree, !isCancelled { onThree() }
                 (pinch, hadThree) = (nil, false)
             }
             wake()
         }
+
+        private func goes(_ grip: Grip, isTap: Bool, speed: SIMD2<Float>) {
+            switch grip.on {
+            case .crystal:
+                let isHome = world!.crystal.isOnTable
+                world!.letGo(speed: speed)
+                if isHome {
+                    // It never left: the table under it is up, or was and goes down again.
+                    if wasRaised { world!.raiseTable(false) }
+                } else if isTap, let slab = world!.plan.closest(to: world!.crystal.at) {
+                    takeUp(slab)
+                }
+            case .rim, .bell:
+                world!.letGoTable(at: point(grip.at), speed: grip.hasMoved ? speed : .zero)
+                if isTap, grip.on == .bell {
+                    setSound(!speaker.sounds.isOn)
+                } else if isTap {
+                    world!.raiseTable(!world!.isRaised)
+                }
+            case .hand: world!.letGoHand(speed: speed, wasTap: isTap)
+            case .off: if isTap { world!.putBack() }
+            case .floor: if isTap { presses(point(grip.at)) }
+            case .spent: break
+            }
+        }
+        /// Near to, an animal says what it stands for first, and a second press is for its puzzle.
+        private func presses(_ p: SIMD2<Float>) {
+            if world!.camera.scale > 46, let index = world!.animal(at: p) {
+                let kind = world!.herd[index].kind
+                if let home = laid?.standing(shown: world!.shown).first(where: { $0.kind == kind })?.slab,
+                    lookedAt != .animal(home)
+                {
+                    world!.hop(index)
+                    return look(.animal(home))
+                }
+            }
+            if let slab = world!.slab(at: world!.onFloor(p)) { takeUp(slab) }
+        }
+
         /// Points a second over the last moment, and none for a finger that had stopped.
         private func speed(of grip: Grip, at now: TimeInterval) -> SIMD2<Float> {
             guard let first = grip.trail.first, let last = grip.trail.last, now - last.when < 0.05,

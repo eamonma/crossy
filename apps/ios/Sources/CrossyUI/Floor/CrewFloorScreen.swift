@@ -10,23 +10,28 @@
     public struct CrewFloorScreen: View {
         private let floor: CrewFloorModel
         private let crews: CrewsModel
+        private let onRoom: (String) -> Void
         @State private var laid: FloorLaid?
         @State private var showsTimes = false
         @Environment(\.gridGround) private var ground
 
-        public init(crewId: String, crews: CrewsModel) {
+        public init(crewId: String, crews: CrewsModel, onRoom: @escaping (String) -> Void) {
             floor = crews.floor(of: crewId)
             self.crews = crews
+            self.onRoom = onRoom
         }
 
         private var crew: Crew? { crews.crew(floor.crewId) }
 
         public var body: some View {
+            let people = crew?.people ?? []
+            let name = crew.map { CrewWords.name($0.brief, you: crews.you) } ?? ""
             FloorScreen(
-                laid: laid, chairs: crew.map { FloorChair.of($0.people, you: crews.you) } ?? [], ground: ground,
-                showsTimes: $showsTimes
+                laid: laid, tiles: floor.tiles, words: FloorWords(people: people, you: crews.you),
+                chairs: FloorChair.of(people, you: crews.you), ground: ground, name: name,
+                onOpen: { onRoom($0.face.gameId) }, showsTimes: $showsTimes
             )
-            .navigationTitle(crew.map { CrewWords.name($0.brief, you: crews.you) } ?? "")
+            .navigationTitle(name)
             .task {
                 await floor.look()
                 await floor.fill()
@@ -83,12 +88,18 @@
                     }
                 }
                 .frame(height: 216)
+                .overlay(alignment: .bottomTrailing) {
+                    Text(verbatim: Copy.crews.laid.see(count: floor.stones?.count ?? 0))
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 14).padding(.vertical, 9)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(12)
+                }
                 .clipped()
                 .contentShape(Rectangle())
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
             }
             .buttonStyle(CrewPressStyle())
-            .accessibilityLabel(Text(verbatim: Copy.crews.page.together.title))
             .task(id: Wants(floor: FloorKey(floor), chairs: chairs, ground: ground, size: size)) {
                 guard size.width > 0, let laid = await FloorLaid.of(floor, known: nil) else { return }
                 let drawn = await FloorGlimpse.draw(

@@ -2,6 +2,7 @@
 
 #if DEBUG
     import CrossyFloor
+    import CrossyProtocol
     import Foundation
     import simd
 
@@ -18,6 +19,45 @@
         static func laid(_ count: Int) -> FloorLaid {
             let puzzles = puzzles(count)
             return FloorLaid(puzzles.map(\.stone), puzzles)
+        }
+
+        static let you = "you"
+        static let people = zip([you, "ivo", "sena", "tomas"], slots).map { id, slot in
+            CrewPerson(
+                userId: id, name: ["ivo": "Ivo", "sena": "Sena Aydın", "tomas": "Tomas"][id], avatarUrl: nil, slot: Int(slot),
+                joinedAt: "2026-01-04T20:00:00.000Z", asked: false)
+        }
+        /// The same puzzles as the server would send them.
+        static func answer(_ count: Int) -> (stones: [CrewStone], tiles: [Int: CrewTile]) {
+            let names = [
+                "Night Bus", "Low Tide", "Tin Roof", "Half Past", "Left Luggage", "Small Hours", "Second Breakfast",
+                "Loose Change", "The Long Way Round", "Slow Burn",
+            ]
+            let puzzles = puzzles(count)
+            let tiles = puzzles.enumerated().map { index, puzzle -> CrewTile in
+                let (stone, slotted) = (puzzle.stone, puzzle.squares)
+                let mask = (0..<stone.rows).map { y in
+                    String((0..<stone.cols).map { slotted[y * stone.cols + $0] == FloorPuzzle.black ? "#" : "." })
+                }
+                let day = Date(timeIntervalSince1970: 1_798_300_000 - Double(count - index) * 86_400 * 1.7)
+                return CrewTile(
+                    number: index + 1, stone: .init(x: stone.x, y: stone.y),
+                    face: CrewPuzzleFace(
+                        gameId: "lab-\(index)", title: names[index * 7 % names.count], rows: stone.rows, cols: stone.cols, mask: mask),
+                    solve: CrewSolve(
+                        seconds: Double(180 + index * 97 % 2400), by: people.map(\.userId).filter { ($0.count + index) % 5 != 0 },
+                        others: index % 4 == 1 ? 1 : 0),
+                    completedAt: day.ISO8601Format(), open: index % 6 != 4,
+                    people: people.map { .init(userId: $0.userId, slot: $0.slot) },
+                    squares: slotted.map { $0 == FloorPuzzle.black ? nil : slots.firstIndex(of: $0) }, order: puzzle.order,
+                    lead: puzzle.lead.map { .init(kind: $0.kind, by: index % 2 == 0 ? [index % 4] : [], cell: $0.cell) })
+            }
+            return (
+                puzzles.map {
+                    CrewStone(number: $0.stone.number, x: $0.stone.x, y: $0.stone.y, cols: $0.stone.cols, rows: $0.stone.rows)
+                },
+                Dictionary(uniqueKeysWithValues: tiles.map { ($0.number, $0) })
+            )
         }
         static func puzzles(_ count: Int) -> [FloorPuzzle] {
             let sides = (0..<count).map { sizes[($0 * 7) % sizes.count] }

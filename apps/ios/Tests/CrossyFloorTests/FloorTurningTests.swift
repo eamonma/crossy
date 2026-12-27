@@ -89,6 +89,18 @@ final class FloorTurningTests: XCTestCase {
         }
     }
 
+    func test_comingIn_theTableIsUpForAMoment_andGoesDownByItself() {
+        var world = Floors.world()
+        world.arrive()
+        world.run(1)
+        XCTAssertTrue(world.isRaised)
+        XCTAssertTrue(world.runOut())
+        XCTAssertFalse(world.isRaised)
+        world.isCalm = true
+        world.arrive()
+        XCTAssertFalse(world.isRaised)
+    }
+
     func test_animalsStandWhereTheyStoodThen() {
         let spots = [SIMD2<Float>(1.3, 0), SIMD2(-1.3, 0)]
         var world = Floors.world(animals: [.init(kind: "closer", slab: 3, spot: spots[0])])

@@ -1028,7 +1028,7 @@ struct ArrivalRootView: View {
     }
 
     private func crewFloor(_ crewId: String) -> some View {
-        CrewFloorScreen(crewId: crewId, crews: model.crews)
+        CrewFloorScreen(crewId: crewId, crews: model.crews, onRoom: openCrewRoom(_:))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar)
             .background(FloorPopHold())

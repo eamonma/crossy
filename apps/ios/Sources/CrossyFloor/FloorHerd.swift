@@ -55,6 +55,24 @@ extension FloorWorld {
         if let index = herd.firstIndex(where: { $0.kind == kind }) { herd[index].here = 0 }
     }
 
+    /// The animal at a point of the screen.
+    public func animal(at p: SIMD2<Float>) -> Int? {
+        var best: (index: Int, far: Float)?
+        for index in herd.indices where herd[index].here > 0.5 {
+            let foot = foot(of: index)
+            // Its body is some way up from its feet.
+            let at = camera.see(SIMD3(foot.x, -foot.y, foot.z) + FloorCamera.up * width * 0.17, in: frame).at
+            let far = simd_distance(p, at)
+            if far < min(26, width * camera.scale * 0.22), far < best?.far ?? .infinity { best = (index, far) }
+        }
+        return best?.index
+    }
+    /// It is pressed: it hops, and gets down first if it is on the crystal.
+    public mutating func hop(_ index: Int) {
+        if index == rider { return leaveRider(speed: .zero, goesHome: true) }
+        herd[index].highSpeed = 1.5
+    }
+
     /// Where its feet are: on the floor, on the crystal, or on the way up.
     public func foot(of index: Int) -> SIMD3<Float> {
         let animal = herd[index]

@@ -1,7 +1,9 @@
 #if canImport(Metal)
+    import CrossyCopy
     import CrossyFloor
     import ImageIO
     import Metal
+    import SwiftUI
     import UniformTypeIdentifiers
     import XCTest
     import simd
@@ -12,7 +14,7 @@
     /// FLOOR_STILLS=<folder> swift test --filter FloorStills
     @MainActor
     final class FloorStills: XCTestCase {
-        static let frame = FloorFrame(size: SIMD2(440, 956), top: 116, left: 12, bottom: 60, right: 12)
+        static let frame = FloorFrame(size: SIMD2(440, 956), top: 116, left: 12, bottom: 146, right: 12)
 
         struct Still {
             let name: String
@@ -65,14 +67,29 @@
                 },
             ]
         }
+        /// Every count, day and night, with the crystal out among them.
+        static let counts: [Still] = FloorFixture.counts.flatMap { count in
+            [false, true].map { isDark in
+                Still(name: "count-\(count)-\(isDark ? "night" : "day")", count: count, isDark: isDark, pose: after(6) { world in
+                    world.send(to: count * 3 / 5)
+                })
+            }
+        }
+        static let small: [Still] = [
+            Still(name: "held-mini-day", count: 25, isDark: false, pose: after(3) { $0.takeUp(7) }),
+            Still(name: "held-200-night", count: 200, isDark: true, pose: after(3) { $0.takeUp(150) }),
+        ]
         static let table: [Still] = [
             Still(name: "table-up-night", count: 50, isDark: true, pose: after(2) { $0.raiseTable(true); $0.setSound(true) }),
             Still(name: "table-up-day", count: 200, isDark: false, pose: after(2) { $0.raiseTable(true) }),
-            Still(name: "table-back-day", count: 50, isDark: false, pose: after(3) { $0.turnBack(to: 17) }),
+            Still(name: "table-back-day", count: 50, isDark: false, pose: after(6) { world in
+                world.stand(FloorFixture.laid(50).standing(shown: 17))
+                world.turnBack(to: 17)
+            }),
         ]
         static let playing: [Still] = [25, 200].flatMap { count in
             [Float(1.35), 3, 6, 9.5, 12.6].map { seconds in
-                Still(name: "playing-\(count)-\(seconds)", count: count, isDark: count == 25, pose: after(seconds) { world in
+                Still(name: "playing-\(count)-\(seconds)", count: count, isDark: count == 200, pose: after(seconds) { world in
                     world.send(to: 0)
                     for _ in 0..<600 { world.step(1 / 120) }
                     world.sitDown()
@@ -84,7 +101,7 @@
         func test_stills() async throws {
             guard let folder = ProcessInfo.processInfo.environment["FLOOR_STILLS"] else { throw XCTSkip("not asked for") }
             let only = ProcessInfo.processInfo.environment["FLOOR_ONLY"]
-            for still in Self.all + Self.held + Self.table + Self.playing where only.map({ still.name.contains($0) }) ?? true {
+            for still in Self.all + Self.counts + Self.small + Self.held + Self.table + Self.playing where only.map({ still.name.contains($0) }) ?? true {
                 try await draw(still, to: URL(fileURLWithPath: folder))
             }
         }
@@ -96,6 +113,28 @@
                     FloorFixture.laid(count), chairs: FloorFixture.chairs, look: FloorLook(isDark ? .observatory : .studio),
                     size: SIMD2(370, 230), scale: 2)
                 try write(image, "glimpse-\(count)-\(isDark ? "night" : "day")", URL(fileURLWithPath: folder))
+            }
+        }
+
+        func test_cards() throws {
+            guard let folder = ProcessInfo.processInfo.environment["FLOOR_STILLS"] else { throw XCTSkip("not asked for") }
+            let words = FloorWords(people: FloorFixture.people, you: FloorFixture.you)
+            let tiles = FloorFixture.answer(25).tiles
+            for isDark in [false, true] {
+                let look = FloorLook(isDark ? .observatory : .studio).ground
+                let cards = VStack(spacing: 26) {
+                    FloorCard(said: words.puzzle(tiles[7]!), isDark: isDark)
+                    FloorCard(said: words.puzzle(tiles[8]!, isUp: true), isDark: isDark, button: Copy.crews.page.openPuzzle)
+                    FloorCard(said: words.closed(tiles[5]!), isDark: isDark)
+                    FloorCard(said: FloorWords.table(25), isDark: isDark)
+                    FloorCard(said: words.animal(tiles[4]!)!, isDark: isDark)
+                    FloorCard(said: FloorSaid(Copy.crews.laid.soundOn), isDark: isDark)
+                }
+                .padding(30).frame(width: 440)
+                .background(Color(red: Double(look.x) * (isDark ? 0.4 : 1), green: Double(look.y) * (isDark ? 0.4 : 1), blue: Double(look.z) * (isDark ? 0.45 : 1)))
+                let renderer = ImageRenderer(content: cards)
+                renderer.scale = 2
+                try write(renderer.cgImage, "cards-\(isDark ? "night" : "day")", URL(fileURLWithPath: folder))
             }
         }
 

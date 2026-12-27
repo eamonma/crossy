@@ -21,6 +21,8 @@ struct FloorPuzzle: Equatable, Sendable {
     static let nobody: UInt8 = 254
     /// The rarest title its room earned.
     let lead: Lead?
+    /// The reader has a seat in its room.
+    var opens = true
 
     /// The colour of somebody nobody remembers, after the roster's twelve.
     static let someone = 12

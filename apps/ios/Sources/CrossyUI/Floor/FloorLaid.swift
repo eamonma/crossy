@@ -45,7 +45,7 @@ extension FloorPuzzle {
                 guard !isBlack else { return Self.black }
                 return who.map { UInt8(tile.people[$0].slot ?? Self.someone) } ?? Self.nobody
             },
-            order: tile.order, lead: tile.lead.map { Lead(kind: $0.kind, cell: $0.cell) })
+            order: tile.order, lead: tile.lead.map { Lead(kind: $0.kind, cell: $0.cell) }, opens: tile.open)
     }
 }
 

@@ -28,6 +28,8 @@
             guard let device = MTLCreateSystemDefaultDevice(), let renderer = FloorRenderer(device: device) else {
                 throw XCTSkip("no Metal device")
             }
+            // A machine in a cloud has a stand-in for one, which draws only some of this.
+            guard !device.name.contains("Paravirtual") else { throw XCTSkip("not a whole Metal device") }
             try await renderer.warm()
             let puzzles = FloorFixture.puzzles(count)
             let look = FloorLook(isDark ? .observatory : .studio)

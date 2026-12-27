@@ -95,7 +95,7 @@ public struct FloorWorld: Sendable {
     public var canOpen: [Bool] = []
     /// The puzzle up in the crystal, and the one it is on its way to.
     public internal(set) var held: FloorHeld?
-    var takes: Int?
+    public internal(set) var takes: Int?
 
     /// The table turned back in time, and how much of each slab is there now.
     public internal(set) var turning: FloorTurning
@@ -129,6 +129,7 @@ public struct FloorWorld: Sendable {
     private var isLighting = false
     /// Seconds left of the light going out over the floor when it is first seen.
     private var swell: Float = 1.5
+    private var isArriving = false
     private var tone = Self.plain
     private var tipped = SIMD2<Float>(0, 0)
     private var glide: (from: FloorCamera, along: Float)?
@@ -210,9 +211,17 @@ public struct FloorWorld: Sendable {
 
     // MARK: - Under a hand
 
+    /// Somebody has come. The table is up while its light goes out over the floor, so that it is seen to be
+    /// something that comes up.
+    public mutating func arrive() {
+        guard !isCalm, crystal.isOnTable, !plan.slabs.isEmpty else { return }
+        (swell, isArriving, isRaised) = (1.5, true, true)
+    }
+
     /// Any touch at all.
     public mutating func touch() {
         playing?.stop()
+        isArriving = false
         isLighting = false
         swell = 0
         glide = nil
@@ -505,6 +514,7 @@ public struct FloorWorld: Sendable {
         if isCalm { swell = 0 }
         let isWide = isLighting || swell > 0
         swell = max(0, swell - dt)
+        if isArriving, swell == 0 { (isArriving, isRaised) = (false, false) }
         spring(&lamp, &lampSpeed, to: 1, hz: 0.9, damp: isCalm ? 1 : 0.9, dt)
         spring(&reach, &reachSpeed, to: isWide ? 1 : 0, hz: isWide ? 0.75 : 0.6, damp: 0.95, dt)
         var isBusy = swell > 0 || abs(lampSpeed) + abs(lamp - 1) + abs(reachSpeed) + abs(reach - (isWide ? 1 : 0)) > 0.004

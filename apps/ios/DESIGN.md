@@ -1166,6 +1166,41 @@ Motion cuts the balloon and tremble to a plain fade.
   push-fed to the away register while the timer stays full white, computed on
   device, unable to lie.
 
+### The crew's floor
+
+A crew's solved puzzles round its table, over the whole screen (PROTOCOL.md section 12d, "Puzzles laid out").
+`CrossyFloor` decides how everything moves and `CrossyUI/Floor` draws it and takes the fingers. The way in is a
+picture of the floor over the solved puzzles on the crew's page. A server with no stones in its answer has no
+floor, and the page then has no picture and no gap where one would be.
+
+- **The crystal is the one thing to learn.** Slid, it bends and lights what is under it. A pressed puzzle has the
+  crystal come to it and take it up. Set back on the table, it lights the whole floor and every puzzle plays, one
+  after another in the order they were solved; any touch stops that. Pressed where it stands on the table, the
+  table comes up to be turned by its rim, twelve puzzles to a turn, and the floor is as it was then.
+- **In the hand** a puzzle turned to the right shows its back, with the date and who was there pressed into the
+  clay. To the left its squares come off again, the last first. A press that is kept up gives, and opens the
+  room; a short one only gives a little. For somebody who had no seat it stops, hard, and the card says why.
+- **One material, one light.** Slabs, table, bell and animals are lit by the same sun, sky and lamp. What the
+  glass does with light is worked out from its shape: the light beside it is a net of rays let fall on the floor,
+  and its shadow is its own outline. There is no sparkle, no glow painted on and no grain.
+- **The feel is approved** (`docs/design/brand-log/2026-12-26-iphone-floor.md`) and pinned by `FloorFeelTests`:
+  how the crystal follows and glides, each haptic, and the light. A change to one wants a phone in a hand.
+- **Distances a hand feels are in points, not in squares,** so a throw is the same throw at every count, and the
+  crystal, the table and the animals are never too small to take hold of or make out.
+- **Nothing is drawn at rest.** A frame is drawn only while something moves; the tip of the phone moves the light
+  a little and counts as moving. Where a phone cannot keep up it draws fewer points, never fewer frames.
+- **Sound** is off until the small bell on the table's rim is pressed and stands up. It is remembered on the
+  phone, silent with the ringer switch, and made from sums: struck clay on the scale the TV rings on.
+- **The floor keeps every swipe** on its screen, so the back button is the way out.
+- **VoiceOver** has the table first, whose value is the day it is turned to and whose actions are Play every
+  puzzle, Show all puzzles and Sound, and then every puzzle, the last solved first. A puzzle in the hand has its
+  own actions and a value for how much is filled in; the escape gesture puts it back.
+- **Reduce Motion:** no glide and no rocking, no turning over in the performance, only the picture at the end
+  fading in and out, and the phone's tip moves no light.
+- **To try it with no crew,** a debug build opens it on made-up puzzles, 1 to 200, with `crossy://debug?floor=1`.
+  Three fingers tapped on the floor show how long its frames take. `FLOOR_STILLS=<folder> swift test --filter
+  FloorStills` draws pictures of it on the Mac.
+
 ## 9. Decision log
 
 Format follows the root decision log. ID-1 through ID-5 were ruled by the owner on

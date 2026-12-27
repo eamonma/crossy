@@ -98,6 +98,21 @@ final class FloorHeldTests: XCTestCase {
         XCTAssertEqual(world.held!.through, 0)
     }
 
+    func test_twoFingersComingApart_goIn_andTogether_putItBack() {
+        var world = held()
+        world.pinchHand(by: 1.3)
+        world.run(0.5)
+        XCTAssertNil(world.takeOpened())
+        XCTAssertGreaterThan(world.held!.effort, 0.3)
+        world.pinchHand(by: 1.8)
+        world.run(1)
+        XCTAssertEqual(world.takeOpened(), 2)
+        var other = held()
+        other.pinchHand(by: 0.7)
+        other.run(2)
+        XCTAssertNil(other.held)
+    }
+
     func test_aRoomTheReaderHasNoSeatIn_doesNotGive() {
         var world = held(opens: false)
         _ = world.pressHand(at: middle(world))
