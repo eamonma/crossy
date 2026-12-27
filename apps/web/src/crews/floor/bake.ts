@@ -120,7 +120,3 @@ function covered(a: number, b: number): [number, number][] {
     out.push([i, Math.min(b, i + 1) - Math.max(a, i)]);
   return out;
 }
-
-/** How much of its slab a puzzle fills: a daily all of it, a mini an inlay set into white glaze. */
-export const fillOf = (side: number): number =>
-  side >= 13 ? 1 : side <= 5 ? 0.46 : side <= 9 ? 0.62 : 0.76;

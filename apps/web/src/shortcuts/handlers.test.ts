@@ -166,11 +166,7 @@ const HANDLERS: Record<string, Entry> = {
   },
   "crews/floor/CrewFloor.tsx": {
     widget:
-      "A crew's solved puzzles, one in the tab order: arrows move to the one beside it, plus and minus come closer and go back, and Escape puts down the one held up.",
-  },
-  "crews/floor/stage.ts": {
-    widget:
-      "The same picture notes whether Control is down, to tell a trackpad's pinch from the browser's own zoom. It takes no key.",
+      "A crew's solved puzzles, one in the tab order: arrows move to the one beside it, plus and minus come closer and go back, and Escape puts back the one held up and then leaves the whole screen.",
   },
   "demo/CrewFloorLab.tsx": {
     widget: "A design bench behind ?demo, never in the product.",

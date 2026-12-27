@@ -1616,10 +1616,27 @@ export const crews = {
   },
   laid: {
     /**
-     * Solved puzzles. Arrow keys move from one to the next, and Enter brings one closer.
+     * {count, plural, one {See # puzzle} other {See all # puzzles}}
+     * Note: Button over the picture of a crew's solved puzzles on its page. It gives the picture the whole screen. count is how many puzzles the crew has solved.
+     */
+    see: (args: { count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return "See " + integer.format(args.count) + " puzzle";
+        default:
+          return "See all " + integer.format(args.count) + " puzzles";
+      }
+    },
+    /**
+     * Back to {name}
+     * Note: Spoken label of the button that leads from the whole screen back to a crew's page. On screen it has the crew's name alone. name is the crew's.
+     */
+    leave: (args: { name: string }): string => "Back to " + args.name,
+    /**
+     * Solved puzzles. Arrow keys move from one to the next, and Enter picks one up.
      * Note: Spoken label of the group of a crew's solved puzzles, laid out in a picture. One of them has the keyboard at a time.
      */
-    label: "Solved puzzles. Arrow keys move from one to the next, and Enter brings one closer.",
+    label: "Solved puzzles. Arrow keys move from one to the next, and Enter picks one up.",
     /**
      * {date}, in {time}
      * Note: Line under a solved puzzle's name. date is the day it was solved, as "22 December 2026", and time how long it took, as "41 minutes".
@@ -1643,18 +1660,23 @@ export const crews = {
       }
     },
     /**
-     * Look closer
-     * Note: Button under a solved puzzle's name. It brings the puzzle up large, to be played back slowly.
+     * Only people who were there can open this puzzle.
+     * Note: On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle.
      */
-    closer: "Look closer",
+    closed: "Only people who were there can open this puzzle.",
+    /**
+     * Controls
+     * Note: Spoken label of the group of buttons and sliders that do for a keyboard what a finger does to the picture. On screen only while the keyboard is on them.
+     */
+    controls: "Controls",
     /**
      * Put the puzzle back
-     * Note: The same button once the puzzle is up.
+     * Note: Button while a solved puzzle is held up large.
      */
     back: "Put the puzzle back",
     /**
      * Turn the puzzle over
-     * Note: Button while a solved puzzle is up. Its back has the date and who was there.
+     * Note: Button beside that. The puzzle's back has the date and who was there.
      */
     turn: "Turn the puzzle over",
     /**
@@ -1663,20 +1685,40 @@ export const crews = {
      */
     play: "How much of the puzzle is filled in",
     /**
+     * Play every puzzle
+     * Note: Button that plays all of a crew's solved puzzles, one after another in the order they were solved.
+     */
+    playAll: "Play every puzzle",
+    /**
+     * Show all puzzles
+     * Note: Button while only some of a crew's solved puzzles are in view.
+     */
+    showAll: "Show all puzzles",
+    /**
      * Zoom in
-     * Note: Spoken label of the button that brings a crew's solved puzzles closer.
+     * Note: Button that brings a crew's solved puzzles closer.
      */
     zoomIn: "Zoom in",
     /**
      * Zoom out
-     * Note: Spoken label of the button beside it.
+     * Note: Button beside it.
      */
     zoomOut: "Zoom out",
     /**
      * Sound
-     * Note: Spoken label of a button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered in this browser.
+     * Note: Button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered on this device.
      */
     sound: "Sound",
+    /**
+     * Sound on
+     * Note: On the card for a moment after the small bell in the picture is pressed and stands up.
+     */
+    soundOn: "Sound on",
+    /**
+     * Sound off
+     * Note: The same after the bell is pressed again and lies down.
+     */
+    soundOff: "Sound off",
     /**
      * {title}, {date}
      * Note: Under a title's name, as "The closer", and who it was for, when its animal is touched among a crew's solved puzzles. title is the puzzle it was earned on, date the day.
@@ -1689,9 +1731,14 @@ export const crews = {
     titles: "Titles earned. Arrow keys move from one to the next.",
     /**
      * Go back to an earlier puzzle
-     * Note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go. On screen only while the keyboard is on it.
+     * Note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go.
      */
     goBack: "Go back to an earlier puzzle",
+    /**
+     * Turn the rim to go back.
+     * Note: On the card while a round disc in the middle of the picture is up. Its edge is turned with a finger, twelve puzzles to a turn, and the picture goes back to how it was then.
+     */
+    turnBack: "Turn the rim to go back.",
     /**
      * Today
      * Note: Said in place of a date when every solved puzzle is shown.

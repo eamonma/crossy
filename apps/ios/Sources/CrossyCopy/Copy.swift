@@ -727,6 +727,116 @@ public enum Copy {
             public static var startFirst: String { CopyTable.string("crews.page.startFirst", "Crews") }
         }
 
+        public enum laid {
+            /// {count, plural, one {See # puzzle} other {See all # puzzles}}
+            /// Note: Button over the picture of a crew's solved puzzles on its page. It gives the picture the whole screen. count is how many puzzles the crew has solved.
+            public static func see(count: Int) -> String {
+                CopyTable.format("crews.laid.see", "Crews", count)
+            }
+
+            /// Back to {name}
+            /// Note: Spoken label of the button that leads from the whole screen back to a crew's page. On screen it has the crew's name alone. name is the crew's.
+            public static func leave(name: String) -> String {
+                CopyTable.format("crews.laid.leave", "Crews", name)
+            }
+
+            /// {date}, in {time}
+            /// Note: Line under a solved puzzle's name. date is the day it was solved, as "22 December 2026", and time how long it took, as "41 minutes".
+            public static func solvedOn(date: String, time: String) -> String {
+                CopyTable.format("crews.laid.solvedOn", "Crews", date, time)
+            }
+
+            /// {placed} of {count} squares
+            /// Note: The same line while a puzzle is played back. placed is how many squares are filled in so far.
+            public static func squares(placed: Int, count: Int) -> String {
+                CopyTable.format("crews.laid.squares", "Crews", placed, count)
+            }
+
+            /// {count, plural, one {# square} other {# squares}}
+            /// Note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
+            public static func all(count: Int) -> String {
+                CopyTable.format("crews.laid.all", "Crews", count)
+            }
+
+            /// Only people who were there can open this puzzle.
+            /// Note: On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle.
+            public static var closed: String { CopyTable.string("crews.laid.closed", "Crews") }
+
+            /// Put the puzzle back
+            /// Note: Button while a solved puzzle is held up large.
+            public static var back: String { CopyTable.string("crews.laid.back", "Crews") }
+
+            /// Turn the puzzle over
+            /// Note: Button beside that. The puzzle's back has the date and who was there.
+            public static var turn: String { CopyTable.string("crews.laid.turn", "Crews") }
+
+            /// How much of the puzzle is filled in
+            /// Note: Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square.
+            public static var play: String { CopyTable.string("crews.laid.play", "Crews") }
+
+            /// Play every puzzle
+            /// Note: Button that plays all of a crew's solved puzzles, one after another in the order they were solved.
+            public static var playAll: String { CopyTable.string("crews.laid.playAll", "Crews") }
+
+            /// Show all puzzles
+            /// Note: Button while only some of a crew's solved puzzles are in view.
+            public static var showAll: String { CopyTable.string("crews.laid.showAll", "Crews") }
+
+            /// Sound
+            /// Note: Button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered on this device.
+            public static var sound: String { CopyTable.string("crews.laid.sound", "Crews") }
+
+            /// Sound on
+            /// Note: On the card for a moment after the small bell in the picture is pressed and stands up.
+            public static var soundOn: String { CopyTable.string("crews.laid.soundOn", "Crews") }
+
+            /// Sound off
+            /// Note: The same after the bell is pressed again and lies down.
+            public static var soundOff: String { CopyTable.string("crews.laid.soundOff", "Crews") }
+
+            /// {title}, {date}
+            /// Note: Under a title's name, as "The closer", and who it was for, when its animal is touched among a crew's solved puzzles. title is the puzzle it was earned on, date the day.
+            public static func earned(title: String, date: String) -> String {
+                CopyTable.format("crews.laid.earned", "Crews", title, date)
+            }
+
+            /// Go back to an earlier puzzle
+            /// Note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go.
+            public static var goBack: String { CopyTable.string("crews.laid.goBack", "Crews") }
+
+            /// Turn the rim to go back.
+            /// Note: On the card while a round disc in the middle of the picture is up. Its edge is turned with a finger, twelve puzzles to a turn, and the picture goes back to how it was then.
+            public static var turnBack: String { CopyTable.string("crews.laid.turnBack", "Crews") }
+
+            /// Today
+            /// Note: Said in place of a date when every solved puzzle is shown.
+            public static var today: String { CopyTable.string("crews.laid.today", "Crews") }
+
+            /// Before the first puzzle
+            /// Note: The same when the picture has been taken back past the first puzzle and none is shown.
+            public static var before: String { CopyTable.string("crews.laid.before", "Crews") }
+
+            /// {count, plural, one {# puzzle} other {# puzzles}}
+            /// Note: Under that date. count is how many puzzles the crew had solved by then.
+            public static func shown(count: Int) -> String {
+                CopyTable.format("crews.laid.shown", "Crews", count)
+            }
+
+            /// {title} was the newest.
+            /// Note: Under that count when the picture has been taken back. title is the last puzzle solved by then.
+            public static func newest(title: String) -> String {
+                CopyTable.format("crews.laid.newest", "Crews", title)
+            }
+
+            /// Show a list of solved puzzles
+            /// Note: Button on a crew's page. The list has the same puzzles as the picture beside it.
+            public static var list: String { CopyTable.string("crews.laid.list", "Crews") }
+
+            /// Hide the list
+            /// Note: The same button while the list is shown.
+            public static var hideList: String { CopyTable.string("crews.laid.hideList", "Crews") }
+        }
+
         public enum time {
             /// under a minute
             /// Note: How long a puzzle took, inside a sentence. "Solved 2 days ago, in under a minute."

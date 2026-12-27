@@ -62,11 +62,13 @@ const page = (identity = maya()) =>
     identity,
     <CrewsRoute
       crewId="c1"
+      laid={false}
       identity={identity}
       onCrew={went.crew}
       onRoom={went.room}
       onHome={went.home}
       onKept={vi.fn()}
+      onLaid={vi.fn()}
       onWait={went.wait}
       onStart={vi.fn()}
     />,
@@ -421,11 +423,13 @@ describe("home and the sidebar", () => {
         list,
         <CrewsRoute
           crewId={undefined}
+          laid={false}
           identity={list}
           onCrew={went.crew}
           onRoom={went.room}
           onHome={went.home}
           onKept={vi.fn()}
+          onLaid={vi.fn()}
           onWait={vi.fn()}
           onStart={vi.fn()}
         />,

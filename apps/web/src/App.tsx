@@ -82,6 +82,7 @@ import {
   canonicalHref,
   createHref,
   crewHref,
+  crewPuzzlesHref,
   crewsHref,
   gameHref,
   homeHref,
@@ -208,6 +209,10 @@ function Router({
     setLoc(readLocation());
     window.scrollTo(0, 0);
   }, []);
+
+  // A crew's solved puzzles over the whole screen. The way out is the browser's own way back when that is how
+  // they were come to, so going in and out leaves nothing behind to go back through.
+  const laidFromCrew = useRef(false);
 
   const params = useMemo(() => new URLSearchParams(loc.search), [loc.search]);
   const route = useMemo(
@@ -400,6 +405,14 @@ function Router({
       />
     );
   }
+
+  const toLaid = (crewId: string, open: boolean): void => {
+    if (open) {
+      laidFromCrew.current = true;
+      navigate(crewPuzzlesHref(crewId, params));
+    } else if (laidFromCrew.current) window.history.back();
+    else navigate(crewHref(crewId, params), { replace: true });
+  };
 
   // A puzzle still being made for a crew, by the id its invitation has. It resolves once the page is
   // going there, so the button that was pressed stays down until then.
@@ -612,11 +625,13 @@ function Router({
     return shell(
       <CrewsRoute
         crewId={route.crewId}
+        laid={route.laid === true}
         identity={identity}
         onCrew={(crewId) => navigate(crewHref(crewId, params))}
         onKept={(crewId) =>
           navigate(crewHref(crewId, params), { replace: true })
         }
+        onLaid={toLaid}
         onRoom={(gameId) => navigate(gameHref(gameId, params))}
         onWait={toWait}
         onHome={() => navigate(homeHref(params))}

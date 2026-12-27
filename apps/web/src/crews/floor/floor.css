@@ -1,6 +1,6 @@
 /*
  * A crew's solved puzzles laid out (CrewFloor.tsx): what the canvas is painted with, and what stands over
- * it. The canvas reads the colours from here (look.ts), so each theme's floor is that theme's.
+ * it. The canvas reads the colours from here (look.ts), so each palette's floor is that palette's.
  */
 .crew-floor-stage {
   --floor-far: color-mix(in srgb, var(--floor-ground), black 5%);
@@ -10,42 +10,146 @@
   --floor-deep: var(--color-gold-8);
   --floor-ring: var(--color-text);
   --floor-shade: rgb(58 50 35);
-  --floor-top: var(--table-lit);
-  --floor-edge: var(--table-edge);
-  --floor-under: var(--color-gold-7);
   --floor-notch: var(--color-gold-8);
   --floor-nobody: var(--color-sand-9);
   position: relative;
   width: 100%;
+  max-width: none;
   height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
+  border: 0;
   background: var(--floor-far);
+  color: var(--color-text);
+  isolation: isolate;
+  outline: 0;
 }
 [data-theme="dark"] .crew-floor-stage {
-  --floor-far: color-mix(in srgb, var(--floor-ground), black 34%);
   --floor-clay: var(--color-sand-8);
   --floor-deep: var(--color-sand-6);
   --floor-shade: black;
-  --floor-under: var(--color-sand-3);
   --floor-notch: var(--color-sand-10);
+  /* Until it is drawn, near what it is drawn as by the crystal's light. */
+  --floor-far: color-mix(in srgb, var(--floor-ground), black 34%);
+}
+/* Over the page, with the whole screen. */
+.crew-floor-stage[data-full] {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100vw;
+  height: 100dvh;
+  overscroll-behavior: contain;
+}
+.crew-floor-stage::backdrop {
+  background: none;
 }
 
-/* A finger that goes up or down is the page's. Every other way it is the floor's (stage.ts). */
 .crew-floor-canvas {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: pan-y;
+  outline: 0;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
+/* With the whole screen every finger is the picture's. In the page it is a picture, and they are the page's. */
+.crew-floor-stage[data-full] > .crew-floor-canvas {
+  touch-action: none;
+}
+
+/* The picture in the page is one button, and its words are on a pill at its foot. */
+.crew-floor-see {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  padding: 0 0 var(--spacing-3);
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.crew-floor-see > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 2.5rem;
+  padding: 0 var(--spacing-4);
+  border-radius: 999px;
+  background: var(--color-panel);
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    var(--shadow-lg);
+  color: var(--color-text);
+  font-size: var(--text-ui);
+  font-weight: 500;
+  transition: transform 160ms ease-out;
+}
+.crew-floor-see:active > span {
+  transform: scale(0.97);
+}
+.crew-floor-see:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: -4px;
+}
+
+/* The way back to the crew's page, by the crew's name. */
+.crew-floor-leave {
+  position: absolute;
+  z-index: 4;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: calc(env(safe-area-inset-left, 0px) + 8px);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: min(24rem, 100% - 4rem);
+  min-height: 2.75rem;
+  padding: 0 14px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  font-size: var(--text-body);
+  font-weight: 500;
+  transition: opacity 300ms ease;
+}
+.crew-floor-leave > svg {
+  flex: none;
+}
+.crew-floor-leave > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Closer in there are puzzles behind it. */
+.crew-floor-leave[data-over] {
+  background: var(--color-panel);
+  box-shadow: var(--shadow-lg);
+}
+/* While everything plays there is nothing else to look at. */
+.crew-floor-leave[data-quiet]:not(:focus-visible, :hover) {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .crew-floor-leave:not([data-over]):hover {
+    background: color-mix(in srgb, var(--color-text), transparent 92%);
+  }
+}
+.crew-floor-leave:focus-visible {
+  outline: 2px solid var(--color-text);
+}
 
 /* A button for each puzzle, for a keyboard and a screen reader. What has the keyboard is ringed in the
-   picture and said in the words under it. */
+   picture and said on the card. */
 .crew-floor-keys > button {
   position: absolute;
   width: 1px;
@@ -54,99 +158,142 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
-.crew-floor-controls {
+.crew-floor-hands {
   position: absolute;
-  top: var(--spacing-3);
-  right: var(--spacing-3);
-  display: flex;
-  gap: var(--spacing-2);
-}
-
-.crew-floor-words {
-  position: absolute;
-  inset: auto var(--spacing-3) var(--spacing-3);
-  display: grid;
-  gap: var(--spacing-3);
-  padding: var(--spacing-3) var(--spacing-4) var(--spacing-4);
-  border-radius: var(--radius-6);
-  background: var(--color-panel);
-  box-shadow: var(--shadow-lg);
-}
-.crew-floor-words:empty {
-  display: none;
-}
-.crew-floor-said {
-  min-width: 0;
-}
-.crew-floor-title {
-  margin: 0;
-  overflow: hidden;
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: var(--text-lead);
-  line-height: var(--text-lead--line-height);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.crew-floor-said > p {
-  min-height: 1.25rem;
-  margin: 0;
-  overflow: hidden;
-  color: var(--color-text-muted);
-  font-size: var(--text-ui);
-  line-height: 1.25rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.crew-floor-said > p[data-playing] {
-  font-variant-numeric: tabular-nums;
-}
-.crew-floor-buttons {
+  z-index: 3;
+  top: calc(env(safe-area-inset-top, 0px) + 60px);
+  left: var(--spacing-3);
   display: flex;
   flex-wrap: wrap;
-  /* As tall with none, so what is said never moves the picture. */
-  min-height: 2.25rem;
+  align-items: end;
   gap: var(--spacing-2);
-}
-/* Turning the table, for a keyboard: there while the keyboard is on it. */
-.crew-floor-back {
-  position: absolute;
-  z-index: 1;
-  /* Under the sidebar's toggle, which stands over the page's corner. */
-  top: 3.25rem;
-  left: var(--spacing-3);
-  display: grid;
-  width: min(20rem, 100% - 2 * var(--spacing-3));
-  padding: var(--spacing-2) var(--spacing-3);
+  max-width: min(44rem, 100% - 2 * var(--spacing-3));
+  padding: var(--spacing-3);
   border-radius: var(--radius-5);
   background: var(--color-panel);
   box-shadow: var(--shadow-lg);
-  color: var(--color-text);
   font-size: var(--text-ui);
 }
-.crew-floor-back:not(:focus-within) {
+.crew-floor-hands:not(:focus-within) {
   width: 1px;
   height: 1px;
   padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
 }
-.crew-floor-slider,
-.crew-floor-back > input {
+.crew-floor-hands > label {
+  flex: 1 0 100%;
+}
+.crew-floor-hands input {
+  display: block;
   width: 100%;
-  height: 2.75rem;
+  height: 2.25rem;
   margin: 0;
   accent-color: var(--color-text);
-  cursor: pointer;
 }
-@container crew-page (min-width: 56rem) {
-  .crew-floor-controls {
-    top: var(--spacing-4);
-    right: var(--spacing-4);
-  }
-  .crew-floor-words {
-    inset: auto auto var(--spacing-5) var(--spacing-5);
-    width: 24rem;
+.crew-floor-hands input:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* A small card of glazed clay that stands on the floor: its foot, its face, and the shade behind it. */
+.crew-floor-plate {
+  --porcelain: #fbfaf6;
+  --porcelain-low: #dcd9d0;
+  --porcelain-edge: #b9b4a7;
+  --porcelain-ink: #1d1b18;
+  --porcelain-soft: #5f5a50;
+  --porcelain-shade: rgb(58 46 22 / 0.34);
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(17.5rem, 100% - 1rem);
+  pointer-events: none;
+  visibility: hidden;
+}
+/* By the crystal's light. */
+[data-theme="dark"] .crew-floor-plate {
+  --porcelain: #b9c3d6;
+  --porcelain-low: #8e98ad;
+  --porcelain-edge: #5c6578;
+  --porcelain-ink: #0e0f14;
+  --porcelain-soft: #2b303c;
+  --porcelain-shade: rgb(0 0 0 / 0.7);
+}
+.crew-floor-plate::after {
+  position: absolute;
+  z-index: -1;
+  inset: 45% -7px -5px 6px;
+  border-radius: 8px;
+  background: var(--porcelain-shade);
+  content: "";
+  filter: blur(6px);
+}
+.crew-floor-plate-face {
+  position: relative;
+  padding: 6px 13px 9px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: linear-gradient(
+    var(--porcelain) 40%,
+    color-mix(in srgb, var(--porcelain), var(--porcelain-low) 55%)
+  );
+  box-shadow:
+    inset 0 1.5px 0 color-mix(in srgb, var(--porcelain), white 70%),
+    inset 0 -3px 0 var(--porcelain-low),
+    0 2px 0 var(--porcelain-edge),
+    0 3px 4px var(--porcelain-shade);
+  color: var(--porcelain-ink);
+  text-align: center;
+  transform-origin: 50% 100%;
+}
+.crew-floor-plate-face > h2,
+.crew-floor-plate-face > p {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crew-floor-plate-face > h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  line-height: 1.375rem;
+}
+.crew-floor-plate-face > p {
+  color: var(--porcelain-soft);
+  font-size: var(--text-ui);
+  line-height: 1.125rem;
+}
+.crew-floor-plate-face[data-playing] > p {
+  font-variant-numeric: tabular-nums;
+}
+.crew-floor-plate-face[data-press] > p {
+  color: var(--porcelain-ink);
+  text-wrap: balance;
+  white-space: normal;
+}
+.crew-floor-plate-face[data-press="opens"] > p:first-of-type {
+  font-weight: 600;
+}
+/* How near it is to giving: ink that comes along the card's foot. */
+.crew-floor-plate-face::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--porcelain-ink);
+  content: "";
+  transform: scaleX(var(--push, 0));
+  transform-origin: 0 50%;
+}
+.crew-floor-plate-face:not([data-press])::after {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .crew-floor-see > span,
+  .crew-floor-leave {
+    transition: none;
   }
 }

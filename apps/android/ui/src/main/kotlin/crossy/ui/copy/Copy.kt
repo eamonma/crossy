@@ -935,6 +935,146 @@ object Copy {
             val startFirst: String get() = CopyRuntime.string(R.string.crews_page_start_first)
         }
 
+        object laid {
+            /**
+             * {count, plural, one {See # puzzle} other {See all # puzzles}}
+             * Note: Button over the picture of a crew's solved puzzles on its page. It gives the picture the whole screen. count is how many puzzles the crew has solved.
+             */
+            fun see(count: Int): String = CopyRuntime.plural(R.plurals.crews_laid_see, count, count)
+
+            /**
+             * Back to {name}
+             * Note: Spoken label of the button that leads from the whole screen back to a crew's page. On screen it has the crew's name alone. name is the crew's.
+             */
+            fun leave(name: String): String = CopyRuntime.string(R.string.crews_laid_leave, name)
+
+            /**
+             * {date}, in {time}
+             * Note: Line under a solved puzzle's name. date is the day it was solved, as "22 December 2026", and time how long it took, as "41 minutes".
+             */
+            fun solvedOn(date: String, time: String): String = CopyRuntime.string(R.string.crews_laid_solved_on, date, time)
+
+            /**
+             * {placed} of {count} squares
+             * Note: The same line while a puzzle is played back. placed is how many squares are filled in so far.
+             */
+            fun squares(placed: Int, count: Int): String = CopyRuntime.string(R.string.crews_laid_squares, placed, count)
+
+            /**
+             * {count, plural, one {# square} other {# squares}}
+             * Note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
+             */
+            fun all(count: Int): String = CopyRuntime.plural(R.plurals.crews_laid_all, count, count)
+
+            /**
+             * Only people who were there can open this puzzle.
+             * Note: On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle.
+             */
+            val closed: String get() = CopyRuntime.string(R.string.crews_laid_closed)
+
+            /**
+             * Put the puzzle back
+             * Note: Button while a solved puzzle is held up large.
+             */
+            val back: String get() = CopyRuntime.string(R.string.crews_laid_back)
+
+            /**
+             * Turn the puzzle over
+             * Note: Button beside that. The puzzle's back has the date and who was there.
+             */
+            val turn: String get() = CopyRuntime.string(R.string.crews_laid_turn)
+
+            /**
+             * How much of the puzzle is filled in
+             * Note: Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square.
+             */
+            val play: String get() = CopyRuntime.string(R.string.crews_laid_play)
+
+            /**
+             * Play every puzzle
+             * Note: Button that plays all of a crew's solved puzzles, one after another in the order they were solved.
+             */
+            val playAll: String get() = CopyRuntime.string(R.string.crews_laid_play_all)
+
+            /**
+             * Show all puzzles
+             * Note: Button while only some of a crew's solved puzzles are in view.
+             */
+            val showAll: String get() = CopyRuntime.string(R.string.crews_laid_show_all)
+
+            /**
+             * Sound
+             * Note: Button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered on this device.
+             */
+            val sound: String get() = CopyRuntime.string(R.string.crews_laid_sound)
+
+            /**
+             * Sound on
+             * Note: On the card for a moment after the small bell in the picture is pressed and stands up.
+             */
+            val soundOn: String get() = CopyRuntime.string(R.string.crews_laid_sound_on)
+
+            /**
+             * Sound off
+             * Note: The same after the bell is pressed again and lies down.
+             */
+            val soundOff: String get() = CopyRuntime.string(R.string.crews_laid_sound_off)
+
+            /**
+             * {title}, {date}
+             * Note: Under a title's name, as "The closer", and who it was for, when its animal is touched among a crew's solved puzzles. title is the puzzle it was earned on, date the day.
+             */
+            fun earned(title: String, date: String): String = CopyRuntime.string(R.string.crews_laid_earned, title, date)
+
+            /**
+             * Go back to an earlier puzzle
+             * Note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go.
+             */
+            val goBack: String get() = CopyRuntime.string(R.string.crews_laid_go_back)
+
+            /**
+             * Turn the rim to go back.
+             * Note: On the card while a round disc in the middle of the picture is up. Its edge is turned with a finger, twelve puzzles to a turn, and the picture goes back to how it was then.
+             */
+            val turnBack: String get() = CopyRuntime.string(R.string.crews_laid_turn_back)
+
+            /**
+             * Today
+             * Note: Said in place of a date when every solved puzzle is shown.
+             */
+            val today: String get() = CopyRuntime.string(R.string.crews_laid_today)
+
+            /**
+             * Before the first puzzle
+             * Note: The same when the picture has been taken back past the first puzzle and none is shown.
+             */
+            val before: String get() = CopyRuntime.string(R.string.crews_laid_before)
+
+            /**
+             * {count, plural, one {# puzzle} other {# puzzles}}
+             * Note: Under that date. count is how many puzzles the crew had solved by then.
+             */
+            fun shown(count: Int): String = CopyRuntime.plural(R.plurals.crews_laid_shown, count, count)
+
+            /**
+             * {title} was the newest.
+             * Note: Under that count when the picture has been taken back. title is the last puzzle solved by then.
+             */
+            fun newest(title: String): String = CopyRuntime.string(R.string.crews_laid_newest, title)
+
+            /**
+             * Show a list of solved puzzles
+             * Note: Button on a crew's page. The list has the same puzzles as the picture beside it.
+             */
+            val list: String get() = CopyRuntime.string(R.string.crews_laid_list)
+
+            /**
+             * Hide the list
+             * Note: The same button while the list is shown.
+             */
+            val hideList: String get() = CopyRuntime.string(R.string.crews_laid_hide_list)
+        }
+
         object time {
             /**
              * under a minute

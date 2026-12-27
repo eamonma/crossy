@@ -3,7 +3,8 @@
 // `/` (home), `/puzzles` (the library, with `?play=<puzzleId>` as the extension's post-ingest
 // play intent, D22), `/new` (create), `/studio`, `/studio/new` and `/studio/<id>` (the Studio, for making crosswords:
 // open to a full account, linked for one with the feature), `/crews` and `/crews/<id>`
-// (your crews and one of them; `/crews/new` is a crew that is not made yet), `/crew/<token>` (a crew's link, which lets whoever has it join: never
+// (your crews and one of them; `/crews/new` is a crew that is not made yet), `/crews/<id>/puzzles` (what one
+// has solved, over the whole screen), `/crew/<token>` (a crew's link, which lets whoever has it join: never
 // built here, since only the server's answer holds one), `/slop` (asking Slop for a puzzle) and
 // `/slop/<token>` (a waiting room's link, and the waiting room itself), `/game/<id>` (the live game, with
 // `?code=` riding along on invite links). Old query-routed URLs (`?game=`, `?puzzles=1`,
@@ -57,7 +58,12 @@ export type Route =
       /** The page a new puzzle is started on. */
       readonly starting?: true;
     }
-  | { readonly kind: "crews"; readonly crewId?: string }
+  | {
+      readonly kind: "crews";
+      readonly crewId?: string;
+      /** Its solved puzzles, over the whole screen. */
+      readonly laid?: true;
+    }
   | { readonly kind: "crew-link"; readonly token: string }
   | { readonly kind: "slop"; readonly crewId?: string }
   | { readonly kind: "slop-link"; readonly token: string }
@@ -153,6 +159,14 @@ export const NEW_CREW = "new";
 /** A crew's page. */
 export function crewHref(crewId: string, params: URLSearchParams): string {
   return `/crews/${encodeURIComponent(crewId)}${qs(preservedParams(params))}`;
+}
+
+/** What a crew has solved, over the whole screen. */
+export function crewPuzzlesHref(
+  crewId: string,
+  params: URLSearchParams,
+): string {
+  return `/crews/${encodeURIComponent(crewId)}/puzzles${qs(preservedParams(params))}`;
 }
 
 /** Where Slop is asked for a puzzle, or for one with a crew. */
@@ -282,7 +296,10 @@ export function parseRoute(pathname: string, params: URLSearchParams): Route {
   }
   if (segments[0] === "crews") {
     const crewId = decoded(segments[1]);
-    return crewId === null ? { kind: "crews" } : { kind: "crews", crewId };
+    if (crewId === null) return { kind: "crews" };
+    return segments[2] === "puzzles"
+      ? { kind: "crews", crewId, laid: true }
+      : { kind: "crews", crewId };
   }
   if (segments[0] === "crew")
     return { kind: "crew-link", token: decoded(segments[1]) ?? "" };
