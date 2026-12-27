@@ -1,0 +1,197 @@
+{
+  "purpose": "Whether an ask stands and is listed, and what pressing one does (PROTOCOL.md section 12h). All of it is read each time; none of it is stored.",
+  "asks": [
+    {
+      "name": "the person asked is in the room",
+      "given": {
+        "askerIn": true,
+        "inRoom": true,
+        "sharesCrew": false,
+        "barred": false,
+        "over": false,
+        "filled": false
+      },
+      "then": {
+        "stands": true,
+        "listed": true
+      }
+    },
+    {
+      "name": "the person asked is outside the room, in a crew with whoever asked",
+      "given": {
+        "askerIn": true,
+        "inRoom": false,
+        "sharesCrew": true,
+        "barred": false,
+        "over": false,
+        "filled": false
+      },
+      "then": {
+        "stands": true,
+        "listed": true
+      }
+    },
+    {
+      "name": "they no longer share a crew, and the person asked never came in",
+      "given": {
+        "askerIn": true,
+        "inRoom": false,
+        "sharesCrew": false,
+        "barred": false,
+        "over": false,
+        "filled": false
+      },
+      "then": {
+        "stands": false,
+        "listed": false
+      }
+    },
+    {
+      "name": "the clue is filled in: the ask stands and nobody is shown it",
+      "given": {
+        "askerIn": true,
+        "inRoom": true,
+        "sharesCrew": false,
+        "barred": false,
+        "over": false,
+        "filled": true
+      },
+      "then": {
+        "stands": true,
+        "listed": false
+      }
+    },
+    {
+      "name": "filled in, for somebody outside the room",
+      "given": {
+        "askerIn": true,
+        "inRoom": false,
+        "sharesCrew": true,
+        "barred": false,
+        "over": false,
+        "filled": true
+      },
+      "then": {
+        "stands": true,
+        "listed": false
+      }
+    },
+    {
+      "name": "whoever asked has gone from the room",
+      "given": {
+        "askerIn": false,
+        "inRoom": true,
+        "sharesCrew": false,
+        "barred": false,
+        "over": false,
+        "filled": false
+      },
+      "then": {
+        "stands": false,
+        "listed": false
+      }
+    },
+    {
+      "name": "the host removed the person asked",
+      "given": {
+        "askerIn": true,
+        "inRoom": false,
+        "sharesCrew": true,
+        "barred": true,
+        "over": false,
+        "filled": false
+      },
+      "then": {
+        "stands": false,
+        "listed": false
+      }
+    },
+    {
+      "name": "the puzzle is over",
+      "given": {
+        "askerIn": true,
+        "inRoom": true,
+        "sharesCrew": false,
+        "barred": false,
+        "over": true,
+        "filled": false
+      },
+      "then": {
+        "stands": false,
+        "listed": false
+      }
+    },
+    {
+      "name": "over, with the clue empty and everybody still there",
+      "given": {
+        "askerIn": true,
+        "inRoom": true,
+        "sharesCrew": true,
+        "barred": false,
+        "over": true,
+        "filled": false
+      },
+      "then": {
+        "stands": false,
+        "listed": false
+      }
+    }
+  ],
+  "join": [
+    {
+      "name": "somebody asked comes in",
+      "given": {
+        "inRoom": false,
+        "barred": false,
+        "asked": true
+      },
+      "then": {
+        "join": "in"
+      }
+    },
+    {
+      "name": "somebody in the room already is in, asked or not",
+      "given": {
+        "inRoom": true,
+        "barred": false,
+        "asked": false
+      },
+      "then": {
+        "join": "already"
+      }
+    },
+    {
+      "name": "no ask of theirs stands: the puzzle is over, whoever asked has gone, or nobody asked",
+      "given": {
+        "inRoom": false,
+        "barred": false,
+        "asked": false
+      },
+      "then": {
+        "join": "ended"
+      }
+    },
+    {
+      "name": "the host removed them: the same refusal as at any other door",
+      "given": {
+        "inRoom": false,
+        "barred": true,
+        "asked": true
+      },
+      "then": {
+        "join": "denied"
+      }
+    },
+    {
+      "name": "removed, and no ask stands",
+      "given": {
+        "inRoom": false,
+        "barred": true,
+        "asked": false
+      },
+      "then": {
+        "join": "denied"
+      }
+    }
+  ]
+}
