@@ -1,0 +1,144 @@
+{
+  "purpose": "Whether a clue is filled in: every square of its word holds a value (PROTOCOL.md section 12h). It says nothing of whether the letters are right (INV-6).",
+  "cases": [
+    {
+      "name": "nothing is written yet",
+      "given": {
+        "cells": [0, 1, 2],
+        "board": {}
+      },
+      "then": {
+        "filled": false
+      }
+    },
+    {
+      "name": "one square is empty",
+      "given": {
+        "cells": [0, 1, 2],
+        "board": {
+          "0": {
+            "v": "A",
+            "by": "u1"
+          },
+          "2": {
+            "v": "B",
+            "by": "u1"
+          }
+        }
+      },
+      "then": {
+        "filled": false
+      }
+    },
+    {
+      "name": "every square holds a letter",
+      "given": {
+        "cells": [0, 1, 2],
+        "board": {
+          "0": {
+            "v": "A",
+            "by": "u1"
+          },
+          "1": {
+            "v": "C",
+            "by": "u2"
+          },
+          "2": {
+            "v": "B",
+            "by": "u1"
+          }
+        }
+      },
+      "then": {
+        "filled": true
+      }
+    },
+    {
+      "name": "a cleared square is empty again",
+      "given": {
+        "cells": [0, 1, 2],
+        "board": {
+          "0": {
+            "v": "A",
+            "by": "u1"
+          },
+          "1": {
+            "v": null,
+            "by": "u2"
+          },
+          "2": {
+            "v": "B",
+            "by": "u1"
+          }
+        }
+      },
+      "then": {
+        "filled": false
+      }
+    },
+    {
+      "name": "a pencilled letter is a letter",
+      "given": {
+        "cells": [0, 1],
+        "board": {
+          "0": {
+            "v": "A",
+            "by": "u1",
+            "p": true
+          },
+          "1": {
+            "v": "C",
+            "by": "u2"
+          }
+        }
+      },
+      "then": {
+        "filled": true
+      }
+    },
+    {
+      "name": "a rebus fills its square",
+      "given": {
+        "cells": [5],
+        "board": {
+          "5": {
+            "v": "XRAY",
+            "by": "u1"
+          }
+        }
+      },
+      "then": {
+        "filled": true
+      }
+    },
+    {
+      "name": "other squares do not matter",
+      "given": {
+        "cells": [0, 1],
+        "board": {
+          "0": {
+            "v": "A",
+            "by": "u1"
+          },
+          "7": {
+            "v": "C",
+            "by": "u2"
+          }
+        }
+      },
+      "then": {
+        "filled": false
+      }
+    },
+    {
+      "name": "a clue with no squares is never filled in",
+      "given": {
+        "cells": [],
+        "board": {}
+      },
+      "then": {
+        "filled": false
+      }
+    }
+  ]
+}
