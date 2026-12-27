@@ -49,21 +49,36 @@ final class FloorStartTests: XCTestCase {
     /// While there is nothing to draw, or nobody to see it, nothing is late.
     func test_itsTimeRunsOnlyWhileItIsWantedOnTheScreen() {
         var start = FloorStart()
+        start.show(true)
         start.set(.window, true)
         start.set(.look, true)
         start.set(.size, true)
         for second in 0..<60 { XCTAssertNil(start.check(at: Double(second))) }
+        XCTAssertEqual(start.waited(at: 60), 60, "a wait for the puzzles is a wait")
         start.set(.puzzles, true)
         XCTAssertNil(start.check(at: 60))
-        start.set(.window, false)
+        start.show(false)
         XCTAssertNil(start.check(at: 100))
-        start.set(.window, true)
+        XCTAssertEqual(start.waited(at: 100), 0)
+        start.show(true)
         XCTAssertNil(start.check(at: 101))
         XCTAssertNil(start.check(at: 104))
     }
 
+    /// The page is up and the view that draws is in no window: nothing there would ever say so.
+    func test_theViewThatDrawsIsNotOnTheScreen_andThatIsLateToo() {
+        var start = FloorStart()
+        start.show(true)
+        for need in [Need.puzzles, .look, .shaders] { start.set(need, true) }
+        XCTAssertNil(start.check(at: 0))
+        XCTAssertEqual(start.waited(at: 3), 3)
+        XCTAssertEqual(start.check(at: 5.1), .again)
+        XCTAssertEqual(start.check(at: 10.3), .giveUp)
+    }
+
     func test_noFrameInAFewSeconds_isTriedOnceMoreFromNothing_andThenGivenUp() {
         var start = FloorStart()
+        start.show(true)
         for need in Need.allCases where need != .shaders { start.set(need, true) }
         XCTAssertNil(start.check(at: 0))
         XCTAssertEqual(start.waited(at: 3), 3)
@@ -80,6 +95,7 @@ final class FloorStartTests: XCTestCase {
     /// A phone that compiles slowly is getting there, and is not started over for that. There is an end to it.
     func test_aStepDoneGivesItMoreTime_butNotForEver() {
         var start = FloorStart()
+        start.show(true)
         for need in Need.allCases where need != .shaders { start.set(need, true) }
         XCTAssertNil(start.check(at: 0))
         for second in 1...11 {
@@ -92,6 +108,7 @@ final class FloorStartTests: XCTestCase {
 
     func test_whatCannotBeMadeIsNotWaitedFor() {
         var start = FloorStart()
+        start.show(true)
         for need in Need.allCases where need != .shaders { start.set(need, true) }
         XCTAssertNil(start.check(at: 0))
         start.failed()
@@ -131,6 +148,7 @@ final class FloorStartTests: XCTestCase {
 
     private func ready() -> FloorStart {
         var start = FloorStart()
+        start.show(true)
         for need in Need.allCases { start.set(need, true) }
         return start
     }

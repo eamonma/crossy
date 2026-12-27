@@ -27,7 +27,10 @@ struct FloorStart: Equatable, Sendable {
     private var hasFailed = false
     private var broken = 0
     private var tries = 0
-    /// Since when it has been wanted on the screen, and when something last came of that.
+    /// The floor's page is up, whether or not the view that draws has got on to the screen with it.
+    private var isShown = false
+    /// Since when it has been, since when there was something to draw as well, and when something last came of that.
+    private var shown: Double?
     private var began: Double?
     private var last = 0.0
     private(set) var hasGivenUp = false
@@ -40,8 +43,11 @@ struct FloorStart: Equatable, Sendable {
         guard there.contains(need) != isThere else { return }
         if isThere { there.insert(need) } else { there.remove(need) }
         isAwake = true
-        // Nobody is waiting for what is not on the screen.
-        if need == .window { began = nil }
+    }
+    /// The page comes up, or goes. Nobody is waiting for what is not on the screen.
+    mutating func show(_ isUp: Bool) {
+        isShown = isUp
+        (shown, began) = (nil, nil)
     }
     /// Something changed, so there is a frame to draw.
     mutating func wake() { isAwake = true }
@@ -60,12 +66,17 @@ struct FloorStart: Equatable, Sendable {
     mutating func failed() { hasFailed = true }
 
     /// Seconds the first frame has been waited for, and none once it has come.
-    func waited(at time: Double) -> Double { hasDrawn || hasGivenUp ? 0 : began.map { time - $0 } ?? 0 }
+    func waited(at time: Double) -> Double { hasDrawn || hasGivenUp ? 0 : shown.map { time - $0 } ?? 0 }
 
     /// What to do now, if anything.
     mutating func check(at time: Double) -> Action? {
-        let isWanted = !hasGivenUp && there.isSuperset(of: [.window, .size, .puzzles, .look])
-        guard isWanted else { return nil }
+        guard isShown, !hasGivenUp else { return nil }
+        shown = shown ?? time
+        // A view that is in no window, or has no size there, is a fault like any other, and is late.
+        guard there.isSuperset(of: [.puzzles, .look]) else {
+            began = nil
+            return nil
+        }
         if began == nil { (began, last) = (time, max(last, time)) }
         let isLate = !hasDrawn && (time - last > Self.patience || time - began! > Self.most)
         guard isLate || hasFailed || broken >= Self.breaks else { return nil }

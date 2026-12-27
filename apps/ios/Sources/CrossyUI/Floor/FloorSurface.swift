@@ -94,15 +94,27 @@
                 fetchAnimals(laid)
             }
             written = nil
+            if window == nil { seats.allObjects.first { $0.window != nil }?.take() }
             if window != nil { makeLink() }
             fit()
         }
+
+        /// The page the floor is on has come up, or goes. The page says so, and not this view: one that never got
+        /// on to the screen could not.
+        func show(_ isUp: Bool) {
+            start.show(isUp)
+            isShown = isUp
+            watchOver()
+        }
+        private var isShown = false
+        /// The places on the screen this view may stand in (FloorSeat).
+        let seats = NSHashTable<FloorSeat>.weakObjects()
 
         /// Looks now and then whether a frame has come, for as long as there is a floor to be seen.
         private func watchOver() {
             warden?.cancel()
             warden = nil
-            guard window != nil, !start.hasGivenUp else { return }
+            guard isShown, !start.hasGivenUp else { return }
             warden = Task { [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .milliseconds(250))
@@ -144,7 +156,8 @@
             private func told(_ steps: [FloorSteps.Step]) -> [String] {
                 FloorStepsReadout.lines(
                     notes: times.notes, steps: steps, missing: FloorStart.Need.allCases.filter { !start.has($0) },
-                    link: link.map { !$0.isPaused }, size: bounds.size, drawnAt: drawnAt, counts: times.counts)
+                    link: link.map { !$0.isPaused },
+                    seats: (seats.allObjects.count, seats.allObjects.count { $0.window != nil }), size: bounds.size, drawnAt: drawnAt, counts: times.counts)
             }
         #endif
 
@@ -247,7 +260,6 @@
                 letEverythingGo()
             }
             follow()
-            watchOver()
         }
         private func makeLink() {
             link?.invalidate()
@@ -706,6 +718,43 @@
                 last.when - first.when > 0.008
             else { return .zero }
             return (point(last.at) - point(first.at)) / Float(last.when - first.when)
+        }
+    }
+
+    /// A place on the screen for the floor. SwiftUI makes the view of a page anew whenever it likes, and may throw
+    /// away one it has just made, so what it is given is this, and never the floor itself: the one that is on the
+    /// screen has the floor, and one that goes hands it on.
+    final class FloorSeat: UIView {
+        let floor: FloorSurface
+
+        init(_ floor: FloorSurface) {
+            self.floor = floor
+            super.init(frame: .zero)
+            floor.seats.add(self)
+        }
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("never made from a file") }
+
+        func take() {
+            guard floor.superview !== self else { return }
+            addSubview(floor)
+            floor.frame = bounds
+        }
+        /// On the screen with the floor nowhere on it.
+        func takeIfFree() { if window != nil, floor.window == nil { take() } }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil {
+                take()
+            } else if floor.superview === self {
+                floor.seats.allObjects.first { $0 !== self && $0.window != nil }?.take()
+            }
+        }
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            takeIfFree()
+            if floor.superview === self { floor.frame = bounds }
         }
     }
 #endif

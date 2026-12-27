@@ -35,8 +35,8 @@
 
         /// `link` is whether frames are being asked for, and nil without anything to ask for them.
         static func lines(
-            notes: [String], steps: [FloorSteps.Step], missing: [FloorStart.Need], link: Bool?, size: CGSize,
-            drawnAt: CGFloat, counts: FloorTimes.Counts
+            notes: [String], steps: [FloorSteps.Step], missing: [FloorStart.Need], link: Bool?,
+            seats: (all: Int, onScreen: Int), size: CGSize, drawnAt: CGFloat, counts: FloorTimes.Counts
         ) -> [String] {
             var lines = notes
             lines += steps.map { step in
@@ -46,6 +46,7 @@
             if !missing.isEmpty { lines.append("missing: " + missing.map { "\($0)" }.joined(separator: ", ")) }
             let runs = link.map { $0 ? "running" : "paused" } ?? "none"
             lines.append("link: \(runs), \(Int(size.width)) by \(Int(size.height)) at \(drawnAt)")
+            lines.append("seats: \(seats.all), \(seats.onScreen) on the screen")
             lines.append(
                 "frames: \(counts.asked) asked, \(counts.whole) whole, \(counts.presented) seen, \(counts.broken) broken")
             if let error = counts.error { lines.append("last error: \(error.prefix(600))") }

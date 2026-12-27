@@ -77,6 +77,8 @@
                     if showsTimes || sight.hasGivenUp || sight.waited > 2.5 { FloorStepsReadout(steps: sight.steps) }
                 }
             #endif
+            .onAppear { floor.show(true) }
+            .onDisappear { floor.show(false) }
             .defersSystemGestures(on: .all)
             .persistentSystemOverlays(.hidden)
             // It comes forward to today again when a screen reader leaves the table.
@@ -189,8 +191,10 @@
             var task: Task<Void, Never>?
         }
         func makeCoordinator() -> Reader { Reader() }
-        func makeUIView(context: Context) -> FloorSurface { floor }
-        func updateUIView(_ view: FloorSurface, context: Context) {
+        func makeUIView(context: Context) -> FloorSeat { FloorSeat(floor) }
+        func updateUIView(_ seat: FloorSeat, context: Context) {
+            let view = floor
+            seat.takeIfFree()
             view.insets = insets
             view.isCalm = isCalm
             view.backOf = backOf
@@ -214,8 +218,12 @@
                 }
             }
         }
-        static func dismantleUIView(_ view: FloorSurface, coordinator: Reader) {
+        static func dismantleUIView(_ seat: FloorSeat, coordinator: Reader) {
             coordinator.task?.cancel()
+            let view = seat.floor
+            view.seats.remove(seat)
+            // Another still has the floor, and needs these.
+            guard view.seats.allObjects.isEmpty else { return }
             // Each of these holds the screen, which holds the view.
             (view.backOf, view.onOpen, view.onThree) = ({ _ in nil }, { _ in }, {})
         }

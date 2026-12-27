@@ -111,11 +111,12 @@
                 counts.error = "the chip was lost"
                 let lines = FloorStepsReadout.lines(
                     notes: ["renderer 0.01 s"], steps: [.init(name: "gem", seconds: 1.5, error: "it would not")],
-                    missing: [.shaders], link: nil, size: .zero, drawnAt: 1, counts: counts)
+                    missing: [.shaders], link: nil, seats: (2, 0), size: .zero, drawnAt: 1, counts: counts)
                 XCTAssertEqual(
                     lines,
                     [
                         "renderer 0.01 s", "gem 1.50 s FAILED: it would not", "missing: shaders", "link: none, 0 by 0 at 1.0",
+                        "seats: 2, 0 on the screen",
                         "frames: 0 asked, 0 whole, 0 seen, 0 broken", "last error: the chip was lost",
                     ])
                 let renderer = ImageRenderer(content: FloorStepsReadout(steps: lines).frame(width: 400))
