@@ -43,6 +43,16 @@ class FloorGrainTests {
         assertTrue(ticks(grain, 800f, 0.5, from = 1.3).isNotEmpty())
     }
 
+    /** The table turned fast goes past more puzzles than a hand can count. */
+    @Test
+    fun `a run of puzzles is thinned, and every one of a slow turn is felt`() {
+        val fast = FloorGrain()
+        assertTrue((0 until 100).count { fast.mayKnock(FloorTold.Night, at = 1 + it * 0.01) } in 15..30)
+        val slow = FloorGrain()
+        assertEquals(10, (0 until 10).count { slow.mayKnock(FloorTold.Night, at = 1 + it * 0.12) })
+        assertTrue((0 until 3).all { fast.mayKnock(FloorTold.Table(1f), at = 5.0) }, "and nothing else is")
+    }
+
     @Test
     fun `sharper is a tick, duller a thud, and what goes on is low`() {
         val joint = FloorFeel.taps(FloorTold.Joint(1f)).map { FloorGrain.beat(it) }

@@ -41,7 +41,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -51,8 +50,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -80,10 +79,14 @@ import crossy.floor.V3
 import crossy.protocol.CrewTile
 import crossy.ui.GridGround
 import crossy.ui.copy.Copy
+import crossy.ui.crews.CappedText
 import crossy.ui.rememberReduceMotion
 import crossy.ui.toColor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+
+/** The card's words grow so far and no further, since what they are about is under them. A screen reader says them all. */
+private const val CARD_TEXT = 1.6f
 
 internal fun V3.toColor() = Color(x, y, z)
 
@@ -113,10 +116,11 @@ internal fun FloorScreen(
     val look = remember(ground) { FloorLook(ground) }
     val safe = WindowInsets.safeDrawing.asPaddingValues()
     val way = LocalLayoutDirection.current
+    val text = minOf(LocalDensity.current.fontScale, CARD_TEXT)
     val insets = FloorInsets(
-        // Room for the way back over it, and for the card under it.
+        // Room for the way back over it, and for the card under it, a title and three lines tall.
         top = maxOf(safe.calculateTopPadding().value + 60, 96f), left = 12f + safe.calculateStartPadding(way).value,
-        bottom = safe.calculateBottomPadding().value + 112, right = 12f + safe.calculateEndPadding(way).value,
+        bottom = safe.calculateBottomPadding().value + 56 + 82 * text, right = 12f + safe.calculateEndPadding(way).value,
     )
     val isCalm = rememberReduceMotion() || isCalmed
     SideEffect {
@@ -196,14 +200,18 @@ private fun FloorCardPlace(stage: FloorStage, tiles: Map<Int, CrewTile>, words: 
     // It fades with what it last said on it.
     var last by remember { mutableStateOf(said) }
     if (said != null) last = said
+    val longest = remember(tiles, count) { FloorWords.longest(tiles, count) }
     AnimatedVisibility(said != null, modifier, enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
         // In the hand, a puzzle the reader was there for has the way into its room said, and to press.
         val opens = sight.held?.let { tiles[it + 1] }?.open == true
         last?.let {
-            FloorCard(
-                it, isDark, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp).padding(bottom = 18.dp),
-                button = Copy.crews.page.openPuzzle.takeIf { opens }, action = stage::goThrough,
-            )
+            CappedText(CARD_TEXT) {
+                FloorCard(
+                    it, isDark, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp).padding(bottom = 18.dp),
+                    button = Copy.crews.page.openPuzzle.takeIf { opens }, longest = longest.takeIf { sight.looking is FloorSight.Looking.Table && !sight.hasRung },
+                    action = stage::goThrough,
+                )
+            }
         }
     }
 }

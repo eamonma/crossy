@@ -106,6 +106,14 @@ internal data class FloorWords(val people: List<CrewPerson>, val you: String) {
             return FloorSaid.of(day(newest.completedAt), count, Copy.crews.laid.newest(title = CrewWords.puzzle(newest.face)))
         }
 
+        /** As long as any of those is, line for line, so that the card keeps one size while the table turns and only its
+         *  words change. */
+        fun longest(tiles: Map<Int, CrewTile>, of: Int): FloorSaid {
+            fun most(all: List<String>) = all.maxByOrNull { it.length }.orEmpty()
+            val turned = (0 until of).map { night(it, of, tiles[it]) } + night(of, of, null) + table(of)
+            return FloorSaid(most(turned.map { it.title }), (0..1).map { line -> most(turned.mapNotNull { it.lines.getOrNull(line) }) })
+        }
+
         /** The same with the table up and not yet turned. */
         fun table(all: Int): FloorSaid = FloorSaid.of(Copy.crews.laid.today, Copy.crews.laid.shown(count = all), Copy.crews.laid.turnBack)
     }

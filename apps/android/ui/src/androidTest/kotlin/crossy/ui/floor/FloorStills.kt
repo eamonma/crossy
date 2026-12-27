@@ -5,15 +5,20 @@ import androidx.test.platform.app.InstrumentationRegistry
 import crossy.floor.FloorWorld
 import crossy.floor.V2
 import crossy.floor.hand
+import crossy.floor.pressBell
 import crossy.floor.pressHand
 import crossy.floor.raiseTable
 import crossy.floor.setSound
-import crossy.floor.stand
+import crossy.floor.tableSeen
+import crossy.floor.takeTable
 import crossy.floor.takeUp
 import crossy.floor.turnBack
 import crossy.floor.turnHand
 import crossy.floor.turnOver
+import crossy.floor.turnTable
 import java.io.File
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -48,11 +53,23 @@ class FloorStills {
             turnHand(V2(-hand.radius * 0.55f, 0f))
             run(0.5f)
         } + Still("held-mini-day", 25, false) { takeUp(7); run(3f) } + Still("held-200-night", 200, true) { takeUp(150); run(3f) }
-    private val table = listOf(
-        Still("table-200-night", 200, true) {}, Still("table-200-day", 200, false) {},
-        Still("table-up-night", 50, true) { raiseTable(true); setSound(true); run(2f) }, Still("table-up-day", 200, false) { raiseTable(true); run(2f) },
-        Still("table-back-day", 50, false) { stand(FloorFixture.laid(50).standing(shown = 17)); turnBack(17); run(6f) },
-    )
+    private val table = FloorFixture.COUNTS.flatMap { count -> both("table-$count", count) { raiseTable(true); setSound(count % 2 == 0); run(2f) } } +
+        both("table-back", 25) { turnBack(17); run(3f); setSound(true); pressBell(true); run(0.2f) } + Still("table-200-rest-day", 200, false) {}
+
+    /** A finger going round the rim at a steady speed, every fifth of a second. */
+    private val turning = (0..7).map { i ->
+        Still("turning-$i", 25, false) {
+            raiseTable(true)
+            run(2f)
+            val seen = tableSeen
+            fun rim(angle: Float) = seen.middle + V2(cos(angle), sin(angle)) * (seen.radius * 0.8f)
+            takeTable(rim(1.2f))
+            for (frame in 1..i * 24) {
+                turnTable(rim(1.2f - frame * 2.2f / 120))
+                step(1f / 120)
+            }
+        }
+    }
     private val sun = listOf(
         Still("sun-1-day", 1, false) { press(); drag(V2(0f, -0.9f)); runOut() },
         Still("sun-close-day", 25, false) { send(6); runOut(); look(170f, crystal.at + V2(0.5f, 0.3f), frame.size / 2f) },
@@ -72,7 +89,7 @@ class FloorStills {
     @Test
     fun stills() {
         val only = only ?: return assumeTrue("not asked for", false)
-        for (still in counts + held + table + sun + playing) {
+        for (still in counts + held + table + turning + sun + playing) {
             if (only !in still.name && only != "all") continue
             val bench = FloorBench(still.count, still.isDark)
             bench.press(FloorPressed("November 30, 2026", listOf("You", "Ivo", "Sena Aydın", "Tomas"), "189 squares"))

@@ -107,4 +107,18 @@ class FloorFixtureTests {
         assertEquals(FloorFixture.puzzles(25).map { it.squares.toList() }, laid.puzzles.map { it!!.squares.toList() })
         assertTrue(laid.standing().size > 5)
     }
+
+    /** While the table turns only the card's words change, and not its size. */
+    @Test
+    fun `nothing the card says of a turned table is longer than what it is made as large as`() {
+        for (count in FloorFixture.COUNTS) {
+            val tiles = FloorFixture.answer(count).tiles
+            val longest = FloorWords.longest(tiles, count)
+            assertEquals(2, longest.lines.size)
+            for (said in (0..count).map { FloorWords.night(it, count, tiles[it]) } + FloorWords.table(count)) {
+                assertTrue(said.title.length <= longest.title.length && said.lines.size <= 2)
+                for ((a, b) in said.lines.zip(longest.lines)) assertTrue(a.length <= b.length, "$a, $b")
+            }
+        }
+    }
 }

@@ -93,6 +93,9 @@ internal class FloorLook(private val on: GridGround) {
     val notch = if (isDark) V3(0.42f, 0.45f, 0.55f) else V3(0.73f, 0.66f, 0.55f)
     val seat = if (isDark) V3(0.47f, 0.5f, 0.6f) else V3(0.69f, 0.66f, 0.59f)
 
+    /** The bell's dome, the one warm metal on the floor. */
+    val brass = if (isDark) V3(1f, 0.84f, 0.58f) else V3(0.79f, 0.655f, 0.41f)
+
     /** Words pressed into clay. */
     val pressed = if (isDark) V3(0.15f, 0.17f, 0.22f) else V3(0.42f, 0.37f, 0.29f)
 

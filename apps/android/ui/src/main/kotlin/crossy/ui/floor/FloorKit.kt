@@ -82,6 +82,8 @@ internal class FloorKit(private val steps: FloorSteps, sources: Map<String, Floo
         private set
     lateinit var bell: FloorSolid
         private set
+    lateinit var button: FloorSolid
+        private set
     lateinit var crystal: FloorSolid
         private set
 
@@ -96,6 +98,7 @@ internal class FloorKit(private val steps: FloorSteps, sources: Map<String, Floo
         table = FloorSolid(FloorShapes.table())
         chair = FloorSolid(FloorShapes.chair())
         bell = FloorSolid(FloorShapes.bell())
+        button = FloorSolid(FloorShapes.button())
         crystal = FloorSolid(FloorShapes.crystal())
     }
 

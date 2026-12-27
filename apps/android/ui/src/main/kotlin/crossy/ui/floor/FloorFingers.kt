@@ -13,6 +13,7 @@ import crossy.floor.letGoHand
 import crossy.floor.letGoPinch
 import crossy.floor.letGoTable
 import crossy.floor.pinchHand
+import crossy.floor.pressBell
 import crossy.floor.pressHand
 import crossy.floor.putBack
 import crossy.floor.raiseTable
@@ -33,6 +34,9 @@ internal class FloorFingers(private val home: Home) {
         fun homeOf(kind: String): Int?
         fun takeUp(index: Int)
         fun setSound(on: Boolean)
+
+        /** Somebody has turned the table, and need not be shown that it turns. */
+        fun onTurned()
 
         /** Three fingers, tapped: a debug build's read-out. */
         fun onThree()
@@ -99,7 +103,7 @@ internal class FloorFingers(private val home: Home) {
         }
         if (table == TablePart.BELL) {
             grip.on = On.BELL
-            world.takeTable(grip.at)
+            world.pressBell(true)
         } else if (takesCrystal) {
             grip.on = On.CRYSTAL
             val isHome = world.crystal.isOnTable
@@ -128,7 +132,8 @@ internal class FloorFingers(private val home: Home) {
         for (grip in grips) {
             when (grip.on) {
                 On.CRYSTAL -> world.letGo(V2.ZERO)
-                On.RIM, On.BELL -> world.turnForward()
+                On.RIM -> world.turnForward()
+                On.BELL -> world.pressBell(false)
                 On.HAND -> world.letGoHand(V2.ZERO, wasTap = false)
                 else -> Unit
             }
@@ -152,10 +157,12 @@ internal class FloorFingers(private val home: Home) {
             if (!grip.hasMoved) return
             when (grip.on) {
                 On.CRYSTAL -> world.drag(world.onFloor(at) + grip.off)
-                On.RIM, On.BELL -> {
+                On.RIM -> {
                     world.turnTable(at)
                     home.sight.look(FloorSight.Looking.Table(world.shown))
                 }
+                // The button comes up under a finger that slides off, as any button does.
+                On.BELL -> world.pressBell(world.tableAt(at) == TablePart.BELL)
                 On.HAND -> world.turnHand(at - grip.from)
                 On.FLOOR -> if (world.isNear && grips.size == 1) world.look(world.camera.scale, world.onFloor(was), at)
                 On.OFF, On.SPENT -> Unit
@@ -180,7 +187,7 @@ internal class FloorFingers(private val home: Home) {
         grips -= grip
         if (pinch == null) {
             val isTap = !grip.hasMoved && !isCancelled && time - grip.since < TAP
-            goes(grip, world, isTap, if (isCancelled || !grip.hasMoved) V2.ZERO else speed(grip, time))
+            goes(grip, world, isTap, isCancelled, if (isCancelled || !grip.hasMoved) V2.ZERO else speed(grip, time))
         } else {
             world.letGoPinch()
         }
@@ -191,7 +198,7 @@ internal class FloorFingers(private val home: Home) {
         }
     }
 
-    private fun goes(grip: Grip, world: FloorWorld, isTap: Boolean, speed: V2) {
+    private fun goes(grip: Grip, world: FloorWorld, isTap: Boolean, isCancelled: Boolean, speed: V2) {
         when (grip.on) {
             On.CRYSTAL -> {
                 val isHome = world.crystal.isOnTable
@@ -203,10 +210,13 @@ internal class FloorFingers(private val home: Home) {
                     world.plan.closest(world.crystal.at)?.let(home::takeUp)
                 }
             }
-            On.RIM, On.BELL -> {
+            On.RIM -> {
                 world.letGoTable(grip.at, speed)
-                if (isTap && grip.on == On.BELL) home.setSound(!home.sight.hasSound)
-                else if (isTap) world.raiseTable(!world.isRaised)
+                if (isTap) world.raiseTable(!world.isRaised) else if (grip.hasMoved) home.onTurned()
+            }
+            On.BELL -> {
+                world.pressBell(false)
+                if (!isCancelled && world.tableAt(grip.at) == TablePart.BELL) home.setSound(!home.sight.hasSound)
             }
             On.HAND -> world.letGoHand(speed, isTap)
             On.OFF -> if (isTap) world.putBack()

@@ -7,6 +7,7 @@ import crossy.floor.V3
 import crossy.floor.raiseTable
 import crossy.floor.stand
 import crossy.floor.takeUp
+import crossy.floor.turnBack
 import crossy.ui.GridGround
 import kotlin.math.abs
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,12 +33,13 @@ class FloorNumbersTests {
     }
 
     @Test
-    fun `at rest there is a slab and its shade for every puzzle, the table, its chairs and its bell`() {
+    fun `at rest there is a slab and its shade for every puzzle, the table, its chairs and a bell`() {
         val (world, laid) = world(25)
         val now = numbers(world, laid)
         assertEquals(25, now.slabs.count)
-        assertEquals(26, now.shades.count, "and the table's")
-        assertEquals(1 + 4 + 1, now.solids.count)
+        assertEquals(27, now.shades.count, "and the table's and the bell's")
+        assertEquals(1 + 4 + 2, now.solids.count, "the bell with its button")
+        assertEquals(4, now.chairs)
         assertEquals(0, now.held.count)
         assertEquals(laid.standing().size, now.figures.count + now.inFront.count)
     }
@@ -48,6 +50,25 @@ class FloorNumbersTests {
         val now = numbers(world, laid)
         assertEquals(24, now.slabs.count)
         assertEquals(1, now.held.count)
+    }
+
+    /** With less motion nothing lifts: a puzzle that goes is seen through until it is gone. */
+    @Test
+    fun `turned back with less motion, a puzzle fades where it lies`() {
+        val (world, laid) = world(8)
+        fun gone(calm: Boolean): Pair<FloatArray, Boolean> {
+            world.isCalm = calm
+            world.turnBack(8)
+            repeat(600) { world.step(1f / 120) }
+            world.turnBack(7)
+            var frames = 0
+            while (world.here[7] > 0.5f && frames++ < 600) world.step(1f / 120)
+            return numbers(world, laid).let { it.slabs.row(7) to it.fades }
+        }
+        val (calm, fades) = gone(calm = true)
+        assertTrue(fades && calm[23] in 0.1f..0.9f && calm[2] < 0.05f && calm[12] == 1f, calm.toList().toString())
+        val (lifts, fades2) = gone(calm = false)
+        assertTrue(!fades2 && lifts[23] == 1f && lifts[2] > 0.3f)
     }
 
     @Test

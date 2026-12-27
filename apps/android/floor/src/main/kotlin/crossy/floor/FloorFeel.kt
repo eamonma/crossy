@@ -38,6 +38,13 @@ sealed interface FloorTold {
     /** Another puzzle begins to play. */
     data object Plays : FloorTold
 
+    /** The table has been still for a moment, and there are fewer puzzles or more than when it last was: who stands where
+     *  is to be asked again. */
+    data object Stands : FloorTold
+
+    /** The bell's button goes down. */
+    data object Button : FloorTold
+
     /** An animal comes down on its feet. */
     data class Foot(val force: Float) : FloorTold
 }
@@ -68,8 +75,9 @@ object FloorFeel {
         FloorTold.Gives -> listOf(Tap(0.6f, 0.35f))
         FloorTold.Stuck -> listOf(Tap(0.45f, 0.2f))
         FloorTold.Night -> listOf(Tap(0.32f, 0.8f))
+        FloorTold.Button -> listOf(Tap(0.42f, 0.5f))
         // Heard, where there is sound, and not felt.
-        FloorTold.Plays, is FloorTold.Foot -> emptyList()
+        FloorTold.Plays, is FloorTold.Foot, FloorTold.Stands -> emptyList()
     }
 }
 
@@ -98,6 +106,17 @@ class FloorGrain {
         return feel.intensity
     }
 
+    private var lastNight = -9.0
+
+    /** Whether this one is felt. The table turned fast goes past more puzzles than a hand can count, and they are
+     *  thinned; nothing else is. */
+    fun mayKnock(told: FloorTold, at: Double): Boolean {
+        if (told != FloorTold.Night) return true
+        if (at - lastNight < NIGHTS) return false
+        lastNight = at
+        return true
+    }
+
     /** A knock has the motor to itself: what is asked for next would cut it off. */
     fun knock(taps: List<FloorFeel.Tap>, at: Double) {
         if (taps.isEmpty()) return
@@ -110,6 +129,7 @@ class FloorGrain {
         private const val EVERY = 9f
         private const val LEAST = 0.03
         private const val KNOCK = 0.045
+        private const val NIGHTS = 0.045
 
         fun beat(tap: FloorFeel.Tap): Beat = when {
             tap.long > 0 -> Beat.LOW

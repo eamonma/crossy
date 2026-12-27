@@ -67,7 +67,7 @@ internal class FloorHand(private val context: Context) {
 
     fun feel(told: FloorTold, at: Double) {
         val taps = FloorFeel.taps(told)
-        if (taps.isEmpty()) return
+        if (taps.isEmpty() || !grain.mayKnock(told, at)) return
         grain.knock(taps, at)
         val beats = beats
         if (beats == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {

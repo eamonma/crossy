@@ -6,6 +6,7 @@ package crossy.ui.floor
 
 import crossy.floor.FloorCamera
 import crossy.floor.FloorLight
+import crossy.floor.FloorShapes
 import crossy.floor.FloorWorld
 import crossy.floor.Quat
 import crossy.floor.V2
@@ -15,7 +16,9 @@ import crossy.floor.bellPose
 import crossy.floor.crystalPose
 import crossy.floor.dim
 import crossy.floor.footOf
+import crossy.floor.liftOf
 import crossy.floor.pictured
+import crossy.floor.thereOf
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -71,7 +74,11 @@ internal class FloorNumbers {
     var isDark = false
         private set
     val isUp: Boolean get() = held.count > 0
-    val chairs: Int get() = solids.count - 2
+    val chairs: Int get() = solids.count - 3
+
+    /** Some of the slabs are only partly there, and what is under them is seen through them. */
+    var fades = false
+        private set
 
     /** [kinds]: the animals whose pictures have come, and the layer each is in. [layers]: how many puzzles the chip has
      *  room for. Where there are more the first solved are white. */
@@ -184,12 +191,14 @@ internal class FloorNumbers {
         val plays = world.playing
         val keeps = if (look.isDark) 0.86f else 0.8f
         var first = 0
+        fades = false
         for ((i, slab) in world.plan.slabs.withIndex()) {
             val puzzle = puzzles.getOrNull(i)
             val layer = if (puzzle == null || i < blanks) -1f else (i - blanks).toFloat()
             val count = (puzzle?.order?.size ?: 0).toFloat()
-            fun squares(part: FloorPart) = part.put(first.toFloat(), (puzzle?.stone?.cols ?: 0).toFloat(), (puzzle?.stone?.rows ?: 0).toFloat(), 0f)
-            val here = world.here[i]
+            fun squares(part: FloorPart, there: Float) =
+                part.put(first.toFloat(), (puzzle?.stone?.cols ?: 0).toFloat(), (puzzle?.stone?.rows ?: 0).toFloat(), there)
+            val here = world.thereOf(i)
             val held = world.held
             if (held != null && held.slab == i && held.up > UP) {
                 this.held.begin()
@@ -198,11 +207,11 @@ internal class FloorNumbers {
                 this.held.put(slab.size.x, slab.size.y, layer, 1f)
                 this.held.put(1 / max(slab.size.x, slab.size.y), held.along, held.settled, count)
                 this.held.put(world.behind, 0f)
-                squares(this.held)
+                squares(this.held, 1f)
             } else if (here > 0.01f) {
                 val rocking = world.rocking[i]
                 val playing = plays?.slab(i)
-                val up = rocking.sink + (1 - here) * 1.4f + (playing?.up ?: 0f)
+                val up = rocking.sink + world.liftOf(i) + (playing?.up ?: 0f)
                 var turn = world.turnOf(i)
                 if (playing != null && playing.turn != 0f) turn *= Quat.round(playing.turn, V3(0f, 1f, 0f))
                 val x = slab.middle.x
@@ -215,15 +224,20 @@ internal class FloorNumbers {
                 slabs.put(turn)
                 // Every board keeps its colour away from the light, a little under the glaze.
                 slabs.put(slab.size.x, slab.size.y, layer, if (plays == null || plays.isStopped) keeps else 1f)
-                slabs.put(0.25f + 0.75f * here, playing?.along ?: 1f, playing?.settled ?: 1f, count)
+                slabs.put(if (world.isCalm) 1f else 0.25f + 0.75f * here, playing?.along ?: 1f, playing?.settled ?: 1f, count)
                 slabs.put(0f, 0f, 0f, 1f)
-                squares(slabs)
+                squares(slabs, if (world.isCalm) here else 1f)
+                if (world.isCalm && here < 1) fades = true
             }
             first += puzzle?.squares?.size ?: 0
         }
         shades.begin()
         shades.put(0f, 0f, -0.073f, 0f)
         shades.put(world.table.radius * 1.5f, 0f, 0.08f, if (look.isDark) 0.6f else 0.3f)
+        val bell = world.bellPose
+        shades.begin()
+        shades.put(bell.at.x + bell.size * 0.08f, bell.at.y - bell.size * 0.12f, -0.0735f, 0f)
+        shades.put(bell.size * 2.1f, 0f, bell.size * 0.22f, if (look.isDark) 0.7f else 0.42f)
     }
 
     private fun fillSolids(world: FloorWorld, look: FloorLook, chairs: List<FloorChair>) {
@@ -247,6 +261,12 @@ internal class FloorNumbers {
         val bell = world.bellPose
         solids.begin()
         solids.put(bell.at, bell.size)
+        solids.put(bell.turn)
+        solids.put(look.white, 2f)
+        // Its dome, and whether there is sound, which the mark on its foot says.
+        solids.put(look.brass, if (world.bell.isOn) 1f else 0f)
+        solids.begin()
+        solids.put(bell.at - V3(0f, 0f, world.bell.down * FloorShapes.BUTTON_DOWN * bell.size), bell.size)
         solids.put(bell.turn)
         solids.put(look.white, 0f)
         solids.put(look.white, 0f)

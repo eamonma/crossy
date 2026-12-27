@@ -69,6 +69,8 @@ class FloorSounds(var isOn: Boolean) {
         is FloorTold.Bump -> play(Kind.SMALL, note, 0.1f + 0.25f * told.force, at, apart = 0.02)
         is FloorTold.Foot -> play(Kind.SMALL, note, 0.1f + 0.25f * told.force, at, apart = 0.02)
         FloorTold.Plays -> play(Kind.TICK, note, 0.16f, at, apart = 0.045)
+        // The bell itself is what is heard of its button.
+        FloorTold.Button, FloorTold.Stands -> null
     }
 
     /** One square goes in. Each person in a puzzle has a note of their own. */

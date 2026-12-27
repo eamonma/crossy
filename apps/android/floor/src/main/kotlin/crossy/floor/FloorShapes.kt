@@ -157,15 +157,39 @@ object FloorShapes {
         }
     }
 
-    /** The bell, one high to its shoulder, its lip at nothing. */
+    /** Where the dome and its button stand on the bell's foot, and how far the button goes down, for a foot of radius one. */
+    const val BELL_BACK = 0.2f
+    const val BUTTON_DOWN = 0.075f
+
+    /** A desk bell: a brass dome on a round foot, set back on it, with room before it for a mark. The number is 0 on the
+     *  foot and 1 on the dome. */
     fun bell(): FloorShape {
-        val lip = arc(V2(0.51f, 0.015f), 0.018f, -2.2f, 0.6f, steps = 5)
-        val side = listOf(
-            V2(0.46f, 0.1f), V2(0.4f, 0.24f), V2(0.365f, 0.42f), V2(0.345f, 0.6f), V2(0.3f, 0.76f), V2(0.2f, 0.89f), V2(0.09f, 0.945f),
-            V2(0.055f, 0.98f), V2(0.06f, 1.01f),
-        )
-        val knob = arc(V2(0f, 1.1f), 0.095f, -0.9f, HALF, steps = 8).fromTheMiddle()
-        return thrown(listOf(V2(0f, 0.03f), V2(0.45f, 0.03f), V2(0.49f, 0f)) + lip + side + knob, around = 40) { _, _ -> 0f }
+        val top = 0.15f
+        val foot = thrown(
+            listOf(V2(0f, 0f), V2(0.96f, 0f), V2(1f, 0.04f), V2(1f, top - 0.05f)) + arc(V2(0.95f, top - 0.05f), 0.05f, 0f, HALF, steps = 5) + V2(0f, top), around = 64,
+        ) { _, _ -> 0f }
+        // A rolled lip, and the dome in from it, so that from over it is a bell and not a ball.
+        val skirt = arc(V2(0.62f, top + 0.045f), 0.045f, -HALF, HALF * 1.2f, steps = 8) + V2(0.555f, top + 0.075f) + V2(0.555f, top + 0.075f)
+        val round = (0..16).map { i ->
+            val a = i / 16f * HALF * 0.93f
+            V2(0.54f * cos(a), top + 0.09f + 0.42f * sin(a))
+        }
+        val dome = thrown(skirt + round + V2(0.05f, top + 0.515f) + V2(0.05f, top + 0.62f), around = 56) { _, _ -> 1f }
+        val back = V3(0f, BELL_BACK, 0f)
+        val all = Clay()
+        for ((shape, off) in listOf(foot to V3.ZERO, dome to back)) for (i in 0 until shape.count) all.put(shape.place(i) + off, shape.way(i), shape.part(i))
+        return all.fired()
+    }
+
+    /** The bell's button, as it stands when nobody presses it. */
+    fun button(): FloorShape {
+        val low = 0.15f + 0.6f
+        return thrown(
+            listOf(V2(0f, low), V2(0.14f, low)) + arc(V2(0.14f, low + 0.045f), 0.045f, -HALF, HALF * 0.9f, steps = 8) + V2(0.07f, low + 0.1f) + V2(0f, low + 0.103f),
+            around = 36,
+        ) { _, _ -> 0f }.let { shape ->
+            Clay().also { out -> for (i in 0 until shape.count) out.put(shape.place(i) + V3(0f, BELL_BACK, 0f), shape.way(i), 0f) }.fired()
+        }
     }
 
     /** The crystal, its shoulder a little rounded. The number is 1 on its foot and 2 on its shoulder. */

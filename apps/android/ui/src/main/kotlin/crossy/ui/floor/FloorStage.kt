@@ -47,7 +47,10 @@ import kotlin.math.roundToInt
 /** What stands over each edge of the floor, in the phone's points. */
 internal data class FloorInsets(val top: Float, val left: Float, val bottom: Float, val right: Float)
 
-class FloorStage(context: Context) {
+/** [draws] is false only in the tests, which have no graphics chip and are not to wait for one. */
+class FloorStage internal constructor(context: Context, private val draws: Boolean) {
+    constructor(context: Context) : this(context, draws = true)
+
     private val context = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     internal val isDebug = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
@@ -69,6 +72,7 @@ class FloorStage(context: Context) {
     /** Where the crystal is on the screen, for whoever keeps the system's own swipes off it. In points. */
     internal var onCrystal: (V2, Float) -> Unit = { _, _ -> }
 
+    private val prefs = this.context.getSharedPreferences("crossy.floor", Context.MODE_PRIVATE)
     private val start = FloorStart()
     private val hand = FloorHand(this.context)
     private val speaker = FloorSpeaker(this.context)
@@ -198,12 +202,12 @@ class FloorStage(context: Context) {
     fun show(isUp: Boolean) {
         start.show(isUp)
         main.removeCallbacks(warden)
-        if (isUp) {
+        if (isUp && draws) {
             if (pen == null) begin()
             if (!start.hasGivenUp) main.post(warden)
             world?.comeBack()
             wake()
-        } else {
+        } else if (!isUp) {
             hush()
         }
         follow()
@@ -310,7 +314,7 @@ class FloorStage(context: Context) {
             this.world = it
             written = null
             fit()
-            it.arrive()
+            it.arrive(showsTurning = showsTurning())
             start.set(Need.PUZZLES, true)
         }
         world.paint(laid.puzzles.map { it != null })
@@ -318,6 +322,14 @@ class FloorStage(context: Context) {
         world.canOpen = laid.puzzles.map { it?.opens ?: false }
         wake()
         fetchAnimals()
+    }
+
+    /** The first few times somebody comes the table shows that it turns, unless they have turned it. */
+    private fun showsTurning(): Boolean {
+        val times = prefs.getInt(SHOWN, 0)
+        if (times >= SHOWINGS || isCalm) return false
+        prefs.edit().putInt(SHOWN, times + 1).apply()
+        return true
     }
 
     /** One at a time, away from the main thread, each coming up in its place as it is ready. */
@@ -521,10 +533,10 @@ class FloorStage(context: Context) {
         val time = seconds()
         for ((i, one) in told.withIndex()) {
             // A few in a frame are all a hand can tell apart.
-            if (i < 3) hand.feel(one, time)
+            if (i < 3 || one is FloorTold.Table) hand.feel(one, time)
             speaker.hear(one, note(one, world), time)
         }
-        if (FloorTold.Night in told) laid?.let { world.stand(it.standing(world.shown)) }
+        if (FloorTold.Stands in told) laid?.let { world.stand(it.standing(world.shown)) }
         val crystal = world.crystal
         val speed = if (crystal.isOnTable || crystal.high > 0.08f) 0f else crystal.speed.long * world.camera.scale
         hand.drag(speed, world.plan.slab(crystal.at) != null, dt, time)
@@ -539,6 +551,13 @@ class FloorStage(context: Context) {
     }
 
     // What there is to be said
+
+    /** As a frame would, for the tests, which have none. */
+    internal fun sayNow() {
+        val world = world ?: return
+        if (FloorTold.Stands in world.takeTold()) laid?.let { world.stand(it.standing(world.shown)) }
+        tell(world)
+    }
 
     private var pressedAt = -9.0
     private val saysAgain = Runnable { world?.let(::tell) }
@@ -664,6 +683,7 @@ class FloorStage(context: Context) {
         override fun homeOf(kind: String) = laid?.standing(this@FloorStage.world?.shown ?: 0)?.firstOrNull { it.kind == kind }?.slab
         override fun takeUp(index: Int) = this@FloorStage.takeUp(index)
         override fun setSound(on: Boolean) = this@FloorStage.setSound(on)
+        override fun onTurned() = prefs.edit().putInt(SHOWN, SHOWINGS).apply()
         override fun onThree() = this@FloorStage.onThree()
     })
 
@@ -685,4 +705,10 @@ class FloorStage(context: Context) {
     }
 
     private fun seconds(): Double = SystemClock.elapsedRealtime() / 1000.0
+
+    private companion object {
+        /** How many times the table has shown that it turns, and how many times it does. */
+        const val SHOWN = "turning"
+        const val SHOWINGS = 3
+    }
 }

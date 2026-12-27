@@ -3,6 +3,7 @@ package crossy.ui.floor
 import crossy.floor.FloorFrame
 import crossy.floor.FloorWorld
 import crossy.floor.V2
+import crossy.floor.bellSeen
 import crossy.floor.hand
 import crossy.floor.isUp
 import crossy.floor.stand
@@ -11,6 +12,8 @@ import crossy.floor.tableSeen
 import crossy.ui.floor.FloorSight.Looking
 import crossy.ui.GridGround
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -29,6 +32,7 @@ class FloorFingersTests {
     }
     private val sight = FloorSight()
     private var threes = 0
+    private var turned = 0
     private var time = 0.0
     private val fingers = FloorFingers(
         object : FloorFingers.Home {
@@ -38,6 +42,9 @@ class FloorFingersTests {
             override fun takeUp(index: Int) = world.takeUp(index)
             override fun setSound(on: Boolean) {
                 sight.hasSound = on
+            }
+            override fun onTurned() {
+                turned++
             }
             override fun onThree() {
                 threes++
@@ -211,5 +218,39 @@ class FloorFingersTests {
         val seen = world.tableSeen
         tap(seen.middle + V2(0f, seen.radius * 0.8f))
         assertTrue(world.isRaised)
+    }
+
+    @Test
+    fun `a finger that turns the rim turns the table, and what it shows`() {
+        world.send(6)
+        run(3.0)
+        val seen = world.tableSeen
+        fun rim(angle: Float) = seen.middle + V2(cos(angle), sin(angle)) * (seen.radius * 0.85f)
+        fingers.down(0, rim(1.2f), time)
+        for (i in 1..120) {
+            run(1.0 / 120)
+            fingers.move(0, rim(1.2f - 2f * i / 120), time)
+        }
+        assertTrue(world.shown in 20..23, "${world.shown}")
+        assertEquals(Looking.Table(world.shown), sight.looking)
+        fingers.up(0, time)
+        assertEquals(1, turned)
+        run(6.0)
+        assertEquals(25, world.shown)
+    }
+
+    @Test
+    fun `the bell is pressed for sound, and again for none`() {
+        val at = world.bellSeen.middle
+        tap(at)
+        assertTrue(sight.hasSound)
+        assertEquals(0, turned)
+        tap(at, long = 0.8)
+        assertFalse(sight.hasSound, "a slow press is a press")
+        // A finger that slides off it before it lifts has changed its mind.
+        slide(at, at + V2(-120f, 0f), over = 0.2)
+        assertFalse(sight.hasSound)
+        run(1.0)
+        assertEquals(0f, world.bell.down)
     }
 }

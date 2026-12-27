@@ -9,7 +9,8 @@ import kotlin.math.min
 
 class FloorAnimal internal constructor(
     val kind: String,
-    /** Its own place, on the puzzle it was earned at. */
+    /** The puzzle it was earned at, and its own place on that. */
+    internal var slab: Int,
     internal var home: V2,
 ) {
     var at: V2 = home
@@ -47,12 +48,13 @@ class FloorAnimal internal constructor(
 fun FloorWorld.stand(all: List<FloorWorld.Standing>) {
     val rides = rider?.let { animals[it] }
     val next = all.map { one ->
-        val known = animals.firstOrNull { it.kind == one.kind } ?: return@map FloorAnimal(one.kind, one.spot)
+        val known = animals.firstOrNull { it.kind == one.kind } ?: return@map FloorAnimal(one.kind, one.slab, one.spot)
         known.isLeaving = false
-        // Another puzzle is where it stands now, so it leaves wherever it was and walks there.
+        known.slab = one.slab
+        // Another puzzle is where it stands now. It walks there, or comes up there when it had gone with its own.
         if (known.home != one.spot) {
             known.home = one.spot
-            known.goesHome = true
+            if (known.here < 0.5f) known.at = one.spot else known.goesHome = true
         }
         known
     }
@@ -93,13 +95,18 @@ fun FloorWorld.hop(index: Int) {
 /** Where its feet are: on the floor, on the crystal, or on the way up. `y` is the floor's own, toward the reader. */
 fun FloorWorld.footOf(index: Int): V3 {
     val animal = animals[index]
-    val floor = V3(animal.at.x, animal.at.y, 0f)
-    if (animal.up == 0f) return V3(floor.x, floor.y, animal.high)
+    // It is lifted away with its puzzle.
+    val lift = if (goesWithSlab(index) && animal.at == animal.home) liftOf(animal.slab) else 0f
+    val floor = V3(animal.at.x, animal.at.y, lift)
+    if (animal.up == 0f) return V3(floor.x, floor.y, lift + animal.high)
     val top = V3(
         crystal.at.x, crystal.at.y + crystalSize * 0.12f, crystal.high + crystalSize * FloorShapes.CRYSTAL_HIGH * 0.97f,
     )
     return floor + (top - floor) * animal.up + V3(0f, 0f, animal.high)
 }
+
+/** Its puzzle is not here at the time the table is turned to, so neither is it, unless it is off on the crystal. */
+private fun FloorWorld.goesWithSlab(index: Int): Boolean = index != rider && animals[index].slab >= shown
 
 private val FloorWorld.room: Float get() = crystalSize * 0.92f + 0.1f
 
@@ -143,11 +150,13 @@ internal fun FloorWorld.leaveRider(speed: V2, goesHome: Boolean = false) {
 internal fun FloorWorld.stepHerd(dt: Float, shove: V2): Boolean {
     var isBusy = false
     for ((i, animal) in animals.withIndex()) {
-        val there = if (animal.isLeaving) 0f else 1f
+        val there = if (animal.isLeaving || goesWithSlab(i)) 0f else 1f
         if (animal.here != there) {
             isBusy = true
             animal.here = if (abs(animal.here - there) < 0.01f) there else ease(animal.here, there, 10f, dt)
         }
+        // No more of it than of the puzzle it stands on.
+        if (i != rider) animal.here = min(animal.here, here[animal.slab])
         val up = if (i == rider) 1f else 0f
         if (animal.up != up) {
             isBusy = true

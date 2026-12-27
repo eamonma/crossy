@@ -23,6 +23,8 @@ class FloorShapesTests {
     @Test fun crystal() = check(FloorShapes.crystal(), "crystal")
     @Test fun table() = check(FloorShapes.table(), "table")
     @Test fun bell() = check(FloorShapes.bell(), "bell")
+    @Test fun button() = check(FloorShapes.button(), "button")
+    @Test fun chairsHaveFaces() = assertTrue(FloorShapes.chair().count > 300)
 
     @Test
     fun `the crystal is as high as its shape says, and one across`() {
