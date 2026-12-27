@@ -31,6 +31,14 @@ extension CrossyAPIClient {
                 method: "GET", path: ["crews", crewId, "games"], query: pageQuery(nil, before)))
     }
 
+    /// `GET /crews/{id}/tiles`: the crew's solved puzzles where they lie, fifty at a time, the last laid first.
+    /// `before` is the number the last page ended at, nil for the first.
+    public func crewTiles(_ crewId: String, before: Int?) async throws -> CrewTiles {
+        try await send(
+            Endpoint(
+                method: "GET", path: ["crews", crewId, "tiles"], query: pageQuery(nil, before.map(String.init))))
+    }
+
     /// `GET /crews/link/{token}`: who a link is from, for anyone who holds it. It asks as nobody:
     /// the answer is the same for everyone, and someone signed out has no token to send.
     public func crewLinkView(_ token: CrewToken) async throws -> CrewLinkView {

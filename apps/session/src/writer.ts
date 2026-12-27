@@ -1,8 +1,8 @@
 // Postgres write adapter (DESIGN.md §4 adapters, §6 write-behind, §9 single-writer).
 // The session service is the single writer for game_state, cell_events, check_events,
-// check_vote_events and reaction_events (INV-7). Reaction records are written apart from the
-// rest, in their own insert (D34). Every flush is ONE transaction: append the buffered cellSet events to the
-// append-only cell_events log, the buffered checks to the append-only check_events log
+// check_vote_events, reaction_events and room_stays (INV-7). Reaction records and stays are
+// written apart from the rest, each in a statement of its own (D34, D41). Every flush is ONE
+// transaction: append the buffered cellSet events to the append-only cell_events log, the buffered checks to the append-only check_events log
 // (D27), and upsert the game_state snapshot together, so the restored snapshot-plus-log
 // pair is always internally consistent (INV-5). Both logs are append-only by grant
 // (INSERT + SELECT only), so this file never issues an UPDATE or DELETE against them;
@@ -15,6 +15,7 @@
 import type { CellSet } from "@crossy/engine";
 import type { Stats } from "@crossy/protocol";
 import type { Pool, PoolClient } from "pg";
+import type { Stay } from "./stays/recorder";
 
 /**
  * A snapshot flush the game_state guard refused (§9): the stored row already holds a newer
@@ -395,6 +396,40 @@ export async function insertReactionRecords(
 }
 
 /**
+ * Write stays (DESIGN.md §9, D41) in one statement of its own: a new one is inserted, and one already there
+ * is told when its person was last seen and when they went. Repeating it changes nothing, so a write that
+ * failed can be sent again, and one that has ended is never opened or moved. Only for people with a seat in
+ * the room: with an account deleted or somebody removed, their stays went with the seat, and one still open
+ * in memory must not bring any back.
+ */
+export async function upsertStays(
+  pool: Pool,
+  gameId: string,
+  stays: readonly Stay[],
+): Promise<void> {
+  if (stays.length === 0) return;
+  const iso = (ms: number): string => new Date(ms).toISOString();
+  await pool.query(
+    `insert into room_stays (game_id, user_id, came_at, seen_at, went_at)
+     select $1::uuid, s.user_id, s.came_at, s.seen_at, s.went_at
+       from unnest($2::uuid[], $3::timestamptz[], $4::timestamptz[], $5::timestamptz[])
+              as s(user_id, came_at, seen_at, went_at)
+      where exists (select 1 from memberships m
+                     where m.game_id = $1::uuid and m.user_id = s.user_id)
+     on conflict (game_id, user_id, came_at) do update
+       set seen_at = excluded.seen_at, went_at = excluded.went_at
+     where room_stays.went_at is null`,
+    [
+      gameId,
+      stays.map((s) => s.userId),
+      stays.map((s) => iso(s.cameAt)),
+      stays.map((s) => iso(s.seenAt)),
+      stays.map((s) => (s.wentAt === null ? null : iso(s.wentAt))),
+    ],
+  );
+}
+
+/**
  * The actor's persistence port (DESIGN.md §4 application ring depends on a port, the
  * adapter binds it to Postgres). The actor holds this, never a `Pool`, so its flush logic
  * stays testable and IO stays at the boundary.
@@ -438,6 +473,11 @@ export interface GamePersistence {
     gameId: string,
     records: readonly ReactionRecordRow[],
   ): Promise<void>;
+  /**
+   * The stay lane (D41): write when people were in the room, apart from the letters' transaction.
+   * Optional, so a port that keeps none leaves the actor as it was.
+   */
+  writeStays?(gameId: string, stays: readonly Stay[]): Promise<void>;
 }
 
 /** Bind the persistence port to a `pg` Pool (the crossy_session-role connection, §9). */
@@ -449,5 +489,6 @@ export function createPgPersistence(pool: Pool): GamePersistence {
       flushTerminalToPostgres(pool, gameId, events, checks, voteEvents, build),
     writeReactions: (gameId, records) =>
       insertReactionRecords(pool, gameId, records),
+    writeStays: (gameId, stays) => upsertStays(pool, gameId, stays),
   };
 }

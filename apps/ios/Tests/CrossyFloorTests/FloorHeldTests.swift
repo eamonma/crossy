@@ -1,0 +1,167 @@
+import CrossyFloor
+import XCTest
+import simd
+
+/// A puzzle taken up into the crystal: how it rises, turns, is pressed until it gives, and goes home.
+final class FloorHeldTests: XCTestCase {
+    private func held(_ slab: Int = 2, opens: Bool = true) -> FloorWorld {
+        var world = Floors.world()
+        world.canOpen = [opens, opens, opens, opens]
+        _ = world.runOut()
+        world.takeUp(slab)
+        world.run(2)
+        return world
+    }
+    private func middle(_ world: FloorWorld) -> SIMD2<Float> { world.hand.middle }
+
+    func test_pressed_thePuzzleComesUpIntoTheCrystal_andFillsTheHand() {
+        let world = held()
+        XCTAssertEqual(world.held?.slab, 2)
+        XCTAssertEqual(world.held?.up ?? 0, 1, accuracy: 0.01)
+        let pose = world.crystalPose
+        let seen = world.camera.see(pose.at + pose.turn.act(SIMD3(0, 0, 0.46)) * pose.size, in: world.frame)
+        XCTAssertEqual(seen.at.x, world.hand.middle.x, accuracy: 3)
+        XCTAssertEqual(seen.at.y, world.hand.middle.y, accuracy: 3)
+        XCTAssertEqual(pose.size * seen.scale, world.hand.radius, accuracy: world.hand.radius * 0.06)
+        XCTAssertLessThan(world.hand.radius, 220)
+    }
+
+    func test_inTheHandAtRest_nothingIsDrawn() {
+        var world = held()
+        XCTAssertTrue(world.runOut())
+        XCTAssertNotNil(world.held)
+    }
+
+    func test_itGoesThereFirst_overTheFloor() {
+        var world = Floors.world()
+        _ = world.runOut()
+        world.takeUp(1)
+        world.run(0.1)
+        XCTAssertNil(world.held)
+        XCTAssertTrue(world.isUp(1), "it is the one that is on its way up")
+        world.run(1.5)
+        XCTAssertEqual(world.held?.slab, 1)
+    }
+
+    func test_drawnAcross_itTurnsWithTheFinger_andGoesOverPastHalfway() {
+        var world = held()
+        XCTAssertTrue(world.pressHand(at: middle(world)))
+        world.turnHand(by: SIMD2(world.hand.radius * 0.4, 0))
+        XCTAssertGreaterThan(world.held!.turn, 0.3)
+        world.letGoHand(speed: .zero, wasTap: false)
+        world.run(3)
+        XCTAssertEqual(world.held!.turn, 0, accuracy: 0.02, "not far enough, so it comes back")
+        _ = world.pressHand(at: middle(world))
+        world.turnHand(by: SIMD2(world.hand.radius * 1.1, 0))
+        world.letGoHand(speed: .zero, wasTap: false)
+        world.run(3)
+        XCTAssertEqual(world.held!.turn, .pi, accuracy: 0.02)
+        XCTAssertTrue(world.held!.isOver)
+        // And a press brings it round again.
+        _ = world.pressHand(at: middle(world))
+        world.letGoHand(speed: .zero, wasTap: true)
+        world.run(3)
+        XCTAssertEqual(world.held!.turn, 0, accuracy: 0.02)
+        XCTAssertNil(world.takeOpened())
+    }
+
+    func test_drawnTheOtherWay_theSquaresComeOffAgain_andAllComeBack() {
+        var world = held()
+        _ = world.pressHand(at: middle(world))
+        world.turnHand(by: SIMD2(-world.hand.radius * 0.55, 0))
+        world.run(0.4)
+        let part = world.held!.along
+        XCTAssertGreaterThan(part, 0.2)
+        XCTAssertLessThan(part, 0.8)
+        XCTAssertLessThan(world.held!.settled, 0.1)
+        world.letGoHand(speed: .zero, wasTap: false)
+        world.run(4)
+        XCTAssertEqual(world.held!.along, 1)
+        XCTAssertEqual(world.held!.settled, 1, accuracy: 0.01)
+        XCTAssertEqual(world.held!.turn, 0, accuracy: 0.02)
+    }
+
+    func test_onlyAPressThatIsKeptUpOpensTheRoom() {
+        var world = held()
+        _ = world.pressHand(at: middle(world))
+        world.run(0.2)
+        world.letGoHand(speed: .zero, wasTap: true)
+        world.run(2)
+        XCTAssertNil(world.takeOpened())
+        _ = world.pressHand(at: middle(world))
+        world.run(1.6)
+        XCTAssertEqual(world.takeOpened(), 2)
+        XCTAssertNil(world.takeOpened(), "once")
+        world.comeBack()
+        world.run(1.5)
+        XCTAssertEqual(world.held?.slab, 2, "back from the room it is still in the hand")
+        XCTAssertEqual(world.held!.through, 0)
+    }
+
+    func test_twoFingersComingApart_goIn_andTogether_putItBack() {
+        var world = held()
+        world.pinchHand(by: 1.3)
+        world.run(0.5)
+        XCTAssertNil(world.takeOpened())
+        XCTAssertGreaterThan(world.held!.effort, 0.3)
+        world.pinchHand(by: 1.8)
+        world.run(1)
+        XCTAssertEqual(world.takeOpened(), 2)
+        var other = held()
+        other.pinchHand(by: 0.7)
+        other.run(2)
+        XCTAssertNil(other.held)
+    }
+
+    func test_aRoomTheReaderHasNoSeatIn_doesNotGive() {
+        var world = held(opens: false)
+        _ = world.pressHand(at: middle(world))
+        let told = world.run(3)
+        XCTAssertNil(world.takeOpened())
+        XCTAssertLessThan(world.held!.effort, 0.5)
+        XCTAssertEqual(told.filter { $0 == .stuck }.count, 1)
+    }
+
+    func test_pressedBesideIt_itGoesHome_andLandsOnce() {
+        var world = held()
+        XCTAssertFalse(world.pressHand(at: SIMD2(4, 4)))
+        world.letGoHand(speed: .zero, wasTap: true)
+        let told = world.run(2)
+        XCTAssertNil(world.held)
+        XCTAssertEqual(told.filter { if case .lands = $0 { true } else { false } }.count, 1)
+        XCTAssertLessThan(simd_distance(world.crystal.at, world.plan.slabs[2].middle), 0.02)
+        XCTAssertTrue(world.runOut())
+    }
+
+    func test_anAnimalOnItStepsOff_andGoesBackWhenItIsDown() {
+        let home = Floors.few.slabs[2].middle + SIMD2(0.2, 0.1)
+        var world = Floors.world(animals: [.init(kind: "closer", slab: 2, spot: home)])
+        _ = world.runOut()
+        world.takeUp(2)
+        world.run(3)
+        XCTAssertNil(world.rider)
+        XCTAssertNotEqual(world.plan.slab(at: world.herd[0].at), 2)
+        world.putBack()
+        world.run(1)
+        // It waits for the crystal to be off its place.
+        world.sitDown()
+        world.run(6)
+        XCTAssertLessThan(simd_distance(world.herd[0].at, home), 0.02)
+    }
+
+    func test_withLessMotion_itIsUpAndTurnedWithNoSwing() {
+        var world = Floors.world()
+        world.isCalm = true
+        _ = world.runOut()
+        world.takeUp(2)
+        var most: Float = 0
+        for _ in 0..<240 {
+            world.step(1 / 120)
+            most = max(most, world.held?.up ?? 0)
+        }
+        XCTAssertLessThanOrEqual(most, 1.001)
+        world.turnOver()
+        world.run(2)
+        XCTAssertEqual(world.held!.turn, .pi, accuracy: 0.02)
+    }
+}

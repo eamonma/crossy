@@ -82,16 +82,14 @@ public final class DisplayNameOnboardingModel {
         onSaved: @escaping (String) -> Void,
         maxAutoRetries: Int = 3,
         baseBackoff: TimeInterval = 0.6,
-        sleep: @escaping (TimeInterval) async -> Void = { seconds in
-            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-        }
+        sleep: ((TimeInterval) async -> Void)? = nil
     ) {
         self.draft = DisplayNameEntry.sanitize(prefill)
         self.submit = submit
         self.onSaved = onSaved
         self.maxAutoRetries = max(0, maxAutoRetries)
         self.baseBackoff = baseBackoff
-        self.sleep = sleep
+        self.sleep = sleep ?? { try? await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) }
     }
 
     /// The Continue button is enabled only when the sanitized draft is non-empty. A

@@ -54,14 +54,14 @@ public final class SlopRoomModel {
 
     init(
         roomId: String, you: String, port: any SlopPort, lately: SlopLately, onAsked: @escaping () -> Void = {},
-        sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+        sleep: (@MainActor (Duration) async throws -> Void)? = nil
     ) {
         self.roomId = roomId
         self.you = you
         self.port = port
         self.lately = lately
         self.onAsked = onAsked
-        self.sleep = sleep
+        self.sleep = sleep ?? { try await Task.sleep(for: $0) }
     }
 
     // MARK: What is true

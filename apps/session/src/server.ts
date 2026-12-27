@@ -485,8 +485,12 @@ export function createSessionServer(
         console.error(`drain flush fault for game ${actor.gameId}:`, error);
       }
     }
+    // Every room's letters are down. Now end the stays of everyone still here (D41), before their sockets
+    // close, and wait for the writes only once they have.
+    const stays = actors.map((actor) => actor.endStays());
     for (const client of wss.clients) client.close(1001, "server shutdown");
     await new Promise<void>((resolve) => wss.close(() => resolve()));
+    await Promise.all(stays);
   }
 
   // Bind the private internal listener (if any) before resolving, so a caller that reads
@@ -641,6 +645,8 @@ function handleConnection(
   ws.on("message", (data: RawData) => {
     // Any inbound frame resets liveness (PROTOCOL.md §9), heartbeat included, before routing.
     resetLiveness();
+    // And says that its person is here (D41).
+    if (actor !== null && connection !== null) actor.heard(connection);
     void frames
       .post(async () => {
         const raw = parseJson(data);
@@ -680,6 +686,9 @@ function handleConnection(
     }
     let wasLast = false;
     if (actor !== null && connection !== null) {
+      // A close that arrived was sent by somebody who was here until then. 1006 is the lack of one: the
+      // connection dropped, or was let go as silent, and they were last here when last heard (D41).
+      if (code !== 1006) actor.heard(connection);
       // If this was the user's last live socket, tell the rest they went away (PROTOCOL.md §9).
       wasLast = actor.removeConnection(connection);
       if (wasLast) {
@@ -746,6 +755,9 @@ function handleConnection(
         ws.close(1008, result.error.code);
         return;
       }
+      // Gone while the handshake read: their close has already been handled, so a connection attached now
+      // would never be taken off again, and its person would read as here for as long as the actor lives.
+      if (ws.readyState !== ws.OPEN) return;
       conn = {
         userId: result.userId,
         role: result.role,

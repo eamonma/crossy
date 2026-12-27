@@ -43,9 +43,8 @@ final class CrewVectorTests: XCTestCase {
                 "painting.json", "placement.json", "places.json",
                 // The API's alone: what an invitation is, and who is asked.
                 "quiet.json",
-                // The web's, until this app lays a crew's puzzles out.
                 "standing.json", "state.json",
-                // The API's alone: where each of a crew's puzzles lies as a stone of its own size.
+                // The API's alone: where a puzzle goes as a stone of its own size.
                 "stones.json",
                 "table.json",
             ])
@@ -295,6 +294,20 @@ final class CrewVectorTests: XCTestCase {
             (card.ended ? ["id": card.id, "ended": true] : ["id": card.id]) as [String: Any]
         }
         return ["crewId": group.crewId, "cards": cards]
+    }
+
+    // MARK: - standing.json
+
+    func test_standingVectors_whichPuzzleEachAnimalStandsOn() throws {
+        let cases = try CrewVectors.cases("standing.json", "standing", all: ["purpose", "standing"])
+        try each(cases, 5) { c, name in
+            try c.only(["name", "given", "then"])
+            let given = try c.inside("given")
+            try given.only(["leads", "shown"])
+            let leads = try given.get("leads", as: [Any].self).map { $0 as? String }
+            XCTAssertEqual(
+                standingOn(leads: leads, shown: try given.get("shown")), try c.get("then", as: [String: Int].self), name)
+        }
     }
 
     // MARK: - From the wire
