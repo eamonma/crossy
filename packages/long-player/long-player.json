@@ -12,7 +12,7 @@
   "names": {
     "high": 34,
     "edge": 64,
-    "lines": 48,
+    "lines": 52,
     "arc": 156,
     "between": 40,
     "drop": {
@@ -51,8 +51,10 @@
     "gap": 3.4,
     "empty": {
       "wide": 0.3,
-      "deep": 2.2
-    }
+      "deep": 2.2,
+      "dark": 0.5
+    },
+    "corner": 0.3
   },
   "label": {
     "r": 225,
@@ -893,7 +895,12 @@
       "Pa": -6,
       "ry": 2,
       "ra": -3,
-      "ro": -3
+      "ro": -3,
+      "K.": 10,
+      "R.": 10,
+      "A.": 6,
+      "X.": 8,
+      "k.": 10
     }
   },
   "colours": {
@@ -950,7 +957,8 @@
     "line": 0.775,
     "empty": 0.8,
     "label": 0.1,
-    "ink": 0.075
+    "ink": 0.075,
+    "drop": 0.5
   },
   "light": {
     "about": "The lights on a puzzle in the hand, as the reader has them: right, up and toward the reader. The puzzle turns and they do not.",
@@ -967,5 +975,31 @@
       "sky": [0.2, 0.207, 0.228],
       "earth": [0.1, 0.103, 0.115]
     }
+  },
+  "baked": {
+    "about": "How the two pictures hold it, a byte to a channel. Facing: (b - 128) / 127. How high it stands: b / high.times - high.under. How open it is to the sky: b / open.times, from how far it lies under what is about it, blurred that far and three times over.",
+    "facing": 127,
+    "high": {
+      "under": 16,
+      "times": 8
+    },
+    "open": {
+      "times": 200,
+      "blur": 9,
+      "over": 16,
+      "least": 0.35,
+      "most": 1.12
+    }
+  },
+  "hand": {
+    "about": "How far a finger turns it past its back, and tips it either way, in radians; and the seconds the back takes to come up on the clay where it was not ready.",
+    "past": 0.7,
+    "tips": 0.5,
+    "comes": 0.2
+  },
+  "ownFace": {
+    "about": "The phone's own face, for words the letters cannot say: its size in heights of these letters, and its weight.",
+    "size": 1.32,
+    "weight": 500
   }
 }

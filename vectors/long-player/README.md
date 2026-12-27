@@ -6,7 +6,7 @@ status: normative
 
 The back of a solved puzzle, worked out: where every square's piece of the line begins and ends and in which
 colour, how names are said, shortened and set, and what stands on the label. What it is and why is
-`design/crews/LONG-PLAYER.md`. The numbers in capitals' place below, as `line.long`, are keys of
+`design/crews/LONG-PLAYER.md`. Names like `line.long` below are keys of
 `packages/long-player/long-player.json`, which every platform reads and none repeats.
 
 | File           | Pins                                                                                    |

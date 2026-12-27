@@ -395,6 +395,32 @@
       ]
     },
     {
+      "words": "Søren K.",
+      "cut": true,
+      "width": 507.0,
+      "strokes": 12,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 59,
+          "first": [55.0, -84.0],
+          "last": [2.1845, -15.6348]
+        },
+        {
+          "stroke": 6,
+          "points": 2,
+          "first": [304.0, -68.0],
+          "last": [304.0, 0.0]
+        },
+        {
+          "stroke": 11,
+          "points": 2,
+          "first": [507.0, -1.0],
+          "last": [507.0, -0.5]
+        }
+      ]
+    },
+    {
       "words": "i",
       "cut": true,
       "width": 0.0,
