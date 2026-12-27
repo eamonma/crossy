@@ -416,10 +416,10 @@ export const asking = {
      */
     everyone: "Show everyone here",
     /**
-     * Ask someone who is away
-     * Note: Heading in the same menu over the faces and names of the people of the room who are not here now. Left out when nobody is away. Pressing a name asks that person about the clue.
+     * Ask one person
+     * Note: Heading in the same menu over the faces and names of the other people of the room, those who are away first. Left out when the reader is alone in the room. Pressing a name asks that person about the clue.
      */
-    away: "Ask someone who is away",
+    people: "Ask one person",
     /**
      * Ask {name} about {label}
      * Note: Spoken label of one person in that menu, on the list of people from the reader's crews, and on a face beside the line that says the room was called. Pressing asks the person. name is the person's, label the clue's name, like "36 Down".

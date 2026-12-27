@@ -33,9 +33,9 @@ messages:
   asking.menu.everyone:
     text: Show everyone here
     note: First item in the menu of a held clue. It calls the room to the clue, which lights the clue up for everybody who is in the room now. The heading over it is the clue's name and text.
-  asking.menu.away:
-    text: Ask someone who is away
-    note: Heading in the same menu over the faces and names of the people of the room who are not here now. Left out when nobody is away. Pressing a name asks that person about the clue.
+  asking.menu.people:
+    text: Ask one person
+    note: Heading in the same menu over the faces and names of the other people of the room, those who are away first. Left out when the reader is alone in the room. Pressing a name asks that person about the clue.
   asking.menu.person:
     text: "Ask {name} about {label}"
     args: { name: string, label: string }

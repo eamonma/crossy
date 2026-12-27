@@ -45,8 +45,10 @@ call button still calls the room (F3).
 **A3 What is in the menu,** in this order, and nothing else of this feature's:
 
 1. `asking.menu.everyone`, the call to the room (A7).
-2. `asking.menu.away`, and under it the people of the room who are not connected, by face and whole name, in
-   the order they joined. Spectators and guests are among them. The reader is not.
+2. `asking.menu.people`, and under it everybody else of the room, by face and whole name: those who are
+   not connected first, then those who are, each in the order they joined. Spectators and guests are among
+   them. The reader is not. Somebody connected can be asked too, since a laptop left open on the room is
+   connected and nobody is at it.
 3. `asking.menu.crews`, which opens a list of the people who share a crew with the reader and have no seat in
    the room, by face and name, each once, with `asking.crews.note`.
 
