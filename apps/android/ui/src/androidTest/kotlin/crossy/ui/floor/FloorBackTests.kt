@@ -3,6 +3,7 @@ package crossy.ui.floor
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.test.platform.app.InstrumentationRegistry
+import crossy.floor.FloorWorld
 import crossy.floor.V2
 import crossy.floor.V3
 import crossy.floor.hand
@@ -11,10 +12,10 @@ import crossy.floor.turnOver
 import crossy.longplayer.BackFacts
 import crossy.longplayer.Somebody
 import crossy.longplayer.There
+import crossy.longplayer.sidesOf
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.max
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertTrue
@@ -53,8 +54,8 @@ class FloorBackTests {
             val bench = FloorBench(1, back.isDark, animals = false)
             bench.back(back)
             for ((how, turn, tip) in listOf(Triple("level", half, 0f), Triple("tipped", half + 0.35f, -0.15f))) {
-                val longer = max(back.facts.rows, back.facts.cols).toFloat()
-                val got = bench.seen(turn, tip, V2(back.facts.cols / longer, back.facts.rows / longer))
+                val sides = sidesOf(back.facts.rows, back.facts.cols)
+                val got = bench.seen(turn, tip, V2(sides.wide.toFloat(), sides.tall.toFloat()))
                 val wanted = assets.open("$name-$how.webp").use(BitmapFactory::decodeStream)
                 FloorStills.write(got, "ref-$name-$how")
                 val (mean, far) = apart(got, wanted)
@@ -102,17 +103,65 @@ class FloorBackTests {
             val drawn = bench.draw(world)
             fun at(x: Float, y: Float): V3 {
                 // From its middle, in halves of its side.
-                val by = world.hand.radius * 0.655f * FloorBackLight.SHARE
+                val by = world.hand.radius * 0.768f
                 return drawn.at(world.hand.middle + V2(x, y) * by)
             }
             assertTrue("the clay: ${at(0.9f, 0.9f)}", at(0.9f, 0.9f).light > if (isDark) 0.5f else 0.85f)
-            assertTrue("the disc: ${at(0.55f, -0.5f)}", at(0.6f, -0.48f).least < 0.3f)
+            assertTrue("the disc, outside its line: ${at(0.64f, -0.49f)}", at(0.64f, -0.49f).most < 0.55f)
             /** The darkest there is in a strip along the top, between names and edge. */
             fun ink(from: Float, to: Float) = (0..40).minOf { i -> (0..12).minOf { j -> at(from + (to - from) * i / 40, -0.92f + j * 0.014f).light } }
             assertTrue("its number at the left: ${ink(-0.9f, -0.75f)}", ink(-0.9f, -0.75f) < 0.6f)
             assertTrue("and nothing at the right: ${ink(0.75f, 0.9f)}", ink(0.75f, 0.9f) > ink(-0.9f, -0.75f) + 0.2f)
             bench.close()
         }
+    }
+
+    /** Turned over at rest it is as wide and as tall as its front was, corner for corner, on the largest phone and the
+     *  smallest, square or not. */
+    @Test
+    fun theBackIsAsLargeAsTheFront() {
+        val laid = FloorHard.answer.let { FloorLaid.of(it.stones, it.tiles) }
+        for (frame in listOf(FloorBench.FRAME.copy(size = V2(440f, 956f)), FloorBench.FRAME.copy(size = V2(320f, 568f), top = 96f, bottom = 162f, strip = 138f))) {
+            for (id in listOf("four", "untitled", "narrow")) {
+                val i = FloorHard.IDS.indexOf(id)
+                val bench = FloorBench(12, isDark = false, animals = false, laid = laid)
+                bench.back(FloorBack(FloorWords(FloorHard.people(isLong = false), "you").back(FloorHard.answer.tiles.getValue(i + 1)), isDark = false))
+                val world = bench.world {
+                    this.frame = frame
+                    runOut()
+                    takeUp(i)
+                    run(4f)
+                }
+                val front = bench.sidesSeen(world)
+                world.turnOver()
+                world.run(4f)
+                val back = bench.sidesSeen(world)
+                println("$id on ${frame.size}: front $front, back $back")
+                assertTrue("$id: $front, $back", abs(back.x / front.x - 1) < 0.01f && abs(back.y / front.y - 1) < 0.01f)
+                bench.close()
+            }
+        }
+    }
+
+    /** How wide and how tall the puzzle in the hand is on the screen, in points: as far each way from the middle as it makes a
+     *  difference that it is there. */
+    private fun FloorBench.sidesSeen(world: FloorWorld): V2 {
+        val with = draw(world, scale = 3f)
+        val without = draw(world, scale = 3f, isHeld = false)
+        val middle = world.hand.middle
+        fun reach(way: V2): Float = listOf(-0.3f, -0.15f, 0f, 0.15f, 0.3f).map { aside ->
+            val from = middle + V2(way.y, way.x) * (aside * world.hand.radius)
+            var last = 0f
+            var at = 0f
+            // A point of it may look like what is behind it, and a few in a row do not.
+            while (at < last + 4) {
+                val p = from + way * at
+                if ((with.at(p, scale = 3f) - without.at(p, scale = 3f)).long > 0.04f) last = at
+                at += 1 / 3f
+            }
+            last
+        }.sorted()[2]
+        return V2(reach(V2(1f, 0f)) + reach(V2(-1f, 0f)), reach(V2(0f, 1f)) + reach(V2(0f, -1f)))
     }
 
     /** Baked here, on whatever this is, after the small one the floor bakes as it comes up. */

@@ -8,6 +8,7 @@
 package crossy.ui.floor
 
 import crossy.floor.FloorShapes
+import crossy.longplayer.Numbers
 
 internal object FloorShaders {
     /** How far the picture of the crystal's light goes, in the crystal's own radii. */
@@ -34,7 +35,7 @@ layout(std140) uniform Page {
   vec4 gem;                      // its foot's middle, and its radius
   vec4 glow;                     // the light in it, and how much it throws on the floor
   vec4 turn;                     // how it is turned
-  vec4 holds;                    // whether a puzzle is in it, which way that faces, and how dark the floor is
+  vec4 holds;                    // whether a puzzle is in it, which way that faces, how dark the floor is, half its back's picture
   vec4 picture;                  // the one all the squares make: its middle and size on the screen
   vec4 shows;                    // how much of it there is, and its layer
   vec4 ground, far, shade, paper, block, clay, notch, seat;
@@ -516,7 +517,9 @@ vec3 behind(vec3 p, vec3 d) {
 // The puzzle it holds stands on its foot, and is seen from there.
 vec4 held(vec2 q) {
   if (page.holds.x < .5) return vec4(0.);
-  vec2 u = vec2(q.x * page.holds.y, q.y) / .655 * .5 + .5;
+  vec2 u = vec2(q.x * page.holds.y, q.y) / ${Numbers.held.half} * .5 + .5;
+  // Its back is larger.
+  if (page.holds.y < 0.) u = (u - .5) * (${Numbers.held.half} / page.holds.w) + .5;
   return any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.))) ? vec4(0.) : textureLod(uBoard, u, fine);
 }
 // The light inside: a small bright seed, and the glass round that filled with it.
@@ -562,16 +565,20 @@ vec3 through(vec3 p, vec3 n, vec3 v, float ior) {
   return c + left * (page.sky.xyz + page.sunColour.xyz * .35);
 }
 vec4 glass(vec3 spot, vec3 facing, vec3 place, float part) {
-  fine = max(0., log2(max(length(dFdx(spot.xy)), length(dFdy(spot.xy))) * ${FloorBacks.SIDE}. / 1.31));
+  fine = max(0., log2(max(length(dFdx(spot.xy)), length(dFdy(spot.xy))) * ${FloorBacks.SIDE}. / 2. / page.holds.w));
   vec3 eye = normalize(place - page.eye.xyz), v = turned(vec4(-page.turn.xyz, page.turn.w), eye), n = normalize(facing);
-  vec3 c;
+  vec3 c; float there = 1.;
   // A hair inside the shape itself, which its rounded shoulder is not quite.
   vec2 on = spot.xy * min(1., .998 / max(length(spot.xy), 1e-4));
   vec3 p = vec3(on, min(spot.z, sqrt(BALL_R * BALL_R - dot(on, on)) + BALL_Z - 1e-3));
   bool isFoot = part > .5 && part < 1.5;
-  if (isFoot) {
-    // From beneath: the foot, ground flat, and the puzzle's back close behind it.
+  if (part > 2.5) {
+    // The puzzle's back, on the foot and larger than that: its corners go out over the rim.
     vec4 b = held(spot.xy);
+    c = b.rgb * b.rgb; there = b.a;
+  } else if (isFoot) {
+    // From beneath: the foot, ground flat, and over it the back, which is drawn last.
+    vec4 b = page.holds.y < 0. ? vec4(0.) : held(spot.xy);
     vec3 d = turned(page.turn, normalize(v + refract(v, n, 1. / 1.5) * .35));
     c = mix(behind(place, d) * .86 + .03, b.rgb * b.rgb, b.a);
   } else {
@@ -591,7 +598,7 @@ vec4 glass(vec3 spot, vec3 facing, vec3 place, float part) {
     vec3 slope = c * .55 + page.sky.xyz * .5 * pow(sat(dot(side.xy, normalize(vec2(-.6, .7)))), 2.);
     c = mix(c, slope, sm(.905, .92, far) * .9);
   }
-  return vec4(seen(c), 1.);
+  return vec4(seen(c), there);
 }
 """
     val gem = source(GEM, AROUND + SHAPE + GLASS + """

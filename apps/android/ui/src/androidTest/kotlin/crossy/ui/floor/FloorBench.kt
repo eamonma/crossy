@@ -51,8 +51,9 @@ internal class FloorBench(
         return FloorGlimpse.bitmap(on { renderer().readBack(back, light) }, FloorBacks.SIDE, FloorBacks.SIDE)
     }
 
-    fun draw(world: FloorWorld, scale: Float = 2f, chairs: List<FloorChair> = FloorFixture.chairs): Bitmap {
+    fun draw(world: FloorWorld, scale: Float = 2f, chairs: List<FloorChair> = FloorFixture.chairs, isHeld: Boolean = true): Bitmap {
         val numbers = FloorNumbers().apply { fill(world, look, laid.puzzles, chairs, kinds, back = this@FloorBench.back) }
+        if (!isHeld) numbers.emptyHand()
         val wide = (world.frame.size.x * scale).roundToInt()
         val high = (world.frame.size.y * scale).roundToInt()
         val read = on { renderer().draw(numbers, wide, high, onScreen = false).read() }
@@ -74,11 +75,11 @@ internal class FloorBench(
         val FRAME = FloorFrame(V2(411f, 914f), top = 116f, left = 12f, bottom = 136f, right = 12f)
 
         /** With everything made, the finish too. */
-        fun shop(sources: Map<String, FloorShaders.Source> = FloorKit.SOURCES): FloorShop = state(sources).also { (shop, state) ->
+        fun shop(sources: Map<String, FloorShaders.Source>? = null): FloorShop = state(sources).also { (shop, state) ->
             check(state == FloorShop.State.WHOLE) { shop.steps.steps.filter { it.error != null }.joinToString("\n") }
         }.first
 
-        fun state(sources: Map<String, FloorShaders.Source>): Pair<FloorShop, FloorShop.State> {
+        fun state(sources: Map<String, FloorShaders.Source>?): Pair<FloorShop, FloorShop.State> {
             val made = CompletableFuture<FloorShop.State>()
             lateinit var shop: FloorShop
             InstrumentationRegistry.getInstrumentation().runOnMainSync {

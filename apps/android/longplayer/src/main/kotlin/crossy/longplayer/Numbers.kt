@@ -33,6 +33,7 @@ object Numbers {
     val light = Light(file.o("light"))
     val baked = InBytes(file.o("baked"))
     val hand = Hand(file.o("hand"))
+    val held = Held(file.o("held"))
     val ownFace = Face(file.o("ownFace"))
     private val day = Colours(file.o("colours").o("day"))
     private val night = Colours(file.o("colours").o("night"))
@@ -182,6 +183,19 @@ object Numbers {
         val past = o.n("past").toFloat()
         val tips = o.n("tips").toFloat()
         val comes = o.n("comes").toFloat()
+    }
+
+    /** How large the back is in the hand, in the crystal's radii. [half]: the longer half of a puzzle on the crystal's foot, and
+     *  [shows] the share of that the front's picture has room for. [near], [far] and [deep]: how the front is seen through the
+     *  glass over it. [middle]: how far the point it is turned about is over the foot. */
+    class Held internal constructor(o: JsonObject) {
+        val half = o.n("half")
+        val shows = o.n("shows")
+        internal val near = o.o("lens").n("near")
+        internal val far = o.o("lens").n("far")
+        internal val deep = o.o("lens").n("deep")
+        val middle = o.n("middle")
+        internal val grown = o.n("grown")
     }
 
     /** The phone's own face, in heights of these letters. */

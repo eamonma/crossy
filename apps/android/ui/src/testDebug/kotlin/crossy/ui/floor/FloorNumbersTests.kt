@@ -4,11 +4,17 @@ import crossy.floor.FloorFrame
 import crossy.floor.FloorWorld
 import crossy.floor.V2
 import crossy.floor.V3
+import crossy.floor.crystalPose
+import crossy.floor.hand
+import crossy.floor.letGoHand
+import crossy.floor.pressHand
 import crossy.floor.raiseTable
 import crossy.floor.stand
 import crossy.floor.takeUp
 import crossy.floor.turnBack
+import crossy.floor.turnHand
 import crossy.floor.turnOver
+import crossy.longplayer.Numbers
 import crossy.ui.GridGround
 import kotlin.math.abs
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -177,5 +183,41 @@ class FloorNumbersTests {
         assertEquals(0f, at(V3.ZERO).y, 1e-6f)
         assertTrue(at(V3(0f, 0f, 0.1f)).z < at(V3.ZERO).z, "what is nearer has less depth")
         for (z in listOf(-0.1f, 0f, 0.2f)) assertTrue(at(V3(0f, 0f, z)).z in -1f..1f)
+    }
+
+    /** The corners of its back go out over the crystal's rim. However far a hand turns it they stay on the smallest screen,
+     *  over the bell and over the card with its way in. */
+    @Test
+    fun `the back of a puzzle stays on the screen, clear of the card and the bell`() {
+        val frames = listOf(
+            frame, FloorFrame(V2(440f, 956f), top = 116f, left = 12f, bottom = 162f, right = 12f, strip = 138f),
+            FloorFrame(V2(320f, 568f), top = 96f, left = 12f, bottom = 138f, right = 12f, strip = 138f),
+            FloorFrame(V2(360f, 640f), top = 96f, left = 12f, bottom = 162f, right = 12f, strip = 138f),
+        )
+        for (of in frames) {
+            val (world, _) = world(25) {
+                this.frame = of
+                takeUp(6)
+            }
+            world.turnOver()
+            repeat(600) { world.step(1f / 120) }
+            val reach = V2(Numbers.hand.past, Numbers.hand.tips)
+            for (x in listOf(-1f, 0f, 1f)) for (y in listOf(-1f, 0f, 1f)) {
+                world.pressHand(world.hand.middle)
+                // Its skin goes with the finger (FloorHeld).
+                world.turnHand(V2(reach.x * x * 0.92f, reach.y * y * 1.5f) * world.hand.radius)
+                val pose = world.crystalPose
+                val half = FloorNumbers.backHalf(world)
+                for (i in listOf(-1, 1)) for (j in listOf(-1, 1)) {
+                    val at = world.camera.see(pose.at + pose.turn.act(V3(i * half.wide.toFloat(), j * half.tall.toFloat(), 0f)) * pose.size, of).at
+                    val what = "$at on ${of.size}, turned ${world.held!!.turn}"
+                    assertTrue(at.x > 0 && at.x < of.size.x && at.y > 24, what)
+                    // The card has a title, two lines and the way in, 18 points over what is the phone's own.
+                    assertTrue(at.y < of.size.y - (of.bottom - of.strip) - 18 - 152, what)
+                }
+                world.letGoHand(V2.ZERO, wasTap = false)
+                repeat(600) { world.step(1f / 120) }
+            }
+        }
     }
 }

@@ -28,7 +28,7 @@ class LongPlayerPurityTest {
     @Test
     fun `no source of it imports anything but sums, and only Numbers reads a file`() {
         val sources = File(module, "src/main/kotlin/crossy/longplayer").listFiles { f -> f.extension == "kt" }.orEmpty()
-        assertEquals(9, sources.size)
+        assertEquals(10, sources.size)
         for (file in sources) {
             val text = file.readText()
             for (line in text.lines().filter { it.startsWith("import ") }) {

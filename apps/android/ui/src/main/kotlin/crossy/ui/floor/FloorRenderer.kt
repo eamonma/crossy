@@ -170,6 +170,7 @@ internal class FloorRenderer(private val shop: FloorShop) {
         whole(Name.COPY)
         bind(1, GLES30.GL_TEXTURE_2D, back?.picture ?: board?.picture ?: scene.picture)
         crystal()
+        if (now.isUp && now.isOver) plate()
         // Whoever stands before the crystal, or on it, is not behind the glass.
         GLES30.glEnable(GLES30.GL_BLEND)
         bind(0, GLES30.GL_TEXTURE_2D_ARRAY, pictures)
@@ -308,6 +309,19 @@ internal class FloorRenderer(private val shop: FloorShop) {
             aim(name, kit.crystal, 0, 0)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLES, from, to - from)
         }
+        GLES30.glDisable(GLES30.GL_CULL_FACE)
+    }
+
+    /** The back of what the crystal holds, over all of it: it is the nearest thing to whoever has turned it. What the screen
+     *  itself lets through stays none. */
+    private fun plate() {
+        GLES30.glEnable(GLES30.GL_CULL_FACE)
+        GLES30.glEnable(GLES30.GL_BLEND)
+        GLES30.glBlendFuncSeparate(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA, GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        aim(Name.GEM, kit.plate, 0, 0)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, kit.plate.count)
+        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        GLES30.glDisable(GLES30.GL_BLEND)
         GLES30.glDisable(GLES30.GL_CULL_FACE)
     }
 

@@ -18,11 +18,16 @@ import crossy.floor.crystalPose
 import crossy.floor.dim
 import crossy.floor.domePose
 import crossy.floor.footOf
+import crossy.floor.hand
 import crossy.floor.highOf
 import crossy.floor.largeOf
 import crossy.floor.pictured
 import crossy.floor.plays
 import crossy.floor.turnedBack
+import crossy.longplayer.Numbers
+import crossy.longplayer.Sides
+import crossy.longplayer.heldHalf
+import crossy.longplayer.sidesOf
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -115,7 +120,7 @@ internal class FloorNumbers {
         val held = world.held!!
         isOver = held.isOver
         this.back = back
-        if (isOver) FloorBackLight.fill(backLight, world.crystalPose.turn, look.isDark, world.plan.slabs[held.slab].size, if (back == null) 0f else backThere)
+        if (isOver) FloorBackLight.fill(backLight, world.crystalPose.turn, look.isDark, backHalf(world).let { V2(it.wide.toFloat(), it.tall.toFloat()) }, if (back == null) 0f else backThere)
         else fillBoard(light, look)
     }
 
@@ -157,7 +162,10 @@ internal class FloorNumbers {
         put(world.glow, world.gathers)
         put(pose.turn.x, pose.turn.y, pose.turn.z, pose.turn.w)
         val isUp = (world.held?.up ?: 0f) > UP
-        put(if (isUp) 1f else 0f, if (world.held?.isOver == true) -1f else 1f, world.dim, 0f)
+        val isOver = world.held?.isOver == true
+        val shows = if (isOver) backHalf(world).let { max(it.wide, it.tall) }.toFloat() / FloorBackLight.SHARE else 1f
+        holds = at
+        put(if (isUp) 1f else 0f, if (isOver) -1f else 1f, world.dim, shows)
         val picture = world.playing?.picture ?: 0f
         val star = if (picture > 0) star(world, kinds) else null
         if (star != null) {
@@ -178,6 +186,14 @@ internal class FloorNumbers {
         for (i in 0 until CHAIRS) put(chairs.getOrNull(i)?.let { colourOf(it, look) } ?: V3.ZERO)
         put(min(CHAIRS, chairs.size).toFloat(), 0f, 0f, 0f)
         check(at == PAGE)
+    }
+
+    private var holds = 0
+
+    /** The crystal as it is with nothing in it. For the tests, which see by that where a puzzle is. */
+    internal fun emptyHand() {
+        page[holds] = 0f
+        held.clear()
     }
 
     private fun fillBoard(light: FloorLight, look: FloorLook) {
@@ -393,6 +409,14 @@ internal class FloorNumbers {
 
         /** How far each of the bell's shades is moved, how soft it is, how dark, and how wide, in the foot's radii. */
         private val BELL_SHADES = arrayOf(floatArrayOf(0.05f, 0.14f, 0.34f, 2.04f), floatArrayOf(0.3f, 0.3f, 0.26f, 1.7f))
+
+        /** Half the sides of the back of the puzzle in the hand, in the crystal's radii. At rest it is as large on the screen as
+         *  the front is there, through the glass, and it comes to that as it turns. */
+        fun backHalf(world: FloorWorld): Sides {
+            val held = world.held ?: return Sides(0.0, 0.0)
+            val stone = world.plan.stones[held.slab]
+            return heldHalf(sidesOf(stone.rows, stone.cols), (world.frame.focal / world.hand.radius).toDouble(), held.turn.toDouble())
+        }
 
         /** From here up a puzzle is in the crystal, and not in its place. */
         private const val UP = 0.02f

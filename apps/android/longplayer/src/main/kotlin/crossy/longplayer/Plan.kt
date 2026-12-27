@@ -49,9 +49,9 @@ class Plan internal constructor(
 )
 
 fun planOf(back: BackFacts, own: OwnWidth): Plan {
-    val longer = max(back.rows, back.cols).toDouble()
-    val wide = back.cols / longer * 1000
-    val tall = back.rows / longer * 1000
+    val sides = sidesOf(back.rows, back.cols)
+    val wide = sides.wide
+    val tall = sides.tall
     val half = max(Numbers.slab.least, min(wide, tall) / 2)
     val scale = min(wide, tall) / 2 / half
     val line = lineOf(back.slots, back.squares, back.order, white = back.mask.sumOf { row -> row.count { it != '#' } })

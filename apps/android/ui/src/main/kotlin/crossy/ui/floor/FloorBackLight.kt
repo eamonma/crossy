@@ -15,10 +15,10 @@ internal object FloorBackLight {
     /** Ten rows of four, in the order the shader names them. */
     const val NUMBERS = 40
 
-    /** How much of what the crystal looks at a puzzle takes, as its front does. */
-    const val SHARE = 0.95f
+    /** How much of its picture the longer side of a puzzle takes: nearly all, and room for a smooth edge. */
+    const val SHARE = 0.98f
 
-    /** [turn]: how the crystal has the puzzle. [size]: the slab's. [there]: how far its back has come up on the clay. */
+    /** [turn]: how the crystal has the puzzle. [size]: its back's sides, whatever they are measured in. [there]: how far its back has come up on the clay. */
     fun fill(to: FloatArray, turn: Quat, isDark: Boolean, size: V2, there: Float) {
         // The puzzle's own right, up and out, as whoever looks at its back has them.
         val right = turn.act(V3(-1f, 0f, 0f))
@@ -71,6 +71,8 @@ uniform vec4 uBack[10]; uniform vec3 uPin;
 #define CLAY uBack[8].xyz
 #define THERE uBack[8].w    // the clay alone until what was baked is there
 #define SIZE uBack[9].xy    // its sides, the longer 1
+// Where in what was baked a point is, from the middle.
+vec2 on(vec2 p) { return vec2(.5) + p / SIZE * vec2(1., -1.); }
 float highAt(vec2 u) { return (texture(uShape, u).b * 255. / float(${Numbers.baked.high.times}) - float(${Numbers.baked.high.under})) * .001 * THERE; }
 vec3 rooted(vec3 c) { c = max(c, 0.); return sqrt(c / (1. + max(max(c.r, max(c.g, c.b)) - .92, 0.) * .75)); }
 vec3 round_(vec3 r) {
@@ -78,17 +80,17 @@ vec3 round_(vec3 r) {
   return c + SKY * 1.6 * smoothstep(.55, .95, dot(r, BAR));
 }
 // What of its own hills stands between a point and the sun.
-float sunlit(vec2 u, float h) {
-  float s = 1.; vec2 way = SUN.xy / max(SUN.z, .12) / SIZE * vec2(1., -1.);
+float sunlit(vec2 p, float h) {
+  float s = 1.; vec2 way = SUN.xy / max(SUN.z, .12);
   float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   for (int i = 0; i < 16; i++) {
     float k = (float(i) + .35 + j) / 16.; k = k * k * .05 + .0006;
-    s = min(s, 1. - smoothstep(-.0004 - k * .10, .0009 + k * .05, highAt(u + way * k) - (h + k)));
+    s = min(s, 1. - smoothstep(-.0004 - k * .10, .0009 + k * .05, highAt(on(p + way * k)) - (h + k)));
   }
   return s;
 }
 void main() {
-  vec2 u = vec2(vU.x, 1. - vU.y), p = (vU - .5) * SIZE;
+  vec2 p = (vU - .5) * SIZE, u = on(p);
   vec4 shape = texture(uShape, u) * 255., coat = texture(uCoat, u);
   vec2 lean = (shape.rg - 128.) / float(${Numbers.baked.facing}) * THERE;
   vec3 n = vec3(lean, sqrt(max(0., 1. - dot(lean, lean))));
@@ -97,7 +99,7 @@ void main() {
   float gloss = min(1., sheen * 2.), wheel = max(0., sheen * 2. - 1.);
   float px = fwidth(p.x);
   float metal = uPin.z > 0. ? (1. - smoothstep(uPin.z - px, uPin.z + px, length(p - vec2(uPin.x, -uPin.y)))) * THERE : 0.;
-  float shone = sunlit(u, highAt(u));
+  float shone = sunlit(p, highAt(u));
   vec3 a = c * c, sun = SUNLIGHT * shone;
   // The lights are near enough that they are not the same from one side of it to the other.
   vec3 v = normalize(VIEW - vec3(p * .42, 0.)), r = reflect(-v, n), h = normalize(SUN + v);

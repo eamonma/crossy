@@ -14,7 +14,7 @@ data class FloorFrame(
     val strip: Float = FloorBell.STRIP,
 ) {
     /** How far the eye is, in points. Far, so the lean is slight. */
-    internal val focal: Float get() = 3.4f * max(size.x, size.y)
+    val focal: Float get() = 3.4f * max(size.x, size.y)
     internal val room: V2 get() = V2(max(1f, size.x - left - right), max(1f, size.y - top - bottom))
 }
 

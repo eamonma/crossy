@@ -49,7 +49,7 @@ class LongPlayerVectorTests {
 
     @Test
     fun `there is no file here that is not read`() {
-        val files = listOf("README.md", "baked.json", "label.json", "letters.json", "line.json", "names.json", "winding.json")
+        val files = listOf("README.md", "baked.json", "held.json", "label.json", "letters.json", "line.json", "names.json", "winding.json")
         assertEquals(files, folder.list().orEmpty().sorted())
     }
 
@@ -145,6 +145,44 @@ class LongPlayerVectorTests {
             assertEquals(case["then"].all { it["words"].s to it["high"].n }, got.map { it.words to it.high })
             for ((line, wanted) in got.zip(case["then"].jsonArray)) near(line.y, wanted["y"].n, within, line.words)
         }
+    }
+
+    @TestFactory
+    fun held(): List<DynamicTest> {
+        val file = read("held.json")
+        val (length, side) = file.within("length") to file.within("side")
+        return cases(file.getValue("held").jsonArray, 19) { case ->
+            val given = case["given"]
+            val then = case["then"]
+            val eye = given["eye"].n
+            val got = sidesOf(rows = given["tall"].n, cols = given["wide"].n)
+            val now = heldHalf(got, eye, given["turn"].n * PI / 180)
+            val rest = heldHalf(got, eye, PI)
+            fun Sides.both() = listOf(wide, tall)
+            for (k in 0..1) {
+                near(got.both()[k], then["sides"][k].n, side, "side")
+                near(now.both()[k], then["half"][k].n, length, "half")
+                // On the screen, and as large there as the front.
+                val seen = rest.both()[k] * eye / (eye - Numbers.held.middle)
+                near(seen, then["back"][k].n, length, "back")
+                near(seen, then["front"][k].n, length, "front")
+            }
+        }
+    }
+
+    @Test
+    fun `the back changes size with the angle and never at once, and not at all while the front is to the reader`() {
+        fun at(turn: Double) = heldHalf(Sides(1000.0, 1000.0), 16.0, turn).wide
+        val step = PI / 1800
+        var turn = 0.0
+        while (turn < PI * 1.25) {
+            assertTrue(abs(at(turn + step) - at(turn)) < 0.0005)
+            turn += step
+        }
+        assertEquals(Numbers.held.half, at(PI / 2), 1e-12)
+        assertEquals(Numbers.held.half, at(1.2))
+        // As far past its back as a hand can turn it, it is as large as at rest.
+        assertEquals(at(PI), at(PI + Numbers.hand.past), 1e-12)
     }
 
     @TestFactory

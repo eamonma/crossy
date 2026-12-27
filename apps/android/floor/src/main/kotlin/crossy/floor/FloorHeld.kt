@@ -413,7 +413,7 @@ val FloorWorld.crystalPose: FloorPose
         val size = mix(low.size * from.scale, hand.radius, u) * away / focal
         val turn = Quat.NONE.toward(FACING * Quat.round(held.turn, Y) * Quat.round(held.tipping.at, X), k)
         // In the hand it is turned about its middle, and not about its foot.
-        val back = turn.act(V3(0f, 0f, FloorShapes.CRYSTAL_HIGH * 0.42f * size * k))
+        val back = turn.act(V3(0f, 0f, FloorShapes.MIDDLE * size * k))
         return FloorPose(eye + (ray - FloorCamera.NEAR) * away - back, turn, size)
     }
 
