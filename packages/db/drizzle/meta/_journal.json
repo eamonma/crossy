@@ -232,6 +232,13 @@
       "when": 1798322473391,
       "tag": "0034_crew_stones",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798353651281,
+      "tag": "0035_room_stays",
+      "breakpoints": true
     }
   ]
 }

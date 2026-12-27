@@ -33,10 +33,9 @@ extension EndgameRoute {
     public static func read(
         fetch: @Sendable () async -> EndgameAnswer,
         parse: @Sendable (Data) -> T?,
-        sleep: @Sendable (Double) async -> Void = { seconds in
-            try? await Task.sleep(for: .seconds(seconds))
-        }
+        sleep: (@Sendable (Double) async -> Void)? = nil
     ) async -> EndgameRoute<T> {
+        let sleep = sleep ?? { try? await Task.sleep(for: .seconds($0)) }
         for attempt in 0..<tries {
             if Task.isCancelled { break }
             switch await fetch() {

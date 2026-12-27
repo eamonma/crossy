@@ -37,6 +37,7 @@ let package = Package(
         .library(name: "CrossyParty", targets: ["CrossyParty"]),
         .library(name: "CrossyCrews", targets: ["CrossyCrews"]),
         .library(name: "CrossySlop", targets: ["CrossySlop"]),
+        .library(name: "CrossyFloor", targets: ["CrossyFloor"]),
     ],
     targets: [
         // domain: reducer, navigation, comparator twin; frozen and pure (INV-9)
@@ -85,7 +86,7 @@ let package = Package(
             // screens (Sources/CrossyUI/Crews), which decide nothing of their own about crews, and
             // CrossySlop for Slop's (Sources/CrossyUI/Slop) likewise.
             name: "CrossyUI",
-            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop"],
+            dependencies: ["CrossyStore", "CrossyDesign", "CrossyCopy", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor"],
             resources: [
                 .copy("Resources/Crosstopher"), .process("Resources/Brand.xcassets"),
                 .process("Resources/AppIconPreviews.xcassets"), .copy("Resources/Kiln"),
@@ -104,6 +105,11 @@ let package = Package(
         // domain: Slop's waiting room (PROTOCOL.md §12e), pure: what a screen draws for an answer and what
         // may be typed, pinned by vectors/slop, the patterns as they are played, and the snake's rules.
         .target(name: "CrossySlop", dependencies: ["CrossyProtocol"]),
+        // domain: a crew's solved puzzles laid round its table (PROTOCOL.md §12d, "Puzzles laid out"), pure:
+        // where each lies, what is under a point, and how the crystal, the slabs and the animals move and
+        // are lit. It is stepped with the time passed in, and draws nothing.
+        .target(name: "CrossyFloor"),
+        .testTarget(name: "CrossyFloorTests", dependencies: ["CrossyFloor"]),
         .testTarget(name: "VectorRunnerTests", dependencies: ["CrossyEngine"]),
         // The vectors/studio reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyStudioTests", dependencies: ["CrossyStudio", "CrossyEngine"]),
@@ -141,6 +147,6 @@ let package = Package(
         // pattern); the shipping CrossyUI target still may not import it (AD-2).
         .testTarget(
             name: "CrossyUITests",
-            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop"]),
+            dependencies: ["CrossyUI", "CrossyEngine", "CrossyParty", "CrossyCrews", "CrossySlop", "CrossyFloor"]),
     ]
 )

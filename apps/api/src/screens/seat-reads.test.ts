@@ -252,10 +252,16 @@ async function readAsSeat(request: SeatReadRequest): Promise<SeatReadResult> {
       : { method: request.method, headers },
   );
   if (res.status < 400) {
-    // A served game view also answers with its invite code (PROTOCOL.md section 12b).
+    // A served game view also answers with its invite code, and with whether the game is over
+    // (PROTOCOL.md section 12b).
     if (request.method === "GET" && /^\/games\/[^/]+$/.test(request.path)) {
-      const view = (await res.json()) as { inviteCode: string | null };
-      return { status: res.status, inviteCode: view.inviteCode };
+      const view = (await res.json()) as Required<SeatReadResult>;
+      return {
+        status: res.status,
+        inviteCode: view.inviteCode,
+        completedAt: view.completedAt,
+        abandonedAt: view.abandonedAt,
+      };
     }
     return { status: res.status };
   }
