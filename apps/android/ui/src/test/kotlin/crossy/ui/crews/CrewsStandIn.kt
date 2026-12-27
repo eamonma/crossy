@@ -17,6 +17,7 @@ import crossy.protocol.CrewPage
 import crossy.protocol.CrewPerson
 import crossy.protocol.CrewPuzzleFace
 import crossy.protocol.CrewPuzzleOn
+import crossy.protocol.CrewTiles
 import crossy.protocol.CrewToken
 import crossy.protocol.EndedInvitation
 import crossy.protocol.Invitation
@@ -42,6 +43,9 @@ internal class CrewsStandIn : CrewsPort {
     var crewList: CrewsAnswer<List<Crew>> = CrewsAnswer.Got(emptyList())
     var page: CrewsAnswer<CrewPage> = offline
     var older: CrewsAnswer<CrewGames> = CrewsAnswer.Got(CrewGames(emptyList(), null))
+
+    /** The pages of laid puzzles, by the number each is asked for before. With none the server has no stones. */
+    val tiles = HashMap<Int?, CrewsAnswer<CrewTiles>>()
     var made: CrewsAnswer<Crew> = failed(CrewsFailure.Why.NotOpen)
     var changed: CrewsAnswer<Unit> = CrewsAnswer.Got(Unit)
     var joined: CrewsAnswer<JoinedInvitation> = offline
@@ -76,6 +80,10 @@ internal class CrewsStandIn : CrewsPort {
     }
     override suspend fun crew(crewId: String): CrewsAnswer<CrewPage> = page.also { note("crew $crewId") }
     override suspend fun crewGames(crewId: String, before: String): CrewsAnswer<CrewGames> = older.also { note("games $before") }
+    override suspend fun crewTiles(crewId: String, before: Int?): CrewsAnswer<CrewTiles> {
+        note("tiles $crewId ${before ?: "first"}")
+        return tiles[before] ?: CrewsAnswer.Got(CrewTiles(emptyList(), stones = null, nextBefore = null))
+    }
     override suspend fun makeCrew(body: MakeCrewRequest): CrewsAnswer<Crew> {
         lastMade = body
         note("make ${body.people?.joinToString(",") ?: body.name ?: "alone"}")

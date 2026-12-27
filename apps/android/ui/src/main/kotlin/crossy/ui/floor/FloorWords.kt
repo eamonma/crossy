@@ -1,0 +1,112 @@
+// What is said of a crew's floor: on the card under it, pressed into the back of a puzzle, and to a screen reader. The
+// words are copy/crews.yaml's (`crews.laid`), the twin of apps/web/src/crews/floor/floorWords.ts and iOS FloorWords.
+// INV-6: a name, a size and a count of squares, and never a letter. Pure.
+
+package crossy.ui.floor
+
+import crossy.protocol.CrewPerson
+import crossy.protocol.CrewSolve
+import crossy.protocol.CrewTile
+import crossy.protocol.WireTime
+import crossy.store.endgame.Animals
+import crossy.ui.CopyLists
+import crossy.ui.EndgameTitleCatalog
+import crossy.ui.copy.Copy
+import crossy.ui.crews.CrewWords
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+/** A few lines on the card: what it is, and what there is to say of that. */
+internal data class FloorSaid(val title: String, val lines: List<String> = emptyList()) {
+    val spoken: String get() = (listOf(title) + lines).joinToString(". ")
+
+    companion object {
+        fun of(title: String, vararg lines: String) = FloorSaid(title, lines.filter { it.isNotEmpty() })
+    }
+}
+
+/** What is pressed into the back of a puzzle. */
+internal data class FloorPressed(val date: String, val names: List<String>, val foot: String)
+
+internal data class FloorWords(val people: List<CrewPerson>, val you: String) {
+    /** Who was there, by name for the crew's people and counted for the rest. */
+    private fun names(solve: CrewSolve): List<String> {
+        val called = CrewWords.calledInCrew(people)
+        return people.filter { it.userId in solve.by }.map { if (it.userId == you) Copy.crews.you else called.getValue(it.userId) } +
+            if (solve.others > 0) listOf(Copy.crews.page.together.others(count = solve.others)) else emptyList()
+    }
+    private fun who(tile: CrewTile): String = CopyLists.names(names(tile.solve))
+    private fun whenSolved(tile: CrewTile): String {
+        val date = day(tile.completedAt)
+        return tile.solve.seconds?.let { Copy.crews.laid.solvedOn(date = date, time = CrewWords.time(it)) } ?: date
+    }
+
+    /** A puzzle under the crystal, or up in it, where there is room for how long it took. */
+    fun puzzle(tile: CrewTile, isUp: Boolean = false): FloorSaid =
+        FloorSaid.of(CrewWords.puzzle(tile.face), if (isUp) whenSolved(tile) else day(tile.completedAt), who(tile))
+
+    /** The same while it is played, with so many squares in. */
+    fun played(tile: CrewTile, placed: Int): FloorSaid = FloorSaid.of(CrewWords.puzzle(tile.face), squares(tile, placed), who(tile))
+
+    /** The same while it is pressed by somebody who had no seat in its room, and does not give. */
+    fun closed(tile: CrewTile): FloorSaid = FloorSaid.of(CrewWords.puzzle(tile.face), Copy.crews.laid.closed)
+
+    /** An animal, by the title it stands for. Null for a kind this build has no name for. */
+    fun animal(tile: CrewTile): FloorSaid? {
+        val lead = tile.lead?.takeIf { it.kind in Animals.KINDS } ?: return null
+        val name = EndgameTitleCatalog.format(camel(lead.kind) + ".name", emptyMap()) ?: return null
+        // Whom it is for: the crew's people by name, and everyone there for a title of the whole room.
+        val ids = lead.by.map { tile.people[it].userId }
+        val whom = if (ids.isEmpty()) tile.solve else CrewSolve(null, by = ids.filterNotNull(), others = ids.count { it == null })
+        return FloorSaid.of(
+            name, CopyLists.names(names(whom)),
+            Copy.crews.laid.earned(title = CrewWords.puzzle(tile.face), date = day(tile.completedAt)),
+        )
+    }
+
+    /** Everything about a puzzle in one breath, for whoever hears it. */
+    fun all(tile: CrewTile): String =
+        listOf(CrewWords.puzzle(tile.face), whenSolved(tile), who(tile), animal(tile)?.title.orEmpty()).filter { it.isNotEmpty() }.joinToString(". ")
+
+    fun pressed(tile: CrewTile): FloorPressed {
+        val names = names(tile.solve)
+        return FloorPressed(
+            date = day(tile.completedAt),
+            names = if (names.size > MOST) names.take(MOST - 1) + Copy.crews.more(count = names.size - MOST + 1) else names,
+            foot = Copy.crews.laid.all(count = tile.face.mask.sumOf { row -> row.count { it == '.' } }),
+        )
+    }
+
+    companion object {
+        /** The most names pressed into a back before the rest are counted. */
+        private const val MOST = 6
+
+        /** "22 December 2026", in the reader's own order. */
+        fun day(iso: String): String {
+            val at = WireTime.milliseconds(iso) ?: return ""
+            val locale = Locale.getDefault()
+            val pattern = runCatching { android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMMMyyyy") }.getOrNull()
+            val format = if (pattern != null) DateTimeFormatter.ofPattern(pattern, locale) else DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale)
+            return format.format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()))
+        }
+
+        fun squares(tile: CrewTile, placed: Int): String = Copy.crews.laid.squares(placed = placed, count = tile.order.size)
+
+        private fun camel(kind: String): String =
+            kind.split('-').mapIndexed { i, part -> if (i == 0) part else part.replaceFirstChar { it.uppercaseChar() } }.joinToString("")
+
+        /** The floor with the table turned to when so many of all of them were solved. [newest] is the last of those. */
+        fun night(shown: Int, of: Int, newest: CrewTile?): FloorSaid {
+            if (shown == 0) return FloorSaid.of(Copy.crews.laid.before, Copy.crews.laid.shown(count = 0))
+            val count = Copy.crews.laid.shown(count = shown)
+            if (shown >= of || newest == null) return FloorSaid.of(Copy.crews.laid.today, count)
+            return FloorSaid.of(day(newest.completedAt), count, Copy.crews.laid.newest(title = CrewWords.puzzle(newest.face)))
+        }
+
+        /** The same with the table up and not yet turned. */
+        fun table(all: Int): FloorSaid = FloorSaid.of(Copy.crews.laid.today, Copy.crews.laid.shown(count = all), Copy.crews.laid.turnBack)
+    }
+}

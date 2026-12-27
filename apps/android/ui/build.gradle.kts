@@ -45,6 +45,8 @@ dependencies {
     implementation(project(":crews"))
     // What may be typed for Slop, and what a waiting room's answer draws.
     implementation(project(":slop"))
+    // How a crew's floor moves, which crossy.ui.floor draws.
+    implementation(project(":floor"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
