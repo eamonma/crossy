@@ -41,6 +41,8 @@ import {
   KeyboardIcon,
   Pencil1Icon,
   Share1Icon,
+  SpeakerLoudIcon,
+  SpeakerOffIcon,
 } from "@radix-ui/react-icons";
 import { renderSVG } from "uqr";
 import type { GameStatus, ScreenOptions } from "@crossy/protocol";
@@ -544,6 +546,13 @@ function MenuRow({
 
 type Company = "solo" | "together";
 
+/** The reader's own switch for the room: on, no phone of theirs is told that somebody asked them about a
+ * clue in it (design/solve/ASKING.md A21). */
+export interface RoomMute {
+  readonly on: boolean;
+  readonly toggle: () => void;
+}
+
 /** The clock's state mark: a lit dot while live, a grey one while it connects, a check once
  * solved, nothing once ended. The lit dot is the success green: at six pixels gold read as grey. */
 function ClockGlyph({ mark }: { mark: ClockMark }) {
@@ -619,6 +628,7 @@ export function RoomPanel({
   inviteCode,
   link,
   onEnterParty,
+  mute = null,
 }: {
   title: string;
   author: string | null;
@@ -630,6 +640,7 @@ export function RoomPanel({
   inviteCode: string | null;
   link: RoomShareLink | undefined;
   onEnterParty?: (() => void) | undefined;
+  mute?: RoomMute | null;
 }) {
   const [view, setView] = useState<"menu" | "invite">("menu");
   if (view === "invite") {
@@ -668,7 +679,7 @@ export function RoomPanel({
           company={company}
         />
       </div>
-      {(invite || onEnterParty !== undefined) && (
+      {(invite || onEnterParty !== undefined || mute !== null) && (
         <>
           <div className={RULE} />
           <div className="-mx-1 flex flex-col">
@@ -691,6 +702,21 @@ export function RoomPanel({
                 label={Copy.party.name}
                 icon={<DesktopIcon aria-hidden />}
                 onClick={onEnterParty}
+              />
+            )}
+            {mute !== null && (
+              <MenuRow
+                label={
+                  mute.on ? Copy.asking.mute.unmute : Copy.asking.mute.mute
+                }
+                icon={
+                  mute.on ? (
+                    <SpeakerLoudIcon aria-hidden />
+                  ) : (
+                    <SpeakerOffIcon aria-hidden />
+                  )
+                }
+                onClick={mute.toggle}
               />
             )}
           </div>
@@ -1281,6 +1307,7 @@ export function GameToolbar({
   pencil = null,
   tvOptions = null,
   round = null,
+  mute = null,
   onBack,
 }: {
   title: string;
@@ -1329,6 +1356,8 @@ export function GameToolbar({
     readonly toggle: (byKeyboard: boolean) => void;
     readonly yours: (() => void) | null;
   } | null;
+  /** Null for a guest, whom no phone is told for, and once the game is over. */
+  mute?: RoomMute | null;
   onBack: () => void;
 }) {
   const [door, setDoor] = useState<Door | null>(null);
@@ -1441,6 +1470,17 @@ export function GameToolbar({
               inviteCode={inviteCode}
               link={link}
               onEnterParty={showsOnTv ? undefined : enterParty}
+              mute={
+                mute === null
+                  ? null
+                  : {
+                      on: mute.on,
+                      toggle: () => {
+                        close();
+                        mute.toggle();
+                      },
+                    }
+              }
             />
             {showsOnTv && (
               <ShowOnTv

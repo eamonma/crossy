@@ -21,11 +21,17 @@
   .toaster[data-sonner-toaster] {
     width: auto;
   }
+  /* And takes both offsets off the list item again, which left the pill off centre by one of them. */
+  .toaster[data-sonner-toaster] [data-sonner-toast] {
+    width: 100%;
+  }
 }
 
 /* The list item spans the toaster so the content-wide card can centre in it; unstyled Sonner
    leaves it content-wide at the left edge, and custom content arrives wrapped in one div. */
 .toaster [data-sonner-toast] {
+  /* What a toast offers can be pressed over a sheet too, which holds the rest of the page still. */
+  pointer-events: auto;
   left: 0;
   right: 0;
   width: 100%;

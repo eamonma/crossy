@@ -14,6 +14,7 @@ import { DEFAULT_RESOLVED_REACTION_SET } from "../reactions/reactionSet";
 import { endgameKeyAction } from "../endgame/endgameKeyMap";
 import { isCommandMenuKey } from "../commands/hotkey";
 import { STEP_KEY } from "../around/stepKey";
+import { ASK_KEY, takesAskKey } from "../asks/askKey";
 import { CALL_KEY, takesCallKey } from "../flare/callKey";
 import {
   GROUPS,
@@ -227,6 +228,7 @@ describe("every listed key is taken by its handler", () => {
       if (probe === CALL_KEY) continue; // the call, below
       if (probe === HIDE_KEY) continue; // the clues, below
       if (probe === STEP_KEY) continue; // everyone round the board, below
+      if (probe === ASK_KEY) continue; // asking about the clue, below
       const taken =
         keyEffect(boardEnv, probe, false) !== null ||
         rebusKeyEffect(boardEnv, new Map(), null, probe, false) !== null ||
@@ -268,6 +270,26 @@ describe("every listed key is taken by its handler", () => {
     expect(keyEffect(boardEnv, STEP_KEY, false)).toBeNull();
     for (const story of [true, false])
       expect(endgameKeyAction(STEP_KEY, { story, onButton: false })).toBeNull();
+  });
+
+  it("ASKING A5: @ opens the clue's menu, however the keyboard makes it, and nothing else in a room wants the key", () => {
+    const ask = shortcut("askAbout");
+    expect(ask.chords).toEqual([{ key: ASK_KEY }]);
+    expect(ask.scopes).toEqual(["board"]);
+    expect(takesAskKey({ key: "@", metaKey: false })).toBe(true);
+    expect(takesAskKey({ key: "@", metaKey: true })).toBe(false);
+    for (const key of ALL_KEYS)
+      if (key !== ASK_KEY)
+        expect(takesAskKey({ key, metaKey: false }), key).toBe(false);
+    for (const shift of [true, false]) {
+      expect(keyEffect(boardEnv, ASK_KEY, shift)).toBeNull();
+      expect(
+        rebusKeyEffect(boardEnv, new Map(), null, ASK_KEY, shift),
+      ).toBeNull();
+    }
+    expect(takesCallKey(ASK_KEY)).toBe(false);
+    for (const story of [true, false])
+      expect(endgameKeyAction(ASK_KEY, { story, onButton: false })).toBeNull();
   });
 
   it("REBUS R12: an open entry lists Enter to write it and Escape to cancel it", () => {

@@ -1,0 +1,73 @@
+// The one quiet line when somebody asks while the reader is in the room (design/solve/ASKING.md A14): who
+// asked, about what, and the clue's words. Pressing it goes to the clue; after going it offers the way
+// back.
+import { Copy } from "@crossy/copy/web";
+import { identityColor } from "../ui/identityRoster";
+import { useTheme } from "../ui/useTheme";
+import { RoomLine } from "../flare/RoomLine";
+import type { LineAct } from "../flare/RoomLine";
+import { AskFaces } from "./AskFaces";
+import type { AskShown } from "./useAskLine";
+import type { Askable } from "./people";
+import { askedLine, clueName } from "./words";
+
+export function AskLine({
+  shown,
+  phase,
+  reduced,
+  people,
+  names,
+  onClue,
+  onGo,
+  onBack,
+  onDismiss,
+  onFocusLost,
+}: {
+  shown: AskShown;
+  phase: "on" | "fading";
+  reduced: boolean;
+  people: readonly Askable[];
+  names: string;
+  /** The reader's cursor is on the clue already. */
+  onClue: boolean;
+  onGo: () => void;
+  onBack: () => void;
+  onDismiss: () => void;
+  onFocusLost: () => void;
+}) {
+  const isDark = useTheme().theme === "dark";
+  const { clue, went } = shown;
+  const go: LineAct | null =
+    went !== null || onClue
+      ? null
+      : { label: Copy.asking.goTo({ label: clueName(clue) }), run: onGo };
+  return (
+    <RoomLine
+      about="ask"
+      phase={phase}
+      reduced={reduced}
+      who={identityColor(people[0]?.color ?? "", isDark)}
+      go={go}
+      back={
+        went === null || went.word === null
+          ? null
+          : {
+              label: Copy.room.flare.back({ label: clueName(went.word) }),
+              run: onBack,
+            }
+      }
+      onDismiss={onDismiss}
+      onFocusLost={onFocusLost}
+    >
+      <AskFaces people={people} px={22} />
+      <span className="min-w-0 truncate font-semibold text-text">
+        {askedLine(names, clue)}
+      </span>
+      {went === null && (
+        <span className="min-w-0 flex-1 basis-0 truncate text-text-muted">
+          {clue.text ?? ""}
+        </span>
+      )}
+    </RoomLine>
+  );
+}

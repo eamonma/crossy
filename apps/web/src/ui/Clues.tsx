@@ -16,6 +16,7 @@ import type { Clue } from "../domain/types";
 import type { CluePresence, SolverEntry } from "./roster";
 import { ClueText } from "./ClueText";
 import { clueRowLabel } from "./clueLines";
+import { joinSeries } from "./listJoin";
 import { Divider, cx } from "./primitives";
 import { identityColor } from "./identityRoster";
 import { useTheme } from "./useTheme";
@@ -23,6 +24,11 @@ import { PanelTabs, type PanelTab } from "./PanelTabs";
 import { keepInView } from "./keepInView";
 import { useReducedMotion } from "./settings/useReducedMotion";
 import { useFrameState } from "../solveLayout/SolveFrame";
+import { AskFaces } from "../asks/AskFaces";
+import { useClueAsks } from "../asks/clueAsks";
+import type { ClueMark } from "../asks/clueAsks";
+import type { PressOn } from "../asks/useCluePress";
+import { clueKey } from "../asks/marks";
 import { Button } from "@/components/ui/button";
 import { SkeletonText } from "@/components/ui/skeleton";
 import {
@@ -91,6 +97,51 @@ export function clueOn(
   return clues.find((c) => c.direction === direction && c.cells.includes(cell));
 }
 
+/** What asking about a clue gives the element that draws it (design/solve/ASKING.md): its mark, a hold or
+ * a right click that opens its menu, and the same as a named action for whoever cannot hold. All of it is
+ * nothing outside a room being solved, and there a clue is drawn as it always was. */
+function useClueAsk(clue: Clue | undefined, on: PressOn) {
+  const asks = useClueAsks();
+  if (asks === null || clue === undefined)
+    return {
+      mark: undefined,
+      press: undefined,
+      wasHeld: () => false,
+      action: null,
+    };
+  const mark = asks.marks.get(clueKey(clue));
+  if (!asks.opens(clue))
+    return { mark, press: undefined, wasHeld: asks.wasHeld, action: null };
+  const press = { ...asks.press(clue, on), "data-press": on };
+  return {
+    mark,
+    press,
+    wasHeld: asks.wasHeld,
+    action: (
+      <button
+        type="button"
+        className="sr-only"
+        // Reached by a screen reader and by voice; the keyboard has a key, and a list twice as long to
+        // step through helps nobody.
+        tabIndex={-1}
+        onClick={(e) => {
+          const element =
+            e.currentTarget.parentElement?.querySelector("[data-press]");
+          if (element instanceof HTMLElement)
+            asks.open({ clue, on, by: "key", element });
+        }}
+      >
+        {Copy.asking.menu.ask({
+          label: Copy.solve.clueName({
+            number: clue.number,
+            direction: clue.direction,
+          }),
+        })}
+      </button>
+    ),
+  };
+}
+
 /** The type steps the band's clue takes, largest first: one line, then two, then three. */
 const BAND_STEPS = ["lead", "body", "ui"] as const;
 
@@ -121,10 +172,13 @@ export function ClueStrip({
   loading?: boolean;
 }) {
   const prose = useRef<HTMLSpanElement>(null);
+  const tag = useRef<HTMLSpanElement>(null);
+  const { mark, press, action } = useClueAsk(clue, "band");
+  const said = mark?.tag;
   useLayoutEffect(() => {
     const el = prose.current;
     if (!el) return;
-    const fit = () => fitBand(el);
+    const fit = () => fitBandBeside(el, tag.current);
     fit();
     // A new width (the window, a line dragged) or the face arriving re-fits the clue.
     const resize = new ResizeObserver(fit);
@@ -137,13 +191,13 @@ export function ClueStrip({
       live = false;
       resize.disconnect();
     };
-  }, [clue]);
+  }, [clue, said]);
   return (
     <div
       data-part="clue-band"
       className={`${hidden ? "md:hidden" : "md:flex"} hidden min-h-0 flex-1 items-center`}
     >
-      <div className="flex w-full items-baseline">
+      <div className="flex w-full items-baseline" {...press}>
         {loading ? (
           <div className="min-w-0 flex-1 text-lead/7">
             <SkeletonText bar="w-2/3" />
@@ -156,9 +210,14 @@ export function ClueStrip({
                 direction: clue.direction,
               })}
             </span>
-            <span ref={prose} className="band-prose font-medium text-text">
+            <span
+              ref={prose}
+              data-clue-words
+              className="band-prose font-medium text-text"
+            >
               <ClueText clue={clue} />
             </span>
+            {mark !== undefined && <BandMark mark={mark} tag={tag} />}
           </>
         ) : (
           <span className="text-body text-text-subtle">
@@ -166,8 +225,46 @@ export function ClueStrip({
           </span>
         )}
       </div>
+      {action}
     </div>
   );
+}
+
+/** Whoever asked about the band's clue, at its right, and in words where the clue leaves the room. */
+function BandMark({
+  mark,
+  tag,
+}: {
+  mark: ClueMark;
+  tag: React.RefObject<HTMLSpanElement | null>;
+}) {
+  return (
+    <span className="ml-3 flex shrink-0 items-center gap-2 self-center">
+      <span
+        ref={tag}
+        aria-hidden
+        className="whitespace-nowrap text-ui text-text-muted"
+      >
+        {mark.tag}
+      </span>
+      <AskFaces people={mark.people} px={22} />
+      <span className="sr-only">{mark.spoken}</span>
+    </span>
+  );
+}
+
+/** Fit the clue with whoever asked about it in words beside it, or with their faces alone when the words
+ * would cost the clue a step of its type or a word of its own. */
+function fitBandBeside(el: HTMLElement, tag: HTMLElement | null): void {
+  if (tag === null) return fitBand(el);
+  tag.hidden = true;
+  fitBand(el);
+  const alone = [el.dataset.size, el.title].join();
+  tag.hidden = false;
+  fitBand(el);
+  if ([el.dataset.size, el.title].join() === alone) return;
+  tag.hidden = true;
+  fitBand(el);
 }
 
 /**
@@ -194,6 +291,7 @@ export function ClueBar({
   onPrev: () => void;
   onNext: () => void;
 }) {
+  const { mark, press, wasHeld, action } = useClueAsk(clue, "bar");
   return (
     <div
       data-part="clue-band"
@@ -211,8 +309,10 @@ export function ClueBar({
       </Button>
       <button
         type="button"
-        onClick={onOpen}
+        {...press}
+        onClick={() => !wasHeld() && onOpen()}
         disabled={loading}
+        aria-description={mark?.spoken}
         className="hit-target-y hit-target-low flex-1 min-w-0 flex items-center gap-2.5 px-1 py-2 text-left"
         aria-label={
           completed ? Copy.completion.showPanel : Copy.solve.clueList.show
@@ -235,7 +335,10 @@ export function ClueBar({
                 direction: clue.direction,
               })}
             </span>
-            <span className="min-w-0 truncate text-body font-medium text-text">
+            <span
+              data-clue-words
+              className="min-w-0 truncate text-body font-medium text-text"
+            >
               <ClueText clue={clue} />
             </span>
           </>
@@ -244,8 +347,14 @@ export function ClueBar({
             {Copy.solve.noWord}
           </span>
         )}
-        <ListBulletIcon className="ml-auto shrink-0 text-text-subtle" />
+        {/* Whoever asked stands where the list's icon does, so the clue keeps every letter it had. */}
+        {mark === undefined ? (
+          <ListBulletIcon className="ml-auto shrink-0 text-text-subtle" />
+        ) : (
+          <AskFaces people={mark.people} px={22} className="ml-auto" />
+        )}
       </button>
+      {action}
       <Button
         variant="ghost"
         size="icon-lg"
@@ -363,15 +472,22 @@ function ClueRow({
     filled !== undefined &&
     c.cells.every((cell) => filled.has(cell));
   const onClue = presence?.get(`${c.direction}-${c.number}`);
+  const { mark, press, wasHeld, action } = useClueAsk(c, "row");
   // The dimming lives on the content spans, not the whole button, so presence dots
   // keep full strength on a solved row (a child can never exceed its parent's opacity).
   const dim = solved && "opacity-40 group-hover:opacity-100";
-  return (
+  const row = (
     <button
       ref={active ? buttonRef : undefined}
       type="button"
-      onClick={() => onJump(c)}
-      aria-label={clueRowLabel(c, isRef)}
+      {...press}
+      data-ground={active ? (isCurrentAxis ? "own" : "crossing") : undefined}
+      onClick={() => !wasHeld() && onJump(c)}
+      aria-label={
+        mark === undefined
+          ? clueRowLabel(c, isRef)
+          : joinSeries([clueRowLabel(c, isRef), mark.spoken])
+      }
       className={cx(
         "group relative grid grid-cols-[3.2ch_1fr] w-full text-left cursor-pointer",
         active
@@ -392,11 +508,30 @@ function ClueRow({
       >
         {c.number}
       </span>
-      <span className={cx("py-1 pl-2 pr-4 text-ui text-text", dim)}>
+      <span
+        data-clue-words
+        className={cx("py-1 pl-2 pr-4 text-ui text-text", dim)}
+      >
+        {/* At the end of the first line, where most clues have nothing; a longer one flows round it. */}
+        {mark !== undefined && (
+          <AskFaces
+            people={mark.people}
+            px={18}
+            className={cx("float-right ml-1.5", onClue !== undefined && "mr-1")}
+          />
+        )}
         <ClueText clue={c} />
       </span>
       {onClue !== undefined && <PresenceDots people={onClue} />}
     </button>
+  );
+  return action === null ? (
+    row
+  ) : (
+    <>
+      {row}
+      {action}
+    </>
   );
 }
 
@@ -741,6 +876,15 @@ export function ClueSheet({
       <SheetContent
         side="bottom"
         showCloseButton={false}
+        // A toast over the sheet has faces to press (asks/CalledLine.tsx), and pressing one leaves the
+        // list as it is.
+        onInteractOutside={(e) => {
+          if (
+            e.target instanceof Element &&
+            e.target.closest("[data-sonner-toaster]") !== null
+          )
+            e.preventDefault();
+        }}
         className="md:hidden gap-0 p-0 rounded-t-2xl data-[side=bottom]:h-[75dvh]"
       >
         {analysisTab !== undefined ? (

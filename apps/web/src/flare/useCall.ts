@@ -7,7 +7,7 @@ import type { Direction } from "@crossy/engine";
 import type { Clue, Puzzle } from "../domain/types";
 import { HOLD_IDLE, holdDeadline, holdStep } from "./hold";
 import type { HoldEvent, HoldState } from "./hold";
-import { flareTarget, flareWord } from "./target";
+import { clueTarget, flareTarget, flareWord } from "./target";
 import { takesCallKey } from "./callKey";
 
 export { CALL_KEY } from "./callKey";
@@ -27,6 +27,9 @@ export interface Call {
   keyDown(key: string, repeat: boolean): boolean;
   /** The call key let go: true when it was the call key. */
   keyUp(key: string): boolean;
+  /** Call the room to a clue the sender need not be on (ASKING.md A7). Pressed on purpose, so it goes at
+   * once, and it rests with the button. */
+  toClue(clue: Clue, filled: ReadonlySet<number>): void;
 }
 
 export function useCall(opts: {
@@ -51,14 +54,15 @@ export function useCall(opts: {
   // Which control started the hold in progress, for the hint it earns.
   const source = useRef<CallSource>("button");
 
-  const step = useCallback((e: HoldEvent): void => {
+  type Target = { cell: number; direction: Direction };
+  const step = useCallback((e: HoldEvent, to?: Target): void => {
     const out = holdStep(stateRef.current, e);
     stateRef.current = out.state;
     setState(out.state);
     const o = live.current;
     if (out.hint) o.onHint(source.current);
     if (!out.send) return;
-    const target = flareTarget(o.puzzle, o.cursor);
+    const target = to ?? flareTarget(o.puzzle, o.cursor);
     if (target === null) return;
     o.store.flare(target.cell, target.direction);
     const word = flareWord(o.puzzle, target.cell, target.direction);
@@ -142,5 +146,16 @@ export function useCall(opts: {
     [step],
   );
 
-  return { state, button, keyDown, keyUp };
+  const toClue = useCallback(
+    (clue: Clue, filled: ReadonlySet<number>): void => {
+      if (!live.current.enabled) return;
+      step(
+        { type: "activate", at: Date.now() },
+        clueTarget(clue, live.current.cursor, filled),
+      );
+    },
+    [step],
+  );
+
+  return { state, button, keyDown, keyUp, toClue };
 }
