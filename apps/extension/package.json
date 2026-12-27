@@ -9,6 +9,7 @@
     "build": "pnpm run bundle --define:__CROSSY_DEV__=false && pnpm run assets",
     "build:dev": "pnpm run bundle --define:__CROSSY_DEV__=true && pnpm run assets",
     "build:firefox": "pnpm run build && node scripts/build-firefox.mjs",
+    "package": "pnpm run build:firefox && node scripts/package.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
