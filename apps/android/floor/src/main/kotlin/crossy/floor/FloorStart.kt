@@ -39,9 +39,11 @@ class FloorStart {
         if (if (isThere) there.add(need) else there.remove(need)) isAwake = true
     }
 
-    /** The page comes up, or goes. Nobody is waiting for what is not on the screen. */
+    /** The page comes up, or goes. Nobody is waiting for what is not on the screen, and what was on it before is not
+     *  there now until it is drawn again. */
     fun show(isUp: Boolean) {
         this.isUp = isUp
+        hasDrawn = false
         shown = null
         began = null
     }

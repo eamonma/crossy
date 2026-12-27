@@ -38,6 +38,10 @@ class FloorWorld(
         val tilt: V2 get() = V2(across.at, up.at)
         val sink: Float get() = down.at
         internal var isMoving = false
+
+        /** How it lies while nothing moves it, which is nearly always. */
+        internal val still: Quat = lies(level)
+        internal fun lies(tilt: V2): Quat = Quat.round(-turn, Z) * Quat.round(-tilt.x, X) * Quat.round(tilt.y, Y)
     }
 
     data class Table(val radius: Float) {
@@ -507,8 +511,7 @@ class FloorWorld(
     /** How a slab lies now, in what is drawn (FloorCamera): as it was set, and tipped. */
     fun turnOf(index: Int): Quat {
         val slab = rocking[index]
-        val tilt = slab.tilt + slab.level
-        return Quat.round(-slab.turn, Z) * Quat.round(-tilt.x, X) * Quat.round(tilt.y, Y)
+        return if (slab.isMoving) slab.lies(slab.tilt + slab.level) else slab.still
     }
     private fun stepSlabs(dt: Float): Boolean {
         var isBusy = false

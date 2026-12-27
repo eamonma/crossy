@@ -169,7 +169,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         pen.shop.leave()
         shop = null
         start.set(Need.SHADERS, false)
-        flying.set(0)
+        flying = AtomicInteger(0)
     }
 
     /** Everything from nothing: what may have gone wrong is not known. */
@@ -400,7 +400,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
             pen.shop.egl.aim(null)
             pen.renderer?.rest()
         }
-        flying.set(0)
+        flying = AtomicInteger(0)
     }
     private fun aim() {
         val surface = surface ?: return
@@ -414,7 +414,8 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     /** When the last frame was, on the screen's clock, and null after a rest. */
     private var last: Long? = null
     private var stepped: Long? = null
-    private val flying = AtomicInteger(0)
+    /** Frames handed over and not yet done, since the screen or the chip last changed. */
+    private var flying = AtomicInteger(0)
 
     /** Numbers for a frame, two more than are ever on their way at once. */
     private val spare = ArrayDeque(List(3) { FloorNumbers() })
@@ -480,7 +481,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
 
     private fun draw(pen: Pen, numbers: FloorNumbers) {
         val (wide, high) = points
-        flying.incrementAndGet()
+        val flight = flying.also { it.incrementAndGet() }
         pen.shop.run {
             var why: String? = null
             var isLost = false
@@ -508,13 +509,16 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
             if (why != null) times.broke(why)
             main.post {
                 spare.addLast(numbers)
-                if (this.pen !== pen) return@post
-                flying.decrementAndGet()
+                flight.decrementAndGet()
+                if (flying !== flight) return@post
                 if (isLost) {
                     start.lost(seconds())
                     beginAgain(isLost = true)
-                } else if (why == null && surface != null) {
+                } else if (why == null) {
                     sight.hasDrawn = true
+                } else {
+                    // Asked for once more, since nothing else may move. A few in a row and it is all made again.
+                    wake()
                 }
             }
         }

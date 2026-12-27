@@ -153,6 +153,19 @@ class FloorStartTests {
         assertEquals(Action.AGAIN, start.check(61.0))
     }
 
+    /** The screen the app comes back to has nothing on it, whatever it had before. */
+    @Test
+    fun `in front again, a frame is waited for as the first was`() {
+        val start = started()
+        start.drew(1.0)
+        start.show(false)
+        assertEquals(0.0, start.waited(50.0))
+        start.show(true)
+        assertNull(start.check(50.0))
+        assertEquals(2.0, start.waited(52.0))
+        assertEquals(Action.AGAIN, start.check(55.1))
+    }
+
     /** Android takes the chip away from an app behind another as a matter of course, and that is not a fault: what
      *  was there is made again, however often. */
     @Test
