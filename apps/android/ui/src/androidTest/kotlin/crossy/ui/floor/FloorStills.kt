@@ -186,6 +186,17 @@ class FloorStills {
                 write(bench.draw(world, scale = 3f, chairs = chairs), name)
                 if (id in listOf("four", "nine", "mini")) write(bench.draw(over(small), chairs = chairs), "$name-small")
                 if (id != "four" || isLong) continue
+                // From its front to its back under a finger, growing as it turns.
+                world.turnOver()
+                world.run(4f)
+                world.pressHand(world.hand.middle)
+                for ((step, degrees) in listOf(0, 45, 75, 85, 95, 105, 120, 139, 180, 220).withIndex()) {
+                    world.turnHand(V2(world.hand.radius * 0.92f * (degrees * Math.PI / 180).toFloat(), 0f))
+                    world.step(1f / 120)
+                    write(bench.draw(world, chairs = chairs), "back-over-$step-${if (isDark) "night" else "day"}")
+                }
+                world.letGoHand(V2.ZERO, wasTap = false)
+                world.run(4f)
                 // As far past its back as a finger takes it, and back.
                 for (step in 0..7) {
                     world.pressHand(world.hand.middle)
