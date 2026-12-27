@@ -196,6 +196,9 @@ internal class AroundMotion {
     companion object {
         const val FADE_SECONDS = 0.11
 
+        /** Nearer the board's own size than this, nobody round it is drawn (AroundPicture.people). */
+        const val HIDDEN = 0.95
+
         /** How far in a whole back gesture leans the board before it is let go of. */
         private const val LEAN = 0.3
 
