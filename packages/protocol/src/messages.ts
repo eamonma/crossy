@@ -4,6 +4,7 @@
 
 import type { Board, Direction, Role, Stats } from "./board";
 import type { ErrorCode } from "./errors";
+import type { AskedNotice } from "./asks/wire";
 import type { FlareMessage, FlareNotice } from "./flare";
 import type { MovePlaybackMessage, PlaybackNotice } from "./playback";
 import type {
@@ -349,6 +350,7 @@ export type EphemeralNotice =
   | CursorMessage
   | ReactionNotice
   | FlareNotice
+  | AskedNotice
   | PlaybackNotice
   | ScreensNotice
   | ScreenOptionsNotice
@@ -360,8 +362,9 @@ export type ServerMessage = SequencedEvent | EphemeralNotice;
 
 /**
  * Every message a screen seat receives (PROTOCOL.md §12b): what a member receives, with the seat's
- * own `welcome` in place of a member's. Its own union, so a member client's `welcome.self` keeps
- * its `{ userId, role }` shape; only the TV view decodes this one (`decodeSeatServerMessage`).
+ * own `welcome` in place of a member's, and never `asked`, which is for one person (§12h). Its own
+ * union, so a member client's `welcome.self` keeps its `{ userId, role }` shape; only the TV view
+ * decodes this one (`decodeSeatServerMessage`).
  */
 export type SeatServerMessage =
-  Exclude<ServerMessage, WelcomeMessage> | SeatWelcomeMessage;
+  Exclude<ServerMessage, WelcomeMessage | AskedNotice> | SeatWelcomeMessage;

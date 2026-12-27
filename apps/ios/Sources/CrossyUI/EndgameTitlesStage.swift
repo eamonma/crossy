@@ -579,6 +579,8 @@ struct EndgameTitlesRest: View {
     let frame: EndgameTitlesFrame
     /// One person's squares, lit on the board under this: the other tiles step away with their squares.
     var light: PersonalityLight? = nil
+    /// Everyone round the board: the tiles and the animals go with it as it steps back (Around/).
+    var around: AroundBoard? = nil
 
     var body: some View {
         let board = EndgameFiring.Board(frame.puzzle)
@@ -591,6 +593,7 @@ struct EndgameTitlesRest: View {
             canvas(EndgameKilnScene(tiles: [], animals: Self.animals(said, board: board)))
         }
         .animation(.easeOut(duration: PersonalityLight.fade), value: light?.userId)
+        .modifier(StepsBackWithBoard(around: around, camera: frame.camera, puzzle: frame.puzzle))
         .offset(x: frame.viewport.minX, y: frame.viewport.minY)
         .allowsHitTesting(false)
         .accessibilityHidden(true)

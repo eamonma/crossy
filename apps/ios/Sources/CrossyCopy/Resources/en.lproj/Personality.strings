@@ -12,8 +12,11 @@
 /* The whole sentence about everyone else, after your own. people is the parts of personality.theirs already joined into a list. This message adds the full stop. */
 "personality.others" = "%1$@.";
 
-/* Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead. */
+/* Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou. */
 "personality.everyone" = "Everyone";
+
+/* The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page. */
+"personality.onlyYou" = "Only you";
 
 /* Spoken name of the part of a finished room that says what each person was like. Not visible. */
 "personality.everyoneName" = "What everyone was like";

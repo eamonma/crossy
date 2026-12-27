@@ -23,7 +23,9 @@ import type { CSSProperties, ReactNode } from "react";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -43,12 +45,19 @@ import { useMaybeEngine, useSnap } from "./playerContext";
 import { plainPeople } from "./people";
 import { RoomContext, useRoomBits } from "./roomBits";
 import type { RoomBits, SolveHandover } from "./roomBits";
+import { usePageQuiet } from "./pageQuiet";
 import {
+  LightContext,
+  NO_LIGHT,
   PersonalitiesContext,
-  usePersonalities,
+  useLight,
 } from "./personalities/usePersonalities";
-import type { PersonalitiesView } from "./personalities/usePersonalities";
+import type {
+  Lighting,
+  PersonalitiesView,
+} from "./personalities/usePersonalities";
 import { StageBoard } from "./StageBoard";
+import type { StageBoardApi } from "./StageBoard";
 import { GlazedRest, useRestGlaze } from "./titles/GlazedRest";
 import { useEndgameKeys } from "./useEndgameKeys";
 import type { WirePick } from "./wire";
@@ -163,8 +172,9 @@ export function EndgameRoom({
   quietFinish = false,
   finish = null,
   marquee = null,
-  foot = null,
+  next = null,
   personalities = null,
+  lighting,
 }: {
   form: EndgameForm;
   puzzle: Puzzle;
@@ -188,13 +198,14 @@ export function EndgameRoom({
    * keeps the solve's frame: on a desktop it stands in the tray's row under the board, on a phone
    * at the top of the column under it, where the moments' strip stands in play. */
   marquee?: ReactNode;
-  /** Under the column, in room of its own: what comes after this puzzle. */
-  foot?: ReactNode;
+  /** What comes after this puzzle: the last thing on the log's page. */
+  next?: ReactNode;
   /** What everyone was like, once the ceremony is over (endgame/personalities). */
   personalities?: PersonalitiesView | null;
+  /** One person's squares lit on the finished board. */
+  lighting?: Lighting | undefined;
 }) {
   const engine = useMaybeEngine();
-  const glaze = useRestGlaze();
   const bits = useRoomBits();
   const { options } = bits;
   const shown = useMemo(
@@ -226,7 +237,7 @@ export function EndgameRoom({
   const closeClues = useCallback(() => setCluesOpen(false), []);
 
   return (
-    <Shown bits={shown} said={said}>
+    <Shown bits={shown} said={said} lighting={lighting}>
       <SolveFrame
         shape={shape}
         className="er-room"
@@ -277,21 +288,7 @@ export function EndgameRoom({
                   {chosen === -1 && <ListGlaze puzzle={puzzle} />}
                 </div>
               ) : (
-                <div className="board-wrap relative">
-                  <StageBoard
-                    puzzle={puzzle}
-                    log={null}
-                    letters={letters}
-                    colorOf={noColor}
-                    dots={NO_DOTS}
-                    interactive={false}
-                    label={Copy.solve.grid.name({
-                      cols: puzzle.cols,
-                      rows: puzzle.rows,
-                    })}
-                  />
-                  <GlazedRest puzzle={puzzle} glaze={glaze} />
-                </div>
+                <RestBoard puzzle={puzzle} letters={letters} />
               )}
               {showBloom && (
                 // Today's drawing, in the board's place: the room's own CompletedMosaic, unchanged.
@@ -352,7 +349,7 @@ export function EndgameRoom({
             onClues={openClues}
             onCloseClues={closeClues}
             head={desktop || showSolve ? null : marquee}
-            foot={showSolve ? null : foot}
+            next={showSolve || showBloom ? null : next}
           />
         </div>
         <Side>
@@ -383,18 +380,63 @@ export function EndgameRoom({
 function Shown({
   bits,
   said,
+  lighting,
   children,
 }: {
   bits: RoomBits;
   said: PersonalitiesView | null;
+  lighting: Lighting | undefined;
   children: ReactNode;
 }) {
+  // The reader's own squares are lit once there are words to say whose they are, and not over a page kept
+  // quiet for a TV. A chair somebody pressed is lit whatever is said.
+  const quiet = usePageQuiet();
+  const mute = said === null || quiet;
+  const light = useMemo<Lighting>(() => {
+    if (lighting === undefined) return NO_LIGHT;
+    return mute && lighting.chair === null
+      ? { ...lighting, light: null }
+      : lighting;
+  }, [lighting, mute]);
   return (
     <RoomContext.Provider value={bits}>
-      <PersonalitiesContext.Provider value={said}>
-        {children}
-      </PersonalitiesContext.Provider>
+      <LightContext.Provider value={light}>
+        <PersonalitiesContext.Provider value={said}>
+          {children}
+        </PersonalitiesContext.Provider>
+      </LightContext.Provider>
     </RoomContext.Provider>
+  );
+}
+
+/** The finished board with nothing known of how it was solved: the letters, and one person's squares
+ * while their place round the board is pressed. */
+function RestBoard({
+  puzzle,
+  letters,
+}: {
+  puzzle: Puzzle;
+  letters: ReadonlyMap<number, string>;
+}) {
+  const board = useRef<StageBoardApi>(null);
+  const { light } = useLight();
+  useLayoutEffect(() => {
+    board.current?.light(light?.cells ?? null, light?.color);
+  }, [light, puzzle, letters]);
+  return (
+    <div className="board-wrap relative">
+      <StageBoard
+        ref={board}
+        puzzle={puzzle}
+        log={null}
+        letters={letters}
+        colorOf={noColor}
+        dots={NO_DOTS}
+        interactive={false}
+        label={Copy.solve.grid.name({ cols: puzzle.cols, rows: puzzle.rows })}
+      />
+      <ListGlaze puzzle={puzzle} />
+    </div>
   );
 }
 
@@ -402,7 +444,7 @@ function Shown({
  * step back while one person's are lit. */
 function ListGlaze({ puzzle }: { puzzle: Puzzle }) {
   const glaze = useRestGlaze();
-  const light = usePersonalities()?.light ?? null;
+  const { light } = useLight();
   return <GlazedRest puzzle={puzzle} glaze={glaze} light={light} />;
 }
 

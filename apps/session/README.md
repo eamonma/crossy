@@ -7,7 +7,7 @@ verified: 8eced56
 
 The session service (DESIGN.md section 3, section 6): the stateful WebSocket tier. One
 in-memory actor per live game is the single writer for its `game_state`, `cell_events`,
-`check_events`, `check_vote_events` and `reaction_events`. Handshake, mailbox, write-behind
+`check_events`, `check_vote_events`, `reaction_events` and `room_stays`. Handshake, mailbox, write-behind
 flush, reconnect resync, and SIGTERM drain are the core; this file also covers the membership
 lifecycle, Live Activity push, the session half of the check vote, the reaction log,
 analytics, and the service's logging posture.
@@ -120,6 +120,21 @@ design/check-vote/UX.md are the law.
   every `reactionFlushMs` (the letters' 5 s by default) and on drain: never through the
   mailbox, never inside the letters' transaction. A failed write is logged and its batch
   dropped; past `REACTION_BACKLOG_MAX` records in flight a batch is dropped unsent.
+
+## Stays (DESIGN.md D41)
+
+When each member was in the room, from their first socket in to their last one out. DESIGN.md section 6
+says what a dropped connection, a deploy and a crash do to one.
+
+- **Record.** The actor tells its `StayRecorder` (`src/stays/recorder.ts`) who came, whose frames
+  arrive and who went. It keeps what falls in the window reactions have, at most 300 stays a person
+  in one actor's life, and ends each at the last frame heard.
+- **Write.** What is waiting goes to `room_stays` in one upsert on its own lane, every `stayFlushMs`
+  (the letters' 5 s by default), before an idle actor is dropped, and on SIGTERM once every room's
+  letters are written. One write at a time a room. A failed one is logged (`stay write failed`) and
+  sent again with the next.
+- **Nothing reads it back.** No frame or snapshot carries a stay, and the API has no grant on the
+  table.
 
 ## Logs and diagnostics (Track D)
 

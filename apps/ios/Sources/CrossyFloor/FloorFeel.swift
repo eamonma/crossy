@@ -44,8 +44,22 @@ public enum FloorFeel {
         case .gives: [Tap(intensity: 0.6, sharpness: 0.35)]
         case .stuck: [Tap(intensity: 0.45, sharpness: 0.2)]
         case .night: [Tap(intensity: 0.32, sharpness: 0.8)]
+        case .button(let isDown): [isDown ? Tap(intensity: 0.5, sharpness: 0.55) : Tap(intensity: 0.25, sharpness: 0.7)]
         // Heard, where there is sound, and not felt.
-        case .plays, .foot: []
+        case .plays, .foot, .still: []
         }
+    }
+}
+
+/// The table's ticks, thinned when it turns fast, so that they are felt as a run and not as a buzz.
+public struct FloorTicks: Sendable {
+    /// The least time between two, in seconds.
+    private static let apart = 0.045
+    private var last = -1.0
+    public init() {}
+    public mutating func takes(at time: Double) -> Bool {
+        guard time - last >= Self.apart else { return false }
+        last = time
+        return true
     }
 }

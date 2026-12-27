@@ -158,7 +158,11 @@ const NOW: Looking = {
   kind: null,
   shown: null,
 };
-const words = () => document.querySelector(".crew-floor-plate")?.textContent;
+/** What the card says. What only keeps its size is not said. */
+const words = () =>
+  [...document.querySelectorAll(".crew-floor-plate-face > :is(h2, p)")]
+    .map((line) => line.textContent)
+    .join("");
 const controls = () =>
   document.querySelector<HTMLElement>(".crew-floor-hands")!.textContent;
 
@@ -217,10 +221,16 @@ describe("a crew's solved puzzles laid out", () => {
     expect(words()).toContain("Priya and 2 others");
   });
 
-  it("the bell says what it did", async () => {
+  it("the bell says what it did, and is a switch to whoever hears it", async () => {
     await openCrew({ json: laid(1) });
+    const bell = document.querySelector("[role=switch]")!;
+    expect([bell.textContent, bell.getAttribute("aria-checked")]).toEqual([
+      "Sound",
+      "false",
+    ]);
     await act(async () => stage.events!.sound(true));
     expect(words()).toBe("Sound on");
+    expect(bell.getAttribute("aria-checked")).toBe("true");
     await look({ ...NOW, tile: stage.tiles[0]! });
     expect(words()).toContain("Second Breakfast");
   });

@@ -10,7 +10,6 @@
   --floor-deep: var(--color-gold-8);
   --floor-ring: var(--color-text);
   --floor-shade: rgb(58 50 35);
-  --floor-notch: var(--color-gold-8);
   --floor-nobody: var(--color-sand-9);
   position: relative;
   width: 100%;
@@ -30,7 +29,6 @@
   --floor-clay: var(--color-sand-8);
   --floor-deep: var(--color-sand-6);
   --floor-shade: black;
-  --floor-notch: var(--color-sand-10);
   /* Until it is drawn, near what it is drawn as by the crystal's light. */
   --floor-far: color-mix(in srgb, var(--floor-ground), black 34%);
 }
@@ -209,7 +207,8 @@
   top: 0;
   left: 0;
   width: max-content;
-  max-width: min(17.5rem, 100% - 1rem);
+  /* Never as far as the bell (stage.ts). */
+  max-width: min(17.5rem, var(--most, 100% - 1rem));
   pointer-events: none;
   visibility: hidden;
 }
@@ -269,6 +268,27 @@
 }
 .crew-floor-plate-face[data-playing] > p {
   font-variant-numeric: tabular-nums;
+}
+/* While the table turns it has one size: as wide as its longest words and always three lines high. */
+.crew-floor-plate[data-turning]:not([data-beside]) {
+  max-width: min(23rem, 100% - 1.25rem);
+}
+.crew-floor-plate[data-turning] > .crew-floor-plate-face {
+  min-height: calc(1.375rem + 2 * 1.125rem + 15px);
+}
+.crew-floor-plate[data-turning] > .crew-floor-plate-face > :is(h2, h2 + p) {
+  font-variant-numeric: tabular-nums;
+}
+.crew-floor-plate-room {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.crew-floor-plate-room > p {
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: 1.125rem;
+  white-space: nowrap;
 }
 .crew-floor-plate-face[data-press] > p {
   color: var(--porcelain-ink);

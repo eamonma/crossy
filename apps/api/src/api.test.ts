@@ -2214,6 +2214,22 @@ async function join(
   return postJson(`/games/${gameId}/join`, token, { code });
 }
 
+/** A stay in the room, as the session writes one. The API's own role has no grant on the table (D41). */
+async function putStay(gameId: string, userId: string): Promise<void> {
+  await adminPool.query(
+    `insert into room_stays (game_id, user_id, came_at, seen_at, went_at)
+     values ($1, $2, now() - interval '20 minutes', now(), now())`,
+    [gameId, userId],
+  );
+}
+async function staysOf(gameId: string): Promise<string[]> {
+  const { rows } = await adminPool.query<{ user_id: string }>(
+    "select user_id from room_stays where game_id = $1 order by user_id",
+    [gameId],
+  );
+  return rows.map((r) => r.user_id);
+}
+
 describe("kick (DELETE /games/{id}/members/{userId}) (PROTOCOL.md §12; DESIGN.md §7; INV-7)", () => {
   it("host kick removes the membership and writes the denylist in one transaction (INV-7)", async () => {
     resetRecorders();
@@ -2223,9 +2239,12 @@ describe("kick (DELETE /games/{id}/members/{userId}) (PROTOCOL.md §12; DESIGN.m
     const memberSub = randomUUID();
     const member = await auth.mintUpgraded({ sub: memberSub });
     await join(gameId, member, inviteCode);
+    await putStay(gameId, memberSub);
 
     const res = await del(`/games/${gameId}/members/${memberSub}`, host);
     expect(res.status).toBe(200);
+    // Their stays in the room went with their seat (D41).
+    expect(await staysOf(gameId)).toEqual([]);
 
     // The membership row is gone and the denylist row is written: one transaction, so a kicked
     // user is never in the "no membership yet not denied" half-state (INV-7 single writer).
@@ -2524,6 +2543,27 @@ describe("account deletion + host succession (DELETE /account) (DESIGN.md §7, �
 
     // The vendor identity is removed through the injected port, with no network (DESIGN.md §8).
     expect(vendorDeletions).toContain(hostSub);
+  });
+
+  it("D41: takes the person's stays in rooms with their seats, and leaves everyone else's", async () => {
+    const hostSub = randomUUID();
+    const host = await auth.mintUpgraded({ sub: hostSub });
+    const guestSub = randomUUID();
+    const guest = await auth.mintAnonymous({ sub: guestSub });
+    const { gameId, inviteCode } = await createGame(
+      host,
+      await ingestFixture(host),
+    );
+    expect((await join(gameId, guest, inviteCode)).status).toBe(200);
+    await putStay(gameId, hostSub);
+    await putStay(gameId, guestSub);
+
+    // A guest who becomes a member is the same person, and keeps theirs.
+    await get("/me", await auth.mintUpgraded({ sub: guestSub }));
+    expect(await staysOf(gameId)).toEqual([hostSub, guestSub].sort());
+
+    expect((await del("/account", host)).status).toBe(200);
+    expect(await staysOf(gameId)).toEqual([guestSub]);
   });
 
   it("host succession passes to the earliest-joined remaining solver (DESIGN.md §7)", async () => {

@@ -45,6 +45,7 @@ const SESSION_TABLES = [
   "check_events",
   "check_vote_events",
   "reaction_events",
+  "room_stays",
 ] as const;
 const ALL_TABLES = [...API_TABLES, ...SESSION_TABLES];
 
@@ -1264,6 +1265,128 @@ describe("reaction_events: the replay's reaction log, session appends, API reads
       /reaction_events_cell_nonneg/,
     );
     await expect(bad(1, 1, "")).rejects.toThrow(/reaction_events_emoji_shape/);
+  });
+});
+
+describe("room_stays: when people were in a room, the session's alone (0035; INV-7; D41)", () => {
+  const CAME = "2026-12-26T21:00:00.000Z";
+  const write = (
+    role: string,
+    gameId: string,
+    userId: string,
+    came = CAME,
+    seen = came,
+    went: string | null = null,
+  ) =>
+    asRole(role, (c) =>
+      c.query(
+        `insert into room_stays (game_id, user_id, came_at, seen_at, went_at)
+           values ($1, $2, $3, $4, $5)`,
+        [gameId, userId, came, seen, went],
+      ),
+    );
+  /** Another room with two people in it, for the tests that delete. */
+  async function room(): Promise<{ gameId: string; people: string[] }> {
+    const gameId = randomUUID();
+    const people = [randomUUID(), randomUUID()];
+    await pool.query(
+      `insert into games (game_id, puzzle_id, puzzle_snapshot, invite_code, created_by)
+         values ($1, $2, '{}', $3, $4)`,
+      [
+        gameId,
+        seed.puzzleId,
+        gameId
+          .replace(/-/g, "")
+          .slice(0, 8)
+          .replace(/[01]/g, "2")
+          .toUpperCase(),
+        seed.userId,
+      ],
+    );
+    for (const userId of people) {
+      await pool.query("insert into users (user_id) values ($1)", [userId]);
+      await pool.query(
+        "insert into memberships (game_id, user_id, role) values ($1, $2, 'spectator')",
+        [gameId, userId],
+      );
+      await write("crossy_session", gameId, userId);
+    }
+    return { gameId, people };
+  }
+  const left = async (gameId: string): Promise<string[]> =>
+    (
+      await pool.query<{ user_id: string }>(
+        "select user_id from room_stays where game_id = $1",
+        [gameId],
+      )
+    ).rows.map((r) => r.user_id);
+
+  it("holds who, which room, came, last seen, went and an empty place for the offset, and nothing else", async () => {
+    const { rows } = await pool.query<{ c: string; n: string }>(
+      `select column_name as c, is_nullable as n from information_schema.columns
+        where table_schema = 'public' and table_name = 'room_stays' order by ordinal_position`,
+    );
+    expect(rows.map((r) => [r.c, r.n])).toEqual([
+      ["game_id", "NO"],
+      ["user_id", "NO"],
+      ["came_at", "NO"],
+      ["seen_at", "NO"],
+      ["went_at", "YES"],
+      ["utc_offset_minutes", "YES"],
+    ]);
+  });
+
+  it("INV-7: the session opens a stay and moves its end, and can change or delete nothing else", async () => {
+    await write("crossy_session", seed.gameId, seed.userId);
+    await asRole("crossy_session", (c) =>
+      c.query("update room_stays set seen_at = now(), went_at = now()"),
+    );
+    for (const sql of [
+      "update room_stays set came_at = now()",
+      "update room_stays set user_id = gen_random_uuid()",
+      "delete from room_stays",
+    ])
+      await expect(
+        asRole("crossy_session", (c) => c.query(sql)),
+      ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("D41: the API cannot read a stay, count one or write one, so no route can send it", async () => {
+    for (const sql of [
+      "select came_at from room_stays",
+      "select count(*) from room_stays",
+      "delete from room_stays",
+    ])
+      await expect(asRole("crossy_api", (c) => c.query(sql))).rejects.toThrow(
+        /permission denied/i,
+      );
+    await expect(write("crossy_api", seed.gameId, seed.userId)).rejects.toThrow(
+      /permission denied/i,
+    );
+  });
+
+  it("goes with its person's seat, which the API deletes with no grant here, and with its room", async () => {
+    const { gameId, people } = await room();
+    await asRole("crossy_api", (c) =>
+      c.query("delete from memberships where user_id = $1", [people[0]]),
+    );
+    expect(await left(gameId)).toEqual([people[1]]);
+    await pool.query("delete from games where game_id = $1", [gameId]);
+    expect(await left(gameId)).toEqual([]);
+  });
+
+  it("refuses a stay of somebody with no seat, and one that ends before it began", async () => {
+    await expect(
+      write("crossy_session", seed.gameId, randomUUID()),
+    ).rejects.toThrow(/foreign key/);
+    const early = "2026-12-26T20:59:59.999Z";
+    const at = "2026-12-26T21:00:00.500Z";
+    await expect(
+      write("crossy_session", seed.gameId, seed.userId, at, early),
+    ).rejects.toThrow(/room_stays_seen_after_came/);
+    await expect(
+      write("crossy_session", seed.gameId, seed.userId, at, at, early),
+    ).rejects.toThrow(/room_stays_went_after_came/);
   });
 });
 
