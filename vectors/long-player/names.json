@@ -1,0 +1,1397 @@
+{
+  "purpose": "Who is said round the disc, how, and where (README.md).",
+  "within": {
+    "length": 0.05,
+    "degrees": 0.02
+  },
+  "names": [
+    {
+      "name": "one person stands over the disc",
+      "given": {
+        "people": [
+          {
+            "name": "Ivo",
+            "slot": 1
+          }
+        ],
+        "there": [],
+        "others": 0,
+        "half": 500
+      },
+      "then": {
+        "rings": 1,
+        "said": [
+          {
+            "words": "Ivo",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -87.6864,
+            "drops": [
+              {
+                "slot": 1,
+                "at": -93.9319
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "two, one over and one under",
+      "given": {
+        "people": [
+          {
+            "name": "Sena Aydın",
+            "slot": 2
+          },
+          {
+            "name": "Tomas",
+            "slot": 4
+          }
+        ],
+        "there": [],
+        "others": 0,
+        "half": 500
+      },
+      "then": {
+        "rings": 1,
+        "said": [
+          {
+            "words": "Sena Aydın",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -87.6864,
+            "drops": [
+              {
+                "slot": 2,
+                "at": -105.6009
+              }
+            ]
+          },
+          {
+            "words": "Tomas",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 87.7345,
+            "drops": [
+              {
+                "slot": 4,
+                "at": 98.8292
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "four, whole, on one ring",
+      "given": {
+        "people": [
+          {
+            "name": "Maya Chen",
+            "slot": 0
+          },
+          {
+            "name": "Ivo",
+            "slot": 1
+          },
+          {
+            "name": "Sena Aydın",
+            "slot": 2
+          },
+          {
+            "name": "Tomas",
+            "slot": 4
+          }
+        ],
+        "there": [],
+        "others": 0,
+        "half": 500
+      },
+      "then": {
+        "rings": 1,
+        "said": [
+          {
+            "words": "Maya Chen",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -95.7725,
+            "drops": [
+              {
+                "slot": 0,
+                "at": -113.4046
+              }
+            ]
+          },
+          {
+            "words": "Ivo",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -68.2137,
+            "drops": [
+              {
+                "slot": 1,
+                "at": -74.4592
+              }
+            ]
+          },
+          {
+            "words": "Sena Aydın",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 100.6316,
+            "drops": [
+              {
+                "slot": 2,
+                "at": 118.1735
+              }
+            ]
+          },
+          {
+            "words": "Tomas",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 68.3902,
+            "drops": [
+              {
+                "slot": 4,
+                "at": 79.4848
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "six on one ring",
+      "given": {
+        "people": [
+          {
+            "name": "Maya Chen",
+            "slot": 0
+          },
+          {
+            "name": "Ivo",
+            "slot": 1
+          },
+          {
+            "name": "Sena Aydın",
+            "slot": 2
+          },
+          {
+            "name": "June Park",
+            "slot": 3
+          },
+          {
+            "name": "Tomas",
+            "slot": 4
+          },
+          {
+            "name": "Bea",
+            "slot": 5
+          }
+        ],
+        "there": [],
+        "others": 0,
+        "half": 500
+      },
+      "then": {
+        "rings": 1,
+        "said": [
+          {
+            "words": "Maya Chen",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -115.5277,
+            "drops": [
+              {
+                "slot": 0,
+                "at": -133.1597
+              }
+            ]
+          },
+          {
+            "words": "Ivo",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -87.9689,
+            "drops": [
+              {
+                "slot": 1,
+                "at": -94.2144
+              }
+            ]
+          },
+          {
+            "words": "Sena Aydın",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -60.1276,
+            "drops": [
+              {
+                "slot": 2,
+                "at": -78.0421
+              }
+            ]
+          },
+          {
+            "words": "June Park",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 109.9539,
+            "drops": [
+              {
+                "slot": 3,
+                "at": 126.2404
+              }
+            ]
+          },
+          {
+            "words": "Tomas",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 78.9679,
+            "drops": [
+              {
+                "slot": 4,
+                "at": 90.0626
+              }
+            ]
+          },
+          {
+            "words": "Bea",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 56.7485,
+            "drops": [
+              {
+                "slot": 5,
+                "at": 64.2685
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "eight, whole, on one ring where they just go in",
+      "given": {
+        "people": [
+          {
+            "name": "Maya Chen",
+            "slot": 0
+          },
+          {
+            "name": "Ivo",
+            "slot": 1
+          },
+          {
+            "name": "Sena Aydın",
+            "slot": 2
+          },
+          {
+            "name": "June Park",
+            "slot": 3
+          },
+          {
+            "name": "Tomas",
+            "slot": 4
+          },
+          {
+            "name": "Bea",
+            "slot": 5
+          },
+          {
+            "name": "Oskar",
+            "slot": 6
+          },
+          {
+            "name": "Lin",
+            "slot": 7
+          }
+        ],
+        "there": [],
+        "others": 0,
+        "half": 500
+      },
+      "then": {
+        "rings": 1,
+        "said": [
+          {
+            "words": "Maya Chen",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -115.5277,
+            "drops": [
+              {
+                "slot": 0,
+                "at": -133.1597
+              }
+            ]
+          },
+          {
+            "words": "Ivo",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -87.9689,
+            "drops": [
+              {
+                "slot": 1,
+                "at": -94.2144
+              }
+            ]
+          },
+          {
+            "words": "Sena Aydın",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -60.1276,
+            "drops": [
+              {
+                "slot": 2,
+                "at": -78.0421
+              }
+            ]
+          },
+          {
+            "words": "June Park",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 130.4072,
+            "drops": [
+              {
+                "slot": 3,
+                "at": 146.6937
+              }
+            ]
+          },
+          {
+            "words": "Tomas",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 99.4212,
+            "drops": [
+              {
+                "slot": 4,
+                "at": 110.5159
+              }
+            ]
+          },
+          {
+            "words": "Bea",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 77.2018,
+            "drops": [
+              {
+                "slot": 5,
+                "at": 84.7218
+              }
+            ]
+          },
+          {
+            "words": "Oskar",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 55.5995,
+            "drops": [
+              {
+                "slot": 6,
+                "at": 66.0771
+              }
+            ]
+          },
+          {
+            "words": "Lin",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 35.1462,
+            "drops": [
+              {
+                "slot": 7,
+                "at": 41.5171
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nine with long names go to initials, all of them, on two rings",
+      "given": {
+        "people": [
+          {
+            "name": "Maximiliana Oyelaran-Whitlock",
+            "slot": 0
+          },
+          {
+            "name": "the quick brown fox",
+            "slot": 1
+          },
+          {
+            "name": "Søren Kjærgaard-Østergård",
+            "slot": 2
+          },
+          {
+            "name": "Sena Aydın",
+            "slot": 3
+          },
+          {
+            "name": "Bartholomew Featherstonehaugh",
+            "slot": 5
+          },
+          {
+            "name": "Agnieszka Wiśniewska",
+            "slot": 6
+          },
+          {
+            "name": "Ivo",
+            "slot": 10
+          },
+          {
+            "name": "さくら",
+            "slot": 9
+          },
+          {
+            "name": "Theodora Papadimitriou",
+            "slot": 11
+          }
+        ],
+        "there": [],
+        "others": 0,
+        "half": 500
+      },
+      "then": {
+        "rings": 2,
+        "said": [
+          {
+            "words": "Maximiliana O.",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -116.5899,
+            "drops": [
+              {
+                "slot": 0,
+                "at": -138.6983
+              }
+            ]
+          },
+          {
+            "words": "the quick brown f.",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -63.7373,
+            "drops": [
+              {
+                "slot": 1,
+                "at": -90.8002
+              }
+            ]
+          },
+          {
+            "words": "Søren K.",
+            "ring": 1,
+            "foot": false,
+            "r": 388.0,
+            "at": -103.79,
+            "drops": [
+              {
+                "slot": 2,
+                "at": -119.2778
+              }
+            ]
+          },
+          {
+            "words": "Sena A.",
+            "ring": 1,
+            "foot": false,
+            "r": 388.0,
+            "at": -69.8597,
+            "drops": [
+              {
+                "slot": 3,
+                "at": -84.1794
+              }
+            ]
+          },
+          {
+            "words": "Bartholomew F.",
+            "ring": 1,
+            "foot": true,
+            "r": 422.0,
+            "at": 111.8844,
+            "drops": [
+              {
+                "slot": 5,
+                "at": 137.9469
+              }
+            ]
+          },
+          {
+            "words": "Agnieszka W.",
+            "ring": 1,
+            "foot": true,
+            "r": 422.0,
+            "at": 59.3931,
+            "drops": [
+              {
+                "slot": 6,
+                "at": 81.7949
+              }
+            ]
+          },
+          {
+            "words": "Ivo",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 119.295,
+            "drops": [
+              {
+                "slot": 10,
+                "at": 125.4106
+              }
+            ]
+          },
+          {
+            "words": "さくら",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 100.2248,
+            "drops": [
+              {
+                "slot": 9,
+                "at": 109.5746
+              }
+            ]
+          },
+          {
+            "words": "Theodora P.",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 68.6643,
+            "drops": [
+              {
+                "slot": 11,
+                "at": 87.2701
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "twelve, whole, on two rings",
+      "given": {
+        "people": [
+          {
+            "name": "Maya Chen",
+            "slot": 0
+          },
+          {
+            "name": "Ivo",
+            "slot": 1
+          },
+          {
+            "name": "Sena Aydın",
+            "slot": 2
+          },
+          {
+            "name": "June Park",
+            "slot": 3
+          },
+          {
+            "name": "Tomas",
+            "slot": 4
+          },
+          {
+            "name": "Bea",
+            "slot": 5
+          },
+          {
+            "name": "Oskar",
+            "slot": 6
+          },
+          {
+            "name": "Lin",
+            "slot": 7
+          },
+          {
+            "name": "Priya Nair",
+            "slot": 8
+          },
+          {
+            "name": "Dov",
+            "slot": 9
+          },
+          {
+            "name": "Marguerite",
+            "slot": 10
+          },
+          {
+            "name": "Kwame",
+            "slot": 11
+          }
+        ],
+        "there": [],
+        "others": 0,
+        "half": 500
+      },
+      "then": {
+        "rings": 2,
+        "said": [
+          {
+            "words": "Maya Chen",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -115.5277,
+            "drops": [
+              {
+                "slot": 0,
+                "at": -133.1597
+              }
+            ]
+          },
+          {
+            "words": "Ivo",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -87.9689,
+            "drops": [
+              {
+                "slot": 1,
+                "at": -94.2144
+              }
+            ]
+          },
+          {
+            "words": "Sena Aydın",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -60.1276,
+            "drops": [
+              {
+                "slot": 2,
+                "at": -78.0421
+              }
+            ]
+          },
+          {
+            "words": "June Park",
+            "ring": 1,
+            "foot": false,
+            "r": 388.0,
+            "at": -112.8215,
+            "drops": [
+              {
+                "slot": 3,
+                "at": -131.4487
+              }
+            ]
+          },
+          {
+            "words": "Tomas",
+            "ring": 1,
+            "foot": false,
+            "r": 388.0,
+            "at": -77.3824,
+            "drops": [
+              {
+                "slot": 4,
+                "at": -90.0716
+              }
+            ]
+          },
+          {
+            "words": "Bea",
+            "ring": 1,
+            "foot": false,
+            "r": 388.0,
+            "at": -51.9698,
+            "drops": [
+              {
+                "slot": 5,
+                "at": -60.5705
+              }
+            ]
+          },
+          {
+            "words": "Oskar",
+            "ring": 1,
+            "foot": true,
+            "r": 422.0,
+            "at": 116.475,
+            "drops": [
+              {
+                "slot": 6,
+                "at": 128.1799
+              }
+            ]
+          },
+          {
+            "words": "Lin",
+            "ring": 1,
+            "foot": true,
+            "r": 422.0,
+            "at": 93.6257,
+            "drops": [
+              {
+                "slot": 7,
+                "at": 100.743
+              }
+            ]
+          },
+          {
+            "words": "Priya Nair",
+            "ring": 1,
+            "foot": true,
+            "r": 422.0,
+            "at": 64.6199,
+            "drops": [
+              {
+                "slot": 8,
+                "at": 82.4815
+              }
+            ]
+          },
+          {
+            "words": "Dov",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 120.9547,
+            "drops": [
+              {
+                "slot": 9,
+                "at": 128.5385
+              }
+            ]
+          },
+          {
+            "words": "Marguerite",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 92.1178,
+            "drops": [
+              {
+                "slot": 10,
+                "at": 109.7661
+              }
+            ]
+          },
+          {
+            "words": "Kwame",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 58.8976,
+            "drops": [
+              {
+                "slot": 11,
+                "at": 70.8647
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "twelve whose first names are long are cut, and evenly",
+      "given": {
+        "people": [
+          {
+            "name": "Maximiliana Oyelaran-Whitlock",
+            "slot": 0
+          },
+          {
+            "name": "Bartholomew Featherstonehaugh",
+            "slot": 1
+          },
+          {
+            "name": "Konstantina Papadopoulou",
+            "slot": 2
+          },
+          {
+            "name": "Wolfgang Amadeus Mozartkugel",
+            "slot": 3
+          },
+          {
+            "name": "Anastasia Romanovskaya",
+            "slot": 4
+          },
+          {
+            "name": "Christopher Robinson-Smythe",
+            "slot": 5
+          },
+          {
+            "name": "Guillermina Etcheverrigaray",
+            "slot": 6
+          },
+          {
+            "name": "Alexandra Constantinescu",
+            "slot": 7
+          },
+          {
+            "name": "Sebastian Montgomery-Hyde",
+            "slot": 8
+          },
+          {
+            "name": "Thaddeus Wojciechowski",
+            "slot": 9
+          },
+          {
+            "name": "Evangeline Abercrombie",
+            "slot": 10
+          },
+          {
+            "name": "Montgomery Fitzwilliam",
+            "slot": 11
+          }
+        ],
+        "there": [],
+        "others": 0,
+        "half": 500
+      },
+      "then": {
+        "rings": 2,
+        "said": [
+          {
+            "words": "Maximiliana O.",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -137.7141,
+            "drops": [
+              {
+                "slot": 0,
+                "at": -159.8225
+              }
+            ]
+          },
+          {
+            "words": "Bartholomew F.",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -88.0993,
+            "drops": [
+              {
+                "slot": 1,
+                "at": -111.9244
+              }
+            ]
+          },
+          {
+            "words": "Konstantina P.",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -38.0715,
+            "drops": [
+              {
+                "slot": 2,
+                "at": -60.5928
+              }
+            ]
+          },
+          {
+            "words": "Wolfgang Ama…",
+            "ring": 1,
+            "foot": false,
+            "r": 388.0,
+            "at": -138.2528,
+            "drops": [
+              {
+                "slot": 3,
+                "at": -165.9329
+              }
+            ]
+          },
+          {
+            "words": "Anastasia R.",
+            "ring": 1,
+            "foot": false,
+            "r": 388.0,
+            "at": -84.6589,
+            "drops": [
+              {
+                "slot": 4,
+                "at": -106.4498
+              }
+            ]
+          },
+          {
+            "words": "Christopher R.",
+            "ring": 1,
+            "foot": false,
+            "r": 388.0,
+            "at": -33.8151,
+            "drops": [
+              {
+                "slot": 5,
+                "at": -58.7453
+              }
+            ]
+          },
+          {
+            "words": "Guillermina E.",
+            "ring": 1,
+            "foot": true,
+            "r": 422.0,
+            "at": 135.0161,
+            "drops": [
+              {
+                "slot": 6,
+                "at": 158.3925
+              }
+            ]
+          },
+          {
+            "words": "Alexandra C.",
+            "ring": 1,
+            "foot": true,
+            "r": 422.0,
+            "at": 86.0429,
+            "drops": [
+              {
+                "slot": 7,
+                "at": 107.6127
+              }
+            ]
+          },
+          {
+            "words": "Sebastian M.",
+            "ring": 1,
+            "foot": true,
+            "r": 422.0,
+            "at": 38.4959,
+            "drops": [
+              {
+                "slot": 8,
+                "at": 60.446
+              }
+            ]
+          },
+          {
+            "words": "Thaddeus W.",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 134.2961,
+            "drops": [
+              {
+                "slot": 9,
+                "at": 154.1361
+              }
+            ]
+          },
+          {
+            "words": "Evangeline A.",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 90.4155,
+            "drops": [
+              {
+                "slot": 10,
+                "at": 110.8513
+              }
+            ]
+          },
+          {
+            "words": "Montgomery F.",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 43.854,
+            "drops": [
+              {
+                "slot": 11,
+                "at": 66.375
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "somebody who is not in the crew is counted, last, with the drop of the colour they wore",
+      "given": {
+        "people": [
+          {
+            "name": "Maya Chen",
+            "slot": 0
+          },
+          {
+            "name": null,
+            "slot": 7
+          },
+          {
+            "name": "Ivo",
+            "slot": 1
+          }
+        ],
+        "there": [],
+        "others": 1,
+        "half": 500
+      },
+      "then": {
+        "rings": 1,
+        "said": [
+          {
+            "words": "Maya Chen",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -87.6864,
+            "drops": [
+              {
+                "slot": 0,
+                "at": -105.3184
+              }
+            ]
+          },
+          {
+            "words": "Ivo",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 101.3976,
+            "drops": [
+              {
+                "slot": 1,
+                "at": 107.5132
+              }
+            ]
+          },
+          {
+            "words": "1 other",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 79.8165,
+            "drops": [
+              {
+                "slot": 7,
+                "at": 91.6772
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "three others, one of whose colours nobody remembers and one of whom placed nothing",
+      "given": {
+        "people": [
+          {
+            "name": "Maya Chen",
+            "slot": 0
+          },
+          {
+            "name": null,
+            "slot": 7
+          },
+          {
+            "name": null,
+            "slot": null
+          }
+        ],
+        "there": [],
+        "others": 3,
+        "half": 500
+      },
+      "then": {
+        "rings": 1,
+        "said": [
+          {
+            "words": "Maya Chen",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -87.6864,
+            "drops": [
+              {
+                "slot": 0,
+                "at": -105.3184
+              }
+            ]
+          },
+          {
+            "words": "3 others",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 85.7319,
+            "drops": [
+              {
+                "slot": 7,
+                "at": 103.6405
+              },
+              {
+                "slot": null,
+                "at": 99.6352
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an other who placed nothing has the drop of nobody's colour",
+      "given": {
+        "people": [
+          {
+            "name": "Maya Chen",
+            "slot": 0
+          }
+        ],
+        "there": [],
+        "others": 1,
+        "half": 500
+      },
+      "then": {
+        "rings": 1,
+        "said": [
+          {
+            "words": "Maya Chen",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -87.6864,
+            "drops": [
+              {
+                "slot": 0,
+                "at": -105.3184
+              }
+            ]
+          },
+          {
+            "words": "1 other",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 87.7345,
+            "drops": [
+              {
+                "slot": null,
+                "at": 99.5952
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "somebody of the crew who placed nothing is said after those who did",
+      "given": {
+        "people": [
+          {
+            "name": "Ivo",
+            "slot": 1
+          }
+        ],
+        "there": [
+          {
+            "name": "Tomas",
+            "slot": 4
+          }
+        ],
+        "others": 0,
+        "half": 500
+      },
+      "then": {
+        "rings": 1,
+        "said": [
+          {
+            "words": "Ivo",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -87.6864,
+            "drops": [
+              {
+                "slot": 1,
+                "at": -93.9319
+              }
+            ]
+          },
+          {
+            "words": "Tomas",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 87.7345,
+            "drops": [
+              {
+                "slot": 4,
+                "at": 98.8292
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a puzzle nobody is known to have placed",
+      "given": {
+        "people": [],
+        "there": [
+          {
+            "name": "Maya Chen",
+            "slot": 0
+          },
+          {
+            "name": "Ivo",
+            "slot": 1
+          }
+        ],
+        "others": 0,
+        "half": 500
+      },
+      "then": {
+        "rings": 1,
+        "said": [
+          {
+            "words": "Maya Chen",
+            "ring": 0,
+            "foot": false,
+            "r": 436.0,
+            "at": -87.6864,
+            "drops": [
+              {
+                "slot": 0,
+                "at": -105.3184
+              }
+            ]
+          },
+          {
+            "words": "Ivo",
+            "ring": 0,
+            "foot": true,
+            "r": 470.0,
+            "at": 87.7345,
+            "drops": [
+              {
+                "slot": 1,
+                "at": 93.8501
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an oblong puzzle has a smaller ring and letters as large",
+      "given": {
+        "people": [
+          {
+            "name": "Maya Chen",
+            "slot": 0
+          },
+          {
+            "name": "Ivo",
+            "slot": 1
+          },
+          {
+            "name": "Sena Aydın",
+            "slot": 2
+          },
+          {
+            "name": "Tomas",
+            "slot": 4
+          }
+        ],
+        "there": [],
+        "others": 0,
+        "half": 400
+      },
+      "then": {
+        "rings": 1,
+        "said": [
+          {
+            "words": "Maya Chen",
+            "ring": 0,
+            "foot": false,
+            "r": 336.0,
+            "at": -97.4302,
+            "drops": [
+              {
+                "slot": 0,
+                "at": -120.1254
+              }
+            ]
+          },
+          {
+            "words": "Ivo",
+            "ring": 0,
+            "foot": false,
+            "r": 336.0,
+            "at": -61.9576,
+            "drops": [
+              {
+                "slot": 1,
+                "at": -69.9965
+              }
+            ]
+          },
+          {
+            "words": "Sena Aydın",
+            "ring": 0,
+            "foot": true,
+            "r": 370.0,
+            "at": 103.6033,
+            "drops": [
+              {
+                "slot": 2,
+                "at": 126.0485
+              }
+            ]
+          },
+          {
+            "words": "Tomas",
+            "ring": 0,
+            "foot": true,
+            "r": 370.0,
+            "at": 62.3499,
+            "drops": [
+              {
+                "slot": 4,
+                "at": 76.5457
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
