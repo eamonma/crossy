@@ -43,6 +43,7 @@ public actor WebSocketTransport: Transport {
 
     private let tokenProvider: @Sendable () async throws -> String?
     private let resumeFromSeq: Int?
+    private let utcOffsetMinutes: @Sendable () -> Int?
     private let makeSocket: @Sendable () -> any WebSocketing
     private let log: @Sendable (String) -> Void
 
@@ -66,6 +67,7 @@ public actor WebSocketTransport: Transport {
         self.init(
             tokenProvider: tokenProvider,
             resumeFromSeq: resumeFromSeq,
+            utcOffsetMinutes: { Self.utcOffsetMinutes(of: .autoupdatingCurrent, at: Date()) },
             makeSocket: { URLSessionWebSocket(session.webSocketTask(with: url)) },
             log: { NSLog("%@", $0) })
     }
@@ -75,6 +77,7 @@ public actor WebSocketTransport: Transport {
     init(
         tokenProvider: @escaping @Sendable () async throws -> String?,
         resumeFromSeq: Int?,
+        utcOffsetMinutes: @escaping @Sendable () -> Int?,
         makeSocket: @escaping @Sendable () -> any WebSocketing,
         log: @escaping @Sendable (String) -> Void
     ) {
@@ -83,8 +86,15 @@ public actor WebSocketTransport: Transport {
         self.deliveries = continuation
         self.tokenProvider = tokenProvider
         self.resumeFromSeq = resumeFromSeq
+        self.utcOffsetMinutes = utcOffsetMinutes
         self.makeSocket = makeSocket
         self.log = log
+    }
+
+    /// How far a clock in this zone is from UTC, in minutes, ahead positive (PROTOCOL.md §2). The number
+    /// is all that is sent, never the zone's name.
+    static func utcOffsetMinutes(of zone: TimeZone, at instant: Date) -> Int {
+        zone.secondsFromGMT(for: instant) / 60
     }
 
     // MARK: - Transport
@@ -113,7 +123,8 @@ public actor WebSocketTransport: Transport {
             HelloMessage(
                 protocolVersion: ProtocolVersion.current,
                 token: token,
-                resumeFromSeq: resumeFromSeq))
+                resumeFromSeq: resumeFromSeq,
+                utcOffsetMinutes: utcOffsetMinutes()))
         do {
             // The first frame MUST be hello (PROTOCOL.md §2). `send(_:)` drops frames
             // until `self.socket` is set below, so nothing can overtake it.
