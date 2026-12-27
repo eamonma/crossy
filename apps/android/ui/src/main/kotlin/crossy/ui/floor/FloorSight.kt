@@ -61,6 +61,12 @@ internal class FloorSight {
     /** Each step on the way to the first frame. Debug builds only. */
     var steps by mutableStateOf<List<String>>(emptyList())
 
+    fun look(at: Looking?) {
+        if (looking == at) return
+        looking = at
+        hasRung = false
+    }
+
     /** What the card says now, and null for no card. */
     fun said(words: FloorWords, tiles: Map<Int, CrewTile>, count: Int): FloorSaid? {
         if (isPlaying || hasGivenUp) return null

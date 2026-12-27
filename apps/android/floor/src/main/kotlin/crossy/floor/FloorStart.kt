@@ -21,7 +21,8 @@ class FloorStart {
     private var tries = 0
 
     /** The floor's page is up, whether or not the view that draws has got on to the screen with it. */
-    private var isShown = false
+    var isUp = false
+        private set
 
     /** Since when it has been, since when there was something to draw as well, and when something last came of that. */
     private var shown: Double? = null
@@ -40,7 +41,7 @@ class FloorStart {
 
     /** The page comes up, or goes. Nobody is waiting for what is not on the screen. */
     fun show(isUp: Boolean) {
-        isShown = isUp
+        this.isUp = isUp
         shown = null
         began = null
     }
@@ -93,7 +94,7 @@ class FloorStart {
 
     /** What to do now, if anything. */
     fun check(time: Double): Action? {
-        if (!isShown || hasGivenUp) return null
+        if (!isUp || hasGivenUp) return null
         if (shown == null) shown = time
         // A view that never got on to the screen is a fault like any other, and is late.
         if (Need.PUZZLES !in there || Need.LOOK !in there) {

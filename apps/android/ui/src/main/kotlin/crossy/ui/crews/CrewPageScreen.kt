@@ -85,6 +85,8 @@ import crossy.ui.SettingsGroup
 import crossy.ui.SettingsRow
 import crossy.ui.copy.Copy
 import crossy.ui.currentGround
+import crossy.ui.floor.CrewFloorWay
+import crossy.ui.floor.FloorChair
 import crossy.ui.toColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -113,6 +115,8 @@ fun CrewPageScreen(
     onShareLink: (String) -> Unit,
     onHome: () -> Unit,
     notifications: CrewPageNotifications = CrewPageNotifications(),
+    /** To the crew's solved puzzles where they lie round its table. */
+    onFloor: (String) -> Unit = {},
 ) {
     val model = remember(crewId, crews) { CrewPageModel(crewId, crews) }
     val ground = currentGround()
@@ -180,7 +184,7 @@ fun CrewPageScreen(
                 },
                 modifier = Modifier.padding(inner).fillMaxSize(),
             ) {
-                CrewPageBody(model, crew, onRoom, onWait, onStart, share, notifications)
+                CrewPageBody(model, crew, onRoom, onWait, onStart, share, notifications, onFloor)
             }
             model.load == CrewPageModel.Load.FAILED ->
                 CrewNothingHere(Copy.crews.page.loadFailed, null, Copy.crews.retry, Modifier.padding(inner)) { scope.launch { model.reload() } }
@@ -300,7 +304,7 @@ private fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, on
 @Composable
 private fun CrewPageBody(
     model: CrewPageModel, crew: Crew, onRoom: (String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onShare: (() -> Unit)?,
-    notifications: CrewPageNotifications,
+    notifications: CrewPageNotifications, onFloor: (String) -> Unit,
 ) {
     val g = SettingsGround(currentGround())
     val scope = rememberCoroutineScope()
@@ -344,10 +348,15 @@ private fun CrewPageBody(
         val games = model.games
         if (games != null && games.games.isNotEmpty()) {
             SettingsGroup(g, header = Copy.crews.page.together.title) {
+                // To the floor, and nothing at all from a server that has none.
+                model.floor?.let { floor ->
+                    CrewFloorWay(floor, remember(crew.people, model.you) { FloorChair.of(crew.people, model.you) }) { onFloor(floor.crewId) }
+                    SettingsDivider(g)
+                }
                 games.games.forEachIndexed { index, game ->
                     key(game.face.gameId) {
                         if (index > 0) SettingsDivider(g)
-                        SolvedRow(game, crew, onOpen = if (game.open) ({ onRoom(game.face.gameId) }) else null)
+                        CrewSolvedRow(game, crew.people, onOpen = if (game.open) ({ onRoom(game.face.gameId) }) else null)
                     }
                 }
                 if (games.nextBefore != null) {
@@ -503,14 +512,15 @@ private fun InvitationsSwitch(model: CrewPageModel, g: SettingsGround, notificat
     }
 }
 
+/** A solved puzzle in a crew's list: its pattern, its name, when and in how long, and who was there. */
 @Composable
-private fun SolvedRow(game: CrewPuzzleSolved, crew: Crew, onOpen: (() -> Unit)?) {
+internal fun CrewSolvedRow(game: CrewPuzzleSolved, people: List<CrewPerson>, onOpen: (() -> Unit)?) {
     val now by minuteClock()
     val ago = CrewWords.ago(game.completedAt, now)
     val line = game.solve.seconds?.let { Copy.crews.page.together.solvedIn(ago = ago, time = CrewWords.time(it)) }
         ?: Copy.crews.page.together.solved(ago = ago)
-    val by = game.solve.by.mapNotNull { id -> crew.people.firstOrNull { it.userId == id } }
-    val names = CrewWords.solvers(game.solve, CrewWords.calledInCrew(crew.people))
+    val by = game.solve.by.mapNotNull { id -> people.firstOrNull { it.userId == id } }
+    val names = CrewWords.solvers(game.solve, CrewWords.calledInCrew(people))
     PuzzleRow(
         Modifier.then(if (onOpen != null) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier)
             .semantics(mergeDescendants = true) {},
