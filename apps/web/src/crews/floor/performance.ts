@@ -43,9 +43,9 @@ export class Performance {
       );
     return this.k > 0 && this.t < this.ends + (this.pictures ? 3.5 : 0.4);
   }
-  /** A picture wants enough slabs to be seen in. */
+  /** A picture wants enough slabs to be made out in. */
   private get pictures(): boolean {
-    return this.count >= 20;
+    return this.count >= 60;
   }
   /** How much of the last picture there is. */
   get picture(): number {

@@ -56,19 +56,20 @@ export function toScreen(
   };
 }
 
-/** Where a point of the screen is on the floor. */
+/** Where a point of the screen is on the floor, or on something level that is `z` high. */
 export function toFloor(
   frame: Frame,
   cam: Camera,
   px: number,
   py: number,
+  z = 0,
 ): TilePlace {
   const [sin, cos] = LEAN;
   const f = focal(frame);
   const right = (px - frame.w / 2) / f;
   const up = -(py - frame.h / 2) / f;
-  const depth = f / cam.s;
-  const dy = (-up * depth) / (cos - up * sin);
+  const depth = f / cam.s - z * cos;
+  const dy = (z * sin - up * depth) / (cos - up * sin);
   return { x: cam.x + right * (depth - dy * sin), y: cam.y + dy };
 }
 

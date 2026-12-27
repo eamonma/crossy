@@ -506,10 +506,18 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
   to both had to guess which was meant. It is one `<dialog>`, in the page or over it, so the canvas is never made
   twice.
 - **The crystal is the one thing to learn** (`crystal.ts`). Pressed in its place on the table, the table comes up
-  large and its rim takes the floor back, twelve puzzles a turn, until it is let go. Slid off the table it goes
+  large, and its rim is there to be turned. Slid off the table it goes
   where it is put and lights what is there; let go fast it slides on. A pressed puzzle is taken up into it.
   Turned to the left that plays back, turned to the right it shows the date and who was there, and pressed until
   it gives it opens. Set back on the table the light goes out over all of them and every puzzle plays.
+- **The rim takes the floor back** (`table.ts`, `rim.ts`), twelve puzzles a turn, until it is let go. Under a
+  finger the only thing that answers at once is the table's own angle. The view does not move while the table is
+  turned, so the point the finger is measured from never depends on what the finger does; it did once, and the
+  table shook. A puzzle is there or it is not, with some give in the count, and goes and comes by itself in a
+  quarter of a second. Animals go with their puzzles, and none walks to another until the table has been still.
+  The first three times somebody comes it turns back by itself and home again, and not once they have turned it.
+- **The bell is the sound** (`bell.ts`). It stands by itself at the foot of the screen, where no puzzle and no card
+  is ever under it, and the mark on its foot says whether there is sound.
 - **A room is opened on purpose.** Eight tenths of a second of pressing, and a short press says what a long one
   would do. One the reader had no seat in gives a little and stops, hard.
 - **It hides nothing it does not have to.** In its place the crystal is no larger than its seat, and the table with

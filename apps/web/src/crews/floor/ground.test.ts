@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { layStones } from "@crossy/protocol";
-import { Ground, awayFrom, edgesOver, grainOf, lotOf } from "./ground";
+import { Ground, awayFrom, edgesOf, grainOf, lotOf } from "./ground";
 import { TABLE_ROOM } from "./measures";
 
 const laid = (...sizes: [number, number][]) =>
@@ -43,19 +43,21 @@ describe("where a slab lies", () => {
 });
 
 describe("the floor's edges", () => {
-  it("are the table's own with nothing shown, and go out with each puzzle", () => {
-    const stones = laid([15, 15], [15, 15], [5, 5]);
-    const edges = edgesOver([...stones].reverse());
-    expect(edges(0)).toEqual({
+  it("are the table's own with nothing laid, and every puzzle's after", () => {
+    expect(edgesOf([])).toEqual({
       x0: -TABLE_ROOM,
       x1: TABLE_ROOM,
       y0: -TABLE_ROOM,
       y1: TABLE_ROOM,
     });
-    const { y, h } = lotOf(stones[0]!);
-    expect(edges(1).y1).toBeCloseTo(y + h / 2, 9);
-    expect(edges(0.5).y1).toBeCloseTo((TABLE_ROOM + y + h / 2) / 2, 9);
-    expect(edges(9)).toEqual(edges(3));
+    const stones = laid([15, 15], [15, 15], [5, 5]);
+    const { x0, x1, y0, y1 } = edgesOf(stones);
+    for (const { x, y, w, h } of stones.map(lotOf)) {
+      expect(x - w / 2).toBeGreaterThanOrEqual(x0);
+      expect(x + w / 2).toBeLessThanOrEqual(x1);
+      expect(y - h / 2).toBeGreaterThanOrEqual(y0);
+      expect(y + h / 2).toBeLessThanOrEqual(y1);
+    }
   });
 });
 

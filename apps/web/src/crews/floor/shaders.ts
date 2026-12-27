@@ -2,6 +2,11 @@
 // reflected from, the lamp in the crystal, and whatever stands between. Colours are lit squared, near enough to
 // how light adds, and rooted at the end.
 import { ACROSS } from "./glass";
+import { COLLAR, DIMPLE } from "./look";
+import { BELL_FOOT, RIBS } from "./mesh";
+
+/** The one warm metal: today's stop on the table, and the bell. */
+const BRASS = "vec3(.74,.57,.33)";
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
@@ -61,7 +66,7 @@ layout(location=4) in vec4 iTurn;
 layout(location=5) in vec4 iShows; // how far in, at rest, colour, how far alone and 2 more when ringed
 layout(location=6) in vec4 iPuzzle; // layer, first square, columns, rows
 layout(location=7) in vec4 iMore;  // squares placed, underside's layer, whose alone, part of a picture
-layout(location=8) in vec4 iGlow;  // light through it, where that is brightest
+layout(location=8) in vec4 iGlow;  // light through it, where that is brightest, how much of it is there
 layout(location=9) in vec4 iSize;  // wide, high
 uniform mat4 uView;
 ${TURN}
@@ -170,7 +175,8 @@ void main(){
     vec3 thin = mix(paper, mix(tone, vec3(.9), hot*.35), clamp(shine*1.6,0.,1.));
     e = mix(e, thin*clear*(.07+.72*wide+.85*hot), vGlow.x);
   }
-  o = vec4(out_(e*(1.-uDim*step(.5,vMore.w))),1.);
+  // coming and going it is seen through, a little more or less of it at each point
+  o = vec4(out_(e*(1.-uDim*step(.5,vMore.w))), vGlow.w > .999 ? 1. : clamp(vGlow.w+(lot(gl_FragCoord.xy)-.5)*.24*step(.001,vGlow.w),0.,1.));
 }`;
 
 /** A soft shade on the ground under each slab, of the slab's own shape. */
@@ -187,16 +193,58 @@ export const SOLID_VS = `${HEAD}
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in float aFace;
 uniform mat4 uView, uModel; out vec3 vNor, vAt, vP; out float vFace;
 void main(){ vec4 p = uModel*vec4(aPos,1.); vAt=p.xyz; vP=aPos; vNor=mat3(uModel)*aNor; vFace=aFace; gl_Position=uView*p; }`;
+/**
+ * uKind: 4 is brass. 1 is the table, whose rim turns round the seat and has a dimple for a thumb, the ribs and the sign cut
+ * into it; 2 a chair, with a seat of its own colour; 3 the bell's foot, with a mark cut into that.
+ */
 export const SOLID_FS = `${HEAD}
-in vec3 vNor, vAt, vP; in float vFace; uniform vec4 uColour; uniform vec3 uInner; uniform float uGloss, uKind; uniform sampler2D uTop; // kind 1 has the table's top, 2 a chair's seat
+in vec3 vNor, vAt, vP; in float vFace; uniform mat4 uModel; uniform vec4 uColour; uniform vec3 uInner; uniform float uGloss, uKind, uTurned, uAway; uniform sampler2D uTop;
 ${LIGHT}
 out vec4 o;
+const float PI = 3.14159265;
+vec4 top(vec2 p){ return texture(uTop, p*.5*vec2(1.,-1.)+.5); }
 void main(){
   vec3 n = normalize(vNor); if (!gl_FrontFacing) n = -n;
-  vec3 c = uColour.rgb;
-  if (uKind > .5 && uKind < 1.5 && vFace > .5) { vec4 t = texture(uTop, vP.xy*.5*vec2(1.,-1.)+.5); c = mix(c,t.rgb/max(t.a,.01),t.a); }
-  if (uKind > 1.5) c = mix(c, uInner, clamp(vFace,0.,1.));
-  vec3 e = lit(vAt,n,c*c,uGloss);
+  vec3 c = uColour.rgb; float shade = 1., gloss = uGloss;
+  if (uKind > .5 && uKind < 1.5) {
+    float r = length(vP.xy);
+    if (vFace > .5 && vFace < 1.5) {
+      // the seat and the ring round it stand still, and the rim goes round them
+      float s = sin(uTurned), k = cos(uTurned); vec2 fixed_ = vec2(k*vP.x-s*vP.y, s*vP.x+k*vP.y);
+      vec4 t = top(r < ${COLLAR.toFixed(3)} ? fixed_ : vP.xy); c = mix(c, t.rgb/max(t.a,.01), t.a);
+      float groove = 1.-smoothstep(.004,.011,abs(r-${COLLAR.toFixed(3)})); shade *= 1.-.5*groove;
+      // where a thumb goes: a shallow dish, in shadow on the side the light comes from
+      vec2 q = (vP.xy-vec2(0.,-${DIMPLE.at.toFixed(3)}))/${DIMPLE.r.toFixed(3)}; float d = length(q);
+      if (d < 1.12) {
+        float e = fwidth(d), in_ = 1.-smoothstep(1.-e,1.+e,d);
+        vec2 w = normalize(mat2(uModel)*q+1e-5);
+        float steep = sin(PI*clamp(d,0.,1.)); n = normalize(n-vec3(w*steep*.7*in_,0.));
+        float from = dot(w,normalize(uSun.xy));
+        shade *= mix(1., 1.-.20*(1.-d*d*d)-.36*smoothstep(-.35,.8,from*d)*smoothstep(1.,.8,d), in_);
+        // its lip, rounded over
+        float lip = 1.-smoothstep(.0,.10,abs(d-1.03)); n = normalize(n+vec3(w*lip*.28*(1.-in_),0.));
+        gloss *= 1.+.5*in_;
+      }
+      // today, where the dimple is when nothing is turned: a small brass stop at the ring's edge
+      vec2 u = fixed_-vec2(0.,-${COLLAR.toFixed(3)}); float stop = max(abs(u.x)*1.45-u.y*.62-.062, max(u.y-.030,-u.y-.10));
+      float at = (1.-smoothstep(-fwidth(stop),fwidth(stop),stop))*uAway; c = mix(c, ${BRASS}, at); shade = mix(shade,1.,at);
+    } else if (vFace > 1.5) {
+      float a = atan(vP.y,vP.x)*${RIBS}.; float fine = 1.-smoothstep(1.2,2.6,fwidth(vP.x*${RIBS}.)+fwidth(vP.y*${RIBS}.));
+      vec2 w = normalize(mat2(uModel)*vec2(-vP.y,vP.x)); n = normalize(n+vec3(w*sin(a)*.5*fine,0.));
+      shade *= mix(.9, 1.-.24*(.5-.5*cos(a)), fine);
+    }
+  }
+  if (uKind > 1.5 && uKind < 2.5) c = mix(c, uInner, clamp(vFace,0.,1.));
+  if (uKind > 2.5 && uKind < 3.5) {
+    vec4 t = texture(uTop, vec2(vP.x,-vP.z)/${BELL_FOOT.toFixed(3)}+vec2(.5,1.)); // its front, with the mark
+    c = mix(c, t.rgb/max(t.a,.01), t.a*step(.5,vFace)*step(vP.y,0.)*step(abs(vP.x),${(BELL_FOOT / 2).toFixed(3)}));
+    if (vFace < .5 && vP.z > ${(BELL_FOOT - 0.01).toFixed(3)}) shade *= 1.-.5*smoothstep(.95,.7,length(vP.xy)); // under the dome
+  }
+  vec3 e = lit(vAt,n,c*c*shade,gloss*mix(.6,1.,shade));
+  if (uKind > 3.5) { // brushed brass: it takes the room in its own colour, softly, and has no glint
+    vec3 v = normalize(uEye-vAt), r = reflect(-v,n); float ln = max(dot(n,normalize(uLamp.xyz-vAt)),0.);
+    float up = .5+.5*r.z, bar = smoothstep(.15,.95,dot(r,normalize(vec3(-.5,.62,.6))));
+    e = e*.42 + c*c*(uSky*mix(.35,1.5,up*up)+uSunCol*bar*bar*.62)*mix(1.,2.3,uDark); }
   o = vec4(out_(e*(1.-uDim)), uColour.a);
 }`;
 

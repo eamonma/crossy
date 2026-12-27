@@ -8,14 +8,15 @@
 // the other it shows its back, and pressed until it gives it opens. Set back in its place, everything plays.
 import { standingOn } from "@crossy/protocol";
 import type { CrewStone, CrewTile, TilePlace } from "@crossy/protocol";
-import { LEAN, focal } from "./camera";
+import { LEAN, focal, toFloor, toScreen } from "./camera";
 import type { Box, Frame } from "./camera";
+import { Bell, bellAt } from "./bell";
 import { Crystal } from "./crystal";
 import type { CrystalTold, Sizes } from "./crystal";
 import { loadFigure, spotOn } from "./figures";
 import { HIGH } from "./glass";
 import { Glow } from "./glow";
-import { edgesOver } from "./ground";
+import { edgesOf } from "./ground";
 import { lifted } from "./lift";
 import type { Hand } from "./lift";
 import type { FloorChair, Look, Pressed } from "./look";
@@ -27,11 +28,11 @@ import {
   clamp,
   mix,
   smooth,
-  spin,
   times,
   turn,
 } from "./math";
 import type { Pose, V3 } from "./math";
+import { THICK } from "./measures";
 import { ease } from "./motion";
 import { Painter } from "./painter";
 import type { FigureNow, GemNow, Light, SlabNow } from "./painter";
@@ -39,6 +40,7 @@ import { Performance } from "./performance";
 import { plateAt } from "./plate";
 import type { By } from "./plate";
 import { Push } from "./push";
+import { Rim } from "./rim";
 import { Sound } from "./sound";
 import { SEAT, TABLE_TOP, Tabletop } from "./tabletop";
 import type { Animal, Slab } from "./things";
@@ -73,6 +75,8 @@ export interface StageEvents {
   /** The whole floor plays, or has stopped. */
   playing(on: boolean): void;
   open(tile: CrewTile): void;
+  /** The table has shown that it turns, or a hand has turned it. */
+  rim(how: "shown" | "turned"): void;
   /** The browser has taken the canvas away. */
   lost(): void;
 }
@@ -98,6 +102,13 @@ const DRAG_PX = 7;
 const TAP_MS = 400;
 /** Seconds the light takes over the floor when somebody comes, with the table up. */
 const ARRIVES = 1.9;
+/** The same where the table also shows that it turns, and when in that it does. */
+const TEACHES = 3.7;
+const NUDGES = 0.85;
+/** How far the bell leans toward the reader, in radians. */
+const BELL_LEANS = 0.76;
+/** How high a puzzle lifts as it goes, in places. */
+const LIFTS = 0.34;
 /** Seconds what a press said stays to be read. */
 const READ = 0.9;
 /** How much of its colour a board keeps away from the light, by day and by night. */
@@ -111,6 +122,9 @@ const PLAIN_ANIMALS = [
   ...["potluck", "closer"],
 ];
 
+/** Going, it lifts away, slowly at first; coming, it settles. */
+const lift = (here: number): number => LIFTS * (1 - smooth(0, 1, here));
+
 export class Stage {
   private readonly world = new World((told) => this.heard(told), spotOn);
   private readonly crystal = new Crystal(this.world, (t) =>
@@ -121,20 +135,24 @@ export class Stage {
   private readonly tilt = new Tilt();
   private readonly push = new Push();
   private readonly glow = new Glow();
-  private readonly top: Tabletop;
+  private readonly top = new Tabletop();
+  private readonly rim = new Rim(this.world, this.view, this.top);
+  private readonly bell: Bell;
   private readonly sound: Sound;
   private readonly painter: Painter;
   private readonly canvas: HTMLCanvasElement;
   private readonly off = new AbortController();
 
   private look: Look | null = null;
-  private edges: (shown: number) => Box = edgesOver([]);
+  private edges: Box = edgesOf([]);
   private full: boolean;
+  private teaches: boolean;
   private playing: Performance | null = null;
   /** The slab on its way down, which the crystal goes down with. */
   private falls: Slab | null = null;
-  /** Seconds left of the light going over the floor. */
+  /** Seconds left of the light going over the floor, and until the table shows that it turns. */
   private arriving = 0;
+  private teachesIn: number | null = null;
   /** Into a puzzle, and out again if nothing comes of it. */
   private through: { k: number; told: boolean; since: number } | null = null;
   private said: { what: Pressing; left: number } | null = null;
@@ -165,10 +183,13 @@ export class Stage {
       sound,
       still,
       full,
+      teaches,
     }: {
       readonly sound: boolean;
       readonly still: boolean;
       readonly full: boolean;
+      /** Whoever this is has not seen that the table turns. */
+      readonly teaches: boolean;
     },
   ) {
     this.full = full;
@@ -178,7 +199,8 @@ export class Stage {
     this.painter = new Painter(this.canvas);
     host.prepend(this.canvas);
     this.sound = new Sound(sound);
-    this.top = new Tabletop(sound);
+    this.bell = new Bell(sound);
+    this.teaches = teaches;
     this.world.still = still;
     this.listen();
   }
@@ -190,10 +212,10 @@ export class Stage {
     const first = this.world.slabs.length === 0;
     this.world.lay(stones, tiles);
     this.painter.lay(tiles, stones.length);
-    this.edges = edgesOver(stones);
+    this.edges = edgesOf(stones);
+    this.view.refit(this.edges, this.world.grain);
     this.rests.clear();
     for (const kind of this.world.herd.animals.keys()) this.fetch(kind);
-    this.refit();
     if (first && this.world.newest !== null) {
       this.lookAt(this.world.newest);
       this.arrive();
@@ -246,9 +268,6 @@ export class Stage {
       this.painter.resize(frame.w, frame.h, this.density);
     this.wake();
   }
-  private refit(): void {
-    this.view.refit(this.edges(this.world.table.shown), this.world.grain);
-  }
   private get dark(): boolean {
     return this.look?.dark === true;
   }
@@ -264,11 +283,16 @@ export class Stage {
     if (this.full && this.crystal.home) {
       this.top.raise(true, true);
       this.lookBack();
+      if (this.teaches) {
+        this.arriving = TEACHES;
+        this.teachesIn = NUDGES;
+      }
     }
   }
   private arrived(): void {
     if (this.arriving <= 0) return;
     this.arriving = 0;
+    this.teachesIn = null;
     this.top.raise(false);
     if (this.looked === "table") this.lookAt(this.world.newest);
   }
@@ -302,7 +326,7 @@ export class Stage {
   }
   /** The crew's puzzles as they are with the table turned this far. */
   private lookBack(): void {
-    const shown = Math.round(this.world.table.shown);
+    const shown = this.world.table.there;
     this.looked = "table";
     this.world.herd.shown = null;
     this.events.look({
@@ -389,16 +413,13 @@ export class Stage {
   }
   /** Back to when so many puzzles were solved; null lets it come forward again. */
   turnTo(shown: number | null): void {
-    const { table } = this.world;
     this.arrived();
-    if (shown !== null) {
-      table.hold(shown);
-      this.lookBack();
-    } else if (table.hand === "keys") table.letGo(0);
+    this.rim.hold(shown);
+    if (shown !== null) this.lookBack();
     this.wake();
   }
   zoomBy(by: number): void {
-    if (this.world.up !== null) return;
+    if (this.world.up !== null || this.rim.turned) return;
     this.view.zoomBy(by);
     this.tellNear();
     this.wake();
@@ -410,8 +431,6 @@ export class Stage {
     this.wake();
   }
   private wasNear = false;
-  /** The table was turned back a frame ago. */
-  private turned = false;
   private tellNear(): void {
     if (this.view.near !== this.wasNear) this.events.near(this.view.near);
     this.wasNear = this.view.near;
@@ -422,7 +441,7 @@ export class Stage {
     this.wake();
   }
   setSound(on: boolean): void {
-    this.top.ring(on);
+    this.bell.ring(on);
     this.sound.set(on);
     this.events.sound(on);
     this.wake();
@@ -506,7 +525,12 @@ export class Stage {
     const { w, h } = this.view.frame;
     const { s } = this.view.cam;
     const gone = this.playing?.picture ?? 0;
-    const own = this.top.radius(s, Math.min(w, h), this.world.grain);
+    const own = this.top.radius(
+      s,
+      Math.min(w, h),
+      this.view.tableRoom,
+      this.world.grain,
+    );
     return own * Math.max(0.001, 1 - gone * 1.2);
   }
   private sizes(): Sizes {
@@ -583,7 +607,8 @@ export class Stage {
     this.grips.clear();
     this.pinch = null;
     this.crystal.drop();
-    if (this.world.table.hand === "finger") this.world.table.letGo(0);
+    this.bell.pressed = false;
+    this.rim.letGo(0);
     if (this.view.near) this.view.showAll();
     this.tellNear();
   }
@@ -598,17 +623,29 @@ export class Stage {
     const { x, y, s } = this.eye.see(add(at, [0, 0, TABLE_TOP * k]));
     return { x, y, r: k * s };
   }
-  private onTable(x: number, y: number): "bell" | "table" | null {
+  private onTable(x: number, y: number): boolean {
     const table = this.tableOnScreen();
-    if (table.r > 38) {
-      const bell = this.top.bell(this.tablePose, -this.world.table.turn);
-      const at = this.eye.see(add(bell.at, spin(bell.q, [0, 0, bell.k / 2])));
-      if (Math.hypot(x - at.x, y - at.y) < Math.max(20, bell.k * at.s * 0.8))
-        return "bell";
-    }
-    return Math.hypot(x - table.x, y - table.y) < Math.max(24, table.r * 1.15)
-      ? "table"
-      : null;
+    const far = Math.hypot(x - table.x, y - table.y);
+    return far < Math.max(24, table.r * 1.15);
+  }
+  /** The bell's place on the ground. It is a thing on the floor, and stays where it is when the view comes in. */
+  private get bellPose(): Pose {
+    const { frame, whole } = this.view;
+    const { x, y, r } = bellAt(frame);
+    const at = toFloor(frame, whole, x, y, -THICK);
+    const { s } = toScreen(frame, whole, { ...at, z: -THICK });
+    // Leaned toward the reader, who would see only its top from here, so that it is seen to be a bell.
+    return {
+      at: [at.x, -at.y, -THICK],
+      q: turn([1, 0, 0], -BELL_LEANS),
+      k: r / s,
+    };
+  }
+  private onBell(x: number, y: number): boolean {
+    const { at, k } = this.bellPose;
+    const middle = this.eye.see(add(at, [0, k * 0.55, 0]));
+    const far = Math.hypot(x - middle.x, y - middle.y);
+    return far < Math.max(26, k * middle.s * 1.2);
   }
   private under(x: number, y: number): Slab | null {
     const at = this.view.floorAt(x, y);
@@ -630,16 +667,16 @@ export class Stage {
     }
     return best;
   }
-  /** What this point of the screen has hold of. The crystal is in the table's middle, and its bell on the edge. */
+  /** What this point of the screen has hold of. The crystal is in the table's middle. */
   private whatIsAt(x: number, y: number): Grip["on"] {
+    if (this.onBell(x, y)) return "bell";
     if (this.world.up !== null) {
       const hand = this.hand;
       const far = Math.hypot(x - hand.x, y - hand.y);
       return far < hand.r * 1.06 ? "hand" : "off";
     }
-    const table = this.onTable(x, y);
-    if (table === "bell") return "bell";
-    return this.onCrystal(x, y) ? "crystal" : (table ?? "floor");
+    if (this.onCrystal(x, y)) return "crystal";
+    return this.onTable(x, y) ? "table" : "floor";
   }
 
   private comes(e: PointerEvent): void {
@@ -671,9 +708,10 @@ export class Stage {
     this.wake();
     if (this.grips.size === 2) return this.pinches();
     if (this.pinch !== null) return;
-    if (on === "table" || on === "bell") {
-      const table = this.tableOnScreen();
-      this.world.table.take("finger", Math.atan2(y - table.y, x - table.x));
+    if (on === "bell") this.bell.pressed = true;
+    else if (on === "table") {
+      this.rim.take(x, y);
+      this.tellNear();
     } else if (on === "hand") {
       this.push.by = "hold";
       this.tilt.take();
@@ -707,14 +745,15 @@ export class Stage {
     if (Math.hypot(x - grip.x0, y - grip.y0) > DRAG_PX) grip.moved = true;
     this.wake();
     if (this.pinch !== null) return this.pinching();
-    if (!grip.moved) return;
+    // The rim goes with the finger from the first: waiting to see whether this is a drag, it would jump.
+    if (!grip.moved && grip.on !== "table") return;
     switch (grip.on) {
       case "table":
-      case "bell": {
-        const table = this.tableOnScreen();
-        this.world.table.drag(Math.atan2(y - table.y, x - table.x));
-        return this.lookBack();
-      }
+        // The card says another day when a puzzle goes or comes (`heard`), and nothing for the way between.
+        return this.rim.drag(x, y);
+      case "bell":
+        this.bell.pressed = this.onBell(x, y);
+        return;
       case "hand":
         return this.turns(grip);
       case "crystal": {
@@ -779,8 +818,13 @@ export class Stage {
     const tap = itself && !grip.moved && e.timeStamp - grip.since < TAP_MS;
     switch (grip.on) {
       case "table":
-      case "bell":
         return this.leavesTable(grip, tap);
+      case "bell": {
+        const rings = itself && this.bell.pressed;
+        this.bell.pressed = false;
+        if (rings) this.setSound(!this.bell.sounds);
+        return;
+      }
       case "hand":
         return this.leavesHand(grip, tap);
       case "off":
@@ -793,15 +837,18 @@ export class Stage {
     }
   }
   private leavesTable(grip: Grip, tap: boolean): void {
-    const at = this.tableOnScreen();
+    const at = this.rim.onScreen;
     const [x, y] = [grip.x - at.x, grip.y - at.y];
-    this.world.table.letGo(
+    if (this.world.table.away) {
+      this.teaches = false;
+      this.events.rim("turned");
+    }
+    this.rim.letGo(
       grip.moved
         ? (x * grip.vy - y * grip.vx) / Math.max(200, x * x + y * y)
         : 0,
     );
-    if (tap && grip.on === "bell") this.setSound(!this.top.sounds);
-    else if (tap) this.top.raise(!this.top.stays, true);
+    if (tap) this.top.raise(!this.top.stays, true);
     this.lookBack();
   }
   private leavesHand(grip: Grip, tap: boolean): void {
@@ -858,9 +905,7 @@ export class Stage {
   private hovers(x: number, y: number): void {
     const { style } = this.canvas;
     const on = this.whatIsAt(x, y);
-    const notices =
-      this.crystal.home &&
-      (on === "crystal" || on === "table" || on === "bell");
+    const notices = this.crystal.home && (on === "crystal" || on === "table");
     if (notices !== this.top.noticed) {
       this.top.noticed = notices;
       this.wake();
@@ -903,7 +948,12 @@ export class Stage {
     this.tilt.held = false;
     this.crystal.drop();
     if (this.crystal.home) this.top.raise(false);
-    if (this.world.table.hand === "finger") this.world.table.letGo(0);
+    this.bell.pressed = false;
+    // The table is let go, and until it is home again the view keeps still.
+    if (this.rim.turned) {
+      this.rim.letGo(0);
+      return;
+    }
     this.pinch = {
       apart: Math.max(20, this.apart()),
       s: this.view.cam.s,
@@ -943,6 +993,7 @@ export class Stage {
       } else if (by > 0) this.push.to("wheel", this.push.effort + by / 620);
       return;
     }
+    if (this.rim.turned) return;
     const [x, y] = this.point(e);
     const s = this.view.cam.s * Math.exp(by * 0.0022);
     this.view.look(s, x, y, this.view.floorAt(x, y));
@@ -996,6 +1047,7 @@ export class Stage {
     let busy = false;
     if (this.arriving > 0) {
       this.arriving -= dt;
+      this.teach(dt);
       if (this.arriving <= 0) {
         this.arriving = 1e-6;
         this.arrived();
@@ -1004,12 +1056,8 @@ export class Stage {
     }
     busy = this.stepPush(dt) || busy;
     busy = this.stepPlaying(dt) || busy;
-    const turning = world.table.hand !== null || world.table.turn !== 0;
-    busy = this.top.step(dt, turning, world.still) || busy;
-    // Gone back, the floor is as large as it was then, and the view comes in on that.
-    if (turning || this.turned) this.refit();
-    this.turned = turning;
-    if (view.step(dt, world.still)) busy = true;
+    busy = this.rim.step(dt) || busy;
+    busy = this.bell.step(dt, world.still) || busy;
     if (this.falls !== null) {
       if (this.falls.up <= 0.001) this.falls = null;
       busy = true;
@@ -1037,6 +1085,15 @@ export class Stage {
     this.placePlate();
     this.drawn += 1;
     return busy;
+  }
+  /** The table turns back a little by itself, so that whoever has come sees that it does. */
+  private teach(dt: number): void {
+    if (this.teachesIn === null || this.view.moves) return;
+    this.teachesIn -= dt;
+    if (this.teachesIn > 0) return;
+    this.teachesIn = null;
+    this.world.table.nudge();
+    this.events.rim("shown");
   }
   private stepPlaying(dt: number): boolean {
     const { playing } = this;
@@ -1117,7 +1174,14 @@ export class Stage {
       figures: this.figuresNow(),
       table: this.tablePose,
       turned: -world.table.turn,
-      bell: this.top.bell(this.tablePose, -world.table.turn),
+      bell: this.full
+        ? {
+            pose: this.bellPose,
+            down: this.bell.down,
+            rocks: this.bell.shivers,
+            sounds: this.bell.sounds,
+          }
+        : null,
       gem: this.gem(low, up),
       picture:
         picture > 0
@@ -1143,8 +1207,7 @@ export class Stage {
       };
       this.rests.set(slab, rest);
     }
-    const gone = 1 - slab.here;
-    const z = slab.z + up + gone * 1.4;
+    const z = slab.z + up + lift(slab.here);
     if (slab.tiltX === 0 && slab.tiltY === 0 && z === 0 && flip === 0)
       return rest;
     return {
@@ -1156,7 +1219,7 @@ export class Stage {
           turn([0, 1, 0], slab.tiltY + slab.levelY + flip),
         ),
       ),
-      k: 1 - 0.75 * gone,
+      k: 1,
     };
   }
   private slabNow(slab: Slab, pose: Pose): SlabNow {
@@ -1170,6 +1233,7 @@ export class Stage {
       alone: slab.alone,
       only: slab.only,
       ringed: slab.ringed,
+      fade: slab.here,
     };
   }
 
@@ -1269,7 +1333,7 @@ export class Stage {
               kind: a.kind,
               foot: this.footOf(a),
               wide,
-              high: a.high,
+              high: a.high + (this.world.table.away ? lift(a.here) : 0),
               lean: a.lean,
               squash: clamp(a.squash, -0.3, 0.3),
               here: a.here * this.figuresHere * clear(a),
@@ -1287,7 +1351,7 @@ export class Stage {
     return PLAIN_ANIMALS.find((kind) => has.includes(kind)) ?? has[0] ?? "";
   }
   private pictureAt(): readonly [number, number, number] {
-    const { x0, x1, y0, y1 } = this.edges(this.world.table.shown);
+    const { x0, x1, y0, y1 } = this.edges;
     const { x, y, s } = this.eye.see([(x0 + x1) / 2, -(y0 + y1) / 2, 0]);
     return [x, y, Math.min(x1 - x0, y1 - y0) * s * 1.42];
   }
@@ -1305,7 +1369,15 @@ export class Stage {
     if (by === null) return void (this.plateFor = null);
     const { w, h, inset } = this.view.frame;
     const size = { w: plate.offsetWidth, h: plate.offsetHeight };
-    const at = plateAt({ w, h, top: inset.t * 0.6 }, size, by, by.under);
+    const { keeps } = bellAt(this.view.frame);
+    plate.style.setProperty("--most", `${keeps.x0 - 20}px`);
+    const room = { w, h, top: inset.t * 0.6 };
+    const at = plateAt(
+      this.view.near ? room : { ...room, keeps },
+      size,
+      by,
+      by.under,
+    );
     plate.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
     plate.style.setProperty("--push", this.push.effort.toFixed(3));
     if (this.looked === this.plateFor) return;
@@ -1322,8 +1394,9 @@ export class Stage {
   }
   private byPlate(): (By & { readonly under: boolean }) | null {
     const { looked, eye } = this;
-    if (looked === "table" && this.top.up > 0.5) {
-      const { x, y, r } = this.tableOnScreen();
+    if (looked === "table" && (this.top.up > 0.5 || this.top.stays)) {
+      // As the table is once it is up, so that the card is in its place before that and stays there.
+      const { x, y, r } = this.rim.onScreen;
       return { x, top: y - r * 1.45, foot: y + r * 1.7, under: false };
     }
     const { up } = this;
@@ -1345,7 +1418,7 @@ export class Stage {
       };
     }
     // Always in the one place under all of it, so that it can be read while things move.
-    const { x0, x1, y0, y1 } = this.edges(this.world.table.shown);
+    const { x0, x1, y0, y1 } = this.edges;
     const foot = eye.see([(x0 + x1) / 2, -y1, 0]);
     const head = eye.see([(x0 + x1) / 2, -y0, 0]);
     const x = this.view.frame.w / 2;
