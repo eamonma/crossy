@@ -13,6 +13,8 @@ import type { Slab, Under } from "./things";
 
 /** Seconds it goes on after the last thing stops, so the last frame drawn is the one at rest. */
 const LINGER = 0.05;
+/** Seconds a puzzle takes to go when the table is turned back past it, and to come again. */
+const GOES_IN = 0.25;
 /** How far off a slab's edge its neighbours are, in places. */
 const NEXT_TO = 0.2;
 
@@ -45,6 +47,8 @@ export class World implements Under {
   kept: Slab | null = null;
   /** Less motion was asked for. */
   still = false;
+  /** Something large is up over the floor, so that nothing may be. */
+  covered = false;
   /** How much of its colour a slab shows when nothing is on it. */
   atRest = 1;
   grain = 1;
@@ -81,7 +85,10 @@ export class World implements Under {
       let slab = was.get(stone.number);
       if (slab === undefined) {
         slab = newSlab(stone.number, lotOf(stone));
-        if (!first && !this.still) Object.assign(slab, { z: 1.1, falls: true });
+        // Under the table it comes as one does that was turned back past.
+        if (!first && this.covered) slab.here = 0;
+        else if (!first && !this.still)
+          Object.assign(slab, { z: 1.1, falls: true });
       }
       slab.tile = has.get(stone.number) ?? slab.tile;
       this.byNumber.set(stone.number, slab);
@@ -92,7 +99,8 @@ export class World implements Under {
     this.ground = new Ground(this.slabs);
     this.grain = grainOf(stones);
     this.count = Math.max(0, ...this.byNumber.keys());
-    this.nights = this.count;
+    this.table.recount();
+    this.nights = this.table.there;
     this.newest = this.byNumber.get(this.count) ?? null;
     this.herd.gather(this.slabs);
     this.wake();
@@ -209,13 +217,20 @@ export class World implements Under {
 
   private tick(dt: number): void {
     let busy = this.table.step(dt, this.still);
-    const nights = Math.floor(this.table.shown + 0.5);
-    if (nights !== this.nights) this.tell({ what: "night", shown: nights });
-    this.nights = nights;
+    this.counts();
     for (const slab of this.slabs) slab.wantsOnly = false;
     busy = this.herd.step(dt, this.scale) || busy;
     for (const slab of this.slabs) busy = this.settle(slab, dt) || busy;
     this.awake = busy ? LINGER : Math.max(0, this.awake - dt);
+  }
+
+  /** One word for each puzzle that has gone or come, whoever turned the table and however fast. */
+  private counts(): void {
+    const { there } = this.table;
+    while (this.nights !== there) {
+      this.nights += Math.sign(there - this.nights);
+      this.tell({ what: "night", shown: this.nights });
+    }
   }
 
   /** One slab, on its way to rest. Whether it is still on it. */
@@ -253,6 +268,11 @@ export class World implements Under {
       damp,
       dt,
     );
+    if (slab.falls && this.covered) {
+      // The table is coming up over it, so it does the rest from below.
+      slab.here = clamp(1 - slab.z / 1.1, 0, 1);
+      Object.assign(slab, { falls: false, z: 0, zv: 0 });
+    }
     if (slab.falls) {
       slab.zv -= 16 * dt;
       slab.z += slab.zv * dt;
@@ -341,9 +361,13 @@ export class World implements Under {
         slab.glow = 0;
       busy = true;
     }
-    slab.here = slab.held
-      ? 1
-      : clamp((this.table.shown - (slab.number - 1) - 0.25) / 0.5, 0, 1);
+    // It lifts away or settles by itself, in its own time and not the finger's.
+    const here = slab.held || slab.number <= this.table.there ? 1 : 0;
+    if (slab.here !== here) {
+      const by = dt / GOES_IN;
+      slab.here = clamp(slab.here + (here === 1 ? by : -by), 0, 1);
+      busy = true;
+    }
     const alone = slab.wantsOnly ? 1 : 0;
     if (Math.abs(alone - slab.alone) > 0.004) {
       slab.alone = ease(slab.alone, alone, 11, dt);

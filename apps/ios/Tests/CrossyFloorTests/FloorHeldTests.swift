@@ -164,4 +164,67 @@ final class FloorHeldTests: XCTestCase {
         world.run(2)
         XCTAssertEqual(world.held!.turn, .pi, accuracy: 0.02)
     }
+
+    // MARK: It has another side
+
+    /// Taken up from the first frame it is held: how it is turned in each, and seconds until it is still.
+    private func rise(calm: Bool = false) -> (world: FloorWorld, turns: [Float], up: [Float]) {
+        var world = Floors.world()
+        world.isCalm = calm
+        _ = world.runOut()
+        world.takeUp(2)
+        while world.held == nil { world.step(1 / 120) }
+        var (turns, up): ([Float], [Float]) = ([], [])
+        while world.step(1 / 120), turns.count < 1200 {
+            turns.append(world.held!.turn)
+            up.append(world.held!.up)
+        }
+        return (world, turns, up)
+    }
+
+    func test_asItComesUp_itSwingsPastFlat_andSettles_asPartOfThat() {
+        let (_, turns, up) = rise()
+        let most = turns.max()!
+        XCTAssertEqual(most * 180 / .pi, 16, accuracy: 0.5)
+        XCTAssertGreaterThan(turns.min()! * 180 / .pi, -2, "and hardly past flat again")
+        let peak = turns.firstIndex(of: most)!
+        XCTAssertLessThan(up[turns.firstIndex { $0 > 0.01 }!], 0.9, "before it has arrived")
+        XCTAssertEqual(Float(peak) / 120, 0.24, accuracy: 0.02)
+        XCTAssertLessThanOrEqual(Float(turns.count) / 120, Self.settledBefore + 0.5)
+        for (a, b) in zip(turns, turns.dropFirst()) { XCTAssertLessThan(abs(b - a), 0.06, "no jump") }
+    }
+    /// Seconds from the puzzle leaving its place until it was still, before it swung.
+    private static let settledBefore: Float = 0.56
+
+    func test_itSwingsEveryTime() {
+        var (world, _, _) = rise()
+        for _ in 0..<2 {
+            world.putBack()
+            _ = world.runOut()
+            world.takeUp(2)
+            var most: Float = 0
+            for _ in 0..<600 where world.step(1 / 120) { most = max(most, world.held?.turn ?? 0) }
+            XCTAssertGreaterThan(most, 0.25)
+        }
+    }
+
+    func test_aFingerTakesItOver_whereverItIs() {
+        for frames in [4, 12, 24, 36, 60] {
+            var world = Floors.world()
+            _ = world.runOut()
+            world.takeUp(2)
+            while world.held == nil { world.step(1 / 120) }
+            for _ in 0..<frames { world.step(1 / 120) }
+            let was = world.held!.turn
+            XCTAssertTrue(world.pressHand(at: middle(world)))
+            world.turnHand(by: .zero)
+            for _ in 0..<60 { world.step(1 / 120); XCTAssertEqual(world.held!.turn, was, accuracy: 1e-5) }
+            world.turnHand(by: SIMD2(world.hand.radius * 0.3, 0))
+            XCTAssertEqual(world.held!.turn, was + 0.3 / 0.92, accuracy: 0.01)
+        }
+    }
+
+    func test_withLessMotion_itDoesNotSwing() {
+        XCTAssertTrue(rise(calm: true).turns.allSatisfy { $0 == 0 })
+    }
 }

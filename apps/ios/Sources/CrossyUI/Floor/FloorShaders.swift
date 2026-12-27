@@ -195,9 +195,7 @@ enum FloorShaders {
 
     // MARK: The ground
 
-    fragment float4 ground_f(Full in [[stage_in]], constant Page& page [[buffer(0)]],
-                             texture2d<float> caustic [[texture(0)]]) {
-        float2 p = in.p * page.see.xy;
+    static float3 groundAt(constant Page& page, texture2d<float> caustic, float2 p) {
         float r = length((p - page.see.zw) * float2(1, 1.08)) / (max(page.see.x, page.see.y) * 0.66);
         float3 c = mix(page.ground.xyz, page.far.xyz, smoothstep(0.1, 1.25, r));
         float2 q = (p - page.see.xy / 2) / page.eye.w;
@@ -208,7 +206,12 @@ enum FloorShaders {
         float3 to = page.lamp.xyz - g; float n = length(to) / page.lamp.w;
         l += page.lampColour.xyz / (1 + 5.5 * n * n) * smoothstep(2.1, 0.5, n) * (0.14 + 0.86 * normalize(to).z);
         c = sqrt(max(dimmed(page, c * c * l), 0.0));
-        return float4(min(c, 1.0) + (lot(p) - 0.5) / 200, 1);
+        return min(c, 1.0);
+    }
+    fragment float4 ground_f(Full in [[stage_in]], constant Page& page [[buffer(0)]],
+                             texture2d<float> caustic [[texture(0)]]) {
+        float2 p = in.p * page.see.xy;
+        return float4(groundAt(page, caustic, p) + (lot(p) - 0.5) / 200, 1);
     }
 
     // MARK: A slab
@@ -218,7 +221,8 @@ enum FloorShaders {
         float4 turn;
         float4 size;    // wide, high, its layer or -1, how much of its colour it keeps
         float4 more;    // how large, how much of it is filled in, how far that has settled, of how many squares
-        float4 light;   // the light behind it: how strong, and where. Whether it is part of the floor
+        float4 light;   // the light behind it: how strong, and where. Whether it is part of the floor, and then
+                        // the second is how much of it has faded
     };
     struct PuzzleRow { uint first, cols, rows, pad; };
     struct SlabOut {
@@ -243,6 +247,11 @@ enum FloorShaders {
         out.x = turned(row.turn, float3(1, 0, 0)); out.y = turned(row.turn, float3(0, 1, 0));
         out.size = row.size; out.part = c.part; out.painted = row.at.w;
         out.at = page.view * float4(out.place, 1);
+        if (row.light.w > 0.5 && out.place.z > 0) {
+            // Whatever stands on the floor stands over every puzzle, however far one turns over while it plays.
+            float4 low = page.view * float4(out.place.xy, out.place.z * 0.06, 1);
+            out.at.z = low.z / low.w * out.at.w;
+        }
         return out;
     }
     fragment float4 slab_f(SlabOut in [[stage_in]], constant Page& page [[buffer(0)]],
@@ -348,23 +357,30 @@ enum FloorShaders {
             float3 thin = mix(paper, mix(tone, float3(0.9), hot * 0.35), saturate(shine * 1.6));
             e = mix(e, thin * clear * (0.07 + 0.72 * wide_ + 0.85 * hot), in.light.x);
         }
-        return float4(seen(in.light.w > 0.5 ? dimmed(page, e) : e), 1);
+        float3 out = seen(in.light.w > 0.5 ? dimmed(page, e) : e);
+        if (in.light.w > 0.5 && in.light.y > 0) {
+            float4 s = page.view * float4(in.place, 1);
+            out = mix(out, groundAt(page, caustic, (s.xy / s.w * float2(0.5, -0.5) + 0.5) * page.see.xy), in.light.y);
+        }
+        return float4(out, 1);
     }
 
     // The soft shade on the ground under each, and under the table.
-    struct ShadeRow { float4 at; float4 how; };   // its middle, its turn | wide, high, soft, dark; round when high is 0
+    struct ShadeRow { float4 at; float4 how; };   // its middle, its turn | wide, high, soft, dark; round when high is 0 or less
     struct ShadeOut { float4 at [[position]]; float2 p; float4 how [[flat]]; };
     vertex ShadeOut shade_v(uint i [[vertex_id]], uint k [[instance_id]], constant Page& page [[buffer(0)]],
                             device const ShadeRow* rows [[buffer(1)]]) {
         ShadeRow row = rows[k]; ShadeOut out;
-        float2 size = float2(row.how.x, row.how.y > 0 ? row.how.y : row.how.x);
+        float2 size = float2(row.how.x, row.how.y != 0 ? abs(row.how.y) : row.how.x);
         out.p = corner(i) * (size * 0.5 + row.how.z * 1.5); out.how = row.how;
         float c = cos(row.at.w), s = sin(row.at.w);
         out.at = page.view * float4(row.at.xy + float2(out.p.x * c - out.p.y * s, out.p.x * s + out.p.y * c), row.at.z, 1);
         return out;
     }
     fragment float4 shade_f(ShadeOut in [[stage_in]], constant Page& page [[buffer(0)]]) {
-        float d = in.how.y > 0 ? box(in.p, in.how.xy * 0.5, 0.06) : length(in.p) - in.how.x * 0.5;
+        float d = in.how.y > 0 ? box(in.p, in.how.xy * 0.5, 0.06)
+            : in.how.y < 0 ? (length(in.p / in.how.xy * 2) - 1) * 0.5 * min(in.how.x, -in.how.y)
+            : length(in.p) - in.how.x * 0.5;
         float a = 1 - smoothstep(-in.how.z, in.how.z * 1.3, d);
         a *= a * in.how.w;
         return float4(page.shade.xyz * a, a);
@@ -372,7 +388,9 @@ enum FloorShaders {
 
     // MARK: The table and its chairs
 
-    struct SolidRow { float4 at; float4 turn; float4 colour; float4 inner; };   // colour.w: 1 for the table
+    // colour.w: 0 for a chair, 1 for the table and up to 2 as it is turned back, 3 for the bell, 4 for a chair that is
+    // kept for somebody
+    struct SolidRow { float4 at; float4 turn; float4 colour; float4 inner; };
     struct SolidOut { float4 at [[position]]; float3 on; float3 way; float3 place; float part; uint k [[flat]]; };
     vertex SolidOut solid_v(uint i [[vertex_id]], uint k [[instance_id]], constant Page& page [[buffer(0)]],
                             device const Corner* corners [[buffer(1)]], device const SolidRow* rows [[buffer(2)]]) {
@@ -383,30 +401,121 @@ enum FloorShaders {
         out.at = page.view * float4(out.place, 1);
         return out;
     }
+    static float line(float2 p, float2 a, float2 b) {
+        float2 q = p - a, d = b - a;
+        return length(q - d * saturate(dot(q, d) / dot(d, d)));
+    }
+    constant float RIM = 0.80, DIMPLE = 0.125, RIBS = 96;
+
+    /// The table's top and the edge round it. `n` is turned with it.
+    static float3 tableTop(constant Page& page, device const SolidRow* rows, uint k, float3 on, float part, thread float3& n) {
+        SolidRow row = rows[k];
+        float3 c = row.colour.xyz;
+        float2 p = on.xy; float far = length(p), w = max(fwidth(p.x), fwidth(p.y));
+        float round_ = atan2(p.y, p.x);
+        if (part > 1.5) {
+            // Ribs all round, as on a camera's ring. From afar they are too fine to be seen, and are not drawn.
+            float a = round_ * RIBS, shows = 1 - smoothstep(0.7, 1.7, RIBS * w / far);
+            float2 along = float2(-p.y, p.x) / far;
+            n = normalize(n + turned(row.turn, float3(along, 0)) * cos(a) * 0.85 * shows);
+            return mix(c, page.notch.xyz, (0.10 + 0.50 * smoothstep(0.1, 1.0, -sin(a)) * shows));
+        }
+        // A dark seat in its middle where the crystal goes, so that a clear thing standing there is seen.
+        c = mix(c, mix(c, page.notch.xyz, 0.5), 1 - smoothstep(0.010, 0.010 + w, abs(far - 0.645)));
+
+        // A dimple for a finger, near the reader. Its lip keeps the sun off the side that is nearest to that.
+        float2 q = p - float2(0, -RIM); float d = length(q), in_ = d / DIMPLE;
+        if (in_ < 1.25) {
+            float slope = in_ < 1 ? 2.1 * in_ * (1 - in_ * in_) : 0;
+            float3 sun = turned(float4(-row.turn.xyz, row.turn.w), page.sun.xyz);
+            float shaded = smoothstep(DIMPLE * 0.82, DIMPLE * 1.06, length(q + normalize(sun.xy) * DIMPLE * 0.42));
+            float inside = 1 - smoothstep(DIMPLE - w, DIMPLE + w, d);
+            n = normalize(n - turned(row.turn, float3(q / max(d, 1e-4), 0)) * slope);
+            c *= 1 - inside * (0.10 + 0.26 * shaded);
+            c = mix(c, page.notch.xyz, 0.45 * (1 - smoothstep(0.004, 0.004 + w * 1.2, abs(d - DIMPLE))));
+        }
+        // The way back, cut beside it.
+        float turn = atan2(p.x, -p.y), from = 0.29, to = 0.74;   // round from the dimple, the way it goes
+        float2 tip = float2(sin(to), -cos(to)) * RIM, way = float2(cos(to), sin(to)), side = float2(way.y, -way.x);
+        float cut_ = turn > from && turn < to ? abs(far - RIM) : 1;
+        cut_ = min(cut_, length(p - float2(sin(from), -cos(from)) * RIM)) - 0.0115;
+        float2 h = tip + way * 0.045;
+        cut_ = min(cut_, min(line(p, h, h - way * 0.062 + side * 0.056), line(p, h, h - way * 0.062 - side * 0.056)) - 0.0115);
+        cut_ = min(cut_, line(p, tip, h) - 0.0115);
+        c = mix(c, page.notch.xyz * 0.86, (1 - smoothstep(-w * 0.5, w, cut_)) * 0.9);
+
+        // Today, where the dimple comes home to: a small brass stop at the seat's edge, which does not turn.
+        float2 u = turned(row.turn, on).xy + float2(0, 0.645);
+        float stop = max(abs(u.x) * 1.45 - u.y * 0.62 - 0.062, max(u.y - 0.030, -u.y - 0.10));
+        float shown = (1 - smoothstep(-w, w, stop)) * (row.colour.w - 1);
+        // In the seat are the crew's own colours, each from the side its person sits on, for the crystal to show.
+        float3 seat = page.seat.xyz; float all = 1;
+        uint chairs = uint(row.inner.w);
+        for (uint i = 1; i <= chairs; i++) {
+            float2 at = normalize(rows[k + i].at.xy);
+            float near = pow(saturate(dot(turned(row.turn, float3(p, 0)).xy / 0.625, at) * 0.5 + 0.5), 5.0) * 2.4;
+            seat += rows[k + i].colour.xyz * near; all += near;
+        }
+        c = mix(c, seat / all, 1 - smoothstep(0.625 - w, 0.625 + w, far));
+        return mix(c, float3(0.74, 0.57, 0.33), shown);
+    }
+    /// A small loudspeaker, with two waves while there is sound and a stroke through it while there is none, which
+    /// has a clear edge or it would be lost in the mark. How much of a point is cut.
+    static float speaker(float2 q, float on, float w) {
+        float half_ = clamp((q.x + 4.3) / 3.5, 0.0, 1.0) * 3 + 2;
+        float d = max(max(-6.6 - q.x, q.x + 0.8), abs(q.y) - half_) - 0.75;
+        if (on > 0.5) {
+            d = min(d, max(abs(length(q - float2(-0.29, 0)) - 3.6), max(1.4 - q.x, abs(q.y) - 2.6)) - 0.8);
+            d = min(d, max(abs(length(q - float2(-0.5, 0)) - 7), max(3.7 - q.x, abs(q.y) - 4.9)) - 0.8);
+            return 1 - smoothstep(-w, w, d);
+        }
+        float stroke = line(q, float2(-7, -6), float2(6, 6));
+        float clear = 1 - smoothstep(-w, w, stroke - 2.3), cut_ = 1 - smoothstep(-w, w, d);
+        return max(cut_ * (1 - clear), 1 - smoothstep(-w, w, stroke - 0.9));
+    }
+
     fragment float4 solid_f(SolidOut in [[stage_in]], bool isFront [[front_facing]], constant Page& page [[buffer(0)]],
                             device const SolidRow* rows [[buffer(2)]], texture2d<float> caustic [[texture(0)]]) {
         SolidRow row = rows[in.k];
         float3 n = normalize(in.way) * (isFront ? 1 : -1), c = row.colour.xyz;
-        if (row.colour.w < 0.5) c = mix(c, row.inner.xyz, saturate(in.part));
-        else if (in.part > 0.5) {
-            // Twelve notches round the top, and a dark seat in its middle where the crystal goes, so that a clear
-            // thing standing there is seen.
-            float2 p = in.on.xy; float far = length(p), w = fwidth(far);
-            float turn = atan2(p.x, p.y) / 0.5235988, which = round(turn), a = which * 0.5235988;
-            float dot_ = length(p - float2(sin(a), cos(a)) * 0.805) - (which == 0 ? 0.066 : 0.031);
-            c = mix(c, page.notch.xyz, 1 - smoothstep(-w, w, dot_));
-            c = mix(c, mix(c, page.notch.xyz, 0.5), 1 - smoothstep(0.018, 0.018 + w, abs(far - 0.645)));
-            // In the seat are the crew's own colours, each from the side its person sits on, for the crystal to show.
-            float3 seat = page.seat.xyz; float all = 1;
-            uint chairs = uint(row.inner.w);
-            for (uint i = 1; i <= chairs; i++) {
-                float2 side = normalize(rows[in.k + i].at.xy);
-                float near = pow(saturate(dot(turned(row.turn, float3(p, 0)).xy / 0.625, side) * 0.5 + 0.5), 5.0) * 2.4;
-                seat += rows[in.k + i].colour.xyz * near; all += near;
+        float w = max(fwidth(in.on.x), fwidth(in.on.y));
+        bool isSeat = in.part > 0.5 && in.part < 1.5;
+        if (row.colour.w < 0.5) {
+            if (isSeat) c = row.inner.xyz;
+        } else if (row.colour.w < 2.5) {
+            if (in.part > 0.5) c = tableTop(page, rows, in.k, in.on, in.part, n);
+        } else if (row.colour.w > 3.5) {
+            // Frosted glass, in the colour of whoever it is kept for: milk in its walls, light that has come through
+            // them, and its own colour full where it is seen along the glass, at its lip.
+            bool isLip = in.part > 1.5;
+            c = mix(c, float3(1), isLip ? 0.44 : mix(isSeat ? 0.60 : 0.70, isSeat ? 0.72 : 0.78, page.sun.w));
+            float3 v = normalize(page.eye.xyz - in.place), a = c * c;
+            float thin = pow(1 - saturate(abs(dot(n, v))), 2.0);
+            float3 e = lit(page, caustic, in.place, n, a, 0.25) * 0.62
+                + a * (page.sky.xyz + page.sunColour.xyz * 0.24) * (isLip ? 1.0 : 0.42 + 0.5 * thin);
+            return float4(seen(dimmed(page, e * mix(1.0, 1.15, page.sun.w))), 1);
+        } else if (in.part > 1.5) {
+            // Brushed brass: it takes the room in its own colour, softly, and has no glint.
+            c = row.inner.xyz;
+            float3 v = normalize(page.eye.xyz - in.place), r = reflect(-v, n), a = c * c;
+            float up = 0.5 + 0.5 * r.z, bar = smoothstep(0.15, 0.95, dot(r, normalize(float3(-0.5, 0.62, 0.6))));
+            float3 e = lit(page, caustic, in.place, n, a, 0.2) * 0.42
+                + a * (page.sky.xyz * mix(0.35, 1.5, up * up) + page.sunColour.xyz * bar * bar * 0.62) * mix(1.0, 2.3, page.sun.w);
+            return float4(seen(dimmed(page, e)), 1);
+        } else {
+            float shade = 1;
+            if (isSeat && in.on.y < 0) {
+                // The mark is on the front of its foot, nineteen of these across half its radius.
+                float2 q = float2(in.on.x, 0.25 - in.on.z) * 38;
+                float3 ink = mix(float3(0.376, 0.337, 0.259), float3(0.18, 0.2, 0.275), page.sun.w);
+                float e = w * 38 * 0.7;
+                c = mix(c, float3(1), speaker(q - 0.22, row.inner.w, e) * 0.9);
+                c = mix(c, ink, speaker(q, row.inner.w, e));
             }
-            c = mix(c, seat / all, 1 - smoothstep(0.625 - w, 0.625 + w, far));
+            if (in.part < 0.5 && in.on.z > 0.49 && in.on.z < 0.52) shade = 1 - 0.5 * smoothstep(0.95, 0.7, length(in.on.xy));
+            c *= sqrt(shade);
         }
-        return float4(seen(dimmed(page, lit(page, caustic, in.place, n, c * c, 1))), 1);
+        return float4(seen(dimmed(page, lit(page, caustic, in.place, n, c * c, row.colour.w > 2.5 ? 0.8 : 1))), 1);
     }
 
     // MARK: The animals
@@ -441,7 +550,7 @@ enum FloorShaders {
         out.uv = float2(c.x * 0.5 * w, along); out.k = w; out.row = k;
         float3 p = row.foot.xyz + row.way.xyz * along + row.wide.xyz * c.x * 0.5 * w;
         // A little nearer than it is, so it lies on a slab that rocks and not in it.
-        float4 at = page.view * float4(p, 1), near = page.view * float4(p + page.near.xyz * 0.12, 1);
+        float4 at = page.view * float4(p, 1), near = page.view * float4(p + page.near.xyz * 0.04, 1);
         out.at = float4(at.xy, near.z / near.w * at.w, at.w);
         return out;
     }

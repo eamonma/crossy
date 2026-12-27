@@ -110,7 +110,7 @@ describe("laying", () => {
     const world = new World();
     world.lay(stones!, tiles.slice(0, 50));
     expect(world.slabs).toHaveLength(120);
-    expect(world.table.shown).toBe(120);
+    expect(world.table.there).toBe(120);
     const waits = world.of(1)!;
     expect([waits.tile, waits.colour]).toEqual([null, 0]);
     const order = [...world.slabs];

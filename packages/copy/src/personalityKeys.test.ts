@@ -44,6 +44,7 @@ const OWN = [
   "personality.others",
   "personality.everyone",
   "personality.everyoneName",
+  "personality.onlyYou",
   "personality.light",
 ];
 
@@ -114,6 +115,11 @@ it("bans what a line may never say (PERSONALITIES.md, the words)", () => {
     readFileSync(join(REPO_ROOT, "copy/personality.yaml"), "utf8"),
   ) as { banned?: Record<string, string> };
   expect(Object.keys(source.banned ?? {})).toEqual(
-    expect.arrayContaining(["only", "most", "best", "wrong", "typed over"]),
+    expect.arrayContaining(["just", "most", "best", "wrong", "typed over"]),
   );
+});
+
+it("never says only of what somebody did. The way back to your own sentence is the one place it stands", () => {
+  const said = [...personality].filter(([, m]) => /\bonly\b/i.test(m.text));
+  expect(said.map(([key]) => key)).toEqual(["personality.onlyYou"]);
 });

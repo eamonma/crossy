@@ -1,6 +1,7 @@
 // What everyone was like, on a finished room's page (design/post-game/PERSONALITIES.md): nothing until
 // the ceremony is over, here or on the room's TV; then the reader's own sentence, everyone's one press
-// away, and one person's squares lit at a time, by pointer or by key.
+// away, and one person's squares lit at a time, by pointer or by key. All of it goes on from the log's
+// last row, on the same page, with the next puzzle after it (ENDGAME.md 5.10).
 //
 // No backend: the built client's `?demo=endgame` lab, whose people were given theirs by the real rules
 // (apps/web/src/demo/personalitiesFixture.ts). The ceremony runs on Playwright's clock.
@@ -8,7 +9,7 @@ import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { serveWeb } from "./harness";
-import { PINNED, settle } from "./settle";
+import { PINNED, frames, settle } from "./settle";
 
 let browser: Browser;
 let web: Awaited<ReturnType<typeof serveWeb>>;
@@ -30,12 +31,13 @@ const DESK = { width: 1440, height: 900 };
 async function open(
   query: string,
   size = PHONE,
-  over: { clock?: string; reducedMotion?: "reduce" } = {},
+  over: { clock?: string; reducedMotion?: "reduce"; touch?: boolean } = {},
 ): Promise<Page> {
   const context = await browser.newContext({
     ...PINNED,
     timezoneId: "America/Toronto",
     viewport: size,
+    hasTouch: over.touch === true,
     ...(over.reducedMotion ? { reducedMotion: over.reducedMotion } : {}),
   });
   const page = await context.newPage();
@@ -44,7 +46,11 @@ async function open(
     await page.clock.install({ time: at });
     await page.clock.pauseAt(at + 500);
   }
-  await page.goto(`${web.url}/?demo=endgame&titles=1&${query}`);
+  await page.goto(
+    query.startsWith("demo=")
+      ? `${web.url}/?${query}`
+      : `${web.url}/?demo=endgame&titles=1&${query}`,
+  );
   await expect(page.locator(".er-board, .ec-list")).toBeVisible();
   return page;
 }
@@ -127,9 +133,9 @@ for (const [name, size] of [
 ] as const)
   test(`${name}: Everyone opens the sentence, and a part lights one person's squares`, async () => {
     const page = await open("room=four", size);
-    const everyone = panel(page).getByRole("button", { name: "Everyone" });
-    await everyone.click();
-    await expect(everyone).toHaveAttribute("aria-expanded", "true");
+    await panel(page).getByRole("button", { name: "Everyone" }).click();
+    const back = panel(page).getByRole("button", { name: "Only you" });
+    await expect(back).toHaveAttribute("aria-expanded", "true");
     await expect(panel(page)).toContainText(
       "Sena was a metronome, Ivo was a homebody, and Dario was a late bloomer.",
     );
@@ -147,8 +153,204 @@ for (const [name, size] of [
     await part(page, "Dario").click();
     await page.mouse.move(1, 1);
     expect(await lit(page)).toBeNull();
+    // The way back is the same button, and Escape.
+    await back.click();
+    await expect(panel(page)).not.toContainText("Sena");
+    await panel(page).getByRole("button", { name: "Everyone" }).click();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).not.toContainText("Sena");
     await page.context().close();
   });
+
+const boxes = (page: Page) =>
+  page.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll(".ec-paper .ec-row"));
+    const box = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, height: r.height };
+    };
+    const head = document.querySelector(".ec-marquee");
+    return {
+      top: head
+        ? box(head).bottom
+        : box(document.querySelector(".er-column-page")!).top,
+      before: box(rows.at(-2)!),
+      end: box(rows.at(-1)!),
+      words: box(document.querySelector('[data-part="personalities"] p')!),
+      foot: box(document.querySelector(".ec-foot")!).top,
+      rests: document
+        .querySelector(".er-stage .eg-board")!
+        .hasAttribute("data-rest"),
+    };
+  });
+/** Scroll the log with a wheel, down for more than nothing. */
+async function wheel(page: Page, by: number): Promise<void> {
+  const at = (await page.locator(".ec-page").boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  for (let i = 0; i < Math.abs(by) / 20; i += 1)
+    await page.mouse.wheel(0, Math.sign(by) * 20);
+}
+
+for (const [name, size] of [
+  ["phone", PHONE],
+  ["small phone", { width: 375, height: 667 }],
+  ["desk", DESK],
+] as const)
+  test(`${name}: at rest Finished board stands under the row before it, and the words begin one notch below`, async () => {
+    const page = await open("room=four", size);
+    await expect(panel(page)).toBeVisible();
+    await settle(page);
+    const at = await boxes(page);
+    // The row before is in sight, and not much more than it.
+    expect(at.end.top - at.top).toBeGreaterThanOrEqual(47);
+    expect(at.before.top).toBeGreaterThan(at.top - at.before.height);
+    expect(at.end.top - at.top).toBeLessThanOrEqual(
+      Math.max(48, at.before.height) + 1,
+    );
+    expect(at.words.top - at.end.bottom).toBeGreaterThanOrEqual(0);
+    expect(at.words.top - at.end.bottom).toBeLessThan(16);
+    expect(at.words.top).toBeLessThan(at.foot - 20);
+    await page.context().close();
+  });
+
+test("the log goes on past Finished board with the board as it was, and up from it goes back through the solve", async () => {
+  const page = await open("demo=around&room=four&shell=1", {
+    width: 375,
+    height: 667,
+  });
+  const next = page.getByRole("button", { name: "Choose next puzzle" });
+  await expect(next).toBeAttached();
+  await part(page, "Everyone").click();
+  await part(page, "Ivo").press("Enter");
+  await settle(page);
+  const before = await boxes(page);
+  await wheel(page, 900);
+  await expect
+    .poll(async () => (await next.boundingBox())!.y)
+    .toBeLessThan(before.foot - 40);
+  expect((await boxes(page)).end.top).toBeLessThan(before.end.top - 60);
+  expect(await lit(page)).toBe(55);
+  // Back to Finished board, and then past it into the log.
+  await wheel(page, -1400);
+  await expect.poll(async () => (await boxes(page)).rests).toBe(false);
+  await expect.poll(() => lit(page)).toBeNull();
+  await page.context().close();
+});
+
+test("the next puzzle is the log's last row, and the keyboard meets it after the words and before the controls", async () => {
+  const page = await open("demo=around&room=four&shell=1", DESK);
+  await expect(page.locator(".ec-page .crew-finish")).toContainText(
+    "Solve another puzzle with Tuesday crew?",
+  );
+  await panel(page).getByRole("button", { name: "Everyone" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Choose next puzzle" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  expect(
+    await page.evaluate(
+      () => document.activeElement?.closest(".ec-foot") !== null,
+    ),
+  ).toBe(true);
+  await page.context().close();
+});
+
+test("on a small phone the keyboard brings the next puzzle and the words back into sight", async () => {
+  const page = await open("demo=around&room=four&shell=1", {
+    width: 375,
+    height: 667,
+  });
+  const everyone = panel(page).getByRole("button", { name: "Everyone" });
+  const next = page.getByRole("button", { name: "Choose next puzzle" });
+  await expect(next).toBeAttached();
+  await everyone.focus();
+  await page.keyboard.press("Tab");
+  const seen = async (what: typeof next) => {
+    const at = (await what.boundingBox())!;
+    const { top, foot } = await boxes(page);
+    return at.y >= top - 1 && at.y + at.height <= foot + 1;
+  };
+  await expect.poll(() => seen(next)).toBe(true);
+  await page.keyboard.press("Shift+Tab");
+  await expect(everyone).toBeFocused();
+  await expect.poll(() => seen(everyone)).toBe(true);
+  await page.context().close();
+});
+
+test("to a finger every line is 44 pixels, with no ground between lines or beside a part that does nothing", async () => {
+  const page = await open("room=long", PHONE, { touch: true });
+  await panel(page).getByRole("button", { name: "Everyone" }).tap();
+  await settle(page);
+  const say = panel(page).locator(".ps-say");
+  const lines = await say.evaluate((el) => {
+    const height = parseFloat(getComputedStyle(el).lineHeight);
+    return { height, many: el.clientHeight / height };
+  });
+  expect(lines.height).toBeGreaterThanOrEqual(44);
+  expect(lines.many).toBeGreaterThan(4);
+  // Down the middle, and down both edges, of the lines in sight: always somebody.
+  const box = (await say.boundingBox())!;
+  for (const x of [box.x + 2, box.x + box.width / 2, box.x + box.width - 2])
+    for (let y = box.y + 2; y < box.y + lines.height * 2; y += 7) {
+      await page.touchscreen.tap(x, y);
+      const pressed = await say
+        .locator('[aria-pressed="true"]')
+        .evaluateAll((els) =>
+          els.map((el) =>
+            Array.from(el.getClientRects()).map((r) => [r.top, r.bottom]),
+          ),
+        );
+      expect(pressed, `nobody at ${x}, ${y}`).toHaveLength(1);
+      // On the line that was pressed.
+      expect(
+        pressed[0]!.some(([top, bottom]) => y > top! - 6 && y < bottom! + 6),
+        `another line at ${x}, ${y}`,
+      ).toBe(true);
+      await panel(page).locator('[aria-pressed="true"]').first().press("Enter");
+    }
+  await page.context().close();
+});
+
+test("a throw up the page on a phone runs on to the next puzzle, and a drag that began on a part presses nobody", async () => {
+  const page = await open(
+    "demo=around&room=long&shell=1",
+    { width: 390, height: 660 },
+    { touch: true },
+  );
+  await panel(page).getByRole("button", { name: "Everyone" }).tap();
+  await settle(page);
+  // The second line in sight, which is somebody's.
+  const x = 60;
+  const y = (await boxes(page)).top + 60;
+  expect(
+    await page.evaluate(
+      ([px, py]) =>
+        document.elementFromPoint(px!, py!)?.closest(".ps-part") !== null,
+      [x, y],
+    ),
+  ).toBe(true);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, at?: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type: type as "touchStart",
+      touchPoints: at === undefined ? [] : [{ x, y: at }],
+    });
+  const before = await boxes(page);
+  await touch("touchStart", y);
+  for (let i = 1; i <= 8; i += 1) {
+    await touch("touchMove", y - i * 14);
+    await frames(page, 1);
+  }
+  await touch("touchEnd");
+  // It went further than the finger did.
+  await expect
+    .poll(async () => (await boxes(page)).end.top)
+    .toBeLessThan(before.end.top - 140);
+  expect(await lit(page)).toBeNull();
+  await expect(panel(page).locator('[aria-pressed="true"]')).toHaveCount(0);
+  await page.context().close();
+});
 
 test("the keyboard presses a part, and the room keeps its own keys", async () => {
   const page = await open("room=four", DESK);
@@ -163,27 +365,37 @@ test("the keyboard presses a part, and the room keeps its own keys", async () =>
   // Neither key played the room or opened a word.
   await expect(page.locator(".er-board[data-playing]")).toHaveCount(0);
   await expect(panel(page)).toBeVisible();
-  // Left steps to a moment: the log comes back, and the light goes with the sentence.
+  // Left steps to a moment: the sentence waits under the log, out of reach, and its light goes.
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowLeft");
-  await expect(panel(page)).toHaveCount(0);
+  await expect(page.locator(".ec-tail")).toHaveAttribute("inert", "");
   expect(await lit(page)).toBeNull();
   await page.keyboard.press("ArrowRight");
-  await expect(panel(page)).toBeVisible();
+  await expect(page.locator(".ec-tail")).not.toHaveAttribute("inert", "");
   expect(await lit(page)).toBeNull();
   await page.context().close();
 });
 
-test("on a phone the log is still under the sentence: a drag brings it back", async () => {
+test("the page keeps to a finger that takes the log off the finish, and a press on what waits below goes back", async () => {
   const page = await open("room=four");
   const box = (await page.locator(".er-column-page").boundingBox())!;
   const x = box.x + box.width / 2;
-  const y = box.y + box.height - 110;
+  const y = box.y + 150;
+  const before = await boxes(page);
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x, y + 120, { steps: 6 });
-  await expect(panel(page)).toHaveCount(0);
+  await page.mouse.move(x, y + 10);
+  await page.mouse.move(x, y + 70, { steps: 6 });
+  await frames(page, 4);
+  const now = await boxes(page);
+  expect(now.rests).toBe(false);
+  expect(Math.abs(now.end.top - before.end.top - 60)).toBeLessThan(4);
   await page.mouse.up();
+  await page.keyboard.press("ArrowUp");
+  await settle(page);
+  const words = (await panel(page).boundingBox())!;
+  await page.mouse.click(x, words.y + 20);
+  await expect.poll(async () => (await boxes(page)).rests).toBe(true);
   await page.context().close();
 });
 

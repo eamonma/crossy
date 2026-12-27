@@ -215,7 +215,8 @@ frame, so in forward play the flash (section 4) always plays.
   glides forward (2.3).
 - **Scrolling the log** takes over at once and pauses play. The board follows the
   scroll: keystrokes land as rows pass the line, with no fade while the finger drives.
-  When scrolling settles on a row, its squares light. The log snaps to rows.
+  When scrolling settles on a row, its squares light. The log snaps to rows. Past the end row the
+  page goes on (ENDGAME.md 5.10): it does not snap there, and the board stays finished.
 - **The log takes one gesture.** A drag scrolls wherever it starts: on a word's
   squares, a time, a clue tag, a sentence or a gap. A touch becomes a drag at 6 pt of
   travel, and a touch that became a drag never opens a word or moves the position on

@@ -15,6 +15,10 @@ export function spring(
   return [x + speed * dt, speed];
 }
 
+/** From nought to one, at rest at both ends. */
+export const swept = (t: number): number =>
+  t * t * t * (10 - 15 * t + 6 * t * t);
+
 /** Goes to `to` without passing it. */
 export const ease = (v: number, to: number, rate: number, dt: number): number =>
   v + (to - v) * (1 - Math.exp(-dt * rate));

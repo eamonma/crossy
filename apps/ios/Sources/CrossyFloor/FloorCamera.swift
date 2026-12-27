@@ -49,13 +49,17 @@ public struct FloorCamera: Equatable, Sendable {
         return (frame.size / 2 + SIMD2(simd_dot(d, Self.right), -simd_dot(d, Self.up)) * s, s)
     }
 
-    /// Where a point of the screen is on the floor.
-    public func floor(at p: SIMD2<Float>, in frame: FloorFrame) -> SIMD2<Float> {
+    /// Where a point of the screen is on the floor, or on something so `high` over that.
+    public func floor(at p: SIMD2<Float>, in frame: FloorFrame, high: Float = 0) -> SIMD2<Float> {
         let (sine, cosine) = (Self.lean.x, Self.lean.y)
         let (right, up) = ((p.x - frame.size.x / 2) / frame.focal, (frame.size.y / 2 - p.y) / frame.focal)
         let away = away(in: frame)
         let dy = -up * away / (cosine - up * sine)
-        return SIMD2(at.x + right * (away - dy * sine), at.y + dy)
+        let on = SIMD2(at.x + right * (away - dy * sine), at.y + dy)
+        guard high != 0 else { return on }
+        // Up the way it is seen by.
+        let eye = eye(in: frame)
+        return on + (SIMD2(eye.x, -eye.y) - on) * (high / eye.z)
     }
 
     /// From the floor to Metal's clip space, nearer things with less depth.
