@@ -79,6 +79,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import crossy.design.Motion
 import crossy.design.RGBColor
+import crossy.ui.around.AroundLight
 import kotlin.math.exp
 
 /**
@@ -187,6 +188,12 @@ fun CrossyGrid(
     // Null while nothing has moved the board, so at rest the overlay keeps its own fit-to-width math
     // and nothing changes; a gesture or a follow glide reports the stored (already clamped) camera.
     onCamera: (GridCamera?) -> Unit = {},
+    // The board is stepped back from, or on its way (around/): every square is drawn, since one off the edge of a
+    // zoomed board comes into sight as it gets smaller; one person's squares can be lit, read only in the draw; and
+    // the fingers are somebody else's while [yields] says so.
+    whole: Boolean = false,
+    light: () -> AroundLight? = { null },
+    yields: () -> Boolean = { false },
 ) {
     val tokens = ground.tokens
     val board = ground.board
@@ -246,6 +253,7 @@ fun CrossyGrid(
     // Set while a press that became a hold is still down: the pan and the swipe stand down for the rest
     // of it, so the lift after a hold does nothing more (R2).
     var holding by remember(geometry) { mutableStateOf(false) }
+    val yieldsNow by rememberUpdatedState(yields)
 
     // The per-frame sample of the monotonic seconds clock (the flash book's and the mosaic's shared
     // origin), read inside withFrameNanos so it rides the compositor's cadence without re-rendering
@@ -348,6 +356,7 @@ fun CrossyGrid(
                     }
                     var maxPointers = 1
                     var cameraMoved = false
+                    var yielded = false
                     var panAccumX = 0f
                     var panAccumY = 0f
                     // Lift-off velocity for the flick-assist path (SwipeClassifier.FLICK_PROJECTION_SECONDS):
@@ -374,7 +383,8 @@ fun CrossyGrid(
                                 if (change.pressed) velocityTracker.addPosition(change.uptimeMillis, change.position)
                             }
                             // A press that became a hold owns the rest of its gesture (R2).
-                            if (holding) {
+                            if (yieldsNow()) yielded = true
+                            if (holding || yielded) {
                                 event.changes.forEach { if (it.positionChanged()) it.consume() }
                                 continue
                             }
@@ -417,7 +427,7 @@ fun CrossyGrid(
                     // tuning's travel floor. The predicted end translation is the actual translation plus
                     // the lift-off velocity projected over FLICK_PROJECTION_SECONDS, so a fast short flick
                     // still turns the page (the classifier caps it at 2x the actual travel).
-                    if (maxPointers < 2 && !cameraMoved && !holding) {
+                    if (maxPointers < 2 && !cameraMoved && !holding && !yielded) {
                         val velocity = velocityTracker.calculateVelocity()
                         val translation = SwipeVector(panAccumX / density, panAccumY / density)
                         val predicted = SwipeClassifier.predictedEnd(
@@ -487,7 +497,7 @@ fun CrossyGrid(
         val cellPx = GridModule.UNIT * s
         val offX = cam.offsetX * density
         val offY = cam.offsetY * density
-        val visible = cam.visibleCells(vw, vh, rows, cols)
+        val visible = if (whole) VisibleCells(0, rows, 0, cols) else cam.visibleCells(vw, vh, rows, cols)
 
         // The check wash (U6): while washing, each wrong cell's coat fades and scales in on an
         // ascending-cell-order stagger from the captured start; otherwise every mark is full weight at
@@ -602,6 +612,20 @@ fun CrossyGrid(
                 }
                 calledSquare(c)?.let {
                     paint(BoardLayer.CALLED_SQUARE) { drawRect(it.solid.fill.toColor().copy(alpha = flareOpacity), origin, cellSize) }
+                }
+            }
+        }
+
+        // One person's squares, while their place round the board is pressed.
+        val lighting = light()
+        val lit = lighting?.lit
+        val litCoat = lighting?.coat?.toFloat() ?: 0f
+        val others = lighting?.others ?: 1f
+        if (lit != null && litCoat > 0f) {
+            for (c in lit.cells) {
+                if (c in geometry.blocks || !onScreen(c)) continue
+                paint(BoardLayer.OWNER_COLOUR) {
+                    drawRect(lit.fill.toColor(), Offset(offX + (c % cols) * cellPx, offY + (c / cols) * cellPx), Size(cellPx, cellPx), alpha = litCoat)
                 }
             }
         }
@@ -798,7 +822,9 @@ fun CrossyGrid(
             val isPencil = c in pencil
             // On a called square the letter takes the square's mark (F8), which clears 4.5:1 on it.
             val plain = if (!isPencil) inkColor else if (comesForward(c)) linkedPencilColor else graphiteColor
-            val glyphColor = calledSquare(c)?.let { lerp(plain, it.solid.mark.toColor(), flareOpacity) } ?: plain
+            val inked = calledSquare(c)?.let { lerp(plain, it.solid.mark.toColor(), flareOpacity) } ?: plain
+            // A letter of the lit person's takes the ink that reads on their colour, and every other steps back.
+            val glyphColor = if (lit != null && c in lit.cells) lerp(inked, lit.ink.toColor(), litCoat) else inked.copy(alpha = inked.alpha * others)
             paint(if (isPencil) BoardLayer.PENCIL_LETTER else BoardLayer.LETTER) {
                 drawSquareValue(
                     value,
@@ -843,7 +869,8 @@ fun CrossyGrid(
         // a called square says who is there by itself, so no puck rides it (F8).
         for ((c, marks) in presence) {
             if (c in geometry.blocks || !onScreen(c)) continue
-            val underCall = if (calledSquare(c) != null) 1f - flareOpacity else 1f
+            val theirs = if (marks.any { it.userId == lit?.userId }) 1f else others
+            val underCall = (if (calledSquare(c) != null) 1f - flareOpacity else 1f) * theirs
             if (underCall <= 0f) continue
             val origin = Offset(offX + (c % cols) * cellPx, offY + (c / cols) * cellPx)
             if (marks.size == 1) {

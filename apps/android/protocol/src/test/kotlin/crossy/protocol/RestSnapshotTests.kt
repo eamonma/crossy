@@ -74,6 +74,7 @@ class RestSnapshotTests {
             "INVITATION_NOT_FOUND" to 404,
             "CREW_KEPT" to 409,
             "GAME_ENDED" to 409,
+            "COLOUR_TAKEN" to 409,
             "INVITATION_ENDED" to 409,
             "CREW_LINK_REPLACED" to 410,
             "NOT_TOGETHER" to 422,

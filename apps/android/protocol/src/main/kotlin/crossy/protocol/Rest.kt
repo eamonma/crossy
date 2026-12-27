@@ -112,6 +112,9 @@ public enum class APIErrorCode(public val httpStatus: Int) {
     SLOP_DAY_FULL(429),
     SLOP_BUSY(503),
     SLOP_CLOSED(503),
+
+    // Colours (§12g): carries the caller's own and the free ones, `slot` and `free`.
+    COLOUR_TAKEN(409),
     ;
 
     public companion object {
@@ -143,7 +146,13 @@ public data class APIErrorEnvelope(
     @Serializable(with = TextOrAbsent::class) val no: String? = null,
     /** `SLOP_DAY_FULL`: the first time this person can ask again. */
     @Serializable(with = TextOrAbsent::class) val nextAt: String? = null,
+    /** `COLOUR_TAKEN` (§12g): the caller's slot and the free ones as they are now; see [colour]. */
+    @Serializable(with = SlotOrAbsent::class) val slot: Int? = null,
+    @Serializable(with = SlotsOrAbsent::class) val free: List<Int>? = null,
 ) {
+    /** `COLOUR_TAKEN`: the caller's colour as it is now, so nothing need be asked again. */
+    public val colour: RoomColour? get() = if (slot != null && free != null) RoomColour(slot, free) else null
+
     /** The typed code, null for a code this client does not know. Never serialized (no field). */
     public val code: APIErrorCode? get() = APIErrorCode.fromWire(error)
 }

@@ -28,6 +28,8 @@ import kotlinx.serialization.json.jsonObject
  *  the replay is not theirs. */
 internal class CrewsLabRoom(
     assets: AssetManager, people: List<String>, fixtures: FixtureCrews, private val isFinished: Boolean, isLate: Boolean = false,
+    /** Somebody has solved a third of it already, and everyone is in. */
+    isUnderWay: Boolean = false,
 ) {
     private val ids = listOf(FixtureCrews.YOU) + people
     private val root = ids.foldIndexed(assets.open("endgame/four.json").bufferedReader().readText()) { i, text, id ->
@@ -37,7 +39,7 @@ internal class CrewsLabRoom(
         Participant(
             ids[i], fixtures.nameOf(ids[i]), fixtures.colorOf(ids[i]), if (i == 0) Role.HOST else Role.SOLVER,
             // Whoever starts a game is there first.
-            connected = isFinished || i == 0,
+            connected = isFinished || isUnderWay || i == 0,
         )
     }
 
@@ -54,18 +56,21 @@ internal class CrewsLabRoom(
 
     val store = GameStore().also { store ->
         val letters = HashMap<Int, String>()
-        if (isFinished) for (e in EndgameWire.readKeystrokes(keystrokes)!!.events) {
+        val writers = HashMap<Int, String>()
+        val typed = EndgameWire.readKeystrokes(keystrokes)!!.events
+        for (e in if (isFinished) typed else if (isUnderWay) typed.take(typed.size / 3) else emptyList()) {
             val value = e.value
             if (value == null) letters.remove(e.cell) else letters[e.cell] = value
+            writers[e.cell] = e.userId
         }
         val start = Instant.now().minusSeconds(3_600)
         val board = Board(
             seq = 1,
             status = if (isFinished) GameStatus.COMPLETED else GameStatus.ONGOING,
-            firstFillAt = start.toString().takeIf { isFinished },
+            firstFillAt = start.toString().takeIf { isFinished || isUnderWay },
             completedAt = start.plusSeconds(1_670).toString().takeIf { isFinished },
             abandonedAt = null,
-            cells = List(puzzle.rows * puzzle.cols) { i -> Cell(letters[i], ids[0].takeIf { i in letters }) },
+            cells = List(puzzle.rows * puzzle.cols) { i -> Cell(letters[i], writers[i].takeIf { i in letters }) },
             checkedWrongCells = emptyList(), checkCount = 0, participants = seats, cursors = emptyList(), recentCommandIds = emptyList(), stats = null,
         )
         store.receive(ServerMessage.Welcome(WelcomeMessage(1, WelcomeMessage.SelfIdentity(FixtureCrews.YOU, Role.HOST), board)))

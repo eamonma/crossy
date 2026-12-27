@@ -147,6 +147,7 @@ import crossy.ui.AccountIdentity
 import crossy.ui.AccountProvider
 import crossy.ui.AppVersion
 import crossy.ui.displayNameErrorCopy
+import crossy.ui.around.AroundRoom
 import crossy.ui.copy.Copy
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -1965,7 +1966,9 @@ private fun RoomHost(
             swipeTuning = navPrefs.swipeSensitivity.tuning,
             markStyle = navPrefs.boardMarkStyle,
             makesRoom = navPrefs.makesRoom,
-            crewArrival = remember(crew, arrival, selfUserId) { arrival?.inRoom(crew, selfUserId) },
+            around = remember(gameId, crew, session, landing) {
+                gameId?.let { AroundRoom(opensAs = it.takeIf { landing == null }, colours = roomColours(session.api, it, crew)) }
+            },
             crewFinish = crewFinish,
             landing = landing,
             haptics = haptics,
