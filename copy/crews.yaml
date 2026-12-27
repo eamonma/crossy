@@ -216,13 +216,13 @@ messages:
     note: Button beside it.
   crews.laid.sound:
     text: Sound
-    note: Button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered on this device.
+    note: Spoken label of a switch, on while touching the puzzles makes a sound. In the picture it is a desk bell. Off until asked for, and remembered on this device.
   crews.laid.soundOn:
     text: Sound on
-    note: On the card for a moment after the small bell in the picture is pressed and stands up.
+    note: On the card after the desk bell in the picture is pressed, when that turned the sound on.
   crews.laid.soundOff:
     text: Sound off
-    note: The same after the bell is pressed again and lies down.
+    note: The same when it turned the sound off.
   crews.laid.earned:
     text: "{title}, {date}"
     args: { title: string, date: string }
@@ -236,7 +236,7 @@ messages:
     note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go.
   crews.laid.turnBack:
     text: Turn the rim to go back.
-    note: On the card while a round disc in the middle of the picture is up. Its edge is turned with a finger, twelve puzzles to a turn, and the picture goes back to how it was then.
+    note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
   crews.laid.today:
     text: Today
     note: Said in place of a date when every solved puzzle is shown.

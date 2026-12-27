@@ -1,0 +1,96 @@
+// What is said of a crew's floor: on the card under it, pressed into the back of a puzzle, and to a screen
+// reader. The words are copy/crews.yaml's (`crews.laid`), the twin of apps/web/src/crews/floor/floorWords.ts.
+// INV-6: a name, a size and a count of squares, and never a letter. Pure.
+
+import CrossyCopy
+import CrossyProtocol
+import Foundation
+
+/// A few lines on the card: what it is, and what there is to say of that.
+struct FloorSaid: Equatable, Sendable {
+    let title: String
+    let lines: [String]
+    init(_ title: String, _ lines: String...) {
+        self.title = title
+        self.lines = lines.filter { !$0.isEmpty }
+    }
+    var spoken: String { ([title] + lines).joined(separator: ". ") }
+}
+
+struct FloorWords: Sendable {
+    private typealias C = Copy.crews.laid
+    let people: [CrewPerson]
+    let you: String
+
+    /// "22 December 2026", in the reader's own order.
+    static func day(_ iso: String) -> String {
+        guard let ms = WireTime.milliseconds(iso) else { return "" }
+        return Date(timeIntervalSince1970: Double(ms) / 1000).formatted(.dateTime.day().month(.wide).year())
+    }
+
+    /// Who was there, by name for the crew's people and counted for the rest.
+    private func names(_ solve: CrewSolve) -> [String] {
+        let called = CrewWords.calledAtTable(people)
+        return people.filter { solve.by.contains($0.userId) }.map { $0.userId == you ? Copy.crews.you : called[$0.userId]! }
+            + (solve.others > 0 ? [Copy.crews.page.together.others(count: solve.others)] : [])
+    }
+    func who(_ tile: CrewTile) -> String { CopyList.names(names(tile.solve)) }
+    func when(_ tile: CrewTile) -> String {
+        let date = Self.day(tile.completedAt)
+        return tile.solve.seconds.map { C.solvedOn(date: date, time: CrewWords.time($0)) } ?? date
+    }
+
+    /// A puzzle under the crystal, or up in it, where there is room for how long it took.
+    func puzzle(_ tile: CrewTile, isUp: Bool = false) -> FloorSaid {
+        FloorSaid(CrewWords.puzzle(tile.face), isUp ? when(tile) : Self.day(tile.completedAt), who(tile))
+    }
+    /// The same while it is played, with so many squares in.
+    func played(_ tile: CrewTile, _ placed: Int) -> FloorSaid {
+        FloorSaid(CrewWords.puzzle(tile.face), Self.squares(tile, placed), who(tile))
+    }
+    static func squares(_ tile: CrewTile, _ placed: Int) -> String { C.squares(placed: placed, count: tile.order.count) }
+    /// The same while it is pressed by somebody who had no seat in its room, and does not give.
+    func closed(_ tile: CrewTile) -> FloorSaid { FloorSaid(CrewWords.puzzle(tile.face), C.closed) }
+    /// An animal, by the title it stands for. Nil for a kind this build has no name for.
+    func animal(_ tile: CrewTile) -> FloorSaid? {
+        guard let lead = tile.lead, let name = EndgameTitleWords.table[Self.camel(lead.kind) + ".name"]?.format([:]) else { return nil }
+        // Whom it is for: the crew's people by name, and everyone there for a title of the whole room.
+        let ids = lead.by.map { tile.people[$0].userId }
+        let named = ids.compactMap { $0 }
+        let whom = lead.by.isEmpty ? tile.solve : CrewSolve(seconds: nil, by: named, others: ids.count - named.count)
+        return FloorSaid(
+            name, CopyList.names(names(whom)),
+            C.earned(title: CrewWords.puzzle(tile.face), date: Self.day(tile.completedAt)))
+    }
+    private static func camel(_ kind: String) -> String {
+        let parts = kind.split(separator: "-")
+        return ([parts.first.map(String.init) ?? ""] + parts.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }).joined()
+    }
+
+    /// The floor with the table turned to when so many of `all` were solved. `newest` is the last of those.
+    static func night(_ shown: Int, of all: Int, newest: CrewTile?) -> FloorSaid {
+        if shown == 0 { return FloorSaid(C.before, C.shown(count: 0)) }
+        let count = C.shown(count: shown)
+        guard shown < all, let newest else { return FloorSaid(C.today, count) }
+        return FloorSaid(day(newest.completedAt), count, C.newest(title: CrewWords.puzzle(newest.face)))
+    }
+    /// The same with the table up and not yet turned.
+    static func table(_ all: Int) -> FloorSaid { FloorSaid(C.today, C.shown(count: all), C.turnBack) }
+
+    /// Everything about a puzzle in one breath, for whoever hears it.
+    func all(_ tile: CrewTile) -> String {
+        [CrewWords.puzzle(tile.face), when(tile), who(tile), animal(tile)?.title ?? ""].filter { !$0.isEmpty }
+            .joined(separator: ". ")
+    }
+
+    /// The most names pressed into a back before the rest are counted.
+    private static let most = 6
+    func pressed(into tile: CrewTile) -> FloorPressed {
+        var names = names(tile.solve)
+        if names.count > Self.most {
+            names = names.prefix(Self.most - 1) + [Copy.crews.more(count: names.count - Self.most + 1)]
+        }
+        let squares = tile.face.mask.joined().utf8.count { $0 == UInt8(ascii: ".") }
+        return FloorPressed(date: Self.day(tile.completedAt), names: names, foot: C.all(count: squares))
+    }
+}

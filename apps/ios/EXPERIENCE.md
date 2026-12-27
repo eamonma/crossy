@@ -228,6 +228,14 @@ navigates). In the endgame room the record takes the slot's space, so the list s
 the bar beside back and opens as a sheet; a chosen clue lands the cursor as a row tap
 does and opens that word's Story (`EndgameClueList`; 18.5.4).
 
+### A crew's floor
+
+From a crew's page, a picture over its solved puzzles opens all of them, round the crew's table, with a crystal
+to look at them by. Every place is there at once and the colours come in as they are read. A card under the floor
+says what is looked at: the puzzle, its day and who was there. How it behaves is DESIGN.md section 8, "The crew's
+floor". From a puzzle that is up, its room is pushed over the floor, and back from the room it is still in the
+hand.
+
 ### Settings
 
 One native grouped list with its own navigation stack; each section is a pushed page

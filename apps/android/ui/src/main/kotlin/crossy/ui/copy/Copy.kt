@@ -1004,19 +1004,19 @@ object Copy {
 
             /**
              * Sound
-             * Note: Button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered on this device.
+             * Note: Spoken label of a switch, on while touching the puzzles makes a sound. In the picture it is a desk bell. Off until asked for, and remembered on this device.
              */
             val sound: String get() = CopyRuntime.string(R.string.crews_laid_sound)
 
             /**
              * Sound on
-             * Note: On the card for a moment after the small bell in the picture is pressed and stands up.
+             * Note: On the card after the desk bell in the picture is pressed, when that turned the sound on.
              */
             val soundOn: String get() = CopyRuntime.string(R.string.crews_laid_sound_on)
 
             /**
              * Sound off
-             * Note: The same after the bell is pressed again and lies down.
+             * Note: The same when it turned the sound off.
              */
             val soundOff: String get() = CopyRuntime.string(R.string.crews_laid_sound_off)
 
@@ -1034,7 +1034,7 @@ object Copy {
 
             /**
              * Turn the rim to go back.
-             * Note: On the card while a round disc in the middle of the picture is up. Its edge is turned with a finger, twelve puzzles to a turn, and the picture goes back to how it was then.
+             * Note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
              */
             val turnBack: String get() = CopyRuntime.string(R.string.crews_laid_turn_back)
 

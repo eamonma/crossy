@@ -20,7 +20,7 @@ invitation as a notification. The law is PROTOCOL.md section 12d; the reasons ar
 | `places.json`       | where a crew's solved puzzles lie, one beside another round the table                                                              | the API                                                                    |
 | `stones.json`       | where they lie as stones of their own size: a puzzle's squares are all one size, and a mini is a small stone                       | the API                                                                    |
 | `painting.json`     | a solved puzzle as colours: who placed each square, in what order, and no letter                                                   | the API                                                                    |
-| `standing.json`     | which laid puzzle each animal stands on, now and with the table turned back                                                        | web                                                                        |
+| `standing.json`     | which laid puzzle each animal stands on, now and with the table turned back                                                        | web, iOS                                                                   |
 | `notification.json` | an invitation as a phone's notification: what is sent (`made`, `madeAndroid`), what a phone takes from one (`read`, `readAndroid`) | the session (`made`, `madeAndroid`), iOS (`read`), Android (`readAndroid`) |
 | `devices.json`      | which phone the bodies of `POST /devices` and `POST /devices/forget` name                                                          | the API, and the session for `register`; Android sends one                 |
 

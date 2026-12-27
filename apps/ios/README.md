@@ -36,6 +36,9 @@ only; ARCHITECTURE.md §2 (AD-2) owns the module graph and the ring rules.
   `vectors/party/follow.json`. Foundation only; not yet wired into the app.
 - **`CrossyCrews`**: the pure rules about crews, green on the parts of `vectors/crews` a
   client runs, and the timing of `GET /invitations`. Drawn by `CrossyUI/Crews`.
+- **`CrossyFloor`**: a crew's solved puzzles laid round its table, pure: where each lies, and how the crystal, the
+  slabs, the animals, the table and the light move, stepped with the time passed in. Drawn in Metal by
+  `CrossyUI/Floor`.
 - **`CrossySlop`**: what a waiting room shows, green on `vectors/slop`, with its patterns and Snake. Drawn by
   `CrossyUI/Slop`.
 

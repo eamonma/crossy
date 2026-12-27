@@ -222,7 +222,7 @@ public final class CodeSheetModel {
         doneHold: Duration,
         send: @escaping @MainActor (String) async -> CodeAnswer,
         onDone: @escaping @MainActor () -> Void,
-        wait: @escaping @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+        wait: (@MainActor (Duration) async -> Void)? = nil
     ) {
         self.rule = rule
         self.incomplete = incomplete
@@ -230,7 +230,7 @@ public final class CodeSheetModel {
         self.doneHold = doneHold
         self.send = send
         self.onDone = onDone
-        self.wait = wait
+        self.wait = wait ?? { try? await Task.sleep(for: $0) }
         if let standing {
             // A link that failed opened this sheet: no camera, so no camera prompt for a link.
             self.source = nil
