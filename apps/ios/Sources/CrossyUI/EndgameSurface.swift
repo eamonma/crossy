@@ -467,7 +467,7 @@ public struct EndgameSurface: View {
 
     public var body: some View {
         let said = personalitiesRoom
-        let light = model.flatMap { light($0, said) }
+        let light = litNow(said)
         ZStack(alignment: .topLeading) {
             if takesBoard, let model {
                 Group {
@@ -513,16 +513,9 @@ public struct EndgameSurface: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .animation(.easeOut(duration: 0.32), value: takesBoard && model != nil)
-        // A place round the board and a part of the sentence are two ways to one light.
-        .onChange(of: light?.userId) { _, lit in around?.model.show(lit) }
-        .onChange(of: around?.model.isOpen) { _, back in if back == true { around?.model.show(light?.userId) } }
-        .onChange(of: around?.model.picked) { was, picked in
-            if let picked {
-                press.light(picked)
-            } else if let was, was == lit(personalitiesRoom) {
-                press.release()
-            }
-        }
+        .modifier(OneLight(
+            lit: light?.userId, around: around?.model, press: $press,
+            pressed: { lit(personalitiesRoom) }))
         .onAppear { rebuild() }
         .onChange(of: build) { _, _ in rebuild() }
         .onChange(of: standing, initial: true) { _, standing in arrive(standing) }
@@ -703,10 +696,10 @@ public struct EndgameSurface: View {
 
     /// Whose squares the finished board lights. In a room that says nothing about anybody they are lit
     /// from round the board alone.
-    private func light(_ model: EndgameModel, _ said: PersonalitiesRoom?) -> PersonalityLight? {
-        guard said != nil || around?.model.isOpen == true else { return nil }
-        let lit = lit(said)
-        return PersonalityLight(userId: lit, owners: model.owners, color: model.people.color(lit ?? ""))
+    private func litNow(_ said: PersonalitiesRoom?) -> PersonalityLight? {
+        guard let model, said != nil || around?.model.isOpen == true else { return nil }
+        let who = lit(said)
+        return PersonalityLight(userId: who, owners: model.owners, color: model.people.color(who ?? ""))
     }
 
     private func lit(_ said: PersonalitiesRoom?) -> String? {
@@ -832,6 +825,30 @@ public struct EndgameSurface: View {
             model = built
         }
         refollow()
+    }
+}
+
+/// A place round the board and a part of the sentence are two ways to one light. On its own, since an
+/// older compiler gives up on the surface's body with these in it.
+private struct OneLight: ViewModifier {
+    let lit: String?
+    let around: AroundModel?
+    @Binding var press: PersonalityPress
+    let pressed: () -> String?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: lit) { _, now in around?.show(now) }
+            .onChange(of: around?.isOpen) { _, open in
+                if open == true { around?.show(lit) }
+            }
+            .onChange(of: around?.picked) { was, picked in
+                if let picked {
+                    press.light(picked)
+                } else if let was, was == pressed() {
+                    press.release()
+                }
+            }
     }
 }
 
