@@ -14,6 +14,8 @@ func spring(_ x: inout SIMD2<Float>, _ v: inout SIMD2<Float>, to: SIMD2<Float>, 
 }
 /// Toward `to`, and never past it.
 func ease(_ v: Float, to: Float, rate: Float, _ dt: Float) -> Float { v + (to - v) * (1 - exp(-dt * rate)) }
+/// From nought to one, at rest at both ends.
+func swept(_ t: Float) -> Float { t * t * t * (10 - 15 * t + 6 * t * t) }
 func clamp(_ v: Float, _ least: Float, _ most: Float) -> Float { min(most, max(least, v)) }
 func mix(_ a: Float, _ b: Float, _ t: Float) -> Float { a + (b - a) * t }
 func smooth(_ a: Float, _ b: Float, _ v: Float) -> Float {

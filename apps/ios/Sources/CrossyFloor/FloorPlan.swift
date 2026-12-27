@@ -75,23 +75,19 @@ public struct FloorPlan: Equatable, Sendable {
                 return i != j && max(apart.x, apart.y) < Self.square * 1.5
             }
         }
-        let edges = Self.edges(slabs).last!
+        let edges = Self.edges(slabs)
         self.edges = edges
         outside = Outside(slabs, edges)
     }
 
-    /// The floor's edges with none of these laid, with the first, and so on to all of them.
-    static func edges(_ slabs: [Slab]) -> [FloorBox] {
-        var edges = FloorBox(left: -clearing, top: -clearing, right: clearing, bottom: clearing)
-        return [edges]
-            + slabs.map { slab in
-                let (low, high) = (slab.middle - slab.size / 2, slab.middle + slab.size / 2)
-                edges.left = min(edges.left, low.x)
-                edges.top = min(edges.top, low.y)
-                edges.right = max(edges.right, high.x)
-                edges.bottom = max(edges.bottom, high.y)
-                return edges
-            }
+    /// The floor's edges, the table's own squares with them.
+    private static func edges(_ slabs: [Slab]) -> FloorBox {
+        slabs.reduce(FloorBox(left: -clearing, top: -clearing, right: clearing, bottom: clearing)) { edges, slab in
+            let (low, high) = (slab.middle - slab.size / 2, slab.middle + slab.size / 2)
+            return FloorBox(
+                left: min(edges.left, low.x), top: min(edges.top, low.y), right: max(edges.right, high.x),
+                bottom: max(edges.bottom, high.y))
+        }
     }
 
     /// The slab a point is on. None in a joint, on the table's own squares, or off the floor.
