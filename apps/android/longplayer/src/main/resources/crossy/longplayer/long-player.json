@@ -1,0 +1,1005 @@
+{
+  "about": "Long Player, the back of a solved puzzle (design/crews/LONG-PLAYER.md). Every number that decides how it looks is here and nowhere else: the web reads this file, and each app takes a copy of it that a test holds to this one. Lengths are thousandths of the puzzle's longer side, x goes right and y down from its top left corner, and degrees go clockwise from the right. What a name means and how the numbers are used is in vectors/long-player/README.md.",
+  "points": 1024,
+  "slab": {
+    "corner": 34,
+    "roll": {
+      "over": 13,
+      "down": 11
+    },
+    "least": 380
+  },
+  "names": {
+    "high": 34,
+    "edge": 64,
+    "lines": 52,
+    "arc": 156,
+    "between": 40,
+    "drop": {
+      "r": 12.5,
+      "deep": 3,
+      "apart": 7,
+      "most": 4
+    },
+    "middle": 0.36,
+    "narrower": 10
+  },
+  "number": {
+    "high": 34,
+    "x": 46,
+    "y": 80
+  },
+  "disc": {
+    "under": 24,
+    "bed": {
+      "wide": 5,
+      "deep": 5
+    },
+    "up": 7,
+    "edge": {
+      "from": 0.975,
+      "down": 5
+    }
+  },
+  "line": {
+    "edge": 20,
+    "inner": 16,
+    "long": 2.3,
+    "most": 40,
+    "wide": 0.6,
+    "deep": 2.6,
+    "gap": 3.4,
+    "empty": {
+      "wide": 0.3,
+      "deep": 2.2,
+      "dark": 0.5
+    },
+    "corner": 0.3
+  },
+  "label": {
+    "r": 225,
+    "share": 0.62,
+    "single": 0.64,
+    "apart": 14,
+    "up": 1.6,
+    "hole": {
+      "r": 12,
+      "deep": 12
+    },
+    "edge": 14,
+    "title": {
+      "from": 30,
+      "lines": 1.32,
+      "sizes": [
+        [44, 40],
+        [44, 38],
+        [42, 34],
+        [32, 32]
+      ]
+    },
+    "facts": {
+      "from": 30,
+      "lines": 1.36,
+      "sizes": [36, 30],
+      "wrapped": 34
+    }
+  },
+  "pin": {
+    "r": 9,
+    "apart": 5,
+    "bed": {
+      "wide": 3,
+      "deep": 3
+    },
+    "up": 3,
+    "round": 0.62
+  },
+  "cutter": {
+    "wide": 0.14,
+    "deep": 0.14
+  },
+  "letters": {
+    "about": "Each letter is 100 high and stands on 0. M lifts the cutter, L goes straight, and E cx cy rx ry from to goes round, in degrees. An accented letter is a letter and a mark, whose middle is over the letter's own.",
+    "step": 9,
+    "space": 58,
+    "unspaced": 6,
+    "room": {
+      "|": 17,
+      ")": 13,
+      ">": 9,
+      "/": 8
+    },
+    "tall": {
+      "of": "ABCDEFGHIJKLMNOPQRSTUVWXYZbdfhklt",
+      "by": 32
+    },
+    "middle": {
+      "j": 16
+    },
+    "cuts": {
+      "0": {
+        "wide": 60,
+        "sides": "))",
+        "cut": "M30 -100E30 -70 30 30 -90 -180L0 -30E30 -30 30 30 180 0L60 -70E30 -70 30 30 0 -90"
+      },
+      "1": {
+        "wide": 26,
+        "sides": "/|",
+        "cut": "M0 -80L26 -100L26 0"
+      },
+      "2": {
+        "wide": 58,
+        "sides": ">>",
+        "cut": "M2 -80E29 -71 28 29 -162 38L0 0L58 0"
+      },
+      "3": {
+        "wide": 58,
+        "sides": "))",
+        "cut": "M4 -100L54 -100L27 -61E27 -30.5 30 30.5 -90 152"
+      },
+      "4": {
+        "wide": 64,
+        "sides": "/>",
+        "cut": "M48 0L48 -100L0 -27L64 -27"
+      },
+      "5": {
+        "wide": 58,
+        "sides": "))",
+        "cut": "M52 -100L8 -100L4 -53E28 -32 30 32 -142 150"
+      },
+      "6": {
+        "wide": 60,
+        "sides": "))",
+        "cut": "M46 -99E62 -31 62 69 -105 -180E30 -30 30 30 180 540"
+      },
+      "7": {
+        "wide": 56,
+        "sides": ">/",
+        "cut": "M0 -100L56 -100L18 0"
+      },
+      "8": {
+        "wide": 60,
+        "sides": "))",
+        "cut": "M30 -54E30 -77 24 23 90 450E30 -27 30 27 -90 270"
+      },
+      "9": {
+        "wide": 60,
+        "sides": "))",
+        "cut": "M14 -1E-2 -69 62 69 75 0E30 -70 30 30 0 360"
+      },
+      "A": {
+        "wide": 74,
+        "sides": "//",
+        "cut": "M0 0L37 -100L74 0M12.5 -34L61.5 -34"
+      },
+      "B": {
+        "wide": 62,
+        "sides": "|)",
+        "cut": "M0 -52L36 -52E36 -26 26 26 -90 90L0 0L0 -100L34 -100E34 -76 24 24 -90 90"
+      },
+      "C": {
+        "wide": 66,
+        "sides": ")>",
+        "cut": "M63 -80E33 -67 33 33 -24 -180L0 -33E33 -33 33 33 180 24"
+      },
+      "D": {
+        "wide": 68,
+        "sides": "|)",
+        "cut": "M0 0L0 -100L32 -100E32 -64 36 36 -90 0L68 -36E32 -36 36 36 0 90L0 0"
+      },
+      "E": {
+        "wide": 56,
+        "sides": "|>",
+        "cut": "M56 -100L0 -100L0 0L56 0M0 -52L46 -52"
+      },
+      "F": {
+        "wide": 54,
+        "sides": "|>",
+        "cut": "M54 -100L0 -100L0 0M0 -50L44 -50"
+      },
+      "G": {
+        "wide": 68,
+        "sides": ")|",
+        "cut": "M64 -80E34 -67 34 33 -24 -180L0 -33E34 -33 34 33 180 0L68 -46L42 -46"
+      },
+      "H": {
+        "wide": 66,
+        "sides": "||",
+        "cut": "M0 -100L0 0M66 -100L66 0M0 -52L66 -52"
+      },
+      "I": {
+        "wide": 0,
+        "sides": "||",
+        "cut": "M0 -100L0 0"
+      },
+      "J": {
+        "wide": 46,
+        "sides": ">|",
+        "cut": "M46 -100L46 -23E23 -23 23 23 0 165"
+      },
+      "K": {
+        "wide": 64,
+        "sides": "|/",
+        "cut": "M0 -100L0 0M60 -100L0 -36M21 -58L64 0"
+      },
+      "L": {
+        "wide": 52,
+        "sides": "|>",
+        "cut": "M0 -100L0 0L52 0"
+      },
+      "M": {
+        "wide": 84,
+        "sides": "||",
+        "cut": "M0 0L0 -100L42 -28L84 -100L84 0"
+      },
+      "N": {
+        "wide": 68,
+        "sides": "||",
+        "cut": "M0 0L0 -100L68 0L68 -100"
+      },
+      "O": {
+        "wide": 70,
+        "sides": "))",
+        "cut": "M35 -100E35 -65 35 35 -90 -180L0 -35E35 -35 35 35 180 0L70 -65E35 -65 35 35 0 -90"
+      },
+      "P": {
+        "wide": 62,
+        "sides": "|)",
+        "cut": "M0 0L0 -100L34 -100E34 -72 28 28 -90 90L0 -44"
+      },
+      "Q": {
+        "wide": 70,
+        "sides": "))",
+        "cut": "M35 -100E35 -65 35 35 -90 -180L0 -35E35 -35 35 35 180 0L70 -65E35 -65 35 35 0 -90M44 -26L72 4"
+      },
+      "R": {
+        "wide": 64,
+        "sides": "|/",
+        "cut": "M0 0L0 -100L34 -100E34 -73 27 27 -90 90L0 -46M32 -46L64 0"
+      },
+      "S": {
+        "wide": 60,
+        "sides": "))",
+        "cut": "M55 -84E30 -75 27 25 -24 -270E30 -25 30 25 -90 158"
+      },
+      "T": {
+        "wide": 64,
+        "sides": ">>",
+        "cut": "M0 -100L64 -100M32 -100L32 0"
+      },
+      "U": {
+        "wide": 66,
+        "sides": "||",
+        "cut": "M0 -100L0 -33E33 -33 33 33 180 0L66 -100"
+      },
+      "V": {
+        "wide": 70,
+        "sides": "//",
+        "cut": "M0 -100L35 0L70 -100"
+      },
+      "W": {
+        "wide": 104,
+        "sides": "//",
+        "cut": "M0 -100L26 0L52 -88L78 0L104 -100"
+      },
+      "X": {
+        "wide": 64,
+        "sides": "//",
+        "cut": "M0 -100L64 0M64 -100L0 0"
+      },
+      "Y": {
+        "wide": 66,
+        "sides": "//",
+        "cut": "M0 -100L33 -46L66 -100M33 -46L33 0"
+      },
+      "Z": {
+        "wide": 60,
+        "sides": ">>",
+        "cut": "M0 -100L60 -100L0 0L60 0"
+      },
+      "a": {
+        "wide": 50,
+        "sides": ")|",
+        "cut": "M50 -68L50 0M50 -43E25 -43 25 25 0 -180L0 -25E25 -25 25 25 180 0"
+      },
+      "b": {
+        "wide": 50,
+        "sides": "|)",
+        "cut": "M0 -100L0 0M0 -43E25 -43 25 25 180 360L50 -25E25 -25 25 25 0 180"
+      },
+      "c": {
+        "wide": 47,
+        "sides": ")>",
+        "cut": "M45.5 -55E25 -43 25 25 -30 -180L0 -25E25 -25 25 25 180 30"
+      },
+      "d": {
+        "wide": 50,
+        "sides": ")|",
+        "cut": "M50 -100L50 0M50 -43E25 -43 25 25 0 -180L0 -25E25 -25 25 25 180 0"
+      },
+      "e": {
+        "wide": 50,
+        "sides": "))",
+        "cut": "M0 -36L50 -36L50 -43E25 -43 25 25 0 -180L0 -25E25 -25 25 25 180 32"
+      },
+      "f": {
+        "wide": 34,
+        "sides": ">>",
+        "cut": "M34 -99E33 -80 20 20 -88 -180L13 0M0 -67L32 -67"
+      },
+      "g": {
+        "wide": 50,
+        "sides": ")|",
+        "cut": "M50 -68L50 5E25 5 25 24 0 158M50 -43E25 -43 25 25 0 -180L0 -25E25 -25 25 25 180 0"
+      },
+      "h": {
+        "wide": 48,
+        "sides": "||",
+        "cut": "M0 -100L0 0M0 -44E24 -44 24 24 180 360L48 0"
+      },
+      "i": {
+        "wide": 0,
+        "sides": "||",
+        "cut": "M0 -68L0 0M0 -92L0 -91.5"
+      },
+      "ı": {
+        "wide": 0,
+        "sides": "||",
+        "cut": "M0 -68L0 0"
+      },
+      "j": {
+        "wide": 16,
+        "sides": ">|",
+        "cut": "M16 -68L16 10E-1 10 17 19 0 100M16 -92L16 -91.5"
+      },
+      "k": {
+        "wide": 46,
+        "sides": "|/",
+        "cut": "M0 -100L0 0M43 -68L0 -26M16 -42L46 0"
+      },
+      "l": {
+        "wide": 12,
+        "sides": "|>",
+        "cut": "M0 -100L0 -14E14 -14 14 14 180 98"
+      },
+      "m": {
+        "wide": 80,
+        "sides": "||",
+        "cut": "M0 -68L0 0M0 -48E20 -48 20 20 180 360L40 0M40 -48E60 -48 20 20 180 360L80 0"
+      },
+      "n": {
+        "wide": 48,
+        "sides": "||",
+        "cut": "M0 -68L0 0M0 -44E24 -44 24 24 180 360L48 0"
+      },
+      "o": {
+        "wide": 52,
+        "sides": "))",
+        "cut": "M26 -68E26 -42 26 26 -90 -180L0 -26E26 -26 26 26 180 0L52 -42E26 -42 26 26 0 -90"
+      },
+      "p": {
+        "wide": 50,
+        "sides": "|)",
+        "cut": "M0 -68L0 29M0 -43E25 -43 25 25 180 360L50 -25E25 -25 25 25 0 180"
+      },
+      "q": {
+        "wide": 50,
+        "sides": ")|",
+        "cut": "M50 -68L50 29M50 -43E25 -43 25 25 0 -180L0 -25E25 -25 25 25 180 0"
+      },
+      "r": {
+        "wide": 34,
+        "sides": "|>",
+        "cut": "M0 -68L0 0M0 -42E26 -42 26 26 180 290"
+      },
+      "s": {
+        "wide": 42,
+        "sides": "))",
+        "cut": "M39 -57E21 -51 19.5 17 -26 -270E21 -17 21 17 -90 156"
+      },
+      "t": {
+        "wide": 36,
+        "sides": ">>",
+        "cut": "M13 -92L13 -18E31 -18 18 18 180 80M0 -68L34 -68"
+      },
+      "u": {
+        "wide": 48,
+        "sides": "||",
+        "cut": "M0 -68L0 -24E24 -24 24 24 180 0M48 -68L48 0"
+      },
+      "v": {
+        "wide": 50,
+        "sides": "//",
+        "cut": "M0 -68L25 0L50 -68"
+      },
+      "w": {
+        "wide": 78,
+        "sides": "//",
+        "cut": "M0 -68L19.5 0L39 -60L58.5 0L78 -68"
+      },
+      "x": {
+        "wide": 46,
+        "sides": "//",
+        "cut": "M0 -68L46 0M46 -68L0 0"
+      },
+      "y": {
+        "wide": 50,
+        "sides": "//",
+        "cut": "M0 -68L25.5 -1M50 -68L16 22E3 17 13 12 20 100"
+      },
+      "z": {
+        "wide": 44,
+        "sides": ">>",
+        "cut": "M0 -68L44 -68L0 0L44 0"
+      },
+      ".": {
+        "wide": 0,
+        "sides": ">>",
+        "cut": "M0 -1L0 -0.5"
+      },
+      ",": {
+        "wide": 6,
+        "sides": ">>",
+        "cut": "M6 -2L0 16"
+      },
+      ":": {
+        "wide": 0,
+        "sides": "||",
+        "cut": "M0 -1L0 -0.5M0 -58L0 -57.5"
+      },
+      "·": {
+        "wide": 0,
+        "sides": "||",
+        "cut": "M0 -46L0 -45.5"
+      },
+      "’": {
+        "wide": 6,
+        "sides": ">>",
+        "cut": "M6 -100L0 -80"
+      },
+      "'": {
+        "wide": 6,
+        "sides": ">>",
+        "cut": "M6 -100L0 -80"
+      },
+      "“": {
+        "wide": 22,
+        "sides": ">>",
+        "cut": "M0 -80L6 -100M16 -80L22 -100"
+      },
+      "”": {
+        "wide": 22,
+        "sides": ">>",
+        "cut": "M6 -100L0 -80M22 -100L16 -80"
+      },
+      "\"": {
+        "wide": 16,
+        "sides": ">>",
+        "cut": "M0 -100L0 -80M16 -100L16 -80"
+      },
+      "-": {
+        "wide": 30,
+        "sides": ">>",
+        "cut": "M0 -38L30 -38"
+      },
+      "–": {
+        "wide": 48,
+        "sides": ">>",
+        "cut": "M0 -38L48 -38"
+      },
+      "—": {
+        "wide": 76,
+        "sides": ">>",
+        "cut": "M0 -38L76 -38"
+      },
+      "/": {
+        "wide": 40,
+        "sides": "//",
+        "cut": "M0 8L40 -106"
+      },
+      "(": {
+        "wide": 18,
+        "sides": "))",
+        "cut": "M18 -110E60 -46 60 74 -122 -238"
+      },
+      ")": {
+        "wide": 18,
+        "sides": "))",
+        "cut": "M0 -110E-42 -46 60 74 -58 58"
+      },
+      "+": {
+        "wide": 50,
+        "sides": ">>",
+        "cut": "M0 -40L50 -40M25 -65L25 -15"
+      },
+      "!": {
+        "wide": 0,
+        "sides": "||",
+        "cut": "M0 -100L0 -30M0 -1L0 -0.5"
+      },
+      "?": {
+        "wide": 48,
+        "sides": ">)",
+        "cut": "M2 -82E24 -75 24 25 -165 45E50 -28 26 30 -112 -172L24 -26M24 -1L24 -0.5"
+      },
+      "&": {
+        "wide": 72,
+        "sides": ")/",
+        "cut": "M72 0L16 -66E30 -80 19 20 135 390L16 -47E26 -25 26 25 -112 -265E26 -34 42 34 88 0"
+      },
+      "…": {
+        "wide": 56,
+        "sides": "||",
+        "cut": "M0 -1L0 -0.5M28 -1L28 -0.5M56 -1L56 -0.5"
+      },
+      "#": {
+        "wide": 66,
+        "sides": ">>",
+        "cut": "M20 -92L10 0M54 -92L44 0M2 -64L66 -64M0 -28L64 -28"
+      },
+      "ß": {
+        "wide": 54,
+        "sides": "|)",
+        "cut": "M0 0L0 -76E24 -76 24 24 180 380L24 -54E26 -28 28 28 -90 100L16 0"
+      },
+      "æ": {
+        "wide": 92,
+        "sides": "))",
+        "cut": "M46 -68L46 0M46 -43E23 -43 23 25 0 -180L0 -25E23 -25 23 25 180 0M46 -36L92 -36L92 -43E69 -43 23 25 0 -180M46 -25E69 -25 23 25 180 32"
+      },
+      "Æ": {
+        "wide": 104,
+        "sides": "/>",
+        "cut": "M0 0L48 -100L104 -100M56 -100L56 0L104 0M56 -52L96 -52M17 -34L56 -34"
+      },
+      "œ": {
+        "wide": 94,
+        "sides": "))",
+        "cut": "M48 -42E24 -42 24 26 0 -180L0 -26E24 -26 24 26 180 0L48 -42E71 -42 23 26 180 360L94 -36L48 -36M48 -26E71 -26 23 26 180 32"
+      },
+      "Œ": {
+        "wide": 112,
+        "sides": ")>",
+        "cut": "M112 -100L35 -100E35 -65 35 35 -90 -180L0 -35E35 -35 35 35 180 90L112 0M64 -100L64 0M64 -52L104 -52"
+      },
+      "ð": {
+        "wide": 52,
+        "sides": "))",
+        "cut": "M12 -100E-6 -42 58 60 -72 0L52 -26E26 -26 26 26 0 180L0 -38E26 -38 26 26 180 360M6 -80L44 -96"
+      },
+      "þ": {
+        "wide": 50,
+        "sides": "|)",
+        "cut": "M0 -100L0 29M0 -43E25 -43 25 25 180 360L50 -25E25 -25 25 25 0 180"
+      },
+      "Þ": {
+        "wide": 58,
+        "sides": "|)",
+        "cut": "M0 -100L0 0M0 -78L32 -78E32 -52 26 26 -90 90L0 -26"
+      },
+      "×": {
+        "wide": 42,
+        "sides": ">>",
+        "cut": "M0 -62L42 -20M42 -62L0 -20"
+      }
+    },
+    "crossed": {
+      "ø": ["o", "M2 6L50 -74"],
+      "Ø": ["O", "M4 6L66 -106"],
+      "ł": ["l", "M-13 -42L15 -62"],
+      "Ł": ["L", "M-13 -38L26 -62"],
+      "đ": ["d", "M26 -84L64 -84"],
+      "Đ": ["D", "M-14 -50L26 -50"]
+    },
+    "marks": {
+      "acute": {
+        "cut": "M-5 -82L9 -100",
+        "under": false
+      },
+      "grave": {
+        "cut": "M5 -82L-9 -100",
+        "under": false
+      },
+      "circumflex": {
+        "cut": "M-14 -83L0 -98L14 -83",
+        "under": false
+      },
+      "caron": {
+        "cut": "M-14 -98L0 -83L14 -98",
+        "under": false
+      },
+      "diaeresis": {
+        "cut": "M-12 -92L-12 -91.5M12 -92L12 -91.5",
+        "under": false
+      },
+      "dot": {
+        "cut": "M0 -92L0 -91.5",
+        "under": false
+      },
+      "tilde": {
+        "cut": "M-17 -86E-8.5 -86 8.5 8 180 360E8.5 -90 8.5 8 180 0",
+        "under": false
+      },
+      "macron": {
+        "cut": "M-15 -90L15 -90",
+        "under": false
+      },
+      "breve": {
+        "cut": "M-13 -98E0 -98 13 13 180 0",
+        "under": false
+      },
+      "ring": {
+        "cut": "M10 -93E0 -93 10 10 0 360",
+        "under": false
+      },
+      "doubleAcute": {
+        "cut": "M-11 -82L-1 -100M9 -82L19 -100",
+        "under": false
+      },
+      "cedilla": {
+        "cut": "M0 0L-2 9E-2 18 10 9 -90 130",
+        "under": true
+      },
+      "ogonek": {
+        "cut": "M6 0E16 12 12 12 -140 -300",
+        "under": true
+      },
+      "dotBelow": {
+        "cut": "M0 21L0 21.5",
+        "under": true
+      },
+      "commaBelow": {
+        "cut": "M3 9L-3 25",
+        "under": true
+      }
+    },
+    "accented": {
+      "À": ["A", "grave"],
+      "Á": ["A", "acute"],
+      "Â": ["A", "circumflex"],
+      "Ã": ["A", "tilde"],
+      "Ä": ["A", "diaeresis"],
+      "Å": ["A", "ring"],
+      "Ç": ["C", "cedilla"],
+      "È": ["E", "grave"],
+      "É": ["E", "acute"],
+      "Ê": ["E", "circumflex"],
+      "Ë": ["E", "diaeresis"],
+      "Ì": ["I", "grave"],
+      "Í": ["I", "acute"],
+      "Î": ["I", "circumflex"],
+      "Ï": ["I", "diaeresis"],
+      "Ñ": ["N", "tilde"],
+      "Ò": ["O", "grave"],
+      "Ó": ["O", "acute"],
+      "Ô": ["O", "circumflex"],
+      "Õ": ["O", "tilde"],
+      "Ö": ["O", "diaeresis"],
+      "Ù": ["U", "grave"],
+      "Ú": ["U", "acute"],
+      "Û": ["U", "circumflex"],
+      "Ü": ["U", "diaeresis"],
+      "Ý": ["Y", "acute"],
+      "à": ["a", "grave"],
+      "á": ["a", "acute"],
+      "â": ["a", "circumflex"],
+      "ã": ["a", "tilde"],
+      "ä": ["a", "diaeresis"],
+      "å": ["a", "ring"],
+      "ç": ["c", "cedilla"],
+      "è": ["e", "grave"],
+      "é": ["e", "acute"],
+      "ê": ["e", "circumflex"],
+      "ë": ["e", "diaeresis"],
+      "ì": ["ı", "grave"],
+      "í": ["ı", "acute"],
+      "î": ["ı", "circumflex"],
+      "ï": ["ı", "diaeresis"],
+      "ñ": ["n", "tilde"],
+      "ò": ["o", "grave"],
+      "ó": ["o", "acute"],
+      "ô": ["o", "circumflex"],
+      "õ": ["o", "tilde"],
+      "ö": ["o", "diaeresis"],
+      "ù": ["u", "grave"],
+      "ú": ["u", "acute"],
+      "û": ["u", "circumflex"],
+      "ü": ["u", "diaeresis"],
+      "ý": ["y", "acute"],
+      "ÿ": ["y", "diaeresis"],
+      "Ā": ["A", "macron"],
+      "ā": ["a", "macron"],
+      "Ă": ["A", "breve"],
+      "ă": ["a", "breve"],
+      "Ą": ["A", "ogonek"],
+      "ą": ["a", "ogonek"],
+      "Ć": ["C", "acute"],
+      "ć": ["c", "acute"],
+      "Ĉ": ["C", "circumflex"],
+      "ĉ": ["c", "circumflex"],
+      "Ċ": ["C", "dot"],
+      "ċ": ["c", "dot"],
+      "Č": ["C", "caron"],
+      "č": ["c", "caron"],
+      "Ď": ["D", "caron"],
+      "ď": ["d", "caron"],
+      "Ē": ["E", "macron"],
+      "ē": ["e", "macron"],
+      "Ĕ": ["E", "breve"],
+      "ĕ": ["e", "breve"],
+      "Ė": ["E", "dot"],
+      "ė": ["e", "dot"],
+      "Ę": ["E", "ogonek"],
+      "ę": ["e", "ogonek"],
+      "Ě": ["E", "caron"],
+      "ě": ["e", "caron"],
+      "Ĝ": ["G", "circumflex"],
+      "ĝ": ["g", "circumflex"],
+      "Ğ": ["G", "breve"],
+      "ğ": ["g", "breve"],
+      "Ġ": ["G", "dot"],
+      "ġ": ["g", "dot"],
+      "Ģ": ["G", "commaBelow"],
+      "Ĥ": ["H", "circumflex"],
+      "ĥ": ["h", "circumflex"],
+      "Ĩ": ["I", "tilde"],
+      "ĩ": ["ı", "tilde"],
+      "Ī": ["I", "macron"],
+      "ī": ["ı", "macron"],
+      "Ĭ": ["I", "breve"],
+      "ĭ": ["ı", "breve"],
+      "Į": ["I", "ogonek"],
+      "į": ["i", "ogonek"],
+      "İ": ["I", "dot"],
+      "Ĵ": ["J", "circumflex"],
+      "ĵ": ["j", "circumflex"],
+      "Ķ": ["K", "commaBelow"],
+      "ķ": ["k", "commaBelow"],
+      "Ĺ": ["L", "acute"],
+      "ĺ": ["l", "acute"],
+      "Ļ": ["L", "commaBelow"],
+      "ļ": ["l", "commaBelow"],
+      "Ľ": ["L", "caron"],
+      "ľ": ["l", "caron"],
+      "Ń": ["N", "acute"],
+      "ń": ["n", "acute"],
+      "Ņ": ["N", "commaBelow"],
+      "ņ": ["n", "commaBelow"],
+      "Ň": ["N", "caron"],
+      "ň": ["n", "caron"],
+      "Ō": ["O", "macron"],
+      "ō": ["o", "macron"],
+      "Ŏ": ["O", "breve"],
+      "ŏ": ["o", "breve"],
+      "Ő": ["O", "doubleAcute"],
+      "ő": ["o", "doubleAcute"],
+      "Ŕ": ["R", "acute"],
+      "ŕ": ["r", "acute"],
+      "Ŗ": ["R", "commaBelow"],
+      "ŗ": ["r", "commaBelow"],
+      "Ř": ["R", "caron"],
+      "ř": ["r", "caron"],
+      "Ś": ["S", "acute"],
+      "ś": ["s", "acute"],
+      "Ŝ": ["S", "circumflex"],
+      "ŝ": ["s", "circumflex"],
+      "Ş": ["S", "cedilla"],
+      "ş": ["s", "cedilla"],
+      "Š": ["S", "caron"],
+      "š": ["s", "caron"],
+      "Ţ": ["T", "cedilla"],
+      "ţ": ["t", "cedilla"],
+      "Ť": ["T", "caron"],
+      "ť": ["t", "caron"],
+      "Ũ": ["U", "tilde"],
+      "ũ": ["u", "tilde"],
+      "Ū": ["U", "macron"],
+      "ū": ["u", "macron"],
+      "Ŭ": ["U", "breve"],
+      "ŭ": ["u", "breve"],
+      "Ů": ["U", "ring"],
+      "ů": ["u", "ring"],
+      "Ű": ["U", "doubleAcute"],
+      "ű": ["u", "doubleAcute"],
+      "Ų": ["U", "ogonek"],
+      "ų": ["u", "ogonek"],
+      "Ŵ": ["W", "circumflex"],
+      "ŵ": ["w", "circumflex"],
+      "Ŷ": ["Y", "circumflex"],
+      "ŷ": ["y", "circumflex"],
+      "Ÿ": ["Y", "diaeresis"],
+      "Ź": ["Z", "acute"],
+      "ź": ["z", "acute"],
+      "Ż": ["Z", "dot"],
+      "ż": ["z", "dot"],
+      "Ž": ["Z", "caron"],
+      "ž": ["z", "caron"],
+      "Ǎ": ["A", "caron"],
+      "ǎ": ["a", "caron"],
+      "Ǐ": ["I", "caron"],
+      "ǐ": ["ı", "caron"],
+      "Ǒ": ["O", "caron"],
+      "ǒ": ["o", "caron"],
+      "Ǔ": ["U", "caron"],
+      "ǔ": ["u", "caron"],
+      "Ǣ": ["Æ", "macron"],
+      "ǣ": ["æ", "macron"],
+      "Ǧ": ["G", "caron"],
+      "ǧ": ["g", "caron"],
+      "Ǩ": ["K", "caron"],
+      "ǩ": ["k", "caron"],
+      "Ǫ": ["O", "ogonek"],
+      "ǫ": ["o", "ogonek"],
+      "ǰ": ["j", "caron"],
+      "Ǵ": ["G", "acute"],
+      "ǵ": ["g", "acute"],
+      "Ǹ": ["N", "grave"],
+      "ǹ": ["n", "grave"],
+      "Ǽ": ["Æ", "acute"],
+      "ǽ": ["æ", "acute"],
+      "Ș": ["S", "commaBelow"],
+      "ș": ["s", "commaBelow"],
+      "Ț": ["T", "commaBelow"],
+      "ț": ["t", "commaBelow"],
+      "Ȟ": ["H", "caron"],
+      "ȟ": ["h", "caron"],
+      "Ȧ": ["A", "dot"],
+      "ȧ": ["a", "dot"],
+      "Ȩ": ["E", "cedilla"],
+      "ȩ": ["e", "cedilla"],
+      "Ȯ": ["O", "dot"],
+      "ȯ": ["o", "dot"],
+      "Ȳ": ["Y", "macron"],
+      "ȳ": ["y", "macron"],
+      "Ẁ": ["W", "grave"],
+      "ẁ": ["w", "grave"],
+      "Ẃ": ["W", "acute"],
+      "ẃ": ["w", "acute"],
+      "Ẅ": ["W", "diaeresis"],
+      "ẅ": ["w", "diaeresis"],
+      "Ỳ": ["Y", "grave"],
+      "ỳ": ["y", "grave"],
+      "Ạ": ["A", "dotBelow"],
+      "ạ": ["a", "dotBelow"],
+      "Ẹ": ["E", "dotBelow"],
+      "ẹ": ["e", "dotBelow"],
+      "Ị": ["I", "dotBelow"],
+      "ị": ["i", "dotBelow"],
+      "Ọ": ["O", "dotBelow"],
+      "ọ": ["o", "dotBelow"],
+      "Ụ": ["U", "dotBelow"],
+      "ụ": ["u", "dotBelow"]
+    },
+    "closer": {
+      "AV": -16,
+      "VA": -16,
+      "AT": -14,
+      "TA": -14,
+      "AY": -16,
+      "YA": -16,
+      "LT": -16,
+      "LY": -16,
+      "To": -18,
+      "Te": -18,
+      "Ta": -18,
+      "Tr": -12,
+      "Tu": -12,
+      "Yo": -14,
+      "Ye": -14,
+      "Ya": -14,
+      "Vo": -10,
+      "Va": -10,
+      "Ve": -10,
+      "Fa": -8,
+      "Fo": -8,
+      "Pa": -6,
+      "ry": 2,
+      "ra": -3,
+      "ro": -3,
+      "K.": 10,
+      "R.": 10,
+      "A.": 6,
+      "X.": 8,
+      "k.": 10
+    }
+  },
+  "colours": {
+    "about": "As the page has them, 0 to 255. A person's colour is the roster's, by day its light one and by night its dark one, taken toward white until it stands three to one off the disc. The last of the thirteen is somebody whose colour nobody remembers.",
+    "day": {
+      "people": [
+        "#8B68E8",
+        "#F56C2A",
+        "#01887E",
+        "#E5619D",
+        "#C29C0C",
+        "#0A6ADB",
+        "#599D33",
+        "#9A5820",
+        "#964CA4",
+        "#37A5D3",
+        "#D32C3B",
+        "#5E6981",
+        "#8D8D86"
+      ],
+      "clay": "#FBFAF6",
+      "disc": "#1B1A1D",
+      "label": "#F2F0E7",
+      "ink": "#544A39",
+      "brass": "#DBB875"
+    },
+    "night": {
+      "people": [
+        "#C0A8FF",
+        "#FF7C00",
+        "#16C2A5",
+        "#FF8CC0",
+        "#E9B12C",
+        "#5295FE",
+        "#93C850",
+        "#B98963",
+        "#C56ED6",
+        "#68C3ED",
+        "#FC596C",
+        "#9698BA",
+        "#7C818B"
+      ],
+      "clay": "#DBDFE9",
+      "disc": "#1B1A1D",
+      "label": "#DAD9D4",
+      "ink": "#202433",
+      "brass": "#DBB875"
+    }
+  },
+  "sheen": {
+    "about": "How each thing takes the light, 0 matt to 0.5 glazed, and from there to 1 turned on a wheel, so that light runs round it in a fan.",
+    "clay": 0.45,
+    "disc": 1,
+    "line": 0.775,
+    "empty": 0.8,
+    "label": 0.1,
+    "ink": 0.075,
+    "drop": 0.5
+  },
+  "light": {
+    "about": "The lights on a puzzle in the hand, as the reader has them: right, up and toward the reader. The puzzle turns and they do not.",
+    "sun": [-0.66, 0.6, 0.56],
+    "key": [-0.16, 0.2, 1],
+    "bar": [-0.42, 0.62, 0.66],
+    "day": {
+      "sun": [0.86, 0.815, 0.735],
+      "sky": [0.4, 0.42, 0.465],
+      "earth": [0.36, 0.35, 0.34]
+    },
+    "night": {
+      "sun": [0.46, 0.475, 0.51],
+      "sky": [0.2, 0.207, 0.228],
+      "earth": [0.1, 0.103, 0.115]
+    }
+  },
+  "baked": {
+    "about": "How the two pictures hold it, a byte to a channel. Facing: (b - 128) / 127. How high it stands: b / high.times - high.under. How open it is to the sky: b / open.times, from how far it lies under what is about it, blurred that far and three times over.",
+    "facing": 127,
+    "high": {
+      "under": 16,
+      "times": 8
+    },
+    "open": {
+      "times": 200,
+      "blur": 9,
+      "over": 16,
+      "least": 0.35,
+      "most": 1.12
+    }
+  },
+  "hand": {
+    "about": "How far a finger turns it past its back, and tips it either way, in radians; and the seconds the back takes to come up on the clay where it was not ready.",
+    "past": 0.7,
+    "tips": 0.5,
+    "comes": 0.2
+  },
+  "ownFace": {
+    "about": "The phone's own face, for words the letters cannot say: its size in heights of these letters, and its weight.",
+    "size": 1.32,
+    "weight": 500
+  }
+}

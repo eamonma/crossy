@@ -50,6 +50,8 @@ dependencies {
     implementation(project(":slop"))
     // How a crew's floor moves, which crossy.ui.floor draws.
     implementation(project(":floor"))
+    // What is on the back of a solved puzzle, which crossy.ui.floor lights.
+    implementation(project(":longplayer"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
