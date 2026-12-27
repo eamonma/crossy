@@ -32,6 +32,8 @@ struct AskContext {
 public final class AskRoomModel {
     /// The reader's crews, as home last had them (`GET /crews`).
     public var crews: [Crew] = []
+    /// A guest has no phone that is told, so there is nothing to mute.
+    public var hasPhone = true
     /// The reader's own switch for this room. Nil until it is known, and nothing offers to turn it.
     public private(set) var isMuted: Bool?
     /// Where a pressed notification or home's card is to put the cursor (A18).
@@ -44,8 +46,6 @@ public final class AskRoomModel {
     /// Something of the room's was muted, unmuted or read, for home to have as well.
     @ObservationIgnored public var onMuted: (Bool) -> Void = { _ in }
 
-    /// A guest has no phone that is told, so there is nothing to mute.
-    @ObservationIgnored public let hasPhone: Bool
     @ObservationIgnored private let port: any AskPort
     @ObservationIgnored private let clock: () -> TimeInterval
     /// When this app last asked each person (A10).
@@ -57,11 +57,9 @@ public final class AskRoomModel {
     @ObservationIgnored private var isLineFree = true
 
     public init(
-        port: any AskPort, hasPhone: Bool = true,
-        clock: @escaping () -> TimeInterval = { Date().timeIntervalSinceReferenceDate }
+        port: any AskPort, clock: @escaping () -> TimeInterval = { Date().timeIntervalSinceReferenceDate }
     ) {
         self.port = port
-        self.hasPhone = hasPhone
         self.clock = clock
     }
 

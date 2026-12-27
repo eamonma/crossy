@@ -49,7 +49,45 @@ enum AskSample {
             by: Asker(userId: by, name: name, avatarUrl: nil, slot: 4), askedAt: time(second))
     }
 
+    static func room(
+        _ gameId: String, inRoom: Bool = true, muted: Bool = false, title: String? = "Loose Change", asks: [ClueAsk]
+    ) -> AskedRoom {
+        AskedRoom(
+            face: CrewPuzzleFace(gameId: gameId, title: title, rows: 3, cols: 3, mask: ["..#", "...", "#.."]),
+            name: nil, inRoom: inRoom, muted: muted, asks: asks)
+    }
+
     static func time(_ second: Int) -> String { String(format: "2026-12-27T20:00:%02d.000Z", second) }
+}
+
+extension ClueAsk {
+    func saying(_ text: String) -> ClueAsk { ClueAsk(clue: clue, text: text, by: by, askedAt: askedAt) }
+}
+
+/// Home's routes, answered from what the test says.
+@MainActor
+final class AskHomeStandIn: AskHomePort {
+    var answer: AsksAnswer? = .asks(Asks(rooms: []), tag: nil)
+    var joins: Result<Void, ArrivalFailure> = .success(())
+    var mutes = true
+    private(set) var tags: [String?] = []
+    private(set) var joined: [String] = []
+    private(set) var muted: [String] = []
+
+    func asks(tag: String?) async -> AsksAnswer? {
+        tags.append(tag)
+        return answer
+    }
+
+    func join(_ gameId: String) async -> Result<Void, ArrivalFailure> {
+        joined.append(gameId)
+        return joins
+    }
+
+    func mute(_ muted: Bool, in gameId: String) async -> Bool {
+        self.muted.append("\(gameId) \(muted)")
+        return mutes
+    }
 }
 
 /// The room's routes, answered from what the test says.

@@ -805,16 +805,7 @@ public struct SolveScreen: View {
                     .accessibilitySortPriority(0.5)
             }
 
-            if !opening && postGame.keepsTheSlot, let asked = askLineShowing {
-                askLineView(asked, layout: layout)
-                    .accessibilitySortPriority(0.5)
-            }
-
-            // A held clue's menu, over the keys and the board (design/solve/ASKING.md A1).
-            if let held = askMenu.showing {
-                askMenuView(held, layout: layout)
-                    .transition(.opacity)
-            }
+            askLayer(layout: layout)
 
             // The check vote (PROTOCOL.md §10, D32; Wave 15.10): the centered blocking card
             // over its scrim. Mounted ABOVE the clue chrome (a pending vote is never buried;
@@ -838,8 +829,6 @@ public struct SolveScreen: View {
         .onChange(of: aroundKey(layout), initial: true) { _, key in measureAround(key) }
         .onChange(of: opening) { measureAround(aroundKey(layout)) }
         .animation(.easeOut(duration: 0.16), value: aroundPicked?.userId)
-        .animation(.easeOut(duration: FlareBook.reducedFadeSeconds), value: askMenu.showing)
-        .animation(.easeOut(duration: FlareBook.reducedFadeSeconds), value: askLineShowing)
         // The endgame room's clue list (18.5.4), resting in the record's space.
         .sheet(isPresented: $clueListPresented) { endgameClueList(layout: layout) }
         .sheet(isPresented: Binding(get: { finishOffer?.isMaking == true }, set: { finishOffer?.isMaking = $0 })) {
@@ -2509,6 +2498,22 @@ public struct SolveScreen: View {
         }
     }
 
+    /// The line that says somebody asked, and a held clue's menu over the keys and the board.
+    private func askLayer(layout: SolveLayout) -> some View {
+        ZStack {
+            if !opening && postGame.keepsTheSlot, let asked = askLineShowing {
+                askLineView(asked, layout: layout).accessibilitySortPriority(0.5)
+            }
+            if let held = askMenu.showing {
+                // It opens by itself, out of the clue. It leaves with a fade.
+                askMenuView(held, layout: layout)
+                    .transition(.asymmetric(insertion: .identity, removal: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: FlareBook.reducedFadeSeconds), value: askMenu.showing)
+        .animation(.easeOut(duration: FlareBook.reducedFadeSeconds), value: askLineShowing)
+    }
+
     private func askMenuView(_ held: AskMenuModel.Showing, layout: SolveLayout) -> some View {
         let insets = layout.safeArea
         let room = CGRect(
@@ -2597,6 +2602,9 @@ public struct SolveScreen: View {
             }
             // The clue was filled in, or the puzzle ended, under an open menu (A4).
             .onChange(of: askMenuMayStand) { _, may in if !may { askMenu.close() } }
+            .onChange(of: factsPresented || clueListPresented || sceneAway) { _, isCovered in
+                if isCovered { askMenu.close() }
+            }
     }
 
     private var askMenuMayStand: Bool {

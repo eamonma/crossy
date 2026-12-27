@@ -745,6 +745,9 @@ public final class CrewsModel {
         announce(text, true)
     }
 
+    /// One line for something the crews had no part in: a press on an ask that led nowhere.
+    public func say(_ line: String, isFailure: Bool) { say(line, as: isFailure ? .failure : .plain) }
+
     private func timeMessage() {
         quiet?.cancel()
         let time = stands(messageSeconds)

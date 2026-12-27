@@ -42,6 +42,9 @@ final class AskMenuModel {
     @ObservationIgnored var frames: [AskMenuItem: CGRect] = [:]
     @ObservationIgnored private var from: CGPoint?
     @ObservationIgnored private var hasSlid = false
+    /// The menu can come up with something of its own right under the finger. That is nothing chosen until
+    /// the finger has been somewhere else.
+    @ObservationIgnored private var hasLeft = false
     @ObservationIgnored private var lifted: TimeInterval = -.infinity
     @ObservationIgnored private let clock: () -> TimeInterval
 
@@ -71,12 +74,15 @@ final class AskMenuModel {
     func held(at point: CGPoint) {
         from = point
         hasSlid = false
+        hasLeft = false
     }
 
     func slid(to point: CGPoint) {
         guard let from, showing != nil else { return }
         if hypot(point.x - from.x, point.y - from.y) >= Self.slide { hasSlid = true }
-        let next = hasSlid ? item(at: point) : nil
+        let over = item(at: point)
+        if over != item(at: from) { hasLeft = true }
+        let next = hasSlid && hasLeft ? over : nil
         guard next != lit else { return }
         lit = next
         if next != nil { SolveHaptics.shared.play(.travelTick) }

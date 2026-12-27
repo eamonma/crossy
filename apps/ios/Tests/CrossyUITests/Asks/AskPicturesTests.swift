@@ -47,6 +47,17 @@
             try save(rig, "menu-crews")
         }
 
+        /// The clue on its way to being the menu, with motion on.
+        func test_menuOpening() async throws {
+            try XCTSkipUnless(isAsked)
+            let rig = await AskRoomRig(crews: crews, isStill: false).settled()
+            rig.hold(rig.clues.across[3])
+            for step in 1...3 {
+                for _ in 0..<(step == 1 ? 2 : 3) { await rig.frame() }
+                try save(rig, "menu-opening-\(step)")
+            }
+        }
+
         func test_menuSizes() async throws {
             try XCTSkipUnless(isAsked)
             let two = AskRoomRig.roster().filter { ["me", "leon"].contains($0.userId) }
@@ -109,6 +120,76 @@
                 _ = rig.pixels()
                 try save(rig, "asked-line-\(light)")
             }
+        }
+
+        // MARK: - Home
+
+        func test_home() async throws {
+            try XCTSkipUnless(isAsked)
+            for (ground, light) in [(GridGround.studio, "light"), (.observatory, "dark")] {
+                let port = AskHomeStandIn()
+                let two = [AskSample.ask(36, .down, by: "greg", at: 2), AskSample.ask(6, .across, by: "ana", name: "Ana")]
+                port.answer = .asks(
+                    Asks(rooms: [
+                        AskSample.room("out", inRoom: false, title: "Tuesday Mini", asks: [two[0].saying("Sharp turn")]),
+                        AskSample.room("in", asks: [two[0].saying("Sharp turn")]), AskSample.room("in2", asks: two),
+                    ]), tag: nil)
+                let asks = AskHomeModel(port: port)
+                asks.account(isSignedIn: true)
+                await asks.read()
+                let rooms = ["in", "other", "third", "in2", "last"].enumerated().map { i, id in
+                    RoomCardModel(
+                        gameId: id, name: nil, puzzleTitle: ["Loose Change", "Sunday", "Long Division", "Themeless", "Mini"][i],
+                        rows: 3, cols: 3, mask: ["..#", "...", "#.."], memberCount: 1, createdBy: "me",
+                        createdAt: "2026-12-2\(7 - i)T10:00:00Z", completedAt: nil, abandonedAt: nil, lastActivityAt: nil,
+                        members: [.init(userId: "me", name: "Eleanor", avatarUrl: nil, isHost: true, isSpectator: false)],
+                        inviteCode: nil)
+                }
+                let screen = RoomsScreen(
+                    loadPage: { _ in .success(RoomsPage(rooms: rooms, nextBefore: nil)) }, onOpenRoom: { _, _ in },
+                    onJoinWithCode: {}, asks: asks
+                )
+                .environment(\.colorScheme, ground.isDark ? .dark : .light)
+                .environment(\._accessibilityReduceMotion, true)
+                .frame(width: 402, height: 874)
+                let host = NSHostingView(rootView: screen)
+                host.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+                let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+                window.isReleasedWhenClosed = false
+                window.appearance = NSAppearance(named: ground.isDark ? .darkAqua : .aqua)
+                window.contentView = host
+                for _ in 0..<40 {
+                    try await Task.sleep(for: .milliseconds(16))
+                    host.layoutSubtreeIfNeeded()
+                    host.displayIfNeeded()
+                }
+                guard let folder = ProcessInfo.processInfo.environment["ASK_PICTURES"] else { return }
+                let image = NSBitmapImageRep(
+                    bitmapDataPlanes: nil, pixelsWide: 804, pixelsHigh: 1748, bitsPerSample: 8, samplesPerPixel: 4,
+                    hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+                image.size = host.bounds.size
+                host.cacheDisplay(in: host.bounds, to: image)
+                let png = try XCTUnwrap(image.representation(using: .png, properties: [:]))
+                try png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("home-\(light).png"))
+            }
+        }
+
+        func test_switch() async throws {
+            try XCTSkipUnless(isAsked)
+            guard let folder = ProcessInfo.processInfo.environment["ASK_PICTURES"] else { return }
+            let sheet = RoomFactsSheet(
+                ground: .studio, content: RoomFactsContent(label: "Tuesday", detail: "Loose Change"),
+                operations: FactsOperations(check: .init(emptyCells: 40), canEndGame: true), solveTimeSeconds: nil,
+                firstFillAt: "2026-12-27T19:02:11Z", completedAt: "2026-12-27T19:22:11Z", onCheckPuzzle: {}, onEndGame: {},
+                notifies: .constant(true)
+            )
+            .frame(width: 402, height: 420)
+            .environment(\.colorScheme, .light)
+            let renderer = ImageRenderer(content: sheet)
+            renderer.scale = 2
+            let image = try XCTUnwrap(renderer.nsImage?.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
+            let png = try XCTUnwrap(image.representation(using: .png, properties: [:]))
+            try png.write(to: URL(fileURLWithPath: folder).appendingPathComponent("room-switch.png"))
         }
     }
 #endif

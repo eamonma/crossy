@@ -39,6 +39,8 @@ final class RealRoom {
     /// The room's notice (RoomNotice): what a host action that failed after its sheet or menu
     /// closed says, under the bar, and the Copy link confirmation. RealRoomView stands it.
     let notice = RoomNoticeModel()
+    /// Asking one person about one clue, and being asked (PROTOCOL.md section 12h).
+    let asks: AskRoomModel
 
     /// The render shapes. `puzzle` starts as a 1x1 stand-in that exists only to give
     /// this non-optional property a value before the REST fetch returns; ContentView's
@@ -139,6 +141,7 @@ final class RealRoom {
     /// gates to `connecting`; `inviteCode` is reassigned in run() below).
     /// `opening` is how the push opened the room (RoomOpening): Watch replay sets the chrome to
     /// play the endgame's replay from the top as it first stands; every other push opens it as is.
+    /// `askedAbout` is the clue a pressed notification or home's card opened the room on.
     /// `navigationPrefs` is the person's live typing settings (slice 1); the default
     /// keeps the pre-slice behavior for callers that pass none.
     init(
@@ -148,6 +151,7 @@ final class RealRoom {
         tokenProvider: any BearerTokenProviding,
         seed: RoomArrivalSeed? = nil,
         opening: RoomOpening = .room,
+        askedAbout: ClueName? = nil,
         navigationPrefs: @escaping () -> BoardNavigation.NavigationPrefs = { .default },
         swipeTuning: @escaping () -> SwipeTuning = { .standard },
         outlinedMarks: @escaping () -> Bool = { false },
@@ -165,6 +169,9 @@ final class RealRoom {
         clues = .empty
         roomName = ""
         api = CrossyAPIClient(baseURL: apiBaseURL, tokenProvider: tokenProvider)
+        asks = AskRoomModel(port: RealRoomAsks(api: api, gameId: gameId))
+        asks.say = { [notice] in notice.post($0) }
+        if let askedAbout { asks.land(on: askedAbout) }
         screens = .live(
             store: store, port: LiveScreensPort(api: api, gameId: gameId),
             // Show on a TV closes itself once its code is accepted; the room says the rest.

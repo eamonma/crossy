@@ -145,7 +145,7 @@
             return self
         }
 
-        private func frame() async {
+        func frame() async {
             try? await Task.sleep(for: .milliseconds(16))
             host.layoutSubtreeIfNeeded()
             host.displayIfNeeded()

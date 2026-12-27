@@ -63,10 +63,9 @@ private struct AskAction: ViewModifier {
     let perform: () -> Void
 
     func body(content: Content) -> some View {
-        if let label {
-            content.accessibilityAction(named: Text(verbatim: label), perform)
-        } else {
-            content
+        // Built in, so that a clue which can no longer be asked about is the same view it was.
+        content.accessibilityActions {
+            if let label { Button(label, action: perform) }
         }
     }
 }
@@ -87,7 +86,7 @@ struct LongPress: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(iOS)
-            content.simultaneousGesture(Recogniser(isOn: isOn, onPhase: onPhase))
+            content.gesture(Recogniser(isOn: isOn, onPhase: onPhase))
         #else
             content
         #endif
@@ -98,8 +97,21 @@ struct LongPress: ViewModifier {
             let isOn: Bool
             let onPhase: (Phase) -> Void
 
+            /// Beside the clue's own tap and flick, which ClueHold keeps quiet under a held finger, so that
+            /// neither of them can end the hold by having begun first. A list scrolls or is held, never both.
+            final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+                func gestureRecognizer(
+                    _ press: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+                ) -> Bool {
+                    !(other.view is UIScrollView)
+                }
+            }
+
+            func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
             func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
                 let press = UILongPressGestureRecognizer()
+                press.delegate = context.coordinator
                 press.isEnabled = isOn
                 return press
             }

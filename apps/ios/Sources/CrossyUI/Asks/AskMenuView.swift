@@ -24,7 +24,7 @@ struct AskMenuView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isOpen = false
     /// How far below the menu's own top the clue was held.
-    @State private var opensFrom: CGFloat = 0
+    @State private var opensFrom: CGFloat?
     @AccessibilityFocusState private var isRead: Bool
 
     var body: some View {
@@ -35,10 +35,11 @@ struct AskMenuView: View {
                 .accessibilityHidden(true)
             AskMenuStand(held: showing.at, width: width, room: room) { card }
         }
-        .onAppear {
-            isRead = true
-            guard !reduceMotion else { return isOpen = true }
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) { isOpen = true }
+        .onAppear { isRead = true }
+        // Once the menu knows where it stands, it knows where the clue was: a frame after it is laid out.
+        .task(id: opensFrom != nil) {
+            guard opensFrom != nil else { return }
+            withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86)) { isOpen = true }
         }
     }
 
@@ -47,20 +48,39 @@ struct AskMenuView: View {
             menu: menu, clue: showing.clue, people: people, own: own, ground: ground, isRead: $isRead,
             onChoose: onChoose
         )
-        .opacity(isOpen || !reduceMotion ? 1 : 0)
-        .clipShape(opening)
-        .background { AskMenuPaper(shape: opening, ground: ground) }
+        .modifier(
+            OpensFromClue(from: opensFrom ?? 0, height: showing.height, ground: ground, amount: isOpen ? 1 : 0))
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(ChromeLayout.roomSpace)).minY } action: {
-            opensFrom = max(0, showing.at.y - $0)
+            if opensFrom == nil { opensFrom = max(0, showing.at.y - $0) }
         }
+        .opacity(opensFrom == nil ? 0 : 1)
         // Whatever stands behind is not there for VoiceOver until the menu has gone.
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { menu.close() }
     }
 
-    private var opening: OpeningClue {
-        OpeningClue(from: opensFrom, height: showing.height, amount: isOpen || reduceMotion ? 1 : 0)
+}
+
+/// The paper opening out of the clue, and the clue's words riding up with it where the menu has to move up:
+/// one number, so neither is ever ahead of the other.
+private struct OpensFromClue: ViewModifier, Animatable {
+    let from: CGFloat
+    let height: CGFloat
+    let ground: GridGround
+    var amount: CGFloat
+
+    nonisolated var animatableData: CGFloat {
+        get { amount }
+        set { amount = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let outline = OpeningClue(from: from, height: height, amount: amount)
+        content
+            .offset(y: from * (1 - amount))
+            .clipShape(outline)
+            .background { AskMenuPaper(shape: outline, ground: ground) }
     }
 }
 

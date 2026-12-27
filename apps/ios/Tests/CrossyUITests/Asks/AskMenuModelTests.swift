@@ -17,7 +17,7 @@ final class AskMenuModelTests: XCTestCase {
         menu.held(at: CGPoint(x: 50, y: 500))
         menu.open(clue, at: CGPoint(x: 12, y: 480), height: 70)
         menu.frames = [
-            .everyone: CGRect(x: 0, y: 490, width: 300, height: 50),
+            .everyone: CGRect(x: 0, y: 420, width: 300, height: 50),
             .person("leon"): CGRect(x: 0, y: 560, width: 100, height: 100),
         ]
     }
@@ -36,6 +36,17 @@ final class AskMenuModelTests: XCTestCase {
         XCTAssertEqual(menu.lit, .person("leon"))
         XCTAssertEqual(menu.letGo(at: CGPoint(x: 52, y: 610)), .person("leon"))
         XCTAssertNil(menu.lit)
+    }
+
+    /// The menu moves up to stay on the screen, and can put an item under a finger that has gone nowhere.
+    func test_A1_whatCameUpUnderTheFinger_isNotPressed_untilTheFingerHasLeftIt() {
+        hold()
+        menu.frames[.everyone] = CGRect(x: 0, y: 480, width: 300, height: 50)
+        menu.slid(to: CGPoint(x: 70, y: 505))
+        XCTAssertNil(menu.lit)
+        menu.slid(to: CGPoint(x: 50, y: 600))
+        menu.slid(to: CGPoint(x: 70, y: 505))
+        XCTAssertEqual(menu.letGo(at: CGPoint(x: 70, y: 505)), .everyone)
     }
 
     func test_A2_theLiftOfTheFingerThatHeld_isNoTap_andTheNextTapIsOne() {
