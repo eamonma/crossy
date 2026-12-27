@@ -499,6 +499,16 @@ public final class GameStore {
         self.completedAt = completedAt
     }
 
+    /// Seed what an answer that came before the socket's says of the game's end. Ongoing and unsaid seed
+    /// nothing: the store is born ongoing, and an end already seeded is final (INV-4).
+    public func seed(_ ending: GameEnding) {
+        switch ending {
+        case .completed(let at): seedCompleted(at: at)
+        case .abandoned(let at): seedAbandoned(at: at)
+        case .ongoing, .unsaid: break
+        }
+    }
+
     /// Seed a known-abandoned status before the socket answers, the terminal twin of
     /// `seedCompleted` (the seeded-birth rule, DESIGN.md §4, §12): the tapped card carries
     /// the room's abandonment fact (`GET /games` `abandonedAt`, the Ended shelf's gathering

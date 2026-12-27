@@ -797,6 +797,9 @@ public struct GameView: Sendable, Equatable, Codable {
     public let puzzleAuthor: String?
     public let members: [Member]
     public let session: SessionEndpoint
+    /// Whether the game is over (`completedAt` and `abandonedAt`, §12). Additive (§14): an older server
+    /// sends neither key, which is `unsaid` and never ongoing.
+    public let ending: GameEnding
     /// The room's crew with its people, under the row's rule (`GameSummary.crew`, §12d).
     public let crew: CrewBrief?
 
@@ -811,6 +814,7 @@ public struct GameView: Sendable, Equatable, Codable {
         puzzleAuthor: String? = nil,
         members: [Member],
         session: SessionEndpoint,
+        ending: GameEnding = .unsaid,
         crew: CrewBrief? = nil
     ) {
         self.gameId = gameId
@@ -823,6 +827,7 @@ public struct GameView: Sendable, Equatable, Codable {
         self.puzzleAuthor = puzzleAuthor
         self.members = members
         self.session = session
+        self.ending = ending
         self.crew = crew
     }
 
@@ -837,6 +842,8 @@ public struct GameView: Sendable, Equatable, Codable {
         case puzzleAuthor
         case members
         case session
+        case completedAt
+        case abandonedAt
         case crew
     }
 
@@ -854,6 +861,12 @@ public struct GameView: Sendable, Equatable, Codable {
         puzzleAuthor = try container.decodeIfPresent(String.self, forKey: .puzzleAuthor)
         members = try container.decode([Member].self, forKey: .members)
         session = try container.decode(SessionEndpoint.self, forKey: .session)
+        ending =
+            container.contains(.completedAt) && container.contains(.abandonedAt)
+            ? GameEnding(
+                completedAt: try container.decode(String?.self, forKey: .completedAt),
+                abandonedAt: try container.decode(String?.self, forKey: .abandonedAt))
+            : .unsaid
         crew = try? container.decode(CrewBrief.self, forKey: .crew)
     }
 
@@ -871,6 +884,10 @@ public struct GameView: Sendable, Equatable, Codable {
         try container.encode(puzzleAuthor, forKey: .puzzleAuthor)
         try container.encode(members, forKey: .members)
         try container.encode(session, forKey: .session)
+        if ending != .unsaid {
+            try container.encode(ending.completedAt, forKey: .completedAt)
+            try container.encode(ending.abandonedAt, forKey: .abandonedAt)
+        }
         try container.encodeIfPresent(crew, forKey: .crew)
     }
 }

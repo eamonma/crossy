@@ -147,6 +147,7 @@ final class RealRoom {
         gameId: String,
         tokenProvider: any BearerTokenProviding,
         seed: RoomArrivalSeed? = nil,
+        ending: GameEnding = .unsaid,
         opening: RoomOpening = .room,
         navigationPrefs: @escaping () -> BoardNavigation.NavigationPrefs = { .default },
         swipeTuning: @escaping () -> SwipeTuning = { .standard },
@@ -182,19 +183,13 @@ final class RealRoom {
         // seeded false), the one-beat fallback.
         if let seed {
             store.seedRoster(RoomMapping.roster(cardMembers: seed.members))
-            // A terminal card seeds the store terminal before the socket answers, so its
-            // key deck retires from the push's first frame instead of flashing the deck for
-            // the connect beat and dropping it when the welcome lands terminal (gated to
-            // connecting; the welcome overrides). Solved seeds `.completed`, host-ended seeds
-            // `.abandoned`; the two are mutually exclusive, so the branches never both fire.
-            if let completedAt = seed.completedAt {
-                store.seedCompleted(at: completedAt)
-            } else if let abandonedAt = seed.abandonedAt {
-                store.seedAbandoned(at: abandonedAt)
-            }
             inviteCode = seed.inviteCode
             chrome.seeded = true
         }
+        // Whatever was pressed to come here may know that the game is over: the card on Rooms, a crew's row,
+        // a puzzle on its table. Then the finished page's reads go out before the first answer, and no key is
+        // ever drawn (gated to connecting; the welcome overrides).
+        store.seed(ending)
 
         // Watch replay's push: the endgame plays the replay from the top as it first stands.
         chrome.opening = opening
@@ -244,6 +239,10 @@ final class RealRoom {
         // snapshot's real presence always wins (RoomMapping.roster, GameStore.seedRoster).
         // A card seed's names survive this blank seed (GameStore.seedRoster).
         store.seedRoster(RoomMapping.roster(view))
+        // Before the board is drawn for the first time: a room that is over opens finished, whatever led here,
+        // and one whose server does not say is its board alone until the welcome (FinishedOpening).
+        chrome.endingUnsaid = view.ending == .unsaid
+        store.seed(view.ending)
         onReady()
 
         guard let wsURL = RoomMapping.socketURL(from: view, sessionBaseURL: sessionBaseURL)
@@ -516,14 +515,4 @@ struct FixedBearerToken: BearerTokenProviding {
 struct RoomArrivalSeed {
     let members: [RoomCardMember]
     let inviteCode: String?
-    /// The card's completion fact (`GET /games` `completedAt`, non-nil for a solved
-    /// room), so the store seeds `.completed` before the socket answers and the key deck
-    /// never flashes for the connect beat (RealRoom.init, GameStore.seedCompleted). The
-    /// welcome stays the authority (applySnapshot); a live room seeds nil and is untouched.
-    let completedAt: String?
-    /// The card's abandonment fact (`GET /games` `abandonedAt`, non-nil for a host-ended
-    /// room), the terminal twin of `completedAt`: the store seeds `.abandoned` before the
-    /// socket answers so the key deck never flashes for the connect beat (RealRoom.init,
-    /// GameStore.seedAbandoned). Mutually exclusive with `completedAt`; a live room seeds nil.
-    let abandonedAt: String?
 }
