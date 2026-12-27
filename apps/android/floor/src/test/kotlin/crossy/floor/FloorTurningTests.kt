@@ -110,21 +110,13 @@ class FloorTurningTests {
 
     // On the floor
 
-    /** A floor of so many dailies in rows, as wide as it is high. */
-    private fun rows(count: Int): FloorPlan {
-        val places = (1..200).flatMap { r -> (-r..r).flatMap { x -> listOf(x to -r, x to r) } + (-r + 1 until r).flatMap { y -> listOf(-r to y, r to y) } }
-        return FloorPlan(places.take(count).mapIndexed { i, (x, y) -> FloorStone(i + 1, x * 19 - 7, y * 19 - 7, 15, 15) })
-    }
     private val crews = listOf(1, 3, 8, 25, 200)
 
-    private fun up(count: Int): FloorWorld = Floors.world(rows(count)).apply {
+    private fun up(count: Int): FloorWorld = Floors.world(Floors.crew(count)).apply {
         runOut()
         raiseTable(true)
         run(2f)
     }
-
-    /** The point of the screen where the rim is, this far round. */
-    private fun FloorWorld.rim(angle: Float): V2 = onScreen(V2(cos(angle), sin(angle)) * (table.radius * 0.8f), high = table.top)
 
     /** The rule of it. The view used to fit itself to the puzzles left, which moved the table under the finger, which
      *  turned the table again. */
@@ -146,8 +138,8 @@ class FloorTurningTests {
                 world.step(1f / 120)
                 assertTrue(world.tableSeen.middle.far(seen.middle) < 0.1f, "$count at $i: its middle moved ${world.tableSeen.middle.far(seen.middle)}")
                 assertNear(seen.radius, world.tableSeen.radius, 0.1f, "$count at $i")
-                assertNear(by, world.turning.turn, 0.002f, "$count at $i: what is under the finger")
-                assertTrue(world.turning.turn < was, "$count at $i: it went back")
+                assertNear(by, world.turning.turn, 0.02f, "$count at $i: what is under the finger")
+                if (i > 3) assertNear(speed / 120, world.turning.turn - was, 1e-3f, "$count at $i: as fast as the finger")
                 assertEquals(camera, world.camera)
                 was = world.turning.turn
             }
@@ -165,11 +157,13 @@ class FloorTurningTests {
             world.turnTable(world.rim(1.2f + by))
             world.run(1f)
             val shown = world.shown
+            val turn = world.turning.turn
             val here = world.here.toList()
             for (i in 0 until 240) {
-                val off = V2(cos(i * 1.9f), sin(i * 2.7f)) * 0.5f
+                val off = V2(cos(i * 1.9f), sin(i * 2.7f)) * 0.35f
                 world.turnTable(world.rim(1.2f + by) + off)
                 world.step(1f / 120)
+                assertNear(turn, world.turning.turn, 0.006f)
                 assertEquals(shown, world.shown, "$count at $i")
                 assertEquals(here, world.here.toList())
                 assertEquals(emptyList<FloorTold>(), world.takeTold().filter { it == FloorTold.Night })
@@ -208,7 +202,7 @@ class FloorTurningTests {
     }
 
     @Test
-    fun `a puzzle that goes lifts away by itself, and settles by itself`() {
+    fun `a puzzle goes by itself, and comes by itself`() {
         val world = up(8)
         world.takeTable(world.rim(1.2f))
         world.turnTable(world.rim(1.2f - whole / 12 * 0.7f))
@@ -268,7 +262,7 @@ class FloorTurningTests {
         world.turnTable(world.rim(0.9f))
         val was = world.turning.turn
         world.turnTable(world.rim(0.6f))
-        assertNear(-0.3f, world.turning.turn - was, 0.01f)
+        assertNear(-0.3f, world.turning.turn - was, 0.02f)
         world.run(0.2f)
         assertTrue(world.tableSeen.middle.far(seen.middle) < 0.1f)
     }
@@ -285,7 +279,7 @@ class FloorTurningTests {
             assertTrue(world.runOut())
             val now = world.table.radius * scale
             assertTrue(now > was * 1.04f)
-            assertTrue(now > 84)
+            assertTrue(now > 96)
             assertTrue(now - world.crystalSize * scale > 30, "a rim to turn it by")
             world.raiseTable(false)
             world.runOut()
@@ -295,60 +289,121 @@ class FloorTurningTests {
 
     // It says that it turns
 
-    @Test
-    fun `coming in, the table is up for a moment, and goes down by itself`() {
-        val world = Floors.world()
-        world.arrive()
-        world.run(1f)
-        assertTrue(world.isRaised)
-        assertTrue(world.runOut())
-        assertFalse(world.isRaised)
-        assertEquals(0f, world.turning.turn)
-        world.isCalm = true
-        world.arrive()
-        assertFalse(world.isRaised)
-    }
-
-    @Test
-    fun `the first times, it turns back a little by itself, the last puzzle lifts, and it swings home`() {
-        val world = up(8)
-        world.raiseTable(false)
-        world.runOut()
-        world.arrive(showsTurning = true)
-        var least = 0f
-        var fewest = 8
-        repeat(720) {
-            world.step(1f / 120)
-            least = minOf(least, world.turning.turn)
-            fewest = minOf(fewest, world.shown)
-            if (world.turning.turn != 0f) assertTrue(world.isRaised, "the table is up for it")
+    /** How the table is turned in each frame until nothing moves. */
+    private fun FloorWorld.rests(): List<Float> = buildList {
+        repeat(1800) {
+            val goes = step(1f / 120)
+            add(turning.turn)
+            if (!goes) return@buildList
         }
-        assertTrue(least in -0.6f..-0.3f, "$least")
-        assertEquals(7, fewest)
-        assertEquals(8, world.shown)
-        assertEquals(0f, world.turning.turn)
-        assertFalse(world.isRaised)
-        assertTrue(world.runOut())
+    }
+
+    /** Ten degrees and home in six tenths of a second, once everything else has come to rest, and nothing with it. */
+    @Test
+    fun `whoever is new sees the rim rock a little, and nothing else`() {
+        for (count in crews) {
+            val world = Floors.world(Floors.crew(count))
+            world.arrive(hints = true)
+            val camera = world.camera
+            val radius = world.table.radius
+            val turns = world.rests()
+            val least = turns.min()
+            assertNear(-10 * whole / 360, least, 0.002f)
+            assertTrue(turns.max() <= 0)
+            assertNear(0.6f, turns.count { it != 0f } / 120f, 0.03f)
+            val begins = turns.indexOfFirst { it != 0f } / 120f
+            assertTrue(begins in 1.85f..2.6f, "after the light has gone out over the floor, and a moment more: $begins")
+            val peak = turns.indexOf(least)
+            assertNear(0.42f * 0.6f, peak / 120f - begins, 0.02f)
+            assertTrue(turns.take(peak).zipWithNext().all { (a, b) -> b <= a })
+            assertTrue(turns.drop(peak).zipWithNext().all { (a, b) -> b >= a })
+            assertEquals(0f, turns.last())
+            assertFalse(FloorTold.Night in world.takeTold(), "no puzzle goes")
+            assertEquals(count, world.shown)
+            assertEquals(camera, world.camera)
+            assertEquals(radius, world.table.radius)
+            assertFalse(world.isRaised)
+        }
     }
 
     @Test
-    fun `never while a finger is down, and never with less motion`() {
-        val touched = Floors.world()
-        touched.runOut()
-        touched.arrive(showsTurning = true)
+    fun `the table does not come up for whoever comes`() {
+        for (hints in listOf(false, true)) {
+            val world = Floors.world(Floors.crew(8))
+            val was = world.table.radius
+            world.arrive(hints)
+            repeat(1200) {
+                world.step(1f / 120)
+                assertNear(was, world.table.radius, 1e-4f)
+                assertFalse(world.isRaised)
+                if (!hints) assertEquals(0f, world.turning.turn)
+            }
+        }
+    }
+
+    @Test
+    fun `the rim does not rock once a finger has been down, nor with less motion`() {
+        val touched = Floors.world(Floors.crew(8))
+        touched.arrive(hints = true)
         touched.run(0.4f)
         touched.touch()
-        repeat(600) {
-            touched.step(1f / 120)
-            assertEquals(0f, touched.turning.turn)
-        }
-        val calm = Floors.world()
+        assertTrue(touched.rests().all { it == 0f })
+        val calm = Floors.world(Floors.crew(8))
         calm.isCalm = true
-        calm.arrive(showsTurning = true)
-        repeat(600) {
-            calm.step(1f / 120)
-            assertEquals(0f, calm.turning.turn)
+        calm.arrive(hints = true)
+        assertTrue(calm.rests().all { it == 0f })
+    }
+
+    /** Touched while it rocks it goes home from there, and the table still does not come up. Taken, it is the hand's. */
+    @Test
+    fun `the rim rocking gives way to a finger`() {
+        fun rocking() = Floors.world(Floors.crew(8)).apply {
+            arrive(hints = true)
+            while (turning.turn > -0.12f) step(1f / 120)
         }
+        val left = rocking()
+        val radius = left.table.radius
+        val turn = left.turning.turn
+        left.touch()
+        left.step(1f / 120)
+        assertNear(turn, left.turning.turn, 0.02f, "no jump")
+        assertEquals(0f, left.turnedBack, "a hint is no turning, and today is not marked for it")
+        repeat(60) {
+            left.step(1f / 120)
+            assertNear(radius, left.table.radius, 1e-4f)
+        }
+        assertEquals(0f, left.turning.turn)
+
+        val taken = rocking()
+        val was = taken.turning.turn
+        taken.takeTable(taken.rim(1.2f))
+        taken.run(1f)
+        assertEquals(was, taken.turning.turn)
+        assertTrue(taken.table.radius > radius)
+    }
+
+    /** Across its middle an angle means nothing, and a finger that goes there throws it nowhere. */
+    @Test
+    fun `a finger across the middle does not spin it`() {
+        val world = up(25)
+        val from = world.rim(1.57f)
+        val middle = world.tableSeen.middle
+        world.takeTable(from)
+        for (step in 0..60) {
+            world.turnTable(from + (middle - from) * (step / 30f) + V2(1f, 0f))
+            world.step(1f / 120)
+        }
+        assertTrue(abs(world.turning.turn) < 0.3f)
+    }
+
+    @Test
+    fun `two fingers do not move the view while it is turned back`() {
+        val world = up(8)
+        world.turnBack(6)
+        world.run(2f)
+        val was = world.camera
+        world.look(300f, V2.ZERO, V2.ZERO)
+        assertEquals(was, world.camera)
     }
 
     // The animals
@@ -358,6 +413,7 @@ class FloorTurningTests {
         val world = Floors.world(
             animals = listOf(FloorWorld.Standing("closer", 3, V2(0f, 1.95f)), FloorWorld.Standing("sprinter", 0, V2(1.3f, 0f))),
         )
+        world.raiseTable(true)
         world.runOut()
         world.takeTable(world.rim(1.2f))
         world.turnTable(world.rim(1.2f - whole / 12 * 0.8f))

@@ -37,8 +37,8 @@ class FloorNumbersTests {
         val (world, laid) = world(25)
         val now = numbers(world, laid)
         assertEquals(25, now.slabs.count)
-        assertEquals(27, now.shades.count, "and the table's and the bell's")
-        assertEquals(1 + 4 + 2, now.solids.count, "the bell with its button")
+        assertEquals(28, now.shades.count, "and the table's and the bell's two")
+        assertEquals(1 + 4 + 3, now.solids.count, "the bell's foot, its dome and its button")
         assertEquals(4, now.chairs)
         assertEquals(0, now.held.count)
         assertEquals(laid.standing().size, now.figures.count + now.inFront.count)
@@ -52,9 +52,9 @@ class FloorNumbersTests {
         assertEquals(1, now.held.count)
     }
 
-    /** With less motion nothing lifts: a puzzle that goes is seen through until it is gone. */
+    /** It is seen through until it is gone. With less motion nothing else happens to it. */
     @Test
-    fun `turned back with less motion, a puzzle fades where it lies`() {
+    fun `turned back, a puzzle fades as it sinks, and with less motion where it lies`() {
         val (world, laid) = world(8)
         fun gone(calm: Boolean): Pair<FloatArray, Boolean> {
             world.isCalm = calm
@@ -67,8 +67,33 @@ class FloorNumbersTests {
         }
         val (calm, fades) = gone(calm = true)
         assertTrue(fades && calm[23] in 0.1f..0.9f && calm[2] < 0.05f && calm[12] == 1f, calm.toList().toString())
-        val (lifts, fades2) = gone(calm = false)
-        assertTrue(!fades2 && lifts[23] == 1f && lifts[2] > 0.3f)
+        val (sinks, fades2) = gone(calm = false)
+        assertTrue(fades2 && sinks[23] in 0.1f..0.9f && sinks[2] < -0.1f && sinks[12] in 0.9f..0.96f, sinks.toList().toString())
+    }
+
+    /** One that is kept for somebody who has not come is whole, in that person's own colour, and the shader is told that
+     *  it is of glass. */
+    @Test
+    fun `a chair kept for somebody is a chair of glass`() {
+        val (world, laid) = world(10)
+        fun chair(isAsked: Boolean) = FloorNumbers().apply {
+            fill(world, look, laid.puzzles, listOf(FloorChair(3, 1f, isAsked)), emptyMap(), hasWords = false)
+        }.solids.row(1)
+        val kept = chair(isAsked = true)
+        val taken = chair(isAsked = false)
+        assertEquals(4f, kept[11])
+        assertEquals(0f, taken[11])
+        kept[11] = 0f
+        assertEquals(taken.toList(), kept.toList(), "the same chair, whole")
+    }
+
+    /** Close up there are puzzles where it would stand. */
+    @Test
+    fun `close up there is no bell`() {
+        val (world, laid) = world(25) { look(200f, V2.ZERO, frame.size / 2f) }
+        val now = numbers(world, laid)
+        assertEquals(1 + 4, now.solids.count)
+        assertEquals(4, now.chairs)
     }
 
     @Test

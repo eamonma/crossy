@@ -95,10 +95,10 @@ fun FloorWorld.hop(index: Int) {
 /** Where its feet are: on the floor, on the crystal, or on the way up. `y` is the floor's own, toward the reader. */
 fun FloorWorld.footOf(index: Int): V3 {
     val animal = animals[index]
-    // It is lifted away with its puzzle.
-    val lift = if (goesWithSlab(index) && animal.at == animal.home) liftOf(animal.slab) else 0f
-    val floor = V3(animal.at.x, animal.at.y, lift)
-    if (animal.up == 0f) return V3(floor.x, floor.y, lift + animal.high)
+    // It sinks away with its puzzle.
+    val low = if (goesWithSlab(index) && animal.at == animal.home) highOf(animal.slab) else 0f
+    val floor = V3(animal.at.x, animal.at.y, low)
+    if (animal.up == 0f) return V3(floor.x, floor.y, low + animal.high)
     val top = V3(
         crystal.at.x, crystal.at.y + crystalSize * 0.12f, crystal.high + crystalSize * FloorShapes.CRYSTAL_HIGH * 0.97f,
     )

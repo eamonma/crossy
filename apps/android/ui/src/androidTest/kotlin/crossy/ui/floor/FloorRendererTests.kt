@@ -3,8 +3,11 @@ package crossy.ui.floor
 import crossy.floor.FloorWorld
 import crossy.floor.V2
 import crossy.floor.V3
+import crossy.floor.FloorFurniture
 import crossy.floor.footOf
+import crossy.floor.raiseTable
 import crossy.floor.stand
+import crossy.floor.turnBack
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -142,6 +145,77 @@ class FloorRendererTests {
         bench.close()
     }
 
+    /** Twelve chairs, every other one kept for somebody who has not come. */
+    private val twelve = List(12) { FloorChair(it, HALF + it * HALF / 3, isAsked = it % 2 == 1) }
+
+    /** The middle of each chair's seat on the screen, where the table does not hide it. */
+    private fun seats(world: FloorWorld, chairs: List<FloorChair>) = FloorFurniture(world.table.radius, chairs.map { it.turn }).chairs.map {
+        world.onScreen(it.at + it.at / it.at.long * (it.size * 0.12f), high = it.size * 0.26f)
+    }
+
+    /** Puzzles go and come under the chairs, and never up through them. */
+    @Test
+    fun nothingThatGoesComesUpThroughAChair() {
+        for (isDark in listOf(false, true)) {
+            val bench = FloorBench(25, isDark, animals = false)
+            val world = bench.world { raiseTable(true); runOut() }
+            fun seen() = bench.draw(world, chairs = twelve).let { drawn -> seats(world, twelve).map { drawn.at(it) } }
+            val rest = seen()
+            fun same(what: String) {
+                for ((i, pair) in seen().zip(rest).withIndex()) assertTrue("$what: chair $i, ${pair.first} for ${pair.second}", (pair.first - pair.second).let { maxOf(abs(it.x), abs(it.y), abs(it.z)) } < 0.03f)
+            }
+            world.turnBack(0)
+            for (frame in 0 until 300) {
+                world.step(1f / 120)
+                if (frame % 20 == 0) same("going, frame $frame")
+            }
+            // Over the ground as over the puzzles.
+            world.run(2f)
+            same("gone")
+            bench.close()
+        }
+    }
+
+    @Test
+    fun aPuzzleThatTurnsOverAsItPlays_isUnderTheChairs() {
+        val bench = FloorBench(200, isDark = false, animals = false)
+        val world = bench.world {
+            send(0)
+            runOut()
+            sitDown()
+            while (playing == null) step(1f / 120)
+        }
+        repeat(12) {
+            world.run(0.1f)
+            val drawn = bench.draw(world, chairs = twelve)
+            for ((i, p) in seats(world, twelve).withIndex()) {
+                if (twelve[i].isAsked) continue
+                // Whatever the light, it is that person's colour, and no puzzle's paper or black.
+                assertTrue("chair $i: ${drawn.at(p)}", bench.look.people[i].unit.dot(drawn.at(p).unit) > 0.94f)
+            }
+        }
+        bench.close()
+    }
+
+    @Test
+    fun aKeptChairIsWhole_andToldFromATakenOne_byDayAndByNight() {
+        for (isDark in listOf(false, true)) {
+            val bench = FloorBench(10, isDark, animals = false)
+            val world = bench.world { raiseTable(true); runOut() }
+            fun seats(isAsked: Boolean): List<V3> {
+                val chairs = List(6) { FloorChair(it, HALF + it * HALF * 2 / 3, isAsked) }
+                return bench.draw(world, chairs = chairs).let { drawn -> seats(world, chairs).map { drawn.at(it) } }
+            }
+            val ground = bench.draw(world).at(V2(405f, 720f))
+            for ((i, pair) in seats(isAsked = true).zip(seats(isAsked = false)).withIndex()) {
+                val (kept, taken) = pair
+                assertTrue("chair $i, $isDark: $kept and $taken", (kept - taken).long > 0.15f)
+                assertTrue("chair $i, $isDark: $kept on $ground", (kept - ground).long > 0.12f)
+            }
+            bench.close()
+        }
+    }
+
     @Test
     fun anAnimalIsWhitePorcelainWhereItStands() {
         val bench = FloorBench(25, isDark = false)
@@ -156,6 +230,10 @@ class FloorRendererTests {
         }
         assertTrue("$seen", seen > world.herd.size / 2)
         bench.close()
+    }
+
+    private companion object {
+        const val HALF = (kotlin.math.PI / 2).toFloat()
     }
 
     // What it is drawn with

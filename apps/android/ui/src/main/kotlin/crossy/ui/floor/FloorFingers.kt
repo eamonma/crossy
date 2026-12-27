@@ -5,10 +5,10 @@
 package crossy.ui.floor
 
 import crossy.floor.FloorWorld
-import crossy.floor.TablePart
 import crossy.floor.V2
 import crossy.floor.animal
 import crossy.floor.hop
+import crossy.floor.isRim
 import crossy.floor.letGoHand
 import crossy.floor.letGoPinch
 import crossy.floor.letGoTable
@@ -18,8 +18,8 @@ import crossy.floor.pressHand
 import crossy.floor.putBack
 import crossy.floor.raiseTable
 import crossy.floor.slab
-import crossy.floor.tableAt
 import crossy.floor.takeTable
+import crossy.floor.takesBell
 import crossy.floor.turnForward
 import crossy.floor.turnHand
 import crossy.floor.turnTable
@@ -83,6 +83,11 @@ internal class FloorFingers(private val home: Home) {
 
     /** The first finger down. */
     private fun comes(grip: Grip, world: FloorWorld) {
+        // The bell is beside all of this, and stops none of it.
+        if (world.takesBell(grip.at)) {
+            grip.on = On.BELL
+            return world.pressBell(true)
+        }
         val sight = home.sight
         lookedAt = sight.looking
         if (sight.looking is FloorSight.Looking.Animal) sight.looking = null
@@ -94,17 +99,13 @@ internal class FloorFingers(private val home: Home) {
             grip.on = if (held.isReleased || held.through > 0) On.SPENT else if (world.pressHand(grip.at)) On.HAND else On.OFF
             return
         }
-        val table = world.tableAt(grip.at)
         val takesCrystal = world.takesCrystal(grip.at)
-        if (stops && (table == TablePart.BELL || !takesCrystal)) {
+        if (stops && !takesCrystal) {
             world.touch()
             grip.hasMoved = true
             return
         }
-        if (table == TablePart.BELL) {
-            grip.on = On.BELL
-            world.pressBell(true)
-        } else if (takesCrystal) {
+        if (takesCrystal) {
             grip.on = On.CRYSTAL
             val isHome = world.crystal.isOnTable
             grip.off = world.crystal.at - world.onFloor(grip.at)
@@ -115,7 +116,7 @@ internal class FloorFingers(private val home: Home) {
                 world.raiseTable(true)
                 sight.look(FloorSight.Looking.Table(world.shown))
             }
-        } else if (table == TablePart.RIM) {
+        } else if (world.isRim(grip.at)) {
             grip.on = On.RIM
             world.takeTable(grip.at)
             sight.look(FloorSight.Looking.Table(world.shown))
@@ -162,7 +163,7 @@ internal class FloorFingers(private val home: Home) {
                     home.sight.look(FloorSight.Looking.Table(world.shown))
                 }
                 // The button comes up under a finger that slides off, as any button does.
-                On.BELL -> world.pressBell(world.tableAt(at) == TablePart.BELL)
+                On.BELL -> world.pressBell(world.takesBell(at))
                 On.HAND -> world.turnHand(at - grip.from)
                 On.FLOOR -> if (world.isNear && grips.size == 1) world.look(world.camera.scale, world.onFloor(was), at)
                 On.OFF, On.SPENT -> Unit
@@ -216,7 +217,7 @@ internal class FloorFingers(private val home: Home) {
             }
             On.BELL -> {
                 world.pressBell(false)
-                if (!isCancelled && world.tableAt(grip.at) == TablePart.BELL) home.setSound(!home.sight.hasSound)
+                if (!isCancelled && world.takesBell(grip.at)) home.setSound(!home.sight.hasSound)
             }
             On.HAND -> world.letGoHand(speed, isTap)
             On.OFF -> if (isTap) world.putBack()

@@ -39,8 +39,8 @@ internal class FloorBench(val count: Int, val isDark: Boolean, animals: Boolean 
         hasWords = true
     }
 
-    fun draw(world: FloorWorld, scale: Float = 2f): Bitmap {
-        val numbers = FloorNumbers().apply { fill(world, look, laid.puzzles, FloorFixture.chairs, kinds, hasWords) }
+    fun draw(world: FloorWorld, scale: Float = 2f, chairs: List<FloorChair> = FloorFixture.chairs): Bitmap {
+        val numbers = FloorNumbers().apply { fill(world, look, laid.puzzles, chairs, kinds, hasWords) }
         val wide = (world.frame.size.x * scale).roundToInt()
         val high = (world.frame.size.y * scale).roundToInt()
         val read = on { renderer().draw(numbers, wide, high, onScreen = false).read() }

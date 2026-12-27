@@ -222,8 +222,8 @@ class FloorFingersTests {
 
     @Test
     fun `a finger that turns the rim turns the table, and what it shows`() {
-        world.send(6)
-        run(3.0)
+        tap(crystalSeen)
+        run(2.0)
         val seen = world.tableSeen
         fun rim(angle: Float) = seen.middle + V2(cos(angle), sin(angle)) * (seen.radius * 0.85f)
         fingers.down(0, rim(1.2f), time)
@@ -252,5 +252,10 @@ class FloorFingersTests {
         assertFalse(sight.hasSound)
         run(1.0)
         assertEquals(0f, world.bell.down)
+        // It is beside whatever else is done, and stops none of it.
+        world.takeUp6()
+        tap(at)
+        assertTrue(sight.hasSound)
+        assertEquals(false, world.held?.isReleased)
     }
 }

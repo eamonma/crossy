@@ -1,41 +1,14 @@
 // The crew's table as something to use. It comes up large when it is touched, so that its rim can be turned and the
-// floor goes back in time. The one thing on the screen that answers a turning finger at once is the table's own angle:
-// the view is still, and the puzzles go and come by themselves. Beside it is a desk bell, which is pressed for sound.
-// Set back on the table, the crystal has the whole floor play. Pure.
+// floor goes back in time. Only its own angle answers the finger: the view is still, and a puzzle that goes or comes
+// does that by itself. Set back on the table, the crystal has the whole floor play. The twin of iOS FloorTabletop. Pure.
 
 package crossy.floor
 
+import kotlin.math.IEEErem
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.min
-
-class FloorBell internal constructor() {
-    /** There is sound. */
-    var isOn = false
-        internal set
-
-    /** Where its foot stands on the floor, and the foot's radius there. */
-    internal var at = V2.ZERO
-    internal var size = 0.2f
-
-    /** How far down its button is, 0 to 1. */
-    internal val pressing = Spring()
-    val down: Float get() = pressing.at
-    internal var isPressed = false
-
-    /** It shivers when it rings. */
-    internal val swinging = Spring()
-
-    internal companion object {
-        /** Its foot's radius on the screen with all of the floor in view, in points: 64 across, for a finger. */
-        const val POINTS = 32f
-
-        /** How far it keeps from anything else, and the points it is given at the foot of a floor that leaves no corner. */
-        const val CLEAR = 8f
-        const val ROOM = 2 * POINTS + 2 * CLEAR
-    }
-}
 
 /** The slab at a point, if it is there at the time the table is turned to. */
 fun FloorWorld.slab(p: V2): Int? = plan.slab(p)?.takeIf { here[it] > 0.5f }
@@ -46,27 +19,28 @@ fun FloorWorld.raiseTable(up: Boolean) {
     isRaised = up
 }
 
-/** A finger on the rim, at this point of the screen. Close up, all of the floor is seen first. */
+/** A finger on the rim, at this point of the screen. Close up, all of the floor is shown first. */
 fun FloorWorld.takeTable(p: V2) {
     touch()
-    if (isNear) {
-        rimWaits = p
-        showAll()
-    } else {
-        turning.take(angle(p))
-    }
+    showAll()
+    turning.take(angle(p))
 }
 fun FloorWorld.turnTable(p: V2) {
-    if (rimWaits != null) rimWaits = p else turning.drag(angle(p))
-    tellPassed()
+    // Until the floor is all in view, and across the middle of the table, the finger goes and nothing else.
+    if (!turns(p)) return turning.follow(angle(p))
+    turning.drag(angle(p), slack = STRING / p.far(stands.middle))
 }
 
 /** Let go, the finger going at so many points a second. */
 fun FloorWorld.letGoTable(p: V2, speed: V2) {
-    rimWaits = null
-    val way = p - tableSeen.middle
-    turning.letGo((way.x * speed.y - way.y * speed.x) / max(200f, way.dot(way)))
+    if (!turns(p)) return turning.letGo(0f)
+    turning.letGo((angle(p + speed * SOON) - angle(p)).IEEErem(TAU) / SOON)
 }
+private fun FloorWorld.turns(p: V2): Boolean = stands.let { !isNear && p.far(it.middle) > it.radius * 0.35f }
+
+/** Points a finger may stray before it pulls, and the seconds its speed is taken over. */
+private const val STRING = 0.6f
+private const val SOON = 0.004f
 
 /** Back to when so many puzzles were solved, and kept there. */
 fun FloorWorld.turnBack(shown: Int) {
@@ -75,22 +49,24 @@ fun FloorWorld.turnBack(shown: Int) {
     turning.hold(shown)
 }
 
+/** How far it is turned from today, in radians. The rim's hint is no turning. */
+val FloorWorld.turnedBack: Float get() = if (turning.isRocking) 0f else abs(turning.turn)
+
 /** It comes forward to today by itself. */
-fun FloorWorld.turnForward() {
-    rimWaits = null
-    turning.letGo(0f)
-}
+fun FloorWorld.turnForward() = turning.letGo(0f)
 
-/** Round the table as it is when it is all the way up, and on the table itself and not on the glass, so that what is
- *  under the finger stays under it. The table is higher then, and so a little further up the screen, and an angle taken
- *  from a middle that moves would turn it. */
+/** How far round a point of the screen is, on the top of the table as it will stand: it may still be coming up, and an
+ *  angle taken from a middle that moves would turn it. */
 private fun FloorWorld.angle(p: V2): Float {
-    val at = camera.onLevel(p, tableUp * FloorShapes.TABLE_TOP, frame)
-    return atan2(at.y, at.x)
+    val on = whole.onLevel(p, tableUp(whole.scale) * FloorShapes.TABLE_TOP, frame)
+    return atan2(on.y, on.x)
 }
-
-/** One for each puzzle that has gone or come. */
-private fun FloorWorld.tellPassed() = repeat(turning.takePassed()) { told += FloorTold.Night }
+private val FloorWorld.stands: FloorHandAt
+    get() {
+        val up = tableUp(whole.scale)
+        val seen = whole.see(V3(0f, 0f, up * FloorShapes.TABLE_TOP), frame)
+        return FloorHandAt(seen.at, up * seen.scale)
+    }
 
 /** The middle of the table's top on the screen, and its radius there. */
 val FloorWorld.tableSeen: FloorHandAt
@@ -100,142 +76,82 @@ val FloorWorld.tableSeen: FloorHandAt
         return FloorHandAt(seen.at, table.radius * seen.scale)
     }
 
-enum class TablePart { RIM, BELL }
+/** Whether a point of the screen is on the table's rim. The crystal in its seat is the crystal's. */
+fun FloorWorld.isRim(p: V2): Boolean = tableSeen.let { p.far(it.middle) < max(24f, it.radius * 1.15f) }
 
-/** What of the table is at a point of the screen, or its bell. The crystal in its seat is the crystal's. */
-fun FloorWorld.tableAt(p: V2): TablePart? {
-    if (p.far(bellSeen.middle) < max(28f, bellSeen.radius)) return TablePart.BELL
-    val seen = tableSeen
-    return if (p.far(seen.middle) < max(24f, seen.radius * 1.15f)) TablePart.RIM else null
-}
+// How a puzzle lies while it goes or comes. It sinks away and fades, and never rises: the table and its chairs stand
+// over the puzzles round them, and one that rose would come up through a seat. With less motion it only fades.
+
+/** How far down a puzzle that has gone is, and how much smaller, and the seconds it takes to go and to come. */
+private const val SINKS = 0.3f
+private const val SHRINKS = 0.1f
+private const val GOES = 0.24f
+private const val COMES = 0.26f
+
+private fun FloorWorld.gone(slab: Int): Float = if (isCalm) 0f else 1 - here[slab]
+
+/** How high it is, with what the crystal does to it. */
+fun FloorWorld.highOf(slab: Int): Float = rocking[slab].sink - SINKS * gone(slab)
+
+/** How large it is, of its own size. */
+fun FloorWorld.largeOf(slab: Int): Float = 1 - SHRINKS * gone(slab)
 
 internal fun FloorWorld.stepTurning(dt: Float): Boolean {
-    rimWaits?.let {
-        if (!isNear) {
-            rimWaits = null
-            turning.take(angle(it))
+    var isBusy = turning.step(dt, isCalm)
+    val passed = turning.takePassed()
+    // One for each puzzle that has gone or come.
+    repeat(passed) { told += FloorTold.Night }
+    if (passed > 0) {
+        isLaying = true
+        isStirred = true
+    }
+    isBusy = layDown(dt) || isBusy
+    // Who stands where is asked again once the table has been still for a moment, and not before: nobody walks about
+    // while it turns. A finger turns it between two steps, so this goes by where it was at the last one.
+    stillFor = if (turning.turn != turnedTo || passed > 0 || !turning.isSettled) 0f else stillFor + dt
+    turnedTo = turning.turn
+    if (isStirred) {
+        isBusy = true
+        if (stillFor > STILL) {
+            isStirred = false
+            told += FloorTold.Stands
         }
     }
-    var isBusy = turning.step(dt, isCalm)
-    tellPassed()
-    val shown = shown
-    for (i in here.indices) {
-        val to = if (i < shown) 1f else 0f
-        if (here[i] == to) continue
-        isBusy = true
-        here[i] = clamp(here[i] + (if (to > 0) dt else -dt) / COMES, 0f, 1f)
-    }
-    isBusy = waitToStand(dt) || isBusy
-    val to = if (isRaised || turning.isAway) 1f else 0f
-    // Up without a swing, so that it is still from the moment it is up.
-    raised.step(to, 2.6f, if (isCalm) 1f else if (to > 0) 0.95f else 0.8f, dt)
-    if (abs(raised.speed) > 0.004f || abs(raised.at - to) > 0.0005f) isBusy = true else raised.rest(to)
-    return stepBell(dt) || isBusy
+    val to = if (isRaised || (turning.isAway && !turning.isRocking)) 1f else 0f
+    raised.step(to, 2.6f, if (isCalm) 1f else 0.7f, dt)
+    if (abs(raised.speed) > 0.004f || abs(raised.at - to) > 0.002f) isBusy = true else raised.rest(to)
+    return isBusy
 }
 
-/** Who stands where is asked again once the table has been still for a moment, and not before: nobody walks about while
- *  it turns. */
-private fun FloorWorld.waitToStand(dt: Float): Boolean {
-    if (abs(turning.turn - turnedTo) > 0.05f) {
-        turnedTo = turning.turn
-        stillFor = 0f
-    }
-    if (shown == stoodAt) return false
-    stillFor += dt
-    if (stillFor < STILL) return true
-    stoodAt = shown
-    told += FloorTold.Stands
-    return false
-}
-
-/** Seconds a puzzle takes to go or to come, how far up it goes, and how long the table is still for. */
-private const val COMES = 0.26f
-private const val LIFTS = 1.4f
+/** Seconds the table is still for. */
 private const val STILL = 0.45f
 
-/** How much of a slab is there, for the eye: it goes quicker and quicker, and comes slower and slower. */
-fun FloorWorld.thereOf(slab: Int): Float = smooth(0f, 1f, here[slab])
-
-/** How far up a slab is that is going or coming. With less motion it only fades. */
-fun FloorWorld.liftOf(slab: Int): Float = if (isCalm) 0f else (1 - thereOf(slab)) * LIFTS
-
-// The bell
-
-/** A finger is on its button, or lets that up. */
-fun FloorWorld.pressBell(down: Boolean) {
-    if (down) {
-        touch()
-        if (!bell.isPressed) told += FloorTold.Button
+/** Each puzzle that has gone sinks away, and each that has come rises to its place, by itself. */
+private fun FloorWorld.layDown(dt: Float): Boolean {
+    if (!isLaying) return false
+    isLaying = false
+    for (i in here.indices) {
+        val isThere = i < shown
+        if (laying[i] == if (isThere) 1f else 0f) continue
+        laying[i] = if (isThere) min(1f, laying[i] + dt / COMES) else max(0f, laying[i] - dt / GOES)
+        here[i] = smooth(0f, 1f, laying[i])
+        isLaying = true
     }
-    bell.isPressed = down
-}
-
-/** There is sound now, or there is none. */
-fun FloorWorld.setSound(on: Boolean) {
-    bell.isOn = on
-    if (on && !isCalm) bell.swinging.speed = 9f
-}
-private fun FloorWorld.stepBell(dt: Float): Boolean {
-    val pressing = bell.pressing
-    val to = if (bell.isPressed) 1f else 0f
-    pressing.step(to, if (bell.isPressed) 7f else 4.5f, if (isCalm) 1f else if (bell.isPressed) 1f else 0.6f, dt)
-    val presses = abs(pressing.speed) > 0.01f || abs(pressing.at - to) > 0.004f
-    if (!presses) pressing.rest(to)
-    val w = TAU * 6.5f
-    val swinging = bell.swinging
-    swinging.speed += (-w * w * swinging.at - 9f * swinging.speed) * dt
-    swinging.at += swinging.speed * dt
-    val rings = abs(swinging.at) + abs(swinging.speed) * 0.025f > 0.002f
-    if (!rings) swinging.rest(0f)
-    return presses || rings
-}
-
-/** Where the bell stands, always upright but for its shiver, and with its front to the reader. While a puzzle is in the
- *  hand it is gone: the card has the place of it then, and more to say. */
-val FloorWorld.bellPose: FloorPose
-    get() = FloorPose(
-        V3(bell.at.x, -bell.at.y, -FloorShapes.THICK), if (bell.swinging.at == 0f) Quat.NONE else Quat.round(bell.swinging.at * 0.3f, Y),
-        bell.size * max(0.001f, 1 - smooth(0f, 0.6f, lifted)),
-    )
-
-/** The bell's middle on the screen, and its foot's radius there. */
-val FloorWorld.bellSeen: FloorHandAt
-    get() {
-        val seen = camera.see(V3(bell.at.x, -bell.at.y, 0f), frame)
-        return FloorHandAt(seen.at, bell.size * seen.scale)
-    }
-
-/** The corner over the card on one side or the other, near a thumb. */
-internal fun FloorWorld.bellCorner(isLeft: Boolean): V2 {
-    val off = FloorBell.POINTS + FloorBell.CLEAR
-    return V2(if (isLeft) frame.left + off else frame.size.x - frame.right - off, frame.size.y - frame.bottom - off)
-}
-
-/** The first corner, the right one before the left, where it stands over no puzzle and clear of the table when that is
- *  up. Null when a puzzle is in both. */
-internal fun FloorWorld.bellPlace(view: FloorCamera): V2? {
-    val clear = FloorBell.POINTS + FloorBell.CLEAR
-    for (isLeft in booleanArrayOf(false, true)) {
-        val p = bellCorner(isLeft)
-        val table = view.see(V3.ZERO, frame).at
-        if (p.far(table) < tableUpPoints * 1.5f + clear) continue
-        val isFree = plan.slabs.all { slab ->
-            val low = view.see(V3(slab.middle.x - slab.size.x / 2, -(slab.middle.y - slab.size.y / 2), 0f), frame).at
-            val high = view.see(V3(slab.middle.x + slab.size.x / 2, -(slab.middle.y + slab.size.y / 2), 0f), frame).at
-            V2(clamp(p.x, low.x, high.x), clamp(p.y, low.y, high.y)).far(p) > clear
-        }
-        if (isFree) return view.floor(p, frame)
-    }
-    return null
+    return isLaying
 }
 
 // The floor plays
+
+/** How a puzzle stands while the floor plays. All of them are flat before a table that comes up is over them. */
+fun FloorWorld.plays(slab: Int): FloorPerformance.Slab? = playing?.slab(slab, covered = raised.at)
 
 internal fun FloorWorld.stepPlaying(dt: Float): Boolean {
     val to = if (playing == null) 1f else 0f
     val isBusy = figures != to
     if (isBusy) figures = if (abs(figures - to) < 0.01f) to else ease(figures, to, 9f, dt)
     val now = playing ?: return isBusy
+    // Not before the table is down again: the puzzles beside it are the first to turn over.
+    if (!now.hasStarted && !now.isStopped && raised.at > 0.02f) return true
     val begun = now.begun
     val goesOn = now.step(dt)
     if (now.begun > begun) told += FloorTold.Plays

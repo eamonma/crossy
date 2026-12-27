@@ -37,6 +37,7 @@ import crossy.floor.takeUp
 import crossy.floor.turnBack
 import crossy.floor.turnForward
 import crossy.floor.turnOver
+import crossy.floor.turnedBack
 import crossy.ui.floor.FloorSight.Looking
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicInteger
@@ -45,7 +46,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** What stands over each edge of the floor, in the phone's points. */
-internal data class FloorInsets(val top: Float, val left: Float, val bottom: Float, val right: Float)
+/** [strip]: how much of what is at the foot is the card's and the bell's, over whatever is the phone's own. */
+internal data class FloorInsets(val top: Float, val left: Float, val bottom: Float, val right: Float, val strip: Float)
 
 /** [draws] is false only in the tests, which have no graphics chip and are not to wait for one. */
 class FloorStage internal constructor(context: Context, private val draws: Boolean) {
@@ -272,7 +274,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
 
     // What it shows
 
-    internal var insets = FloorInsets(0f, 0f, 0f, 0f)
+    internal var insets = FloorInsets(0f, 0f, 0f, 0f, 0f)
         set(value) {
             if (field == value) return
             field = value
@@ -314,7 +316,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
             this.world = it
             written = null
             fit()
-            it.arrive(showsTurning = showsTurning())
+            it.arrive(hints = isNew())
             start.set(Need.PUZZLES, true)
         }
         world.paint(laid.puzzles.map { it != null })
@@ -324,11 +326,10 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         fetchAnimals()
     }
 
-    /** The first few times somebody comes the table shows that it turns, unless they have turned it. */
-    private fun showsTurning(): Boolean {
-        val times = prefs.getInt(SHOWN, 0)
-        if (times >= SHOWINGS || isCalm) return false
-        prefs.edit().putInt(SHOWN, times + 1).apply()
+    /** Nobody with this phone has been here before, or turned the table. Asked once for a floor. */
+    private fun isNew(): Boolean {
+        if (isCalm || prefs.getBoolean(HINTED, false)) return false
+        prefs.edit().putBoolean(HINTED, true).apply()
         return true
     }
 
@@ -357,7 +358,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         val (wide, high) = points
         start.set(Need.SURFACE, surface != null && wide > 0 && high > 0)
         if (size.x <= 0 || size.y <= 0) return
-        world?.frame = FloorFrame(size, insets.top, insets.left, insets.bottom, insets.right)
+        world?.frame = FloorFrame(size, insets.top, insets.left, insets.bottom, insets.right, insets.strip)
         wake()
     }
 
@@ -583,11 +584,9 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         sight.isPressed = held != null && seconds() - pressedAt < 0.9
         if (held != null) return tellHeld(held)
         sight.placed = null
-        // Somebody has only now come, and the table is up.
-        if (sight.looking == null && world.isRaised) sight.look(Looking.Table(world.shown))
         if (sight.looking is Looking.Table) {
             sight.look(Looking.Table(world.shown))
-            sight.isTableFresh = world.isRaised && world.turning.turn == 0f
+            sight.isTableFresh = world.isRaised && world.shown == world.plan.slabs.size && world.turnedBack < 0.03f
             // The table is down again and in today: the crystal's puzzle, or the last of all.
             if (!world.isRaised && !world.turning.isAway && world.playing == null) lookDown(world)
         } else {
@@ -687,7 +686,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         override fun homeOf(kind: String) = laid?.standing(this@FloorStage.world?.shown ?: 0)?.firstOrNull { it.kind == kind }?.slab
         override fun takeUp(index: Int) = this@FloorStage.takeUp(index)
         override fun setSound(on: Boolean) = this@FloorStage.setSound(on)
-        override fun onTurned() = prefs.edit().putInt(SHOWN, SHOWINGS).apply()
+        override fun onTurned() = prefs.edit().putBoolean(HINTED, true).apply()
         override fun onThree() = this@FloorStage.onThree()
     })
 
@@ -711,8 +710,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     private fun seconds(): Double = SystemClock.elapsedRealtime() / 1000.0
 
     private companion object {
-        /** How many times the table has shown that it turns, and how many times it does. */
-        const val SHOWN = "turning"
-        const val SHOWINGS = 3
+        /** Whoever has this phone has been here, or has turned the table, whose rim hints that it turns only the first time. */
+        const val HINTED = "hinted"
     }
 }

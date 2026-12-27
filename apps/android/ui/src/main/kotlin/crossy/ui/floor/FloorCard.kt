@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import crossy.ui.withTabularNumerals
 
+/** As wide as it is at most, in points. */
+internal const val CARD_WIDE = 420f
+
 private val Plate = RoundedCornerShape(14.dp)
 
 /** [button]: what a press on it does, where there is something. [longest]: the longest it will say before it is anywhere
@@ -43,7 +46,7 @@ internal fun FloorCard(said: FloorSaid, isDark: Boolean, modifier: Modifier = Mo
     val top = Brush.verticalGradient(listOf(glaze(0.995f, 0.74f, 0.78f, 0.86f), glaze(0.955f, 0.66f, 0.7f, 0.79f)))
     val rim = Brush.verticalGradient(0f to Color.White.copy(alpha = if (isDark) 0.35f else 0.9f), 0.5f to Color.Transparent)
     Box(
-        modifier.widthIn(min = 150.dp, max = 420.dp)
+        modifier.widthIn(min = 150.dp, max = CARD_WIDE.dp)
             .shadow(if (isDark) 14.dp else 9.dp, Plate)
             // Glazed on top, and a little of its side to be seen, as every slab on the floor has.
             .drawBehind {
@@ -77,8 +80,9 @@ private fun FloorCardWords(said: FloorSaid) {
     )
     for (line in said.lines) {
         Text(
-            line, fontSize = 15.sp, lineHeight = 20.sp, color = ink.copy(alpha = 0.78f), textAlign = TextAlign.Center, maxLines = 2,
-            overflow = TextOverflow.Ellipsis, style = Digits,
+            line, fontSize = 15.sp, lineHeight = 20.sp, color = ink.copy(alpha = 0.78f), textAlign = TextAlign.Center,
+            // Beside the bell on the smallest phone, in the largest words, a date takes three.
+            maxLines = 3, overflow = TextOverflow.Ellipsis, style = Digits,
         )
     }
 }

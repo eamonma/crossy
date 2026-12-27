@@ -75,7 +75,8 @@ answer, how the patterns tried are played, which joke is on, and snake. It runs 
 (PROTOCOL.md 12d, "Puzzles laid out"): the crystal, the slabs, the animals, the table that is turned back in
 time, the bell and the light, stepped with the time passed in, with what is felt and heard told as numbers. Like
 `:party` it declares no main dependency. Its tests are iOS CrossyFloorTests in Kotlin, the approved feel among
-them (`FloorFeelTests`).
+them (`FloorFeelTests`). The table and its chairs stand over the puzzles round them once the table is up, so
+nothing there goes up: `FloorFurnitureTests` holds that for every crew and count.
 
 `:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
 `FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over

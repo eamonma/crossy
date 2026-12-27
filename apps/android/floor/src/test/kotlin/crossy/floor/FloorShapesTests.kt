@@ -22,7 +22,8 @@ class FloorShapesTests {
     @Test fun slab() = check(FloorShapes.slab(), "slab")
     @Test fun crystal() = check(FloorShapes.crystal(), "crystal")
     @Test fun table() = check(FloorShapes.table(), "table")
-    @Test fun bell() = check(FloorShapes.bell(), "bell")
+    @Test fun foot() = check(FloorShapes.foot(), "foot")
+    @Test fun dome() = check(FloorShapes.dome(), "dome")
     @Test fun button() = check(FloorShapes.button(), "button")
     @Test fun chairsHaveFaces() = assertTrue(FloorShapes.chair().count > 300)
 

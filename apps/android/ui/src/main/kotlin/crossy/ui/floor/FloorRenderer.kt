@@ -138,7 +138,7 @@ internal class FloorRenderer(private val shop: FloorShop) {
         flat(Name.SHADE, now.shades, shadesAt)
         GLES30.glDisable(GLES30.GL_BLEND)
         GLES30.glDepthMask(true)
-        // With less motion a puzzle that goes fades, and the ground is seen through it.
+        // A puzzle that goes fades, and the ground is seen through it.
         if (now.fades) GLES30.glEnable(GLES30.GL_BLEND)
         slabs(now.slabs, slabsAt)
         GLES30.glDisable(GLES30.GL_BLEND)
@@ -281,8 +281,11 @@ internal class FloorRenderer(private val shop: FloorShop) {
     }
     private fun solids(now: FloorNumbers) {
         val row = now.solids.wide * 4
+        val bell = 1 + now.chairs
+        val bells = if (now.hasBell) 1 else 0
         for ((solid, from, count) in listOf(
-            Triple(kit.table, 0, 1), Triple(kit.chair, 1, now.chairs), Triple(kit.bell, 1 + now.chairs, 1), Triple(kit.button, 2 + now.chairs, 1),
+            Triple(kit.table, 0, 1), Triple(kit.chair, 1, now.chairs), Triple(kit.foot, bell, bells), Triple(kit.dome, bell + 1, bells),
+            Triple(kit.button, bell + 2, bells),
         )) {
             if (count == 0) continue
             aim(Name.SOLID, solid, now.solids.wide, solidsAt + from * row)

@@ -8,7 +8,11 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** The screen in points, and what stands over each of its edges. */
-data class FloorFrame(val size: V2, val top: Float = 0f, val left: Float = 0f, val bottom: Float = 0f, val right: Float = 0f) {
+data class FloorFrame(
+    val size: V2, val top: Float = 0f, val left: Float = 0f, val bottom: Float = 0f, val right: Float = 0f,
+    /** How much of what is at its foot is the card's and the bell's. The rest is the phone's own. */
+    val strip: Float = FloorBell.STRIP,
+) {
     /** How far the eye is, in points. Far, so the lean is slight. */
     internal val focal: Float get() = 3.4f * max(size.x, size.y)
     internal val room: V2 get() = V2(max(1f, size.x - left - right), max(1f, size.y - top - bottom))

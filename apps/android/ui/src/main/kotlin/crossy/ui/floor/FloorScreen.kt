@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,7 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import crossy.floor.FloorBell
 import crossy.floor.V3
 import crossy.protocol.CrewTile
 import crossy.ui.GridGround
@@ -117,10 +118,12 @@ internal fun FloorScreen(
     val safe = WindowInsets.safeDrawing.asPaddingValues()
     val way = LocalLayoutDirection.current
     val text = minOf(LocalDensity.current.fontScale, CARD_TEXT)
+    // For the card, a title and three lines tall, and for the bell beside it.
+    val strip = 56 + 82 * text
     val insets = FloorInsets(
-        // Room for the way back over it, and for the card under it, a title and three lines tall.
+        // Room for the way back over it.
         top = maxOf(safe.calculateTopPadding().value + 60, 96f), left = 12f + safe.calculateStartPadding(way).value,
-        bottom = safe.calculateBottomPadding().value + 56 + 82 * text, right = 12f + safe.calculateEndPadding(way).value,
+        bottom = safe.calculateBottomPadding().value + strip, right = 12f + safe.calculateEndPadding(way).value, strip = strip,
     )
     val isCalm = rememberReduceMotion() || isCalmed
     SideEffect {
@@ -148,7 +151,7 @@ internal fun FloorScreen(
                 Box(Modifier.fillMaxSize().background(look.ground.toColor()))
             }
             if (isSpoken) FloorSpoken(stage, tiles, words, laid?.plan?.slabs?.size ?: 0, Modifier.padding(top = insets.top.dp, bottom = safe.calculateBottomPadding()))
-            else FloorCardPlace(stage, tiles, words, laid?.plan?.slabs?.size ?: 0, look.isDark, Modifier.align(Alignment.BottomCenter))
+            else FloorCardPlace(stage, tiles, words, laid?.plan?.slabs?.size ?: 0, look.isDark, insets, Modifier.align(Alignment.BottomCenter))
             if (sight.waited > 0.7) {
                 CircularProgressIndicator(
                     Modifier.align(Alignment.Center).semantics { contentDescription = Copy.crews.page.loading }, color = ground.tokens.ink.toColor(),
@@ -194,23 +197,28 @@ private fun FloorDebug(stage: FloorStage, showsTimes: Boolean) {
 // The card
 
 @Composable
-private fun FloorCardPlace(stage: FloorStage, tiles: Map<Int, CrewTile>, words: FloorWords, count: Int, isDark: Boolean, modifier: Modifier) {
+private fun FloorCardPlace(stage: FloorStage, tiles: Map<Int, CrewTile>, words: FloorWords, count: Int, isDark: Boolean, insets: FloorInsets, modifier: Modifier) {
     val sight = stage.sight
     val said = sight.said(words, tiles, count)
     // It fades with what it last said on it.
     var last by remember { mutableStateOf(said) }
     if (said != null) last = said
     val longest = remember(tiles, count) { FloorWords.longest(tiles, count) }
-    AnimatedVisibility(said != null, modifier, enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
-        // In the hand, a puzzle the reader was there for has the way into its room said, and to press.
-        val opens = sight.held?.let { tiles[it + 1] }?.open == true
-        last?.let {
-            CappedText(CARD_TEXT) {
-                FloorCard(
-                    it, isDark, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 16.dp).padding(bottom = 18.dp),
-                    button = Copy.crews.page.openPuzzle.takeIf { opens }, longest = longest.takeIf { sight.looking is FloorSight.Looking.Table && !sight.hasRung },
-                    action = stage::goThrough,
-                )
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+        // The bell stands beside it. What is the phone's own at the left moves the one as much as the other.
+        val start = insets.left - 12
+        val keeps = FloorBell.keeps(maxWidth.value, CARD_WIDE, aside = insets.right - 12)
+        AnimatedVisibility(said != null, enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+            // In the hand, a puzzle the reader was there for has the way into its room said, and to press.
+            val opens = sight.held?.let { tiles[it + 1] }?.open == true
+            last?.let {
+                CappedText(CARD_TEXT) {
+                    FloorCard(
+                        it, isDark, Modifier.padding(start = (start + 16).dp, end = (start + keeps).dp, bottom = (insets.bottom - insets.strip + 18).dp),
+                        button = Copy.crews.page.openPuzzle.takeIf { opens },
+                        longest = longest.takeIf { sight.looking is FloorSight.Looking.Table && !sight.hasRung }, action = stage::goThrough,
+                    )
+                }
             }
         }
     }

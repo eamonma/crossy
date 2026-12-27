@@ -15,6 +15,12 @@ internal object Floors {
     )
     val phone = FloorFrame(V2(440f, 956f), top = 116f, left = 12f, bottom = 60f, right = 12f)
 
+    /** So many dailies in rows, as wide as they are high, with the table's own place in the middle. */
+    fun crew(count: Int): FloorPlan {
+        val places = (1..200).flatMap { r -> (-r..r).flatMap { x -> listOf(x to -r, x to r) } + (-r + 1 until r).flatMap { y -> listOf(-r to y, r to y) } }
+        return FloorPlan(places.take(count).mapIndexed { i, (x, y) -> FloorStone(i + 1, x * 19 - 7, y * 19 - 7, 15, 15) })
+    }
+
     fun world(plan: FloorPlan = few, animals: List<FloorWorld.Standing> = emptyList()) = FloorWorld(plan, emptyList()).apply {
         frame = phone
         stand(animals)
@@ -28,6 +34,10 @@ internal fun FloorWorld.run(seconds: Float): List<FloorTold> = buildList {
         addAll(takeTold())
     }
 }
+
+/** Where on the screen the rim is, this far round. */
+internal fun FloorWorld.rim(angle: Float): V2 =
+    onScreen(V2(kotlin.math.cos(angle), kotlin.math.sin(angle)) * (table.radius * 0.8f), high = table.top)
 
 /** Runs it until nothing moves, or for [most] seconds. */
 internal fun FloorWorld.runOut(most: Float = 20f): Boolean {

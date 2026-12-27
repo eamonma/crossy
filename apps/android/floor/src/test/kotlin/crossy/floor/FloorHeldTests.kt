@@ -181,4 +181,77 @@ class FloorHeldTests {
         world.run(2f)
         assertNear(half, world.held!!.turn, 0.02f)
     }
+
+    // It has another side
+
+    private class Rise(val world: FloorWorld, val turns: List<Float>, val up: List<Float>)
+
+    /** Taken up, from the first frame it is held: how it is turned in each, until it is still. */
+    private fun rise(isCalm: Boolean = false): Rise {
+        val world = Floors.world()
+        world.isCalm = isCalm
+        world.runOut()
+        world.takeUp(2)
+        while (world.held == null) world.step(1f / 120)
+        val turns = ArrayList<Float>()
+        val up = ArrayList<Float>()
+        while (turns.size < 1200 && world.step(1f / 120)) {
+            turns += world.held!!.turn
+            up += world.held!!.up
+        }
+        return Rise(world, turns, up)
+    }
+
+    @Test
+    fun `as it comes up it swings sixteen degrees past flat and settles, as part of that`() {
+        val rise = rise()
+        val turns = rise.turns
+        val degrees = 180 / half
+        assertNear(16f, turns.max() * degrees, 0.5f)
+        assertTrue(turns.min() * degrees > -2, "and hardly past flat again")
+        assertTrue(rise.up[turns.indexOfFirst { it > 0.01f }] < 0.9f, "before it has arrived")
+        assertNear(0.24f, turns.indexOf(turns.max()) / 120f, 0.02f)
+        // It was still 0.56 seconds after it left its place before it swung.
+        assertTrue(turns.size / 120f <= 0.56f + 0.5f, "${turns.size / 120f}")
+        assertTrue(turns.zipWithNext().all { (a, b) -> kotlin.math.abs(b - a) < 0.06f }, "no jump")
+    }
+
+    @Test
+    fun `it swings every time`() {
+        val world = rise().world
+        repeat(2) {
+            world.putBack()
+            world.runOut()
+            world.takeUp(2)
+            var most = 0f
+            for (i in 0 until 600) {
+                if (!world.step(1f / 120)) break
+                most = maxOf(most, world.held?.turn ?: 0f)
+            }
+            assertTrue(most > 0.25f)
+        }
+    }
+
+    @Test
+    fun `a finger takes it over wherever it is`() {
+        for (frames in listOf(4, 12, 24, 36, 60)) {
+            val world = Floors.world()
+            world.runOut()
+            world.takeUp(2)
+            while (world.held == null) world.step(1f / 120)
+            repeat(frames) { world.step(1f / 120) }
+            val was = world.held!!.turn
+            assertTrue(world.pressHand(world.middle))
+            world.turnHand(V2.ZERO)
+            repeat(60) {
+                world.step(1f / 120)
+                assertNear(was, world.held!!.turn, 1e-5f)
+            }
+            world.turnHand(V2(world.hand.radius * 0.3f, 0f))
+            assertNear(was + 0.3f / 0.92f, world.held!!.turn, 0.01f)
+        }
+    }
+
+    @Test
+    fun `with less motion it does not swing`() = assertTrue(rise(isCalm = true).turns.all { it == 0f })
 }

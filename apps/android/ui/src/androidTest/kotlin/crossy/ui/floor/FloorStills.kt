@@ -29,13 +29,15 @@ import org.junit.Test
  *  adb shell am instrument -w -e class crossy.ui.floor.FloorStills -e stills count crossy.ui.test/androidx.test.runner.AndroidJUnitRunner
  *  They go to the test app's own folder on the phone. */
 class FloorStills {
-    private class Still(val name: String, val count: Int, val isDark: Boolean, val pose: FloorWorld.() -> Unit)
+    private class Still(
+        val name: String, val count: Int, val isDark: Boolean, val chairs: List<FloorChair> = FloorFixture.chairs, val pose: FloorWorld.() -> Unit,
+    )
 
     private val only: String? = InstrumentationRegistry.getArguments().getString("stills")
     private val folder = File(FloorBench.context.getExternalFilesDir(null), "stills").apply { mkdirs() }
 
     private fun both(name: String, count: Int, pose: FloorWorld.() -> Unit) =
-        listOf(false, true).map { Still("$name-${if (it) "night" else "day"}", count, it, pose) }
+        listOf(false, true).map { Still("$name-${if (it) "night" else "day"}", count, it, pose = pose) }
 
     /** Every count, day and night, with the crystal out among them. */
     private val counts = FloorFixture.COUNTS.flatMap { count -> both("count-$count", count) { send(count * 3 / 5); run(6f) } }
@@ -70,6 +72,51 @@ class FloorStills {
             }
         }
     }
+    /** A crew of so many, every other one not come yet. */
+    private fun crew(count: Int) = List(count) { FloorChair(it, (kotlin.math.PI / 2 + it * 2 * kotlin.math.PI / count).toFloat(), isAsked = it % 2 == 1) }
+    private val kept = listOf(6, 12).flatMap { crew ->
+        listOf(false, true).flatMap { isDark ->
+            val when_ = if (isDark) "night" else "day"
+            listOf(
+                Still("kept-$crew-up-$when_", 25, isDark, crew(crew)) { raiseTable(true); runOut() },
+                Still("kept-$crew-rest-$when_", 25, isDark, crew(crew)) {},
+            )
+        }
+    }
+
+    /** The four things there were to be seen to move, a frame at a time. */
+    private val going = (0..11).flatMap { i ->
+        both("going-%02d".format(i), 25) {
+            raiseTable(true)
+            runOut()
+            turnBack(13)
+            // It takes some 1.17 seconds, and then the last is still on its way.
+            run(0.35f + i * 0.08f)
+        }
+    }
+    private val swing = (0..13).flatMap { i ->
+        both("swing-%02d".format(i), 25) {
+            takeUp(6)
+            while (held == null) step(1f / 120)
+            run(i * 0.07f)
+        }
+    }
+    private val hint = (0..8).flatMap { i ->
+        both("hint-$i", 25) {
+            arrive(hints = true)
+            while (turning.turn == 0f) step(1f / 120)
+            run(i * 0.07f)
+        }
+    }
+    private val bell = (0..3).flatMap { i ->
+        both("bell-$i", 25) {
+            if (i > 1) setSound(true)
+            runOut()
+            if (i % 2 == 1) pressBell(true)
+            run(0.3f)
+        }
+    }
+
     private val sun = listOf(
         Still("sun-1-day", 1, false) { press(); drag(V2(0f, -0.9f)); runOut() },
         Still("sun-close-day", 25, false) { send(6); runOut(); look(170f, crystal.at + V2(0.5f, 0.3f), frame.size / 2f) },
@@ -89,11 +136,11 @@ class FloorStills {
     @Test
     fun stills() {
         val only = only ?: return assumeTrue("not asked for", false)
-        for (still in counts + held + table + turning + sun + playing) {
+        for (still in counts + held + table + turning + kept + going + swing + hint + bell + sun + playing) {
             if (only !in still.name && only != "all") continue
             val bench = FloorBench(still.count, still.isDark)
             bench.press(FloorPressed("November 30, 2026", listOf("You", "Ivo", "Sena Aydın", "Tomas"), "189 squares"))
-            write(bench.draw(bench.world(still.pose)), still.name)
+            write(bench.draw(bench.world(still.pose), chairs = still.chairs), still.name)
             bench.close()
         }
     }

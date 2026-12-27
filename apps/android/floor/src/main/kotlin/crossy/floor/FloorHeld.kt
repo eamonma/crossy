@@ -29,6 +29,38 @@ class FloorHeld internal constructor(val slab: Int) {
     internal var turnsTo = 0f
     internal val tipping = Spring()
 
+    /** Seconds into its swing past flat, which shows each time it comes up that it has another side; how it was turned when
+     *  that began, and whether it is on its way back from it. */
+    private var arriving: Float? = null
+    private var arrivedFrom = 0f
+    private var isSwinging = false
+
+    internal fun swing() {
+        if (isReleased) return
+        arriving = 0f
+        arrivedFrom = turn
+        isSwinging = false
+    }
+    internal fun stopSwinging() {
+        arriving = null
+        isSwinging = false
+    }
+
+    /** On its way to the hand. False once it is flat, or past that and on its way back. */
+    internal fun arrives(dt: Float): Boolean {
+        val time = arriving ?: return false
+        val along = min(1f, (time + dt) / SWINGS_FOR)
+        val was = turn
+        turning.at = mix(arrivedFrom, SWINGS, swept(along))
+        turning.speed = if (along < 1) (turn - was) / dt else 0f
+        arriving = if (along < 1) time + dt else null
+        isSwinging = along >= 1
+        return true
+    }
+
+    /** How quickly it comes to where it is to be. */
+    internal val comesHz: Float get() = if (isSwinging) SWINGS_HOME_HZ else 1.5f
+
     /** How it was turned when a finger came down on it. */
     internal var from: V2? = null
 
@@ -68,6 +100,11 @@ class FloorHeld internal constructor(val slab: Int) {
         const val TAKES = 1.05f
         const val OVER = 0.8f
 
+        /** How far past flat it swings, sixteen degrees, after how many seconds, and how quickly it comes back. */
+        const val SWINGS = 16 * TAU / 360
+        const val SWINGS_FOR = 0.24f
+        const val SWINGS_HOME_HZ = 1.8f
+
         /** Seconds of pressing until it gives, and how far one that does not give goes. */
         const val GIVES = 0.8f
         const val CLOSED = 0.4f
@@ -104,6 +141,7 @@ fun FloorWorld.takeUp(slab: Int) {
     held?.let {
         if (it.slab == slab) {
             it.isReleased = false
+            it.swing()
             return
         }
     }
@@ -115,6 +153,7 @@ fun FloorWorld.putBack() {
     takes = null
     val held = held ?: return
     held.isReleased = true
+    held.stopSwinging()
     held.turnsTo = 0f
     held.giving.rest(0f)
     held.isPressed = false
@@ -125,6 +164,7 @@ fun FloorWorld.putBack() {
 }
 fun FloorWorld.turnOver() {
     val held = held?.takeIf { !it.isReleased } ?: return
+    held.stopSwinging()
     held.turnsTo = if (held.turnsTo > 1) 0f else FloorHeld.HALF
     told += FloorTold.Turns
 }
@@ -163,6 +203,7 @@ fun FloorWorld.pressHand(p: V2): Boolean {
     val hand = hand
     val isOn = p.far(hand.middle) < hand.radius * 1.06f
     held.from = if (isOn) V2(held.turn, held.tipping.at) else null
+    if (isOn) held.stopSwinging()
     // Its back has only words on it, and does not give.
     held.isPressed = isOn && !held.isOver
     return isOn
@@ -237,7 +278,7 @@ internal fun FloorWorld.stepHeld(dt: Float): Boolean {
 
 private fun FloorWorld.lift(slab: Int) {
     takes = null
-    held = FloorHeld(slab)
+    held = FloorHeld(slab).also { it.swing() }
     told += FloorTold.Lifts
     if (rider != null) leaveRider(V2.ZERO, goesHome = true)
     // Whoever stands on it steps off first.
@@ -310,18 +351,21 @@ private fun FloorWorld.go(held: FloorHeld, dt: Float): Boolean {
 }
 private fun FloorWorld.swing(held: FloorHeld, dt: Float): Boolean {
     if (held.from != null && !held.isGoing) return false
+    if (!isCalm && held.arrives(dt)) return true
+    if (isCalm) held.stopSwinging()
     val turning = held.turning
     if (turning.at < 0 && held.along < 1 && held.turnsTo == 0f && !held.isReleased) {
         // It comes round as its squares come back.
         turning.rest(min(turning.at + dt * 3, -(1 - held.along) * (FloorHeld.TAKES - 0.04f) - 0.04f))
     } else {
-        turning.step(held.turnsTo, 1.5f, if (isCalm) 1f else 0.62f, dt)
+        turning.step(held.turnsTo, held.comesHz, if (isCalm) 1f else 0.62f, dt)
     }
     val tipping = held.tipping
     tipping.step(0f, 1.6f, if (isCalm) 1f else 0.5f, dt)
     if (abs(turning.speed) + abs(tipping.speed) + abs(turning.at - held.turnsTo) + abs(tipping.at) > 0.005f) return true
     turning.rest(held.turnsTo)
     tipping.rest(0f)
+    held.stopSwinging()
     return false
 }
 private fun FloorWorld.play(held: FloorHeld, dt: Float): Boolean {

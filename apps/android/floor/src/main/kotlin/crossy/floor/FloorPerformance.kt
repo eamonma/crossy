@@ -37,6 +37,8 @@ class FloorPerformance(private val count: Int, private val isCalm: Boolean) {
     var begun = 0
         private set
 
+    internal val hasStarted: Boolean get() = time > 0
+
     fun stop() {
         isStopped = true
     }
@@ -63,7 +65,8 @@ class FloorPerformance(private val count: Int, private val isCalm: Boolean) {
             return smooth(0f, 1f, t) * (1 - smooth(2.6f, 3.3f, t)) * strength
         }
 
-    fun slab(index: Int): Slab {
+    /** [covered] is how far up the table is. */
+    fun slab(index: Int, covered: Float = 0f): Slab {
         if (isCalm) return Slab(1f, 1f, 0f, 0f)
         val place = index.toFloat() / max(1, count - 1)
         // First they turn over in one wave from the table, and come round with nothing on them.
@@ -75,11 +78,12 @@ class FloorPerformance(private val count: Int, private val isCalm: Boolean) {
         val along = if (isBlank) 1 - (1 - plays).pow(1.6f) else 1f
         val rests = smooth(0f, 0.5f, time - begins - one)
         val bump = sin(HALF * clamp((time - begins) / 0.62f, 0f, 1f))
+        val free = strength * clamp(1 - covered * FLAT_BY, 0f, 1f)
         return Slab(
             along = 1 - (1 - along) * strength,
             settled = if (isBlank) 1 - (1 - rests) * strength else 1f,
-            up = max(0f, sin(HALF * turns) * 0.62f + bump * 0.2f) * strength,
-            turn = if (turns < 1) smooth(0f, 1f, turns) * TAU * strength else 0f,
+            up = max(0f, sin(HALF * turns) * 0.62f + bump * 0.2f) * free,
+            turn = if (turns < 1) smooth(0f, 1f, turns) * TAU * free else 0f,
         )
     }
 
@@ -87,5 +91,8 @@ class FloorPerformance(private val count: Int, private val isCalm: Boolean) {
         /** When the playing starts. */
         const val STARTS = 1.05f
         const val HALF = PI.toFloat()
+
+        /** They are flat once the table is a fifth of its way up. */
+        const val FLAT_BY = 5f
     }
 }

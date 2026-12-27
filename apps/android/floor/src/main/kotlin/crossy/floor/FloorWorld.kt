@@ -55,16 +55,11 @@ class FloorWorld(
             fit()
         }
 
-    /** All of the floor in view, with somewhere left for the bell. It is fitted when the screen changes and never while
-     *  the table turns: a view that moved would move the table under the finger that turns it. */
+    /** All of the floor in view. It is fitted when the screen changes and never while the table turns: a view that moved
+     *  would move the table under the finger that turns it. */
     private fun fit() {
-        // Before the view it is measured against changes.
         val wasWhole = !isNear
         whole = FloorCamera.whole(plan.edges, frame)
-        val room = bellPlace(whole)
-        if (room == null) whole = FloorCamera.whole(plan.edges, frame.copy(bottom = frame.bottom + FloorBell.ROOM))
-        bell.at = room ?: bellPlace(whole) ?: bellCorner(isLeft = false).let { whole.floor(it, frame) }
-        bell.size = FloorBell.POINTS / whole.scale
         if (wasWhole) camera = whole
     }
     var camera = FloorCamera(V2.ZERO, 60f)
@@ -108,15 +103,16 @@ class FloorWorld(
     val turning = FloorTurning(plan.slabs.size)
     val here = FloatArray(plan.slabs.size) { 1f }
 
+    /** The same with nothing eased, and whether any of them is on its way. */
+    internal val laying = FloatArray(plan.slabs.size) { 1f }
+    internal var isLaying = false
+
     /** How many puzzles there are, as the table has it. */
     val shown: Int get() = turning.shown
 
-    /** A finger on the rim waits here until all of the floor is in view. */
-    internal var rimWaits: V2? = null
-
-    /** How many puzzles there were when who stands where was last asked, where the table was a moment ago, and how long
-     *  it has been about there. */
-    internal var stoodAt = plan.slabs.size
+    /** Puzzles have gone or come since who stands where was last asked, where the table was a moment ago, and how long it
+     *  has been still. */
+    internal var isStirred = false
     internal var turnedTo = 0f
     internal var stillFor = 0f
 
@@ -128,7 +124,7 @@ class FloorWorld(
     var figures = 1f
         internal set
 
-    /** The bell on its desk of its own. */
+    /** The bell under the floor. */
     val bell = FloorBell()
 
     /** How far the table is up to be turned, and whether it is to be. */
@@ -153,10 +149,10 @@ class FloorWorld(
 
     /** Seconds left of the light going out over the floor when it is first seen. */
     private var swell = 1.5f
-    private var isArriving = false
 
-    /** And then the table turns a little by itself, to show that it does. */
-    private var showsTurning = false
+    /** The rim is to rock once, when everything has come to rest, and how long it has been. */
+    private var isToRock = false
+    private var restedFor = 0f
     private var tone = PLAIN
     private var tipped = V2.ZERO
     private var glideFrom: FloorCamera? = null
@@ -193,21 +189,22 @@ class FloorWorld(
 
     /** The table at rest, and come up to hold the crystal, with its rim and chairs clear all round. */
     private val tableSmall: Float get() = max(TABLE_RADIUS, 20 / camera.scale)
-    private val tableLarge: Float get() = max(tableSmall, seat / 0.6f)
+    private val tableLarge: Float get() = tableLarge(camera.scale)
+    private fun tableLarge(scale: Float): Float = max(max(TABLE_RADIUS, 20 / scale), max(0.24f, 27 / scale) / 0.6f)
 
-    /** Up to be turned: large enough for a finger on its rim, on any screen. */
-    internal val tableUp: Float get() = max(tableLarge * 1.05f, tableUpPoints / camera.scale)
-    internal val tableUpPoints: Float get() = clamp(min(frame.size.x, frame.size.y) * 0.215f, 84f, 124f)
+    /** Up to be turned: large enough for a finger in the dimple of its rim, on any screen. */
+    internal fun tableUp(scale: Float): Float =
+        max(tableLarge(scale) * 1.05f, clamp(min(frame.size.x, frame.size.y) * 0.25f, 96f, 140f) / scale)
 
     /** It makes room for the picture they all make at the end. */
     private val leaves: Float get() = max(0.001f, 1 - (playing?.picture ?: 0f) * 1.2f)
 
     val table: Table
-        get() = Table(mix(mix(tableSmall, tableLarge, max(0f, welcome.at)), tableUp, max(0f, raised.at)) * leaves)
+        get() = Table(mix(mix(tableSmall, tableLarge, max(0f, welcome.at)), tableUp(camera.scale), max(0f, raised.at)) * leaves)
 
     /** The radius of the crystal's foot. */
     val crystalSize: Float
-        get() = mix(free, mix(seat, tableUp * 0.6f, max(0f, raised.at)) * leaves, clamp(crystal.seated.at, 0f, 1.04f))
+        get() = mix(free, mix(seat, tableUp(camera.scale) * 0.6f, max(0f, raised.at)) * leaves, clamp(crystal.seated.at, 0f, 1.04f))
     internal val width: Float get() = width(camera.scale)
 
     fun onScreen(p: V2, high: Float = 0f): V2 = camera.see(V3(p.x, -p.y, high), frame).at
@@ -221,24 +218,27 @@ class FloorWorld(
 
     // Under a hand
 
-    /** Somebody has come. The table is up while its light goes out over the floor, so that it is seen to be
-     *  something that comes up. [showsTurning]: and then turns back a little and home, so that it is seen to turn. */
-    fun arrive(showsTurning: Boolean = false) {
+    /** Somebody has come, and the crystal's light goes out over the floor. To whoever is new the rim [hints] that it
+     *  turns, once everything has come to rest. The crystal is still the first thing to touch. */
+    fun arrive(hints: Boolean = false) {
         if (isCalm || !crystal.isOnTable || plan.slabs.isEmpty()) return
         swell = 1.5f
-        isArriving = true
-        isRaised = true
-        this.showsTurning = showsTurning
+        isToRock = hints
+        restedFor = 0f
     }
+
+    /** The phone is never quite still, so its tip does not count, and nor does the last of the light going home. */
+    private val isAtRest: Boolean
+        get() = swell == 0f && reach < 0.3f && crystal.speed == V2.ZERO && crystal.goal == null && held == null && playing == null && !isLaying
 
     /** Any touch at all. */
     fun touch() {
         playing?.stop()
-        isArriving = false
+        isToRock = false
+        turning.stopRocking()
         isLighting = false
         swell = 0f
         glideFrom = null
-        turning.stopShowing()
     }
 
     /** A finger takes the crystal where it stands. */
@@ -309,7 +309,10 @@ class FloorWorld(
     // The view
 
     val isNear: Boolean get() = camera.scale > whole.scale * 1.001f
+
+    /** Never while the table is turned: that would take the table from under the finger. */
     fun look(scale: Float, held: V2, under: V2) {
+        if (turning.isAway && !turning.isRocking) return
         glideFrom = null
         camera = camera.moved(scale, held, under, whole, plan.edges, frame)
     }
@@ -342,6 +345,7 @@ class FloorWorld(
             moves = stepTable(dt) || moves
             moves = stepHeld(dt) || moves
             moves = stepTurning(dt) || moves
+            moves = stepBell(dt) || moves
             moves = stepPlaying(dt) || moves
             meet(at)
             moves = stepHerd(dt, (crystal.speed - speed) / dt) || moves
@@ -349,7 +353,18 @@ class FloorWorld(
             moves = stepLight(dt) || moves
             isBusy = moves || isBusy
         }
-        return isBusy
+        return hint(seconds) || isBusy
+    }
+
+    /** Seconds of rest, and then the rim rocks, once. */
+    private fun hint(seconds: Float): Boolean {
+        if (!isToRock) return false
+        restedFor = if (isAtRest) restedFor + seconds else 0f
+        if (restedFor >= RESTS) {
+            isToRock = false
+            turning.rock()
+        }
+        return true
     }
 
     private fun stepCrystal(dt: Float): Boolean {
@@ -533,15 +548,6 @@ class FloorWorld(
         if (isCalm) swell = 0f
         val isWide = isLighting || swell > 0
         swell = max(0f, swell - dt)
-        if (isArriving && swell == 0f && !turning.isShowing) {
-            if (showsTurning) {
-                showsTurning = false
-                turning.show()
-            } else {
-                isArriving = false
-                isRaised = false
-            }
-        }
         val to = if (isWide) 1f else 0f
         lit.step(1f, 0.9f, if (isCalm) 1f else 0.9f, dt)
         wide.step(to, if (isWide) 0.75f else 0.6f, 0.95f, dt)
@@ -592,6 +598,7 @@ class FloorWorld(
 
     companion object {
         private const val TABLE_RADIUS = 0.4f
+        private const val RESTS = 0.35f
 
         /** The light with no puzzle under it. */
         private val PLAIN = V3(1f, 0.93f, 0.8f)

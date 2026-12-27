@@ -176,6 +176,11 @@ void main() {
   vX = turned(iTurn, vec3(1., 0., 0.)); vY = turned(iTurn, vec3(0., 1., 0.));
   vSize = iSize; vPart = aPart; vPainted = iAt.w;
   gl_Position = page.view * vec4(vPlace, 1.);
+  if (iLight.w > .5 && vPlace.z > 0.) {
+    // Whatever stands on the floor stands over every puzzle, however far one turns over while it plays.
+    vec4 low = page.view * vec4(vPlace.xy, vPlace.z * .06, 1.);
+    gl_Position.z = low.z / low.w * gl_Position.w;
+  }
 }
 """, LIGHT + AROUND + LIT + SQUARES + """
 in vec2 vOn; in vec3 vWay; in vec3 vPlace; flat in float vPart; flat in vec3 vX; flat in vec3 vY;
@@ -311,8 +316,9 @@ void main() {
     val solid = source("""
 layout(location = 0) in vec3 aPlace; layout(location = 1) in vec3 aWay; layout(location = 2) in float aPart;
 layout(location = 3) in vec4 iAt; layout(location = 4) in vec4 iTurn;
-layout(location = 5) in vec4 iColour;   // w: 1 for the table, 2 for the bell
-layout(location = 6) in vec4 iInner;    // a chair's seat; the bell's dome, w: there is sound
+// w: 0 for a chair, 1 for the table and up to 2 as it is turned back, 3 for the bell, 4 for a chair kept for somebody
+layout(location = 5) in vec4 iColour;
+layout(location = 6) in vec4 iInner;    // a chair's seat; the bell's brass, w: there is sound
 out vec3 vOn; out vec3 vWay; out vec3 vPlace; out float vPart; flat out vec4 vTurn; flat out vec4 vColour; flat out vec4 vInner;
 void main() {
   vOn = aPlace; vPart = aPart; vTurn = iTurn; vColour = iColour; vInner = iInner;
@@ -323,84 +329,110 @@ void main() {
 """, LIGHT + AROUND + LIT + """
 in vec3 vOn; in vec3 vWay; in vec3 vPlace; in float vPart; flat in vec4 vTurn; flat in vec4 vColour; flat in vec4 vInner;
 out vec4 colour;
-const float AT = .805;     // how far out on the rim a thumb rests
-const float REST = .128;   // and how large a place it has there
-const float RIBS = 96.;
+const float RIM = .80, DIMPLE = .125, RIBS = 96.;
 float line(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * sat(dot(q, d) / dot(d, d))); }
-/// A loudspeaker, a little over one across: struck through while there is no sound, and with its waves while there is.
-float speaker(vec2 q, float w, bool isOn) {
-  float body = max(abs(q.x + .62) - .2, abs(q.y) - .27);
-  float cone = max(max(-.44 - q.x, q.x + .02), abs(q.y) - mix(.27, .72, sat((q.x + .44) / .42)));
-  float d = min(body, cone);
-  float a = 1. - sm(-w, w, d);
-  if (isOn) {
-    vec2 r = q - vec2(-.12, 0.); float l = length(r), side = abs(atan(r.y, r.x));
-    float waves = min(abs(l - .46), abs(l - .84)) - .075;
-    return max(a, (1. - sm(-w, w, waves)) * step(0., r.x) * (1. - sm(.72, .82, side)));
+/// The table's top and the edge round it. `n` is turned with it.
+vec3 tableTop(vec3 on, float part, float w, inout vec3 n) {
+  vec3 c = vColour.xyz;
+  vec2 p = on.xy; float far = length(p);
+  if (part > 1.5) {
+    // Ribs all round, as on a camera's ring. From afar they are too fine to be seen, and are not drawn.
+    float a = atan(p.y, p.x) * RIBS, shows = 1. - sm(.7, 1.7, RIBS * w / far);
+    vec2 along = vec2(-p.y, p.x) / far;
+    n = normalize(n + turned(vTurn, vec3(along, 0.)) * cos(a) * .85 * shows);
+    return mix(c, page.notch.xyz, .10 + .50 * sm(.1, 1., -sin(a)) * shows);
   }
-  float struck = line(q, vec2(-.95, .8), vec2(.62, -.8));
-  return max(a * sm(.12, .12 + 2. * w, struck), 1. - sm(-w, w, struck - .08));
+  // A dark seat in its middle where the crystal goes, so that a clear thing standing there is seen.
+  c = mix(c, mix(c, page.notch.xyz, .5), 1. - sm(.010, .010 + w, abs(far - .645)));
+
+  // A dimple for a finger, near the reader. Its lip keeps the sun off the side that is nearest to that.
+  vec2 q = p - vec2(0., -RIM); float d = length(q), in_ = d / DIMPLE;
+  if (in_ < 1.25) {
+    float slope = in_ < 1. ? 2.1 * in_ * (1. - in_ * in_) : 0.;
+    vec3 sun = turned(vec4(-vTurn.xyz, vTurn.w), page.sun.xyz);
+    float shaded = sm(DIMPLE * .82, DIMPLE * 1.06, length(q + normalize(sun.xy) * DIMPLE * .42));
+    float inside = 1. - sm(DIMPLE - w, DIMPLE + w, d);
+    n = normalize(n - turned(vTurn, vec3(q / max(d, 1e-4), 0.)) * slope);
+    c *= 1. - inside * (.10 + .26 * shaded);
+    c = mix(c, page.notch.xyz, .45 * (1. - sm(.004, .004 + w * 1.2, abs(d - DIMPLE))));
+  }
+  // The way back, cut beside it, round from the dimple the way it goes.
+  float turn = atan(p.x, -p.y), from = .29, to = .74;
+  vec2 tip = vec2(sin(to), -cos(to)) * RIM, way = vec2(cos(to), sin(to)), side = vec2(way.y, -way.x);
+  float cut_ = turn > from && turn < to ? abs(far - RIM) : 1.;
+  cut_ = min(cut_, length(p - vec2(sin(from), -cos(from)) * RIM)) - .0115;
+  vec2 h = tip + way * .045;
+  cut_ = min(cut_, min(line(p, h, h - way * .062 + side * .056), line(p, h, h - way * .062 - side * .056)) - .0115);
+  cut_ = min(cut_, line(p, tip, h) - .0115);
+  c = mix(c, page.notch.xyz * .86, (1. - sm(-w * .5, w, cut_)) * .9);
+
+  // Today, where the dimple comes home to: a small brass stop at the seat's edge, which does not turn.
+  vec2 still = turned(vTurn, on).xy, u = still + vec2(0., .645);
+  float stop = max(abs(u.x) * 1.45 - u.y * .62 - .062, max(u.y - .030, -u.y - .10));
+  float shown = (1. - sm(-w, w, stop)) * (vColour.w - 1.);
+  // In the seat are the crew's own colours, each from the side its person sits on, for the crystal to show.
+  vec3 seat = page.seat.xyz; float all_ = 1.;
+  for (int i = 0; i < int(page.count.x); i++) {
+    float near = pow(sat(dot(still / .625, page.chairs[i].xy) * .5 + .5), 5.) * 2.4;
+    seat += page.chairColours[i].xyz * near; all_ += near;
+  }
+  c = mix(c, seat / all_, 1. - sm(.625 - w, .625 + w, far));
+  return mix(c, vec3(.74, .57, .33), shown);
+}
+/// A small loudspeaker, with two waves while there is sound and a stroke through it while there is none, which has a
+/// clear edge or it would be lost in the mark. How much of a point is cut.
+float speaker(vec2 q, bool isOn, float w) {
+  float half_ = clamp((q.x + 4.3) / 3.5, 0., 1.) * 3. + 2.;
+  float d = max(max(-6.6 - q.x, q.x + .8), abs(q.y) - half_) - .75;
+  if (isOn) {
+    d = min(d, max(abs(length(q - vec2(-.29, 0.)) - 3.6), max(1.4 - q.x, abs(q.y) - 2.6)) - .8);
+    d = min(d, max(abs(length(q - vec2(-.5, 0.)) - 7.), max(3.7 - q.x, abs(q.y) - 4.9)) - .8);
+    return 1. - sm(-w, w, d);
+  }
+  float stroke = line(q, vec2(-7., -6.), vec2(6., 6.));
+  float clear = 1. - sm(-w, w, stroke - 2.3), cut_ = 1. - sm(-w, w, d);
+  return max(cut_ * (1. - clear), 1. - sm(-w, w, stroke - .9));
 }
 void main() {
   vec3 n = normalize(vWay) * (gl_FrontFacing ? 1. : -1.), c = vColour.xyz;
-  vec2 p = vOn.xy; float far = length(p), w = fwidth(far), gloss = 1., metal = 0.;
-  vec2 pixel = fwidth(p);
-  if (vColour.w < .5) c = mix(c, vInner.xyz, sat(vPart));
-  else if (vColour.w > 1.5) {
-    if (vPart > .5) { c = vInner.xyz; gloss = .45; metal = 1.; }
-    else if (vWay.z > .7) {
-      // On the bell's foot, before the dome, cut in.
-      float mark = speaker((p - vec2(.03, -.69)) / .235, max(pixel.x, 1e-4) / .235, vInner.w > .5);
-      c = mix(c, page.notch.xyz * mix(.62, .5, page.sun.w), mark);
-    }
+  vec3 v = normalize(page.eye.xyz - vPlace), r = reflect(-v, n);
+  float w = max(fwidth(vOn.x), fwidth(vOn.y)), gloss = 1.;
+  bool isSeat = vPart > .5 && vPart < 1.5, isLip = vPart > 1.5;
+  if (vColour.w < .5) {
+    if (isSeat) c = vInner.xyz;
+  } else if (vColour.w < 2.5) {
+    if (vPart > .5) c = tableTop(vOn, vPart, w, n);
+  } else if (vColour.w > 3.5) {
+    // Frosted glass, in the colour of whoever it is kept for: milk in its walls, light that has come through them, and
+    // its own colour full where it is seen along the glass, at its lip.
+    c = mix(c, vec3(1.), isLip ? .44 : mix(isSeat ? .60 : .70, isSeat ? .72 : .78, page.sun.w));
+    vec3 a = c * c;
+    float thin = pow(1. - sat(abs(dot(n, v))), 2.);
+    vec3 e = lit(vPlace, n, a, .25) * .62 + a * (page.sky.xyz + page.sunColour.xyz * .24) * (isLip ? 1. : .42 + .5 * thin);
+    colour = vec4(seen(dimmed(e * mix(1., 1.15, page.sun.w))), 1.);
+    return;
+  } else if (isLip) {
+    // Brushed brass: it takes the room in its own colour, softly, and has no glint.
+    vec3 a = vInner.xyz * vInner.xyz;
+    float up = .5 + .5 * r.z, bar = sm(.15, .95, dot(r, normalize(vec3(-.5, .62, .6))));
+    vec3 e = lit(vPlace, n, a, .2) * .42
+      + a * (page.sky.xyz * mix(.35, 1.5, up * up) + page.sunColour.xyz * bar * bar * .62) * mix(1., 2.3, page.sun.w);
+    colour = vec4(seen(dimmed(e)), 1.);
+    return;
   } else {
-    // A ribbed edge all the way round, as a camera's ring has, seen to turn.
-    float rib = 6.2831853 / RIBS, turn = atan(p.y, p.x), edge = vPart > .5 ? sm(.905, .93, far) : step(.9, far) * step(.48, vOn.z);
-    float shown = edge * sm(.7, .3, length(pixel) / (rib * max(far, .5)));
-    vec2 along = vec2(-p.y, p.x) / max(far, 1e-3);
-    float wave = turn / rib * 6.2831853;
-    vec3 tilt = vec3(along * cos(wave) * .5 * shown, 0.);
-    c *= 1. - edge * .05 - shown * .17 * (.5 - .5 * sin(wave));
-    if (vPart > .5) {
-      // A line where the ribs begin.
-      c = mix(c, page.notch.xyz, .55 * (1. - sm(.004, .004 + w, abs(far - .9))));
-      // A place for a thumb, pressed into the rim near the reader, with its own small shadow.
-      vec2 q = (p - vec2(0., -AT)) / REST; float d = length(q);
-      if (d < 1.) {
-        tilt.xy += -q * 1.25 * (1. - d * d) * .85;
-        vec4 back = vec4(-vTurn.xyz, vTurn.w);
-        vec2 sun = normalize(turned(back, page.sun.xyz).xy);
-        c *= 1. - .13 * (1. - d * d) - .13 * sm(.0, .95, dot(q, sun)) * sm(1., .75, d);
-      }
-      c = mix(c, page.notch.xyz, .38 * (1. - sm(0., 1.6 * w / REST, abs(d - 1.))));
-      // And beside it the way back, cut in: a bow with a head to it.
-      float a = mod(turn + 1.5707963, 6.2831853), from = .25, to = .66, s = far - AT, t = (a - to) * AT;
-      float bow = max(abs(s) - .011, max(from - a, a - to - .01) * AT);
-      float head = max(-t, abs(s) - (.075 - t) * .62);
-      float mark = 1. - sm(-w, w, min(bow, head));
-      c = mix(c, page.notch.xyz * .9, mark * .9);
-      // While it is turned, today is where that place began.
-      vec2 now = turned(vTurn, vec3(p, 0.)).xy - vec2(0., -AT);
-      c = mix(c, page.notch.xyz * .85, (1. - sm(-w, w, abs(length(now) - REST * .94) - .006)) * .8 * sm(.06, .22, abs(vTurn.z)));
-      c = mix(c, mix(c, page.notch.xyz, .5), 1. - sm(.018, .018 + w, abs(far - .645)));
-      // In the seat are the crew's own colours, each from the side its person sits on, for the crystal to show.
-      vec3 seat = page.seat.xyz; float all_ = 1.;
-      vec2 at = turned(vTurn, vec3(p, 0.)).xy / .625;
-      for (int i = 0; i < int(page.count.x); i++) {
-        float near = pow(sat(dot(at, page.chairs[i].xy) * .5 + .5), 5.) * 2.4;
-        seat += page.chairColours[i].xyz * near; all_ += near;
-      }
-      c = mix(c, seat / all_, 1. - sm(.625 - w, .625 + w, far));
+    gloss = .8;
+    if (isSeat && vOn.y < 0.) {
+      // The mark is on the front of its foot, nineteen of these across half its radius.
+      vec2 q = vec2(vOn.x, .25 - vOn.z) * 38.;
+      vec3 ink = mix(vec3(.376, .337, .259), vec3(.18, .2, .275), page.sun.w);
+      float e = w * 38. * .7;
+      c = mix(c, vec3(1.), speaker(q - .22, vInner.w > .5, e) * .9);
+      c = mix(c, ink, speaker(q, vInner.w > .5, e));
     }
-    n = normalize(n + turned(vTurn, tilt));
+    // The dome keeps some light from its foot.
+    if (vPart < .5 && vOn.z > .49 && vOn.z < .52) c *= sqrt(1. - .5 * sm(.95, .7, length(vOn.xy)));
   }
-  vec3 e = lit(vPlace, n, c * c, gloss);
-  if (metal > .5) {
-    // Matt: what is round it, so spread that there is nothing to make out in it, in the metal's own colour.
-    vec3 v = normalize(page.eye.xyz - vPlace), r = reflect(-v, n);
-    e = e * .5 + c * c * (around(normalize(r + n * .4)) * .95 + page.sunColour.xyz * (pow(max(dot(r, page.sun.xyz), 0.), 6.) * .9 + .1));
-  }
-  colour = vec4(seen(dimmed(e)), 1.);
+  colour = vec4(seen(dimmed(lit(vPlace, n, c * c, gloss))), 1.);
 }
 """)
 
@@ -441,7 +473,7 @@ void main() {
   vUv = vec2(c.x * .5 * w, along); vK = w; vLayer = iFoot.w; vDark = iWide.w;
   vec3 p = iFoot.xyz + iWay.xyz * along + iWide.xyz * c.x * .5 * w;
   // A little nearer than it is, so it lies on a slab that rocks and not in it.
-  vec4 at = page.view * vec4(p, 1.), near = page.view * vec4(p + page.near.xyz * .12, 1.);
+  vec4 at = page.view * vec4(p, 1.), near = page.view * vec4(p + page.near.xyz * .04, 1.);
   gl_Position = vec4(at.xy, near.z / near.w * at.w, at.w);
 }
 """, """

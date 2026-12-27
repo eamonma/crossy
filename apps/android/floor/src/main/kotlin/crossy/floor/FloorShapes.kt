@@ -46,6 +46,9 @@ object FloorShapes {
     /** The table's top, for a radius of one. */
     const val TABLE_TOP = 0.565f
 
+    /** The underside of its rim. */
+    const val TABLE_UNDER = 0.455f
+
     /** The crystal: a straight wall and a shallow dome over that, on a flat foot of radius one. A dome alone keeps
      *  the light it gathers under itself; the wall is what lets the sun out on the far side as a bright line with
      *  its colours at the end. */
@@ -145,51 +148,49 @@ object FloorShapes {
     }
     private fun List<V2>.fromTheMiddle() = map { V2(max(0f, it.x), it.y) }
 
-    /** The crew's table on one foot, its radius one. The number is 1 on the top. */
+    /** The crew's table on one foot, its radius one. The number is 1 on the top and 2 on the ribbed slope round it. */
     fun table(): FloorShape {
         val foot = listOf(
             V2(0f, 0f), V2(0.52f, 0f), V2(0.52f, 0f), V2(0.53f, 0.02f), V2(0.4f, 0.06f), V2(0.2f, 0.12f), V2(0.12f, 0.22f),
-            V2(0.11f, 0.32f), V2(0.17f, 0.4f), V2(0.36f, 0.455f), V2(0.8f, 0.475f), V2(0.95f, 0.485f),
+            V2(0.11f, 0.32f), V2(0.17f, 0.4f), V2(0.36f, 0.44f), V2(0.8f, TABLE_UNDER), V2(0.95f, 0.465f),
         )
-        val rim = arc(V2(0.96f, 0.525f), 0.04f, -HALF, HALF, steps = 6)
-        return thrown(foot + rim + V2(0.96f, TABLE_TOP) + V2(0f, TABLE_TOP), around = 72) { high, far ->
-            if (high > 0.56f && far < 0.96f) 1f else 0f
+        val lip = arc(V2(0.975f, 0.49f), 0.025f, -HALF, 0f, steps = 4)
+        val slope = listOf(V2(1f, 0.505f), V2(1f, 0.505f), V2(0.935f, TABLE_TOP), V2(0.935f, TABLE_TOP))
+        return thrown(foot + lip + slope + V2(0f, TABLE_TOP), around = 120) { high, far ->
+            if (high > 0.564f) 1f else if (high > 0.506f && far > 0.93f) 2f else 0f
         }
     }
 
-    /** Where the dome and its button stand on the bell's foot, and how far the button goes down, for a foot of radius one. */
-    const val BELL_BACK = 0.2f
-    const val BUTTON_DOWN = 0.075f
+    /** How high the bell's foot is, whose side has the mark, in its radii; all of the bell; and how far its button goes
+     *  down. */
+    const val BELL_FOOT = 0.5f
+    const val BELL_HIGH = 1.5f
+    const val BUTTON_GOES = 0.085f
 
-    /** A desk bell: a brass dome on a round foot, set back on it, with room before it for a mark. The number is 0 on the
-     *  foot and 1 on the dome. */
-    fun bell(): FloorShape {
-        val top = 0.15f
-        val foot = thrown(
-            listOf(V2(0f, 0f), V2(0.96f, 0f), V2(1f, 0.04f), V2(1f, top - 0.05f)) + arc(V2(0.95f, top - 0.05f), 0.05f, 0f, HALF, steps = 5) + V2(0f, top), around = 64,
-        ) { _, _ -> 0f }
-        // A rolled lip, and the dome in from it, so that from over it is a bell and not a ball.
-        val skirt = arc(V2(0.62f, top + 0.045f), 0.045f, -HALF, HALF * 1.2f, steps = 8) + V2(0.555f, top + 0.075f) + V2(0.555f, top + 0.075f)
-        val round = (0..16).map { i ->
-            val a = i / 16f * HALF * 0.93f
-            V2(0.54f * cos(a), top + 0.09f + 0.42f * sin(a))
-        }
-        val dome = thrown(skirt + round + V2(0.05f, top + 0.515f) + V2(0.05f, top + 0.62f), around = 56) { _, _ -> 1f }
-        val back = V3(0f, BELL_BACK, 0f)
-        val all = Clay()
-        for ((shape, off) in listOf(foot to V3.ZERO, dome to back)) for (i in 0 until shape.count) all.put(shape.place(i) + off, shape.way(i), shape.part(i))
-        return all.fired()
+    /** The bell's foot, its radius one. The number is 1 on its side, for the mark cut into that. */
+    fun foot(): FloorShape {
+        val h = BELL_FOOT
+        val line = listOf(V2(0f, 0f), V2(0.97f, 0f), V2(0.97f, 0f), V2(1f, 0.03f), V2(1f, 0.03f), V2(0.955f, h - 0.07f)) +
+            arc(V2(0.885f, h - 0.07f), 0.07f, 0f, HALF, steps = 5) + V2(0.88f, h) + V2(0f, h)
+        return thrown(line, around = 72) { high, _ -> if (high > 0.03f && high < h - 0.06f) 1f else 0f }
     }
 
-    /** The bell's button, as it stands when nobody presses it. */
+    /** A low dome with a lip, standing just clear of the foot. The number is 2, which is brass. */
+    fun dome(): FloorShape {
+        val line = listOf(V2(0.2f, 0f), V2(0.2f, 0.07f), V2(0.2f, 0.07f), V2(0.79f, 0.06f), V2(0.79f, 0.06f)) +
+            arc(V2(0.795f, 0.095f), 0.035f, -HALF, 2.1f, steps = 9) + listOf(
+                V2(0.768f, 0.14f), V2(0.755f, 0.19f), V2(0.725f, 0.29f), V2(0.665f, 0.4f), V2(0.57f, 0.5f), V2(0.44f, 0.58f), V2(0.28f, 0.63f),
+                V2(0.12f, 0.65f), V2(0f, 0.652f),
+            )
+        return thrown(line.map { it + V2(0f, BELL_FOOT) }, around = 64) { _, _ -> 2f }
+    }
+
+    /** A flat button on a pin, up. */
     fun button(): FloorShape {
-        val low = 0.15f + 0.6f
-        return thrown(
-            listOf(V2(0f, low), V2(0.14f, low)) + arc(V2(0.14f, low + 0.045f), 0.045f, -HALF, HALF * 0.9f, steps = 8) + V2(0.07f, low + 0.1f) + V2(0f, low + 0.103f),
-            around = 36,
-        ) { _, _ -> 0f }.let { shape ->
-            Clay().also { out -> for (i in 0 until shape.count) out.put(shape.place(i) + V3(0f, BELL_BACK, 0f), shape.way(i), 0f) }.fired()
-        }
+        val h = BELL_HIGH
+        val line = listOf(V2(0.07f, BELL_FOOT + 0.5f), V2(0.07f, h - 0.1f), V2(0.07f, h - 0.1f), V2(0.2f, h - 0.1f)) +
+            arc(V2(0.2f, h - 0.06f), 0.04f, -HALF, 1.2f, steps = 5) + V2(0.12f, h - 0.005f) + V2(0f, h)
+        return thrown(line, around = 36) { _, _ -> 0f }
     }
 
     /** The crystal, its shoulder a little rounded. The number is 1 on its foot and 2 on its shoulder. */
@@ -203,7 +204,7 @@ object FloorShapes {
         }
     }
 
-    /** A shell chair, its back to -y, about one across. The number is 1 on its seat. */
+    /** A shell chair, its back to -y, about one across. The number is 1 on its seat and 2 on its lip. */
     fun chair(): FloorShape {
         val out = Clay()
         fun three(p: V3, q: V3, r: V3, part: Float) {
@@ -228,7 +229,7 @@ object FloorShapes {
         for (i in 0 until n) {
             val a = line(i)
             val b = line(i + 1)
-            for (k in 0 until a.size - 1) four(a[k], b[k], b[k + 1], a[k + 1], 0f)
+            for (k in 0 until a.size - 1) four(a[k], b[k], b[k + 1], a[k + 1], if (k == 3 || k == 4) 2f else 0f)
         }
         for (i in 0 until n) {
             fun rim(k: Int, r: Float, z: Float): V3 {

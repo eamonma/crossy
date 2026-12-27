@@ -1,17 +1,16 @@
 // The crew's table as a thing to turn. Turned to the left it takes the floor back, twelve puzzles a turn. It is heavy,
 // runs on when let go fast, and then winds itself forward to today in one sweep. Past today and before the first
 // puzzle there is nothing, so it leans that far and no more. A puzzle is there or not, with some give in between, so
-// that a finger that rests between two moves neither. Pure.
+// that a finger that rests between two moves neither. The twin of iOS FloorTurning, number for number. Pure.
 
 package crossy.floor
 
 import kotlin.math.IEEErem
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
-import kotlin.math.pow
-import kotlin.math.sin
+import kotlin.math.min
+import kotlin.math.sqrt
 
 class FloorTurning(private val count: Int) {
     /** Radians from today. Less than nothing is back. */
@@ -30,142 +29,154 @@ class FloorTurning(private val count: Int) {
     private var speed = 0f
     private var isHeld = false
 
+    /** It stays where it was sent. */
+    private var isKept = false
+
     /** Where a hand has taken it, the leaning not counted. */
     private var taken = 0f
     private var from = 0f
     private var rest = 0f
-    private var wants: Float? = null
 
-    /** Where it winds forward from, and how far through that it is, 0 to 1. */
-    private var sweeps: Float? = null
-    private var along = 0f
+    /** On its way by itself, from one place to another in so many seconds. */
+    private class Sweep(val from: Float, val to: Float, val seconds: Float) {
+        var gone = 0f
+    }
+    private var sweep: Sweep? = null
 
-    /** Seconds into turning by itself to show that it does. */
-    private var shows: Float? = null
+    /** How long the rim has been rocking. */
+    private var rocking: Float? = null
 
-    private val least: Float get() = -count / PER_TURN * TAU
+    private val least: Float get() = radians(-count)
 
     /** The same as [shown], with how far it is on its way to the next. */
     val exact: Float get() = clamp(count + turn / TAU * PER_TURN, 0f, count.toFloat())
 
     /** It is turned back, is on its way, or a hand is on it. */
-    val isAway: Boolean get() = turn != 0f || isHeld || wants != null || shows != null
+    val isAway: Boolean get() = turn != 0f || isHeld || sweep != null || isKept
+
+    /** It is where it will stay, for now. */
+    internal val isSettled: Boolean get() = sweep == null && rocking == null && speed == 0f && (isHeld || isKept || turn == 0f)
 
     private fun count() {
         val exact = exact
-        while (exact < shown - GOES && shown > 0) {
+        while (shown > 0 && exact <= shown - GOES) {
             shown--
             passed++
         }
-        while (exact > shown + 1 - RETURNS && shown < count) {
+        while (shown < count && exact >= shown + 1 - RETURNS) {
             shown++
             passed++
-        }
-        // At either end there is nothing further to turn to.
-        if (exact <= 0f && shown > 0 || exact >= count && shown < count) {
-            passed += abs(shown - exact.toInt())
-            shown = exact.toInt()
         }
     }
     internal fun takePassed(): Int = passed.also { passed = 0 }
 
-    /** A finger on it, at this angle from its middle. */
-    fun take(angle: Float) {
-        isHeld = true
-        wants = null
-        sweeps = null
-        shows = null
-        from = angle
-        taken = turn
+    /** Whatever it was doing by itself, it does no more. */
+    private fun stop() {
+        sweep = null
+        rocking = null
         speed = 0f
     }
-    fun drag(angle: Float) {
-        if (!isHeld) return
-        taken += (angle - from).IEEErem(TAU)
+
+    /** A finger on it, at this angle from its middle. */
+    fun take(angle: Float) {
+        stop()
+        isHeld = true
+        isKept = false
         from = angle
+        taken = turn
+    }
+
+    /** The finger is there now, and the table does not go with it. */
+    internal fun follow(angle: Float) {
+        from = angle
+    }
+
+    /** The finger has gone to this angle. A finger is never quite still, so it pulls the table by a string so long. */
+    fun drag(angle: Float, slack: Float = 0f) {
+        if (!isHeld) return
+        val way = (angle - from).IEEErem(TAU)
+        val by = if (way > slack) way - slack else if (way < -slack) way + slack else return
+        taken += by
+        from += by
         fun lean(past: Float) = LEANS * (1 - exp(-past / 0.9f))
         turn = if (taken > 0) lean(taken) else if (taken < least) least - lean(least - taken) else taken
     }
 
     /** Let go, still turning at so many radians a second. */
     fun letGo(speed: Float) {
+        stop()
         isHeld = false
-        wants = null
-        sweeps = null
+        isKept = false
         rest = 0f
-        this.speed = clamp(speed, -26f, 26f)
+        this.speed = clamp(speed, -FASTEST, FASTEST)
     }
 
     /** Kept where this many puzzles are, until it is let go. */
     fun hold(shown: Int) {
+        stop()
         isHeld = false
-        sweeps = null
-        shows = null
-        speed = 0f
-        wants = (shown.coerceIn(0, count) - count) / PER_TURN * TAU
+        isKept = true
+        go(radians(shown.coerceIn(0, count) - count))
     }
 
-    /** It turns back a little by itself, as far as the last puzzle, and home again. */
-    internal fun show() {
-        if (!isAway && count > 0) shows = 0f
+    /** Longer for further, though a hundred puzzles are not waited for. */
+    private fun go(to: Float) {
+        val far = abs(to - turn)
+        sweep = if (far == 0f) null else Sweep(turn, to, min(2.4f, 0.42f + 0.3f * sqrt(far)))
     }
-    internal fun stopShowing() {
-        if (shows == null) return
-        shows = null
-        letGo(0f)
-        rest = WAITS
+
+    // It says that it turns
+
+    internal val isRocking: Boolean get() = rocking != null
+    internal fun rock() {
+        if (count > 0 && !isAway) rocking = 0f
     }
-    internal val isShowing: Boolean get() = shows != null
+
+    /** Any touch, and it goes home from where it is. */
+    internal fun stopRocking() {
+        val time = rocking ?: return
+        if (time >= ROCKS_FOR * TURNS_AT) return
+        // The way home from there, at the same height on the other side.
+        rocking = ROCKS_FOR * (1 - time / ROCKS_FOR / TURNS_AT * (1 - TURNS_AT))
+    }
+
+    // Time
 
     /** Whether it still moves, or will. */
     fun step(dt: Float, isCalm: Boolean): Boolean {
-        shows?.let { time ->
+        rocking?.let { time ->
             val now = time + dt
-            val t = now / SHOWS
-            // Out and back, and a moment out there.
-            turn = if (t < 1) -PEEKS * max(0f, sin(PI.toFloat() * smooth(0f, 1f, t))).pow(0.8f) else 0f
-            shows = if (t < 1) now else null
+            // Back in less than half of it, and home a little more slowly.
+            val along = now / ROCKS_FOR
+            val out = if (along < TURNS_AT) swept(along / TURNS_AT) else 1 - swept((along - TURNS_AT) / (1 - TURNS_AT))
+            rocking = if (now < ROCKS_FOR) now else null
+            turn = if (now < ROCKS_FOR) -ROCKS * max(0f, out) else 0f
             return true
         }
-        wants?.let { to ->
-            val by = to - turn
-            if (by == 0f) return false
-            turn = if (isCalm || abs(by) < 0.001f) to else turn + by * (1 - exp(-dt * 7))
+        sweep?.let {
+            it.gone += dt
+            val along = min(1f, it.gone / it.seconds)
+            if (along >= 1) sweep = null
+            turn = if (along < 1) mix(it.from, it.to, along * along * (3 - 2 * along)) else it.to
             return true
         }
-        if (isHeld || (turn == 0f && speed == 0f)) return false
+        if (isHeld || isKept || (turn == 0f && speed == 0f)) return false
         if (speed != 0f && !isCalm) {
-            // As the crystal does: most of a share of its speed a second, and as much again however slow it goes, so
-            // that it comes down to nothing and does not stop all at once.
-            val fast = abs(speed)
-            speed *= max(0f, fast * exp(-dt * 1.15f) - dt * 0.9f) / fast
             turn += speed * dt
-            if (turn > 0) {
-                speed *= exp(-dt * 14)
-                if (abs(speed) < 0.6f) speed = 0f
-            }
+            // A share of its speed each second, and a little always, which brings it to a stand.
+            val fast = abs(speed)
+            val loses = (fast * SLOWS_BY + SLOWS_ALWAYS + if (turn > 0) fast * 14 else 0f) * dt
+            speed = if (fast <= loses) 0f else speed - loses * if (speed > 0) 1 else -1
             if (turn < least) {
                 turn = least
                 speed *= -0.25f
             }
-            rest = 0f
+            rest = if (turn > 0) WAITS else 0f
             return true
         }
         speed = 0f
-        if (turn > 0) {
-            turn = if (turn < 0.003f) 0f else turn * exp(-dt * 9)
-            return true
-        }
         rest += dt
-        if (rest < WAITS) return true
-        val start = sweeps ?: turn.also {
-            sweeps = it
-            along = 0f
-        }
-        // Longer for further, though a hundred puzzles are not waited for.
-        along += dt / clamp(0.55f + 0.28f * abs(start).pow(0.6f), 0.7f, 2.4f)
-        turn = if (along >= 1) 0f else start * (1 - smooth(0f, 1f, along))
-        if (along >= 1) sweeps = null
+        if (rest >= WAITS) go(0f)
         return true
     }
 
@@ -180,9 +191,16 @@ class FloorTurning(private val count: Int) {
         /** How far it leans where there is nothing more, and how long it waits, once still, before it winds forward. */
         private const val LEANS = 0.5f
         private const val WAITS = 0.7f
+        private const val SLOWS_BY = 0.9f
+        private const val SLOWS_ALWAYS = 1.5f
+        private const val FASTEST = 26f
 
-        /** How far it turns to show that it does, a little more than one puzzle takes, and in how many seconds. */
-        private const val PEEKS = 0.8f / PER_TURN * TAU
-        private const val SHOWS = 1.9f
+        /** The rim's hint: ten degrees back, which no puzzle goes for, the seconds it takes with the way home, and how
+         *  much of those it is on its way back. */
+        private const val ROCKS = 10 * TAU / 360
+        private const val ROCKS_FOR = 0.6f
+        private const val TURNS_AT = 0.42f
+
+        private fun radians(puzzles: Int): Float = puzzles / PER_TURN * TAU
     }
 }

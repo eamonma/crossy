@@ -121,6 +121,9 @@ class Spring(at: Float = 0f) {
 
 /** Toward [to], and never past it. */
 internal fun ease(v: Float, to: Float, rate: Float, dt: Float): Float = v + (to - v) * (1 - exp(-dt * rate))
+
+/** From nought to one, at rest at both ends. */
+internal fun swept(t: Float): Float = t * t * t * (10 - 15 * t + 6 * t * t)
 internal fun clamp(v: Float, least: Float, most: Float): Float = min(most, max(least, v))
 internal fun mix(a: Float, b: Float, t: Float): Float = a + (b - a) * t
 internal fun smooth(a: Float, b: Float, v: Float): Float {
