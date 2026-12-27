@@ -229,6 +229,15 @@ export const ALLOWLIST = new Map([
       "with the migration, for the review of its pull request.",
   ],
   [
+    "0035_room_stays.sql",
+    "Expand-only, but the guard's `UPDATE` rule matches the token `UPDATE` in the session's column-level " +
+      "UPDATE grant on room_stays, the known false positive of 0034 and those before it. With its GRANT " +
+      "lines removed the file trips no rule. It adds one table, one FK, three CHECKs, the session's grants " +
+      "and RLS; it drops, renames, retypes and backfills nothing. The session needs UPDATE to write down " +
+      "when a person was last seen and when they went (DESIGN.md section 9, D41). Added with the migration, " +
+      "for the review of its pull request.",
+  ],
+  [
     "0009_starter_features_backfill.sql",
     "Data-only backfill, deliberately riding the pipeline. The signup starter seed inserted " +
       "the starter puzzle without `features`, landing rows on the column default '{}'::jsonb, " +

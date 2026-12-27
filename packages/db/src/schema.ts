@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   json,
@@ -580,6 +581,50 @@ export const reactionEvents = pgTable(
     check(
       "reaction_events_emoji_shape",
       sql`octet_length(${t.emoji}) BETWEEN 1 AND 32`,
+    ),
+  ],
+);
+
+/**
+ * `room_stays` (writer: session). When people were in a room (DESIGN.md section 9, D41): a row for each time
+ * somebody was there while its puzzle was being solved, or in the ten minutes after. Known by its person
+ * and when it began, since nobody is in one room twice at once.
+ *
+ * `went_at` is null while the person is there, and stays null if the server stopped without a word. Those
+ * two are told apart by `seen_at`, which moves about once a minute while they are there: a row with no
+ * `went_at` whose `seen_at` is more than a few minutes old was cut off, and is to be read as ending there.
+ *
+ * A stay belongs to a seat, so its key into `memberships` cascades: it goes when an account is deleted, when
+ * somebody is removed from the room, and with the room. The database does that, so the API that deletes
+ * the seat needs no grant here, and a stay can be written for nobody who has no seat.
+ *
+ * Nobody is sent this. The API has no grant on the table, not even to read it.
+ */
+export const roomStays = pgTable(
+  "room_stays",
+  {
+    gameId: uuid("game_id").notNull(),
+    userId: uuid("user_id").notNull(),
+    // Their first socket in.
+    cameAt: timestamp("came_at", { withTimezone: true }).notNull(),
+    // The last moment they were heard from, as last written; `went_at` once they have gone.
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
+    // The last moment they were heard from before their last socket closed. Never later than that.
+    wentAt: timestamp("went_at", { withTimezone: true }),
+    // How far their clock was from UTC, in minutes, east positive. Nothing writes it yet.
+    utcOffsetMinutes: smallint("utc_offset_minutes"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.userId, t.cameAt] }),
+    foreignKey({
+      columns: [t.gameId, t.userId],
+      foreignColumns: [memberships.gameId, memberships.userId],
+    }).onDelete("cascade"),
+    check("room_stays_seen_after_came", sql`${t.seenAt} >= ${t.cameAt}`),
+    check("room_stays_went_after_came", sql`${t.wentAt} >= ${t.cameAt}`),
+    check(
+      "room_stays_utc_offset",
+      sql`${t.utcOffsetMinutes} BETWEEN -840 AND 840`,
     ),
   ],
 );
