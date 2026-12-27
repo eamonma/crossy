@@ -47,6 +47,9 @@ const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
 const css = (c: Rgb, alpha = 1): string =>
   `rgb(${c.map((v) => Math.round(v * 255)).join(" ")} / ${alpha})`;
 
+/** The light on the lower edge of a cut. */
+const GLINT: Rgb = [1, 1, 1];
+
 function square(size: number): CanvasRenderingContext2D {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
@@ -88,6 +91,12 @@ export interface Clay {
   readonly bare: Rgb;
   /** The bell, and today's stop on the table. */
   readonly brass: Rgb;
+  /** What is cut into the clay: the seam round the table's top, the arrow on its rim, the mark on the bell's foot. */
+  readonly cuts: {
+    readonly seam: Rgb;
+    readonly arrow: Rgb;
+    readonly mark: Rgb;
+  };
   /** The ground, in the middle and far off. */
   readonly ground: readonly [Rgb, Rgb];
 }
@@ -99,6 +108,11 @@ export const clayOf = ({ dark, paper, block, ground, far }: Look): Clay =>
         block: [0.035, 0.035, 0.05],
         bare: [0.5, 0.53, 0.62],
         brass: [0.86, 0.74, 0.52],
+        cuts: {
+          seam: [0.471, 0.502, 0.596],
+          arrow: [0.455, 0.486, 0.588],
+          mark: [0.18, 0.2, 0.275],
+        },
         // By lamplight the ground is what the lamp finds there, and not the dark itself.
         ground: [
           [0.25, 0.26, 0.31],
@@ -111,6 +125,11 @@ export const clayOf = ({ dark, paper, block, ground, far }: Look): Clay =>
         block,
         bare: [0.84, 0.815, 0.76],
         brass: [0.84, 0.7, 0.45],
+        cuts: {
+          seam: [0.69, 0.659, 0.588],
+          arrow: [0.62, 0.573, 0.471],
+          mark: [0.376, 0.337, 0.259],
+        },
         ground: [ground, far],
       };
 
@@ -151,11 +170,10 @@ export function drawTop(
     g.fillStyle = colour;
     g.fill();
   };
-  const { glaze } = clayOf(look);
+  const { glaze, cuts } = clayOf(look);
   disc(0.99, css(glaze));
 
-  const cut = look.dark ? "rgb(116 124 150)" : "rgb(158 146 120)";
-  disc(0.535, look.dark ? "rgb(120 128 152)" : "rgb(176 168 150)");
+  disc(0.535, css(cuts.seam));
 
   disc(0.512, css(glaze));
   g.save();
@@ -208,8 +226,8 @@ export function drawTop(
     g.stroke();
     g.restore();
   };
-  arrow(mid * 0.008, "rgb(255 255 255 / 0.85)");
-  arrow(0, cut);
+  arrow(mid * 0.008, css(GLINT, 0.85));
+  arrow(0, css(cuts.arrow));
   return g.canvas;
 }
 /** The mark on the bell's foot: a small loudspeaker cut into it, with a stroke through that while there is no sound. */
@@ -231,9 +249,9 @@ export function drawBellMark(look: Look, sounds: boolean): HTMLCanvasElement {
   const horn = "M-6.6 -2H-4.3L-0.8 -5V5L-4.3 2H-6.6Z";
   const waves = "M2.2 -2.6A3.6 3.6 0 0 1 2.2 2.6M4.5 -4.9A7 7 0 0 1 4.5 4.9";
 
-  const ink = look.dark ? "rgb(46 51 70)" : "rgb(96 86 66)";
+  const ink = css(clayOf(look).cuts.mark);
   for (const [by, colour] of [
-    [3, "rgb(255 255 255 / 0.9)"],
+    [3, css(GLINT, 0.9)],
     [0, ink],
   ] as const) {
     cut(by, colour, 1.5, horn);
