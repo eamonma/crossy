@@ -200,9 +200,16 @@ struct EndgameListForm: View {
         .preference(key: EndgameOpenWordKey.self, value: detail?.word.clue)
         // The finished board at rest, where the titles' earned squares stand glazed.
         .preference(key: EndgameBoardAtRestKey.self, value: detail == nil && (chosen ?? list.end) == list.end)
-        .onChange(of: command) { _, next in
-            if let next { run(next.action) }
-        }
+        .modifier(EndgameScripted(
+            command: command, isAtRest: !awake && detail?.running != true, hasNext: next != nil,
+            run: { action in
+                run(action)
+                // A scripted finger is the log's. The list scrolls by the system's own.
+                switch action {
+                case .touchPage, .dragPage: return false
+                default: return true
+                }
+            }))
         // A word opening or closing closes the fan: the transport's faces change and the square
         // it lands on with them.
         .onChange(of: detail == nil) { _, _ in

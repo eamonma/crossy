@@ -32,14 +32,17 @@
         let layout: SolveLayout
         /// Where the timeline's last row sent somebody.
         private(set) var chosen: [NextGame] = []
+        private let hasCrews: Bool
         private let window: NSWindow
         let host: NSView
 
         init(
             _ key: String = "five", on phone: Phone = .proMax, ground: GridGround = .studio, crews: CrewsModel? = nil,
-            crew: CrewBrief? = nil, stands: Int = .max, type: DynamicTypeSize = .large, isLater: Bool = false
+            crew: CrewBrief? = nil, stands: Int = .max, type: DynamicTypeSize = .large, isLater: Bool = false,
+            isStill: Bool = false
         ) {
             self.phone = phone
+            hasCrews = crews != nil
             let fixture = EndgameFixtures.room(key)
             self.fixture = fixture
             layout = SolveLayout.make(screen: phone.size, safeArea: phone.safe, textSize: SlotTextSize(type))
@@ -58,6 +61,9 @@
             )
             .around(around)
             .environment(\.crewFinish, finish)
+            // Said, not read off the machine: with Reduce Motion on the room is a list, and a build machine
+            // may well have it on.
+            .environment(\._accessibilityReduceMotion, isStill)
             .environment(\.dynamicTypeSize, type)
             .environment(\.colorScheme, ground.isDark ? .dark : .light)
             .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: phone.safe.top) }
@@ -73,47 +79,65 @@
             send = { [weak self] in self?.chosen.append($0) }
         }
 
-        /// The room up and at rest.
+        // MARK: - Until, and never for a while
+
+        private var script: EndgamePageState { chrome.endgamePage }
+
+        /// The room up: its answers in, its page measured with everything that stands on it, and at rest.
         func settled() async -> FinishedRoomRig {
-            await wait(1)
+            await until("the room has come up") { script.isAtRest && script.hasNext == hasCrews && around.isMeasured }
             await rest()
             return self
         }
 
-        func wait(_ seconds: TimeInterval) async {
-            let end = Date().addingTimeInterval(seconds)
-            repeat {
-                host.layoutSubtreeIfNeeded()
-                host.displayIfNeeded()
-                try? await Task.sleep(for: .milliseconds(10))
-            } while Date() < end
+        /// The board and the page have done what they were asked, and the screen shows it.
+        func rest() async {
+            await until("the page and the board are at rest") {
+                script.isAtRest && (!around.isShown || around.motion.isAway)
+            }
+            var was: Data?
+            await until("the screen is still") {
+                let now = picture(scale: 0.5).tiffRepresentation
+                defer { was = now }
+                return now == was
+            }
         }
 
-        /// Until nothing on the screen moves.
-        func rest() async {
-            var was: Data?
-            for _ in 0..<40 {
-                await wait(0.12)
-                let now = try? await pixels(scale: 0.5).tiffRepresentation
-                if now == was { return }
-                was = now
+        /// Drive the room's frames until something is so. A room it never becomes so in is a failure said
+        /// aloud, and not a picture of whatever was there.
+        private func until(_ what: String, _ isSo: () -> Bool) async {
+            let from = Date()
+            while !isSo() {
+                guard Date().timeIntervalSince(from) < 60 else { return XCTFail("never: \(what)") }
+                for _ in 0..<6 { await frame() }
             }
+        }
+
+        /// One frame: what waits for the main thread runs, and the window is laid out and drawn.
+        private func frame() async {
+            try? await Task.sleep(for: .milliseconds(16))
+            host.layoutSubtreeIfNeeded()
+            host.displayIfNeeded()
+        }
+
+        /// Have the room's script do something, until the page has taken it and is done with it.
+        private func run(_ action: EndgameCommand.Action) async {
+            let before = script.ran ?? 0
+            chrome.scriptEndgame(action)
+            await until("the page has taken \(action)") { (script.ran ?? 0) > before }
+            await rest()
         }
 
         // MARK: - A finger, as the room's own script moves one (RoomChromeModel.scriptEndgame)
 
         /// Press the page `y` points under its top.
         func press(_ x: CGFloat, _ y: CGFloat) async {
-            chrome.scriptEndgame(.touchPage(x: Int(x), y: Int(y)))
-            await wait(0.15)
-            await rest()
+            await run(.touchPage(x: Int(x), y: Int(y)))
         }
 
         /// Draw the page along, and let go of it standing still.
         func drag(by dy: CGFloat) async {
-            chrome.scriptEndgame(.dragPage(Int(dy)))
-            await wait(0.15)
-            await rest()
+            await run(.dragPage(Int(dy)))
         }
 
         /// Press somebody's place round the board, or beside everybody.
@@ -121,27 +145,29 @@
             if let picture = around.picture(camera, fixture.puzzle) {
                 AroundBoard(model: around, people: [], selfUserId: nil, free: [], take: { _ in }).press(point, in: picture)
             }
-            await wait(0.15)
+            await frame()
             await rest()
         }
 
         // MARK: - What is on the screen
 
-        /// The screen, or a part of it.
-        func pixels(_ part: CGRect? = nil, scale: CGFloat = 1) async throws -> NSBitmapImageRep {
-            await wait(0.05)
+        private func picture(scale: CGFloat) -> NSBitmapImageRep {
             let size = CGSize(width: phone.size.width * scale, height: phone.size.height * scale)
-            let image = try XCTUnwrap(
-                NSBitmapImageRep(
-                    bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height), bitsPerSample: 8,
-                    samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0,
-                    bitsPerPixel: 0))
+            let image = NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height), bitsPerSample: 8,
+                samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0,
+                bitsPerPixel: 0)!
             image.size = phone.size
             host.cacheDisplay(in: host.bounds, to: image)
-            guard let part, let cut = image.cgImage?.cropping(
-                to: part.applying(CGAffineTransform(scaleX: scale, y: scale)))
-            else { return image }
-            return NSBitmapImageRep(cgImage: cut)
+            return image
+        }
+
+        /// The screen as it stands, or a part of it.
+        func pixels(_ part: CGRect? = nil, scale: CGFloat = 1) throws -> NSBitmapImageRep {
+            let image = picture(scale: scale)
+            guard let part else { return image }
+            let cut = image.cgImage?.cropping(to: part.applying(CGAffineTransform(scaleX: scale, y: scale)))
+            return NSBitmapImageRep(cgImage: try XCTUnwrap(cut))
         }
 
         /// The board's own squares.
@@ -158,9 +184,8 @@
             return around.picture(camera, fixture.puzzle)?.spot(one).map { CGPoint(x: $0.x, y: $0.y) }
         }
 
-        func shot(of part: CGRect) async throws -> Data {
-            let image = try await pixels(part)
-            return try XCTUnwrap(image.tiffRepresentation)
+        func shot(of part: CGRect) throws -> Data {
+            try XCTUnwrap(pixels(part).tiffRepresentation)
         }
 
         // MARK: - What a server sends

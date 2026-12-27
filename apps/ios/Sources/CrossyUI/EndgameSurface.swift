@@ -828,6 +828,47 @@ public struct EndgameSurface: View {
     }
 }
 
+/// Where the endgame's page is with what was asked of it, reported up for whoever scripts one
+/// (RoomChromeModel.scriptEndgame): a script goes on once its last action has been taken and what that set
+/// going is over, however long the machine is about it.
+public struct EndgamePageState: Equatable, Sendable {
+    /// The last command taken, by its id. One the form on the screen has no use for is never taken.
+    public var ran: Int? = nil
+    /// Everything on the page has been measured, and nothing the page moves is moving.
+    public var isAtRest = false
+    /// The next puzzle's row stands on it.
+    public var hasNext = false
+}
+
+struct EndgamePageStateKey: PreferenceKey {
+    static let defaultValue = EndgamePageState()
+    static func reduce(value: inout EndgamePageState, nextValue: () -> EndgamePageState) {
+        let next = nextValue()
+        if next != defaultValue { value = next }
+    }
+}
+
+/// A form taking its commands, and saying what came of them.
+struct EndgameScripted: ViewModifier {
+    let command: EndgameCommand?
+    let isAtRest: Bool
+    let hasNext: Bool
+    /// False for a command this form has no use for.
+    let run: (EndgameCommand.Action) -> Bool
+
+    @State private var ran: Int?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: command) { _, next in
+                if let next, run(next.action) { ran = next.id }
+            }
+            .preference(
+                key: EndgamePageStateKey.self,
+                value: EndgamePageState(ran: ran, isAtRest: isAtRest, hasNext: hasNext))
+    }
+}
+
 /// A place round the board and a part of the sentence are two ways to one light. On its own, since an
 /// older compiler gives up on the surface's body with these in it.
 private struct OneLight: ViewModifier {

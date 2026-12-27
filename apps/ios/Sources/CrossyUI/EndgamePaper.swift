@@ -177,6 +177,12 @@ struct EndgamePaperForm: View {
         return detail?.running == true
     }
 
+    /// Every sentence has its height, and what follows the last row its places.
+    private var isLaid: Bool {
+        sentenceHeights.count == sentenceRows.count && (personalities == nil || !wordTargets.isEmpty)
+            && (next == nil || !nextTargets.isEmpty)
+    }
+
     /// Rigs only: the moment to stop drawing on, and whether it has come.
     @State private var freezeOn: EndgameMoment?
     @State private var frozen = false
@@ -348,9 +354,12 @@ struct EndgamePaperForm: View {
         .onChange(of: scaled) { _, _ in fit = 1 }
         .onChange(of: light) { _, _ in wake() }
         .onChange(of: place) { _, _ in layoutLog() }
-        .onChange(of: command) { _, next in
-            if let next { run(next.action) }
-        }
+        .modifier(EndgameScripted(
+            command: command, isAtRest: isLaid && !animating, hasNext: next != nil,
+            run: { action in
+                run(action)
+                return true
+            }))
         // A word opening or closing closes the fan: the transport's faces morph and the square it
         // lands on changes.
         .onChange(of: detail == nil) { _, _ in

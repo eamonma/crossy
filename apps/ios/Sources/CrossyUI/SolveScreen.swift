@@ -1083,6 +1083,9 @@ public struct SolveScreen: View {
         .onPreferenceChange(EndgameReplayClockKey.self) { replay in
             Task { @MainActor in endgameReplay = replay }
         }
+        .onPreferenceChange(EndgamePageStateKey.self) { page in
+            Task { @MainActor in chrome.endgamePage = page }
+        }
         .onPreferenceChange(EndgameBoardAtRestKey.self) { rests in
             Task { @MainActor in endgameRests = rests }
         }
