@@ -138,12 +138,10 @@ test("from one finish to the next: one asks, the other is asked where they are, 
     "Maya Lindqvist",
   );
   await says(her, "Solve another puzzle with Theo Adeyemi?");
-  await button(her, "Hide offer").click();
-  await expect(
-    her.getByRole("heading", { name: /^Solve another puzzle/ }),
-  ).toHaveCount(0);
-  // The finish has the space back.
-  await expect(her.locator(".er-column-foot")).toBeHidden();
+  // It is a row of the log, with one way on and nothing to put away.
+  await expect(her.locator(".ec-page .crew-finish button")).toHaveText([
+    "Choose next puzzle",
+  ]);
 });
 
 test("away from a finish: a toast that stays, a count on a board, and home", async () => {

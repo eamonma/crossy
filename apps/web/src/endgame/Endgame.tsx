@@ -25,6 +25,7 @@ import type { EndgameForm } from "./roomBits";
 import { sayPersonalities } from "./personalities/reader";
 import { isTonight } from "./personalities/tonight";
 import { usePersonalitiesState } from "./personalities/usePersonalities";
+import type { Placed } from "./personalities/usePersonalities";
 import { peopleOf } from "./people";
 import type { RosterMember } from "./people";
 import { EndgamePlayer } from "./player";
@@ -79,8 +80,12 @@ export interface EndgameProps {
   finishAt?: number | null | undefined;
   /** The member reading the room: their buzz and their colour at their own name. */
   selfId?: string | null | undefined;
-  /** Under the column, once the titles are over: what comes next (crews/FinishOffer.tsx). */
-  foot?: ReactNode;
+  /** Last on the log's page, once the titles are over: what comes next (crews/FinishOffer.tsx). */
+  next?: ReactNode;
+  /** Whose place round the board is pressed while it is stepped back (around/), and their squares. */
+  picked?: Placed | null | undefined;
+  /** The light went from that place: to a part of the sentence, or with the board off its finish. */
+  onTaken?: (() => void) | undefined;
   /** Whether the titles are playing, or may be about to. */
   onTitles?: ((playing: boolean) => void) | undefined;
   /** A TV is showing the room: it stages the titles, and this page stays quiet. */
@@ -275,13 +280,15 @@ export function Endgame(props: EndgameProps) {
       ? data.personalities
       : undefined;
   const said = useMemo(() => sayPersonalities(wireSaid ?? []), [wireSaid]);
-  const personalities = usePersonalitiesState({
+  const { view: personalities, lighting } = usePersonalitiesState({
     people: said,
     self: props.selfId ?? null,
     owners: writers ?? props.owners ?? null,
     colorOf: people.colorOf,
     tonight: isTonight(props.finishedAt ?? null, new Date()),
     live,
+    picked: props.picked ?? null,
+    onTaken: props.onTaken,
   });
   // The Marquee: the titles as credits in the room's head once the ceremony is over (ruling 55),
   // standing through a replay of them.
@@ -345,8 +352,9 @@ export function Endgame(props: EndgameProps) {
                     quietFinish={live && props.tvInRoom === true}
                     finish={finish}
                     marquee={marquee}
-                    foot={revealing ? null : (props.foot ?? null)}
+                    next={revealing ? null : (props.next ?? null)}
                     personalities={revealing ? null : personalities}
+                    lighting={lighting}
                   />
                   {/* The finish wake in the replay: every time play runs the game through to the finish,
             the black square beside the last square opens its eyes, as on a live finish

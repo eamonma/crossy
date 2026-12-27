@@ -1525,7 +1525,7 @@ public enum Copy {
 
         public enum finish {
             /// Make a crew with {names}?
-            /// Note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
+            /// Note: Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
             public static func title(names: String) -> String {
                 CopyTable.format("crews.finish.title", "Crews", names)
             }
@@ -3123,8 +3123,12 @@ public enum Copy {
         }
 
         /// Everyone
-        /// Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+        /// Note: Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou.
         public static var everyone: String { CopyTable.string("personality.everyone", "Personality") }
+
+        /// Only you
+        /// Note: The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page.
+        public static var onlyYou: String { CopyTable.string("personality.onlyYou", "Personality") }
 
         /// What everyone was like
         /// Note: Spoken name of the part of a finished room that says what each person was like. Not visible.

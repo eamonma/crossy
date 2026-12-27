@@ -1942,7 +1942,7 @@ object Copy {
         object finish {
             /**
              * Make a crew with {names}?
-             * Note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
+             * Note: Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
              */
             fun title(names: String): String = CopyRuntime.string(R.string.crews_finish_title, names)
 
@@ -3780,9 +3780,15 @@ object Copy {
 
         /**
          * Everyone
-         * Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+         * Note: Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou.
          */
         val everyone: String get() = CopyRuntime.string(R.string.personality_everyone)
+
+        /**
+         * Only you
+         * Note: The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page.
+         */
+        val onlyYou: String get() = CopyRuntime.string(R.string.personality_only_you)
 
         /**
          * What everyone was like

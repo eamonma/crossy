@@ -1517,11 +1517,9 @@ export function LiveGame({
   // panel, its sheet, its titles and its share action, untouched below, until 18.7 retires them.
   const endgameOn = useMemo(() => !endgameOptedOut(params), [params]);
   const showEndgame = endgameOn && boardCompleted;
-  // The finish, as crews see it: an invitation that follows this puzzle stands under the column once
+  // The finish, as crews see it: an invitation that follows this puzzle comes last in the log once
   // the titles are over, and the count never gives it away before (crews/FinishOffer.tsx).
   const [titlesPlaying, setTitlesPlaying] = useState(true);
-  // Held here and not in the offer, which goes while the titles play again.
-  const [offerHiddenIn, setOfferHiddenIn] = useState<string | null>(null);
   const completedAt = store.completedAt;
   const finished = useMemo(
     () =>
@@ -1551,15 +1549,36 @@ export function LiveGame({
   // Everyone round the board (around/): the people in the room, and your colour.
   const remove = useRemove(admin);
   const hostHere = isHost(members, ready.selfId);
+  const analysis = useGameAnalysis({
+    source: analysisSource,
+    // A room drawing the endgame reads nothing from the bundle, but for someone without the
+    // keystrokes: who placed each square, to light one person's (endgame/personalities).
+    enabled: boardCompleted && (!showEndgame || endgame.kind === "list"),
+  });
+  const owners = useMemo(
+    () =>
+      analysis.status === "ready"
+        ? new Map(
+            Object.entries(analysis.bundle.owners).map(([cell, id]) => [
+              Number(cell),
+              id,
+            ]),
+          )
+        : null,
+    [analysis],
+  );
   // Whose squares are whose: on a finished board whoever was first right in each, as it is painted.
-  const firstRight = useMemo(() => {
-    if (endgame.kind !== "play") return null;
-    return new Map(
-      endgame.keystrokes.events.flatMap((e) =>
-        e.first ? [[e.cell, e.userId] as const] : [],
-      ),
-    );
-  }, [endgame]);
+  const placedBy = useMemo(
+    () =>
+      endgame.kind === "play"
+        ? new Map(
+            endgame.keystrokes.events.flatMap((e) =>
+              e.first ? [[e.cell, e.userId] as const] : [],
+            ),
+          )
+        : owners,
+    [endgame, owners],
+  );
   const around = useStepBack({
     frame: frameRef,
     members,
@@ -1580,7 +1599,7 @@ export function LiveGame({
     squaresOf: (userId) => {
       const cells = new Set<number>();
       for (const cell of fills.keys())
-        if ((firstRight?.get(cell) ?? store.writerOf(cell)) === userId)
+        if ((placedBy?.get(cell) ?? store.writerOf(cell)) === userId)
           cells.add(cell);
       return cells;
     },
@@ -1592,7 +1611,7 @@ export function LiveGame({
     crew: ready.crew,
     recolour: (userId, wire) => store.recolour(userId, wire),
     rest: {
-      grid: puzzle,
+      cols: puzzle.cols,
       goTo,
       remove: hostHere ? remove.start : null,
       join:
@@ -1610,24 +1629,6 @@ export function LiveGame({
     };
   }, [around.lit, boardCompleted, store.participants, isDark]);
 
-  const analysis = useGameAnalysis({
-    source: analysisSource,
-    // A room drawing the endgame reads nothing from the bundle, but for someone without the
-    // keystrokes: who placed each square, to light one person's (endgame/personalities).
-    enabled: boardCompleted && (!showEndgame || endgame.kind === "list"),
-  });
-  const owners = useMemo(
-    () =>
-      analysis.status === "ready"
-        ? new Map(
-            Object.entries(analysis.bundle.owners).map(([cell, id]) => [
-              Number(cell),
-              id,
-            ]),
-          )
-        : null,
-    [analysis],
-  );
   // The share card of the panel below says what everyone was like, as every surface does.
   const { personalities } = useRoomPicks(
     showEndgame ? null : analysisSource,
@@ -1889,7 +1890,9 @@ export function LiveGame({
             onTitles={setTitlesPlaying}
             finishedAt={completedAt}
             owners={owners}
-            foot={
+            picked={around.lit}
+            onTaken={around.unpick}
+            next={
               finished !== null &&
               ready.selfId !== null && (
                 <FinishOffer
@@ -1897,8 +1900,6 @@ export function LiveGame({
                   you={ready.selfId}
                   onNext={(withWhom) => navigate(createHref(params, withWhom))}
                   onCrew={(crewId) => navigate(crewHref(crewId, params))}
-                  hidden={offerHiddenIn === gameId}
-                  onHide={() => setOfferHiddenIn(gameId)}
                 />
               )
             }

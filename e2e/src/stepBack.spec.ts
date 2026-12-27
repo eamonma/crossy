@@ -266,6 +266,74 @@ test("a full crew is told why there is nothing to take, and a finished room keep
   ).toHaveCount(0);
 });
 
+test("on a finished board one light answers to the places round it and to the sentence beside it", async () => {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 440, height: 956 },
+  ]) {
+    const page = await room("room=four", { viewport });
+    const lit = () =>
+      page.evaluate(() => {
+        const svg = document.querySelector<SVGElement>(".er-stage .eg-board")!;
+        return svg.hasAttribute("data-lit")
+          ? [
+              svg.querySelectorAll("g[data-on]").length,
+              svg.style.getPropertyValue("--lit"),
+            ]
+          : null;
+      });
+    const chair = (i: number) => people(page).nth(i);
+    const colour = (i: number) =>
+      chair(i).evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--person"),
+      );
+    // The reader's own squares are lit from the sentence, as they are just after the ceremony.
+    const part = (name: string) =>
+      page.locator(".ps").getByRole("button", { name: new RegExp(`^${name}`) });
+    await part("Everyone").click();
+    await part("You were").click();
+    await page.mouse.move(1, 1);
+    await expect.poll(async () => (await lit())?.[0]).toBe(51);
+    await stepBack(page);
+    // Each place in turn, the reader's own among them, and nobody else's with it.
+    for (const [i, many] of [
+      [1, 55],
+      [2, 56],
+      [0, 51],
+      [3, 24],
+    ] as const) {
+      await chair(i).click();
+      await expect.poll(lit).toEqual([many, await colour(i)]);
+      await expect(line(page)).toContainText(`${many} squares`);
+      await expect(page.locator('.ps [aria-pressed="true"]')).toHaveCount(1);
+    }
+    // The same one again puts the board back, and not the light it took.
+    await chair(3).click();
+    await expect.poll(lit).toBeNull();
+    // A part of the sentence takes the light from a place.
+    await chair(1).click();
+    await part("Sena").click();
+    await page.mouse.move(1, 1);
+    await expect.poll(async () => (await lit())?.[0]).toBe(56);
+    await expect(chair(1)).toHaveAttribute("aria-pressed", "false");
+    // The board coming near again puts the light out.
+    await chair(1).click();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".around")).toHaveCount(0);
+    await expect.poll(lit).toBeNull();
+    // Off the finish, a place pressed goes there first. Playing puts it back.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ArrowLeft");
+    await stepBack(page);
+    await chair(1).click();
+    await expect.poll(async () => (await lit())?.[0]).toBe(55);
+    await page.getByRole("button", { name: "Play the solve" }).click();
+    await expect.poll(lit).toBeNull();
+    await expect(chair(1)).toHaveAttribute("aria-pressed", "false");
+  }
+});
+
 test("a room being solved opens with a look round and then the board, once in a tab, and waits for whoever started it", async () => {
   const joined = await room("n=4&opens=1");
   await expect(people(joined)).toHaveCount(4);
