@@ -174,6 +174,8 @@ export class ActorRegistry {
       console.error(`passivation drain fault for game ${gameId}:`, error);
       return false;
     }
+    // Any stay still waiting (D41). It never faults, and an open one stays open: somebody may have come in.
+    await actor.writeStays();
     if (actor.connectionCount > 0) return false;
     if (this.actors.get(gameId) !== entry) return false;
     actor.markEvicted();
