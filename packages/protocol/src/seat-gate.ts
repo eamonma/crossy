@@ -145,13 +145,15 @@ export interface SeatReadRequest {
 
 /**
  * The API's answer: the status, and the REST error code when it refuses. A served game view
- * (`GET /games/{id}`, 200) also gives its `inviteCode`: the game's code while it is in the lobby,
- * else null.
+ * (`GET /games/{id}`, 200) also gives its `inviteCode`, the game's code while it is in the lobby,
+ * else null, and the two times that say whether the game is over, `completedAt` and `abandonedAt`.
  */
 export interface SeatReadResult {
   readonly status: number;
   readonly error?: string;
   readonly inviteCode?: string | null;
+  readonly completedAt?: string | null;
+  readonly abandonedAt?: string | null;
 }
 
 /**
