@@ -1,11 +1,14 @@
 // A puzzle held up in the crystal, turned by a finger: to the left its squares come off again, last first,
 // and to the right it goes over and shows its back. Pure.
+import { NUMBERS } from "@crossy/long-player";
 import { clamp } from "./math";
 import { spring, swept } from "./motion";
 
 /** How far it is turned for all of a puzzle to go, and past where it goes over. */
 const TAKES = 1.05;
 const OVER = 0.8;
+/** How far it goes past its back, and either way over: its back has a sheen to be played with. */
+const { past: PAST, tips: TIPS } = NUMBERS.hand;
 /** Turned less than this it is only held crooked. */
 const SLACK = 0.04;
 /** Taken up it swings this far past flat, sixteen degrees, and is there after so many seconds. */
@@ -70,8 +73,8 @@ export class Tilt {
   }
   /** The finger has gone this far, in pixels, on glass of this radius. Its skin goes with the finger. */
   drag(x: number, y: number, r: number): void {
-    this.a = clamp(this.from.a + x / (r * 0.92), -TAKES - 0.12, Math.PI + 0.3);
-    this.b = clamp(this.from.b + y / (r * 1.5), -0.5, 0.5);
+    this.a = clamp(this.from.a + x / (r * 0.92), -TAKES - 0.12, Math.PI + PAST);
+    this.b = clamp(this.from.b + y / (r * 1.5), -TIPS, TIPS);
     this.va = this.vb = 0;
   }
   /** Let go at so many pixels a second. */

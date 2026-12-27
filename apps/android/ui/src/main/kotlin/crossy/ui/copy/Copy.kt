@@ -1120,9 +1120,15 @@ object Copy {
 
             /**
              * {count, plural, one {# square} other {# squares}}
-             * Note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
+             * Note: Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter.
              */
             fun all(count: Int): String = CopyRuntime.plural(R.plurals.crews_laid_all, count, count)
+
+            /**
+             * No. {number}
+             * Note: On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be.
+             */
+            fun number(number: Int): String = CopyRuntime.string(R.string.crews_laid_number, number)
 
             /**
              * Only people who were there can open this puzzle.
@@ -1138,7 +1144,7 @@ object Copy {
 
             /**
              * Turn the puzzle over
-             * Note: Button beside that. The puzzle's back has the date and who was there.
+             * Note: Button beside that. The puzzle's back has a record on it, with who was there round it.
              */
             val turn: String get() = CopyRuntime.string(R.string.crews_laid_turn)
 
@@ -1257,6 +1263,26 @@ object Copy {
              * Note: How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes".
              */
             fun hoursMinutes(hours: String, minutes: String): String = CopyRuntime.string(R.string.crews_time_hours_minutes, hours, minutes)
+
+            object brief {
+                /**
+                 * under 1 min
+                 * Note: How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute.
+                 */
+                val underMinute: String get() = CopyRuntime.string(R.string.crews_time_brief_under_minute)
+
+                /**
+                 * {count} min
+                 * Note: The same as crews.time.minutes, there.
+                 */
+                fun minutes(count: Int): String = CopyRuntime.string(R.string.crews_time_brief_minutes, count)
+
+                /**
+                 * {count} hr
+                 * Note: The same as crews.time.hours, there.
+                 */
+                fun hours(count: Int): String = CopyRuntime.string(R.string.crews_time_brief_hours, count)
+            }
         }
 
         object person {

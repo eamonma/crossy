@@ -85,16 +85,18 @@
     <string name="crews_laid_solved_on">%1$s, in %2$s</string>
     <!-- The same line while a puzzle is played back. placed is how many squares are filled in so far. -->
     <string name="crews_laid_squares">%1$,d of %2$,d squares</string>
-    <!-- Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter. -->
+    <!-- Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter. -->
     <plurals name="crews_laid_all">
         <item quantity="one">%1$,d square</item>
         <item quantity="other">%1$,d squares</item>
     </plurals>
+    <!-- On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be. -->
+    <string name="crews_laid_number">No. %1$,d</string>
     <!-- On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle. -->
     <string name="crews_laid_closed">Only people who were there can open this puzzle.</string>
     <!-- Button while a solved puzzle is held up large. -->
     <string name="crews_laid_back">Put the puzzle back</string>
-    <!-- Button beside that. The puzzle's back has the date and who was there. -->
+    <!-- Button beside that. The puzzle's back has a record on it, with who was there round it. -->
     <string name="crews_laid_turn">Turn the puzzle over</string>
     <!-- Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square. -->
     <string name="crews_laid_play">How much of the puzzle is filled in</string>
@@ -159,6 +161,12 @@
     </plurals>
     <!-- How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes". -->
     <string name="crews_time_hours_minutes">%1$s %2$s</string>
+    <!-- How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute. -->
+    <string name="crews_time_brief_under_minute">under 1 min</string>
+    <!-- The same as crews.time.minutes, there. -->
+    <string name="crews_time_brief_minutes">%1$,d min</string>
+    <!-- The same as crews.time.hours, there. -->
+    <string name="crews_time_brief_hours">%1$,d hr</string>
     <!-- Spoken label of a chair at the table. Pressing the chair shows who the person is and what can be done. -->
     <string name="crews_person_show">About %1$s</string>
     <!-- Under a person's name at the table while they have the crew's puzzle open. -->

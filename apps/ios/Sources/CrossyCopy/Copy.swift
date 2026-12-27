@@ -887,9 +887,15 @@ public enum Copy {
             }
 
             /// {count, plural, one {# square} other {# squares}}
-            /// Note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
+            /// Note: Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter.
             public static func all(count: Int) -> String {
                 CopyTable.format("crews.laid.all", "Crews", count)
+            }
+
+            /// No. {number}
+            /// Note: On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be.
+            public static func number(number: Int) -> String {
+                CopyTable.format("crews.laid.number", "Crews", number)
             }
 
             /// Only people who were there can open this puzzle.
@@ -901,7 +907,7 @@ public enum Copy {
             public static var back: String { CopyTable.string("crews.laid.back", "Crews") }
 
             /// Turn the puzzle over
-            /// Note: Button beside that. The puzzle's back has the date and who was there.
+            /// Note: Button beside that. The puzzle's back has a record on it, with who was there round it.
             public static var turn: String { CopyTable.string("crews.laid.turn", "Crews") }
 
             /// How much of the puzzle is filled in
@@ -992,6 +998,24 @@ public enum Copy {
             /// Note: How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes".
             public static func hoursMinutes(hours: String, minutes: String) -> String {
                 CopyTable.format("crews.time.hoursMinutes", "Crews", hours, minutes)
+            }
+
+            public enum brief {
+                /// under 1 min
+                /// Note: How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute.
+                public static var underMinute: String { CopyTable.string("crews.time.brief.underMinute", "Crews") }
+
+                /// {count} min
+                /// Note: The same as crews.time.minutes, there.
+                public static func minutes(count: Int) -> String {
+                    CopyTable.format("crews.time.brief.minutes", "Crews", count)
+                }
+
+                /// {count} hr
+                /// Note: The same as crews.time.hours, there.
+                public static func hours(count: Int) -> String {
+                    CopyTable.format("crews.time.brief.hours", "Crews", count)
+                }
             }
         }
 

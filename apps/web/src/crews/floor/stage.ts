@@ -10,6 +10,9 @@ import { standingOn } from "@crossy/protocol";
 import type { CrewStone, CrewTile, TilePlace } from "@crossy/protocol";
 import { LEAN, focal, toFloor, toScreen } from "./camera";
 import type { Box, Frame } from "./camera";
+import { NUMBERS, heldHalf, sidesOf } from "@crossy/long-player";
+import type { BackFacts } from "@crossy/long-player";
+import { Baker } from "./back/baker";
 import { Bell, bellAt } from "./bell";
 import { Crystal } from "./crystal";
 import type { CrystalTold, Sizes } from "./crystal";
@@ -20,7 +23,7 @@ import { edgesOf } from "./ground";
 import { lifted } from "./lift";
 import type { Hand } from "./lift";
 import { poseOf, sunk } from "./lying";
-import type { FloorChair, Look, Pressed } from "./look";
+import type { FloorChair, Look } from "./look";
 import { Eye, LEVEL, add, clamp, mix, smooth, times, turn } from "./math";
 import type { Pose, V3 } from "./math";
 import { THICK } from "./measures";
@@ -60,8 +63,8 @@ export interface StageEvents {
   look(looking: Looking): void;
   /** Closer in than all of it, or back. */
   near(near: boolean): void;
-  /** The words for the back of a puzzle. */
-  underside(tile: CrewTile): Pressed;
+  /** What the back of a puzzle says. */
+  back(tile: CrewTile): BackFacts;
   sound(on: boolean): void;
   pressing(what: Pressing | null): void;
   /** The whole floor plays, or has stopped. */
@@ -100,6 +103,8 @@ const RESTS_FOR = 0.35;
 const BELL_LEANS = 0.76;
 /** The card's height with three lines on it, and what is between it and the table. */
 const PLATE_HIGH = 90;
+/** Seconds the back of a puzzle takes to come up on its clay, where it was not ready. */
+const COMES = NUMBERS.hand.comes;
 /** Seconds what a press said stays to be read. */
 const READ = 0.9;
 /** How much of its colour a board keeps away from the light, by day and by night. */
@@ -145,9 +150,14 @@ export class Stage {
   /** Into a puzzle, and out again if nothing comes of it. */
   private through: { k: number; told: boolean; since: number } | null = null;
   private said: { what: Pressing; left: number } | null = null;
-  /** The puzzle the words are about, or the table; and one whose back is still to be written. */
+  /** The puzzle the words are about, or the table. */
   private looked: Slab | "table" | null = null;
-  private unwritten: CrewTile | null = null;
+  /** The back of the puzzle in the hand: which it is, and how far it has come up on the clay. */
+  private itsBack = { key: "", there: 0 };
+  private readonly baker = new Baker((key, baked) => {
+    this.painter.undersides.keep(key, baked);
+    this.wake();
+  });
   private square = -1;
   private figuresHere = 1;
   private readonly asked = new Set<string>();
@@ -225,9 +235,8 @@ export class Stage {
     this.look = look;
     this.world.atRest = look.dark ? RESTS.night : RESTS.day;
     this.painter.dress(look);
-    this.unwritten =
-      this.world.up?.tile ??
-      (this.looked === "table" ? null : (this.looked?.tile ?? null));
+    const inHand = (this.world.up ?? this.falls)?.tile ?? null;
+    if (inHand !== null) this.bakeBack(inHand);
     this.wake();
   }
   private chairs: readonly FloorChair[] = [];
@@ -266,6 +275,7 @@ export class Stage {
   /** Somebody has come. The light comes up in the crystal, goes out over the floor once, and settles. */
   private arrive(): void {
     this.glow.light();
+    if (this.full) this.baker.ready();
     if (this.world.still) return;
     this.arriving = ARRIVES;
     if (this.full && this.teaches) this.rested = 0;
@@ -281,7 +291,6 @@ export class Stage {
   private lookAt(slab: Slab | null, placed: number | null = null): void {
     this.looked = slab;
     this.world.herd.shown = null;
-    if (slab?.tile != null) this.unwritten = slab.tile;
     this.events.look({
       tile: slab?.tile ?? null,
       placed,
@@ -378,7 +387,6 @@ export class Stage {
   }
   turnOver(): void {
     if (this.world.up === null) return;
-    this.write();
     this.tilt.turnOver();
     this.wake();
   }
@@ -439,7 +447,30 @@ export class Stage {
     this.tilt.arrives();
     this.world.take(slab);
     this.world.kept = null;
+    this.bakeBack(slab.tile);
     this.lookAt(slab);
+  }
+  /**
+   * Its back is baked as it leaves the floor, and is there by the time a hand has turned it. Where it is not, the
+   * back is the clay it is made of and what is on it comes up.
+   */
+  private bakeBack(tile: CrewTile): void {
+    const { undersides } = this.painter;
+    const { dark } = this;
+    const back = this.events.back(tile);
+    const key = JSON.stringify([tile.gameId, dark, back]);
+    this.itsBack = { key, there: undersides.has(key) ? 1 : 0 };
+    if (undersides.has(key)) return;
+    this.baker.want(key, { back, dark });
+  }
+  /** Not seen, it is there at once. */
+  private stepBack(dt: number): boolean {
+    const { itsBack: under } = this;
+    if (under.there >= 1 || !this.painter.undersides.has(under.key))
+      return false;
+    const seen = this.tilt.backs && !this.world.still;
+    under.there = seen ? Math.min(1, under.there + dt / COMES) : 1;
+    return true;
   }
   putBack(): void {
     this.top.raise(false);
@@ -758,7 +789,6 @@ export class Stage {
     if (slab === null) return;
     if (this.push.by === "hold") this.push.by = null;
     this.tilt.drag(grip.x - grip.x0, grip.y - grip.y0, this.hand.r);
-    if (this.tilt.a > 0.2) this.write();
     const { shows } = this.tilt;
     if (shows !== null) {
       this.world.play(slab, "hand", shows);
@@ -996,8 +1026,7 @@ export class Stage {
       now - this.wheel.last > 150
     )
       this.push.by = null;
-    // What is on the back of a puzzle is written once nothing else is to be done.
-    if (this.advance(clamp(ms / 1000, 0.001, 0.05)) || this.write())
+    if (this.advance(clamp(ms / 1000, 0.001, 0.05)))
       this.raf = requestAnimationFrame((next) => this.tick(next));
   }
   /** One late frame is anything; a run of them is a slow chip. */
@@ -1009,13 +1038,6 @@ export class Stage {
     this.density = Math.max(1, this.density - 0.35);
     const { w, h } = this.view.frame;
     this.painter.resize(w, h, this.density);
-  }
-  private write(): boolean {
-    const tile = this.unwritten;
-    this.unwritten = null;
-    if (tile === null) return false;
-    this.painter.press(tile, this.events.underside(tile));
-    return true;
   }
 
   /** Step everything by `dt` seconds and draw it. False once nothing moves. */
@@ -1037,8 +1059,10 @@ export class Stage {
     }
     busy = this.crystal.step(dt, this.sizes()) || busy;
     const up = world.up;
-    if (up !== null || this.falls !== null)
+    if (up !== null || this.falls !== null) {
       busy = this.tilt.step(dt, up?.at ?? 1, world.still) || busy;
+      busy = this.stepBack(dt) || busy;
+    }
     const under = this.crystal.home
       ? null
       : (up ?? world.slabAt(this.crystal.x, this.crystal.y));
@@ -1227,10 +1251,18 @@ export class Stage {
             }
           : null,
       back: tilt.backs,
+      half: this.backHalf(slab),
+      under: this.itsBack,
       glow: times(glow.tone, strong),
     };
   }
 
+  /** At rest it is as large on the screen as the front is there, through the glass. */
+  private backHalf(slab: Slab | null): readonly [number, number] {
+    const { rows, cols } = slab?.tile ?? { rows: 1, cols: 1 };
+    const { eye, hand, tilt } = this;
+    return heldHalf(sidesOf(rows, cols), eye.f / hand.r, tilt.a);
+  }
   private light(low: Pose, up: number): Light {
     const { frame, whole, cam } = this.view;
     const { glow } = this;
@@ -1410,6 +1442,7 @@ export class Stage {
     this.off.abort();
     cancelAnimationFrame(this.raf);
     this.sound.close();
+    this.baker.close();
     this.painter.dispose();
     this.canvas.remove();
   }

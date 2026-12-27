@@ -244,7 +244,7 @@ describe("a crew's solved puzzles laid out", () => {
       expect(keys).toHaveLength(10);
       expect(keys.filter((k) => k.tabIndex === 0)).toHaveLength(1);
       expect(keys[0]!.textContent).toMatch(
-        /^Second Breakfast\..*You and Theo$/,
+        /^Second Breakfast\..*You and Theo\. No\. 10$/,
       );
       await screen.press(keys[3]!);
       expect(stage.calls).toContain(`closer ${keys[3]!.dataset["puzzle"]}`);

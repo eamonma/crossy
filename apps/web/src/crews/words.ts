@@ -84,6 +84,17 @@ export function sayTime(seconds: number): string {
   return all % 60 === 0 ? hours : C.time.hoursMinutes({ hours, minutes });
 }
 
+/** The same time where there is hardly room for it: "1 hr 12 min". */
+export function sayTimeBriefly(seconds: number): string {
+  const all = Math.round(seconds / 60);
+  const { brief } = C.time;
+  if (all < 1) return brief.underMinute;
+  const minutes = brief.minutes({ count: all % 60 });
+  if (all < 60) return minutes;
+  const hours = brief.hours({ count: Math.floor(all / 60) });
+  return all % 60 === 0 ? hours : C.time.hoursMinutes({ hours, minutes });
+}
+
 /** Why something came to nothing, where the screen has no better words of its own. */
 export function sayWhyNot(problem: WhyNot): string {
   switch (problem.why) {

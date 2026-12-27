@@ -1,0 +1,318 @@
+{
+  "purpose": "What stands on the label, and where (README.md).",
+  "within": {
+    "length": 0.02
+  },
+  "label": [
+    {
+      "name": "a short title is one line",
+      "given": {
+        "title": "Espresso",
+        "facts": ["19 Sep 2026", "2 min"],
+        "r": 264.0
+      },
+      "then": [
+        {
+          "words": "Espresso",
+          "high": 44,
+          "y": -30.0
+        },
+        {
+          "words": "19 Sep 2026",
+          "high": 36,
+          "y": 66.0
+        },
+        {
+          "words": "2 min",
+          "high": 36,
+          "y": 114.96
+        }
+      ]
+    },
+    {
+      "name": "three words on one line",
+      "given": {
+        "title": "Off the Rails",
+        "facts": ["13 Dec 2026", "1 hr 52 min"],
+        "r": 225.0
+      },
+      "then": [
+        {
+          "words": "Off the Rails",
+          "high": 44,
+          "y": -30.0
+        },
+        {
+          "words": "13 Dec 2026",
+          "high": 36,
+          "y": 66.0
+        },
+        {
+          "words": "1 hr 52 min",
+          "high": 36,
+          "y": 114.96
+        }
+      ]
+    },
+    {
+      "name": "two lines",
+      "given": {
+        "title": "Second Breakfast",
+        "facts": ["22 Dec 2026", "41 min"],
+        "r": 225.0
+      },
+      "then": [
+        {
+          "words": "Second",
+          "high": 44,
+          "y": -88.08
+        },
+        {
+          "words": "Breakfast",
+          "high": 44,
+          "y": -30.0
+        },
+        {
+          "words": "22 Dec 2026",
+          "high": 36,
+          "y": 66.0
+        },
+        {
+          "words": "41 min",
+          "high": 36,
+          "y": 114.96
+        }
+      ]
+    },
+    {
+      "name": "four lines, for a long one",
+      "given": {
+        "title": "A Short History of Nearly Every Sandwich",
+        "facts": ["30 Nov 2026", "2 hr 14 min"],
+        "r": 225.0
+      },
+      "then": [
+        {
+          "words": "A Short",
+          "high": 32,
+          "y": -156.72
+        },
+        {
+          "words": "History of",
+          "high": 32,
+          "y": -114.48
+        },
+        {
+          "words": "Nearly Every",
+          "high": 32,
+          "y": -72.24
+        },
+        {
+          "words": "Sandwich",
+          "high": 32,
+          "y": -30.0
+        },
+        {
+          "words": "30 Nov 2026",
+          "high": 36,
+          "y": 66.0
+        },
+        {
+          "words": "2 hr 14 min",
+          "high": 36,
+          "y": 114.96
+        }
+      ]
+    },
+    {
+      "name": "no time is known: the day alone",
+      "given": {
+        "title": "Left Luggage",
+        "facts": ["15 Nov 2026"],
+        "r": 225.0
+      },
+      "then": [
+        {
+          "words": "Left Luggage",
+          "high": 44,
+          "y": -30.0
+        },
+        {
+          "words": "15 Nov 2026",
+          "high": 36,
+          "y": 66.0
+        }
+      ]
+    },
+    {
+      "name": "no title: the puzzle by its size, as everywhere",
+      "given": {
+        "title": "15 × 16 crossword",
+        "facts": ["15 Nov 2026", "51 min"],
+        "r": 225.0
+      },
+      "then": [
+        {
+          "words": "15 × 16",
+          "high": 44,
+          "y": -88.08
+        },
+        {
+          "words": "crossword",
+          "high": 44,
+          "y": -30.0
+        },
+        {
+          "words": "15 Nov 2026",
+          "high": 36,
+          "y": 66.0
+        },
+        {
+          "words": "51 min",
+          "high": 36,
+          "y": 114.96
+        }
+      ]
+    },
+    {
+      "name": "a title nothing holds ends in an ellipsis",
+      "given": {
+        "title": "The Extraordinarily Long and Complicated Tale of the Very Last Sandwich in All of Christendom",
+        "facts": ["22 Dec 2026", "41 min"],
+        "r": 225.0
+      },
+      "then": [
+        {
+          "words": "The",
+          "high": 32,
+          "y": -114.48
+        },
+        {
+          "words": "Extraordinarily",
+          "high": 32,
+          "y": -72.24
+        },
+        {
+          "words": "Long and Complic…",
+          "high": 32,
+          "y": -30.0
+        },
+        {
+          "words": "22 Dec 2026",
+          "high": 36,
+          "y": 66.0
+        },
+        {
+          "words": "41 min",
+          "high": 36,
+          "y": 114.96
+        }
+      ]
+    },
+    {
+      "name": "one word nothing holds",
+      "given": {
+        "title": "Donaudampfschifffahrtsgesellschaftskapitän",
+        "facts": ["22. Dez. 2026", "41 Min."],
+        "r": 225.0
+      },
+      "then": [
+        {
+          "words": "Donaudampf…",
+          "high": 32,
+          "y": -30.0
+        },
+        {
+          "words": "22. Dez. 2026",
+          "high": 36,
+          "y": 66.0
+        },
+        {
+          "words": "41 Min.",
+          "high": 36,
+          "y": 114.96
+        }
+      ]
+    },
+    {
+      "name": "a small label sets the day smaller",
+      "given": {
+        "title": "Tall Story",
+        "facts": ["30 Nov 2026", "2 hr 14 min"],
+        "r": 165.0
+      },
+      "then": [
+        {
+          "words": "Tall Story",
+          "high": 44,
+          "y": -30.0
+        },
+        {
+          "words": "30 Nov 2026",
+          "high": 31,
+          "y": 61.0
+        },
+        {
+          "words": "2 hr 14 min",
+          "high": 31,
+          "y": 103.16
+        }
+      ]
+    },
+    {
+      "name": "the smallest there is breaks it, and shortens nothing",
+      "given": {
+        "title": "Tall Story",
+        "facts": ["30 Nov 2026", "41 min"],
+        "r": 151.28
+      },
+      "then": [
+        {
+          "words": "Tall",
+          "high": 43,
+          "y": -86.76
+        },
+        {
+          "words": "Story",
+          "high": 43,
+          "y": -30.0
+        },
+        {
+          "words": "30 Nov 2026",
+          "high": 30,
+          "y": 60.0
+        },
+        {
+          "words": "41 min",
+          "high": 30,
+          "y": 100.8
+        }
+      ]
+    },
+    {
+      "name": "the day in the phone's own face",
+      "given": {
+        "title": "さくら",
+        "facts": ["2026年12月22日", "41分"],
+        "r": 225.0
+      },
+      "then": [
+        {
+          "words": "さくら",
+          "high": 44,
+          "y": -30.0
+        },
+        {
+          "words": "2026年12月22日",
+          "high": 36,
+          "y": 66.0
+        },
+        {
+          "words": "41分",
+          "high": 36,
+          "y": 114.96
+        }
+      ]
+    }
+  ]
+}
