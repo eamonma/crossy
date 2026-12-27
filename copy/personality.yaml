@@ -18,7 +18,8 @@
 surface: personality
 platforms: [web, ios, android, server]
 banned:
-  only: Someone with one square looks as good as everyone (PERSONALITIES.md, the words).
+  only placed: Someone with one square looks as good as everyone (PERSONALITIES.md, the words).
+  placed only: Someone with one square looks as good as everyone (PERSONALITIES.md, the words).
   just: Someone with one square looks as good as everyone (PERSONALITIES.md, the words).
   most: Nobody is ranked. Say what the person did (PERSONALITIES.md, the words).
   best: Nobody is ranked. Say what the person did (PERSONALITIES.md, the words).
@@ -56,6 +57,10 @@ messages:
     text: Everyone
     platforms: [web, ios, android]
     note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+  personality.onlyYou:
+    text: Only you
+    platforms: [web, ios, android]
+    note: The button under everyone's sentence that puts it away and leaves the reader's own. It stands where Everyone stood.
   personality.everyoneName:
     text: What everyone was like
     platforms: [web, ios, android]

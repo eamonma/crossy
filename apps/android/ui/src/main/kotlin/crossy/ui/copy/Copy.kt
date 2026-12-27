@@ -3759,6 +3759,12 @@ object Copy {
         val everyone: String get() = CopyRuntime.string(R.string.personality_everyone)
 
         /**
+         * Only you
+         * Note: The button under everyone's sentence that puts it away and leaves the reader's own. It stands where Everyone stood.
+         */
+        val onlyYou: String get() = CopyRuntime.string(R.string.personality_only_you)
+
+        /**
          * What everyone was like
          * Note: Spoken name of the part of a finished room that says what each person was like. Not visible.
          */

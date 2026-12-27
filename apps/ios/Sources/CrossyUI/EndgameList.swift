@@ -34,8 +34,15 @@ struct EndgameListForm: View {
     /// The remote (Room/RoomFollower.swift): with a TV paired the steps drive the room, and the
     /// list follows it by pick. Nil, or hidden with no TV: the list is the person's alone.
     var remote: RoomFollower? = nil
-    /// What everyone was like, before the moments, and scrolling with them (Personalities/).
+    /// What everyone was like, and the next puzzle, after the last moment and scrolling with the moments
+    /// (EndgameTail).
     var personalities: PersonalitiesRoom? = nil
+    var next: FinishNext? = nil
+    /// Whose squares are lit on the finished board, and what puts them out as it leaves its rest.
+    var light: PersonalityLight? = nil
+    var release: () -> Void = {}
+    /// Stepping back from the finished board to everyone round it (Around/). Nil where there is no way to.
+    var around: AroundBoard? = nil
 
     private let numbers = EndgamePaperNumbers.ios
 
@@ -87,7 +94,7 @@ struct EndgameListForm: View {
         let detailNow = detail
         // One person's squares, on the finished board; a moment chosen or a word takes them off it.
         let light =
-            chosenNow == list.end && detailNow == nil ? personalities?.light(model) : nil
+            chosenNow == list.end && detailNow == nil ? light : nil
         TimelineView(.animation(minimumInterval: nil, paused: !awake && detailNow?.running != true)) {
             timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
@@ -100,10 +107,12 @@ struct EndgameListForm: View {
                     reading: model.boardReading(
                         boardWord, snapshot: snapshot,
                         adjust: { boardWord = model.reading.adjusted(boardWord, by: $0) },
-                        open: { word in detail?.word.clue == word.clue ? () : show(word, cell: nil) })
+                        open: { word in detail?.word.clue == word.clue ? () : show(word, cell: nil) }),
+                    around: around
                 )
                 .contentShape(Rectangle())
                 .gesture(boardTap)
+                .modifier(StageStepsBack(around: around, camera: camera, puzzle: model.puzzle))
                 .offset(x: viewport.minX, y: viewport.minY)
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.board))
 
@@ -174,7 +183,7 @@ struct EndgameListForm: View {
                         ground: ground)
                 }
             }
-            // The room reads in one order: the board, the head (or Story), the bar, the list.
+            // The room reads in one order: the board, the head (or Story), the list, the bar.
             .accessibilityElement(children: .contain)
             .onChange(of: detailNow.flatMap { d in parts.map { d.done(at: t, clock: $0.clock) } } ?? false) {
                 _, done in
@@ -205,8 +214,15 @@ struct EndgameListForm: View {
         .onAppear { followPlayer() }
         .onChange(of: remote == nil) { _, _ in followPlayer() }
         .onChange(of: light) { _, _ in wake() }
+        // Two fingers took the board: the one that landed first opens nothing.
+        .onChange(of: around?.model.isShown == true) { _, back in
+            if back {
+                press = nil
+                if let key = reactions { reactDriver(key).close() }
+            }
+        }
         .onChange(of: chosenNow == list.end && detailNow == nil) { _, rests in
-            if !rests { personalities?.press.release() }
+            if !rests { release() }
         }
         .onChange(of: folded) { _, now in
             guard now, var d = detail, d.running, let parts = model.story(d.word) else { return }
@@ -250,7 +266,8 @@ struct EndgameListForm: View {
 
             listView(p, chosen: chosen)
                 .padding(.top, numbers.runningLine)
-                .accessibilitySortPriority(EndgameReadingOrder.priority(.record))
+                // A short list, and it ends on the finished board and what follows: before the controls.
+                .accessibilitySortPriority(EndgameReadingOrder.priority(.finish))
 
             head(p, chosen: chosen, pos: pos)
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.head))
@@ -285,26 +302,37 @@ struct EndgameListForm: View {
     private func listView(_ p: EndgamePaperPage, chosen: Int) -> some View {
         let sentence = EndgameType.step(atMost: numbers.sentence) * p.type
         let glass = p.height - p.glassTop
+        let height = max(0, p.height - numbers.runningLine)
+        let hasMore = personalities != nil || next != nil
         return ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if let personalities {
-                        words(personalities, p: p).id(Self.wordsID)
-                    }
                     ForEach(list.items) { item in
                         listRow(item, p: p, sentence: sentence, chosen: item.id == chosen)
                             .id(item.id)
                     }
-                    if let foot = list.foot {
-                        Text(verbatim: foot)
-                            .font(.system(size: EndgameType.time * p.small, weight: .medium))
-                            .foregroundStyle(ink.opacity(EndgameType.quiet))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(width: p.column, alignment: .leading)
-                            .padding(.leading, p.textX)
-                            .padding(.top, sentence * 0.6)
-                            .id(Self.footID)
+                    VStack(alignment: .leading, spacing: 18 * p.type) {
+                        if let personalities {
+                            words(personalities, p: p)
+                        }
+                        if let next {
+                            FinishNextRow(next: next, ground: ground, scale: p.type)
+                                .padding(.leading, p.textX)
+                                .padding(.trailing, numbers.trailing)
+                        }
+                        if let foot = list.foot {
+                            Text(verbatim: foot)
+                                .font(.system(size: EndgameType.time * p.small, weight: .medium))
+                                .foregroundStyle(ink.opacity(EndgameType.quiet))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(width: p.column, alignment: .leading)
+                                .padding(.leading, p.textX)
+                        }
                     }
+                    .padding(.top, hasMore ? 0 : sentence * 0.6)
+                    // Tall enough for Finished board to stand one row down from the top, whatever is said.
+                    .frame(minHeight: hasMore ? max(0, height - glass - 3 * p.pitch) : nil, alignment: .topLeading)
+                    .id(Self.footID)
                 }
                 .padding(.top, 4)
                 .frame(width: p.width, alignment: .leading)
@@ -315,21 +343,23 @@ struct EndgameListForm: View {
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .modifier(PageFade(height: 24))
-            .frame(width: p.width, height: max(0, p.height - numbers.runningLine))
-            // What everyone was like comes first where there is any of it, else the last moment.
-            .onAppear {
-                if personalities == nil { proxy.scrollTo(sighted(chosen), anchor: .bottom) }
+            .frame(width: p.width, height: height)
+            .onAppear { sight(chosen, proxy, p, height: height) }
+            .onChange(of: hasMore) { _, more in
+                if more, chosen == list.end { sight(chosen, proxy, p, height: height) }
             }
-            .onChange(of: personalities == nil) { _, none in
-                if !none, chosen == list.end { proxy.scrollTo(Self.wordsID, anchor: .top) }
+            // The line about whoever is pressed, which has their id (PersonalityWordsView), out from under the
+            // bar.
+            .onChange(of: light?.userId) { _, lit in
+                guard let lit, personalities?.isOpen == true else { return }
+                if still { proxy.scrollTo(lit) } else { withAnimation(.easeInOut(duration: 0.28)) { proxy.scrollTo(lit) } }
             }
             .onChange(of: chosen) { _, next in
-                // Into sight at once under Reduce Motion; on an ease otherwise. Never centred, so
-                // a row already in sight stays where it is.
+                // Into sight at once under Reduce Motion; on an ease otherwise.
                 if still {
-                    proxy.scrollTo(sighted(next))
+                    sight(next, proxy, p, height: height)
                 } else {
-                    withAnimation(.easeInOut(duration: 0.28)) { proxy.scrollTo(sighted(next)) }
+                    withAnimation(.easeInOut(duration: 0.28)) { sight(next, proxy, p, height: height) }
                 }
             }
         }
@@ -337,35 +367,40 @@ struct EndgameListForm: View {
         .accessibilityLabel(Text(verbatim: Copy.endgame.moments.name))
     }
 
-    /// The foot line's place in the list: no row's id, which are never negative.
+    /// The foot's place in the list: no row's id, which are never negative.
     private static let footID = -1
-    /// The sentence's.
-    private static let wordsID = -2
 
-    /// The sentence, and the moments' own heading under it. A tap reads the part it lands on.
+    /// Bring a chosen row into sight. A row already there stays where it is, so nothing is centred. The
+    /// finished board stands one row down from the top, with what follows it under it; with nothing to
+    /// follow, whatever is at the foot comes clear of the bar.
+    private func sight(_ id: Int, _ proxy: ScrollViewProxy, _ p: EndgamePaperPage, height: CGFloat) {
+        guard id == list.end else { return proxy.scrollTo(id) }
+        guard personalities != nil || next != nil else {
+            return proxy.scrollTo(list.foot == nil ? id : Self.footID, anchor: .bottom)
+        }
+        proxy.scrollTo(id, anchor: UnitPoint(x: 0, y: Self.oneRowDown(p, height: height)))
+    }
+
+    /// Where Finished board's row lines up with the list to stand one row down from its top, as the anchor
+    /// that asks for it: the same share of the way down the row and down the list.
+    static func oneRowDown(_ p: EndgamePaperPage, height: CGFloat) -> CGFloat {
+        let seen = height - (p.height - p.glassTop) - 8
+        return min(0.5, p.pitch / max(1, seen - p.pitch))
+    }
+
+    /// The sentence. A tap reads the part it lands on.
     private func words(_ room: PersonalitiesRoom, p: EndgamePaperPage) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PersonalitiesPlaced(
-                told: room.told, open: room.press.isOpen, lit: room.lit, people: people, ground: ground,
-                scale: p.type, width: p.column, room: nil, measured: PersonalityMeasured(),
-                press: pressWords, onTargets: { wordTargets = $0 }, onMeasure: { _ in }
-            )
-            .padding(.leading, p.textX)
-            .padding(.vertical, 8)
-            .frame(width: p.width, alignment: .leading)
-            .contentShape(Rectangle())
-            .coordinateSpace(.named(PersonalityType.space))
-            .onTapGesture(coordinateSpace: .local) { point in
-                if let target = PersonalityTarget.hit(point, in: wordTargets) { pressWords(target) }
-            }
-            if !list.items.isEmpty {
-                Text(verbatim: Copy.endgame.moments.name)
-                    .font(.system(size: EndgameType.time * p.small, weight: .medium))
-                    .foregroundStyle(ink.opacity(EndgameType.quiet))
-                    .padding(.leading, p.textX)
-                    .padding(.top, 14)
-                    .accessibilityAddTraits(.isHeader)
-            }
+        PersonalityWordsView(
+            told: room.told, open: room.press.isOpen, lit: light?.userId, people: people, ground: ground,
+            scale: p.type, press: pressWords, onTargets: { wordTargets = $0 }
+        )
+        .padding(.leading, p.textX)
+        .padding(.trailing, numbers.trailing)
+        .padding(.top, EndgameTail.notch)
+        .contentShape(Rectangle())
+        .coordinateSpace(.named(PersonalityType.space))
+        .onTapGesture(coordinateSpace: .local) { point in
+            if let target = PersonalityTarget.hit(point, in: wordTargets) { pressWords(target) }
         }
     }
 
@@ -385,12 +420,6 @@ struct EndgameListForm: View {
         }
         if let said { announce(said) }
         wake()
-    }
-
-    /// What comes into sight for a chosen row: the row, or on the finished board the foot line
-    /// under it, so the line clears the bar.
-    private func sighted(_ id: Int) -> Int {
-        id == list.end && list.foot != nil ? Self.footID : id
     }
 
     /// One pick: its time hung in the margin, its sentence past it as a headline over its deck,
@@ -604,7 +633,7 @@ struct EndgameListForm: View {
         // The room's clue list (18.5.4): the word a clue names.
         case .openClue(let clue): openClue(clue)
         // Nothing travels here: a held swipe or pull moves nothing.
-        case .toggle, .hold, .freeze, .swipeWord, .pullWord, .letGoWord: break
+        case .toggle, .hold, .freeze, .touchPage, .dragPage, .swipeWord, .pullWord, .letGoWord: break
         case .closeStory: close()
         // The key held in the glass, the finger over a slot. No press opens a fan here.
         case .react(let cell, let slot):
@@ -674,6 +703,8 @@ struct EndgameListForm: View {
     private var boardTap: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
+                // The other finger has come down, and the two of them have the board.
+                if around?.model.isShown == true { return }
                 if press?.origin != value.startLocation {
                     press = (now, value.startLocation)
                     // A standing fan yields to a touch on the board, which still lands.

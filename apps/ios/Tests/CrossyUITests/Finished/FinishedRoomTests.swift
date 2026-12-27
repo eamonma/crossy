@@ -1,0 +1,117 @@
+#if canImport(AppKit)
+    import AppKit
+    import CrossyDesign
+    import CrossyProtocol
+    import SwiftUI
+    import XCTest
+
+    @testable import CrossyUI
+
+    // The finished room under a finger, whole (EndgameTail, StageStepsBack): the page goes on past Finished
+    // board with the board as it was, the same finger goes back into the solve, what follows is pressed
+    // where it is drawn, and everyone stands round the finished board and lights what they placed on it.
+
+    @MainActor
+    final class FinishedRoomTests: XCTestCase {
+        private func crews() async -> (CrewsModel, CrewBrief) {
+            let server = CrewsStandIn()
+            UserDefaults.standard.removePersistentDomain(forName: "FinishedRoomTests")
+            let crews = CrewsModel(
+                port: server, shelf: CrewsShelfStore(UserDefaults(suiteName: "FinishedRoomTests")!))
+            let people = EndgameFixtures.room("five").members.enumerated().map {
+                Sample.person($0.element.userId, $0.element.name, slot: $0.offset)
+            }
+            let crew = Sample.crew("sun", name: "Sunday crew", people)
+            server.crewList = .success([crew])
+            crews.account(people[0].userId, features: ["crews"])
+            await crews.reload()
+            return (crews, crew.brief)
+        }
+
+        /// The last thing to press, at the end of the page: its own height over what the page keeps clear of
+        /// the bar.
+        private func last(_ rig: FinishedRoomRig) -> CGFloat {
+            rig.page.height - rig.phone.safe.bottom - EndgamePaperNumbers.ios.transportLift
+                - EndgamePaperNumbers.ios.transport - EndgameTail.air - 22
+        }
+
+        func test_pastTheLastRowTheBoardStaysFinished_andTheSameFingerGoesBackIntoTheSolve() async throws {
+            let (crews, crew) = await crews()
+            let rig = await FinishedRoomRig(crews: crews, crew: crew).settled()
+            let board = try await rig.shot(of: rig.board)
+            let page = try await rig.shot(of: rig.page)
+
+            await rig.drag(by: -110)
+            let down = try await rig.shot(of: rig.page)
+            XCTAssertNotEqual(down, page, "the page went up")
+            let after = try await rig.shot(of: rig.board)
+            XCTAssertEqual(after, board, "and the board is the finished one, square for square")
+
+            await rig.drag(by: 190)
+            let back = try await rig.shot(of: rig.board)
+            XCTAssertNotEqual(back, board, "the same finger, further up, is in the solve")
+
+            await rig.drag(by: -190)
+            let home = try await rig.shot(of: rig.board)
+            XCTAssertEqual(home, board)
+        }
+
+        func test_theNextPuzzleIsPressedWhereItIsDrawn() async throws {
+            let (crews, crew) = await crews()
+            let rig = await FinishedRoomRig(crews: crews, crew: crew).settled()
+            await rig.drag(by: -200)
+            XCTAssertEqual(rig.chosen, [])
+            await rig.press(120, last(rig))
+            XCTAssertEqual(rig.chosen.map(\.crewId), ["sun"])
+        }
+
+        func test_aPersonsPartLightsTheirSquares_andAgainPutsTheBoardBack() async throws {
+            guard #available(macOS 15, *) else { throw XCTSkip("the parts are found from iOS 18") }
+            let rig = await FinishedRoomRig().settled()
+            let board = try await rig.shot(of: rig.board)
+            await rig.press(100, 168)
+            let lit = try await rig.shot(of: rig.board)
+            XCTAssertNotEqual(lit, board)
+            await rig.press(100, 168)
+            let back = try await rig.shot(of: rig.board)
+            XCTAssertEqual(back, board)
+        }
+
+        func test_everyoneStandsRoundTheFinishedBoard_andAChairLightsWhatTheyPlaced() async throws {
+            let rig = await FinishedRoomRig().settled()
+            XCTAssertFalse(rig.around.isShown, "a finished room never opens stepped back")
+            let board = try await rig.shot(of: rig.board)
+            rig.around.toggle()
+            await rig.rest()
+            XCTAssertTrue(rig.around.motion.isAway)
+            let small = try await rig.shot(of: rig.board)
+
+            let ivo = rig.fixture.members[1].userId
+            let chair = try XCTUnwrap(rig.chair(ivo))
+            await rig.press(round: chair)
+            XCTAssertEqual(rig.around.picked, ivo)
+            let lit = try await rig.shot(of: rig.board)
+            XCTAssertNotEqual(lit, small)
+            await rig.press(round: chair)
+            XCTAssertNil(rig.around.picked)
+            let dark = try await rig.shot(of: rig.board)
+            XCTAssertEqual(dark, small, "the board as it was")
+
+            await rig.press(round: chair)
+            await rig.press(round: CGPoint(x: rig.board.midX, y: rig.board.midY))
+            await rig.rest()
+            XCTAssertFalse(rig.around.isShown)
+            let back = try await rig.shot(of: rig.board)
+            XCTAssertEqual(back, board, "back at its size with nobody lit")
+        }
+
+        func test_goingBackIntoTheSolveBringsTheBoardBack() async throws {
+            let rig = await FinishedRoomRig().settled()
+            rig.around.toggle()
+            await rig.rest()
+            await rig.drag(by: 190)
+            await rig.rest()
+            XCTAssertFalse(rig.around.isShown, "a board at another moment is not the finished one")
+        }
+    }
+#endif

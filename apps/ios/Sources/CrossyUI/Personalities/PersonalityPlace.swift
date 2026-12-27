@@ -1,45 +1,10 @@
-// Where the sentence stands under the board (design/post-game/PERSONALITIES.md): between the running
-// line and the room's bar, over the log, which steps away while the board rests. Pure: the page's own
-// measures in, a place out.
+// Where a finger presses the words (design/post-game/PERSONALITIES.md), and the sizes they are set at.
+// The lines of the open sentence stand as far apart as a finger needs, so what is seen and what is
+// pressed agree: a press on a line goes to the nearest part on it, with nothing dead between the lines
+// or beside a part. Pure: where the parts are drawn in, the one pressed out.
 
 import CoreGraphics
 
-struct PersonalityPlace: Equatable, Sendable {
-    /// The clear space over the words where the running line is empty, and under them, over the bar.
-    static let air: CGFloat = 6
-
-    let top: CGFloat
-    let height: CGFloat
-    /// The titles' credits keep the running line. On a page too short for both they step aside, as they
-    /// do for a caption, and come back with the offer closed or a shorter sentence up.
-    let keepsCredits: Bool
-
-    /// `band` is what the running line holds now, 0 for nothing; `least` the words' height at their
-    /// smallest size.
-    init(glassTop: CGFloat, band: CGFloat, bandIsCredits: Bool, least: CGFloat) {
-        let floor = glassTop - Self.air
-        let under = max(Self.air, band)
-        let aside = bandIsCredits && least > floor - under
-        keepsCredits = !aside
-        top = aside ? Self.air : under
-        height = max(0, floor - top)
-    }
-
-    /// The largest size whose words fit, as an index; the smallest where none do.
-    static func size(_ heights: [CGFloat], in room: CGFloat) -> Int {
-        heights.firstIndex { $0 <= room } ?? max(0, heights.count - 1)
-    }
-
-    /// One drag up or down the page, over words that run `over` points past their place and were drawn
-    /// up `from` when it began: how far they are drawn up now, and what is left for the log. The log
-    /// has nothing past the finish, so a drag up gives it nothing.
-    static func drag(_ dy: CGFloat, from: CGFloat, over: CGFloat) -> (pan: CGFloat, log: CGFloat) {
-        let pan = min(max(0, over), max(0, from - dy))
-        return (pan, max(0, dy - from))
-    }
-}
-
-/// Where a finger can press the words.
 enum PersonalityTarget {
     enum Kind: Hashable, Sendable {
         case person(String)
@@ -47,30 +12,45 @@ enum PersonalityTarget {
         case everyone
     }
 
-    /// A finger's reach past the words: the lines stand closer than a thumb is wide, so the nearest
-    /// part within this takes the press.
-    static let reach: CGFloat = 16
+    /// The least a finger is given, both ways.
+    static let least: CGFloat = 44
 
     static func hit(_ point: CGPoint, in targets: [Kind: [CGRect]]) -> Kind? {
-        var best: (kind: Kind, far: CGFloat)?
-        for (kind, rects) in targets {
-            for r in rects {
-                let far = hypot(
-                    max(r.minX - point.x, 0, point.x - r.maxX), max(r.minY - point.y, 0, point.y - r.maxY))
-                if far <= reach, far < best?.far ?? .infinity { best = (kind, far) }
-            }
+        if let button = targets[.everyone],
+            button.contains(where: { reach(point.x, $0.minX, $0.maxX) <= 16 && holds($0, point.y) })
+        {
+            return .everyone
         }
-        return best?.kind
+        let parts = targets.filter { $0.key != .everyone }.flatMap { kind, rects in rects.map { (kind, $0) } }
+        guard let top = parts.map({ $0.1.midY }).min(), let bottom = parts.map({ $0.1.midY }).max(),
+            point.y >= top - least / 2, point.y <= bottom + least / 2
+        else { return nil }
+        // The line first, then what is nearest along it. A line of plain words is its neighbour's.
+        let line = parts.map(\.1.midY).min { abs($0 - point.y) < abs($1 - point.y) } ?? 0
+        return parts.filter { abs($0.1.midY - line) <= 4 }
+            .min { reach(point.x, $0.1.minX, $0.1.maxX) < reach(point.x, $1.1.minX, $1.1.maxX) }?.0
+    }
+
+    private static func holds(_ rect: CGRect, _ y: CGFloat) -> Bool {
+        abs(y - rect.midY) <= max(least, rect.height) / 2
+    }
+
+    private static func reach(_ x: CGFloat, _ lo: CGFloat, _ hi: CGFloat) -> CGFloat {
+        max(lo - x, 0, x - hi)
     }
 }
 
-/// The sizes the words are set at, the largest first (EndgameType's steps).
-enum PersonalitySizes {
-    static func of(open: Bool) -> [CGFloat] {
-        let top = open ? EndgameType.third : EndgameType.sentence
-        return EndgameType.descent(from: top, to: EndgameType.prose)
-    }
+/// The steps the words are set at (EndgameType). They stand on a page that scrolls, so they keep them.
+enum PersonalitySize {
+    /// The reader's own, and everyone's.
+    static let mine = EndgameType.sentence
+    static let everyone = EndgameType.third
+    /// The counted line, and the button under the words.
+    static let line = EndgameType.prose
+    static let button = EndgameType.control
 
-    /// The counted line under it: two steps down, and never under what is read comfortably.
-    static func line(under size: CGFloat) -> CGFloat { max(EndgameType.control, EndgameType.deck(of: size)) }
+    /// The line spacing that stands two lines of the open sentence a finger's height apart.
+    static func open(_ size: CGFloat) -> CGFloat {
+        max(size * 0.34, PersonalityTarget.least - (size * EndgameType.faceLine).rounded(.down))
+    }
 }

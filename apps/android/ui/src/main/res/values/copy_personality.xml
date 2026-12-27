@@ -11,6 +11,8 @@
     <string name="personality_others">%1$s.</string>
     <!-- Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead. -->
     <string name="personality_everyone">Everyone</string>
+    <!-- The button under everyone's sentence that puts it away and leaves the reader's own. It stands where Everyone stood. -->
+    <string name="personality_only_you">Only you</string>
     <!-- Spoken name of the part of a finished room that says what each person was like. Not visible. -->
     <string name="personality_everyone_name">What everyone was like</string>
     <!-- Spoken hint on a person's part of the sentence. Pressing it lights the squares that person placed, and pressing it again puts the board back. Not visible. -->

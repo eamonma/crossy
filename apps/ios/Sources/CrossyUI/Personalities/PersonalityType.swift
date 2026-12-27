@@ -38,7 +38,7 @@ struct PersonalityTargetsKey: PreferenceKey {
 
 struct PersonalityType: View {
     /// The space the parts are found in: whoever reads a press names itself this.
-    static let space = "personalities"
+    nonisolated static let space = "personalities"
 
     let runs: [PersonalityRun]
     let size: CGFloat

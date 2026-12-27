@@ -3108,6 +3108,10 @@ public enum Copy {
         /// Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
         public static var everyone: String { CopyTable.string("personality.everyone", "Personality") }
 
+        /// Only you
+        /// Note: The button under everyone's sentence that puts it away and leaves the reader's own. It stands where Everyone stood.
+        public static var onlyYou: String { CopyTable.string("personality.onlyYou", "Personality") }
+
         /// What everyone was like
         /// Note: Spoken name of the part of a finished room that says what each person was like. Not visible.
         public static var everyoneName: String { CopyTable.string("personality.everyoneName", "Personality") }

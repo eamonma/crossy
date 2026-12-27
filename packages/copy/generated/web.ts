@@ -4951,6 +4951,11 @@ export const personality = {
    */
   everyone: "Everyone",
   /**
+   * Only you
+   * Note: The button under everyone's sentence that puts it away and leaves the reader's own. It stands where Everyone stood.
+   */
+  onlyYou: "Only you",
+  /**
    * What everyone was like
    * Note: Spoken name of the part of a finished room that says what each person was like. Not visible.
    */
