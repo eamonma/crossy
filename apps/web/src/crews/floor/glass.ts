@@ -15,6 +15,9 @@ export const CAP = (() => {
   return { r, z: HIGH - r };
 })();
 
+/** The middle of what is held is this far over its foot, and it is turned about that. */
+export const MIDDLE = HIGH * 0.42;
+
 /** Pixels a side of the picture below. */
 export const CAUSTIC = 384;
 /** How far the picture goes, in the crystal's own radii. */

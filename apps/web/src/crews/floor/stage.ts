@@ -10,7 +10,7 @@ import { standingOn } from "@crossy/protocol";
 import type { CrewStone, CrewTile, TilePlace } from "@crossy/protocol";
 import { LEAN, focal, toFloor, toScreen } from "./camera";
 import type { Box, Frame } from "./camera";
-import { NUMBERS } from "@crossy/long-player";
+import { NUMBERS, heldHalf, sidesOf } from "@crossy/long-player";
 import type { BackFacts } from "@crossy/long-player";
 import { Baker } from "./back/baker";
 import { Bell, bellAt } from "./bell";
@@ -1251,11 +1251,18 @@ export class Stage {
             }
           : null,
       back: tilt.backs,
+      half: this.backHalf(slab),
       under: this.itsBack,
       glow: times(glow.tone, strong),
     };
   }
 
+  /** At rest it is as large on the screen as the front is there, through the glass. */
+  private backHalf(slab: Slab | null): readonly [number, number] {
+    const { rows, cols } = slab?.tile ?? { rows: 1, cols: 1 };
+    const { eye, hand, tilt } = this;
+    return heldHalf(sidesOf(rows, cols), eye.f / hand.r, tilt.a);
+  }
   private light(low: Pose, up: number): Light {
     const { frame, whole, cam } = this.view;
     const { glow } = this;

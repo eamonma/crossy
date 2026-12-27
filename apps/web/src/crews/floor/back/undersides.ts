@@ -12,8 +12,8 @@ import { UNDER_FS, UNDER_VS } from "./shader";
 const BOARD = 1024;
 const SIZES = 4;
 const KEEPS = 3;
-/** How much of it a puzzle takes, as the front does (painter.ts, `drawBoard`). */
-const SHARE = 0.95;
+/** How much of it the longer side of a puzzle takes: nearly all, and room for a smooth edge. */
+const SHARE = 0.98;
 
 /** The back of a puzzle: which it is, and how far it has come up on the clay, 0 to 1. */
 export interface UnderNow {
@@ -106,10 +106,15 @@ export class Undersides {
     return texture;
   }
 
-  /** `size` is the slab's, and `pose` how the crystal has it. */
+  /** Half of the whole picture, when half the sides of the puzzle in it are these. */
+  static across(half: readonly [number, number]): number {
+    return Math.max(...half) / SHARE;
+  }
+
+  /** `half` is half its sides as it lies on the crystal's foot, and `pose` how the crystal has that. */
   draw(
     now: UnderNow | null,
-    size: readonly [number, number],
+    half: readonly [number, number],
     { q }: Pose,
     eye: Eye,
     dark: boolean,
@@ -152,8 +157,8 @@ export class Undersides {
       ["uPin", kept?.pin ?? [0, 0, 0]],
     ] as const)
       gl.uniform3fv(at[name]!, floats(value));
-    const longer = Math.max(...size);
-    const [w, h] = [size[0] / longer, size[1] / longer];
+    const most = Math.max(...half);
+    const [w, h] = [half[0] / most, half[1] / most];
     gl.uniform2f(at["uSize"]!, w, h);
     gl.uniform2f(at["uShare"]!, w * SHARE, h * SHARE);
     gl.uniform1f(at["uThere"]!, kept === undefined ? 0 : now!.there);

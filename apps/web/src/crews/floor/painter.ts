@@ -1,6 +1,7 @@
 // Draws the floor: one WebGL 2 canvas and no library. What each puzzle shows is baked as numbers (bake.ts), the
 // shapes are mesh.ts, how light falls is shaders.ts and what the crystal does with it is glass.ts. Given what
 // is to be seen (`Scene`) it draws that and keeps nothing of it.
+import { NUMBERS } from "@crossy/long-player";
 import type { CrewTile } from "@crossy/protocol";
 import { BLOCKS, FIELD, NO_SLOT, blocksOf, fieldOf, squaresOf } from "./bake";
 import type { Rgb } from "./bake";
@@ -35,6 +36,7 @@ import {
   bellFootMesh,
   chairMesh,
   domeMesh,
+  plateMesh,
   slabMesh,
   tableMesh,
 } from "./mesh";
@@ -96,6 +98,8 @@ export interface GemNow {
   /** The slab held in it, and which side of that faces the reader. */
   readonly holds: SlabNow | null;
   readonly back: boolean;
+  /** Half the sides of its back, in the crystal's radii. */
+  readonly half: readonly [number, number];
   /** What its back has on it, or null while that is the clay alone. */
   readonly under: UnderNow | null;
   /** The light in it. */
@@ -152,7 +156,13 @@ export class Painter {
   };
   private readonly shade: { vao: WebGLVertexArrayObject; rows: WebGLBuffer };
   private readonly shapes: Record<
-    "table" | "bellFoot" | "bellDome" | "bellButton" | "chair" | "dome",
+    | "table"
+    | "bellFoot"
+    | "bellDome"
+    | "bellButton"
+    | "chair"
+    | "dome"
+    | "plate",
     { vao: WebGLVertexArrayObject; n: number }
   >;
   private readonly figures: WebGLTexture;
@@ -227,6 +237,7 @@ export class Painter {
       bellButton: shape(bellButtonMesh()),
       chair: shape(chairMesh()),
       dome: shape(domeMesh()),
+      plate: shape(plateMesh(1)),
     };
     gl.bindVertexArray(null);
     this.figures = stack(gl, FIGURE, KINDS, gl.RGBA8);
@@ -378,7 +389,7 @@ export class Painter {
     if (gem.holds !== null) {
       if (gem.back)
         this.undersides.draw(
-          ...([gem.under, gem.holds.size, gem.pose, eye, look.dark] as const),
+          ...([gem.under, gem.half, gem.pose, eye, look.dark] as const),
         );
       else this.drawBoard(gem.holds, scene);
     }
@@ -740,7 +751,10 @@ export class Painter {
     gl.uniform1f(at["uGemK"]!, k);
     gl.uniform1f(at["uHolds"]!, gem.holds === null ? 0 : 1);
     gl.uniform1f(at["uFront"]!, gem.back ? -1 : 1);
-
+    gl.uniform1f(
+      at["uHalf"]!,
+      gem.back ? Undersides.across(gem.half) : NUMBERS.held.half,
+    );
     gl.uniform2f(at["uBall"]!, CAP.z, CAP.r);
     gl.uniform1f(at["uWall"]!, WALL);
     gl.uniform1f(at["uSeed"]!, 0.36);
@@ -757,7 +771,20 @@ export class Painter {
     gl.bindVertexArray(this.shapes.dome.vao);
     gl.enable(gl.CULL_FACE);
     gl.drawArrays(gl.TRIANGLES, 0, this.shapes.dome.n);
+    if (gem.holds !== null && gem.back) this.drawPlate();
     gl.disable(gl.CULL_FACE);
+  }
+
+  /** The back of what the crystal holds, over all of it: it is the nearest thing to whoever has turned it. */
+  private drawPlate(): void {
+    const { gl } = this;
+    const { vao, n } = this.shapes.plate;
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindVertexArray(vao);
+    gl.drawArrays(gl.TRIANGLES, 0, n);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.BLEND);
   }
 
   private drawSolids(

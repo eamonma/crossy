@@ -33,8 +33,8 @@ initial, all of them and not only the long ones. Only after that is a name cut, 
 is said by their first word alone, and this is the one place that says anybody by an initial
 (`packages/copy/src/peopleNames.test.ts` holds that).
 
-**Nothing is small.** On a phone 393 points wide the puzzle is about 234 points across. Names, the number, the day and
-the time have capitals of 7 to 8.4 points there, and a title 7.5 to 10. Only on a puzzle much narrower than it is tall is
+**Nothing is small.** On a phone 393 points wide the puzzle is about 277 points across. Names, the number, the day and
+the time have capitals of 8.3 to 10 points there, and a title 8.8 to 12. Only on a puzzle much narrower than it is tall is
 all of it smaller (`slab.least`).
 
 ## What must match, and what may differ
@@ -73,7 +73,7 @@ into Swift and Kotlin function by function. It has three steps:
      shader.
    - The brass is not in the pictures. The pin's place and radius come with them, and the shader makes metal there.
 3. **Light it** (`apps/web/src/crews/floor/back/shader.ts`): one pass while the puzzle is in the hand and its back shows,
-   into the picture the crystal is given to look at.
+   into a picture that is then laid on the crystal's foot ("How large it is").
 
 Keep the pictures linear in every sense: no colour space on the textures, no premultiplied alpha, no mipmaps. In Metal
 that is `rgba8Unorm`, in OpenGL ES `GL_RGBA8`, both filtered linearly.
@@ -99,8 +99,25 @@ ground.
 Until it is baked the back is the clay alone, level and lit the same. `hand.comes` seconds bring the rest up if the
 reader is already looking.
 
-`design/crews/long-player/` has the three cases of `baked.json` as the crystal is given them, level and tipped (turned
+`design/crews/long-player/` has the three cases of `baked.json` before they are laid on the crystal, each 0.98 of its picture wide, level and tipped (turned
 0.35 past its back and tipped -0.15, with the floor's own lean of the eye), to lay beside a phone's.
+
+## How large it is
+
+The back is as wide and as tall on the screen at rest as the front is. The front is seen through the crystal, which makes it
+about a sixth larger than what is on the foot, and the back has no glass before it. So the back is a larger thing, and is
+drawn as one:
+
+- **It grows as it turns.** While any of the front is to the reader nothing changes. From edge on, half its longer side goes
+  from the foot's own to its size at rest by the cosine of the turn alone, and is there from about 41 degrees off square on, so
+  that it keeps still while its light is played with. There is no clock in it, and a finger may stop it anywhere.
+- **The size at rest is worked out** from how the crystal shows the front (`held` in the numbers, `heldHalf` in `held.ts`,
+  `vectors/long-player/held.json`), for the distance the eye has on this screen. It is not a factor somebody chose, and if the crystal's
+  shape changes the three numbers of its lens do too: a test on the web follows the light through the glass and holds them to it.
+- **An oblong puzzle's back has the shape its front is seen in,** which is a little wider than its squares, since the front's
+  picture cuts the ends of the longer side. That shape is what is laid out and baked (`sidesOf`), so nothing is stretched.
+- **It is drawn over the crystal,** as a square on its foot with the picture on it, nearest of all. A square puzzle's corners
+  go a little out over the rim, and are whole.
 
 ## Never a hitch
 
