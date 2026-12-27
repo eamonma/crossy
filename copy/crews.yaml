@@ -183,7 +183,12 @@ messages:
   crews.laid.all:
     text: "{count, plural, one {# square} other {# squares}}"
     args: { count: number }
-    note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
+    platforms: [ios, android]
+    note: Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter.
+  crews.laid.number:
+    text: "No. {number}"
+    args: { number: number }
+    note: On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be.
   crews.laid.closed:
     text: Only people who were there can open this puzzle.
     note: On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle.
@@ -196,7 +201,7 @@ messages:
     note: Button while a solved puzzle is held up large.
   crews.laid.turn:
     text: Turn the puzzle over
-    note: Button beside that. The puzzle's back has the date and who was there.
+    note: Button beside that. The puzzle's back has a record on it, with who was there round it.
   crews.laid.play:
     text: How much of the puzzle is filled in
     note: Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square.
@@ -216,13 +221,13 @@ messages:
     note: Button beside it.
   crews.laid.sound:
     text: Sound
-    note: Button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered on this device.
+    note: Spoken label of a switch, on while touching the puzzles makes a sound. In the picture it is a desk bell. Off until asked for, and remembered on this device.
   crews.laid.soundOn:
     text: Sound on
-    note: On the card for a moment after the small bell in the picture is pressed and stands up.
+    note: On the card after the desk bell in the picture is pressed, when that turned the sound on.
   crews.laid.soundOff:
     text: Sound off
-    note: The same after the bell is pressed again and lies down.
+    note: The same when it turned the sound off.
   crews.laid.earned:
     text: "{title}, {date}"
     args: { title: string, date: string }
@@ -236,7 +241,7 @@ messages:
     note: Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go.
   crews.laid.turnBack:
     text: Turn the rim to go back.
-    note: On the card while a round disc in the middle of the picture is up. Its edge is turned with a finger, twelve puzzles to a turn, and the picture goes back to how it was then.
+    note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
   crews.laid.today:
     text: Today
     note: Said in place of a date when every solved puzzle is shown.
@@ -300,6 +305,18 @@ messages:
     text: "{hours} {minutes}"
     args: { hours: string, minutes: string }
     note: How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes".
+
+  crews.time.brief.underMinute:
+    text: under 1 min
+    note: How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute.
+  crews.time.brief.minutes:
+    text: "{count} min"
+    args: { count: number }
+    note: The same as crews.time.minutes, there.
+  crews.time.brief.hours:
+    text: "{count} hr"
+    args: { count: number }
+    note: The same as crews.time.hours, there.
 
   # A person at the table
 

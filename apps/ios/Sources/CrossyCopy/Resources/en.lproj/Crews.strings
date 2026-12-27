@@ -96,13 +96,16 @@
 /* The same line while a puzzle is played back. placed is how many squares are filled in so far. */
 "crews.laid.squares" = "%1$lld of %2$lld squares";
 
+/* On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be. */
+"crews.laid.number" = "No. %1$lld";
+
 /* On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle. */
 "crews.laid.closed" = "Only people who were there can open this puzzle.";
 
 /* Button while a solved puzzle is held up large. */
 "crews.laid.back" = "Put the puzzle back";
 
-/* Button beside that. The puzzle's back has the date and who was there. */
+/* Button beside that. The puzzle's back has a record on it, with who was there round it. */
 "crews.laid.turn" = "Turn the puzzle over";
 
 /* Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square. */
@@ -114,13 +117,13 @@
 /* Button while only some of a crew's solved puzzles are in view. */
 "crews.laid.showAll" = "Show all puzzles";
 
-/* Button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered on this device. */
+/* Spoken label of a switch, on while touching the puzzles makes a sound. In the picture it is a desk bell. Off until asked for, and remembered on this device. */
 "crews.laid.sound" = "Sound";
 
-/* On the card for a moment after the small bell in the picture is pressed and stands up. */
+/* On the card after the desk bell in the picture is pressed, when that turned the sound on. */
 "crews.laid.soundOn" = "Sound on";
 
-/* The same after the bell is pressed again and lies down. */
+/* The same when it turned the sound off. */
 "crews.laid.soundOff" = "Sound off";
 
 /* Under a title's name, as "The closer", and who it was for, when its animal is touched among a crew's solved puzzles. title is the puzzle it was earned on, date the day. */
@@ -129,7 +132,7 @@
 /* Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go. */
 "crews.laid.goBack" = "Go back to an earlier puzzle";
 
-/* On the card while a round disc in the middle of the picture is up. Its edge is turned with a finger, twelve puzzles to a turn, and the picture goes back to how it was then. */
+/* On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then. */
 "crews.laid.turnBack" = "Turn the rim to go back.";
 
 /* Said in place of a date when every solved puzzle is shown. */
@@ -176,6 +179,15 @@
 
 /* How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes". */
 "crews.time.hoursMinutes" = "%1$@ %2$@";
+
+/* How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute. */
+"crews.time.brief.underMinute" = "under 1 min";
+
+/* The same as crews.time.minutes, there. */
+"crews.time.brief.minutes" = "%1$lld min";
+
+/* The same as crews.time.hours, there. */
+"crews.time.brief.hours" = "%1$lld hr";
 
 /* Spoken label of a chair at the table. Pressing the chair shows who the person is and what can be done. */
 "crews.person.show" = "About %1$@";

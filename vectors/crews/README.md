@@ -195,7 +195,8 @@ which the app has its own words.
 ends and with one space for each run inside, as a name somebody types is stored. White space is the
 scalars of `COLLAPSIBLE_WHITESPACE` in `packages/protocol/src/display-name.ts`. Null for none. No
 casing and no folding (INV-1). Nothing cuts a name at a space. Where a name has too little room it wraps,
-or ends in an ellipsis by width, which is the layout's to do.
+or ends in an ellipsis by width, which is the layout's to do. The one exception is the back of a solved puzzle
+(`vectors/long-player/names.json`).
 
 **`initial`.** The letter on a person's face: the first character of `whole`, a character being an
 extended grapheme cluster, with its ASCII letters made capitals and any other left as it is (INV-1).

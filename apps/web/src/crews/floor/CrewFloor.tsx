@@ -35,15 +35,17 @@ import {
   sayPlaced,
   sayPuzzle,
   sayTitle,
-  sayUnderside,
   sayWhen,
   sayWho,
 } from "./floorWords";
+import { insetsFor } from "./insets";
 import type { FloorChair } from "./look";
 import { readLook } from "./look";
 import { beside } from "./pages";
 import type { LaidPuzzles } from "./pages";
+import { rimShown, rimTurned, showsRim } from "./remember";
 import { readSound, writeSound } from "./sound";
+import { sayBack } from "./back/sayBack";
 import { Stage } from "./stage";
 import type { Looking, Pressing } from "./stage";
 import { useLaid } from "./useLaid";
@@ -56,14 +58,6 @@ const ARROWS: Record<string, readonly [number, number]> = {
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
 };
-/** What stands over the picture's edges, in pixels: on the whole screen of a phone and of a laptop, and in the
- * page. */
-const INSETS = {
-  phone: { l: 12, r: 12, t: 92, b: 124 },
-  wide: { l: 48, r: 48, t: 76, b: 112 },
-  page: { l: 14, r: 14, t: 14, b: 62 },
-};
-
 export interface CrewFloorProps {
   readonly crew: Crew;
   readonly you: string;
@@ -129,8 +123,7 @@ export default function CrewFloor({
             setRang(false);
           },
           near: setNear,
-          underside: (tile) =>
-            sayUnderside(tile, now.current.crew.people, now.current.you),
+          back: (tile) => sayBack(tile, now.current.crew.people),
           sound: (on) => {
             writeSound(on);
             setSound(on);
@@ -140,12 +133,14 @@ export default function CrewFloor({
           pressing: setPressing,
           playing: setPlaying,
           open: (tile) => now.current.onRoom(tile.gameId),
+          rim: (how) => (how === "shown" ? rimShown() : rimTurned()),
           lost: flat,
         },
         {
           sound: readSound(),
           still: less.matches,
           full: el.matches("[data-full]"),
+          teaches: showsRim(),
         },
       );
     } catch {
@@ -160,11 +155,7 @@ export default function CrewFloor({
     measure.current = (from) => {
       const box = el.getBoundingClientRect();
       if (box.width === 0) return;
-      const inset = !el.matches("[data-full]")
-        ? INSETS.page
-        : box.width < 620
-          ? INSETS.phone
-          : INSETS.wide;
+      const inset = insetsFor(box.width, el.matches("[data-full]"));
       made.resize(
         { w: box.width, h: box.height, inset },
         from === undefined || less.matches
@@ -270,6 +261,8 @@ export default function CrewFloor({
     ];
   };
   const [first, ...lines] = said();
+  // While the table turns the card keeps the size its longest words need, and only the words change.
+  const longest = useMemo(() => longestNights(laid.tiles), [laid.tiles]);
 
   const onKey = (e: KeyboardEvent<HTMLElement>): void => {
     if (!full || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -345,12 +338,23 @@ export default function CrewFloor({
           </button>
         )
       )}
-      <div className="crew-floor-plate" ref={plate}>
+      <div
+        className="crew-floor-plate"
+        ref={plate}
+        data-turning={(shown !== null && !rang) || undefined}
+      >
         <div
           className="crew-floor-plate-face"
           data-press={pressing ?? undefined}
           data-playing={placed !== null || undefined}
         >
+          {shown !== null && !rang && (
+            <div className="crew-floor-plate-room" aria-hidden>
+              {longest.map((words) => (
+                <p key={words}>{words}</p>
+              ))}
+            </div>
+          )}
           <h2>{first}</h2>
           {lines
             .filter((line) => line !== "")
@@ -361,6 +365,16 @@ export default function CrewFloor({
       </div>
     </dialog>
   );
+}
+
+/** The longest things the card says while the table turns, of which one is as wide as any. */
+function longestNights(tiles: readonly CrewTile[]): readonly string[] {
+  const lines = [
+    C.turnBack,
+    C.before,
+    ...tiles.map((tile) => C.newest({ title: puzzleName(tile) })),
+  ];
+  return [...new Set(lines)].sort((a, b) => b.length - a.length).slice(0, 4);
 }
 
 /** For a keyboard and a screen reader, all a finger does to the picture: on screen while the keyboard is on it. */
@@ -450,7 +464,8 @@ function Controls({
       <Button
         size="lg"
         variant="secondary"
-        aria-pressed={sound}
+        role="switch"
+        aria-checked={sound}
         onClick={() => stage.current?.setSound(!sound)}
       >
         {C.sound}

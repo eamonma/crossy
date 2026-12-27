@@ -1,0 +1,512 @@
+{
+  "purpose": "Words as strokes, and words cut to a room (README.md).",
+  "within": {
+    "length": 0.01
+  },
+  "letters": [
+    {
+      "words": "Maya Chen",
+      "cut": true,
+      "width": 672.0,
+      "strokes": 13,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 5,
+          "first": [0.0, 0.0],
+          "last": [84.0, 0.0]
+        },
+        {
+          "stroke": 6,
+          "points": 44,
+          "first": [310.0, -43.0],
+          "last": [310.0, -25.0]
+        },
+        {
+          "stroke": 12,
+          "points": 23,
+          "first": [624.0, -44.0],
+          "last": [672.0, 0.0]
+        }
+      ]
+    },
+    {
+      "words": "Second Breakfast",
+      "cut": true,
+      "width": 1112.0,
+      "strokes": 24,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 59,
+          "first": [55.0, -84.0],
+          "last": [2.1845, -15.6348]
+        },
+        {
+          "stroke": 12,
+          "points": 2,
+          "first": [779.0, -68.0],
+          "last": [779.0, 0.0]
+        },
+        {
+          "stroke": 23,
+          "points": 2,
+          "first": [1076.0, -68.0],
+          "last": [1110.0, -68.0]
+        }
+      ]
+    },
+    {
+      "words": "AVATAR To Yo",
+      "cut": true,
+      "width": 824.0,
+      "strokes": 17,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 3,
+          "first": [0.0, 0.0],
+          "last": [74.0, 0.0]
+        },
+        {
+          "stroke": 8,
+          "points": 2,
+          "first": [300.5, -34.0],
+          "last": [349.5, -34.0]
+        },
+        {
+          "stroke": 16,
+          "points": 46,
+          "first": [798.0, -68.0],
+          "last": [798.0, -68.0]
+        }
+      ]
+    },
+    {
+      "words": "22 Dec 2026",
+      "cut": true,
+      "width": 781.0,
+      "strokes": 9,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 27,
+          "first": [2.0, -80.0],
+          "last": [58.0, 0.0]
+        },
+        {
+          "stroke": 4,
+          "points": 38,
+          "first": [413.5, -55.0],
+          "last": [414.6506, -12.5]
+        },
+        {
+          "stroke": 8,
+          "points": 52,
+          "first": [767.0, -99.0],
+          "last": [721.0, -30.0]
+        }
+      ]
+    },
+    {
+      "words": "2 hr 14 min",
+      "cut": true,
+      "width": 677.0,
+      "strokes": 14,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 27,
+          "first": [2.0, -80.0],
+          "last": [58.0, 0.0]
+        },
+        {
+          "stroke": 7,
+          "points": 2,
+          "first": [481.0, -68.0],
+          "last": [481.0, 0.0]
+        },
+        {
+          "stroke": 13,
+          "points": 23,
+          "first": [629.0, -44.0],
+          "last": [677.0, 0.0]
+        }
+      ]
+    },
+    {
+      "words": "No. 101",
+      "cut": true,
+      "width": 399.0,
+      "strokes": 6,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 4,
+          "first": [0.0, 0.0],
+          "last": [68.0, -100.0]
+        },
+        {
+          "stroke": 3,
+          "points": 3,
+          "first": [236.0, -80.0],
+          "last": [262.0, 0.0]
+        },
+        {
+          "stroke": 5,
+          "points": 3,
+          "first": [373.0, -80.0],
+          "last": [399.0, 0.0]
+        }
+      ]
+    },
+    {
+      "words": "Søren Kjærgaard-Østergård",
+      "cut": true,
+      "width": 1773.0,
+      "strokes": 47,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 59,
+          "first": [55.0, -84.0],
+          "last": [2.1845, -15.6348]
+        },
+        {
+          "stroke": 23,
+          "points": 2,
+          "first": [931.0, -68.0],
+          "last": [931.0, 0.0]
+        },
+        {
+          "stroke": 46,
+          "points": 44,
+          "first": [1773.0, -43.0],
+          "last": [1773.0, -25.0]
+        }
+      ]
+    },
+    {
+      "words": "Agnieszka Wiśniewska",
+      "cut": true,
+      "width": 1384.0,
+      "strokes": 33,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 3,
+          "first": [0.0, 0.0],
+          "last": [74.0, 0.0]
+        },
+        {
+          "stroke": 16,
+          "points": 5,
+          "first": [682.0, -100.0],
+          "last": [786.0, -100.0]
+        },
+        {
+          "stroke": 32,
+          "points": 44,
+          "first": [1384.0, -43.0],
+          "last": [1384.0, -25.0]
+        }
+      ]
+    },
+    {
+      "words": "Łukasz Đorđević",
+      "cut": true,
+      "width": 1014.0,
+      "strokes": 25,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 3,
+          "first": [0.0, -100.0],
+          "last": [52.0, 0.0]
+        },
+        {
+          "stroke": 12,
+          "points": 2,
+          "first": [465.0, -50.0],
+          "last": [505.0, -50.0]
+        },
+        {
+          "stroke": 24,
+          "points": 2,
+          "first": [985.5, -82.0],
+          "last": [999.5, -100.0]
+        }
+      ]
+    },
+    {
+      "words": "İpek Çelik",
+      "cut": true,
+      "width": 586.0,
+      "strokes": 17,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 2,
+          "first": [0.0, -100.0],
+          "last": [0.0, 0.0]
+        },
+        {
+          "stroke": 8,
+          "points": 40,
+          "first": [363.0, -80.0],
+          "last": [363.147, -19.5777]
+        },
+        {
+          "stroke": 16,
+          "points": 2,
+          "first": [556.0, -42.0],
+          "last": [586.0, 0.0]
+        }
+      ]
+    },
+    {
+      "words": "Mẹ",
+      "cut": true,
+      "width": 164.0,
+      "strokes": 3,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 5,
+          "first": [0.0, 0.0],
+          "last": [84.0, 0.0]
+        },
+        {
+          "stroke": 1,
+          "points": 43,
+          "first": [114.0, -36.0],
+          "last": [160.2012, -11.752]
+        },
+        {
+          "stroke": 2,
+          "points": 2,
+          "first": [139.0, 21.0],
+          "last": [139.0, 21.5]
+        }
+      ]
+    },
+    {
+      "words": "Grřůž Ñ",
+      "cut": true,
+      "width": 472.0,
+      "strokes": 13,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 44,
+          "first": [64.0, -80.0],
+          "last": [42.0, -46.0]
+        },
+        {
+          "stroke": 6,
+          "points": 23,
+          "first": [222.0, -68.0],
+          "last": [270.0, -24.0]
+        },
+        {
+          "stroke": 12,
+          "points": 43,
+          "first": [421.0, -118.0],
+          "last": [455.0, -122.0]
+        }
+      ]
+    },
+    {
+      "words": "the quick brown fox’s “hat”",
+      "cut": true,
+      "width": 1658.0,
+      "strokes": 40,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 15,
+          "first": [13.0, -92.0],
+          "last": [34.1257, -0.2735]
+        },
+        {
+          "stroke": 20,
+          "points": 5,
+          "first": [839.0, -68.0],
+          "last": [917.0, -68.0]
+        },
+        {
+          "stroke": 39,
+          "points": 2,
+          "first": [1658.0, -100.0],
+          "last": [1652.0, -80.0]
+        }
+      ]
+    },
+    {
+      "words": "15 × 16 crossword",
+      "cut": true,
+      "width": 1086.0,
+      "strokes": 18,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 3,
+          "first": [0.0, -80.0],
+          "last": [26.0, 0.0]
+        },
+        {
+          "stroke": 9,
+          "points": 46,
+          "first": [616.0, -68.0],
+          "last": [616.0, -68.0]
+        },
+        {
+          "stroke": 17,
+          "points": 44,
+          "first": [1086.0, -43.0],
+          "last": [1086.0, -25.0]
+        }
+      ]
+    },
+    {
+      "words": "Bartholomew F.",
+      "cut": true,
+      "width": 957.0,
+      "strokes": 20,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 47,
+          "first": [0.0, -52.0],
+          "last": [34.0, -52.0]
+        },
+        {
+          "stroke": 10,
+          "points": 13,
+          "first": [446.0, -100.0],
+          "last": [458.0516, -0.1362]
+        },
+        {
+          "stroke": 19,
+          "points": 2,
+          "first": [957.0, -1.0],
+          "last": [957.0, -0.5]
+        }
+      ]
+    },
+    {
+      "words": "Søren K.",
+      "cut": true,
+      "width": 507.0,
+      "strokes": 12,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 59,
+          "first": [55.0, -84.0],
+          "last": [2.1845, -15.6348]
+        },
+        {
+          "stroke": 6,
+          "points": 2,
+          "first": [304.0, -68.0],
+          "last": [304.0, 0.0]
+        },
+        {
+          "stroke": 11,
+          "points": 2,
+          "first": [507.0, -1.0],
+          "last": [507.0, -0.5]
+        }
+      ]
+    },
+    {
+      "words": "i",
+      "cut": true,
+      "width": 0.0,
+      "strokes": 2,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 2,
+          "first": [0.0, -68.0],
+          "last": [0.0, 0.0]
+        },
+        {
+          "stroke": 1,
+          "points": 2,
+          "first": [0.0, -92.0],
+          "last": [0.0, -91.5]
+        }
+      ]
+    },
+    {
+      "words": "  a",
+      "cut": true,
+      "width": 166.0,
+      "strokes": 2,
+      "ends": [
+        {
+          "stroke": 0,
+          "points": 2,
+          "first": [166.0, -68.0],
+          "last": [166.0, 0.0]
+        },
+        {
+          "stroke": 1,
+          "points": 44,
+          "first": [166.0, -43.0],
+          "last": [166.0, -25.0]
+        }
+      ]
+    },
+    {
+      "words": "さくら",
+      "cut": false
+    },
+    {
+      "words": "Σοφία",
+      "cut": false
+    },
+    {
+      "words": "Ế",
+      "cut": false
+    },
+    {
+      "words": "🙂 Bea",
+      "cut": false
+    }
+  ],
+  "fits": [
+    {
+      "words": "Bartholomew F.",
+      "high": 34,
+      "room": 200,
+      "then": "Barthol…"
+    },
+    {
+      "words": "the quick brown f.",
+      "high": 34,
+      "room": 260,
+      "then": "the quick…"
+    },
+    {
+      "words": "Ivo",
+      "high": 34,
+      "room": 300,
+      "then": "Ivo"
+    },
+    {
+      "words": "さくらこ",
+      "high": 34,
+      "room": 150,
+      "then": "さくらこ"
+    },
+    {
+      "words": "Maximiliana O.",
+      "high": 34,
+      "room": 30,
+      "then": "…"
+    }
+  ]
+}

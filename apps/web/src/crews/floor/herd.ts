@@ -32,6 +32,8 @@ export class Herd {
   private leads: (string | null)[] = [];
   private byNumber = new Map<number, Slab>();
   private spots = new Map<number, { x: number; y: number }>();
+  /** Which puzzle each stands for: how it was when the table was last still. */
+  private on: ReadonlyMap<string, number> = new Map();
 
   constructor(
     private readonly under: Under,
@@ -56,6 +58,7 @@ export class Herd {
       if (!this.animals.has(kind)) this.animals.set(kind, newAnimal(kind));
     }
     this.leads = Array.from(this.leads, (kind) => kind ?? null);
+    this.on = standingOn(this.leads, this.under.table.there);
   }
 
   /** An animal's width on the floor, in places, at `s` pixels a place. */
@@ -91,10 +94,12 @@ export class Herd {
 
   step(dt: number, s: number): boolean {
     let busy = false;
-    const on = standingOn(this.leads, Math.floor(this.under.table.shown + 0.5));
+    // Nobody walks anywhere while the table turns.
+    if (this.under.table.quiet)
+      this.on = standingOn(this.leads, this.under.table.there);
     const wide = this.width(s);
     for (const animal of this.animals.values()) {
-      const number = on.get(animal.kind);
+      const number = this.on.get(animal.kind);
       const home = number === undefined ? null : this.byNumber.get(number)!;
       busy = this.move(animal, home, dt, wide) || busy;
       if (home === null || this.shown !== animal.kind) continue;
@@ -112,8 +117,13 @@ export class Herd {
     dt: number,
     wide: number,
   ): boolean {
-    const { still, table } = this.under;
-    const there = home === null ? 0 : 1;
+    const { still } = this.under;
+    // One whose puzzle has gone goes with it, and so does one left standing on a puzzle that has.
+    const gone =
+      home === null ||
+      home.here < 0.5 ||
+      (animal.put !== null && this.bare(animal.x, animal.y));
+    const there = gone ? 0 : 1;
     let busy = Math.abs(there - animal.here) > 0.01;
     animal.here = busy ? ease(animal.here, there, 12, dt) : there;
     if (home === null) {
@@ -121,13 +131,13 @@ export class Herd {
       return busy;
     }
     // A new puzzle has earned it: it leaves wherever it was and walks there.
-    if (animal.home !== null && animal.home !== home && !table.away)
-      animal.put = null;
-    const arrives = animal.home === null;
+    const other = animal.home !== null && animal.home !== home;
+    if (other) animal.put = null;
+    const arrives = animal.home === null || (other && animal.here < 0.05);
     animal.home = home;
     const spot = this.spots.get(home.number)!;
     let to = { x: home.x + spot.x, y: home.y + spot.y };
-    if (animal.put !== null && !table.away) to = animal.put;
+    if (animal.put !== null) to = animal.put;
     to = this.offRaised(to);
     if (arrives) {
       Object.assign(animal, { ...newAnimal(animal.kind), ...to, home });
