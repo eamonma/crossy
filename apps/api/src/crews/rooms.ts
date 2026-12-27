@@ -1,4 +1,4 @@
-// Coming into a room, and what that says to its crew. Every way in is one of these three, two over the
+// Coming into a room, and what that says to its crew. Every way in is one of these, all but one over the
 // games module's own `seatJoiner` (games/seat.ts) and one into the waiting room of a puzzle being made:
 // joining any of a crew's puzzles, by any door, starts its invitations again (PROTOCOL.md section 12d,
 // "Quiet").
@@ -25,13 +25,25 @@ export async function comeIntoRoom(
   who: Pick<Identity, "userId" | "isAnonymous">,
   now: Date,
 ): Promise<SeatResult> {
-  const { gameId, crewId } = room;
   return db.transaction(async (tx) => {
-    await holdRoom(tx, gameId);
-    return crewId === null
-      ? seatJoiner(tx, gameId, who.userId, who.isAnonymous)
-      : comeIntoCrewRoom(tx, { gameId, crewId }, who, now);
+    await holdRoom(tx, room.gameId);
+    return comeIntoHeldRoom(tx, room, who, now);
   });
+}
+
+/** The same with the room held already, for an ask's Join, which was decided under its lock (asks/). */
+export async function comeIntoHeldRoom(
+  tx: DbTx,
+  {
+    gameId,
+    crewId,
+  }: { readonly gameId: string; readonly crewId: string | null },
+  who: Pick<Identity, "userId" | "isAnonymous">,
+  now: Date,
+): Promise<SeatResult> {
+  return crewId === null
+    ? seatJoiner(tx, gameId, who.userId, who.isAnonymous)
+    : comeIntoCrewRoom(tx, { gameId, crewId }, who, now);
 }
 
 /** The same with the crew held already, for a Join that was decided under its lock. */
