@@ -1507,7 +1507,7 @@ public enum Copy {
 
         public enum finish {
             /// Make a crew with {names}?
-            /// Note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
+            /// Note: Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
             public static func title(names: String) -> String {
                 CopyTable.format("crews.finish.title", "Crews", names)
             }
@@ -1577,10 +1577,6 @@ public enum Copy {
             /// Make a crew
             /// Note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
             public static var keep: String { CopyTable.string("crews.finish.keep", "Crews") }
-
-            /// Hide offer
-            /// Note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
-            public static var close: String { CopyTable.string("crews.finish.close", "Crews") }
 
             public enum name {
                 /// Make a crew
@@ -3105,11 +3101,11 @@ public enum Copy {
         }
 
         /// Everyone
-        /// Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+        /// Note: Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou.
         public static var everyone: String { CopyTable.string("personality.everyone", "Personality") }
 
         /// Only you
-        /// Note: The button under everyone's sentence that puts it away and leaves the reader's own. It stands where Everyone stood.
+        /// Note: The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page.
         public static var onlyYou: String { CopyTable.string("personality.onlyYou", "Personality") }
 
         /// What everyone was like

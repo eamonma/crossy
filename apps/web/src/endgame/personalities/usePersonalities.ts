@@ -2,13 +2,16 @@
 // the reader's own and everyone else's, whether everyone's is open, and whose squares the board lights.
 // Endgame.tsx keeps the one state; the panel (Personalities.tsx) sets it and the boards read it.
 //
-// The light is one person's at a time: whoever was pressed, else whoever the mouse is on. Just after
-// the ceremony it is the reader's own. It lasts only while the room rests on its finished board: a
-// person who plays, steps or opens a word comes back to the board as it rests (`release`).
+// The light is one person's at a time, however it was asked for: whoever the mouse is on, else whoever's
+// place round the board was pressed (around/), else whoever was pressed in the sentence. The last press
+// has it, so a chair takes the light from a part and a part from a chair. Just after the ceremony it is
+// the reader's own. It lasts only while the room rests on its finished board: a person who plays, steps
+// or opens a word comes back to the board as it rests (`release`).
 import {
   createContext,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useState,
 } from "react";
@@ -24,16 +27,38 @@ export interface Light {
   readonly cells: ReadonlySet<number>;
 }
 
+/** Somebody's place round the board, pressed while the board is stepped back (around/). */
+export interface Placed {
+  readonly userId: string;
+  readonly cells: ReadonlySet<number>;
+}
+
+/** The light as the boards read it. */
+export interface Lighting {
+  readonly light: Light | null;
+  /** Whose place is pressed: the board goes to its finish to show their squares. */
+  readonly chair: string | null;
+  /** Put the board back, and whoever's place was pressed with it. */
+  readonly release: () => void;
+}
+
+export const NO_LIGHT: Lighting = {
+  light: null,
+  chair: null,
+  release: () => {},
+};
+/** Given in every finished room, one with nothing to say about anyone included. */
+export const LightContext = createContext<Lighting>(NO_LIGHT);
+export const useLight = (): Lighting => useContext(LightContext);
+
 export interface PersonalitiesView extends Told {
   readonly tonight: boolean;
   readonly open: boolean;
   /** Whoever was pressed, or null: the board as it rests. */
   readonly pressed: string | null;
-  readonly light: Light | null;
   readonly toggle: () => void;
   readonly press: (userId: string) => void;
   readonly point: (userId: string | null) => void;
-  readonly release: () => void;
 }
 
 export const PersonalitiesContext = createContext<PersonalitiesView | null>(
@@ -54,6 +79,8 @@ export function usePersonalitiesState({
   colorOf,
   tonight,
   live,
+  picked = null,
+  onTaken,
 }: {
   people: readonly SaidPersonality[];
   self: string | null;
@@ -63,42 +90,55 @@ export function usePersonalitiesState({
   tonight: boolean;
   /** This page saw the finish land, so its reader's own squares are lit once the ceremony is over. */
   live: boolean;
-}): PersonalitiesView | null {
+  picked?: Placed | null;
+  /** The light went from whoever's place was pressed. */
+  onTaken?: (() => void) | undefined;
+}): { view: PersonalitiesView | null; lighting: Lighting } {
   const told = useMemo(() => tell(people, self), [people, self]);
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);
   const [pointed, setPointed] = useState<string | null>(null);
+  const chair = picked?.userId ?? null;
   const pressed =
-    chosen === undefined
-      ? live && told.mine !== null
-        ? told.mine.userId
-        : null
-      : chosen;
+    chair ??
+    (chosen !== undefined ? chosen : live ? (told.mine?.userId ?? null) : null);
+
+  // A chair takes the light for good: put back, it leaves the board at rest.
+  useLayoutEffect(() => {
+    if (chair !== null) setChosen(null);
+  }, [chair]);
 
   const toggle = useCallback(() => {
     setOpen((o) => !o);
     setPointed(null);
   }, []);
-  const press = useCallback((userId: string) => {
-    setChosen(userId);
-    setPointed(null);
-  }, []);
-  const release = useCallback(() => {
-    setChosen(null);
-    setPointed(null);
-  }, []);
+  const choose = useCallback(
+    (userId: string | null) => {
+      setChosen(userId);
+      setPointed(null);
+      onTaken?.();
+    },
+    [onTaken],
+  );
+  const release = useCallback(() => choose(null), [choose]);
 
   const lit = pointed ?? pressed;
   const light = useMemo<Light | null>(() => {
-    if (lit === null || owners === null) return null;
-    const cells = new Set<number>();
-    for (const [cell, userId] of owners) if (userId === lit) cells.add(cell);
+    if (lit === null) return null;
+    const cells =
+      picked?.userId === lit
+        ? picked.cells
+        : new Set(
+            [...(owners ?? [])].flatMap(([cell, userId]) =>
+              userId === lit ? [cell] : [],
+            ),
+          );
     return cells.size === 0
       ? null
       : { userId: lit, color: colorOf(lit), cells };
-  }, [lit, owners, colorOf]);
+  }, [lit, picked, owners, colorOf]);
 
-  return useMemo(
+  const view = useMemo(
     () =>
       people.length === 0
         ? null
@@ -107,12 +147,16 @@ export function usePersonalitiesState({
             tonight,
             open,
             pressed,
-            light,
             toggle,
-            press: (userId) => (userId === pressed ? release() : press(userId)),
+            press: (userId: string) =>
+              choose(userId === pressed ? null : userId),
             point: setPointed,
-            release,
           },
-    [people, told, tonight, open, pressed, light, toggle, press, release],
+    [people, told, tonight, open, pressed, toggle, choose],
   );
+  const lighting = useMemo(
+    () => ({ light, chair, release }),
+    [light, chair, release],
+  );
+  return { view, lighting };
 }

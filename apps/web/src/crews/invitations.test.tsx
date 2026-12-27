@@ -2,7 +2,7 @@
 // Invitations on the pages they show on, against canned answers: what each says, what each button asks,
 // and what stays unsaid. Where they show is vectors/crews/placement.json; when they are asked for is
 // invitationStore.test.ts.
-import { act, useRef, useState } from "react";
+import { act, useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   Crew,
@@ -525,15 +525,11 @@ describe("a finish", () => {
   function Finish({
     it: finished,
     playing,
-    put = false,
   }: {
     it: FinishedRoom;
     playing: boolean;
-    /** The offer was hidden before this. */
-    put?: boolean;
   }) {
     useStandAtFinish(finished, playing);
-    const [hidden, setHidden] = useState(put);
     // The endgame draws what stands under it only once the titles are over.
     return playing ? null : (
       <FinishOffer
@@ -541,8 +537,6 @@ describe("a finish", () => {
         you="maya"
         onNext={next}
         onCrew={went.crew}
-        hidden={hidden}
-        onHide={() => setHidden(true)}
       />
     );
   }
@@ -594,35 +588,21 @@ describe("a finish", () => {
     expect(sent).toEqual([{ fromGameId: "g0", people: [] }]);
   });
 
-  it("hides the offer at its ×, and leaves nothing in its place", async () => {
-    const { page, calls } = await open(<Finish it={room()} playing={false} />, {
+  it("covers nothing, so there is nothing to put away", async () => {
+    const { page } = await open(<Finish it={room()} playing={false} />, {
       "GET /invitations": list({}),
       "GET /crews": crews(duo()),
     });
-    expect(said(page)).toContain("Solve another puzzle with Sunday crew?");
-    await page.press("Hide offer");
-    expect(page.host.querySelector(".crew-finish")).toBeNull();
-    expect(said(page)).not.toContain("Solve another puzzle");
-    expect(calls).not.toContain("POST /crews/c1/people");
+    expect(page.host.querySelectorAll(".crew-finish button")).toHaveLength(1);
   });
 
-  it("hides the offer to make a crew the same way", async () => {
+  it("shows an invitation that follows the finish in the same place", async () => {
     const { page } = await open(<Finish it={room()} playing={false} />, {
-      "GET /invitations": list({}),
-      "GET /crews": crews(),
-    });
-    expect(said(page)).toContain("Make a crew with Theo");
-    await page.press("Hide offer");
-    expect(page.host.querySelector(".crew-finish")).toBeNull();
-  });
-
-  it("shows an invitation that comes after the offer was hidden", async () => {
-    const { page } = await open(<Finish it={room()} playing={false} put />, {
       "GET /crews": crews(duo()),
       "GET /invitations": list({ waiting: [invited({ fromGameId: "g0" })] }),
     });
     expect(said(page)).toContain("Theo started Second Breakfast");
-    expect(page.find("Hide offer")).toBeUndefined();
+    expect(said(page)).not.toContain("Solve another puzzle");
   });
 
   it("offers the crew when one of its people is missing, and tells it nothing of the room", async () => {

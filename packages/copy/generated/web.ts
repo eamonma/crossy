@@ -2546,7 +2546,7 @@ export const crews = {
   finish: {
     /**
      * Make a crew with {names}?
-     * Note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
+     * Note: Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
      */
     title: (args: { names: string }): string => "Make a crew with " + args.names + "?",
     /**
@@ -2633,11 +2633,6 @@ export const crews = {
      * Note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
      */
     keep: "Make a crew",
-    /**
-     * Hide offer
-     * Note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
-     */
-    close: "Hide offer",
     name: {
       /**
        * Make a crew
@@ -4947,12 +4942,12 @@ export const personality = {
   others: (args: { people: string }): string => args.people + ".",
   /**
    * Everyone
-   * Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+   * Note: Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou.
    */
   everyone: "Everyone",
   /**
    * Only you
-   * Note: The button under everyone's sentence that puts it away and leaves the reader's own. It stands where Everyone stood.
+   * Note: The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page.
    */
   onlyYou: "Only you",
   /**
