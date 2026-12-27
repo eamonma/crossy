@@ -72,12 +72,16 @@ internal class AroundMotion {
 
     // MARK: People
 
-    /** Where each of them stands now. Somebody whose place changed walks there the short way. */
+    /**
+     * Where each of them stands now. Somebody whose place changed walks there the short way, if they are to be
+     * seen. With the board at its own size no frame runs, so a walk begun there would wait for the next step back
+     * and be seen then.
+     */
     fun stand(at: Map<String, Double>) {
         walks.keys.retainAll(at.keys)
         for ((id, walk) in at) {
             val here = walks[id]
-            if (here != null) here.to = AroundPlaces.nearest(walk, to = here.x) else walks[id] = AroundSpring(walk, seconds = 0.5)
+            if (here != null && board.x < HIDDEN) here.to = AroundPlaces.nearest(walk, to = here.x) else walks[id] = AroundSpring(walk, seconds = 0.5)
         }
     }
 

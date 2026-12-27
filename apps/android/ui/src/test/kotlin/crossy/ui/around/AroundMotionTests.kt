@@ -144,13 +144,26 @@ class AroundMotionTests {
         val m = AroundMotion()
         m.stand(mapOf("a" to 0.2, "b" to 2.0))
         assertEquals(0.2, m.walk("a"))
+        m.go(toBoard = false, still = false, now = 0.0)
+        settle(m, 0.0)
         m.stand(mapOf("a" to 3.8, "c" to 1.0))
         assertNull(m.walk("b"))
         assertEquals(1.0, m.walk("c"), "somebody new stands where they stand")
-        m.step(0.0)
-        for (i in 1..4) m.step(i / 60.0)
+        m.step(5.0)
+        for (i in 1..4) m.step(5 + i / 60.0)
         val on = m.walk("a")!!
         assertTrue(on < 0.2 && on > -0.2)
+    }
+
+    @Test
+    fun `a place that changed while the board was at its own size is taken at once`() {
+        val m = AroundMotion()
+        m.stand(mapOf("you" to 0.42, "maya" to 2.42))
+        m.stand(mapOf("you" to 0.42, "maya" to 1.42, "theo" to 3.42))
+        assertEquals(1.42, m.walk("maya"))
+        m.go(toBoard = false, still = false, now = 0.0)
+        m.step(0.01)
+        assertEquals(1.42, m.walk("maya"), "still, as the board goes")
     }
 
     // MARK: The board on the way

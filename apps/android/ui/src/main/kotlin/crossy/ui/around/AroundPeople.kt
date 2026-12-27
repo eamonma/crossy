@@ -83,7 +83,7 @@ internal class AroundPicture(
     }
 
     /** How much of everybody shows, and of their names, which come last and go first. */
-    val people: Float get() = (1 - smooth(0.3, 0.95, motion.depth)) * motion.opacity.toFloat()
+    val people: Float get() = (1 - smooth(0.3, AroundMotion.HIDDEN, motion.depth)) * motion.opacity.toFloat()
     val names: Float get() = (1 - smooth(0.0, 0.4, motion.depth)) * motion.opacity.toFloat()
 
     /** How far the board has come off the page. */
