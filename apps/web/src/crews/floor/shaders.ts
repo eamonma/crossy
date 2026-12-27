@@ -65,7 +65,7 @@ layout(location=3) in vec4 iAt;    // place, scale
 layout(location=4) in vec4 iTurn;
 layout(location=5) in vec4 iShows; // how far in, at rest, colour, how far alone and 2 more when ringed
 layout(location=6) in vec4 iPuzzle; // layer, first square, columns, rows
-layout(location=7) in vec4 iMore;  // squares placed, underside's layer, whose alone, part of a picture
+layout(location=7) in vec4 iMore;  // squares placed, nothing, whose alone, part of a picture
 layout(location=8) in vec4 iGlow;  // light through it, where that is brightest, how much of it is there
 layout(location=9) in vec4 iSize;  // wide, high
 uniform mat4 uView;
@@ -85,8 +85,8 @@ void main(){
 export const SLAB_FS = `${HEAD}
 in vec2 vL; in vec3 vNor; in vec3 vAt;
 flat in vec4 vShows, vPuzzle, vMore, vGlow; flat in float vFace, vScale; flat in vec3 vX, vY, vO; flat in vec2 vSize;
-uniform sampler2D uSquares; uniform sampler2DArray uField, uBlocks, uUnder;
-uniform vec3 uPeople[13]; uniform vec3 uPaper, uBlock, uClay, uDeep, uRing;
+uniform sampler2D uSquares; uniform sampler2DArray uField, uBlocks;
+uniform vec3 uPeople[13]; uniform vec3 uPaper, uBlock, uClay, uRing;
 uniform float uShine; // boards that shine by themselves in the dark
 uniform sampler2D uPicture; uniform mat4 uPicView; uniform vec4 uPicAt; uniform float uPic;
 ${LIGHT}
@@ -99,13 +99,8 @@ void main(){
   float d = -box(vL, vSize*.5, .05); vec2 fw0 = fwidth(vL)/vSize;
   float ring = step(1.5,vShows.w), alone = vShows.w-2.*ring;
   float shine = 0.;
-  if (vFace > .5 && vFace < 1.5) { c = uClay; gloss = .05; }
-  else if (vFace > 1.5) {
-    c = uClay; vec2 w = uv;
-    if (vMore.y > -.5) { vec4 u = texture(uUnder, vec3(1.-w.x, w.y, vMore.y)); c = c*(1.-u.a)+u.rgb; }
-    c = mix(uDeep, c, smoothstep(.006,.016,abs(box(vL, vSize*.5-.07, .05))));
-    gloss = .15;
-  } else if (vPuzzle.x < -.5) c = uPaper;
+  if (vFace > .5) { c = uClay; gloss = vFace < 1.5 ? .05 : .15; }
+  else if (vPuzzle.x < -.5) c = uPaper;
   else {
     float L = vPuzzle.x; vec2 size = vPuzzle.zw;
     vec2 fill = 1.-.030/vSize;
@@ -165,8 +160,6 @@ void main(){
   }
   vec3 e = lit(vAt, n, a, gloss);
   if (uShine > 0.) e += a*shine*uShine;
-  if (vGlow.x > .001 && vFace > .5) { // its back, by the same light come round to this side
-    vec2 q = uv-.5; e = mix(e, a*vec3(1.,.94,.84)*(.34+.70*exp(-dot(q,q)/.22))*mix(1.,2.,uDark), vGlow.x); }
   if (vGlow.x > .001 && vFace < .5) { // held before a light: the clay is thin enough to see it through
     vec2 q = uv-vGlow.yz; float hot = exp(-dot(q,q)/.028), wide = exp(-dot(q,q)/.17);
     vec3 clear = mix(vec3(1.,.95,.86), vec3(1.), .4);

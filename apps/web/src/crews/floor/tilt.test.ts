@@ -45,6 +45,21 @@ describe("a puzzle turned in the glass", () => {
   });
 });
 
+describe("a puzzle's back in the light", () => {
+  it("goes as far past flat one way as it does the other before it turns, so that its sheen can be played with", () => {
+    const tilt = new Tilt();
+    tilt.turnOver();
+    settle(tilt);
+    tilt.take();
+    tilt.drag(R * 3, R * 3, R);
+    expect(tilt.a - Math.PI).toBeCloseTo(0.7, 6);
+    expect(tilt.b).toBeCloseTo(0.5, 6);
+    tilt.letGo(0, R);
+    settle(tilt);
+    expect([tilt.over, tilt.a, tilt.b]).toEqual([true, Math.PI, 0]);
+  });
+});
+
 describe("a puzzle on its way to the hand", () => {
   /** Step one until it rests, with how far it is up beside it, as the world has it. */
   const comes = (swings: boolean, still = false) => {

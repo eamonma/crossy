@@ -96,13 +96,16 @@
 /* The same line while a puzzle is played back. placed is how many squares are filled in so far. */
 "crews.laid.squares" = "%1$lld of %2$lld squares";
 
+/* On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be. */
+"crews.laid.number" = "No. %1$lld";
+
 /* On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle. */
 "crews.laid.closed" = "Only people who were there can open this puzzle.";
 
 /* Button while a solved puzzle is held up large. */
 "crews.laid.back" = "Put the puzzle back";
 
-/* Button beside that. The puzzle's back has the date and who was there. */
+/* Button beside that. The puzzle's back has a record on it, with who was there round it. */
 "crews.laid.turn" = "Turn the puzzle over";
 
 /* Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square. */
@@ -176,6 +179,15 @@
 
 /* How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes". */
 "crews.time.hoursMinutes" = "%1$@ %2$@";
+
+/* How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute. */
+"crews.time.brief.underMinute" = "under 1 min";
+
+/* The same as crews.time.minutes, there. */
+"crews.time.brief.minutes" = "%1$lld min";
+
+/* The same as crews.time.hours, there. */
+"crews.time.brief.hours" = "%1$lld hr";
 
 /* Spoken label of a chair at the table. Pressing the chair shows who the person is and what can be done. */
 "crews.person.show" = "About %1$@";

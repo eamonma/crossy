@@ -35,7 +35,6 @@ import {
   sayPlaced,
   sayPuzzle,
   sayTitle,
-  sayUnderside,
   sayWhen,
   sayWho,
 } from "./floorWords";
@@ -46,6 +45,7 @@ import { beside } from "./pages";
 import type { LaidPuzzles } from "./pages";
 import { rimShown, rimTurned, showsRim } from "./remember";
 import { readSound, writeSound } from "./sound";
+import { sayBack } from "./back/sayBack";
 import { Stage } from "./stage";
 import type { Looking, Pressing } from "./stage";
 import { useLaid } from "./useLaid";
@@ -123,8 +123,7 @@ export default function CrewFloor({
             setRang(false);
           },
           near: setNear,
-          underside: (tile) =>
-            sayUnderside(tile, now.current.crew.people, now.current.you),
+          back: (tile) => sayBack(tile, now.current.crew.people),
           sound: (on) => {
             writeSound(on);
             setSound(on);

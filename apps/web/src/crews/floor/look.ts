@@ -1,7 +1,7 @@
 // What the floor is made of. The ground, the squares and the people are the app's own tokens (floor.css), so
 // every palette's floor is that palette's and changes with it. The clay and its glaze are one white thing under
 // whatever light there is, the same in all of them. And the pictures drawn on a 2D canvas: the top of the
-// crew's table, and the words pressed into the back of a slab.
+// crew's table, and the mark on the bell.
 import type { Rgb } from "./bake";
 import { NO_SLOT } from "./bake";
 import { IDENTITY_ROSTER } from "../../ui/identityRoster";
@@ -12,14 +12,10 @@ export interface Look {
   readonly far: Rgb;
   readonly paper: Rgb;
   readonly block: Rgb;
-  readonly clay: Rgb;
-  readonly deep: Rgb;
   readonly ring: Rgb;
   readonly shade: Rgb;
   /** Each roster slot on this ground, and last the colour of somebody nobody remembers. */
   readonly people: readonly Rgb[];
-  /** The face names are set in. */
-  readonly serif: string;
 }
 
 const NAMES = [
@@ -27,8 +23,6 @@ const NAMES = [
   "far",
   "paper",
   "block",
-  "clay",
-  "deep",
   "ring",
   "shade",
   "nobody",
@@ -38,11 +32,6 @@ const hex = (h: string): Rgb => [
   parseInt(h.slice(1, 3), 16) / 255,
   parseInt(h.slice(3, 5), 16) / 255,
   parseInt(h.slice(5, 7), 16) / 255,
-];
-const mix = (a: Rgb, b: Rgb, t: number): Rgb => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-  a[2] + (b[2] - a[2]) * t,
 ];
 const css = (c: Rgb, alpha = 1): string =>
   `rgb(${c.map((v) => Math.round(v * 255)).join(" ")} / ${alpha})`;
@@ -71,14 +60,13 @@ export function readLook(host: HTMLElement, dark: boolean): Look {
   const read_ = Object.fromEntries(
     NAMES.map((name) => [name, read(name)]),
   ) as Record<(typeof NAMES)[number], Rgb>;
-  const serif = getComputedStyle(host).getPropertyValue("--font-display");
   probe.remove();
   const { nobody, ...colours } = read_;
   const people = IDENTITY_ROSTER.map((slot) =>
     hex(dark ? slot.dark : slot.light),
   );
   people[NO_SLOT] = nobody;
-  return { dark, ...colours, people, serif };
+  return { dark, ...colours, people };
 }
 
 /** The clay under a light: by day in the sun, and by night in the crystal's. Not from the page's tokens. */
@@ -268,41 +256,3 @@ export function drawBellMark(look: Look, sounds: boolean): HTMLCanvasElement {
 }
 const PICTURE = 256;
 const mix1 = (a: number, b: number, t: number): number => a + (b - a) * t;
-
-// An underside
-
-/** What is pressed into the underside of a slab. */
-export interface Pressed {
-  readonly date: string;
-  readonly names: readonly string[];
-  readonly foot: string;
-}
-
-export const UNDERSIDE = 512;
-
-/** The date and who was there, pressed into the clay while it was soft. */
-export function drawUnderside(look: Look, { date, names, foot }: Pressed) {
-  const g = square(UNDERSIDE);
-  g.textAlign = "center";
-  const deep = css(mix(look.deep, look.block, 0.45));
-  const light = css(mix(look.clay, [1, 1, 1], look.dark ? 0.14 : 0.6));
-  const press = (text: string, y: number, size: number): void => {
-    let px = size;
-    do {
-      g.font = `500 ${px}px ${look.serif}`;
-      px -= 2;
-    } while (g.measureText(text).width > 400 && px > 16);
-    g.fillStyle = light;
-    g.fillText(text, UNDERSIDE / 2 + 1.5, y + 2);
-    g.fillStyle = deep;
-    g.fillText(text, UNDERSIDE / 2, y);
-  };
-  press(date, 98, 36);
-  const size = Math.min(70, 270 / Math.max(1, names.length));
-  const top = 262 - ((names.length - 1) * size * 1.05) / 2;
-  names.forEach((name, i) =>
-    press(name, top + i * size * 1.05 + size * 0.28, size),
-  );
-  press(foot, 440, 34);
-  return g.canvas;
-}

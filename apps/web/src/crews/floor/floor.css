@@ -6,8 +6,6 @@
   --floor-far: color-mix(in srgb, var(--floor-ground), black 5%);
   --floor-paper: var(--cell-default);
   --floor-block: var(--cell-block);
-  --floor-clay: var(--color-gold-5);
-  --floor-deep: var(--color-gold-8);
   --floor-ring: var(--color-text);
   --floor-shade: rgb(58 50 35);
   --floor-nobody: var(--color-sand-9);
@@ -26,8 +24,6 @@
   outline: 0;
 }
 [data-theme="dark"] .crew-floor-stage {
-  --floor-clay: var(--color-sand-8);
-  --floor-deep: var(--color-sand-6);
   --floor-shade: black;
   /* Until it is drawn, near what it is drawn as by the crystal's light. */
   --floor-far: color-mix(in srgb, var(--floor-ground), black 34%);

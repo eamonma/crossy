@@ -6,17 +6,16 @@ import { BLOCKS, FIELD, NO_SLOT, blocksOf, fieldOf, squaresOf } from "./bake";
 import type { Rgb } from "./bake";
 import { FIGURE, FOOT } from "./figures";
 import type { Figure } from "./figures";
+import { Undersides } from "./back/undersides";
+import type { UnderNow } from "./back/undersides";
+import { build, floats } from "./gl";
+import type { Gl, Program } from "./gl";
 import { CAP, CAUSTIC, WALL, caustic } from "./glass";
-import {
-  UNDERSIDE,
-  clayOf,
-  drawBellMark,
-  drawTop,
-  drawUnderside,
-} from "./look";
-import type { FloorChair, Look, Pressed } from "./look";
+import { clayOf, drawBellMark, drawTop } from "./look";
+import type { FloorChair, Look } from "./look";
 import {
   Eye,
+  LEVEL,
   add,
   after,
   clamp,
@@ -43,11 +42,6 @@ import type { Mesh } from "./mesh";
 import { chairPose } from "./seats";
 import * as S from "./shaders";
 
-type Gl = WebGL2RenderingContext;
-interface Program {
-  readonly program: WebGLProgram;
-  readonly at: Readonly<Record<string, WebGLUniformLocation | undefined>>;
-}
 /** Floats a slab has of its own, texels across the squares' texture, and the most kinds of animal. */
 const ROW = 28;
 const WIDE = 1024;
@@ -102,6 +96,8 @@ export interface GemNow {
   /** The slab held in it, and which side of that faces the reader. */
   readonly holds: SlabNow | null;
   readonly back: boolean;
+  /** What its back has on it, or null while that is the clay alone. */
+  readonly under: UnderNow | null;
   /** The light in it. */
   readonly glow: Rgb;
 }
@@ -160,7 +156,8 @@ export class Painter {
     { vao: WebGLVertexArrayObject; n: number }
   >;
   private readonly figures: WebGLTexture;
-  private readonly undersides: WebGLTexture;
+  /** The backs of puzzles in the hand. */
+  readonly undersides: Undersides;
   private readonly top: WebGLTexture;
   private readonly foot: WebGLTexture;
   private footSays = "";
@@ -170,8 +167,6 @@ export class Painter {
   private pictured = "";
   private readonly bodies = new Map<string, HTMLCanvasElement>();
   private readonly layerOf = new Map<string, number>();
-  /** The puzzle whose words are pressed. */
-  private pressed: string | null = null;
   private squares: WebGLTexture | null = null;
   private field: WebGLTexture | null = null;
   private blocks: WebGLTexture | null = null;
@@ -235,7 +230,7 @@ export class Painter {
     };
     gl.bindVertexArray(null);
     this.figures = stack(gl, FIGURE, KINDS, gl.RGBA8);
-    this.undersides = stack(gl, UNDERSIDE, 1, gl.RGBA8);
+    this.undersides = new Undersides(gl, this.quad);
     this.top = plain(gl);
     this.foot = plain(gl);
     this.bright = plain(gl);
@@ -253,7 +248,7 @@ export class Painter {
     for (const { tile, layer } of this.laid.values()) this.bake(tile, layer);
     if (this.field !== null) smaller(gl, gl.TEXTURE_2D_ARRAY, this.field);
     paint(gl, this.top, drawTop(look, this.chairs));
-    this.pressed = null;
+    this.undersides.forget();
     this.tones.clear();
   }
   setTable(chairs: readonly FloorChair[]): void {
@@ -360,13 +355,6 @@ export class Painter {
     this.tones.set(tile.gameId, tone);
     return tone;
   }
-  /** Press the words into the back of a slab that is about to be seen from behind. There is one at a time. */
-  press(tile: CrewTile, words: Pressed): void {
-    if (this.look === null || this.pressed === tile.gameId) return;
-    this.pressed = tile.gameId;
-    upload(this.gl, this.undersides, 0, drawUnderside(this.look, words));
-    smaller(this.gl, this.gl.TEXTURE_2D_ARRAY, this.undersides);
-  }
 
   resize(w: number, h: number, density: number): void {
     const { gl } = this;
@@ -387,7 +375,13 @@ export class Painter {
     const { gl, look } = this;
     if (look === null || this.many === null || this.field === null) return;
     const { eye, gem } = scene;
-    if (gem.holds !== null) this.drawBoard(gem.holds, gem.back, scene);
+    if (gem.holds !== null) {
+      if (gem.back)
+        this.undersides.draw(
+          ...([gem.under, gem.holds.size, gem.pose, eye, look.dark] as const),
+        );
+      else this.drawBoard(gem.holds, scene);
+    }
     this.lightThrough(scene.light.sun);
     const { view } = eye;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.many.fb);
@@ -570,7 +564,6 @@ export class Painter {
       to[i + 14] = tile?.cols ?? 1;
       to[i + 15] = tile?.rows ?? 1;
       to[i + 16] = tile?.order.length ?? 0;
-      to[i + 17] = tile !== null && tile.gameId === this.pressed ? 0 : -1;
       to[i + 18] = s.only;
       to[i + 19] = 1;
       to[i + 20] = glow?.[0] ?? 0;
@@ -604,15 +597,13 @@ export class Painter {
       ["uPaper", paper],
       ["uBlock", block],
       ["uClay", bare],
-      ["uDeep", look.deep],
       ["uRing", look.ring],
     ] as const)
       gl.uniform3fv(at[name]!, floats(colour));
     this.bind(0, gl.TEXTURE_2D, this.squares);
     this.bind(1, gl.TEXTURE_2D_ARRAY, this.field);
     this.bind(2, gl.TEXTURE_2D_ARRAY, this.blocks);
-    this.bind(3, gl.TEXTURE_2D_ARRAY, this.undersides);
-    ["uSquares", "uField", "uBlocks", "uUnder"].forEach((name, i) =>
+    ["uSquares", "uField", "uBlocks"].forEach((name, i) =>
       gl.uniform1i(at[name]!, i),
     );
     const { picture } = scene;
@@ -651,8 +642,8 @@ export class Painter {
     gl.drawArraysInstanced(gl.TRIANGLES, 0, this.slab.n, n);
   }
 
-  /** The slab in the crystal, square on, for the crystal to look at. */
-  private drawBoard(slab: SlabNow, back_: boolean, scene: Scene): void {
+  /** The front of the slab in the crystal, square on, for the crystal to look at. */
+  private drawBoard(slab: SlabNow, scene: Scene): void {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.boardFb.many);
     gl.viewport(0, 0, BOARD, BOARD);
@@ -662,7 +653,6 @@ export class Painter {
     const eye = new Eye();
     [eye.w, eye.h, eye.f] = [1, 1, 30 / 0.95];
     eye.look([0, 0, 30], [0, 0, 1], [0, 1, 0]);
-    const q = back_ ? ([0, 1, 0, 0] as const) : ([0, 0, 0, 1] as const);
     const { light } = scene;
     const dark = this.look!.dark;
     const even: Scene = {
@@ -686,7 +676,7 @@ export class Painter {
           ...slab,
           pose: {
             at: [0, 0, 0],
-            q,
+            q: LEVEL,
             k: 1 / Math.max(slab.size[0], slab.size[1]),
           },
         },
@@ -758,7 +748,11 @@ export class Painter {
     this.lightFor(at, scene, true);
     this.bind(0, gl.TEXTURE_2D, this.many!.tex);
     gl.uniform1i(at["uScene"]!, 0);
-    this.bind(1, gl.TEXTURE_2D, this.boardFb.tex);
+    this.bind(
+      1,
+      gl.TEXTURE_2D,
+      gem.back ? this.undersides.picture : this.boardFb.tex,
+    );
     gl.uniform1i(at["uBoard"]!, 1);
     gl.bindVertexArray(this.shapes.dome.vao);
     gl.enable(gl.CULL_FACE);
@@ -1020,37 +1014,6 @@ interface Laid {
 }
 
 // WebGL
-
-/** What a uniform takes, which is not told that nobody will write to it. */
-const floats = (v: readonly number[]): number[] => v as number[];
-
-function build(gl: Gl, vertex: string, fragment: string): Program {
-  const program = gl.createProgram();
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
-  ] as const) {
-    const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (gl.getShaderParameter(shader, gl.COMPILE_STATUS) !== true)
-      throw new Error(
-        gl.getShaderInfoLog(shader) ?? "a shader did not compile",
-      );
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (gl.getProgramParameter(program, gl.LINK_STATUS) !== true)
-    throw new Error(gl.getProgramInfoLog(program) ?? "a program did not link");
-  const at: Record<string, WebGLUniformLocation | undefined> = {};
-  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) as number;
-  for (let i = 0; i < count; i += 1) {
-    const name = gl.getActiveUniform(program, i)!.name;
-    at[name.replace("[0]", "")] =
-      gl.getUniformLocation(program, name) ?? undefined;
-  }
-  return { program, at };
-}
 
 function over(
   gl: Gl,

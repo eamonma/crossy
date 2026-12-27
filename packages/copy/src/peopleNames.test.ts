@@ -17,6 +17,9 @@ const FIRST_NAME =
   /\b(function|func|fun) first(Name|Word)\b|\bfirst(Name|Word) = \(/;
 /** Looks for a person's name inside a clue, word by word, and shows nobody the words. */
 const LOOKS_FOR_NAMES = "apps/slop/src/shown.ts";
+/** The back of a solved puzzle, which is an inch wide: where whole names do not go in, everyone's last word becomes
+ * an initial, "Maya C.", before any name is cut (design/crews/LONG-PLAYER.md). Nobody is said by their first. */
+const SAYS_INITIALS = "packages/long-player/src/names.ts";
 
 const cuts = (source: string): string[] =>
   source
@@ -69,6 +72,7 @@ describe("a person's name is whole", () => {
           // Built from the browser extension's own sources.
           !file.includes("/SafariResources/") &&
           file !== LOOKS_FOR_NAMES &&
+          file !== SAYS_INITIALS &&
           !file.endsWith("peopleNames.test.ts"),
       );
     expect(files.length).toBeGreaterThan(1000);

@@ -1648,17 +1648,10 @@ export const crews = {
      */
     squares: (args: { placed: number; count: number }): string => integer.format(args.placed) + " of " + integer.format(args.count) + " squares",
     /**
-     * {count, plural, one {# square} other {# squares}}
-     * Note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
+     * No. {number}
+     * Note: On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be.
      */
-    all: (args: { count: number }): string => {
-      switch (plural.select(args.count)) {
-        case "one":
-          return integer.format(args.count) + " square";
-        default:
-          return integer.format(args.count) + " squares";
-      }
-    },
+    number: (args: { number: number }): string => "No. " + integer.format(args.number),
     /**
      * Only people who were there can open this puzzle.
      * Note: On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle.
@@ -1676,7 +1669,7 @@ export const crews = {
     back: "Put the puzzle back",
     /**
      * Turn the puzzle over
-     * Note: Button beside that. The puzzle's back has the date and who was there.
+     * Note: Button beside that. The puzzle's back has a record on it, with who was there round it.
      */
     turn: "Turn the puzzle over",
     /**
@@ -1812,6 +1805,23 @@ export const crews = {
      * Note: How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes".
      */
     hoursMinutes: (args: { hours: string; minutes: string }): string => args.hours + " " + args.minutes,
+    brief: {
+      /**
+       * under 1 min
+       * Note: How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute.
+       */
+      underMinute: "under 1 min",
+      /**
+       * {count} min
+       * Note: The same as crews.time.minutes, there.
+       */
+      minutes: (args: { count: number }): string => integer.format(args.count) + " min",
+      /**
+       * {count} hr
+       * Note: The same as crews.time.hours, there.
+       */
+      hours: (args: { count: number }): string => integer.format(args.count) + " hr",
+    },
   },
   person: {
     /**
