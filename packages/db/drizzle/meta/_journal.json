@@ -253,6 +253,13 @@
       "when": 1798468877196,
       "tag": "0039_asks_filled",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798557449162,
+      "tag": "0040_crew_times",
+      "breakpoints": true
     }
   ]
 }

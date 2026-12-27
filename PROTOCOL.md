@@ -1101,7 +1101,7 @@ Who is asked (`ask` in `vectors/crews/quiet.json`):
 
 **Quiet.** When the last three invitations from a crew have gone by without a person, the next is not written and the crew goes **quiet** for them. An invitation has gone by when they said Not now to it, or a day has passed and they are not in the room. A puzzle that is already solved has not gone by before that day is over, so three short ones in an evening do not silence someone who is asleep. Joining any of the crew's puzzles, by any door, starts invitations again, and so does turning the switch on; both count from that moment. Joining does not undo mute, which was a choice.
 
-**Nobody else is told.** `you.invitations` is `on`, `muted` or `quiet`, about the caller alone. No answer, error or count tells anyone that someone else has muted a crew, that it is quiet for them, or that they pressed Not now. A person who pressed Not now to a crew is `asked: true`, like one who has not looked.
+**Nobody else is told.** `you.invitations` is `on`, `muted` or `quiet`, about the caller alone. No answer, error or count tells anyone that someone else has muted a crew, that it is quiet for them, or that they pressed Not now. A person who pressed Not now to a crew is `asked: true`, like one who has not looked. When somebody came into a crew and left it is kept once they have gone (DESIGN.md D43), and no answer to anyone carries it.
 
 ### A puzzle being made
 
