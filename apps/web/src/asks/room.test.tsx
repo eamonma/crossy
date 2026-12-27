@@ -115,6 +115,8 @@ beforeEach(() => {
           asked.push(body);
           return answer();
         }
+        if (init?.method === "PATCH")
+          return new Response(null, { status: 204 });
         reads += 1;
         return Response.json(waiting);
       }
@@ -161,6 +163,7 @@ async function open(
     letters?: Record<number, string>;
     people?: Participant[];
     role?: "host" | "solver" | "spectator";
+    headed?: { number: number; direction: "across" | "down" };
   } = {},
 ) {
   welcome(opts.letters, opts.people);
@@ -213,6 +216,7 @@ async function open(
               navigate={() => {}}
               inShell={false}
               params={params}
+              headed={opts.headed}
             />
           </CrewsDeskProvider>
           <Toaster />
@@ -220,6 +224,7 @@ async function open(
       </ThemeProvider>,
     ),
   );
+  if (opts.headed !== undefined) return wait(200);
   await wait(10);
   frames.length = 0;
 }
@@ -347,6 +352,23 @@ describe("A1, A2, A5 the menu opens on a held clue", () => {
     await wait(20);
     expect(menu()!.textContent).toContain("4 Across");
     expect(asked).toEqual([]);
+  });
+
+  it("A5: a right click on another clue opens that one in its place", async () => {
+    await open();
+    for (const label of ["4 Across", "5 Across"]) {
+      await act(async () => {
+        document.body.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, button: 2 }),
+        );
+        row(label).dispatchEvent(
+          new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+        );
+      });
+      await wait(400);
+    }
+    expect(document.querySelectorAll("[data-clue-menu]")).toHaveLength(1);
+    expect(menu()!.textContent).toContain("5 Across");
   });
 
   it("A5: the key opens the current clue's, and a named action stands by each row", async () => {
@@ -668,5 +690,42 @@ describe("A11 to A15 being asked", () => {
     expect(marked()).toEqual([
       expect.stringContaining("Mara asked you about 2 Down"),
     ]);
+  });
+});
+
+describe("A18, A19 arriving by an ask", () => {
+  it("A18: the room opens on the clue's first empty square, in its direction, and says so to the room", async () => {
+    await open({
+      letters: { 7: "A" },
+      headed: { number: 4, direction: "across" },
+    });
+    expect(cursor()).toMatchObject({ cell: 8, direction: "across" });
+    expect(document.querySelector(".toast-card")).toBeNull();
+  });
+
+  it("A19: filled in meanwhile, it opens on the first square and says so once", async () => {
+    await open({
+      letters: { 7: "A", 8: "B", 9: "C" },
+      headed: { number: 4, direction: "across" },
+    });
+    expect(cursor()).toMatchObject({ cell: 7, direction: "across" });
+    expect(says("4 Across is filled in now.")).toBe(true);
+    expect(document.querySelector("[data-ask-mark]")).toBeNull();
+  });
+});
+
+describe("A21 the room's own menu", () => {
+  it("A21: the room's door mutes it, and only the row changes", async () => {
+    waiting.asks = [askBy("mara", 4, "across")];
+    await open();
+    await click(document.querySelector("[data-part=room-name]")!);
+    const mute = [...document.querySelectorAll("button")].find(
+      (b) => b.textContent === Copy.asking.mute.mute,
+    )!;
+    await click(mute);
+    expect(says(Copy.asking.mute.muted)).toBe(true);
+    expect(document.querySelector("[data-ask-mark]")).not.toBeNull();
+    await click(document.querySelector("[data-part=room-name]")!);
+    expect(says(Copy.asking.mute.unmute)).toBe(true);
   });
 });

@@ -13,10 +13,11 @@
 // `window.asksLab` is the room: `.ask("ana", "2D")` asks the reader, `.call("mara", "2D")` calls the
 // room, `.fill("2D")` and `.clear("2D")` write, `.here("leon", true)` brings somebody in.
 import { useMemo, useState } from "react";
-import { Toaster } from "@/components/ui/sonner";
+import type { ClueRef } from "@crossy/protocol";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { CrewsDeskProvider } from "../crews/desk";
-import type { Clue } from "../domain/types";
+import { Home } from "../ui/Home";
+import type { GameSummary } from "../ui/homeData";
 import { createMockIdentity } from "../identity";
 import { LiveGame } from "../LiveApp";
 import type { Ready } from "../LiveApp";
@@ -81,8 +82,8 @@ export default function AsksLab({ params }: { params: URLSearchParams }) {
       }),
     [room],
   );
-  const [home] = useState(params.get("view") === "home");
-  void home;
+  const [home, setHome] = useState(params.get("view") === "home");
+  const [headed, setHeaded] = useState<ClueRef | undefined>(undefined);
   const role =
     room.store.participants.find((p) => p.userId === room.selfId)?.role ??
     "solver";
@@ -112,6 +113,42 @@ export default function AsksLab({ params }: { params: URLSearchParams }) {
     }),
     [room, role],
   );
+  const place = home ? (
+    <SidebarProvider>
+      <div className="hidden w-60 shrink-0 md:block" />
+      <main className="h-svh min-w-0 flex-1">
+        <Home
+          surface="games"
+          apiBase=""
+          bearer={BEARER}
+          session={identity.getSession()}
+          games={{ phase: "ready", data: labGames(room) }}
+          reloadGames={() => {}}
+          onOpenGame={() => {
+            setHeaded(undefined);
+            setHome(false);
+          }}
+          onNewGame={() => {}}
+          onCreate={() => {}}
+          onCrew={() => {}}
+          onAllCrews={() => {}}
+          onAsked={(_, clue) => {
+            setHeaded(clue);
+            setHome(false);
+          }}
+        />
+      </main>
+    </SidebarProvider>
+  ) : (
+    <LiveGame
+      ready={ready}
+      identity={identity}
+      navigate={() => setHome(true)}
+      inShell={false}
+      params={params}
+      headed={headed}
+    />
+  );
   return (
     <CrewsDeskProvider
       identity={identity}
@@ -119,16 +156,46 @@ export default function AsksLab({ params }: { params: URLSearchParams }) {
       bearer={BEARER}
       epoch="lab"
     >
-      <LiveGame
-        ready={ready}
-        identity={identity}
-        navigate={() => {}}
-        inShell={false}
-        params={params}
-      />
+      {place}
     </CrewsDeskProvider>
   );
 }
-void Toaster;
-void SidebarProvider;
-export type { Clue };
+
+/** The reader's rooms: the lab's, if they are in it, and two others. */
+function labGames(room: AsksRoom): GameSummary[] {
+  const people = room.store.participants.slice(0, 4).map((p) => ({
+    userId: p.userId,
+    name: p.displayName,
+    avatarUrl: p.avatarUrl,
+    role: p.role,
+  }));
+  const game = (
+    gameId: string,
+    title: string,
+    over: Partial<GameSummary> = {},
+  ): GameSummary => ({
+    gameId,
+    name: title,
+    role: "solver",
+    createdAt: "2026-12-27T16:40:00.000Z",
+    createdBy: "greg",
+    memberCount: people.length,
+    members: people,
+    completedAt: null,
+    abandonedAt: null,
+    lastActivityAt: new Date(Date.now() - 1_800_000).toISOString(),
+    puzzle: {
+      puzzleId: gameId,
+      rows: room.puzzle.rows,
+      cols: room.puzzle.cols,
+      title,
+      mask: room.mask,
+    },
+    ...over,
+  });
+  return [
+    ...(room.isMember ? [game(ASKS_GAME, "Second Breakfast")] : []),
+    game("lab-other", "Slow Burn"),
+    game("lab-third", "Friday five"),
+  ];
+}

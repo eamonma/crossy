@@ -8,6 +8,7 @@
 // overrides (smoke and dogfood) stay query params on any route. Navigation is pushState so
 // the app never full-reloads between screens, and the identity session survives.
 import { initialOf } from "@crossy/protocol";
+import type { ClueRef } from "@crossy/protocol";
 import {
   Suspense,
   lazy,
@@ -250,6 +251,16 @@ function Router({
     !(route.kind === "game" && route.gameId === arrival.gameId)
   )
     setArrival(null);
+  // The clue a card on home leads to, for the room it opens (design/solve/ASKING.md A18). Once, the same.
+  const [headed, setHeaded] = useState<{
+    readonly gameId: string;
+    readonly clue: ClueRef;
+  } | null>(null);
+  if (
+    headed !== null &&
+    !(route.kind === "game" && route.gameId === headed.gameId)
+  )
+    setHeaded(null);
 
   // The recents read (GET /games) backs both the sidebar and the home panel, so it lives
   // here and is fetched once. It re-reads on every surface change (routeEpoch) so a game
@@ -570,6 +581,7 @@ function Router({
         onWontOpen={onWontOpen}
         party={party}
         arrival={arrival?.gameId === route.gameId ? arrival : undefined}
+        headed={headed?.gameId === route.gameId ? headed.clue : undefined}
       />
     );
     return signedIn && !party ? shell(live) : live;
@@ -685,6 +697,10 @@ function Router({
       onCreate={() => navigate(createHref(params))}
       onCrew={(crewId) => navigate(crewHref(crewId, params))}
       onAllCrews={() => navigate(crewsHref(params))}
+      onAsked={(gameId, clue) => {
+        setHeaded({ gameId, clue });
+        navigate(gameHref(gameId, params));
+      }}
       making={
         <HomeSlop
           identity={identity}

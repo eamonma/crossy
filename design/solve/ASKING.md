@@ -187,5 +187,5 @@ A22 (the asker's screen is the same for every `204`). The wire is the vectors': 
 
 ## Left to each platform
 
-- The key of A5, chosen by the web client against the shortcut catalog.
+- The key of A5, chosen by the web client against the shortcut catalog: `@`.
 - Where a room's own menu keeps the switch of A21.

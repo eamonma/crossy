@@ -3,7 +3,7 @@
 // people at the foot of Down. A phone keeps its own bar: prev/next steps, and the label opens a
 // bottom-sheet browser. Both active-clue bars remain after completion; Analysis joins the clue panel
 // instead of replacing its entry point. Empty axes state themselves plainly.
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useRef } from "react";
 import { Copy } from "@crossy/copy/web";
 import {
   ChevronLeftIcon,
@@ -117,30 +117,41 @@ function useClueAsk(clue: Clue | undefined, on: PressOn) {
     mark,
     press,
     wasHeld: asks.wasHeld,
-    action: (
-      <button
-        type="button"
-        className="sr-only"
-        // Reached by a screen reader and by voice; the keyboard has a key, and a list twice as long to
-        // step through helps nobody.
-        tabIndex={-1}
-        onClick={(e) => {
-          const element =
-            e.currentTarget.parentElement?.querySelector("[data-press]");
-          if (element instanceof HTMLElement)
-            asks.open({ clue, on, by: "key", element });
-        }}
-      >
-        {Copy.asking.menu.ask({
-          label: Copy.solve.clueName({
-            number: clue.number,
-            direction: clue.direction,
-          }),
-        })}
-      </button>
-    ),
+    action: <AskAction clue={clue} on={on} />,
   };
 }
+
+/** The same menu by name, for a screen reader and for voice. The keyboard has a key, and a list twice as
+ * long to step through helps nobody. Drawn once for a clue: a move on the board leaves it alone. */
+const AskAction = memo(function AskAction({
+  clue,
+  on,
+}: {
+  clue: Clue;
+  on: PressOn;
+}) {
+  const asks = useClueAsks();
+  return (
+    <button
+      type="button"
+      className="sr-only"
+      tabIndex={-1}
+      onClick={(e) => {
+        const element =
+          e.currentTarget.parentElement?.querySelector("[data-press]");
+        if (element instanceof HTMLElement)
+          asks?.open({ clue, on, by: "key", element });
+      }}
+    >
+      {Copy.asking.menu.ask({
+        label: Copy.solve.clueName({
+          number: clue.number,
+          direction: clue.direction,
+        }),
+      })}
+    </button>
+  );
+});
 
 /** The type steps the band's clue takes, largest first: one line, then two, then three. */
 const BAND_STEPS = ["lead", "body", "ui"] as const;

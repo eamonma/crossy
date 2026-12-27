@@ -16,6 +16,7 @@ import {
 import type { Crew } from "@crossy/protocol";
 import { CrewGlyph } from "../crews/CrewGlyph";
 import type { Clue } from "../domain/types";
+import { useEdgeFade } from "@/components/ui/edge-fade";
 import { ClueText } from "../ui/ClueText";
 import type { StackMember } from "../ui/primitives";
 import { SelfSquare } from "../ui/roomFaces";
@@ -195,6 +196,9 @@ function Opened({
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault();
+          // Another clue's menu has opened in this one's place, and the keyboard is its.
+          if (document.querySelector("[data-clue-menu][data-state=open]"))
+            return;
           if (
             held.on === "row" &&
             held.by !== "pointer" &&
@@ -265,25 +269,17 @@ function Opened({
             </DropdownMenuItem>
           )}
           {people.length > 0 && (
-            <div role="group" className="clue-menu-people">
+            <>
               {page === "room" && (
                 <p className="clue-menu-heading">{A.menu.people}</p>
               )}
-              {people.map((person) => (
-                <DropdownMenuItem
-                  key={person.userId}
-                  data-person
-                  textValue={person.name}
-                  aria-label={A.menu.person({ name: person.name, label })}
-                  onSelect={choose(() => onAsk(person, held))}
-                >
-                  <span className="clue-menu-face">
-                    <AskFace person={person} px={face} />
-                  </span>
-                  <span className="clue-menu-label">{person.name}</span>
-                </DropdownMenuItem>
-              ))}
-            </div>
+              <People
+                people={people}
+                px={face}
+                label={label}
+                onSelect={(person) => choose(() => onAsk(person, held))}
+              />
+            </>
           )}
           {page === "room" && who.crews.length > 0 && (
             <DropdownMenuItem
@@ -309,5 +305,40 @@ function Opened({
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** The part that scrolls when there are many: what comes before and after them is always in reach. */
+function People({
+  people,
+  px,
+  label,
+  onSelect,
+}: {
+  people: readonly Askable[];
+  px: number;
+  label: string;
+  onSelect: (person: Askable) => (e: Event) => void;
+}) {
+  const list = useRef<HTMLUListElement>(null);
+  useEdgeFade(list);
+  return (
+    <ul ref={list} role="group" className="clue-menu-people edge-fade">
+      {people.map((person) => (
+        <li key={person.userId} role="none">
+          <DropdownMenuItem
+            data-person
+            textValue={person.name}
+            aria-label={A.menu.person({ name: person.name, label })}
+            onSelect={onSelect(person)}
+          >
+            <span className="clue-menu-face">
+              <AskFace person={person} px={px} />
+            </span>
+            <span className="clue-menu-label">{person.name}</span>
+          </DropdownMenuItem>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -90,6 +90,10 @@ export interface AsksRoom {
   readonly puzzle: Puzzle;
   readonly selfId: string;
   readonly selfName: string;
+  /** Whether the reader has a seat in the room, and not only a crew with whoever asks. */
+  readonly isMember: boolean;
+  /** The puzzle's pattern. */
+  readonly mask: readonly string[];
   /** The routes this room answers. Null for one it has none of. */
   answer(
     method: string,
@@ -374,6 +378,7 @@ export function asksRoom(o: AsksOptions): AsksRoom {
       puzzle.blocks.has(r * puzzle.cols + c) ? "#" : ".",
     ).join(""),
   );
+  const isMember = ROOM.some((p) => p.userId === self.userId);
   const muted = (): boolean => read().muted.includes(self.userId);
 
   return {
@@ -381,6 +386,8 @@ export function asksRoom(o: AsksOptions): AsksRoom {
     puzzle,
     selfId: self.userId,
     selfName: self.name,
+    isMember,
+    mask,
     sent,
     answer(method, path, body) {
       if (path === "/crews") return json({ crews: o.crews ? crews() : [] });
@@ -398,9 +405,7 @@ export function asksRoom(o: AsksOptions): AsksRoom {
                     rows: puzzle.rows,
                     cols: puzzle.cols,
                     mask,
-                    inRoom:
-                      inRoom(self.userId) &&
-                      ROOM.some((p) => p.userId === self.userId),
+                    inRoom: isMember,
                     muted: muted(),
                     asks,
                   },
@@ -409,7 +414,7 @@ export function asksRoom(o: AsksOptions): AsksRoom {
       }
       if (path === `/games/${ASKS_GAME}/asks/join`) {
         const how = askJoin({
-          inRoom: ROOM.some((p) => p.userId === self.userId),
+          inRoom: isMember,
           barred: false,
           asked: read().asks.some((a) => a.to === self.userId),
         });

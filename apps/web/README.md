@@ -91,6 +91,12 @@ repo's, never anything else on those ports.
   12g). `useStepBack.tsx` says when, and hears the keys and a pinch (`pinch.ts`); `places.ts` is where
   everyone stands, as numbers; `camera.ts` moves the board and them a frame at a time, straight onto the
   elements, and is nothing at all while the board is at its own size.
+- `src/asks/` - asking one person about a clue (`design/solve/ASKING.md`, PROTOCOL.md section 12h).
+  `useLiveAsks.tsx` is its one seam with the room: the menu of a held clue (`ClueMenu.tsx`), the marks
+  (`marks.ts`), the line when somebody asks and the faces after a call. The clue surfaces read
+  `clueAsks.ts`, a context that is null outside a room being solved, and there they are as they were.
+  `useHomeAsks.ts` and `HomeAsks.tsx` are home's card. See every state at `?demo=asks` in development
+  (`src/demo/AsksLab.tsx` lists them); two of its tabs are two people in one room.
 - `src/hooks/` - `useDelayedFlag`, the reconnect-grace engine: a flag that arms on true
   and only shows after the grace window, hiding at once on false.
 - `src/input/` - the spec's keyboard map and pointer paths as pure transforms, every

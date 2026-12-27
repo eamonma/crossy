@@ -146,7 +146,7 @@ import {
   togglePartyHref,
 } from "./nav";
 import { readGameSlop, initialOf } from "@crossy/protocol";
-import type { CrewBrief, ErrorCode } from "@crossy/protocol";
+import type { ClueRef, CrewBrief, ErrorCode } from "@crossy/protocol";
 import type { Arrival } from "./slop/arrival";
 import { FinishOffer, maskOf, useStandAtFinish } from "./crews/FinishOffer";
 import { MilestoneMount, WakeMount } from "./crosstopher/WakeMount";
@@ -166,6 +166,10 @@ import { useTheme } from "./ui/useTheme";
 import { useLiveFlare } from "./flare/useLiveFlare";
 import { ClueAsksProvider } from "./asks/clueAsks";
 import { useLiveAsks } from "./asks/useLiveAsks";
+import { clueFilled, clueKey } from "./asks/marks";
+import { clueName } from "./asks/words";
+import { firstEmpty } from "./flare/target";
+import { toast } from "./components/ui/sonner";
 
 type Role = "host" | "solver" | "spectator";
 
@@ -299,6 +303,7 @@ export function LiveApp({
   onWontOpen,
   party = false,
   arrival,
+  headed,
 }: {
   gameId: string;
   params: URLSearchParams;
@@ -316,6 +321,9 @@ export function LiveApp({
   /** The waiting room this room was a moment ago (slop/arrival.ts): it stands until the room is loaded,
    * and the clues arrive over its board. */
   arrival?: Arrival | undefined;
+  /** The clue somebody asked about, for a room opened by pressing home's card (design/solve/ASKING.md
+   * A18). */
+  headed?: ClueRef | undefined;
 }) {
   const [state, setState] = useState<LoadState>({ phase: "loading" });
   // Goes up when the room has to be opened again for who is here. "refreshed" is the same person with more
@@ -674,6 +682,7 @@ export function LiveApp({
       inShell={inShell}
       params={params}
       arrival={arrival}
+      headed={headed}
       opens
     />
   );
@@ -824,6 +833,7 @@ export function LiveGame({
   params,
   arrival,
   turnstileSiteKey,
+  headed,
   opens = false,
 }: {
   ready: Ready;
@@ -834,6 +844,8 @@ export function LiveGame({
   inShell: boolean;
   params: URLSearchParams;
   arrival?: Arrival | undefined;
+  /** The clue to open on, which somebody asked the reader about. */
+  headed?: ClueRef | undefined;
   /** The room opens stepped back, with everyone round the board (around/), while it is being solved. Off in the labs, and over a
    * waiting room's board, where everybody has been looking at each other. */
   opens?: boolean;
@@ -849,8 +861,19 @@ export function LiveGame({
     [puzzle],
   );
 
+  const asked = useMemo(
+    () =>
+      headed === undefined
+        ? undefined
+        : [...puzzle.acrossClues, ...puzzle.downClues].find(
+            (clue) => clueKey(clue) === clueKey(headed),
+          ),
+    [headed, puzzle],
+  );
   const [selection, setSelection] = useState<Selection>(() =>
-    initialSelection(grid, arrival?.start),
+    asked === undefined
+      ? initialSelection(grid, arrival?.start)
+      : clueClick(asked),
   );
   const [flashes, setFlashes] = useState<ReadonlyMap<number, FlashEntry>>(
     new Map(),
@@ -950,6 +973,28 @@ export function LiveGame({
       }),
     [store, isDark],
   );
+
+  // Opened by pressing home's card (design/solve/ASKING.md A18, A19): once the letters are here, the
+  // cursor is on the clue's first empty square, or its first with a word that the clue is filled in.
+  const arrived = useRef(asked === undefined);
+  useLayoutEffect(() => {
+    if (awaitingFirstSync || arrived.current || asked === undefined) return;
+    arrived.current = true;
+    if (store.status !== "ongoing") return;
+    const letters = new Set(
+      asked.cells.filter((cell) => store.renderValue(cell) !== null),
+    );
+    setSelection({
+      cell: firstEmpty(asked, letters),
+      direction: asked.direction,
+    });
+    if (clueFilled(asked, letters))
+      toast({
+        id: "ask",
+        tone: "neutral",
+        message: Copy.asking.arrived.filledIn({ label: clueName(asked) }),
+      });
+  }, [awaitingFirstSync, asked, store]);
 
   // Broadcast the local cursor to the room whenever the selection (cell or direction) changes in
   // the live game (PROTOCOL.md §9). Leading send plus a coalesced trailing send caps it at 10/s;
@@ -1610,7 +1655,7 @@ export function LiveGame({
     over: frozen,
     painted: boardCompleted,
     opens:
-      !opens || arrival !== undefined || frozen
+      !opens || arrival !== undefined || asked !== undefined || frozen
         ? null
         : role === "host" && store.firstFillAt === null
           ? "wait"
