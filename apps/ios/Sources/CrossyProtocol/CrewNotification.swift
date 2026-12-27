@@ -85,10 +85,13 @@ public struct DeliveredNotification: Sendable, Equatable {
     public let request: String
     /// Nil for one that is no invitation.
     public let invitation: CrewNotification?
+    /// Nil for one that asks about no clue.
+    public let ask: AskNotification?
 
-    public init(request: String, invitation: CrewNotification?) {
+    public init(request: String, invitation: CrewNotification?, ask: AskNotification? = nil) {
         self.request = request
         self.invitation = invitation
+        self.ask = ask
     }
 
     /// The ones to take away: invitations that no longer wait, answered here or anywhere else. `waiting`

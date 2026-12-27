@@ -261,6 +261,16 @@ public final class GameStore {
     /// moves no cursor, so it never touches `cursors`. Set by the composition root.
     @ObservationIgnored public var onFlare: (@MainActor (FlareNotice) -> Void)?
 
+    /// Somebody asked this person about a clue (PROTOCOL.md section 12h). The onFlare pattern: no snapshot
+    /// carries one, so the room's view layer holds what waits (design/solve/ASKING.md A14, A15).
+    @ObservationIgnored public var onAsked: (@MainActor (AskedNotice) -> Void)?
+
+    /// How many times a `welcome` has landed. What a snapshot does not carry is read again after each.
+    public private(set) var welcomes = 0
+
+    /// Who has left since this phone has been listening, whoever left last first. Nobody who is back.
+    @ObservationIgnored public private(set) var departed: [String] = []
+
     /// The seat the welcome named, for the gates that need it before any roster lands.
     @ObservationIgnored private var welcomeRole: Role?
 
@@ -644,6 +654,7 @@ public final class GameStore {
             welcomeRole = welcome.selfIdentity.role
             applySnapshot(welcome.board)
             resendCursor(role: welcome.selfIdentity.role)
+            welcomes += 1
         case .sync(let snapshot):
             applySnapshot(snapshot.board)
         case .cellSet(let event):
@@ -677,6 +688,7 @@ public final class GameStore {
                 removeOverlayEntry(commandId)
             }
         case .playerConnected(let notice):
+            departed.removeAll { $0 == notice.userId }
             let joined = Participant(
                 userId: notice.userId,
                 displayName: notice.displayName,
@@ -700,6 +712,8 @@ public final class GameStore {
                     role: present.role,
                     connected: false)
                 cursors[notice.userId] = nil
+                departed.removeAll { $0 == notice.userId }
+                departed.insert(notice.userId, at: 0)
             }
         case .cursor(let notice):
             cursors[notice.userId] = Cursor(
@@ -717,6 +731,10 @@ public final class GameStore {
             // Pure fan-out (PROTOCOL.md §9): no snapshot carries a flare, so the store keeps
             // nothing to reconcile. Hand the notice to the room (design/solve/FLARE.md).
             onFlare?(notice)
+            return
+        case .asked(let notice):
+            // Pure fan-out (PROTOCOL.md section 12h), as a flare is.
+            onAsked?(notice)
             return
         case .playback, .screens:
             // The room's replay is not the store's (PROTOCOL.md §9a, §12b): CrossySession hands

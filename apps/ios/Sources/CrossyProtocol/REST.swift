@@ -79,6 +79,11 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
     case slopClosed = "SLOP_CLOSED"
     // Colours (§12g): carries the caller's own and the free ones, `slot` and `free`.
     case colourTaken = "COLOUR_TAKEN"
+    // Asking about a clue (§12h). `GAME_ENDED` is above, and `RATE_LIMITED` carries Retry-After.
+    case clueNotFound = "CLUE_NOT_FOUND"
+    case askEnded = "ASK_ENDED"
+    case clueFilled = "CLUE_FILLED"
+    case cannotAsk = "CANNOT_ASK"
 
     /// The HTTP status the §12 tables pair with each code.
     public var httpStatus: Int {
@@ -91,7 +96,9 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
         case .crewLinkReplaced: return 410
         case .slopNotFound, .slopLinkNotFound: return 404
         case .slopRunning, .slopOver, .colourTaken: return 409
-        case .slopWords: return 422
+        case .slopWords, .cannotAsk: return 422
+        case .clueNotFound: return 404
+        case .askEnded, .clueFilled: return 409
         case .slopDayFull: return 429
         case .slopBusy, .slopClosed: return 503
         case .notTogether, .crewFull, .crewLimit: return 422
