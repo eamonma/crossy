@@ -37,7 +37,7 @@ struct AroundPicture {
     }
 
     /// How much of everybody shows, and of their names, which come last and go first.
-    var people: Double { (1 - Self.smooth(0.3, 0.95, motion.depth)) * motion.opacity }
+    var people: Double { (1 - Self.smooth(0.3, AroundMotion.hidden, motion.depth)) * motion.opacity }
     var names: Double { (1 - Self.smooth(0, 0.4, motion.depth)) * motion.opacity }
     /// How far the board has come off the page.
     var lift: Double { min(1, max(0, 1 - motion.depth)) * motion.opacity }
