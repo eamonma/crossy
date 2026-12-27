@@ -1,6 +1,8 @@
-import CrossyFloor
+import CrossyLongPlayer
 import XCTest
 import simd
+
+@testable import CrossyFloor
 
 /// A puzzle taken up into the crystal: how it rises, turns, is pressed until it gives, and goes home.
 final class FloorHeldTests: XCTestCase {
@@ -226,5 +228,53 @@ final class FloorHeldTests: XCTestCase {
 
     func test_withLessMotion_itDoesNotSwing() {
         XCTAssertTrue(rise(calm: true).turns.allSatisfy { $0 == 0 })
+    }
+
+    // MARK: Its back
+
+    /// Its back has a sheen to be played with, so it goes further than its back.
+    func test_itTurnsPastItsBack_andComesHomeToThat() {
+        var world = held()
+        let past = Float(LongPlayer.numbers.hand.past)
+        XCTAssertEqual(past, 0.7)
+        _ = world.pressHand(at: middle(world))
+        world.turnHand(by: SIMD2(world.hand.radius * 9, 0))
+        XCTAssertEqual(world.held!.turn, .pi + past, accuracy: 1e-4)
+        XCTAssertTrue(world.held!.isOver, "and its front does not come round")
+        world.letGoHand(speed: .zero, wasTap: false)
+        world.run(3)
+        XCTAssertEqual(world.held!.turn, .pi, accuracy: 0.02)
+        _ = world.pressHand(at: middle(world))
+        world.turnHand(by: SIMD2(0, world.hand.radius * 9))
+        XCTAssertEqual(world.held!.tip, Float(LongPlayer.numbers.hand.tips), accuracy: 1e-4)
+    }
+    func test_aBackThatIsReady_isThereBeforeItIsSeen() {
+        var world = held()
+        XCTAssertEqual(world.held!.back, 0)
+        world.backReady = 2
+        world.step(1 / 120)
+        XCTAssertEqual(world.held!.back, 1)
+        world.backReady = 1
+        world.step(1 / 120)
+        XCTAssertEqual(world.held!.back, 0, "another puzzle's is not this one's")
+    }
+    func test_aBackThatComesLate_comesUpOnTheClay_andAtOnceWithLessMotion() {
+        for isCalm in [false, true] {
+            var world = held()
+            world.isCalm = isCalm
+            world.turnOver()
+            world.run(2)
+            XCTAssertTrue(world.held!.isOver)
+            world.backReady = 2
+            XCTAssertTrue(world.step(1 / 120), "there is a frame to draw")
+            if isCalm {
+                XCTAssertEqual(world.held!.back, 1)
+            } else {
+                XCTAssertLessThan(world.held!.back, 0.1)
+                world.run(Float(LongPlayer.numbers.hand.comes))
+                XCTAssertEqual(world.held!.back, 1)
+            }
+            XCTAssertTrue(world.runOut())
+        }
     }
 }

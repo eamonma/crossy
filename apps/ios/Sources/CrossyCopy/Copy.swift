@@ -752,12 +752,6 @@ public enum Copy {
                 CopyTable.format("crews.laid.squares", "Crews", placed, count)
             }
 
-            /// {count, plural, one {# square} other {# squares}}
-            /// Note: Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter.
-            public static func all(count: Int) -> String {
-                CopyTable.format("crews.laid.all", "Crews", count)
-            }
-
             /// No. {number}
             /// Note: On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be.
             public static func number(number: Int) -> String {

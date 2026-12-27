@@ -68,12 +68,14 @@
             Recipe(name: "figure", vertex: "figure", over: .oneMinusSourceAlpha), Recipe(name: "copy", vertex: "page"),
             Recipe(name: "gem", vertex: "gem"), Recipe(name: "field"), Recipe(name: "blocks"),
         ]
-        /// The crystal's shoulder drawn finer, and the light and shade it throws on the floor.
+        /// The crystal's shoulder drawn finer, the light and shade it throws on the floor, and what is on the back of a
+        /// puzzle, which is the clay alone without.
         private nonisolated static let finish = [
             Recipe(name: "edge", vertex: "gem"),
             Recipe(name: "caustic", vertex: "caustic", over: .one, format: .rgba16Float, hasDepth: false),
             Recipe(name: "kept", vertex: "page", over: .one, format: .rgba16Float, hasDepth: false),
             Recipe(name: "soft", vertex: "page", format: .rgba16Float, samples: 1, hasDepth: false),
+            Recipe(name: "under", vertex: "under", samples: 1, hasDepth: false),
         ]
 
         let steps = FloorSteps()

@@ -117,7 +117,7 @@ let package = Package(
         .target(name: "CrossyLongPlayer", resources: [.copy("Resources/long-player.json")]),
         // The vectors/long-player reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyLongPlayerTests", dependencies: ["CrossyLongPlayer"]),
-        .testTarget(name: "CrossyFloorTests", dependencies: ["CrossyFloor"]),
+        .testTarget(name: "CrossyFloorTests", dependencies: ["CrossyFloor", "CrossyLongPlayer"]),
         .testTarget(name: "VectorRunnerTests", dependencies: ["CrossyEngine"]),
         // The vectors/studio reader, located from the checkout via #filePath like VectorRunnerTests.
         .testTarget(name: "CrossyStudioTests", dependencies: ["CrossyStudio", "CrossyEngine"]),

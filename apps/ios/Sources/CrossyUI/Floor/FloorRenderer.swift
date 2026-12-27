@@ -53,12 +53,12 @@
         private var chairs: [FloorChair] = []
         private var squares: MTLBuffer?
         private var whens: MTLBuffer?
-        /// The puzzle in the hand, square on, for the crystal to look at, and the words on its back.
+        /// The puzzle in the hand, square on, for the crystal to look at; and the backs of those that have been there.
         private let board, boardMany, boardDepth: MTLTexture
-        private let words: MTLTexture
-        private var hasWords = false
+        let backs: FloorBacks
+        /// The back of the puzzle in the hand.
+        var back: FloorBackKey?
         private static let boardSide = 768
-        private static let wordsSide = FloorPicture.wordsSide
         private var puzzleRows: MTLBuffer?
         private var field: MTLTexture?
         private var blocks: MTLTexture?
@@ -140,18 +140,13 @@
             let boardMany = device.makeTexture(descriptor: square)
             square.pixelFormat = .depth32Float
             let boardDepth = device.makeTexture(descriptor: square)
-            let page = MTLTextureDescriptor.texture2DDescriptor(
-                pixelFormat: .rgba8Unorm, width: Self.wordsSide, height: Self.wordsSide, mipmapped: true)
-            page.usage = .shaderRead
-            page.storageMode = .shared
-            let words = device.makeTexture(descriptor: page)
             let stand = Self.stack(.rgba8Unorm, side: Self.pictureSide, layers: EndgameAnimals.kinds.count)
             guard let queue = device.makeCommandQueue(), let slab = shape(FloorShapes.slab()),
                 let table = shape(FloorShapes.table()), let chair = shape(FloorShapes.chair()), let foot = shape(FloorShapes.foot()),
                 let dome = shape(FloorShapes.dome()), let button = shape(FloorShapes.button()),
                 let crystal = shape(FloorShapes.crystal()), let nearest = depthState(writes: true),
                 let looksOnly = depthState(writes: false), let caustic, let causticMany, let causticRaw,
-                let board, let boardMany, let boardDepth, let words,
+                let board, let boardMany, let boardDepth,
                 let net = device.makeBuffer(bytes: corners, length: corners.count * 4, options: .storageModeShared),
                 let pictures = device.makeTexture(descriptor: stand)
             else { return nil }
@@ -161,7 +156,7 @@
             shoulder = (parts.firstIndex(of: 2) ?? 0)..<((parts.lastIndex(of: 2) ?? -1) + 1)
             (self.slab, self.table, self.chair, self.crystal) = (slab, table, chair, crystal)
             (self.foot, self.dome, self.button) = (foot, dome, button)
-            (self.board, self.boardMany, self.boardDepth, self.words) = (board, boardMany, boardDepth, words)
+            (self.board, self.boardMany, self.boardDepth, backs) = (board, boardMany, boardDepth, FloorBacks(device))
             (self.causticMany, self.causticRaw, self.net) = (causticMany, causticRaw, net)
             (self.nearest, self.looksOnly, self.caustic, self.pictures) = (nearest, looksOnly, caustic, pictures)
         }
@@ -239,19 +234,6 @@
             arePicturesFresh = true
         }
         func has(_ kind: String) -> Bool { layers[kind] != nil }
-        /// The words on the back of the puzzle that is up, or none yet.
-        func press(_ picture: Data?) {
-            let side = Self.wordsSide
-            hasWords = picture?.count == side * side * 4
-            guard hasWords else { return }
-            picture?.withUnsafeBytes {
-                words.replace(
-                    region: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: side * 4)
-            }
-            areWordsFresh = true
-        }
-        private var areWordsFresh = false
-
         private func size(_ width: Int, _ height: Int) {
             guard scene?.width != width || scene?.height != height else { return }
             let how = MTLTextureDescriptor.texture2DDescriptor(
@@ -287,11 +269,21 @@
             let light = world.light
             gather(work, sun: light.sun)
 
-            var page = page(world, light, look)
+            var page = page(world, light, look, density: Float(target.width) / max(1, world.frame.size.x))
             turnOf = (turnOf + 1) % 3
             let rows = rows(world, light, look)
             let long = MemoryLayout<Page>.stride
-            if world.held != nil { drawBoard(rows, light, look, page, work) }
+            var seen = board
+            if let held = world.held {
+                if held.isOver, let state = kit.drawn["under"], let picture = backs.picture {
+                    let size = world.plan.slabs[held.slab].size
+                    backs.draw(
+                        back, there: held.back, size: size, turn: world.crystalPose.turn, isDark: look.isDark, by: state, work)
+                    seen = picture
+                } else {
+                    drawBoard(rows, light, look, page, work)
+                }
+            }
 
             let first = MTLRenderPassDescriptor()
             first.colorAttachments[0].texture = many
@@ -355,7 +347,7 @@
                 pen.setVertexBytes(&page, length: long, index: 0)
                 pen.setFragmentBytes(&page, length: long, index: 0)
                 pen.setFragmentTexture(scene, index: 0)
-                pen.setFragmentTexture(board, index: 1)
+                pen.setFragmentTexture(seen, index: 1)
                 pen.setDepthStencilState(looksOnly)
                 pen.setRenderPipelineState(kit.drawn["copy"]!)
                 pen.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
@@ -380,7 +372,7 @@
         /// What the slabs are painted from.
         private func puzzles(for pen: MTLRenderCommandEncoder, _ field: MTLTexture, _ blocks: MTLTexture, _ look: FloorLook) {
             var people = look.people.map { SIMD4($0, 1) }
-            for (index, texture) in [field, blocks, words, pictures].enumerated() { pen.setFragmentTexture(texture, index: index + 1) }
+            for (index, texture) in [field, blocks, pictures].enumerated() { pen.setFragmentTexture(texture, index: index + 1) }
             pen.setFragmentBuffer(squares, offset: 0, index: 1)
             pen.setFragmentBuffer(whens, offset: 0, index: 2)
             pen.setFragmentBuffer(puzzleRows, offset: 0, index: 3)
@@ -465,11 +457,10 @@
                 }
                 isUnpainted = false
             }
-            if arePicturesFresh || areWordsFresh, let pen = work.makeBlitCommandEncoder() {
-                if arePicturesFresh { pen.generateMipmaps(for: pictures) }
-                if areWordsFresh { pen.generateMipmaps(for: words) }
+            if arePicturesFresh, let pen = work.makeBlitCommandEncoder() {
+                pen.generateMipmaps(for: pictures)
                 pen.endEncoding()
-                (arePicturesFresh, areWordsFresh) = (false, false)
+                arePicturesFresh = false
             }
         }
 
@@ -510,7 +501,7 @@
             pen.endEncoding()
         }
 
-        private func page(_ world: FloorWorld, _ light: FloorLight, _ look: FloorLook) -> Page {
+        private func page(_ world: FloorWorld, _ light: FloorLight, _ look: FloorLook, density: Float) -> Page {
             let (camera, frame) = (world.camera, world.frame)
             var page = Page()
             page.view = camera.matrix(in: frame)
@@ -533,8 +524,11 @@
             page.gem = SIMD4(pose.at, pose.size)
             page.turn = pose.turn.vector
             let isUp = (world.held?.up ?? 0) > 0.02
-            page.holds = SIMD4(isUp ? 1 : 0, world.held?.isOver == true ? -1 : 1, world.dim, 0)
-            page.shows = SIMD4(0, 0, hasWords ? 1 : 0, 0)
+            // The foot of the crystal, which the puzzle stands on, is so many points of the screen across.
+            let across = 1.31 * world.hand.radius * density
+            let smaller = world.held?.isOver == true ? log2(max(1, Float(FloorBacks.side) / max(1, across))) : 0
+            page.holds = SIMD4(isUp ? 1 : 0, world.held?.isOver == true ? -1 : 1, world.dim, smaller)
+            page.shows = SIMD4<Float>.zero
             if let playing = world.playing, playing.picture > 0, let star = star(world) {
                 let (at, size) = world.pictured
                 page.picture = SIMD4(

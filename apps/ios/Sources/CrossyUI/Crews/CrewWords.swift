@@ -82,6 +82,17 @@ public enum CrewWords {
         return all % 60 == 0 ? hours : Copy.crews.time.hoursMinutes(hours: hours, minutes: minutes)
     }
 
+    /// The same time where there is hardly room for it: "1 hr 12 min".
+    static func timeBriefly(_ seconds: Double) -> String {
+        let all = Int((seconds / 60).rounded())
+        let brief = Copy.crews.time.brief.self
+        guard all >= 1 else { return brief.underMinute }
+        let minutes = brief.minutes(count: all % 60)
+        guard all >= 60 else { return minutes }
+        let hours = brief.hours(count: all / 60)
+        return all % 60 == 0 ? hours : Copy.crews.time.hoursMinutes(hours: hours, minutes: minutes)
+    }
+
     /// How long ago, inside a sentence: "2 days ago". The web's `relativeTime`.
     public static func ago(_ iso: String, now: Date) -> String {
         guard let then = WireTime.milliseconds(iso) else { return "" }

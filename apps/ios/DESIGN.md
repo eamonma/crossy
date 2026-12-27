@@ -1193,8 +1193,11 @@ floor, and the page then has no picture and no gap where one would be.
   no free ground beside the table at most counts, and it may never stand on a puzzle. It leans back, so that it is seen
   from its front, and is not there close up. The mark on its foot says whether there is sound.
 - **As it comes up** into the hand a puzzle swings a little past flat and settles, since it has another side.
-- **In the hand** a puzzle turned to the right shows its back, with the date and who was there pressed into the
-  clay. To the left its squares come off again, the last first. A press that is kept up gives, and opens the
+- **In the hand** a puzzle turned to the right shows its back, which is the evening as a record
+  (`design/crews/LONG-PLAYER.md`): one line that winds in from the edge, a length of it for each square in the colour of
+  whoever placed it. It is the same picture as on the web, from the same numbers. A finger goes 0.7 radians past the
+  back, for the light to be seen to go round the disc. It is baked from the moment the puzzle is asked for, never on the
+  main thread, and is the clay alone until it is there. To the left its squares come off again, the last first. A press that is kept up gives, and opens the
   room; a short one only gives a little. For somebody who had no seat it stops, hard, and the card says why.
 - **One material, one light.** Slabs, table, bell and animals are lit by the same sun, sky and lamp. What the
   glass does with light is worked out from its shape: the light beside it is a net of rays let fall on the floor,

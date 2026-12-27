@@ -96,6 +96,8 @@ public struct FloorWorld: Sendable {
     /// The puzzle up in the crystal, and the one it is on its way to.
     public internal(set) var held: FloorHeld?
     public internal(set) var takes: Int?
+    /// The puzzle whose back has been made.
+    public var backReady: Int?
 
     /// The table turned back in time, and how much of each slab is there now.
     public internal(set) var turning: FloorTurning

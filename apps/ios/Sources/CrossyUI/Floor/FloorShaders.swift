@@ -5,7 +5,8 @@
 // whatever stands between. Colours are lit squared, near enough to how light adds, and rooted at the end.
 
 enum FloorShaders {
-    static let source = """
+    static let source = floor + FloorBackShader.source
+    private static let floor = """
     #include <metal_stdlib>
     using namespace metal;
 
@@ -20,7 +21,8 @@ enum FloorShaders {
         float4 gem;                      // its foot's middle, and its radius
         float4 glow;                     // the light in it, and how much it throws on the floor
         float4 turn;                     // how it is turned
-        float4 holds;                    // whether a puzzle is in it, and which way that faces; how dark the floor is
+        float4 holds;                    // whether a puzzle is in it, and which way that faces; how dark the floor is; and
+                                         // which size of the picture of that to look at
         float4 picture;                  // the one all the squares make: its middle and size on the screen
         float4 shows;                    // how much of it there is, and its layer
         float4 ground, far, shade, paper, block, clay, notch, seat;
@@ -256,8 +258,8 @@ enum FloorShaders {
     }
     fragment float4 slab_f(SlabOut in [[stage_in]], constant Page& page [[buffer(0)]],
                            texture2d<float> caustic [[texture(0)]], texture2d_array<float> field [[texture(1)]],
-                           texture2d_array<float> blocks [[texture(2)]], texture2d<float> words [[texture(3)]],
-                           texture2d_array<float> pictures [[texture(4)]], device const uchar* squares [[buffer(1)]],
+                           texture2d_array<float> blocks [[texture(2)]],
+                           texture2d_array<float> pictures [[texture(3)]], device const uchar* squares [[buffer(1)]],
                            device const ushort* whens [[buffer(2)]], device const PuzzleRow* puzzles [[buffer(3)]],
                            constant float4* people [[buffer(4)]]) {
         float3 n = normalize(in.way), c = page.clay.xyz; float gloss = 0.05, shine = 0;
@@ -269,12 +271,8 @@ enum FloorShaders {
             float2 q = uv - 0.5; n = normalize(n + (in.x * q.x - in.y * q.y) * 0.075);
         }
         if (in.part > 1.5) {
-            // Its back, with the words pressed into the clay and a line round them.
+            // Its back is the clay alone. What is on it is seen only in the hand (Back/FloorBackShader.swift).
             gloss = 0.15;
-            float4 w = words.sample(far_s, float2(1 - uv.x, uv.y)) * page.shows.z;
-            c = c * (1 - w.a) + w.rgb;
-            float line = abs(box(in.on, in.size.xy * 0.5 - 0.07, 0.05));
-            c = mix(c * 0.72, c, smoothstep(0.004, 0.012, line));
         }
         if (in.part < 0.5 && in.size.z >= 0) {
             float2 size = round(in.size.xy * 15), fill = 1 - 0.03 / in.size.xy;
@@ -344,10 +342,7 @@ enum FloorShaders {
         float3 a = c * c;
         float3 e = lit(page, caustic, in.place, n, a, gloss) + a * shine * page.sky.w;
         float2 q = uv - 0.5;
-        if (in.light.x > 0.001 && in.part > 0.5) {
-            // Its back, by the same light come round to this side.
-            e = mix(e, a * float3(1, 0.94, 0.84) * (0.34 + 0.70 * exp(-dot(q, q) / 0.22)) * mix(1.0, 2.0, page.sun.w), in.light.x);
-        } else if (in.light.x > 0.001) {
+        if (in.light.x > 0.001 && in.part < 0.5) {
             // Held before a light, the clay is thin enough to see it through.
             q = uv - in.light.yz;
             float hot = exp(-dot(q, q) / 0.028), wide_ = exp(-dot(q, q) / 0.17);
@@ -594,7 +589,7 @@ enum FloorShaders {
     static float4 held(constant Page& page, texture2d<float> board, float2 q) {
         if (page.holds.x < 0.5) return 0;
         float2 u = float2(q.x * page.holds.y, -q.y) / 0.655 * 0.5 + 0.5;
-        return any(u < 0) || any(u > 1) ? float4(0) : board.sample(smooth_s, u);
+        return any(u < 0) || any(u > 1) ? float4(0) : board.sample(far_s, u, level(page.holds.w));
     }
     // The light inside: a small bright seed, and the glass round that filled with it.
     static float3 seed(constant Page& page, float3 p, float3 d, float far) {
