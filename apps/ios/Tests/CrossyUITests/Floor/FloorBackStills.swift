@@ -86,7 +86,7 @@
             how.storageMode = .shared
             let to = try XCTUnwrap(renderer.device.makeTexture(descriptor: how))
             let work = try XCTUnwrap(renderer.device.makeCommandQueue()?.makeCommandBuffer())
-            renderer.backs.draw(key, there: 1, size: SIMD2(1, 1), turn: turn, isDark: isDark, by: state, work)
+            renderer.backs.draw(key, there: 1, half: SIMD2(1, 1), turn: turn, isDark: isDark, by: state, work)
             let pen = try XCTUnwrap(work.makeBlitCommandEncoder())
             pen.copy(
                 from: try XCTUnwrap(renderer.backs.picture), sourceSlice: 0, sourceLevel: 0,
@@ -221,6 +221,42 @@
                         for _ in 0..<360 { world.step(1 / 120) }
                         try write(await FloorGlimpse.image(of: world, by: renderer, scale: phone == "small" ? 2 : 3), name, folder)
                     }
+                }
+            }
+        }
+        /// Each held at rest with its front to the reader, and then its back, which is as large.
+        func test_sizes() async throws {
+            let folder = try folder()
+            let renderer = try await renderer()
+            for (phone, frame) in Self.phones {
+                for isDark in [false, true] {
+                    for (index, hard) in Self.hard.enumerated() where ["four", "mini", "sunday", "untitled", "narrow"].contains(hard.name) {
+                        var world = try hold(Self.tile(hard, index + 1), Self.crew(long: false), frame, isDark, renderer)
+                        for side in ["back", "front"] {
+                            for _ in 0..<600 { world.step(1 / 120) }
+                            let name = "\(hard.name)-\(phone)-\(isDark ? "night" : "day")-\(side)"
+                            try write(await FloorGlimpse.image(of: world, by: renderer, scale: 2), name, folder)
+                            world.turnOver()
+                        }
+                    }
+                }
+            }
+        }
+        /// All the way over under a finger, for the back to be seen to come to its size.
+        func test_goingOver() async throws {
+            let folder = try folder()
+            let renderer = try await renderer()
+            for (index, isDark) in [(0, false), (10, true)] {
+                let hard = Self.hard[index]
+                var world = try hold(Self.tile(hard, index + 1), Self.crew(long: false), Self.phones[1].frame, isDark, renderer)
+                world.turnOver()
+                for _ in 0..<600 { world.step(1 / 120) }
+                _ = world.pressHand(at: world.hand.middle)
+                for shot in 0..<12 {
+                    world.turnHand(by: SIMD2(Float(shot) / 11 * .pi * 0.92 * world.hand.radius, 0))
+                    world.step(1 / 120)
+                    let name = "over-\(hard.name)-" + String(format: "%02d", shot)
+                    try write(await FloorGlimpse.image(of: world, by: renderer, scale: 2), name, folder)
                 }
             }
         }

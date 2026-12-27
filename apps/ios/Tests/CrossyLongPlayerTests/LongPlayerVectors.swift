@@ -144,6 +144,31 @@ enum LongPlayerVectors {
         let within: Within
         let label: [Case]
     }
+    struct Holds: Decodable {
+        struct Within: Decodable {
+            let length: Double
+            let side: Double
+        }
+        struct Given: Decodable {
+            let wide: Double
+            let tall: Double
+            let eye: Double
+            let turn: Double
+        }
+        struct Then: Decodable {
+            let front: [Double]
+            let back: [Double]
+            let sides: [Double]
+            let half: [Double]
+        }
+        struct Case: Decodable {
+            let name: String
+            let given: Given
+            let then: Then
+        }
+        let within: Within
+        let held: [Case]
+    }
     struct Bakes: Decodable {
         struct Within: Decodable {
             let high: Double

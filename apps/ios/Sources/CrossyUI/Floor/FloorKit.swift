@@ -76,6 +76,7 @@
             Recipe(name: "kept", vertex: "page", over: .one, format: .rgba16Float, hasDepth: false),
             Recipe(name: "soft", vertex: "page", format: .rgba16Float, samples: 1, hasDepth: false),
             Recipe(name: "under", vertex: "under", samples: 1, hasDepth: false),
+            Recipe(name: "plate", vertex: "plate", over: .oneMinusSourceAlpha),
         ]
 
         let steps = FloorSteps()

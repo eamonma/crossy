@@ -43,6 +43,8 @@
         }
         /// Points a side of what the crystal looks at, how many sizes of that there are, and how many backs are kept.
         static let side = 1024
+        /// How much of it the longer side of a puzzle takes: nearly all, and room for a smooth edge.
+        nonisolated static let share: Float = 0.98
         private static let sizes = 4
         private static let keeps = 3
 
@@ -80,17 +82,20 @@
             if kept.count > Self.keeps { kept.removeFirst() }
         }
 
-        /// Draws it into `picture`. `size` is the puzzle's own, `turn` how the crystal has it, and `there` how far it
+        /// Half of the whole picture, when half the sides of the puzzle in it are these.
+        static func across(_ half: SIMD2<Float>) -> Float { max(half.x, half.y) / share }
+
+        /// Draws it into `picture`. `half` is half its sides, `turn` how the crystal has it, and `there` how far it
         /// has come up on the clay.
         func draw(
-            _ key: FloorBackKey?, there: Float, size: SIMD2<Float>, turn: simd_quatf, isDark: Bool,
+            _ key: FloorBackKey?, there: Float, half: SIMD2<Float>, turn: simd_quatf, isDark: Bool,
             by state: MTLRenderPipelineState, _ work: MTLCommandBuffer
         ) {
             guard let picture else { return }
             let back = key.flatMap { key in kept.last { $0.key == key }?.back }
             if let key, let back, kept.last?.key != key { keep(key, back) }
             var under = lit(turn, isDark)
-            let share = size / max(size.x, size.y)
+            let share = half / max(half.x, half.y)
             under.size = SIMD4(share.x, share.y, back == nil ? 0 : there, isDark ? 1 : 0)
             if let pin = back?.pin { under.pin = SIMD4(Float(pin.x), Float(pin.y), Float(pin.r), 0) }
             let pass = MTLRenderPassDescriptor()

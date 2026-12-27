@@ -4,6 +4,7 @@
 
 #if canImport(Metal)
     import CrossyFloor
+    import CrossyLongPlayer
     import Foundation
     import Metal
     import simd
@@ -275,10 +276,9 @@
             let long = MemoryLayout<Page>.stride
             var seen = board
             if let held = world.held {
-                if held.isOver, let state = kit.drawn["under"], let picture = backs.picture {
-                    let size = world.plan.slabs[held.slab].size
-                    backs.draw(
-                        back, there: held.back, size: size, turn: world.crystalPose.turn, isDark: look.isDark, by: state, work)
+                if isBack(world), let state = kit.drawn["under"], let picture = backs.picture {
+                    let turn = world.crystalPose.turn
+                    backs.draw(back, there: held.back, half: world.backHalf, turn: turn, isDark: look.isDark, by: state, work)
                     seen = picture
                 } else {
                     drawBoard(rows, light, look, page, work)
@@ -360,6 +360,10 @@
                     pen.drawPrimitives(type: .triangle, vertexStart: part.lowerBound, vertexCount: part.count)
                 }
                 pen.setCullMode(.none)
+                if isBack(world), let plate = kit.drawn["plate"] {
+                    pen.setRenderPipelineState(plate)
+                    pen.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+                }
                 // Whoever stands before the crystal, or on it, is not behind the glass.
                 draw(rows.inFront, "figure", rows.buffer, pen)
                 pen.endEncoding()
@@ -501,6 +505,11 @@
             pen.endEncoding()
         }
 
+        /// The back of the puzzle in the hand is to the reader, and there is all it takes to draw that.
+        private func isBack(_ world: FloorWorld) -> Bool {
+            guard let held = world.held, held.up > 0.02, held.isOver else { return false }
+            return kit.drawn["under"] != nil && kit.drawn["plate"] != nil
+        }
         private func page(_ world: FloorWorld, _ light: FloorLight, _ look: FloorLook, density: Float) -> Page {
             let (camera, frame) = (world.camera, world.frame)
             var page = Page()
@@ -524,11 +533,14 @@
             page.gem = SIMD4(pose.at, pose.size)
             page.turn = pose.turn.vector
             let isUp = (world.held?.up ?? 0) > 0.02
-            // The foot of the crystal, which the puzzle stands on, is so many points of the screen across.
-            let across = 1.31 * world.hand.radius * density
-            let smaller = world.held?.isOver == true ? log2(max(1, Float(FloorBacks.side) / max(1, across))) : 0
+            // The picture of its back is so many points of the screen across, and is laid over the crystal.
+            let isBack = isBack(world)
+            let foot = Float(LongPlayer.numbers.held.half)
+            let half = isBack ? FloorBacks.across(world.backHalf) : foot
+            let across = 2 * half * world.hand.radius * density
+            let smaller = isBack ? log2(max(1, Float(FloorBacks.side) / max(1, across))) : 0
             page.holds = SIMD4(isUp ? 1 : 0, world.held?.isOver == true ? -1 : 1, world.dim, smaller)
-            page.shows = SIMD4<Float>.zero
+            page.shows = SIMD4(0, 0, isBack ? foot / half : 1, isBack ? 1 : 0)
             if let playing = world.playing, playing.picture > 0, let star = star(world) {
                 let (at, size) = world.pictured
                 page.picture = SIMD4(

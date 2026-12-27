@@ -188,7 +188,7 @@ public struct Numbers: Decodable, Sendable {
         public let day: Kind
         public let night: Kind
     }
-    public struct Held: Decodable, Sendable {
+    public struct Bytes: Decodable, Sendable {
         public struct High: Decodable, Sendable {
             public let under: Double
             public let times: Double
@@ -203,6 +203,21 @@ public struct Numbers: Decodable, Sendable {
         public let facing: Double
         public let high: High
         public let open: Open
+    }
+    /// How large the back is in the hand, in the crystal's radii.
+    public struct Held: Decodable, Sendable {
+        struct Lens: Decodable, Sendable {
+            let near: Double
+            let far: Double
+            let deep: Double
+        }
+        /// The longer half of a puzzle on the crystal's foot, and the share of that the front's picture has room for.
+        public let half: Double
+        public let shows: Double
+        let lens: Lens
+        /// How far over the foot the middle is that it is turned about.
+        public let middle: Double
+        let grown: Double
     }
     public struct Hand: Decodable, Sendable {
         public let past: Double
@@ -228,7 +243,8 @@ public struct Numbers: Decodable, Sendable {
     public let colours: ByLight<Colours>
     public let sheen: Sheen
     public let light: Light
-    public let baked: Held
+    public let baked: Bytes
     public let hand: Hand
     public let ownFace: OwnFace
+    public let held: Held
 }

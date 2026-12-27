@@ -23,7 +23,7 @@ enum FloorBackShader {
         struct UnderOut { float4 at [[position]]; float2 u; };
         vertex UnderOut under_v(uint i [[vertex_id]], constant Under& under [[buffer(0)]]) {
             float2 c = corner(i);
-            return { float4(c * under.size.xy * 0.95, 0, 1), c * 0.5 + 0.5 };
+            return { float4(c * under.size.xy * \(n(Double(FloorBacks.share))), 0, 1), c * 0.5 + 0.5 };
         }
         static float highAt(constant Under& under, texture2d<float> shape, float2 u) {
             return (shape.sample(smooth_s, u, level(0)).b * 255 / \(n(high.times)) - \(n(high.under))) * 0.001 * under.size.z;

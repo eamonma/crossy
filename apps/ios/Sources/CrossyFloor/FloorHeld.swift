@@ -368,6 +368,23 @@ extension FloorWorld {
         let back = turn.act(SIMD3(0, 0, FloorShapes.crystalHigh * 0.42 * size * clamp(u, 0, 1)))
         return FloorPose(at: camera.eye(in: frame) + (ray - axes.near) * away - back, turn: turn, size: size)
     }
+    /// Half the sides of its back as that lies on the crystal's foot, in the crystal's radii: at rest as large on the
+    /// screen as the front is through the glass, and coming to that by the angle of the turn alone.
+    public var backHalf: SIMD2<Float> {
+        guard let held else { return .zero }
+        let size = plan.slabs[held.slab].size
+        let sides = LongPlayer.sides(rows: Double(size.y), cols: Double(size.x))
+        let half = LongPlayer.heldHalf(sides, eye: Double(frame.focal / hand.radius), turn: Double(held.turn))
+        return SIMD2(Float(half.wide), Float(half.tall))
+    }
+    /// Where its corners are on the screen.
+    public var backCorners: [SIMD2<Float>] {
+        let (pose, half) = (crystalPose, backHalf)
+        return [SIMD2<Float>(-1, -1), SIMD2(1, -1), SIMD2(1, 1), SIMD2(-1, 1)].map { corner in
+            let on = pose.turn.act(SIMD3(corner * half, 0)) * pose.size
+            return camera.see(pose.at + on, in: frame).at
+        }
+    }
     /// The crystal's light behind the puzzle it holds: how strong, and where that is brightest, across and down.
     public var behind: SIMD3<Float> {
         guard let held else { return .zero }

@@ -24,7 +24,8 @@ enum FloorShaders {
         float4 holds;                    // whether a puzzle is in it, and which way that faces; how dark the floor is; and
                                          // which size of the picture of that to look at
         float4 picture;                  // the one all the squares make: its middle and size on the screen
-        float4 shows;                    // how much of it there is, and its layer
+        float4 shows;                    // how much of it there is, and its layer; the front's picture over the back's in
+                                         // size, and 1 while the front shows; and whether the back does
         float4 ground, far, shade, paper, block, clay, notch, seat;
     };
     struct Corner { packed_float3 place; packed_float3 way; float part; };
@@ -588,7 +589,7 @@ enum FloorShaders {
     // The puzzle it holds stands on its foot, and is seen from there.
     static float4 held(constant Page& page, texture2d<float> board, float2 q) {
         if (page.holds.x < 0.5) return 0;
-        float2 u = float2(q.x * page.holds.y, -q.y) / 0.655 * 0.5 + 0.5;
+        float2 u = float2(q.x * page.holds.y, -q.y) * page.shows.z / 0.655 * 0.5 + 0.5;
         return any(u < 0) || any(u > 1) ? float4(0) : board.sample(far_s, u, level(page.holds.w));
     }
     // The light inside: a small bright seed, and the glass round that filled with it.
@@ -636,6 +637,18 @@ enum FloorShaders {
         // Turned back and back again, it has seen the whole room, and is not dark.
         return c + left * (page.sky.xyz + page.sunColour.xyz * 0.35);
     }
+    /// What the outside of it takes of the room and the sun.
+    static float3 shone(constant Page& page, float3 c, float3 eye, float3 v, float3 n) {
+        float3 r = reflect(eye, turned(page.turn, n));
+        float f = 0.018 + 0.86 * pow(1 - saturate(-dot(v, n)), 4.2);
+        c = c * (1 - f * 0.85) + around(page, r) * f;
+        float rs = max(dot(r, page.sun.xyz), 0.0);
+        c += page.sunColour.xyz * (pow(rs, 900.0) * 4 + pow(rs, 60.0) * 0.1);
+        // A window's worth of soft light, bent round its shoulder.
+        float w = dot(r, normalize(float3(-0.55, 0.62, 0.42)));
+        c += page.sky.xyz * smoothstep(0.70, 0.78, w) * (1 - smoothstep(0.93, 0.96, w)) * mix(0.12, 0.3, page.sun.w);
+        return c;
+    }
     static float4 glass(constant Page& page, texture2d<float> scene, texture2d<float> board, float3 spot, float3 facing,
                         float3 place, float part) {
         float3 eye = normalize(place - page.eye.xyz), v = turned(float4(-page.turn.xyz, page.turn.w), eye), n = normalize(facing);
@@ -645,8 +658,8 @@ enum FloorShaders {
         float3 p = float3(on, min(spot.z, sqrt(BALL_R * BALL_R - dot(on, on)) + BALL_Z - 1e-3));
         bool isFoot = part > 0.5 && part < 1.5;
         if (isFoot) {
-            // From beneath: the foot, ground flat, and the puzzle's back close behind it.
-            float4 b = held(page, board, spot.xy);
+            // From beneath: the foot, ground flat. The puzzle's back lies on it, and is drawn after (plate_f).
+            float4 b = page.shows.w > 0.5 ? float4(0) : held(page, board, spot.xy);
             float3 d = turned(page.turn, normalize(v + refract(v, n, 1 / 1.5) * 0.35));
             c = mix(behind(page, scene, place, d) * 0.86 + 0.03, b.rgb * b.rgb, b.a);
         } else {
@@ -654,14 +667,7 @@ enum FloorShaders {
             c = 0;
             for (int i = 0; i < 3; i++) c[i] = through(page, scene, board, p, n, v, bends[i])[i];
         }
-        float3 r = reflect(eye, turned(page.turn, n));
-        float f = 0.018 + 0.86 * pow(1 - saturate(-dot(v, n)), 4.2);
-        c = c * (1 - f * 0.85) + around(page, r) * f;
-        float rs = max(dot(r, page.sun.xyz), 0.0);
-        c += page.sunColour.xyz * (pow(rs, 900.0) * 4 + pow(rs, 60.0) * 0.1);
-        // A window's worth of soft light, bent round its shoulder.
-        float w = dot(r, normalize(float3(-0.55, 0.62, 0.42)));
-        c += page.sky.xyz * smoothstep(0.70, 0.78, w) * (1 - smoothstep(0.93, 0.96, w)) * mix(0.12, 0.3, page.sun.w);
+        c = shone(page, c, eye, v, n);
         if (isFoot) {
             // It is ground to a narrow slope all round.
             float far = length(spot.xy); float3 side = turned(page.turn, float3(spot.xy / max(far, 0.01), 0));
@@ -682,6 +688,22 @@ enum FloorShaders {
     fragment float4 edge_f(EdgeOut in [[stage_in]], constant Page& page [[buffer(0)]], texture2d<float> scene [[texture(0)]],
                            texture2d<float> board [[texture(1)]]) {
         return glass(page, scene, board, in.on, in.way, in.place, 2);
+    }
+
+    // The back of the puzzle it holds, over all of it: the nearest thing to whoever has turned it. It is larger than the
+    // foot it lies on, and its corners go out over the rim.
+    struct PlateOut { float4 at [[position]]; float2 on; float3 place; };
+    vertex PlateOut plate_v(uint i [[vertex_id]], constant Page& page [[buffer(0)]]) {
+        PlateOut out; out.on = corner(i) * 0.655 / page.shows.z;
+        out.place = page.gem.xyz + turned(page.turn, float3(out.on, -0.004)) * page.gem.w;
+        out.at = page.view * float4(out.place, 1);
+        return out;
+    }
+    fragment float4 plate_f(PlateOut in [[stage_in]], constant Page& page [[buffer(0)]], texture2d<float> board [[texture(1)]]) {
+        float4 b = board.sample(far_s, float2(-in.on.x, -in.on.y) * page.shows.z / 0.655 * 0.5 + 0.5);
+        float3 eye = normalize(in.place - page.eye.xyz), v = turned(float4(-page.turn.xyz, page.turn.w), eye);
+        float3 n = float3(0, 0, dot(float3(0, 0, -1), v) > 0 ? 1 : -1);
+        return float4(seen(shone(page, b.rgb * b.rgb, eye, v, n)), 1) * b.a;
     }
 
     // MARK: Painting the puzzles, once

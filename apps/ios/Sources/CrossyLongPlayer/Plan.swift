@@ -74,8 +74,8 @@ public struct Plan: Sendable {
 
 extension LongPlayer {
     public static func plan(_ back: BackFacts, own: OwnWidth) -> Plan {
-        let longer = Double(max(back.rows, back.cols))
-        let (wide, tall) = (Double(back.cols) / longer * 1000, Double(back.rows) / longer * 1000)
+        let sides = sides(rows: Double(back.rows), cols: Double(back.cols))
+        let (wide, tall) = (sides.wide, sides.tall)
         let half = max(numbers.slab.least, min(wide, tall) / 2)
         let scale = min(wide, tall) / 2 / half
         let white = back.mask.reduce(0) { $0 + $1.utf8.count { $0 != UInt8(ascii: "#") } }

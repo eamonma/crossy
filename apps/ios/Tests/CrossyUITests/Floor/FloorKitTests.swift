@@ -18,7 +18,7 @@
         }
         private static let all = [
             "library", "ground", "shade", "slab", "solid", "thrown", "figure", "copy", "gem", "field", "blocks", "edge",
-            "caustic", "kept", "soft", "under",
+            "caustic", "kept", "soft", "under", "plate",
         ]
 
         /// The picture on the crew's page and the floor itself both ask, the one while the other waits.
@@ -82,12 +82,12 @@
                         $0.replacingOccurrences(of: "fragment float4 \($1)(", with: "fragment float4 \($1)_gone(")
                     })
             }
-            let plain = kit(without: ["edge_f", "caustic_f", "kept_f", "soft_f", "under_f"])
+            let plain = kit(without: ["edge_f", "caustic_f", "kept_f", "soft_f", "under_f", "plate_f"])
             let renderer = try XCTUnwrap(FloorRenderer(device: device, kit: plain))
             try await renderer.warm()
             await plain.finished()
             XCTAssertFalse(plain.gathers)
-            XCTAssertEqual(plain.steps.steps.filter { $0.error != nil }.map(\.name), ["edge", "caustic", "kept", "soft", "under"])
+            XCTAssertEqual(plain.steps.steps.filter { $0.error != nil }.map(\.name), ["edge", "caustic", "kept", "soft", "under", "plate"])
             let laid = FloorFixture.laid(3)
             for isDark in [false, true] {
                 let look = FloorLook(isDark ? .observatory : .studio)

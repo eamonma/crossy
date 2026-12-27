@@ -27,7 +27,9 @@ final class LongPlayerVectorTests: XCTestCase {
         let files = try FileManager.default.contentsOfDirectory(atPath: V.folder.path).filter { !$0.hasPrefix(".") }
         XCTAssertEqual(
             files.sorted(),
-            ["README.md", "baked.json", "label.json", "letters.json", "line.json", "names.json", "winding.json"])
+            [
+                "README.md", "baked.json", "held.json", "label.json", "letters.json", "line.json", "names.json", "winding.json",
+            ])
     }
 
     func test_letters() throws {
@@ -123,6 +125,37 @@ final class LongPlayerVectorTests: XCTestCase {
             XCTAssertEqual(got.map(\.high), one.then.map(\.high), one.name)
             for (line, wanted) in zip(got, one.then) { near(line.y, wanted.y, file.within.length, one.name) }
         }
+    }
+
+    func test_held() throws {
+        let file: V.Holds = try V.read("held.json")
+        XCTAssertEqual(file.held.count, 19)
+        for one in file.held {
+            let (given, then) = (one.given, one.then)
+            let sides = LongPlayer.sides(rows: given.tall, cols: given.wide)
+            let now = LongPlayer.heldHalf(sides, eye: given.eye, turn: given.turn * .pi / 180)
+            let rest = LongPlayer.heldHalf(sides, eye: given.eye, turn: .pi)
+            // On the screen, and as large there as the front.
+            let k = given.eye / (given.eye - LongPlayer.numbers.held.middle)
+            near(sides.wide, then.sides[0], file.within.side, one.name)
+            near(sides.tall, then.sides[1], file.within.side, one.name)
+            near(now.wide, then.half[0], file.within.length, one.name)
+            near(now.tall, then.half[1], file.within.length, one.name)
+            for wanted in [then.back, then.front] {
+                near(rest.wide * k, wanted[0], file.within.length, one.name)
+                near(rest.tall * k, wanted[1], file.within.length, one.name)
+            }
+        }
+    }
+    func test_theBackChangesSizeWithTheAngle_neverAtOnce_andNotWhileTheFrontIsToTheReader() {
+        func at(_ turn: Double) -> Double { LongPlayer.heldHalf(Sides(wide: 1000, tall: 1000), eye: 16, turn: turn).wide }
+        let step = Double.pi / 1800
+        for turn in stride(from: 0, to: Double.pi * 1.25, by: step) { near(at(turn + step), at(turn), 0.0005, "at \(turn)") }
+        let numbers = LongPlayer.numbers
+        near(at(.pi / 2), numbers.held.half, 1e-12, "edge on")
+        XCTAssertEqual(at(1.2), numbers.held.half)
+        // Tipped as far past its back as a hand can, it is as large as at rest.
+        near(at(.pi + numbers.hand.past), at(.pi), 1e-12, "past its back")
     }
 
     func test_baked() throws {

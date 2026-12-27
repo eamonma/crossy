@@ -1,6 +1,10 @@
+import CrossyCopy
+import CrossyFloor
 import CrossyLongPlayer
 import Metal
+import SwiftUI
 import XCTest
+import simd
 
 @testable import CrossyUI
 
@@ -47,6 +51,32 @@ final class FloorBackTests: XCTestCase {
             while waits[id] == nil { await Task.yield() }
             waits.removeValue(forKey: id)?.resume(returning: "!")
             for _ in 0..<50 { await Task.yield() }
+        }
+    }
+
+    /// At rest the back is over the card, where that has most to say: a long name, everyone who was there, and the way
+    /// into the room.
+    func test_atRest_theBackIsClearOfTheCard_onASmallPhoneAndALargeOne() throws {
+        let said = FloorSaid(
+            "A Short History of Nearly Every Sandwich", "September 30, 2026, in 2 hours 14 minutes",
+            "You, Maximiliana Oyelaran-Whitlock, Bartholomew Featherstonehaugh, and 3 others")
+        for (width, height, safe) in [(Float(375), Float(667), Float(0)), (393, 852, 34), (440, 956, 34)] {
+            let card = FloorCard(said: said, isDark: false, button: Copy.crews.page.openPuzzle)
+                .padding(.leading, 16).padding(.trailing, CGFloat(FloorBell.keeps(width, card: 420))).frame(width: CGFloat(width))
+            let high = Float(try XCTUnwrap(ImageRenderer(content: card).cgImage).height)
+            for (cols, rows) in [(15, 15), (5, 5), (13, 21), (21, 21)] {
+                let plan = FloorPlan([FloorStone(number: 1, x: -7, y: 12, cols: cols, rows: rows)])
+                var world = FloorWorld(plan: plan, tones: [])
+                world.frame = FloorFrame(
+                    size: SIMD2(width, height), top: 116, left: 12, bottom: safe + FloorBell.strip, right: 12)
+                world.takeUp(0)
+                for _ in 0..<600 { world.step(1 / 120) }
+                world.turnOver()
+                for _ in 0..<600 { world.step(1 / 120) }
+                XCTAssertEqual(try XCTUnwrap(world.held).isOver, true)
+                let foot = try XCTUnwrap(world.backCorners.map(\.y).max())
+                XCTAssertLessThan(foot + 8, height - safe - 18 - high, "\(cols) by \(rows) on \(width)")
+            }
         }
     }
 

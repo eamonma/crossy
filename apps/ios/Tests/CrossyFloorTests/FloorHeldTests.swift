@@ -277,4 +277,75 @@ final class FloorHeldTests: XCTestCase {
             XCTAssertTrue(world.runOut())
         }
     }
+
+    // MARK: How large its back is
+
+    /// Follows one point's light from the eye, in at the dome and down to the foot (the crystal in the hand, seen
+    /// straight on). The three numbers of the lens stand for this, so they change if the crystal's shape does.
+    private func onTheFoot(off: Double, eye: Double) -> Double {
+        let ball = FloorShapes.crystalBall
+        let (radius, middle) = (Double(ball.radius), Double(ball.middle))
+        let (z, long) = (eye + LongPlayer.numbers.held.middle, (1 + off * off).squareRoot())
+        let (dx, dz) = (off / long, -1 / long)
+        let over = z - middle
+        let b = dz * over
+        let t = -b - (b * b - over * over + radius * radius).squareRoot()
+        let (x, y) = (dx * t, z + dz * t)
+        let (nx, nz) = (x / radius, (y - middle) / radius)
+        let (bends, c) = (1 / 1.5, -(nx * dx + nz * dz))
+        let m = bends * c - (1 - bends * bends * (1 - c * c)).squareRoot()
+        return x - (bends * dx + m * nx) / (bends * dz + m * nz) * y
+    }
+    func test_throughThisCrystal_theFrontIsAsLargeAsTheSharedNumbersSay() {
+        let held = LongPlayer.numbers.held
+        XCTAssertEqual(Double(FloorShapes.crystalHigh) * 0.42, held.middle, accuracy: 1e-6)
+        for eye in [8.5, 12, 16, 17.3, 30] {
+            for side in [0.3, 0.6, 0.8, 0.94, 1] {
+                let foot = min(held.half, held.half * side / held.shows)
+                var (low, high) = (0.0, 1.2 / eye)
+                for _ in 0..<50 {
+                    let off = (low + high) / 2
+                    if onTheFoot(off: off, eye: eye) < foot { low = off } else { high = off }
+                }
+                let back = LongPlayer.heldHalf(LongPlayer.sides(rows: 1, cols: side), eye: eye, turn: .pi)
+                XCTAssertEqual(back.wide * eye / (eye - held.middle) / (low * eye), 1, accuracy: 0.002, "\(side) from \(eye)")
+            }
+        }
+    }
+
+    /// Its corners go out over the crystal's rim. They stay on the smallest screen, and off the bell.
+    func test_theBacksCorners_stayOnTheScreen_andOffTheBell_howeverItIsTurned() {
+        let phones = [
+            FloorFrame(size: SIMD2(375, 667), top: 116, left: 12, bottom: 112, right: 12),
+            FloorFrame(size: SIMD2(393, 852), top: 116, left: 12, bottom: 146, right: 12),
+            FloorFrame(size: SIMD2(440, 956), top: 116, left: 12, bottom: 146, right: 12),
+            FloorFrame(size: SIMD2(1032, 1376), top: 116, left: 12, bottom: 132, right: 12),
+        ]
+        for phone in phones {
+            for (cols, rows) in [(15, 15), (5, 5), (13, 21), (21, 13), (21, 21)] {
+                let stone = FloorStone(number: 1, x: -7, y: 12, cols: cols, rows: rows)
+                var world = FloorWorld(plan: FloorPlan([stone]), tones: [])
+                world.frame = phone
+                _ = world.runOut()
+                world.takeUp(0)
+                world.run(3)
+                _ = world.pressHand(at: world.hand.middle)
+                let bell = world.bellSeen
+                for turn in stride(from: Float.pi / 2 + 0.05, through: .pi + 0.7, by: 0.1) {
+                    for tip in [Float(-0.5), -0.25, 0, 0.25, 0.5] {
+                        world.turnHand(by: SIMD2(turn * 0.92, tip * 1.5) * world.hand.radius)
+                        XCTAssertEqual(world.held!.turn, turn, accuracy: 1e-3)
+                        for corner in world.backCorners {
+                            let what = "\(cols) by \(rows) on \(phone.size), \(turn), \(tip): \(corner)"
+                            // Three points clear of the edge where it is tipped as far as it goes.
+                            XCTAssertGreaterThan(corner.x, 3, what)
+                            XCTAssertLessThan(corner.x, phone.size.x - 3, what)
+                            XCTAssertGreaterThan(corner.y, 60, what)
+                            XCTAssertLessThan(corner.y, bell.at.y - bell.radius * FloorBell.tall - 8, what)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
