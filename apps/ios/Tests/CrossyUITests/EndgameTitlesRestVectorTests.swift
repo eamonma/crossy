@@ -60,9 +60,7 @@ final class EndgameTitlesRestVectorTests: XCTestCase {
             XCTAssertEqual(order, then["order"] as? [Int], name)
             XCTAssertEqual(
                 order.map { reveal[$0]["userIds"] as? [String] ?? [] }, then["who"] as? [[String]], name)
-            let phone = EndgameAnimals.marqueeOnPhone(count: reveal.count)
-            XCTAssertEqual(phone.lead, then["lead"] as? Int, name)
-            XCTAssertEqual(phone.more.count, then["more"] as? Int, name)
+            // `lead` and `more` are for a row that shows one: here every title stands in it.
         }
     }
 }

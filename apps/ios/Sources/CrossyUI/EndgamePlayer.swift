@@ -583,7 +583,7 @@ public final class EndgamePlayer {
     }
 
     /// Past either end the log gives a little and no more.
-    static func rubberBand(_ y: Double, lo: Double, hi: Double) -> Double {
+    nonisolated static func rubberBand(_ y: Double, lo: Double, hi: Double) -> Double {
         if y < lo { return lo - (lo - y) * 0.3 / (1 + (lo - y) / 300) }
         if y > hi { return hi + (y - hi) * 0.3 / (1 + (y - hi) / 300) }
         return y

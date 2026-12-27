@@ -34,6 +34,7 @@ import { parseBefore, parseLimit } from "../http/pagination";
 import { createRateLimiter, rateLimit } from "../http/rate-limit";
 import type { RateLimiter } from "../http/rate-limit";
 import { authMiddleware } from "../auth/middleware";
+import { forgetAsksOf } from "../asks/repository";
 import { isRefusal, refuse } from "../crews/errors";
 import { comeIntoRoom } from "../crews/rooms";
 import { startForCrew } from "../crews/starting";
@@ -1290,6 +1291,8 @@ export function gameRoutes(
         .onConflictDoNothing({
           target: [schema.gameDenylist.gameId, schema.gameDenylist.userId],
         });
+      // What they asked here and were asked goes with them (PROTOCOL.md section 12h).
+      await forgetAsksOf(tx, targetId, gameId);
     });
 
     // Disconnect a live socket now (best-effort). Even if this never lands, the denylist row

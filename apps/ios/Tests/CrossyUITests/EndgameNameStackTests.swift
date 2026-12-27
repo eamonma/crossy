@@ -5,8 +5,8 @@ import XCTest
 @testable import CrossyUI
 
 // Names in a row stay a row while it fits at full size; otherwise they stack one to a line, each at
-// full size, never shrunk to fit and never cut short. The titles' stage, the Marquee and the clue
-// list's Titles section all set names this way.
+// full size, never shrunk to fit and never cut short. The titles' stage and the clue list's Titles
+// section set names this way.
 
 /// QuickDraw also exports an `RGBColor` on the macOS test host.
 private typealias RGBColor = CrossyDesign.RGBColor
@@ -108,64 +108,6 @@ final class EndgameNameStackLayoutTests: XCTestCase {
         let row = Self.six.map { line($0).width }.reduce(0, +) + 16 * 5
         let s = size(names(Self.six), width: row + 1)
         XCTAssertEqual(s.height, line("Mara").height, accuracy: 1)
-    }
-}
-
-// MARK: - The Marquee
-
-@MainActor
-final class EndgameMarqueeStackTests: XCTestCase {
-    private typealias Credits = EndgameTitlesReveal.Credits
-
-    private func item(_ name: String, _ people: [String]) -> EndgameMarquee {
-        EndgameMarquee(items: [
-            .init(
-                index: 0, name: name,
-                people: people.enumerated().map {
-                    Credits.Person(id: "u\($0.offset)", name: $0.element, color: RGBColor(0x16C2A5))
-                })
-        ])
-    }
-
-    /// The credit as laid out at `width` (the button around it is the platform's, which the test
-    /// host does not draw).
-    private func height(_ marquee: EndgameMarquee, width: CGFloat) -> CGSize {
-        let renderer = ImageRenderer(
-            content: EndgameMarqueeCredit(item: marquee.items[0], ink: .black)
-                .frame(width: width, alignment: .leading))
-        renderer.proposedSize = ProposedViewSize(width: width, height: nil)
-        renderer.scale = 2
-        guard let image = renderer.cgImage else {
-            XCTFail("render failed")
-            return .zero
-        }
-        return CGSize(width: CGFloat(image.width) / 2, height: CGFloat(image.height) / 2)
-    }
-
-    /// One line of the credit: the 17 point title.
-    private var one: CGFloat { height(item("The seesaw", []), width: 300).height }
-
-    func test_aShortCreditStaysOnItsLine() {
-        XCTAssertEqual(height(item("The seesaw", ["Ivo", "Sena"]), width: 300).height, one, accuracy: 1)
-    }
-
-    func test_whoDoesNotFitBesideTheTitle_goesBeneathIt() {
-        // "The potluck · Maximiliana Oyelaran-Whitcombe" does not fit 300 points; the name alone does.
-        let s = height(item("The potluck", ["Maximiliana Oyelaran-Whitcombe"]), width: 300)
-        XCTAssertGreaterThan(s.height, one * 1.6, "two lines")
-        XCTAssertLessThan(s.height, one * 2.6, "not three")
-    }
-
-    func test_twoShortNamesBeneathALongTitle_stayARow() {
-        let s = height(item("The longest title a room has earned", ["Ivo", "Sena"]), width: 300)
-        XCTAssertLessThan(s.height, one * 2.6, "the title, and one row of names under it")
-    }
-
-    func test_sixLongNamesBeneathTheTitle_oneToALine() {
-        let s = height(item("The potluck", EndgameNameStackLayoutTests.six), width: 300)
-        // The title and six lines of 15 point names.
-        XCTAssertGreaterThan(s.height, one + 6 * 17)
-        XCTAssertLessThanOrEqual(s.width, 300)
     }
 }
 

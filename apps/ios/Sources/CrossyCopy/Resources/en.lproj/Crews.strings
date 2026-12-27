@@ -603,9 +603,6 @@
 /* Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it. */
 "crews.finish.keep" = "Make a crew";
 
-/* Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again. */
-"crews.finish.close" = "Hide offer";
-
 /* Heading of the dialog that makes a crew of the people who solved a puzzle. */
 "crews.finish.name.title" = "Make a crew";
 

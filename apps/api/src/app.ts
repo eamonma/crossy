@@ -21,6 +21,8 @@ import { crewsRoutes } from "./crews/routes";
 import { leaveEveryCrew } from "./crews/people";
 import { hasCrews } from "./crews/repository";
 import { createCrewStarts } from "./crews/starting";
+import { forgetAsksOf } from "./asks/repository";
+import { askRoutes } from "./asks/routes";
 import { forgetDevicesOf } from "./devices/repository";
 import { deviceRoutes } from "./devices/routes";
 import { forgetPlan } from "./plans/repository";
@@ -127,6 +129,10 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
   // member-only. The room routes mount ahead of the games module so their paths are theirs.
   app.route("/screens", pairingRoutes(deps));
   app.route("/games", roomScreenRoutes(deps));
+  // One person asking another about one clue (section 12h), ahead of the games module for the same reason.
+  const { asks, inRooms } = askRoutes(deps);
+  app.route("/asks", asks);
+  app.route("/games", inRooms);
   // One budget for starting a crew's puzzle, whichever of the two routes starts it (section 12d).
   const crewStarts = createCrewStarts(() => deps.clock?.() ?? new Date());
   app.route("/games", gameRoutes(deps, crewStarts));
@@ -148,6 +154,7 @@ export function buildApp(deps: AppDeps): Hono<ApiEnv> {
       deleteMakersWork,
       (tx, userId) => leaveEveryCrew(tx, userId, deps.clock?.() ?? new Date()),
       forgetDevicesOf,
+      forgetAsksOf,
       (tx, userId) => forgetPerson(tx, userId, deps.clock?.() ?? new Date()),
       forgetPlan,
       keepRoomColours,

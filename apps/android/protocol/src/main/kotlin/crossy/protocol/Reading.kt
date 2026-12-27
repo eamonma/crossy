@@ -56,6 +56,13 @@ internal class JsonRead(private val body: JsonObject, private val at: String) {
         (needed(key) as? JsonArray ?: wrong(key, "not a list")).map { row -> if (row is JsonNull) null else row.text() ?: wrong(key, "not text") }
     fun stringsOrNull(key: String): List<String>? = value(key)?.let { strings(key) }
 
+    fun ints(key: String): List<Int> =
+        (needed(key) as? JsonArray ?: wrong(key, "not a list")).map { it.number { intOrNull } ?: wrong(key, "not a whole number") }
+
+    /** A list of numbers, some of which may be null. */
+    fun intsWithNulls(key: String): List<Int?> =
+        (needed(key) as? JsonArray ?: wrong(key, "not a list")).map { row -> if (row is JsonNull) null else row.number { intOrNull } ?: wrong(key, "not a whole number") }
+
     fun <T> body(key: String, read: (JsonRead) -> T): T = read(of(needed(key), "$at.$key"))
     fun <T> bodyOrNull(key: String, read: (JsonRead) -> T): T? = value(key)?.let { read(of(it, "$at.$key")) }
 
@@ -70,6 +77,10 @@ internal class JsonRead(private val body: JsonObject, private val at: String) {
             }
         }
     }
+
+    /** Every row, for a list that something else counts into: one that does not read is the whole list's error. */
+    fun <T> all(key: String, read: (JsonRead) -> T): List<T> =
+        (needed(key) as? JsonArray ?: wrong(key, "not a list")).map { read(of(it, "$at.$key")) }
 
     /** As [rows], or null for a null. */
     fun <T> rowsOrNull(key: String, read: (JsonRead) -> T): List<T>? = value(key)?.let { rows(key, read) }

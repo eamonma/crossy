@@ -239,6 +239,13 @@
       "when": 1798353651281,
       "tag": "0035_room_stays",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798387513839,
+      "tag": "0038_clue_asks",
+      "breakpoints": true
     }
   ]
 }

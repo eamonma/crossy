@@ -10,7 +10,7 @@ import type {
 /** Longer than this and it is not known what happened. The session gives them less. */
 export const PUSH_WAIT_MS = 10_000;
 
-/** What became of one invitation. */
+/** What became of one notification. */
 export interface Pushed {
   readonly sent: number;
   readonly failed: number;
@@ -42,38 +42,43 @@ export interface InvitationNotifier {
   stop(): Promise<void>;
 }
 
-export interface HttpInvitationPushConfig {
+export interface SessionPushConfig {
   /** Session service base URL on the provider's private network. */
   readonly baseUrl: string;
   readonly bearer: string;
   readonly fetchImpl?: typeof fetch;
 }
 
-export function createHttpInvitationPush(
-  config: HttpInvitationPushConfig,
-): InvitationPush {
-  const doFetch = config.fetchImpl ?? fetch;
-  const url = `${config.baseUrl.replace(/\/$/, "")}/internal/push/invitation`;
-  return {
-    async send(invitation, devices) {
-      const lost: Pushed = { sent: 0, failed: devices.length, dead: [] };
-      try {
-        const res = await doFetch(url, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            authorization: `Bearer ${config.bearer}`,
-          },
-          body: JSON.stringify({ ...invitation, devices }),
-          signal: AbortSignal.timeout(PUSH_WAIT_MS),
-        });
-        return res.ok ? (readPushed(await res.json(), devices) ?? lost) : lost;
-      } catch {
-        return lost;
-      }
-    },
-  };
+/** Ask the session to send something to these phones. Never rejects. */
+export async function pushBySession(
+  { baseUrl, bearer, fetchImpl = fetch }: SessionPushConfig,
+  path: string,
+  what: object,
+  devices: readonly Device[],
+): Promise<Pushed> {
+  const lost: Pushed = { sent: 0, failed: devices.length, dead: [] };
+  try {
+    const res = await fetchImpl(`${baseUrl.replace(/\/$/, "")}${path}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${bearer}`,
+      },
+      body: JSON.stringify({ ...what, devices }),
+      signal: AbortSignal.timeout(PUSH_WAIT_MS),
+    });
+    return res.ok ? (readPushed(await res.json(), devices) ?? lost) : lost;
+  } catch {
+    return lost;
+  }
 }
+
+export const createHttpInvitationPush = (
+  config: SessionPushConfig,
+): InvitationPush => ({
+  send: (invitation, devices) =>
+    pushBySession(config, "/internal/push/invitation", invitation, devices),
+});
 
 /** Null for an answer from a session that does not know the route. */
 function readPushed(body: unknown, devices: readonly Device[]): Pushed | null {

@@ -1,0 +1,617 @@
+{
+  "purpose": "An ask as a phone's notification (PROTOCOL.md section 12h): the clue's line (line), what Apple is sent (made) and what an iPhone takes from it (read), and the same two for Android's data message (madeAndroid, readAndroid).",
+  "line": [
+    {
+      "name": "a short clue is whole",
+      "given": {
+        "text": "Sharp turn"
+      },
+      "then": {
+        "body": "Sharp turn"
+      }
+    },
+    {
+      "name": "a long one is cut at a word, with an ellipsis",
+      "given": {
+        "text": "Composer whose unfinished opera was completed by a pupil, performed once in 1926, and then left in a drawer in Milan for years"
+      },
+      "then": {
+        "body": "Composer whose unfinished opera was completed by a pupil, performed once in 1926, and then left in a drawer in Milan…"
+      }
+    },
+    {
+      "name": "no comma is left before the ellipsis",
+      "given": {
+        "text": "One of two that a person has, which is said to be able to talk, to be good for things that nobody has asked for yet, and to itch"
+      },
+      "then": {
+        "body": "One of two that a person has, which is said to be able to talk, to be good for things that nobody has asked for yet…"
+      }
+    },
+    {
+      "name": "one long word is cut where it stands",
+      "given": {
+        "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "then": {
+        "body": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA…"
+      }
+    },
+    {
+      "name": "exactly as long as fits is whole",
+      "given": {
+        "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "then": {
+        "body": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    {
+      "name": "a sign that is the clue's own is kept: a clue's text has had its markup taken out",
+      "given": {
+        "text": "Like 3 < 4 or <br>"
+      },
+      "then": {
+        "body": "Like 3 < 4 or <br>"
+      }
+    },
+    {
+      "name": "white space is one space, and none at the ends",
+      "given": {
+        "text": "  Sharp \n turn "
+      },
+      "then": {
+        "body": "Sharp turn"
+      }
+    },
+    {
+      "name": "a letter of two code units is not cut in half",
+      "given": {
+        "text": "🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥"
+      },
+      "then": {
+        "body": "🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥…"
+      }
+    },
+    {
+      "name": "a clue with no words has no line",
+      "given": {
+        "text": "  "
+      },
+      "then": {
+        "body": null
+      }
+    }
+  ],
+  "made": [
+    {
+      "name": "the first ask from a room sounds",
+      "given": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        },
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn",
+        "sounds": true
+      },
+      "then": {
+        "collapseId": "b1000000-0000-4000-8000-000000000001",
+        "expiresAt": "2026-12-28T00:00:00.000Z",
+        "payload": {
+          "aps": {
+            "alert": {
+              "title": "Greg Olsen asked you about 36 Down",
+              "body": "Sharp turn"
+            },
+            "sound": "default",
+            "interruption-level": "active",
+            "category": "CLUE_ASK",
+            "thread-id": "b1000000-0000-4000-8000-000000000001"
+          },
+          "ask": {
+            "gameId": "b1000000-0000-4000-8000-000000000001",
+            "clue": {
+              "number": 36,
+              "direction": "down"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a later one within five minutes makes no sound and does not light the screen",
+      "given": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 6,
+          "direction": "across"
+        },
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "title": "Greg Olsen asked you about 6 Across",
+        "body": "Cat's cry",
+        "sounds": false
+      },
+      "then": {
+        "collapseId": "b1000000-0000-4000-8000-000000000001",
+        "expiresAt": "2026-12-28T00:00:00.000Z",
+        "payload": {
+          "aps": {
+            "alert": {
+              "title": "Greg Olsen asked you about 6 Across",
+              "body": "Cat's cry"
+            },
+            "interruption-level": "passive",
+            "category": "CLUE_ASK",
+            "thread-id": "b1000000-0000-4000-8000-000000000001"
+          },
+          "ask": {
+            "gameId": "b1000000-0000-4000-8000-000000000001",
+            "clue": {
+              "number": 6,
+              "direction": "across"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a clue with no words: no second line, and never an empty one",
+      "given": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        },
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": null,
+        "sounds": true
+      },
+      "then": {
+        "collapseId": "b1000000-0000-4000-8000-000000000001",
+        "expiresAt": "2026-12-28T00:00:00.000Z",
+        "payload": {
+          "aps": {
+            "alert": {
+              "title": "Greg Olsen asked you about 36 Down"
+            },
+            "sound": "default",
+            "interruption-level": "active",
+            "category": "CLUE_ASK",
+            "thread-id": "b1000000-0000-4000-8000-000000000001"
+          },
+          "ask": {
+            "gameId": "b1000000-0000-4000-8000-000000000001",
+            "clue": {
+              "number": 36,
+              "direction": "down"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "read": [
+    {
+      "name": "an ask",
+      "input": {
+        "aps": {
+          "alert": {
+            "title": "Greg Olsen asked you about 36 Down",
+            "body": "Sharp turn"
+          },
+          "sound": "default",
+          "interruption-level": "active",
+          "category": "CLUE_ASK",
+          "thread-id": "b1000000-0000-4000-8000-000000000001"
+        },
+        "ask": {
+          "gameId": "b1000000-0000-4000-8000-000000000001",
+          "clue": {
+            "number": 36,
+            "direction": "down"
+          }
+        }
+      },
+      "then": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        }
+      }
+    },
+    {
+      "name": "a quiet one",
+      "input": {
+        "aps": {
+          "alert": {
+            "title": "Greg Olsen asked you about 6 Across",
+            "body": "Cat's cry"
+          },
+          "interruption-level": "passive",
+          "category": "CLUE_ASK",
+          "thread-id": "b1000000-0000-4000-8000-000000000001"
+        },
+        "ask": {
+          "gameId": "b1000000-0000-4000-8000-000000000001",
+          "clue": {
+            "number": 6,
+            "direction": "across"
+          }
+        }
+      },
+      "then": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 6,
+          "direction": "across"
+        }
+      }
+    },
+    {
+      "name": "a field this phone does not know changes nothing",
+      "input": {
+        "ask": {
+          "gameId": "b1000000-0000-4000-8000-000000000001",
+          "clue": {
+            "number": 36,
+            "direction": "down"
+          },
+          "mood": "blue"
+        },
+        "later": true
+      },
+      "then": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        }
+      }
+    },
+    {
+      "name": "an invitation is no ask",
+      "input": {
+        "invitation": {
+          "id": "b1000000-0000-4000-8000-000000000001",
+          "kind": "crew",
+          "crewId": "b1000000-0000-4000-8000-000000000001"
+        }
+      },
+      "then": null
+    },
+    {
+      "name": "no room is none",
+      "input": {
+        "ask": {
+          "clue": {
+            "number": 36,
+            "direction": "down"
+          }
+        }
+      },
+      "then": null
+    },
+    {
+      "name": "a direction this phone does not know is none",
+      "input": {
+        "ask": {
+          "gameId": "b1000000-0000-4000-8000-000000000001",
+          "clue": {
+            "number": 36,
+            "direction": "diagonal"
+          }
+        }
+      },
+      "then": null
+    },
+    {
+      "name": "a number that is not one is none",
+      "input": {
+        "ask": {
+          "gameId": "b1000000-0000-4000-8000-000000000001",
+          "clue": {
+            "number": "36",
+            "direction": "down"
+          }
+        }
+      },
+      "then": null
+    }
+  ],
+  "madeAndroid": [
+    {
+      "name": "the first ask from a room sounds",
+      "given": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        },
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn",
+        "sounds": true
+      },
+      "then": {
+        "expiresAt": "2026-12-28T00:00:00.000Z",
+        "data": {
+          "about": "ask",
+          "gameId": "b1000000-0000-4000-8000-000000000001",
+          "number": "36",
+          "direction": "down",
+          "at": "2026-12-27T20:00:00.000Z",
+          "sound": "on",
+          "title": "Greg Olsen asked you about 36 Down",
+          "body": "Sharp turn"
+        }
+      }
+    },
+    {
+      "name": "a later one within five minutes makes no sound and does not light the screen",
+      "given": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 6,
+          "direction": "across"
+        },
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "title": "Greg Olsen asked you about 6 Across",
+        "body": "Cat's cry",
+        "sounds": false
+      },
+      "then": {
+        "expiresAt": "2026-12-28T00:00:00.000Z",
+        "data": {
+          "about": "ask",
+          "gameId": "b1000000-0000-4000-8000-000000000001",
+          "number": "6",
+          "direction": "across",
+          "at": "2026-12-27T20:00:00.000Z",
+          "sound": "off",
+          "title": "Greg Olsen asked you about 6 Across",
+          "body": "Cat's cry"
+        }
+      }
+    },
+    {
+      "name": "a clue with no words: no second line, and never an empty one",
+      "given": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        },
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": null,
+        "sounds": true
+      },
+      "then": {
+        "expiresAt": "2026-12-28T00:00:00.000Z",
+        "data": {
+          "about": "ask",
+          "gameId": "b1000000-0000-4000-8000-000000000001",
+          "number": "36",
+          "direction": "down",
+          "at": "2026-12-27T20:00:00.000Z",
+          "sound": "on",
+          "title": "Greg Olsen asked you about 36 Down"
+        }
+      }
+    }
+  ],
+  "readAndroid": [
+    {
+      "name": "an ask, with its two lines",
+      "input": {
+        "about": "ask",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "number": "36",
+        "direction": "down",
+        "at": "2026-12-27T20:00:00.000Z",
+        "sound": "on",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn"
+      },
+      "then": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        },
+        "at": "2026-12-27T20:00:00.000Z",
+        "sounds": true,
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn"
+      }
+    },
+    {
+      "name": "a quiet one",
+      "input": {
+        "about": "ask",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "number": "6",
+        "direction": "across",
+        "at": "2026-12-27T20:00:00.000Z",
+        "sound": "off",
+        "title": "Greg Olsen asked you about 6 Across",
+        "body": "Cat's cry"
+      },
+      "then": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 6,
+          "direction": "across"
+        },
+        "at": "2026-12-27T20:00:00.000Z",
+        "sounds": false,
+        "title": "Greg Olsen asked you about 6 Across",
+        "body": "Cat's cry"
+      }
+    },
+    {
+      "name": "a field this phone does not know changes nothing",
+      "input": {
+        "about": "ask",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "number": "36",
+        "direction": "down",
+        "at": "2026-12-27T20:00:00.000Z",
+        "sound": "on",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn",
+        "mood": "blue"
+      },
+      "then": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        },
+        "at": "2026-12-27T20:00:00.000Z",
+        "sounds": true,
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn"
+      }
+    },
+    {
+      "name": "a second line of nothing is no second line",
+      "input": {
+        "about": "ask",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "number": "36",
+        "direction": "down",
+        "at": "2026-12-27T20:00:00.000Z",
+        "sound": "on",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": ""
+      },
+      "then": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        },
+        "at": "2026-12-27T20:00:00.000Z",
+        "sounds": true,
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": null
+      }
+    },
+    {
+      "name": "a sound this phone does not know is none",
+      "input": {
+        "about": "ask",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "number": "36",
+        "direction": "down",
+        "at": "2026-12-27T20:00:00.000Z",
+        "sound": "drum",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn"
+      },
+      "then": {
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        },
+        "at": "2026-12-27T20:00:00.000Z",
+        "sounds": false,
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn"
+      }
+    },
+    {
+      "name": "no room is none: nothing could open it",
+      "input": {
+        "about": "ask",
+        "number": "36",
+        "direction": "down",
+        "at": "2026-12-27T20:00:00.000Z",
+        "sound": "on",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn"
+      },
+      "then": null
+    },
+    {
+      "name": "no title is none: there is nothing to say",
+      "input": {
+        "about": "ask",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "number": "36",
+        "direction": "down",
+        "at": "2026-12-27T20:00:00.000Z",
+        "sound": "on",
+        "body": "Sharp turn"
+      },
+      "then": null
+    },
+    {
+      "name": "no time is none: nothing says whether a newer one is shown",
+      "input": {
+        "about": "ask",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "number": "36",
+        "direction": "down",
+        "sound": "on",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn"
+      },
+      "then": null
+    },
+    {
+      "name": "a number that is not one is none",
+      "input": {
+        "about": "ask",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "number": "36.5",
+        "direction": "down",
+        "at": "2026-12-27T20:00:00.000Z",
+        "sound": "on",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn"
+      },
+      "then": null
+    },
+    {
+      "name": "a direction this phone does not know is none",
+      "input": {
+        "about": "ask",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "number": "36",
+        "direction": "Down",
+        "at": "2026-12-27T20:00:00.000Z",
+        "sound": "on",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn"
+      },
+      "then": null
+    },
+    {
+      "name": "a message about something else",
+      "input": {
+        "about": "weather",
+        "gameId": "b1000000-0000-4000-8000-000000000001",
+        "number": "36",
+        "direction": "down",
+        "at": "2026-12-27T20:00:00.000Z",
+        "sound": "on",
+        "title": "Greg Olsen asked you about 36 Down",
+        "body": "Sharp turn"
+      },
+      "then": null
+    },
+    {
+      "name": "a message that says nothing",
+      "input": {},
+      "then": null
+    }
+  ]
+}

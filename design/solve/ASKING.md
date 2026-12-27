@@ -1,0 +1,191 @@
+---
+status: normative
+---
+
+# Asking one person about a clue
+
+Greg is stuck on 36 Down and Leon is away. Greg holds the clue and picks Leon. Leon's phone says "Greg
+asked you about 36 Down", with the clue under it. Pressing it opens the room on 36 Down. If the
+notification never comes, Leon finds 36 Down marked with Greg's face when they next open the room, and home
+says so on the room's card. The mark is Leon's alone, and goes when the clue is filled in.
+
+This document is the shared behaviour the web, iOS and Android build from. It owns what asking does and
+when; each platform owns its own look, and the web is not a visual spec for the phones. The wire is
+PROTOCOL.md section 12h, pinned by `vectors/asks/`, and is not restated beyond what a client needs. The
+words are `copy/asking.yaml`, the calling line is `room.flare.*`, and a clue's name is `solve.clueName`.
+
+"Ask" is the word for one of these in the code and in this document. On screen people ask, and nothing is
+called an ask.
+
+## The point of view
+
+A flare is a hand raised at the table (`FLARE.md`). It reaches whoever is here, and it is gone in five
+seconds. An ask is a note left at one person's place. It waits, it is for them alone, and it says what it
+is about. Two things follow. It is quiet for everybody else, so nobody at the table is told that a note was
+left. And it is quiet for whoever left it, who hears nothing back, because a note that reports whether it was
+read is a demand.
+
+One rule runs through every screen: hold a thing to see what can be done with that thing. Hold a clue, and
+the menu is about that clue.
+
+## The rules
+
+Each rule is a pass/fail test. A-numbers are stable; cite them in tests and reviews.
+
+### Asking
+
+**A1 Hold a clue.** Holding a clue, in the clue bar or on its row in the clue list, for the platform's own
+long press opens a menu for that clue. Its heading is the clue's name and its text, in full. The clue held
+need not be the one the cursor is on, and opening the menu moves no cursor and changes no selection.
+
+**A2 What still works.** A tap and a flick on the clue bar, and a tap on a row, do what they did. A flick
+that starts before the hold is a flick. Holding a square of the board still opens a rebus, and holding the
+call button still calls the room (F3).
+
+**A3 What is in the menu,** in this order, and nothing else of this feature's:
+
+1. `asking.menu.everyone`, the call to the room (A7).
+2. `asking.menu.people`, and under it everybody else of the room, by face and whole name: those who are
+   not connected first, then those who are, each in the order they joined. Spectators and guests are among
+   them. The reader is not. Somebody connected can be asked too, since a laptop left open on the room is
+   connected and nobody is at it.
+3. `asking.menu.crews`, which opens a list of the people who share a crew with the reader and have no seat in
+   the room, by face and name, each once, with `asking.crews.note`.
+
+A part with nobody in it is left out, its heading too. People asked into a crew who have not come in are not
+in the list. An app works all of this out from the room's roster and `GET /crews`, and asks the server for
+nothing new.
+
+**A4 Who has it.** A host or a solver, while the game is `ongoing`. For anyone else, and for a clue that is
+filled in, a hold does what it did before this existed. A menu that is open when the game ends or the clue is
+filled in closes.
+
+**A5 Without holding.** A right click on a computer opens the same menu on the same clues. A key opens the
+menu of the current clue, found against the shortcut catalog (`apps/web/src/shortcuts/catalog.ts`) by the
+rules F6 gives: outside the letters and digits, `/`, `?` and `!`, and not the call key. It is listed as
+`asking.menu.shortcut`. A clue has a named action, `asking.menu.ask`, for VoiceOver, TalkBack, Switch Control
+and Voice Control, on the clue bar and on each row. All of these open the menu; none sends.
+
+**A6 Pressing a name asks.** One press sends `POST /games/{id}/asks` and closes the menu. There is no
+second question and nothing to type.
+
+**A7 Everyone here.** The first item is the flare for the held clue, by all of `FLARE.md`'s rules but one.
+F4 sends the sender's own square, which is on another clue when the clue held is not the current one. So:
+when the held clue's word holds the sender's cursor square, the item sends that square with the clue's
+direction. Otherwise it sends the word's first empty square, or its first square when none is empty, with the
+clue's direction. The sender's cursor stays where it is, and their own board shows no marks (F5): the line
+`room.flare.sent` names the clue. It rests with the call button (F5), and the item is visibly at rest
+while it does. A menu item is pressed on purpose, so it sends at once and needs no second hold. It is left out
+when nobody else is connected.
+
+**A8 After a call.** A hold is never the only way to ask. When the sender's line `room.flare.sent` shows and
+somebody of the room is away, the same line shows their faces, the most recently here first, as many as fit.
+Pressing one asks that person about the clue just called. With faces the line lives about 6 seconds in place
+of F5's 2.5, and does not leave while a finger, a pointer or the focus is on it. Without anybody away it is F5's
+line, unchanged. Each face's spoken label is `asking.menu.person`.
+
+**A9 "Asked Leon about 36 Down".** `asking.sent`, once, for about 2.5 seconds, where the platform shows its
+other quiet lines, and one light haptic on a phone. Then nothing more: no mark on the asker's own clue, no
+list of what they asked, no sign that anybody saw it. It shows when the server has answered `204`. There is no
+state between the press and the line but the menu having closed.
+
+**A10 When it is refused.** One quiet line in the same place. `RATE_LIMITED` is `asking.failed.soon` when
+this app asked the same person in the last minute, else `asking.failed.often`; `CLUE_FILLED` is
+`asking.failed.filledIn`; `CANNOT_ASK` is `asking.failed.person`; anything else is `common.errors`. An app
+does not send again by itself, and never greys out a person because they were asked a moment ago: a face that
+goes grey says something about somebody.
+
+### Being asked, in the room
+
+**A11 The mark.** A clue somebody asked the reader about is marked with the asker's face, as their avatar puck
+shows it, in two places: on its row in the clue list, and on the clue bar when the clue is current. It
+does not mark the board. It is not a count, does not move, and takes no room from the clue's words that they
+need. Its words are `asking.tag` where there is room for them; the row's spoken label is `asking.asked`.
+
+**A12 Several people.** One clue holds one mark, with the faces of everybody who asked about it, the latest
+first, three at most and then a number. The names are joined with `common.list`. Somebody asking the same
+again moves to the front and adds nothing.
+
+**A13 When it goes.** The mark goes when every square of the word holds a value on the app's own live board,
+the instant it does, whatever the letters are. It comes back if a square is cleared while the ask still
+stands. It is never dismissed: there is nothing to press to be rid of it, and nothing that looks like one.
+It goes with the game's end.
+
+**A14 Arriving while the room is open.** The `asked` notice adds the mark, and one quiet line outside the
+board says `asking.asked` for about 5 seconds, by F11's and F13's rules: it moves nothing, never moves the
+cursor, never takes the focus, never swallows a key, and can be dismissed. Pressing it goes to the clue
+(`asking.goTo`), on the word's first empty square, and offers the way back as F12 does. Their phones are left
+alone while they are using the room: until 2 minutes after any of their connections came in, or sent anything
+but a heartbeat. In a room left open and idle for longer they are told all the same, and on their phones as
+well. VoiceOver and TalkBack speak `asking.askedClue` at the priority of a flare (F18). A flare and an ask at
+one moment take turns on the line; the flare is first, since it is gone sooner.
+
+**A15 Reading them.** An app asks for the room's asks after every `welcome` and replaces what it has with the
+answer. An ask whose clue the puzzle does not have shows nothing. An asker with no known name is
+`common.someone`.
+
+**A16 Nobody else.** No other screen shows any of this: not another person's, not the asker's, not the room's
+TV. It is not in the replay. The reader's own other devices show it, since it is theirs.
+
+### Being asked, outside the room
+
+**A17 The notification.** On an iPhone Apple shows it as it comes; on Android the app draws it from the data
+(PROTOCOL.md section 12h, "On a phone"). Its one button is `asking.mute.mute`. It comes to somebody without the
+room open, and to somebody whose open room has been idle for 2 minutes (A14). The app in front shows no banner
+for a room that is open, so nobody reading quietly is buzzed over the board.
+
+**A18 Pressing it.** The app sends `POST /games/{id}/asks/join` and opens the room with the cursor on the clue,
+on its first empty square, in its direction, exactly as if the reader had put it there. The cursor's own
+`moveCursor` goes out as usual. Someone who was never in the room is now a solver in it, and nothing asks
+whether they are sure.
+
+**A19 Arriving late.** The clue is filled in: the room opens on the clue all the same, on its first square,
+with `asking.arrived.filledIn` once and no mark. `ASK_ENDED`: the app stays where it is and says
+`asking.ended`. `DENIED`: `common.removedByHost`. A finished room the reader has a seat in opens as a finished
+room, with no line.
+
+**A20 Home.** A room with asks waiting says so on its card: `asking.asked` for one clue, with the clue's words
+under it, and `asking.home.many` for more. The asker's face stands with the words. The card of a room the
+reader is in is that room's card and no second one. A room they are not in has a card for as long as the ask is
+listed, with the puzzle's title, its pattern and `asking.home.join`. Pressing either card's line is A18, on the
+newest clue. `GET /asks` is the one read, asked with home's other reads. Asks come after invitations and before
+the rest, and a card that arrives does not move the page under a finger, as section 12d has it for an
+invitation.
+
+### Mute
+
+**A21 One room.** `asking.mute.mute` on the notification, on home's card and in the room's own menu;
+`asking.mute.unmute` in its place once the room is muted. On a phone the room's menu has it as a switch,
+`asking.mute.title`, with `asking.mute.footer`. Muting changes nothing on any screen but the switch: every
+mark and every line of A11 to A20 stays. A muted crew mutes its rooms' asks too, and its switch is the
+crew's (`design/crews/ARCHITECTURE.md`); the room's switch then still reads as its own.
+
+**A22 Never told.** Nothing on the asker's side ever differs. An app does not infer: it shows no "may not
+see this", for anybody, for any reason.
+
+### Motion
+
+**A23 Reduced motion.** Under reduced motion the menu, the marks and the lines arrive and leave with a cut, or a
+fade of 150 ms or less. Nothing here pulses, at any setting.
+
+## What this does not do
+
+- No message to type. The clue is the message.
+- No answer, no receipt, no count of who asked whom, no history. A room that has ended keeps none of it.
+- No reminder. Asking again is the asker's to do, once a minute at most.
+- No cap on how many clues wait for a person. The mark goes by itself, one clue at a time.
+- Nothing about whether a letter is right. "Filled in" is all any of it ever says (INV-6).
+
+## Tests each platform owes
+
+Each platform pins, by A-number, at least: A2 (a tap and a flick are unchanged, and a held square is still a
+rebus), A3 (the parts left out, and who is in each), A4, A7 (the square sent for a clue that is not current),
+A8 (the faces, and the longer life only with them), A9 (one request for one press, and one line), A12 and A13
+(join, clear and return), A14 (no cursor moved and a key typed normally), A18 and A19 (each answer of Join), and
+A22 (the asker's screen is the same for every `204`). The wire is the vectors': each platform reads
+`vectors/asks/receive.json` and `filled.json`, and a phone its own half of `notification.json`.
+
+## Left to each platform
+
+- The key of A5, chosen by the web client against the shortcut catalog.
+- Where a room's own menu keeps the switch of A21.

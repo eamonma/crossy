@@ -101,6 +101,8 @@ internal fun rememberCrewsModel(session: AppSession, screen: CrewsScreen): Crews
 internal fun crewsScreen(screen: Screen, isRoomsTab: Boolean, isCovered: Boolean): CrewsScreen = when (screen) {
     is Screen.Room -> CrewsScreen.Room(screen.gameId ?: "demo")
     is Screen.Crew -> CrewsScreen.Elsewhere("crew ${screen.crewId}", isCovered)
+    // It has no banner, so nothing that shows there has been seen.
+    is Screen.CrewFloor -> CrewsScreen.Elsewhere("floor ${screen.crewId}", covered = true)
     Screen.Shell -> when {
         !isRoomsTab -> CrewsScreen.Elsewhere(CrewsScreen.PUZZLES, isCovered)
         isCovered -> CrewsScreen.Elsewhere("rooms", covered = true)
@@ -140,7 +142,7 @@ internal class CrewsInShell(
 @Composable
 internal fun CrewHost(
     crewId: String, crews: CrewsModel, onRoom: (String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onHome: () -> Unit,
-    notifications: CrewPageNotifications = CrewPageNotifications(),
+    notifications: CrewPageNotifications = CrewPageNotifications(), onFloor: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     CrewPageScreen(
@@ -155,6 +157,7 @@ internal fun CrewHost(
         },
         onHome = onHome,
         notifications = notifications,
+        onFloor = onFloor,
     )
 }
 
