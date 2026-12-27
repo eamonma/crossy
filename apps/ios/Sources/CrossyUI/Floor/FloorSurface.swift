@@ -299,9 +299,15 @@
             times.asked()
             guard let drawable = metal.nextDrawable() else { return times.note("no drawable") }
             let times = times
-            drawable.addPresentedHandler { times.presented(at: $0.presentedTime) }
+            #if !targetEnvironment(simulator)
+                drawable.addPresentedHandler { times.presented(at: $0.presentedTime) }
+            #endif
             let isSent = renderer.draw(world!, to: drawable.texture) { work in
                 work.addCompletedHandler { work in
+                    #if targetEnvironment(simulator)
+                        // It does not say when a frame is on its screen. A whole one is as good as there.
+                        if work.status == .completed { times.presented(at: CACurrentMediaTime()) }
+                    #endif
                     times.done(error: work.error, isWhole: work.status == .completed, seconds: work.gpuEndTime - work.gpuStartTime)
                 }
                 work.present(drawable)

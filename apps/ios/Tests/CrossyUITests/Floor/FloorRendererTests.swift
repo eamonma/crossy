@@ -94,7 +94,9 @@
             for cell in puzzle.squares.indices {
                 let (c, r) = (cell % cols, cell / cols)
                 guard c > 0, r > 0, c < cols - 1, r < rows - 1 else { continue }
-                let on = slab.middle - slab.size / 2 + SIMD2(Float(c) + 0.5, Float(r) + 0.5) / 15
+                let corner: SIMD2<Float> = slab.middle - slab.size / 2
+                let into = SIMD2<Float>(Float(c) + 0.5, Float(r) + 0.5) / Float(15)
+                let on: SIMD2<Float> = corner + into
                 let at = world.onScreen(on)
                 guard at.x > 5, at.y > 5, at.x < 435, at.y < 950, simd_distance(on, world.crystal.at) > 0.6 else { continue }
                 let got = drawn.at(at)
