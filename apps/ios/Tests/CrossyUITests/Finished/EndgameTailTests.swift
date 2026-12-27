@@ -86,6 +86,22 @@ final class EndgameTailTests: XCTestCase {
         XCTAssertEqual(tall.shows(foot: 436, floor: 296, head: 50, clear: 63, from: 31), 31, "never down")
     }
 
+    /// With room for Finished board, the words and the way back, opening moves nothing out of sight.
+    func test_openingAShortSentenceKeepsFinishedBoard() {
+        // Finished board's letters start at 105, the sentence at 145, and the button ends 20 past the floor.
+        let past = tall.shows(foot: 316, floor: 296, head: 145, clear: 58, from: 31)
+        XCTAssertGreaterThanOrEqual(105 - (past - 31), 58)
+        XCTAssertEqual(tall.shows(foot: 290, floor: 296, head: 145, clear: 58, from: 31), 31, "or nothing at all")
+    }
+
+    /// A screen reader's place is over the bar and under the titles.
+    func test_aScreenReaderIsNeverLeftBehindTheBar_norUnderTheTitles() {
+        XCTAssertEqual(tall.brings(head: 300, foot: 320, floor: 296, clear: 58, from: 31), 55)
+        XCTAssertEqual(tall.brings(head: 20, foot: 44, floor: 296, clear: 58, from: 100), 62)
+        XCTAssertEqual(tall.brings(head: -90, foot: -60, floor: 296, clear: 58, from: 100), tall.home)
+        XCTAssertEqual(tall.brings(head: 100, foot: 124, floor: 296, clear: 58, from: 70), 70)
+    }
+
     // MARK: - On its way
 
     func test_aGlideIsInterruptedWhereItStands() {

@@ -148,6 +148,15 @@ struct EndgamePaperPage: Equatable {
     var barInset: CGFloat { safeBottom + numbers.transportLift + numbers.transport }
     /// Where the transport's glass begins, down the page.
     var glassTop: CGFloat { height - barInset }
+    /// The page fades out over this, down to the top of the glass, so that nothing on it is read behind the
+    /// bar or under it.
+    static let footFade: CGFloat = 16
+    /// Where that begins: the lowest anything on the page stands clear.
+    var floor: CGFloat { glassTop - Self.footFade }
+
+    /// Whether a line whose middle is at `middle` is under the bar or in the fade over it, where it takes no
+    /// press. `half` is half the height of its letters.
+    static func isCovered(middle: CGFloat, half: CGFloat = 9, floor: CGFloat) -> Bool { middle + half > floor + 0.5 }
     /// The room a row's sentence has before it would run under the glass: what decides a fit.
     var sentenceSpace: CGFloat {
         height - safeBottom - numbers.transport - numbers.runningLine - 24
@@ -268,12 +277,13 @@ struct EndgamePaperPage: Equatable {
     }
 
     /// The line, set once for the room. In the middle of what the page shows, higher if the
-    /// room's longest sentence (`longest`, its row's height) would otherwise run under the glass,
+    /// room's longest sentence (`longest`, its row's height) would otherwise run into the fade over the
+    /// glass,
     /// and never into the running line. It never moves during a play. The page keeps no caption
     /// room: a moment in play is the strip's, in the running line.
     func line(longest: CGFloat, sentence: CGFloat) -> CGFloat {
         let hang = sentence * 1.22
-        let glass = glassTop - (longest - hang) + sentence * 0.6
+        let glass = floor - (longest - hang) + sentence * 0.6
         let middle = Self.middle(height: height, barInset: barInset)
         return max(numbers.runningLine + 40, min(middle, glass))
     }

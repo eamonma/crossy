@@ -59,6 +59,8 @@ struct EndgameListForm: View {
     @State private var unfollow: (@MainActor () -> Void)?
     /// Where the parts of the sentence stand.
     @State private var wordTargets: [PersonalityTarget.Kind: [CGRect]] = [:]
+    /// How far the list has scrolled.
+    @State private var scrolled: CGFloat = 0
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
     /// The quiet phone's page while the TV says the names: no one's colour (ruling 52).
     @Environment(\.endgamePlainBoard) private var plain
@@ -262,6 +264,7 @@ struct EndgameListForm: View {
             Rectangle().fill(Color(rgb: ground.board.gridLine))
                 .frame(width: 1, height: p.height)
                 .offset(x: p.margin - 0.5)
+                .modifier(PageFoot(page: p))
                 .accessibilityHidden(true)
 
             listView(p, chosen: chosen)
@@ -311,7 +314,7 @@ struct EndgameListForm: View {
                         listRow(item, p: p, sentence: sentence, chosen: item.id == chosen)
                             .id(item.id)
                     }
-                    VStack(alignment: .leading, spacing: 18 * p.type) {
+                    VStack(alignment: .leading, spacing: EndgameTail.gap * p.type) {
                         if let personalities {
                             words(personalities, p: p)
                         }
@@ -336,13 +339,22 @@ struct EndgameListForm: View {
                 }
                 .padding(.top, 4)
                 .frame(width: p.width, alignment: .leading)
+                // What has gone under the bar, or into the fade over the bar, takes no press. It goes with
+                // the list, so a drag from there still scrolls.
+                .overlay(alignment: .top) {
+                    Color.clear.contentShape(Rectangle())
+                        .frame(height: glass + EndgamePaperPage.footFade)
+                        .onTapGesture {}
+                        .accessibilityHidden(true)
+                        .offset(y: scrolled + p.floor - numbers.runningLine)
+                }
             }
             // The glass is the page's floor: a row brought into sight stops above it, and the
             // last row can scroll clear of it.
-            .safeAreaPadding(.bottom, glass + 8)
+            .safeAreaPadding(.bottom, glass + EndgamePaperPage.footFade)
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            .modifier(PageFade(height: 24))
+            .modifier(PageFade(height: 24, bottom: EndgamePaperPage.footFade, floor: glass, onScroll: { scrolled = $0 }))
             .frame(width: p.width, height: height)
             .onAppear { sight(chosen, proxy, p, height: height) }
             .onChange(of: hasMore) { _, more in
@@ -384,7 +396,7 @@ struct EndgameListForm: View {
     /// Where Finished board's row lines up with the list to stand one row down from its top, as the anchor
     /// that asks for it: the same share of the way down the row and down the list.
     static func oneRowDown(_ p: EndgamePaperPage, height: CGFloat) -> CGFloat {
-        let seen = height - (p.height - p.glassTop) - 8
+        let seen = height - (p.height - p.floor)
         return min(0.5, p.pitch / max(1, seen - p.pitch))
     }
 
@@ -396,7 +408,6 @@ struct EndgameListForm: View {
         )
         .padding(.leading, p.textX)
         .padding(.trailing, numbers.trailing)
-        .padding(.top, EndgameTail.notch)
         .contentShape(Rectangle())
         .coordinateSpace(.named(PersonalityType.space))
         .onTapGesture(coordinateSpace: .local) { point in
@@ -835,6 +846,7 @@ struct PageFade: ViewModifier {
     /// over it, so whatever the page holds past its floor never shows half cut there (Story's
     /// floor under the tape's stamp, EndgameStoryHead.floorBand).
     var floor: CGFloat = 0
+    var onScroll: ((CGFloat) -> Void)? = nil
     @State private var scrolled: CGFloat = 0
 
     func body(content: Content) -> some View {
@@ -845,6 +857,7 @@ struct PageFade: ViewModifier {
                     g.contentOffset.y + g.contentInsets.top
                 } action: { _, y in
                     scrolled = y
+                    onScroll?(y)
                 })
         } else {
             masked(content)

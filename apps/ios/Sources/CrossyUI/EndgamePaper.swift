@@ -96,8 +96,11 @@ struct EndgamePaperForm: View {
     @State private var tailTouched: TailTarget?
     /// When the page came up. Until it has been seen, what it measures moves nothing.
     @State private var opened = Date().timeIntervalSinceReferenceDate
-    /// When everyone's sentence was last opened.
-    @State private var opensAt: TimeInterval = -.infinity
+    /// What a screen reader is on, after the last row.
+    @AccessibilityFocusState private var tailFocus: TailFocus?
+    /// Everyone's sentence has been opened and nothing touched since: the page goes where that shows best,
+    /// as each of its measures comes in.
+    @State private var isOpening = false
     /// A drag under way: where the page stood past its last row as the finger landed there, or that the log
     /// took it, and where a throw onto the last row is to go on to.
     @State private var tailFrom: CGFloat?
@@ -357,6 +360,7 @@ struct EndgamePaperForm: View {
             if !open { reactPress = nil }
         }
         .onChange(of: folded) { _, now in if now { foldReplay() } }
+        .onChange(of: tailFocus) { _, place in showFocus(place) }
         // Two fingers took the board: the one that landed first holds nothing and opens nothing.
         .onChange(of: around?.model.isShown == true) { _, back in if back { letGoOfBoard() } }
         .onDisappear {
@@ -487,6 +491,7 @@ struct EndgamePaperForm: View {
                 Rectangle().fill(Color(rgb: ground.board.gridLine))
                     .frame(width: 1, height: p.height)
                     .offset(x: p.margin - 0.5, y: marquee == nil ? 0 : marqueeHeight)
+                    .modifier(PageFoot(page: p))
                     .opacity(1 - presence)
                     .accessibilityHidden(true)
 
@@ -569,7 +574,7 @@ struct EndgamePaperForm: View {
         return EndgameTail(
             line: line, clear: marqueeUp(f) != nil ? marqueeHeight : holds ? numbers.runningLine : 0,
             row: p.pitch, hang: EndgamePaperPage.hang(row, height: height, sentence: sentence), end: height,
-            tail: personalities == nil && next == nil ? 0 : tailHeight, floor: p.glassTop - EndgameTail.air)
+            tail: personalities == nil && next == nil ? 0 : tailHeight, floor: p.floor)
     }
 
     private func tailSettles(_ here: Bool, _ end: EndgameTail) {
@@ -580,6 +585,7 @@ struct EndgamePaperForm: View {
     private func tailChanges(_ end: EndgameTail, was: EndgameTail, atEnd: Bool) {
         guard atEnd, tailFrom == nil else { return }
         drawPage(to: end.keeps(tail.to, was: was))
+        if isOpening { showSentence() }
     }
 
     /// Draw the page up past Finished board, or back to it.
@@ -594,22 +600,22 @@ struct EndgamePaperForm: View {
 
     /// What everyone was like, then the next puzzle, in the text column under the last row.
     private func tailView(_ p: EndgamePaperPage) -> some View {
-        VStack(alignment: .leading, spacing: 18 * p.type) {
+        VStack(alignment: .leading, spacing: EndgameTail.gap * p.type) {
             if let personalities {
                 PersonalityWordsView(
                     told: personalities.told, open: personalities.press.isOpen, lit: light?.userId,
                     people: people, ground: ground, scale: p.type, touched: tailTouched?.word,
                     press: pressWords, onTargets: { found in
                         wordTargets = found
-                        if now - opensAt < 0.4 { showSentence() }
-                    }
+                        if isOpening { showSentence() }
+                    }, focus: $tailFocus
                 )
                 .transition(.opacity)
             }
             if let next {
                 FinishNextRow(
                     next: next, ground: ground, scale: p.type, touched: tailTouched?.next,
-                    onTargets: { nextTargets = $0 }
+                    onTargets: { nextTargets = $0 }, focus: $tailFocus
                 )
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PersonalityType.space)) } action: {
                     nextRow = $0
@@ -619,7 +625,6 @@ struct EndgamePaperForm: View {
         }
         .animation(.easeOut(duration: 0.3), value: personalities == nil)
         .animation(.easeOut(duration: 0.3), value: next?.offer)
-        .padding(.top, EndgameTail.notch)
         .frame(width: p.column, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .coordinateSpace(.named(PersonalityType.space))
@@ -629,13 +634,19 @@ struct EndgamePaperForm: View {
     /// What a finger at `point` on the page lands on after the last row; nil where the page is the log's.
     private func tailTarget(at point: CGPoint, _ laid: Laid) -> TailTarget? {
         let p = laid.page
-        guard detail == nil, !(liveRemote?.quiet ?? false), point.y < p.glassTop else { return nil }
-        let at = CGPoint(x: point.x - p.textX, y: point.y - tailPlace(laid))
-        guard at.y >= 0 else { return nil }
-        if personalities != nil, let kind = PersonalityTarget.hit(at, in: wordTargets) { return .word(kind) }
-        guard let next else { return nil }
+        guard detail == nil, !(liveRemote?.quiet ?? false), point.y < p.floor else { return nil }
+        let top = tailPlace(laid)
+        let at = CGPoint(x: point.x - p.textX, y: point.y - top)
+        // The first line's own height reaches up into the air under Finished board.
+        guard at.y >= -PersonalityTarget.least / 4 else { return nil }
+        if personalities != nil,
+            let kind = PersonalityTarget.hit(at, in: wordTargets, floor: p.floor - top)
+        {
+            return .word(kind)
+        }
+        guard at.y >= 0, let next else { return nil }
         let choices = next.choices.compactMap { c in nextTargets[c.press].map { (press: c.press, frame: $0) } }
-        return FinishNextTarget.hit(at, row: nextRow, choices: choices).map { .next($0) }
+        return FinishNextTarget.hit(at, row: nextRow, choices: choices, floor: p.floor - top).map { .next($0) }
     }
 
     /// The tail in its place under the last row while that row is near enough to draw.
@@ -651,7 +662,7 @@ struct EndgamePaperForm: View {
             ZStack(alignment: .topLeading) {
                 if let row = model.spoken.last, row.row == last {
                     Color.clear.frame(width: p.column, height: heights[last])
-                        .accessibilityRepresentation { spokenRow(row) }
+                        .accessibilityRepresentation { spokenRow(row).tailFocus($tailFocus, at: .finished) }
                         .accessibilitySortPriority(1)
                         .offset(x: p.textX, y: top)
                 }
@@ -684,7 +695,7 @@ struct EndgamePaperForm: View {
         if !atEnd(player.frame(at: now)) {
             player.browse(to: player.endRow, at: now, travel: false)
         }
-        if target == .everyone, !personalities.press.isOpen { opensAt = now }
+        isOpening = target == .everyone && !personalities.press.isOpen
         var said: String?
         withAnimation(.easeOut(duration: 0.22)) {
             said = personalities.pressed(target, nameOf: people.name)
@@ -700,7 +711,45 @@ struct EndgamePaperForm: View {
     /// Bring the line about whoever was pressed clear of the bar.
     private func showLine() {
         // Over the button, or at the foot of the words where there is none.
-        show(to: wordTargets[.everyone]?.first?.minY ?? (next == nil ? tailHeight : nextRow.minY - 18 * page.type))
+        show(to: wordTargets[.everyone]?.first?.minY ?? wordsFoot)
+    }
+
+    private var wordsFoot: CGFloat { next == nil ? tailHeight : nextRow.minY - EndgameTail.gap * page.type }
+
+    /// A screen reader has come to something after the last row: clear of the bar, and of the page's top.
+    private func showFocus(_ place: TailFocus?) {
+        guard let place, detail == nil, player.motion == .still else { return }
+        isOpening = false
+        let laid = laid
+        // Past the last row there is the finished board alone. Nobody has moved the log by reading on.
+        if !atEnd(player.frame(at: now)) { player.land(on: player.endRow) }
+        let end = measures(laid)
+        guard place != .finished, let (head, foot) = stands(place) else { return drawPage(to: end.home) }
+        let top = tailPlace(laid)
+        drawPage(
+            to: end.brings(
+                head: top + head, foot: top + foot, floor: laid.page.floor,
+                clear: logTop(player.frame(at: now), p: laid.page).clear + EndgamePaperPage.runningFade / 3,
+                from: tail.at(now)))
+    }
+
+    /// Where something after the last row stands, from the top of the tail.
+    private func stands(_ place: TailFocus) -> (head: CGFloat, foot: CGFloat)? {
+        func box(_ rects: [CGRect]?) -> (CGFloat, CGFloat)? {
+            guard let rects, let first = rects.first else { return nil }
+            let all = rects.dropFirst().reduce(first) { $0.union($1) }
+            return (all.minY, all.maxY)
+        }
+        switch place {
+        case .finished: return nil
+        case .word(let kind): return box(wordTargets[kind])
+        case .line:
+            let parts = wordTargets.filter { $0.key != .everyone }.values.flatMap { $0 }
+            return box(parts).map { ($0.1, wordTargets[.everyone]?.first?.minY ?? wordsFoot) }
+        case .question:
+            return (nextRow.minY, next?.choices.first.flatMap { nextTargets[$0.press]?.minY } ?? nextRow.maxY)
+        case .next(let press): return box(nextTargets[press].map { [$0] })
+        }
     }
 
     /// Everyone's sentence has just been opened: as much of the sentence, and of the way back under it, as
@@ -709,7 +758,8 @@ struct EndgamePaperForm: View {
         guard let button = wordTargets[.everyone]?.first,
             let first = wordTargets.filter({ $0.key != .everyone }).values.joined().map(\.minY).min()
         else { return }
-        show(to: button.maxY, from: first)
+        // To the foot of the button's letters. The rest of its height is air.
+        show(to: button.midY + 9 * page.type, from: first)
     }
 
     private func show(to foot: CGFloat, from head: CGFloat? = nil) {
@@ -717,8 +767,8 @@ struct EndgamePaperForm: View {
         let top = tailPlace(laid)
         drawPage(
             to: measures(laid).shows(
-                foot: top + foot, floor: laid.page.glassTop - EndgameTail.air, head: head.map { top + $0 },
-                clear: logTop(player.frame(at: now), p: laid.page).clear + EndgamePaperPage.runningFade / 2,
+                foot: top + foot, floor: laid.page.floor, head: head.map { top + $0 },
+                clear: logTop(player.frame(at: now), p: laid.page).clear + EndgamePaperPage.runningFade / 3,
                 from: tail.at(now)))
     }
 
@@ -869,7 +919,8 @@ struct EndgamePaperForm: View {
                     spokenRow(row).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .frame(height: p.height)
+            // In what is seen of the page, so none of them is under the bar.
+            .frame(height: p.floor)
         }
     }
 
@@ -1296,7 +1347,7 @@ struct EndgamePaperForm: View {
         case nil where pressed != nil:
             if let pressed { press(pressed) }
         case nil:
-            guard let touch, touch.origin == start,
+            guard let touch, touch.origin == start, start.y < laid.page.floor,
                 logTop(player.frame(at: now), p: laid.page).takesTap(at: start.y),
                 EndgameTouch.isTap(distance: hypot(travel.width, travel.height), duration: now - touch.at)
             else { return }
@@ -1304,7 +1355,10 @@ struct EndgamePaperForm: View {
             let drawn = laid.page.drawn(
                 rows, centres: player.centres, heights: laid.heights, sentence: laid.sentence)
             switch EndgameTouch.target(at: at, rows: drawn) {
-            case .word(let row, let word): openWord(row: row, word: word)
+            case .word(let row, let word):
+                let middle = drawn[row].words.map { $0[word].midY - at.y + start.y } ?? start.y
+                guard !EndgamePaperPage.isCovered(middle: middle, floor: laid.page.floor) else { return }
+                openWord(row: row, word: word)
             case .moment(let row):
                 if row == player.endRow, tail.to > 0 { drawPage(to: measures(laid).home) }
                 player.browse(to: row, at: now, travel: true)
@@ -1328,6 +1382,7 @@ struct EndgamePaperForm: View {
     /// A finger takes the page: from the last row the page alone until it is back at the log, and from
     /// anywhere else the log.
     private func beginPageDrag() {
+        isOpening = false
         if atEnd(player.frame(at: now)) {
             tailFrom = tail.at(now)
         } else {
@@ -1972,8 +2027,8 @@ enum TailTarget: Equatable {
     var next: FinishNext.Press? { if case .next(let press) = self { press } else { nil } }
 }
 
-/// The page comes in with a fade at its top, under a stamp or the titles while they stand, and runs on
-/// under the glass.
+/// The page comes in with a fade at its top, under a stamp or the titles while they stand, and goes out
+/// with one over the glass.
 private struct PaperTop: ViewModifier {
     let page: EndgamePaperPage
     let top: EndgamePaperPage.LogTop
@@ -1988,6 +2043,25 @@ private struct PaperTop: ViewModifier {
                     LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
                         .frame(height: top.fade)
                     Color.black
+                }
+            }
+            .modifier(PageFoot(page: page))
+    }
+}
+
+/// The page's foot: gone by the top of the glass, so nothing is read behind the bar or under it.
+struct PageFoot: ViewModifier {
+    let page: EndgamePaperPage
+
+    func body(content: Content) -> some View {
+        content
+            .frame(width: page.width, height: page.height, alignment: .topLeading)
+            .mask(alignment: .top) {
+                VStack(spacing: 0) {
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: EndgamePaperPage.footFade)
+                    Color.clear.frame(height: max(0, page.height - page.glassTop))
                 }
             }
     }

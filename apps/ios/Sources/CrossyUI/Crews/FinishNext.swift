@@ -89,9 +89,16 @@ struct FinishNext {
 enum FinishNextTarget {
     /// With one thing to press the whole row is it. With more, a press on the question is the first's and
     /// one among them is the nearest's.
-    static func hit(_ point: CGPoint, row: CGRect, choices: [(press: FinishNext.Press, frame: CGRect)])
-        -> FinishNext.Press?
-    {
+    /// `floor` is the lowest a line may stand and be pressed (PersonalityTarget.hit), so the question is no
+    /// press while what it would do is out of sight.
+    static func hit(
+        _ point: CGPoint, row: CGRect, choices all: [(press: FinishNext.Press, frame: CGRect)],
+        floor: CGFloat = .infinity
+    ) -> FinishNext.Press? {
+        let choices = all.filter { !EndgamePaperPage.isCovered(middle: $0.frame.midY, floor: floor) }
+        guard choices.first?.press == all.first?.press || point.y >= (choices.first?.frame.minY ?? .infinity) else {
+            return nil
+        }
         guard row.insetBy(dx: 0, dy: -4).contains(CGPoint(x: row.midX, y: point.y)), let first = choices.first
         else { return nil }
         if choices.count == 1 || point.y < first.frame.minY { return first.press }
@@ -110,6 +117,7 @@ struct FinishNextRow: View {
     var touched: FinishNext.Press? = nil
     /// Where each press stands, in `PersonalityType.space`; nil where the row's own buttons take it.
     var onTargets: (([FinishNext.Press: CGRect]) -> Void)? = nil
+    var focus: AccessibilityFocusState<TailFocus?>.Binding? = nil
 
     private var ink: Color { Color(rgb: ground.tokens.ink) }
 
@@ -119,6 +127,7 @@ struct FinishNextRow: View {
             let size = EndgameType.prose * scale
             Group {
                 Text(verbatim: next.said.title).foregroundStyle(ink)
+                    .tailFocus(focus, at: .question)
                 if let line = next.line {
                     Text(verbatim: line).foregroundStyle(ink.opacity(EndgameType.quiet)).padding(.top, 2)
                         .transition(.opacity)
@@ -164,6 +173,7 @@ struct FinishNextRow: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityRespondsToUserInteraction(!next.isBusy)
                 .accessibilityAction { next.act(choice.press) }
+                .tailFocus(focus, at: .next(choice.press))
         }
     }
 }

@@ -44,6 +44,17 @@ final class PersonalityPressTests: XCTestCase {
         XCTAssertNil(hit(20, 190))
         XCTAssertNil(PersonalityTarget.hit(.zero, in: [:]))
     }
+
+    func test_aLineInTheFadeOverTheBarTakesNoPress_norDoesTheOneOverIt_inItsPlace() {
+        func hit(_ y: CGFloat, floor: CGFloat) -> PersonalityTarget.Kind? {
+            PersonalityTarget.hit(CGPoint(x: 100, y: y), in: targets, floor: floor)
+        }
+        XCTAssertEqual(hit(56, floor: 66), .person("b"))
+        XCTAssertNil(hit(56, floor: 60), "its letters are in the fade")
+        XCTAssertEqual(hit(20, floor: 60), .person("a"))
+        XCTAssertNil(hit(150, floor: 155))
+        XCTAssertEqual(hit(150, floor: 162), .everyone)
+    }
 }
 
 // MARK: - The next puzzle's row
@@ -57,6 +68,12 @@ final class FinishNextTargetTests: XCTestCase {
             XCTAssertEqual(FinishNextTarget.hit(at, row: row, choices: one), .next)
         }
         XCTAssertNil(FinishNextTarget.hit(CGPoint(x: 5, y: 180), row: row, choices: one))
+    }
+
+    func test_theQuestionIsNoPressWhileWhatItWouldDoIsOutOfSight() {
+        let one: [(press: FinishNext.Press, frame: CGRect)] = [(.next, CGRect(x: 0, y: 222, width: 150, height: 44))]
+        XCTAssertNil(FinishNextTarget.hit(CGPoint(x: 50, y: 208), row: row, choices: one, floor: 230))
+        XCTAssertEqual(FinishNextTarget.hit(CGPoint(x: 50, y: 208), row: row, choices: one, floor: 260), .next)
     }
 
     func test_withMoreTheNearestIs_andTheQuestionIsTheFirsts() {

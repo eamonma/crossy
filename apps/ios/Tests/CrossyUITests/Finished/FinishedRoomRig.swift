@@ -33,7 +33,7 @@
         /// Where the timeline's last row sent somebody.
         private(set) var chosen: [NextGame] = []
         private let window: NSWindow
-        private let host: NSView
+        let host: NSView
 
         init(
             _ key: String = "five", on phone: Phone = .proMax, ground: GridGround = .studio, crews: CrewsModel? = nil,

@@ -15,7 +15,11 @@ enum PersonalityTarget {
     /// The least a finger is given, both ways.
     static let least: CGFloat = 44
 
-    static func hit(_ point: CGPoint, in targets: [Kind: [CGRect]]) -> Kind? {
+    /// `floor` is the lowest a line may stand and be pressed: past it the page has faded under the bar.
+    static func hit(_ point: CGPoint, in targets: [Kind: [CGRect]], floor: CGFloat = .infinity) -> Kind? {
+        let targets = targets.mapValues { rects in
+            rects.filter { !EndgamePaperPage.isCovered(middle: $0.midY, floor: floor) }
+        }
         if let button = targets[.everyone],
             button.contains(where: { reach(point.x, $0.minX, $0.maxX) <= 16 && holds($0, point.y) })
         {
@@ -45,8 +49,9 @@ enum PersonalitySize {
     /// The reader's own, and everyone's.
     static let mine = EndgameType.sentence
     static let everyone = EndgameType.third
-    /// The counted line, and the button under the words.
-    static let line = EndgameType.prose
+    /// The counted line: the deck of each. And the button under the words.
+    static let mineLine = EndgameType.deck(of: mine)
+    static let everyoneLine = EndgameType.deck(of: everyone)
     static let button = EndgameType.control
 
     /// The line spacing that stands two lines of the open sentence a finger's height apart.

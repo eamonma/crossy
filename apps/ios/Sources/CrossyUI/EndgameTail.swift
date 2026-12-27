@@ -20,10 +20,9 @@ struct EndgameTail: Equatable {
     /// Nothing under Finished board: it stands on the line, as every other row does.
     static let none = EndgameTail(home: 0, most: 0)
 
-    /// The space under Finished board before the words begin.
-    static let notch: CGFloat = 10
-    /// What the end of the page keeps clear of the bar.
-    static let air: CGFloat = 10
+    /// The space between the words and the next puzzle. The words themselves begin at the foot of Finished
+    /// board's row, whose own air is the notch between the two.
+    static let gap: CGFloat = 6
 
     private init(home: CGFloat, most: CGFloat) {
         self.home = home
@@ -80,9 +79,34 @@ struct EndgameTail: Equatable {
         min(most, past + max(0, min(foot - floor, head.map { $0 - clear } ?? .infinity)))
     }
 
+    /// Where the page goes from `past` for a screen reader that has come to what stands from `head` to `foot`:
+    /// up until that is over `floor`, or back down until it is under `clear`.
+    func brings(head: CGFloat, foot: CGFloat, floor: CGFloat, clear: CGFloat, from past: CGFloat) -> CGFloat {
+        head < clear ? max(home, past + head - clear) : shows(foot: foot, floor: floor, from: past)
+    }
+
     /// Where a page standing at `past` stands once its measures change from `was`.
     func keeps(_ past: CGFloat, was: EndgameTail) -> CGFloat {
         past <= was.home + 0.5 ? home : min(most, max(home, past))
+    }
+}
+
+/// What a screen reader comes to from Finished board on.
+enum TailFocus: Hashable {
+    case finished
+    case word(PersonalityTarget.Kind)
+    /// The line about whoever is lit.
+    case line
+    /// What the next puzzle's row asks, and each thing to press in it.
+    case question
+    case next(FinishNext.Press)
+}
+
+extension View {
+    /// Tells `focus` when a screen reader is here, where anybody asks.
+    @ViewBuilder
+    func tailFocus(_ focus: AccessibilityFocusState<TailFocus?>.Binding?, at place: TailFocus) -> some View {
+        if let focus { accessibilityFocused(focus, equals: place) } else { self }
     }
 }
 

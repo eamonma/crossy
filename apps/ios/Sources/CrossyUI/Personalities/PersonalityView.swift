@@ -19,15 +19,18 @@ struct PersonalityWordsView: View {
     var press: ((PersonalityTarget.Kind) -> Void)? = nil
     /// Where the parts and the button stand, in `PersonalityType.space`.
     var onTargets: (([PersonalityTarget.Kind: [CGRect]]) -> Void)? = nil
+    var focus: AccessibilityFocusState<TailFocus?>.Binding? = nil
 
     private var ink: Color { Color(rgb: ground.tokens.ink) }
     private var quiet: Color { ink.opacity(EndgameType.quiet) }
-    private var line: CGFloat { PersonalitySize.line * scale }
+    private var line: CGFloat {
+        (told.shows(open: open) ? PersonalitySize.everyoneLine : PersonalitySize.mineLine) * scale
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if told.shows(open: open) {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     everyone
                     // Two lines are kept for whoever is pressed, so nothing under them moves.
                     under.frame(minHeight: Self.reserved(scale), alignment: .topLeading)
@@ -51,16 +54,16 @@ struct PersonalityWordsView: View {
     private static let tie = "\u{00A0}"
 
     static func reserved(_ scale: CGFloat) -> CGFloat {
-        (EndgameType.line(PersonalitySize.line, .prose) * 2 * scale).rounded(.up)
+        (EndgameType.line(PersonalitySize.everyoneLine, .prose) * 2 * scale).rounded(.up)
     }
 
     // MARK: - The reader's own
 
     private var mine: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 2) {
             if let person = told.mine, let yours = told.yours {
                 let size = PersonalitySize.mine * scale
-                type([part(yours, person.userId)], size: size, spacing: size * 0.24)
+                type([part(yours, person.userId)], size: size, spacing: size * 0.16)
                 Text(verbatim: person.line)
                     .font(.system(size: line))
                     .lineSpacing(EndgameType.leading(line, .prose))
@@ -97,6 +100,7 @@ struct PersonalityWordsView: View {
                 .lineSpacing(EndgameType.leading(line, .prose))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityLabel(Text(verbatim: name + " " + person.line))
+                .tailFocus(focus, at: .line)
                 .id(lit)
                 .transition(.opacity)
         } else {
@@ -126,6 +130,7 @@ struct PersonalityWordsView: View {
             .accessibilityLabel(Text(verbatim: title))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { press?(.everyone) }
+            .tailFocus(focus, at: .word(.everyone))
         }
     }
 
@@ -140,7 +145,7 @@ struct PersonalityWordsView: View {
     private func type(_ runs: [PersonalityRun], size: CGFloat, spacing: CGFloat) -> some View {
         PersonalityType(
             runs: runs, size: size, spacing: spacing, touched: touched,
-            voice: onTargets == nil ? nil : { voice($0) }, press: press)
+            voice: onTargets == nil ? nil : { voice($0) }, press: press, focus: focus)
     }
 
     private func voice(_ target: PersonalityTarget.Kind) -> PersonalityVoice {

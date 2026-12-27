@@ -32,7 +32,7 @@
         /// the bar.
         private func last(_ rig: FinishedRoomRig) -> CGFloat {
             rig.page.height - rig.phone.safe.bottom - EndgamePaperNumbers.ios.transportLift
-                - EndgamePaperNumbers.ios.transport - EndgameTail.air - 22
+                - EndgamePaperNumbers.ios.transport - EndgamePaperPage.footFade - 22
         }
 
         func test_pastTheLastRowTheBoardStaysFinished_andTheSameFingerGoesBackIntoTheSolve() async throws {
@@ -63,6 +63,61 @@
             XCTAssertEqual(rig.chosen, [])
             await rig.press(120, last(rig))
             XCTAssertEqual(rig.chosen.map(\.crewId), ["sun"])
+        }
+
+        /// The bar's own glass, and the page under it to the screen's edge.
+        private func bar(_ rig: FinishedRoomRig) -> (glass: CGRect, under: CGRect) {
+            let n = EndgamePaperNumbers.ios
+            let foot = rig.page.maxY - rig.phone.safe.bottom - n.transportLift
+            return (
+                CGRect(x: 0, y: foot - n.transport, width: rig.page.width, height: n.transport),
+                CGRect(x: 0, y: foot, width: rig.page.width, height: rig.page.maxY - foot)
+            )
+        }
+
+        /// Words behind the glass would show through it, and move as the page does.
+        func test_nothingOfThePageIsSeenBehindTheBarOrUnderIt_whereverThePageStands() async throws {
+            let (crews, crew) = await crews()
+            for phone in [FinishedRoomRig.Phone.proMax, .se] {
+                let rig = await FinishedRoomRig(on: phone, crews: crews, crew: crew).settled()
+                let (glass, under) = bar(rig)
+                let atRest = (try await rig.shot(of: glass), try await rig.shot(of: under))
+                for dy in [-37, -60, 230] as [CGFloat] {
+                    await rig.drag(by: dy)
+                    let now = (try await rig.shot(of: glass), try await rig.shot(of: under))
+                    XCTAssertEqual(now.0, atRest.0, "\(phone.name): behind the bar, after \(dy)")
+                    XCTAssertEqual(now.1, atRest.1, "\(phone.name): under the bar, after \(dy)")
+                }
+            }
+        }
+
+        /// At rest on the largest phone the last thing to press lies past the bar.
+        func test_aPressBehindTheBarOrUnderItIsNotTheRowsThatLieThere() async throws {
+            let (crews, crew) = await crews()
+            let rig = await FinishedRoomRig(crews: crews, crew: crew).settled()
+            let page = try await rig.shot(of: rig.page)
+            let glass = bar(rig).glass.minY - rig.page.minY
+            for y in stride(from: glass - 6, through: rig.page.height - 2, by: 9) { await rig.press(120, y) }
+            XCTAssertEqual(rig.chosen, [])
+            let after = try await rig.shot(of: rig.page)
+            XCTAssertEqual(after, page)
+        }
+
+        /// Opened, the way back is in sight and pressed there: the same page as before.
+        func test_onTheLargestPhoneFivePeoplesSentenceOpensWithItsWayBackInSight() async throws {
+            guard #available(macOS 15, *) else { throw XCTSkip("the parts are found from iOS 18") }
+            let rig = await FinishedRoomRig().settled()
+            let words = CGRect(x: 70, y: rig.page.minY + 60, width: 340, height: 220)
+            await rig.press(100, 268)
+            let open = try await rig.shot(of: words)
+            await rig.press(100, bar(rig).glass.minY - rig.page.minY - EndgamePaperPage.footFade - 11)
+            let closed = try await rig.shot(of: words)
+            XCTAssertNotEqual(closed, open)
+            await rig.drag(by: 30)
+            let again = await FinishedRoomRig().settled()
+            let first = try await again.shot(of: words)
+            let home = try await rig.shot(of: words)
+            XCTAssertEqual(home, first)
         }
 
         func test_aPersonsPartLightsTheirSquares_andAgainPutsTheBoardBack() async throws {
