@@ -18,6 +18,9 @@ import {
   createPosthogFeatureFlags,
 } from "./analytics/feature-flags";
 import { buildApp, corsOrigins } from "./app";
+import { createHttpAskCarrier } from "./asks/port";
+import { createAskTeller } from "./asks/telling";
+import { tidyAsks } from "./asks/upkeep";
 import { createInvitationNotifier } from "./crews/notifying";
 import { createHttpRoomPresence } from "./crews/presence";
 import { createHttpInvitationPush } from "./crews/push";
@@ -116,6 +119,15 @@ async function main(): Promise<void> {
           push: createHttpInvitationPush(session),
           now: () => new Date(),
         });
+  // And telling somebody that they were asked about a clue (D45). Without one nobody is told.
+  const askTeller =
+    session === undefined
+      ? undefined
+      : createAskTeller({
+          db,
+          carrier: createHttpAskCarrier(session),
+          now: () => new Date(),
+        });
   if (membershipNotifier === undefined) {
     console.warn(
       "membership notifier disabled: set SESSION_INTERNAL_BASE and INTERNAL_BEARER_TOKEN " +
@@ -181,6 +193,7 @@ async function main(): Promise<void> {
     ...(membershipNotifier !== undefined ? { membershipNotifier } : {}),
     ...(roomPresence !== undefined ? { roomPresence } : {}),
     ...(invitationNotifier !== undefined ? { invitationNotifier } : {}),
+    ...(askTeller !== undefined ? { askTeller } : {}),
     ...(vendorIdentity !== undefined ? { vendorIdentity } : {}),
   });
 
@@ -192,6 +205,7 @@ async function main(): Promise<void> {
     startUpkeep(() => purgeTrash(db, new Date())),
     startUpkeep(() => tidyCrews(db, new Date()), "Crews"),
     startUpkeep(() => tidySlop(db, new Date()), "Slop"),
+    startUpkeep(() => tidyAsks(db), "Asks"),
     // A puzzle becomes a game whether or not anyone is still looking (PROTOCOL.md section 12e).
     startUpkeep(
       () => landFinished({ db, analytics }, new Date()),
@@ -212,7 +226,7 @@ async function main(): Promise<void> {
       try {
         server.close();
         for (const stop of upkeep) stop();
-        await invitationNotifier?.stop();
+        await Promise.all([invitationNotifier?.stop(), askTeller?.stop()]);
         await analytics.shutdown();
         authPort.stop();
         await pool.end();

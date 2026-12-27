@@ -1319,6 +1319,70 @@ export const crewTiles = pgTable(
 );
 
 /**
+ * `clue_asks` (writer: API). One person asked another about one clue (D45, PROTOCOL.md section 12h). The
+ * five columns of the key are what an ask is, so asking again renews the one row: the API takes it out and
+ * writes it again, and nothing changes a row in place.
+ *
+ * Whether it stands and whether the clue is filled in are read each time (`askStands` and `isFilledIn` in
+ * packages/protocol, pinned by vectors/asks). A row is deleted when its puzzle ends, and when either person
+ * is removed from the room or deletes their account, so nothing is kept of who asked whom after that.
+ *
+ * The person asked may have no seat in the room, so there is no key into `memberships`.
+ *
+ * INV-6: a clue's number and direction. No letter, and not the clue's words, which are the puzzle's.
+ */
+export const clueAsks = pgTable(
+  "clue_asks",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.gameId, { onDelete: "cascade" }),
+    // The person asked. Only they are ever told of the row.
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    askedBy: uuid("asked_by")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    clueNumber: smallint("clue_number").notNull(),
+    clueDirection: text("clue_direction").notNull(),
+    // The last time they asked it.
+    askedAt: timestamp("asked_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({
+      name: "clue_asks_pk",
+      columns: [t.gameId, t.userId, t.askedBy, t.clueNumber, t.clueDirection],
+    }),
+    check("clue_asks_direction", sql`${t.clueDirection} IN ('across', 'down')`),
+    check("clue_asks_not_oneself", sql`${t.userId} <> ${t.askedBy}`),
+    // Everything that waits for one person, which home asks for.
+    index("clue_asks_user_id_idx").on(t.userId),
+  ],
+);
+
+/**
+ * `clue_ask_mutes` (writer: API). A person wants no notifications about one room's clues (PROTOCOL.md
+ * section 12h, "Mute"). That the row is there is the whole of it: taking the mute back deletes it, and so
+ * does the end of the puzzle. Private to its person, like `crew_members.muted_at`.
+ *
+ * A table of its own because somebody asked from outside a room can mute it with no seat to keep it on.
+ */
+export const clueAskMutes = pgTable(
+  "clue_ask_mutes",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.gameId, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.userId, { onDelete: "no action" }),
+    mutedAt: timestamp("muted_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.userId] })],
+);
+
+/**
  * `device_tokens` (writer: API). The phones that are sent an account's notifications (D39, PROTOCOL.md
  * section 12d, "Notifications").
  *

@@ -33,6 +33,7 @@ import {
   type VoteRejectionCode,
 } from "@crossy/engine";
 import type {
+  AskedNotice,
   CastCheckVoteMessage,
   CheckPuzzleMessage,
   CheckVoteView,
@@ -109,6 +110,12 @@ export const FLUSH_INTERVAL_MS = 5_000;
  * actor's memory. A game's caps make it unreachable in health: it only bites when writes stall.
  */
 export const REACTION_BACKLOG_MAX = 500;
+
+/**
+ * How long after a connection last did something its person is still taken to be at it (PROTOCOL.md §12h),
+ * and their phones are left alone.
+ */
+export const AT_HAND_MS = 2 * 60_000;
 
 /** Human-readable text for each engine rejection, including the vote gates (PROTOCOL.md §11; D32). */
 const REJECTION_MESSAGE: Record<RejectionCode | VoteRejectionCode, string> = {
@@ -267,6 +274,11 @@ export class GameActor {
    * sequenced: both off with a fresh actor, so passivation turns them off.
    */
   private readonly screenOptions = new ScreenOptionsRoom();
+  /**
+   * When each open connection last did something, epoch milliseconds: it came in, or sent any frame but a
+   * heartbeat (PROTOCOL.md §12h). Who is only connected may have walked away from the screen.
+   */
+  private readonly actedAt = new WeakMap<Connection, number>();
   /** The room's screen seat sockets (PROTOCOL.md §12b), apart from the members' connections. */
   private readonly seats = new Set<SeatConnection>();
   /** `board.screens` over `seats` (PROTOCOL.md §12b). In memory only, like presence. */
@@ -475,6 +487,7 @@ export class GameActor {
     if (this.evicted) return { attached: false };
     const first = !this.hasUserConnection(connection.userId);
     this.connections.add(connection);
+    this.acted(connection);
     this.idleSince = null;
     if (first) {
       this.stays?.come(connection.userId, this.now().getTime());
@@ -489,6 +502,11 @@ export class GameActor {
    */
   heard(connection: Connection): void {
     this.stays?.heard(connection.userId, this.now().getTime());
+  }
+
+  /** A connection did something that a person does, or an app for them: any frame but a heartbeat. */
+  acted(connection: Connection): void {
+    this.actedAt.set(connection, this.now().getTime());
   }
 
   /**
@@ -676,6 +694,28 @@ export class GameActor {
       // Their puck on the lock screen too. The policy drops a frame that changes nothing.
       this.pushEmitter.onPresence(this.gameId, this.boardFacts());
     });
+  }
+
+  /**
+   * Send one person something that is theirs alone, on every connection they hold (PROTOCOL.md §12h). Never
+   * a seat's: a screen is not a person. `told` says whether they hold one, and `atHand` whether any of them
+   * did something in the last two minutes, so that they will see it there.
+   */
+  tellPerson(
+    userId: string,
+    notice: AskedNotice,
+  ): { readonly told: boolean; readonly atHand: boolean } {
+    const now = this.now().getTime();
+    let told = false;
+    let atHand = false;
+    for (const connection of this.connections) {
+      if (connection.userId !== userId) continue;
+      connection.send(notice);
+      told = true;
+      // Every open connection acted when it came in.
+      atHand ||= now - this.actedAt.get(connection)! < AT_HAND_MS;
+    }
+    return { told, atHand };
   }
 
   /** Update the cached role for a user's live sockets after a re-verified role change (INV-8). */

@@ -2923,6 +2923,107 @@ async function postLiveActivityRegistered(
   });
 }
 
+describe("an ask, told in the room (PROTOCOL.md §6, §12h; D45)", () => {
+  const tell = async (
+    gameId: string,
+    userId: string,
+    by: string,
+    on = server,
+    devices: object[] = [],
+  ) => {
+    const base = on.url.replace(/^ws:/, "http:");
+    const res = await fetch(`${base}/internal/games/${gameId}/asked`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${INTERNAL_BEARER}`,
+      },
+      body: JSON.stringify({
+        userId,
+        by,
+        clue: { number: 1, direction: "across" },
+        askedAt: "2026-12-27T20:00:00.000Z",
+        title: "Greg asked you about 1 Across",
+        body: "Sharp turn",
+        sounds: true,
+        devices,
+      }),
+    });
+    return (await res.json()) as { told: boolean; sent: number };
+  };
+
+  it("INV-6: reaches the person asked and nobody else, and is in no snapshot", async () => {
+    const [greg, leon, maya] = [randomUUID(), randomUUID(), randomUUID()];
+    const gameId = await seedGame({
+      snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+      members: [greg, leon, maya].map((userId) => ({
+        userId,
+        role: "solver" as const,
+      })),
+    });
+    const away = server.liveActorCount();
+    expect((await tell(gameId, leon, greg)).told).toBe(false);
+    expect(server.liveActorCount()).toBe(away);
+
+    const inRoom = await Promise.all(
+      [greg, leon, maya].map((id) => connectAndHello(gameId, id)),
+    );
+    expect((await tell(gameId, leon, greg)).told).toBe(true);
+    const notice = {
+      type: "asked",
+      by: greg,
+      clue: { number: 1, direction: "across" },
+      askedAt: "2026-12-27T20:00:00.000Z",
+    };
+    const heard = await Promise.all(
+      inRoom.map(async ({ client }) => {
+        // Whatever was on its way has come by the time a later frame is answered.
+        client.sendJson({ type: "requestSync" });
+        await client.waitForType("sync");
+        expect(client.rawOfType("sync")[0]).not.toContain("asked");
+        client.close();
+        return client.ofType("asked");
+      }),
+    );
+    expect(heard).toEqual([[], [notice], []]);
+  });
+
+  it("reaches the phones too when no frame but heartbeats has come for two minutes", async () => {
+    const clock = { now: Date.now() };
+    const own = await createSessionServer({
+      authPort: auth,
+      pool: sessionPool,
+      internalBearer: INTERNAL_BEARER,
+      now: () => new Date(clock.now),
+      phones: { apple: { alert: async () => ({ as: "sent" }) } },
+    });
+    try {
+      const [greg, leon] = [randomUUID(), randomUUID()];
+      const gameId = await seedGame({
+        snapshot: puzzle(1, 3, [], ["A", "B", "C"]),
+        members: [greg, leon].map((userId) => ({ userId, role: "solver" })),
+      });
+      const phone = { token: "ab".repeat(32), environment: "production" };
+      const { client } = await connectAndHelloOn(own, gameId, leon);
+      const heard = () => tell(gameId, leon, greg, own, [phone]);
+      expect(await heard()).toMatchObject({ told: true, sent: 0 });
+
+      clock.now += 2 * 60_000;
+      client.sendJson({ type: "heartbeat" });
+      await client.handled();
+      expect(await heard()).toMatchObject({ told: true, sent: 1 });
+
+      client.sendJson({ type: "moveCursor", cell: 1, direction: "across" });
+      client.sendJson({ type: "requestSync" });
+      await client.waitForType("sync");
+      expect(await heard()).toMatchObject({ told: true, sent: 0 });
+      client.close();
+    } finally {
+      await own.close();
+    }
+  });
+});
+
 describe("live-activity welcome internal endpoint (PROTOCOL.md 12a; INV-7)", () => {
   it("feeds onWelcome the game's current facts for a passivated game, no actor resurrection", async () => {
     const { emitter, welcomes } = recordingEmitter();

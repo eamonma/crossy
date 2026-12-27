@@ -808,6 +808,101 @@ describe("android_live_rooms: the API writes, the session reads (0029; INV-7; PR
   });
 });
 
+describe("clue_asks and clue_ask_mutes: the API's alone (0038; INV-7; PROTOCOL.md 12h)", () => {
+  const add = (askedBy: string): [string, string[]] => [
+    `insert into clue_asks (game_id, user_id, asked_by, clue_number, clue_direction, asked_at)
+       values ($1, $2, $3, 36, 'down', now())`,
+    [seed.gameId, seed.userId, askedBy],
+  ];
+  const greg = randomUUID();
+  beforeAll(async () => {
+    await pool.query("insert into users (user_id) values ($1)", [greg]);
+  });
+
+  it("INV-7: lets the api role ask, ask again by writing the row again, and forget", async () => {
+    await asRole("crossy_api", async (c) => {
+      await c.query(...add(greg));
+      await expect(c.query(...add(greg))).rejects.toThrow(/clue_asks_pk/);
+      expect(
+        (
+          await c.query("delete from clue_asks where game_id = $1", [
+            seed.gameId,
+          ])
+        ).rowCount,
+      ).toBe(1);
+      await c.query(
+        "insert into clue_ask_mutes (game_id, user_id, muted_at) values ($1, $2, now())",
+        [seed.gameId, seed.userId],
+      );
+      await c.query("delete from clue_ask_mutes");
+    });
+  });
+
+  it("INV-7: gives nobody else either, and nobody a change in place", async () => {
+    for (const table of ["clue_asks", "clue_ask_mutes"])
+      for (const [role, statement] of [
+        ["crossy_session", `select 1 from ${table}`],
+        ["crossy_session", `delete from ${table}`],
+        ["authenticated", `select 1 from ${table}`],
+        ["crossy_api", `update ${table} set user_id = user_id`],
+      ] as const)
+        await expect(
+          asRole(role, (c) => c.query(statement)),
+          `${role}: ${statement}`,
+        ).rejects.toThrow(/permission denied/i);
+  });
+
+  it("INV-1: takes a direction exactly as the wire writes it, and nobody asking themselves", async () => {
+    await expect(pool.query(...add(seed.userId))).rejects.toThrow(
+      /clue_asks_not_oneself/,
+    );
+    await expect(
+      pool.query(
+        `insert into clue_asks (game_id, user_id, asked_by, clue_number, clue_direction, asked_at)
+         values ($1, $2, $3, 36, 'Down', now())`,
+        [seed.gameId, seed.userId, greg],
+      ),
+    ).rejects.toThrow(/clue_asks_direction/);
+  });
+
+  it("INV-6: has no column for a letter or a clue's words", async () => {
+    const { rows } = await pool.query<{ column_name: string }>(
+      `select column_name from information_schema.columns
+        where table_schema = 'public' and table_name in ('clue_asks', 'clue_ask_mutes')
+        order by table_name, ordinal_position`,
+    );
+    expect(rows.map((r) => r.column_name)).toEqual([
+      "game_id",
+      "user_id",
+      "muted_at",
+      "game_id",
+      "user_id",
+      "asked_by",
+      "clue_number",
+      "clue_direction",
+      "asked_at",
+    ]);
+  });
+
+  it("goes with its game, and never with a deleted account's id (§8)", async () => {
+    const { rows } = await pool.query<{ attname: string; confdeltype: string }>(
+      `select a.attname, c.confdeltype
+         from pg_constraint c
+         join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+        where c.contype = 'f'
+          and c.conrelid in ('clue_asks'::regclass, 'clue_ask_mutes'::regclass)
+        order by c.conrelid::regclass::text, a.attname`,
+    );
+    expect(rows.map((r) => [r.attname, r.confdeltype])).toEqual([
+      ["game_id", "c"],
+      ["user_id", "a"],
+      ["asked_by", "a"],
+      ["game_id", "c"],
+      ["user_id", "a"],
+    ]);
+  });
+});
+
 describe("share_tokens: API single writer, no session grant (0013; INV-7; DESIGN.md §9)", () => {
   it("gives the table its SHARE.md S2 key columns", async () => {
     const { rows } = await pool.query<{ column_name: string }>(

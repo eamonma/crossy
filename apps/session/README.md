@@ -106,6 +106,14 @@ design/check-vote/UX.md are the law.
   `EXPIRED` with no broadcast (the welcome snapshot heals it); the flush is posted through
   the mailbox. A vote still in the future re-arms the timer for the remaining time.
 
+## Telling somebody they were asked about a clue (DESIGN.md D45)
+
+`POST /internal/games/{id}/asked`, on the same listener and behind the same bearer as membership-changed.
+`push/ask.ts` sends the person asked `asked` on each of their own connections, and sends to the phones the API
+names, by `push/phones.ts`, which invitations use too. The phones are left out when one of those connections
+came in or sent any frame but a heartbeat in the last `AT_HAND_MS` (2 minutes, `actor.ts`). It reads no table,
+never hydrates an actor, and answers `{ told, sent, failed, dead }`.
+
 ## The reaction log (DESIGN.md D34)
 
 - **Relay.** A `react` passes the emoji, cell and count gates (`reactionRelay`, PROTOCOL.md
