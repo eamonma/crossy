@@ -3,7 +3,10 @@
 
 package crossy.ui.floor
 
+import crossy.floor.FloorCamera
 import crossy.floor.FloorStone
+import crossy.floor.Quat
+import crossy.floor.V3
 import crossy.protocol.CrewPerson
 import crossy.protocol.CrewPuzzleFace
 import crossy.protocol.CrewSolve
@@ -11,6 +14,7 @@ import crossy.protocol.CrewStone
 import crossy.protocol.CrewTile
 import crossy.store.endgame.Animals
 import java.time.Instant
+import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
@@ -29,6 +33,10 @@ object FloorFixture {
         "Night Bus", "Low Tide", "Tin Roof", "Half Past", "Left Luggage", "Small Hours", "Second Breakfast", "Loose Change",
         "The Long Way Round", "Slow Burn",
     )
+
+    /** How the crystal has a puzzle in the hand that is turned so far and tipped so far. */
+    internal fun held(turn: Float, tip: Float): Quat = Quat.round(atan2(FloorCamera.UP.z, FloorCamera.UP.y), V3(1f, 0f, 0f)) *
+        Quat.round(turn, V3(0f, 1f, 0f)) * Quat.round(tip, V3(1f, 0f, 0f))
 
     class Answer(val stones: List<CrewStone>, val tiles: Map<Int, CrewTile>)
 

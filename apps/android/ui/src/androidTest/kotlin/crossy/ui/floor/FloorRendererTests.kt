@@ -252,9 +252,9 @@ class FloorRendererTests {
         fun broken(vararg names: String) = FloorKit.SOURCES.mapValues { (name, source) ->
             if (name in names) FloorShaders.Source(source.vertex, "not a shader") else source
         }
-        val (plain, state) = FloorBench.state(broken("edge", "caustic", "kept", "soft"))
+        val (plain, state) = FloorBench.state(broken("back", "edge", "caustic", "kept", "soft"))
         assertEquals(FloorShop.State.WHOLE, state)
-        assertEquals(listOf("edge", "caustic", "kept", "soft"), plain.steps.steps.filter { it.error != null }.map { it.name })
+        assertEquals(listOf("back", "edge", "caustic", "kept", "soft"), plain.steps.steps.filter { it.error != null }.map { it.name })
         for (isDark in listOf(false, true)) {
             val bench = FloorBench(3, isDark, shop = plain)
             assertTrue(bench.draw(bench.world()).at(V2(205f, 400f)).most > 0.05f)

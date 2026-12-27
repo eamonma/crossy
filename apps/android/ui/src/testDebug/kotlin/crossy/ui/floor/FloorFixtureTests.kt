@@ -121,4 +121,23 @@ class FloorFixtureTests {
             }
         }
     }
+
+    /** Square for square, so that a picture of one here can be laid beside the website's. */
+    @Test
+    fun `the puzzles with the hard backs are the website's`() {
+        val got = FloorHard.answer.tiles.toSortedMap().values.map { tile ->
+            val said = listOf(
+                tile.face.mask.joinToString(""), tile.squares.joinToString(",") { it?.toString() ?: "-" }, tile.order.joinToString(","),
+                tile.people.joinToString(",") { "${it.userId ?: "-"}:${it.slot ?: "-"}" },
+            ).joinToString("|")
+            java.security.MessageDigest.getInstance("SHA-256").digest(said.toByteArray()).joinToString("") { "%02x".format(it) }.take(12)
+        }
+        assertEquals(
+            listOf(
+                "43a66c738ce6", "8c578c2257f9", "bf2989b9313c", "81b2521d5bcc", "1883a7f6a8c2", "6d6d0219d9a9",
+                "18f2dbd6cf33", "c6f42de5c2eb", "0377146ac661", "44f9b06da927", "93aecc9acd29", "4efd59b66a41",
+            ),
+            got,
+        )
+    }
 }

@@ -79,6 +79,13 @@ internal class FloorNumbers {
         private set
     val isUp: Boolean get() = held.count > 0
 
+    /** The back of the puzzle in the hand is to the reader: how it is lit, and which it is, or null for the clay alone. */
+    var isOver = false
+        private set
+    var back: Int? = null
+        private set
+    val backLight = FloatArray(FloorBackLight.NUMBERS)
+
     /** How many chairs there are, and whether the bell is there with its foot, its dome and its button. */
     var chairs = 0
         private set
@@ -89,22 +96,27 @@ internal class FloorNumbers {
     var fades = false
         private set
 
-    /** [kinds]: the animals whose pictures have come, and the layer each is in. [layers]: how many puzzles the chip has
+    /** [back]: which back the puzzle in the hand has (FloorShelf), and how far that has come up on its clay. [kinds]: the animals whose pictures have come, and the layer each is in. [layers]: how many puzzles the chip has
      *  room for. Where there are more the first solved are white. */
     fun fill(
-        world: FloorWorld, look: FloorLook, puzzles: List<FloorPuzzle?>, chairs: List<FloorChair>, kinds: Map<String, Int>, hasWords: Boolean,
-        layers: Int = LAYERS,
+        world: FloorWorld, look: FloorLook, puzzles: List<FloorPuzzle?>, chairs: List<FloorChair>, kinds: Map<String, Int>,
+        layers: Int = LAYERS, back: Int? = null, backThere: Float = 1f,
     ) {
         for (part in arrayOf(shades, slabs, held, solids, thrown, figures, inFront)) part.clear()
         val light = world.light
         sun = light.sun
         isDark = look.isDark
-        fillPage(world, light, look, chairs, kinds, hasWords)
+        fillPage(world, light, look, chairs, kinds)
         fillSlabs(world, look, puzzles, blankBelow(puzzles.size, layers))
         val furniture = FloorFurniture(world.table.radius, chairs.take(CHAIRS).map { it.turn })
         fillSolids(world, look, chairs, furniture)
         fillFigures(world, look, light, kinds, furniture)
-        if (isUp) fillBoard(light, look)
+        if (!isUp) return
+        val held = world.held!!
+        isOver = held.isOver
+        this.back = back
+        if (isOver) FloorBackLight.fill(backLight, world.crystalPose.turn, look.isDark, world.plan.slabs[held.slab].size, if (back == null) 0f else backThere)
+        else fillBoard(light, look)
     }
 
     // The page
@@ -118,7 +130,7 @@ internal class FloorNumbers {
     }
     private fun put(v: V3, w: Float = 0f) = put(v.x, v.y, v.z, w)
 
-    private fun fillPage(world: FloorWorld, light: FloorLight, look: FloorLook, chairs: List<FloorChair>, kinds: Map<String, Int>, hasWords: Boolean) {
+    private fun fillPage(world: FloorWorld, light: FloorLight, look: FloorLook, chairs: List<FloorChair>, kinds: Map<String, Int>) {
         val camera = world.camera
         val frame = world.frame
         val size = frame.size
@@ -151,10 +163,10 @@ internal class FloorNumbers {
         if (star != null) {
             val (where, wide) = world.pictured
             put(where.x / size.x * 2 - 1, 1 - where.y / size.y * 2, wide / size.x, wide / size.y)
-            put(picture, star.toFloat(), if (hasWords) 1f else 0f, 0f)
+            put(picture, star.toFloat(), 0f, 0f)
         } else {
             put(0f, 0f, 1f, 1f)
-            put(0f, 0f, if (hasWords) 1f else 0f, 0f)
+            put(V3.ZERO)
         }
         for (colour in arrayOf(look.ground, look.far, look.shade, look.paper, look.block, look.clay, look.notch, look.seat)) put(colour)
         for (colour in look.people) put(colour)

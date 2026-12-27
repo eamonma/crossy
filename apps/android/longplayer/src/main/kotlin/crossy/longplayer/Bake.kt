@@ -1,7 +1,11 @@
 // A back baked: for each point of it which way it faces, how high it stands, how open it lies to the sky, its colour, and
 // how it takes the light. Two pictures, a byte to a channel, that one small shader lights as the puzzle is turned
 // (vectors/long-player/baked.json; design/crews/LONG-PLAYER.md). Plain arithmetic, the Kotlin of
-// packages/long-player/src/bake.ts, and never on the main thread. Pure.
+// packages/long-player/src/bake.ts, and never on the main thread. A million points are gone through a dozen times, so the
+// small sums are put in where they are used, which a debug build's runtime does not do by itself, and no one step is so
+// long that a phone would not compile it. Pure.
+
+@file:Suppress("NOTHING_TO_INLINE")
 
 package crossy.longplayer
 
@@ -35,18 +39,18 @@ fun bake(plan: Plan, isDark: Boolean, faces: List<OwnFace> = emptyList(), points
 
 private const val FAR = 1e9f
 
-private fun clamp(v: Double, a: Double = 0.0, b: Double = 1.0): Double = if (v < a) a else if (v > b) b else v
-private fun smooth(a: Double, b: Double, v: Double): Double {
+private inline fun clamp(v: Double, a: Double = 0.0, b: Double = 1.0): Double = if (v < a) a else if (v > b) b else v
+private inline fun smooth(a: Double, b: Double, v: Double): Double {
     val t = clamp((v - a) / (b - a))
     return t * t * (3 - 2 * t)
 }
 
 /** The section of a round-nosed cutter, `e` in from its edge: steep at the lips and level along the bottom. */
-private fun roundNosed(e: Double, half: Double): Double {
+private inline fun roundNosed(e: Double, half: Double): Double {
     val t = 1 - min(1.0, e / half)
     return sqrt(1 - t * t)
 }
-private fun length(x: Double, y: Double): Double = sqrt(x * x + y * y)
+private inline fun length(x: Double, y: Double): Double = sqrt(x * x + y * y)
 
 private class Bed(private val plan: Plan, isDark: Boolean, private val points: Int) {
     private val w = floor(plan.wide * points / 1000 + 0.5).toInt()
@@ -81,100 +85,131 @@ private class Bed(private val plan: Plan, isDark: Boolean, private val points: I
         }
         roll()
         fun share(v: Double) = (v * k / points).toFloat()
-        return Baked(w, h, shape(), ByteArray(coat.size) { (coat[it] + 0.5f).toInt().toByte() }, plan.winding.pin?.let { floatArrayOf(share(it.x), share(it.y), share(Numbers.pin.r)) })
+        return Baked(w, h, shape(), coatInBytes(), plan.winding.pin?.let { floatArrayOf(share(it.x), share(it.y), share(Numbers.pin.r)) })
     }
 
+    private fun coatInBytes(): ByteArray {
+        val coat = coat
+        val out = ByteArray(coat.size)
+        for (i in out.indices) out[i] = (coat[i] + 0.5f).toInt().toByte()
+        return out
+    }
     private fun person(slot: Int?): IntArray = colours.people.getOrElse(slot ?: NOBODY) { colours.people[NOBODY] }
-    private fun lower(i: Int, by: Double) {
+    private inline fun lower(i: Int, by: Double) {
         high[i] = (high[i] - by).toFloat()
     }
 
     /** Something over a point, `share` of it. */
-    private fun lay(i: Int, share: Double, red: Int, green: Int, blue: Int, sheen: Double) {
+    private fun lay(i: Int, share: Double, colour: IntArray, sheen: Double) {
+        val coat = coat
         val at = i * 4
         val much = share.toFloat()
-        coat[at] += (red - coat[at]) * much
-        coat[at + 1] += (green - coat[at + 1]) * much
-        coat[at + 2] += (blue - coat[at + 2]) * much
+        coat[at] += (colour[0] - coat[at]) * much
+        coat[at + 1] += (colour[1] - coat[at + 1]) * much
+        coat[at + 2] += (colour[2] - coat[at + 2]) * much
         coat[at + 3] += ((sheen * 255).toFloat() - coat[at + 3]) * much
     }
-    private fun lay(i: Int, share: Double, colour: IntArray, sheen: Double) = lay(i, share, colour[0], colour[1], colour[2], sheen)
 
     /** The clay, and in it the disc with its line, its label and its pin. */
     private fun record() {
-        val winding = plan.winding
-        val disc = winding.disc
-        val outer = winding.outer
-        val pitch = winding.pitch
-        val label = winding.label
-        val placed = winding.placed
-        val d = Numbers.disc
-        val line = Numbers.line
-        val sheen = Numbers.sheen
-        val hole = Numbers.label.holeR
         val clay = colours.clay
-        val black = colours.disc
-        val emptyInk = IntArray(3) { (black[it] * line.emptyDark).toInt() }
-        val people = plan.pieces.map { person(it.slot) }
-        val froms = IntArray(plan.pieces.size) { plan.pieces[it].from }
-        val tos = IntArray(plan.pieces.size) { plan.pieces[it].to }
-        val pieceOf = IntArray(placed)
-        for ((i, piece) in plan.pieces.withIndex()) pieceOf.fill(i, piece.from, piece.to)
-        val long = line.long * pitch
-        val half = pitch * line.wide / 2
-        val thin = pitch * line.emptyWide / 2
-        val filled = placed * long
-        val cut = winding.n * long
-        val hollow = if (winding.unknown > 0) cut - winding.unknown * long else 1e9
+        val sheen = (Numbers.sheen.clay * 255).toFloat()
+        for (at in coat.indices step 4) {
+            coat[at] = clay[0].toFloat()
+            coat[at + 1] = clay[1].toFloat()
+            coat[at + 2] = clay[2].toFloat()
+            coat[at + 3] = sheen
+        }
+        disc(plan.winding.disc, plan.winding.label)
+        Groove(plan.winding).run(plan.winding.disc)
+        val pin = plan.winding.pin ?: return
+        val n = Numbers.pin
+        round(pin.x, pin.y, n.r + n.bedWide, null, 0.0) { -n.bedDeep }
+        round(pin.x, pin.y, n.r, colours.brass, Numbers.sheen.line) { t -> n.up + n.r * n.round * sqrt(1 - t * t * 0.96) }
+    }
 
-        for (j in 0 until h) for (i in 0 until w) {
-            val at = j * w + i
-            lay(at, 1.0, clay, sheen.clay)
-            val x = (i + 0.5 - w / 2.0) / k
-            val y = (j + 0.5 - h / 2.0) / k
-            val far = length(x, y)
-            val bed = clamp((disc + d.bedWide - far) * k + 0.5)
-            if (bed == 0.0) continue
-            lower(at, d.bedDeep * bed)
-            val on = clamp((disc - far) * k + 0.5)
-            if (on == 0.0) continue
-            lower(at, -on * (d.up - d.edgeDown * smooth(d.edgeFrom, 1.0, far / disc)))
-            lay(at, on, black, sheen.disc)
-            val inside = clamp((label - far) * k + 0.5)
-            if (inside > 0) {
-                lower(at, -Numbers.label.up * inside)
-                lay(at, inside, colours.label, sheen.label)
-                val gone = clamp((hole - far) * k + 0.5)
-                lower(at, Numbers.label.holeDeep * gone)
-                lay(at, gone, black, sheen.label)
-                continue
+    /** The disc in its bed, and the label on it with its hole. */
+    private fun disc(disc: Double, label: Double) {
+        val n = Numbers.disc
+        val bedEnds = disc + n.bedWide
+        val hole = Numbers.label.holeR
+        val black = colours.disc
+        val far = bedEnds + 1 / k
+        box(-far, -far, far, far) { at, x, y ->
+            val out = length(x, y)
+            val bed = clamp((bedEnds - out) * k + 0.5)
+            if (bed == 0.0) return@box
+            lower(at, n.bedDeep * bed)
+            val on = clamp((disc - out) * k + 0.5)
+            if (on == 0.0) return@box
+            lower(at, -on * (n.up - n.edgeDown * smooth(n.edgeFrom, 1.0, out / disc)))
+            lay(at, on, black, Numbers.sheen.disc)
+            val inside = clamp((label - out) * k + 0.5)
+            if (inside == 0.0) return@box
+            lower(at, -Numbers.label.up * inside)
+            lay(at, inside, colours.label, Numbers.sheen.label)
+            val gone = clamp((hole - out) * k + 0.5)
+            if (gone == 0.0) return@box
+            lower(at, Numbers.label.holeDeep * gone)
+            lay(at, gone, black, Numbers.sheen.label)
+        }
+    }
+
+    /** The line that winds in, filled for each square that was placed and empty for each nobody is known to have. */
+    private inner class Groove(private val winding: Winding) {
+        private val outer = winding.outer
+        private val pitch = winding.pitch
+        private val label = winding.label
+        private val placed = winding.placed
+        private val people = plan.pieces.map { person(it.slot) }
+        private val froms = IntArray(people.size) { plan.pieces[it].from }
+        private val tos = IntArray(people.size) { plan.pieces[it].to }
+        private val pieceOf = IntArray(placed).also { for ((i, piece) in plan.pieces.withIndex()) it.fill(i, piece.from, piece.to) }
+        private val long = Numbers.line.long * pitch
+        private val half = pitch * Numbers.line.wide / 2
+        private val thin = pitch * Numbers.line.emptyWide / 2
+        private val filled = placed * long
+        private val cut = winding.n * long
+        private val hollow = if (winding.unknown > 0) cut - winding.unknown * long else 1e9
+        private val deep = Numbers.line.deep
+        private val emptyDeep = Numbers.line.emptyDeep
+        private val empty = IntArray(3) { (colours.disc[it] * Numbers.line.emptyDark).toInt() }
+
+        fun run(disc: Double) {
+            // It starts so far in from the disc's edge, and all of it is outside the label.
+            val from = label + 0.5 / k
+            val to = min(disc - 0.5 / k, outer + half + 1 / k)
+            box(-to, -to, to, to) { at, x, y ->
+                val out = x * x + y * y
+                if (out >= from * from && out <= to * to) at(at, x, y, sqrt(out))
             }
-            // Which turn of the line is nearest, how far along that this is, and how far off its middle.
+        }
+
+        /** Which turn of the line is nearest, how far along that this is, and how far off its middle. */
+        private fun at(at: Int, x: Double, y: Double, out: Double) {
             var angle = atan2(x, -y)
             if (angle < 0) angle += TURN
-            val turn = floor((outer - far) / pitch - angle / TURN + 0.5)
-            if (turn < 0) continue
+            val turn = floor((outer - out) / pitch - angle / TURN + 0.5)
+            if (turn < 0) return
             val a = angle + turn * TURN
-            val off = abs(far - winding.out(a))
-            if (off > half + 1 / k) continue
+            val off = abs(out - winding.out(a))
+            if (off > half + 1 / k) return
             val along = outer * a - pitch * a * a / (2 * TURN)
             if (along < filled) {
                 val piece = pieceOf[min(placed - 1, (along / long).toInt())]
                 val e = within(along - froms[piece] * long, tos[piece] * long - along, off, half)
                 val share = clamp(e * k + 0.5)
-                if (share == 0.0) continue
-                lower(at, line.deep * roundNosed(max(0.0, e), half))
-                lay(at, share, people[piece], sheen.line)
+                if (share == 0.0) return
+                lower(at, deep * roundNosed(max(0.0, e), half))
+                lay(at, share, people[piece], Numbers.sheen.line)
             } else if (along >= hollow && along < cut) {
                 val e = within(along - hollow, cut - along, off, thin)
-                lower(at, line.emptyDeep * roundNosed(max(0.0, e), thin))
-                lay(at, clamp(e * k + 0.5), emptyInk, sheen.empty)
+                val share = clamp(e * k + 0.5)
+                if (share == 0.0) return
+                lower(at, emptyDeep * roundNosed(max(0.0, e), thin))
+                lay(at, share, empty, Numbers.sheen.empty)
             }
         }
-        val pin = winding.pin ?: return
-        val n = Numbers.pin
-        round(pin.x, pin.y, n.r + n.bedWide, null, 0.0) { -n.bedDeep }
-        round(pin.x, pin.y, n.r, colours.brass, sheen.line) { t -> n.up + n.r * n.round * sqrt(1 - t * t * 0.96) }
     }
 
     /** How far inside a piece of the line a point is: from its two ends, and off its middle. */
@@ -298,24 +333,44 @@ private class Bed(private val plan: Plan, isDark: Boolean, private val points: I
     }
 
     private fun shape(): ByteArray {
-        val n = Numbers.baked
-        val k = points / 1000.0
-        val about = blurred(high, w, h, floor(n.open.blur * k + 0.5).toInt())
+        val high = high
+        val w = w
+        val h = h
+        val k = (points / 1000.0).toFloat()
+        val facing = Numbers.baked.facing.toFloat()
+        val under = Numbers.baked.high.under.toFloat()
+        val times = Numbers.baked.high.times.toFloat()
+        val open = Numbers.baked.open
+        val over = open.over.toFloat()
+        val least = open.least.toFloat()
+        val most = open.most.toFloat()
+        val opens = open.times.toFloat()
+        val about = blurred(high, w, h, (open.blur * points / 1000 + 0.5).toInt())
         val out = ByteArray(w * h * 4)
-        for (j in 0 until h) for (i in 0 until w) {
-            val at = j * w + i
-            val l = if (i > 0) at - 1 else at
-            val r = if (i < w - 1) at + 1 else at
-            val u = if (j > 0) at - w else at
-            val d = if (j < h - 1) at + w else at
-            val right = (high[l] - high[r]) * k / (r - l)
-            val up = (high[d] - high[u]) * k * w / (d - u)
-            val one = n.facing / sqrt(right * right + up * up + 1)
-            val sky = clamp(1 - (about[at] - high[at]) / n.open.over, n.open.least, n.open.most)
-            out[at * 4] = (floor(right * one + 0.5) + 128).toInt().toByte()
-            out[at * 4 + 1] = (floor(up * one + 0.5) + 128).toInt().toByte()
-            out[at * 4 + 2] = floor(clamp((high[at] + n.high.under) * n.high.times, 0.0, 255.0) + 0.5).toInt().toByte()
-            out[at * 4 + 3] = floor(sky * n.open.times + 0.5).toInt().toByte()
+        for (j in 0 until h) {
+            val up = if (j > 0) -w else 0
+            val down = if (j < h - 1) w else 0
+            for (i in 0 until w) {
+                val at = j * w + i
+                val it = high[at]
+                val left = if (i > 0) 1 else 0
+                val right = if (i < w - 1) 1 else 0
+                val x = (high[at - left] - high[at + right]) * k / (left + right)
+                val y = (high[at + down] - high[at + up]) * k * w / (down - up)
+                // None of these is under nothing, so a half and the rest cut off is the nearest whole one.
+                if (x == 0f && y == 0f) {
+                    out[at * 4] = 128.toByte()
+                    out[at * 4 + 1] = 128.toByte()
+                } else {
+                    val one = facing / sqrt(x * x + y * y + 1)
+                    out[at * 4] = (x * one + 128.5f).toInt().toByte()
+                    out[at * 4 + 1] = (y * one + 128.5f).toInt().toByte()
+                }
+                val stands = (it + under) * times
+                out[at * 4 + 2] = ((if (stands < 0) 0f else if (stands > 255) 255f else stands) + 0.5f).toInt().toByte()
+                val sky = 1 - (about[at] - it) / over
+                out[at * 4 + 3] = ((if (sky < least) least else if (sky > most) most else sky) * opens + 0.5f).toInt().toByte()
+            }
         }
         return out
     }
@@ -323,36 +378,46 @@ private class Bed(private val plan: Plan, isDark: Boolean, private val points: I
 
 /** Three passes of a box, which are near enough to a gaussian. */
 private fun blurred(from: FloatArray, w: Int, h: Int, r: Int): FloatArray {
-    var a = from.copyOf()
-    var b = FloatArray(from.size)
-    val share = 1f / (2 * r + 1)
+    val a = from.copyOf()
+    val b = FloatArray(from.size)
+    val sums = FloatArray(w)
     repeat(3) {
-        for (j in 0 until h) {
-            val first = j * w
-            val last = first + w - 1
-            var sum = a[first].toDouble() * (r + 1)
-            for (p in 1..r) sum += a[min(last, first + p)]
-            for (at in first..last) {
-                b[at] = (sum * share).toFloat()
-                sum += a[min(last, at + r + 1)] - a[max(first, at - r)]
-            }
-        }
-        a = b.also { b = a }
-        // Down, a row at a time, so that memory is read in order.
-        val sum = FloatArray(w)
-        for (q in -r..r) {
-            val row = q.coerceIn(0, h - 1) * w
-            for (i in 0 until w) sum[i] += a[row + i]
-        }
-        for (j in 0 until h) {
-            val add = min(h - 1, j + r + 1) * w
-            val off = max(0, j - r) * w
-            for (i in 0 until w) {
-                b[j * w + i] = sum[i] * share
-                sum[i] += a[add + i] - a[off + i]
-            }
-        }
-        a = b.also { b = a }
+        across(a, b, w, h, r)
+        down(b, a, w, h, r, sums)
     }
     return a
+}
+private fun across(from: FloatArray, to: FloatArray, w: Int, h: Int, r: Int) {
+    val share = 1.0 / (2 * r + 1)
+    for (j in 0 until h) {
+        val first = j * w
+        val last = first + w - 1
+        var sum = from[first].toDouble() * (r + 1)
+        for (p in 1..r) sum += from[min(last, first + p)]
+        for (at in first..last) {
+            to[at] = (sum * share).toFloat()
+            val add = at + r + 1
+            val off = at - r
+            sum += from[if (add < last) add else last] - from[if (off > first) off else first]
+        }
+    }
+}
+
+/** A row at a time, so that memory is read in order. */
+private fun down(from: FloatArray, to: FloatArray, w: Int, h: Int, r: Int, sums: FloatArray) {
+    val share = 1f / (2 * r + 1)
+    sums.fill(0f)
+    for (q in -r..r) {
+        val row = q.coerceIn(0, h - 1) * w
+        for (i in 0 until w) sums[i] += from[row + i]
+    }
+    for (j in 0 until h) {
+        val row = j * w
+        val add = min(h - 1, j + r + 1) * w
+        val off = max(0, j - r) * w
+        for (i in 0 until w) {
+            to[row + i] = sums[i] * share
+            sums[i] += from[add + i] - from[off + i]
+        }
+    }
 }

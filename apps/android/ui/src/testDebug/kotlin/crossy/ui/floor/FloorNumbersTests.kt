@@ -8,6 +8,7 @@ import crossy.floor.raiseTable
 import crossy.floor.stand
 import crossy.floor.takeUp
 import crossy.floor.turnBack
+import crossy.floor.turnOver
 import crossy.ui.GridGround
 import kotlin.math.abs
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -21,7 +22,7 @@ class FloorNumbersTests {
 
     private fun world(count: Int, change: FloorWorld.() -> Unit = {}): Pair<FloorWorld, FloorLaid> {
         val laid = FloorFixture.laid(count)
-        val world = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(look.people) })
+        val world = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(look.people) }, laid.turns)
         world.frame = frame
         world.stand(laid.standing())
         world.change()
@@ -29,7 +30,7 @@ class FloorNumbersTests {
         return world to laid
     }
     private fun numbers(world: FloorWorld, laid: FloorLaid, kinds: List<String> = laid.standing().map { it.kind }) = FloorNumbers().apply {
-        fill(world, look, laid.puzzles, FloorFixture.chairs, kinds.withIndex().associate { it.value to it.index }, hasWords = false)
+        fill(world, look, laid.puzzles, FloorFixture.chairs, kinds.withIndex().associate { it.value to it.index })
     }
 
     @Test
@@ -50,6 +51,22 @@ class FloorNumbersTests {
         val now = numbers(world, laid)
         assertEquals(24, now.slabs.count)
         assertEquals(1, now.held.count)
+    }
+
+    /** Turned over it is a back, lit as it is turned, and until that is baked the clay alone. */
+    @Test
+    fun `a puzzle in the hand turned over has its back lit`() {
+        val (world, laid) = world(25) { takeUp(6) }
+        fun now(back: Int?) = FloorNumbers().apply { fill(world, look, laid.puzzles, FloorFixture.chairs, emptyMap(), back = back) }
+        assertTrue(!now(back = 3).isOver, "not yet")
+        world.turnOver()
+        repeat(600) { world.step(1f / 120) }
+        val over = now(back = 3)
+        assertTrue(over.isUp && over.isOver)
+        assertEquals(3, over.back)
+        assertEquals(1f, over.backLight[35], "all of it is there")
+        assertEquals(0f, now(back = null).backLight[35], "the clay alone")
+        assertEquals(1f, over.backLight[14], 1e-3f, "and it faces the reader")
     }
 
     /** It is seen through until it is gone. With less motion nothing else happens to it. */
@@ -77,7 +94,7 @@ class FloorNumbersTests {
     fun `a chair kept for somebody is a chair of glass`() {
         val (world, laid) = world(10)
         fun chair(isAsked: Boolean) = FloorNumbers().apply {
-            fill(world, look, laid.puzzles, listOf(FloorChair(3, 1f, isAsked)), emptyMap(), hasWords = false)
+            fill(world, look, laid.puzzles, listOf(FloorChair(3, 1f, isAsked)), emptyMap())
         }.solids.row(1)
         val kept = chair(isAsked = true)
         val taken = chair(isAsked = false)
@@ -122,7 +139,7 @@ class FloorNumbersTests {
     @Test
     fun `where there are more than the chip has room for, the first solved are white`() {
         val (world, laid) = world(25)
-        val now = FloorNumbers().apply { fill(world, look, laid.puzzles, FloorFixture.chairs, emptyMap(), hasWords = false, layers = 20) }
+        val now = FloorNumbers().apply { fill(world, look, laid.puzzles, FloorFixture.chairs, emptyMap(), layers = 20) }
         assertEquals(List(5) { -1f } + List(20) { it.toFloat() }, List(25) { now.slabs.row(it)[10] })
     }
 

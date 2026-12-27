@@ -1,9 +1,13 @@
-// What is said of a crew's floor: on the card under it, pressed into the back of a puzzle, and to a screen reader. The
+// What is said of a crew's floor: on the card under it, on the back of a puzzle, and to a screen reader. The
 // words are copy/crews.yaml's (`crews.laid`), the twin of apps/web/src/crews/floor/floorWords.ts and iOS FloorWords.
 // INV-6: a name, a size and a count of squares, and never a letter. Pure.
 
 package crossy.ui.floor
 
+import crossy.longplayer.BackFacts
+import crossy.longplayer.Somebody
+import crossy.longplayer.There
+import crossy.longplayer.othersOf
 import crossy.protocol.CrewPerson
 import crossy.protocol.CrewSolve
 import crossy.protocol.CrewTile
@@ -27,9 +31,6 @@ internal data class FloorSaid(val title: String, val lines: List<String> = empty
         fun of(title: String, vararg lines: String) = FloorSaid(title, lines.filter { it.isNotEmpty() })
     }
 }
-
-/** What is pressed into the back of a puzzle. */
-internal data class FloorPressed(val date: String, val names: List<String>, val foot: String)
 
 internal data class FloorWords(val people: List<CrewPerson>, val you: String) {
     /** Who was there, by name for the crew's people and counted for the rest. */
@@ -67,29 +68,43 @@ internal data class FloorWords(val people: List<CrewPerson>, val you: String) {
         )
     }
 
-    /** Everything about a puzzle in one breath, for whoever hears it. */
+    /** Everything about a puzzle in one breath, for whoever hears it: all that its back says, and its title. */
     fun all(tile: CrewTile): String =
-        listOf(CrewWords.puzzle(tile.face), whenSolved(tile), who(tile), animal(tile)?.title.orEmpty()).filter { it.isNotEmpty() }.joinToString(". ")
+        listOf(CrewWords.puzzle(tile.face), whenSolved(tile), who(tile), animal(tile)?.title.orEmpty(), Copy.crews.laid.number(number = tile.number))
+            .filter { it.isNotEmpty() }.joinToString(". ")
 
-    fun pressed(tile: CrewTile): FloorPressed {
-        val names = names(tile.solve)
-        return FloorPressed(
-            date = day(tile.completedAt),
-            names = if (names.size > MOST) names.take(MOST - 1) + Copy.crews.more(count = names.size - MOST + 1) else names,
-            foot = Copy.crews.laid.all(count = tile.face.mask.sumOf { row -> row.count { it == '.' } }),
+    /** What the back of a puzzle has on it. It is made to be shown to somebody else, so everybody is there by their own
+     *  name, the reader too. INV-6: names, a title, a day and who placed what. */
+    fun back(tile: CrewTile): BackFacts {
+        val called = CrewWords.calledInCrew(people)
+        val placed = tile.squares.filterNotNull().toSet()
+        val came = tile.people.filterIndexed { i, _ -> i in placed }
+        val said = came.map { Somebody(it.userId?.let { id -> called[id] ?: Copy.common.someone }, it.slot) }
+        val already = came.mapNotNull { it.userId }.toSet()
+        return BackFacts(
+            number = Copy.crews.laid.number(number = tile.number), title = CrewWords.puzzle(tile.face),
+            facts = listOfNotNull(shortDay(tile.completedAt), tile.solve.seconds?.let(CrewWords::briefTime)),
+            there = There(
+                said, people.filter { it.userId in tile.solve.by && it.userId !in already }.map { Somebody(called.getValue(it.userId), it.slot) },
+                tile.solve.others, Copy.crews.page.together.others(count = othersOf(said, tile.solve.others)),
+            ),
+            rows = tile.face.rows, cols = tile.face.cols, mask = tile.face.mask, slots = tile.people.map { it.slot }, squares = tile.squares,
+            order = tile.order,
         )
     }
 
     companion object {
-        /** The most names pressed into a back before the rest are counted. */
-        private const val MOST = 6
-
         /** "22 December 2026", in the reader's own order. */
-        fun day(iso: String): String {
+        fun day(iso: String): String = day(iso, "dMMMMyyyy", FormatStyle.LONG)
+
+        /** "22 Dec 2026", the same. */
+        fun shortDay(iso: String): String = day(iso, "dMMMyyyy", FormatStyle.MEDIUM)
+
+        private fun day(iso: String, parts: String, style: FormatStyle): String {
             val at = WireTime.milliseconds(iso) ?: return ""
             val locale = Locale.getDefault()
-            val pattern = runCatching { android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMMMyyyy") }.getOrNull()
-            val format = if (pattern != null) DateTimeFormatter.ofPattern(pattern, locale) else DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale)
+            val pattern = runCatching { android.text.format.DateFormat.getBestDateTimePattern(locale, parts) }.getOrNull()
+            val format = if (pattern != null) DateTimeFormatter.ofPattern(pattern, locale) else DateTimeFormatter.ofLocalizedDate(style).withLocale(locale)
             return format.format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()))
         }
 

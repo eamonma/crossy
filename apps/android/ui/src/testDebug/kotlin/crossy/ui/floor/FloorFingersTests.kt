@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test
 /** What each finger on the floor takes hold of and does, as iOS FloorSurface has it. */
 class FloorFingersTests {
     private val laid = FloorFixture.laid(25)
-    private val world = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(FloorLook(GridGround.STUDIO).people) }).apply {
+    private val world = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(FloorLook(GridGround.STUDIO).people) }, laid.turns).apply {
         frame = FloorFrame(V2(411f, 914f), top = 116f, left = 12f, bottom = 136f, right = 12f)
         stand(laid.standing())
         canOpen = laid.puzzles.map { it!!.opens }

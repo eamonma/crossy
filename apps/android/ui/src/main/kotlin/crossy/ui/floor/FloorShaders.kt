@@ -36,7 +36,7 @@ layout(std140) uniform Page {
   vec4 turn;                     // how it is turned
   vec4 holds;                    // whether a puzzle is in it, which way that faces, and how dark the floor is
   vec4 picture;                  // the one all the squares make: its middle and size on the screen
-  vec4 shows;                    // how much of it there is, its layer, and whether there are words on the back
+  vec4 shows;                    // how much of it there is, and its layer
   vec4 ground, far, shade, paper, block, clay, notch, seat;
   vec4 people[13];
   vec4 chairs[12];               // which way each stands from the table's middle
@@ -185,7 +185,7 @@ void main() {
 """, LIGHT + AROUND + LIT + SQUARES + """
 in vec2 vOn; in vec3 vWay; in vec3 vPlace; flat in float vPart; flat in vec3 vX; flat in vec3 vY;
 flat in vec4 vSize; flat in float vPainted; flat in vec3 vMiddle; flat in vec4 vMore; flat in vec4 vLight; flat in vec4 vRow;
-uniform sampler2DArray uField; uniform sampler2DArray uBlocks; uniform sampler2D uWords; uniform sampler2DArray uPictures;
+uniform sampler2DArray uField; uniform sampler2DArray uBlocks; uniform sampler2DArray uPictures;
 out vec4 colour;
 void main() {
   vec3 n = normalize(vWay), c = page.clay.xyz; float gloss = .05, shine = 0.;
@@ -197,20 +197,12 @@ void main() {
   // Read before any branch, since how large a point is here is worked out from the points beside it.
   vec4 field = texture(uField, vec3(b, layer)) * .8;
   float share = texture(uBlocks, vec3(b, layer)).r;
-  vec4 words = texture(uWords, vec2(1. - uv.x, uv.y));
   if (vPart < .5) {
     gloss = 1.; c = page.paper.xyz;
     // The glaze stands a little proud in the middle of each slab.
     vec2 q = uv - .5; n = normalize(n + (vX * q.x - vY * q.y) * .075);
   }
-  if (vPart > 1.5) {
-    // Its back, with the words pressed into the clay and a line round them.
-    gloss = .15;
-    words *= page.shows.z;
-    c = c * (1. - words.a) + words.rgb;
-    float line = abs(box(vOn, vSize.xy * .5 - .07, .05));
-    c = mix(c * .72, c, sm(.004, .012, line));
-  }
+  if (vPart > 1.5) gloss = .15;
   if (vPart < .5 && vSize.z >= 0.) {
     vec2 g = b * size, fw = max(wide / fill, 1e-4);
     float pw = max(fw.x, fw.y);
@@ -272,10 +264,7 @@ void main() {
   vec3 a = c * c;
   vec3 e = lit(vPlace, n, a, gloss) + a * shine * page.sky.w;
   vec2 q = uv - .5;
-  if (vLight.x > .001 && vPart > .5) {
-    // Its back, by the same light come round to this side.
-    e = mix(e, a * vec3(1., .94, .84) * (.34 + .70 * exp(-dot(q, q) / .22)) * mix(1., 2., page.sun.w), vLight.x);
-  } else if (vLight.x > .001) {
+  if (vLight.x > .001 && vPart < .5) {
     // Held before a light, the clay is thin enough to see it through.
     q = uv - vLight.yz;
     float hot = exp(-dot(q, q) / .028), far = exp(-dot(q, q) / .17);
@@ -310,6 +299,9 @@ void main() {
   colour = vec4(page.shade.xyz * a, a);
 }
 """)
+
+    /** The back of the puzzle in the hand, which says all of its own light. */
+    val back = source(FloorBackLight.VERTEX, FloorBackLight.FRAGMENT)
 
     // The table, its chairs and the bell
 
@@ -512,6 +504,7 @@ void main() {
 """
     private val GLASS = """
 uniform sampler2D uScene; uniform sampler2D uBoard; out vec4 colour;
+float fine = 0.;   // which of the smaller pictures of the puzzle it holds has a point for each of these
 // Out of the glass and on to the floor, as that is on the screen.
 vec3 behind(vec3 p, vec3 d) {
   float t = clamp(d.z < -.02 ? -p.z / d.z : 4., 0., 300.);
@@ -524,7 +517,7 @@ vec3 behind(vec3 p, vec3 d) {
 vec4 held(vec2 q) {
   if (page.holds.x < .5) return vec4(0.);
   vec2 u = vec2(q.x * page.holds.y, q.y) / .655 * .5 + .5;
-  return any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.))) ? vec4(0.) : textureLod(uBoard, u, 0.);
+  return any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.))) ? vec4(0.) : textureLod(uBoard, u, fine);
 }
 // The light inside: a small bright seed, and the glass round that filled with it.
 vec3 seed(vec3 p, vec3 d, float far) {
@@ -569,6 +562,7 @@ vec3 through(vec3 p, vec3 n, vec3 v, float ior) {
   return c + left * (page.sky.xyz + page.sunColour.xyz * .35);
 }
 vec4 glass(vec3 spot, vec3 facing, vec3 place, float part) {
+  fine = max(0., log2(max(length(dFdx(spot.xy)), length(dFdy(spot.xy))) * ${FloorBacks.SIDE}. / 1.31));
   vec3 eye = normalize(place - page.eye.xyz), v = turned(vec4(-page.turn.xyz, page.turn.w), eye), n = normalize(facing);
   vec3 c;
   // A hair inside the shape itself, which its rounded shoulder is not quite.

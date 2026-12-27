@@ -2,9 +2,11 @@ package crossy.ui.floor
 
 import android.graphics.Bitmap
 import androidx.test.platform.app.InstrumentationRegistry
+import crossy.floor.FloorFrame
 import crossy.floor.FloorWorld
 import crossy.floor.V2
 import crossy.floor.hand
+import crossy.floor.letGoHand
 import crossy.floor.pressBell
 import crossy.floor.pressHand
 import crossy.floor.raiseTable
@@ -34,7 +36,6 @@ class FloorStills {
     )
 
     private val only: String? = InstrumentationRegistry.getArguments().getString("stills")
-    private val folder = File(FloorBench.context.getExternalFilesDir(null), "stills").apply { mkdirs() }
 
     private fun both(name: String, count: Int, pose: FloorWorld.() -> Unit) =
         listOf(false, true).map { Still("$name-${if (it) "night" else "day"}", count, it, pose = pose) }
@@ -139,7 +140,7 @@ class FloorStills {
         for (still in counts + held + table + turning + kept + going + swing + hint + bell + sun + playing) {
             if (only !in still.name && only != "all") continue
             val bench = FloorBench(still.count, still.isDark)
-            bench.press(FloorPressed("November 30, 2026", listOf("You", "Ivo", "Sena Aydın", "Tomas"), "189 squares"))
+            if ("back" in still.name) bench.back(FloorBack(FloorWords(FloorFixture.PEOPLE, FloorFixture.YOU).back(FloorFixture.answer(25).tiles.getValue(7)), still.isDark))
             write(bench.draw(bench.world(still.pose), chairs = still.chairs), still.name)
             bench.close()
         }
@@ -157,5 +158,50 @@ class FloorStills {
         }
     }
 
-    private fun write(picture: Bitmap, name: String) = File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    /** The hard backs in the hand, on two sizes of phone, and one of them turned. */
+    @Test
+    fun backs() {
+        assumeTrue("not asked for", only == "backs" || only == "all")
+        val answer = FloorHard.answer
+        val laid = FloorLaid.of(answer.stones, answer.tiles)
+        val large = FloorBench.FRAME.copy(size = V2(440f, 956f))
+        val small = FloorBench.FRAME.copy(size = V2(320f, 640f), top = 96f)
+        for (isDark in listOf(false, true)) for (isLong in listOf(false, true)) {
+            val words = FloorWords(FloorHard.people(isLong), FloorFixture.YOU)
+            val bench = FloorBench(answer.stones.size, isDark, animals = false, laid = laid)
+            for ((i, id) in FloorHard.IDS.withIndex()) {
+                if (isLong && id !in listOf("nine", "twelve", "eight", "four")) continue
+                bench.back(FloorBack(words.back(answer.tiles.getValue(i + 1)), isDark))
+                val name = "back-$id${if (isLong) "-long" else ""}-${if (isDark) "night" else "day"}"
+                fun over(frame: FloorFrame) = bench.world {
+                    this.frame = frame
+                    runOut()
+                    takeUp(i)
+                    run(3f)
+                    turnOver()
+                    run(4f)
+                }
+                val chairs = FloorChair.of(words.people, words.you)
+                val world = over(large)
+                write(bench.draw(world, scale = 3f, chairs = chairs), name)
+                if (id in listOf("four", "nine", "mini")) write(bench.draw(over(small), chairs = chairs), "$name-small")
+                if (id != "four" || isLong) continue
+                // As far past its back as a finger takes it, and back.
+                for (step in 0..7) {
+                    world.pressHand(world.hand.middle)
+                    world.turnHand(V2(world.hand.radius * (0.1f * (step - 1)), world.hand.radius * 0.06f * (step - 4)))
+                    world.step(1f / 120)
+                    write(bench.draw(world, chairs = chairs), "back-turning-$step-${if (isDark) "night" else "day"}")
+                    world.letGoHand(V2.ZERO, wasTap = false)
+                    world.run(4f)
+                }
+            }
+            bench.close()
+        }
+    }
+
+    companion object {
+        val folder = File(FloorBench.context.getExternalFilesDir(null), "stills").apply { mkdirs() }
+        fun write(picture: Bitmap, name: String) = File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }

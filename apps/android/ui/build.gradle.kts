@@ -15,6 +15,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
+    // What the back of a puzzle is to look like, for the pictures an emulator draws to be laid beside (FloorBackTests).
+    sourceSets.getByName("androidTest").assets.srcDirs(rootProject.file("../../design/crews/long-player"), rootProject.file("../../vectors/long-player"))
     // The pure render helpers (CellFill, GridGeometry, InputActions) are JVM-testable with no
     // device: their smoke tests run on JUnit 5 as plain unit tests, matching the JVM modules.
     testOptions {

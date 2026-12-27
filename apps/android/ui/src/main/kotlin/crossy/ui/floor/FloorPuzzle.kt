@@ -96,9 +96,6 @@ internal class FloorLook(private val on: GridGround) {
     /** The bell's, matt: the only metal here, with today's stop on the table. */
     val brass = if (isDark) V3(0.86f, 0.74f, 0.52f) else V3(0.84f, 0.7f, 0.45f)
 
-    /** Words pressed into clay. */
-    val pressed = if (isDark) V3(0.15f, 0.17f, 0.22f) else V3(0.42f, 0.37f, 0.29f)
-
     /** The roster's twelve on this ground, and last somebody nobody remembers. */
     val people: List<V3> = IdentityRoster.colors.map { on.rosterColor(it).light() } +
         if (isDark) V3(0.41f, 0.43f, 0.47f) else V3(0.55f, 0.55f, 0.53f)

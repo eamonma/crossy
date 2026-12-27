@@ -60,16 +60,16 @@ internal class FloorSolid(shape: FloorShape) {
 internal class FloorKit(private val steps: FloorSteps, sources: Map<String, FloorShaders.Source> = SOURCES) {
     enum class Name(val samplers: List<String>) {
         GROUND(listOf("uCaustic")), SHADE(emptyList()),
-        SLAB(listOf("uCaustic", "uField", "uBlocks", "uWords", "uPictures", "uSquares")), SOLID(listOf("uCaustic")),
+        SLAB(listOf("uCaustic", "uField", "uBlocks", "uPictures", "uSquares")), SOLID(listOf("uCaustic")),
         THROWN(listOf("uPictures")), FIGURE(listOf("uPictures")), COPY(listOf("uScene")), GEM(listOf("uScene", "uBoard")),
         FIELD(listOf("uSquares")), BLOCKS(listOf("uSquares")),
 
-        // The crystal's shoulder drawn finer, and the light and shade it throws on the floor.
-        EDGE(listOf("uScene", "uBoard")), CAUSTIC(emptyList()), KEPT(emptyList()), SOFT(listOf("uNet")),
+        // What is on the back of a puzzle, the crystal's shoulder drawn finer, and the light and shade it throws on the floor.
+        BACK(listOf("uShape", "uCoat")), EDGE(listOf("uScene", "uBoard")), CAUSTIC(emptyList()), KEPT(emptyList()), SOFT(listOf("uNet")),
         ;
 
         val key = name.lowercase()
-        val isFinish: Boolean get() = this >= EDGE
+        val isFinish: Boolean get() = this >= BACK
     }
 
     private val sources = HashMap(sources)
@@ -114,7 +114,7 @@ internal class FloorKit(private val steps: FloorSteps, sources: Map<String, Floo
         val SOURCES: Map<String, FloorShaders.Source> = with(FloorShaders) {
             mapOf(
                 "ground" to ground, "shade" to shade, "slab" to slab, "solid" to solid, "thrown" to thrown, "figure" to figure, "copy" to copy,
-                "gem" to gem, "field" to field, "blocks" to blocks, "edge" to edge, "caustic" to caustic, "kept" to kept, "soft" to soft,
+                "gem" to gem, "field" to field, "blocks" to blocks, "back" to back, "edge" to edge, "caustic" to caustic, "kept" to kept, "soft" to soft,
             )
         }
     }

@@ -41,9 +41,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** [does]: something done by itself once the floor is up, for a picture of it: take, over, table, back or play. */
+/** [hard]: the puzzles whose backs are the hard ones, "long" with everybody's name a long one. [pick]: which puzzle, from 1. [does]: something done by itself once the floor is up, for a picture of it: take, over, table, back or play. */
 @Composable
-fun FloorLabScreen(startsAt: Int, isCalmAtFirst: Boolean, showsTimesAtFirst: Boolean, isSpoken: Boolean, does: String?, setDark: (Boolean) -> Unit, onDone: () -> Unit) {
+fun FloorLabScreen(startsAt: Int, isCalmAtFirst: Boolean, showsTimesAtFirst: Boolean, isSpoken: Boolean, does: String?, hard: String?, pick: Int?, setDark: (Boolean) -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
     val stage = remember { FloorStage(context) }
     DisposableEffect(stage) { onDispose { stage.close() } }
@@ -51,21 +51,23 @@ fun FloorLabScreen(startsAt: Int, isCalmAtFirst: Boolean, showsTimesAtFirst: Boo
     var count by remember { mutableStateOf(startsAt) }
     var isCalm by remember { mutableStateOf(isCalmAtFirst) }
     var showsTimes by remember { mutableStateOf(showsTimesAtFirst) }
+    var hardly by remember { mutableStateOf(hard) }
     var made by remember { mutableStateOf<Pair<FloorLaid, FloorFixture.Answer>?>(null) }
     var opened by remember { mutableStateOf<String?>(null) }
     var isChoosing by remember { mutableStateOf(false) }
-    LaunchedEffect(count) {
-        made = withContext(Dispatchers.Default) { FloorFixture.answer(count).let { FloorLaid.of(it.stones, it.tiles) to it } }
+    LaunchedEffect(count, hardly) {
+        made = withContext(Dispatchers.Default) { (if (hardly == null) FloorFixture.answer(count) else FloorHard.answer).let { FloorLaid.of(it.stones, it.tiles) to it } }
     }
     LaunchedEffect(does) {
         if (does == null) return@LaunchedEffect
         while (!stage.sight.hasDrawn) delay(100)
         delay(3500)
         val world = stage.world ?: return@LaunchedEffect
+        val index = pick?.minus(1) ?: (count * 3 / 5)
         when (does) {
-            "take" -> stage.takeUp(count * 3 / 5)
+            "take" -> stage.takeUp(index)
             "over" -> {
-                stage.takeUp(count * 3 / 5)
+                stage.takeUp(index)
                 delay(2500)
                 stage.turnOver()
             }
@@ -98,16 +100,19 @@ fun FloorLabScreen(startsAt: Int, isCalmAtFirst: Boolean, showsTimesAtFirst: Boo
         }
         return
     }
+    val crew = remember(hardly) { hardly?.let { FloorHard.people(isLong = it == "long") } ?: FloorFixture.PEOPLE }
     Box(Modifier.fillMaxSize()) {
         FloorScreen(
-            stage, made?.first, made?.second?.tiles.orEmpty(), remember { FloorWords(FloorFixture.PEOPLE, FloorFixture.YOU) }, FloorFixture.chairs, ground,
+            stage, made?.first, made?.second?.tiles.orEmpty(), remember(crew) { FloorWords(crew, FloorFixture.YOU) }, remember(crew) { FloorChair.of(crew, FloorFixture.YOU) }, ground,
             name = "The lab's crew", onBack = onDone, onOpen = { opened = CrewWords.puzzle(it.face) }, showsTimes = showsTimes, onThree = { showsTimes = !showsTimes },
             isCalmed = isCalm, isSpoken = isSpoken || rememberIsSpoken(),
         )
         Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 8.dp)) {
             TextButton({ isChoosing = true }) { Text("$count", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = ground.tokens.ink.toColor()) }
             DropdownMenu(isChoosing, { isChoosing = false }) {
-                for (n in FloorFixture.COUNTS) DropdownMenuItem({ Text(if (n == 1) "1 puzzle" else "$n puzzles") }, { count = n; isChoosing = false })
+                for (n in FloorFixture.COUNTS) DropdownMenuItem({ Text(if (n == 1) "1 puzzle" else "$n puzzles") }, { count = n; hardly = null; isChoosing = false })
+                DropdownMenuItem({ Text("The hard backs") }, { hardly = "1"; isChoosing = false })
+                DropdownMenuItem({ Text("The same, with long names") }, { hardly = "long"; isChoosing = false })
                 HorizontalDivider()
                 DropdownMenuItem({ Text(if (ground.isDark) "Day" else "Night") }, { setDark(!ground.isDark); isChoosing = false })
                 DropdownMenuItem({ Text(if (isCalm) "Full motion" else "Less motion") }, { isCalm = !isCalm; isChoosing = false })

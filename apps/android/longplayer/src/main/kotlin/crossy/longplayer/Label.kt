@@ -23,9 +23,9 @@ internal fun labelOf(title: String, facts: List<String>, r: Double, own: OwnWidt
     fun over(line: Int, of: Int, high: Double) = -n.title.from - (of - 1 - line) * high * n.title.lines
     fun under(line: Int, high: Double) = n.facts.from + high + line * high * n.facts.lines
 
-    val name = titleOver(title.split(" "), { of, high -> List(of) { room(over(it, of, high), high) } }, own)
+    val top = titleOver(title.split(" "), { of, high -> List(of) { room(over(it, of, high), high) } }, own)
     val below = factsUnder(facts, { line, high -> room(under(line, high), high) }, own)
-    return name.lines.mapIndexed { i, line -> LabelLine(line, name.high, over(i, name.lines.size, name.high)) } +
+    return top.lines.mapIndexed { i, line -> LabelLine(line, top.high, over(i, top.lines.size, top.high)) } +
         below.lines.mapIndexed { i, line -> LabelLine(line, below.high, under(i, below.high)) }
 }
 

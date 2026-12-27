@@ -13,6 +13,7 @@ internal object Floors {
             FloorStone(4, x = -2, y = 28, cols = 5, rows = 5),
         ),
     )
+    val turns = FloorTurns(past = 0.7f, tips = 0.5f)
     val phone = FloorFrame(V2(440f, 956f), top = 116f, left = 12f, bottom = 60f, right = 12f)
 
     /** So many dailies in rows, as wide as they are high, with the table's own place in the middle. */
@@ -21,7 +22,7 @@ internal object Floors {
         return FloorPlan(places.take(count).mapIndexed { i, (x, y) -> FloorStone(i + 1, x * 19 - 7, y * 19 - 7, 15, 15) })
     }
 
-    fun world(plan: FloorPlan = few, animals: List<FloorWorld.Standing> = emptyList()) = FloorWorld(plan, emptyList()).apply {
+    fun world(plan: FloorPlan = few, animals: List<FloorWorld.Standing> = emptyList()) = FloorWorld(plan, emptyList(), turns).apply {
         frame = phone
         stand(animals)
     }

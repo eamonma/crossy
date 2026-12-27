@@ -14,6 +14,10 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
+/** How far past its back a finger turns a puzzle, and how far it tips it either way, in radians. How far that is belongs
+ *  to what is on the back, whose sheen is there to be played with, so whoever draws that says. */
+class FloorTurns(val past: Float = 0f, val tips: Float = 0f)
+
 class FloorHeld internal constructor(val slab: Int) {
     /** How far up it is: 0 in its place, 1 in the hand. */
     internal val rise = Spring()
@@ -28,6 +32,7 @@ class FloorHeld internal constructor(val slab: Int) {
     val turn: Float get() = turning.at
     internal var turnsTo = 0f
     internal val tipping = Spring()
+    val tipped: Float get() = tipping.at
 
     /** Seconds into its swing past flat, which shows each time it comes up that it has another side; how it was turned when
      *  that began, and whether it is on its way back from it. */
@@ -216,8 +221,8 @@ fun FloorWorld.turnHand(far: V2) {
     val radius = hand.radius
     held.isPressed = false
     // Its skin goes with the finger.
-    held.turning.rest(clamp(from.x + far.x / (radius * 0.92f), -FloorHeld.TAKES - 0.12f, FloorHeld.HALF + 0.3f))
-    held.tipping.rest(clamp(from.y + far.y / (radius * 1.5f), -0.5f, 0.5f))
+    held.turning.rest(clamp(from.x + far.x / (radius * 0.92f), -FloorHeld.TAKES - 0.12f, FloorHeld.HALF + turns.past))
+    held.tipping.rest(clamp(from.y + far.y / (radius * 1.5f), -turns.tips, turns.tips))
     held.isBeingPlayed = held.turn < -0.04f
     held.alongTo = if (held.isBeingPlayed) clamp(1 + (held.turn + 0.04f) / (FloorHeld.TAKES - 0.04f), 0f, 1f) else 1f
 }

@@ -8,20 +8,22 @@ import crossy.floor.V2
 import crossy.floor.V3
 import crossy.floor.stand
 import crossy.ui.GridGround
+import crossy.ui.copy.CopyRuntime
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 /** A made-up floor with something to draw it with and nothing on the screen. The twin of what iOS FloorRendererTests
  *  sets up for each. */
-internal class FloorBench(val count: Int, val isDark: Boolean, animals: Boolean = true, private val shop: FloorShop = shop()) {
+internal class FloorBench(
+    val count: Int, val isDark: Boolean, animals: Boolean = true, private val shop: FloorShop = shop(), val laid: FloorLaid = FloorFixture.laid(count),
+) {
     val look = FloorLook(if (isDark) GridGround.OBSERVATORY else GridGround.STUDIO)
-    val laid = FloorFixture.laid(count)
     private val kinds = laid.standing().map { it.kind }.withIndex().associate { it.value to it.index }.takeIf { animals }.orEmpty()
     private var renderer: FloorRenderer? = null
-    private var hasWords = false
+    private var back: Int? = null
 
-    fun world(change: FloorWorld.() -> Unit = {}): FloorWorld = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(look.people) }).apply {
+    fun world(change: FloorWorld.() -> Unit = {}): FloorWorld = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(look.people) }, laid.turns).apply {
         frame = FRAME
         isDark = this@FloorBench.isDark
         if (kinds.isNotEmpty()) stand(laid.standing())
@@ -34,13 +36,23 @@ internal class FloorBench(val count: Int, val isDark: Boolean, animals: Boolean 
         made.lay(laid.puzzles)
         for ((kind, layer) in kinds) made.add(layer, FloorPicture.porcelain(context, kind)!!)
     }
-    fun press(words: FloorPressed) = on {
-        renderer().press(FloorPicture.words(words, look))
-        hasWords = true
+
+    /** Baked and sent, for whatever puzzle is in the hand from now on. */
+    fun back(back: FloorBack) {
+        val baked = bakeWhole(back)
+        val id = (this.back ?: 0) + 1
+        on { renderer().keep(id, baked) }
+        this.back = id
+    }
+
+    /** The back alone, as the crystal is given it to look at. */
+    fun seen(turn: Float, tip: Float, size: V2): Bitmap {
+        val light = FloatArray(FloorBackLight.NUMBERS).also { FloorBackLight.fill(it, FloorFixture.held(turn, tip), isDark, size, there = 1f) }
+        return FloorGlimpse.bitmap(on { renderer().readBack(back, light) }, FloorBacks.SIDE, FloorBacks.SIDE)
     }
 
     fun draw(world: FloorWorld, scale: Float = 2f, chairs: List<FloorChair> = FloorFixture.chairs): Bitmap {
-        val numbers = FloorNumbers().apply { fill(world, look, laid.puzzles, chairs, kinds, hasWords) }
+        val numbers = FloorNumbers().apply { fill(world, look, laid.puzzles, chairs, kinds, back = this@FloorBench.back) }
         val wide = (world.frame.size.x * scale).roundToInt()
         val high = (world.frame.size.y * scale).roundToInt()
         val read = on { renderer().draw(numbers, wide, high, onScreen = false).read() }
@@ -55,6 +67,9 @@ internal class FloorBench(val count: Int, val isDark: Boolean, animals: Boolean 
     }
 
     companion object {
+        init {
+            CopyRuntime.install(InstrumentationRegistry.getInstrumentation().targetContext)
+        }
         val context get() = InstrumentationRegistry.getInstrumentation().targetContext
         val FRAME = FloorFrame(V2(411f, 914f), top = 116f, left = 12f, bottom = 136f, right = 12f)
 
