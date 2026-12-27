@@ -1,0 +1,201 @@
+{
+  "purpose": "Whether an ask reaches a phone and whether it makes a sound there (PROTOCOL.md section 12h). None of it is ever visible to whoever asked.",
+  "muted": [
+    {
+      "name": "nothing is muted",
+      "given": {
+        "room": false,
+        "crew": null,
+        "inRoom": true,
+        "shared": []
+      },
+      "then": {
+        "muted": false
+      }
+    },
+    {
+      "name": "they muted the room",
+      "given": {
+        "room": true,
+        "crew": null,
+        "inRoom": true,
+        "shared": []
+      },
+      "then": {
+        "muted": true
+      }
+    },
+    {
+      "name": "they muted the room's crew",
+      "given": {
+        "room": false,
+        "crew": "muted",
+        "inRoom": true,
+        "shared": []
+      },
+      "then": {
+        "muted": true
+      }
+    },
+    {
+      "name": "the room's crew went quiet by itself, which they did not choose",
+      "given": {
+        "room": false,
+        "crew": "quiet",
+        "inRoom": true,
+        "shared": []
+      },
+      "then": {
+        "muted": false
+      }
+    },
+    {
+      "name": "the room's crew is on",
+      "given": {
+        "room": false,
+        "crew": "on",
+        "inRoom": true,
+        "shared": []
+      },
+      "then": {
+        "muted": false
+      }
+    },
+    {
+      "name": "in the room, muting a crew shared with whoever asked is not muting the room",
+      "given": {
+        "room": false,
+        "crew": null,
+        "inRoom": true,
+        "shared": ["muted"]
+      },
+      "then": {
+        "muted": false
+      }
+    },
+    {
+      "name": "outside the room, the one crew they share is muted",
+      "given": {
+        "room": false,
+        "crew": null,
+        "inRoom": false,
+        "shared": ["muted"]
+      },
+      "then": {
+        "muted": true
+      }
+    },
+    {
+      "name": "outside the room, every crew they share is muted",
+      "given": {
+        "room": false,
+        "crew": null,
+        "inRoom": false,
+        "shared": ["muted", "muted"]
+      },
+      "then": {
+        "muted": true
+      }
+    },
+    {
+      "name": "outside the room, one of the crews they share is not muted",
+      "given": {
+        "room": false,
+        "crew": null,
+        "inRoom": false,
+        "shared": ["muted", "on"]
+      },
+      "then": {
+        "muted": false
+      }
+    },
+    {
+      "name": "outside the room, a crew that went quiet by itself is not a muted one",
+      "given": {
+        "room": false,
+        "crew": null,
+        "inRoom": false,
+        "shared": ["muted", "quiet"]
+      },
+      "then": {
+        "muted": false
+      }
+    },
+    {
+      "name": "outside a room of a crew they muted, whatever else they share",
+      "given": {
+        "room": false,
+        "crew": "muted",
+        "inRoom": false,
+        "shared": ["muted", "on"]
+      },
+      "then": {
+        "muted": true
+      }
+    },
+    {
+      "name": "outside the room, which they muted, whatever crews say",
+      "given": {
+        "room": true,
+        "crew": null,
+        "inRoom": false,
+        "shared": ["on"]
+      },
+      "then": {
+        "muted": true
+      }
+    }
+  ],
+  "sounds": [
+    {
+      "name": "the first ask from a room",
+      "given": {
+        "soundedAt": null,
+        "now": "2026-12-27T20:00:00.000Z"
+      },
+      "then": {
+        "sounds": true
+      }
+    },
+    {
+      "name": "another a minute later",
+      "given": {
+        "soundedAt": "2026-12-27T20:00:00.000Z",
+        "now": "2026-12-27T20:01:00.000Z"
+      },
+      "then": {
+        "sounds": false
+      }
+    },
+    {
+      "name": "just inside five minutes",
+      "given": {
+        "soundedAt": "2026-12-27T20:00:00.000Z",
+        "now": "2026-12-27T20:04:59.999Z"
+      },
+      "then": {
+        "sounds": false
+      }
+    },
+    {
+      "name": "five minutes after the last that sounded",
+      "given": {
+        "soundedAt": "2026-12-27T20:00:00.000Z",
+        "now": "2026-12-27T20:05:00.000Z"
+      },
+      "then": {
+        "sounds": true
+      }
+    },
+    {
+      "name": "times are times and not text",
+      "given": {
+        "soundedAt": "2026-12-27T20:00:00Z",
+        "now": "2026-12-27T20:05:00.000Z"
+      },
+      "then": {
+        "sounds": true
+      }
+    }
+  ]
+}

@@ -6,6 +6,7 @@
 import type { AuthPort, Identity } from "@crossy/auth";
 import type { Analytics } from "./analytics/analytics";
 import type { FeatureFlags } from "./analytics/feature-flags";
+import type { AskTeller } from "./asks/port";
 import type { InvitationNotifier } from "./crews/push";
 import type { RoomPresence } from "./crews/presence";
 import type { Db } from "./db/client";
@@ -93,6 +94,11 @@ export interface AppDeps {
    * it with the notifier above.
    */
   readonly invitationNotifier?: Pick<InvitationNotifier, "written">;
+  /**
+   * What tells somebody that they were asked about a clue (PROTOCOL.md section 12h). Omit and nobody is
+   * told; the ask still waits where they will find it. The composition root sets it with the notifier above.
+   */
+  readonly askTeller?: Pick<AskTeller, "written">;
   /**
    * Vendor identity admin port for account deletion. Omit to skip the vendor call (the
    * API-owned tombstone still runs); the composition root sets the real adapter at M3b.

@@ -10,7 +10,10 @@ plugins {
 android {
     namespace = "crossy.ui"
     compileSdk = 36
-    defaultConfig { minSdk = 29 }
+    defaultConfig {
+        minSdk = 29
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
     buildFeatures { compose = true }
     // The pure render helpers (CellFill, GridGeometry, InputActions) are JVM-testable with no
     // device: their smoke tests run on JUnit 5 as plain unit tests, matching the JVM modules.
@@ -45,6 +48,8 @@ dependencies {
     implementation(project(":crews"))
     // What may be typed for Slop, and what a waiting room's answer draws.
     implementation(project(":slop"))
+    // How a crew's floor moves, which crossy.ui.floor draws.
+    implementation(project(":floor"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
@@ -69,4 +74,7 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.junit4)
     testRuntimeOnly(libs.junit.vintage.engine)
+    // On an emulator: the floor drawn by OpenGL, and points of it read back (FloorRendererTests).
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.junit)
 }

@@ -6,7 +6,8 @@ import simd
 
 public struct FloorAnimal: Sendable {
     public let kind: String
-    /// Its own place, on the puzzle it was earned at.
+    /// The puzzle it was earned at, and its own place on that.
+    var slab: Int
     var home: SIMD2<Float>
     public internal(set) var at: SIMD2<Float>
     var speed = SIMD2<Float>(0, 0)
@@ -26,7 +27,7 @@ public struct FloorAnimal: Sendable {
     var goesHome = false
     /// It stepped off a puzzle that was taken up, and goes back when that is down.
     var hasStoodAside = false
-    /// It is not here at the time the table is turned to.
+    /// It is not here at the time the table has come to stand at.
     var isLeaving = false
 }
 
@@ -36,11 +37,13 @@ extension FloorWorld {
         let kind = rider.map { herd[$0].kind }
         var next = all.map { one -> FloorAnimal in
             guard var known = herd.first(where: { $0.kind == one.kind }) else {
-                return FloorAnimal(kind: one.kind, home: one.spot, at: one.spot)
+                return FloorAnimal(kind: one.kind, slab: one.slab, home: one.spot, at: one.spot)
             }
-            known.isLeaving = false
-            // Another puzzle is where it stands now, so it leaves wherever it was and walks there.
+            (known.isLeaving, known.slab) = (false, one.slab)
+            // Another puzzle is where it stands now, so it leaves wherever it was and walks there. One that went
+            // with its own is there when it is seen again.
             if known.home != one.spot { (known.home, known.goesHome) = (one.spot, true) }
+            if known.here < 0.02 { (known.at, known.speed, known.isSliding, known.goesHome) = (one.spot, .zero, false, false) }
             return known
         }
         for var gone in herd where !next.contains(where: { $0.kind == gone.kind }) && gone.here > 0.02 {
@@ -125,7 +128,8 @@ extension FloorWorld {
         var isBusy = false
         for index in herd.indices {
             var animal = herd[index]
-            let there: Float = animal.isLeaving ? 0 : 1
+            // It goes with its puzzle, and comes back with that.
+            let there: Float = animal.isLeaving || animal.slab >= shown ? 0 : 1
             if animal.here != there {
                 isBusy = true
                 animal.here = abs(animal.here - there) < 0.01 ? there : ease(animal.here, to: there, rate: 10, dt)

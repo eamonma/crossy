@@ -11,6 +11,8 @@ struct AroundLine: View {
     let person: RosterMember
     let isSelf: Bool
     let squares: Int
+    /// The puzzle is solved, so its colours are settled and there is no square to go to.
+    var isOver = false
     /// What is said of your own colour (YourColour.says).
     let yours: String
     let ground: GridGround
@@ -29,14 +31,14 @@ struct AroundLine: View {
         IdentityRoster.slot(forWireColor: person.wireColor) ?? IdentityRoster.slot(for: person.userId)
     }
     private var title: String {
-        if isSelf { return Copy.room.around.yourColour }
+        if isSelf { return isOver ? Copy.room.you : Copy.room.around.yourColour }
         return person.displayName.isEmpty ? Copy.common.someone : person.displayName
     }
 
     private var facts: [String] {
-        guard !isSelf else { return [yours] }
-        return [RosterList.stateWord(person), ColourWords.title(slot)].compactMap { $0 }
-            + (squares > 0 ? [Copy.room.around.squares(count: squares)] : [])
+        let count = squares > 0 ? [Copy.room.around.squares(count: squares)] : []
+        guard !isSelf else { return isOver ? [ColourWords.title(slot)] + count : [yours] }
+        return [RosterList.stateWord(person), ColourWords.title(slot)].compactMap { $0 } + count
     }
 
     var body: some View {

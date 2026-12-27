@@ -425,8 +425,8 @@ test("on a phone the log takes one gesture: a drag from a word moves the log and
   const track = () =>
     a.evaluate(
       () =>
-        (document.querySelector(".ec-rows[role=group]") as HTMLElement | null)
-          ?.style.transform ?? "",
+        (document.querySelector(".ec-rows") as HTMLElement | null)?.style
+          .transform ?? "",
     );
 
   // A drag that starts on a word's squares moves the log and opens nothing.
@@ -559,8 +559,8 @@ test("the room fits the window and a wheel over the log moves the log, never the
     const track = () =>
       a.evaluate(
         () =>
-          (document.querySelector(".ec-rows[role=group]") as HTMLElement | null)
-            ?.style.transform ?? "",
+          (document.querySelector(".ec-rows") as HTMLElement | null)?.style
+            .transform ?? "",
       );
     // At rest the log stands at its end: a wheel down there has nowhere to go.
     const atEnd = await wheels(240, 8);
@@ -807,7 +807,7 @@ test("INV-6: a person who joined after completion is refused the keystrokes and 
   expect(answers.get("keystrokes")).toBe(403);
   // No play control, no log, and a board with letters and no owner tint.
   await expect(playButton(c)).toHaveCount(0);
-  await expect(c.locator(".ec-rows[role=group]")).toHaveCount(0);
+  await expect(c.locator(".ec-log")).toHaveCount(0);
   expect(
     await c.evaluate(
       () =>

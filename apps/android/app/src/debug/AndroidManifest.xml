@@ -48,6 +48,20 @@
             android:windowSoftInputMode="adjustResize"
             android:exported="true"
             android:theme="@style/Theme.Crossy" />
+        <!-- The floor lab (FloorLabActivity): a crew's floor of made-up puzzles. A link opens it too, for a phone
+             with no computer beside it. -->
+        <activity
+            android:name=".FloorLabActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode"
+            android:exported="true"
+            android:theme="@style/Theme.Crossy">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="crossy" android:host="debug" />
+            </intent-filter>
+        </activity>
         <!-- The notifications lab (NotificationsLabActivity): an invitation's notification, and Firebase. -->
         <activity
             android:name=".NotificationsLabActivity"

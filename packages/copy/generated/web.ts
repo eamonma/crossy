@@ -408,6 +408,143 @@ export const arrival = {
   },
 } as const;
 
+export const asking = {
+  menu: {
+    /**
+     * Show everyone here
+     * Note: First item in the menu of a held clue. It calls the room to the clue, which lights the clue up for everybody who is in the room now. The heading over it is the clue's name and text.
+     */
+    everyone: "Show everyone here",
+    /**
+     * Ask one person
+     * Note: Heading in the same menu over the faces and names of the other people of the room, those who are away first. Left out when the reader is alone in the room. Pressing a name asks that person about the clue.
+     */
+    people: "Ask one person",
+    /**
+     * Ask {name} about {label}
+     * Note: Spoken label of one person in that menu, on the list of people from the reader's crews, and on a face beside the line that says the room was called. Pressing asks the person. name is the person's, label the clue's name, like "36 Down".
+     */
+    person: (args: { name: string; label: string }): string => "Ask " + args.name + " about " + args.label,
+    /**
+     * Ask someone from your crews
+     * Note: Last item in the menu of a held clue. It opens a list of people who share a crew with the reader and are not in the room. Left out when there is nobody.
+     */
+    crews: "Ask someone from your crews",
+    /**
+     * Ask about {label}
+     * Note: Names the action that opens the menu of a clue without holding, for VoiceOver, TalkBack and the keyboard, and the heading of the list of people from the reader's crews. label is the clue's name, like "36 Down".
+     */
+    ask: (args: { label: string }): string => "Ask about " + args.label,
+    /**
+     * Ask about the clue
+     * Note: In the list of keyboard shortcuts, the name of the key that opens the menu of the clue the cursor is on.
+     */
+    shortcut: "Ask about the clue",
+  },
+  crews: {
+    /**
+     * Whoever you ask can join the room and solve with you.
+     * Note: One quiet line on the list of people from the reader's crews who are not in the room. Being asked lets a person into the room without its link.
+     */
+    note: "Whoever you ask can join the room and solve with you.",
+  },
+  /**
+   * Asked {name} about {label}
+   * Note: One quiet line for the person who asked, for a couple of seconds. The same words whatever becomes of the question, and nothing follows. name is the person asked, label the clue's name, like "36 Down".
+   */
+  sent: (args: { name: string; label: string }): string => "Asked " + args.name + " about " + args.label,
+  failed: {
+    /**
+     * You just asked {name}. Wait a minute to ask again.
+     * Note: Shown in place of the line that says who was asked, when the reader asked the same person less than a minute ago. name is that person.
+     */
+    soon: (args: { name: string }): string => "You just asked " + args.name + ". Wait a minute to ask again.",
+    /**
+     * You asked a lot in a short time. Wait a minute to ask again.
+     * Note: Shown when the reader asked many people in one minute, and the last one was not the same person as before.
+     */
+    often: "You asked a lot in a short time. Wait a minute to ask again.",
+    /**
+     * {label} is filled in.
+     * Note: Shown when every square of the clue got a letter before the question was sent, so nobody was asked. label is the clue's name, like "36 Down".
+     */
+    filledIn: (args: { label: string }): string => args.label + " is filled in.",
+    /**
+     * {name} isn't in the room or in your crews.
+     * Note: Shown when the person can't be asked, since they are neither in the room nor in a crew with the reader any more. name is that person.
+     */
+    person: (args: { name: string }): string => args.name + " isn’t in the room or in your crews.",
+  },
+  /**
+   * {names} asked you about {label}
+   * Note: Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down".
+   */
+  asked: (args: { names: string; label: string }): string => args.names + " asked you about " + args.label,
+  /**
+   * {names} asked you about {label}: {clue}
+   * Note: Spoken by a screen reader, quietly and never over the person's own typing, when somebody asks while the reader is in the room. names and label as in asking.asked; clue is the clue's text.
+   */
+  askedClue: (args: { names: string; label: string; clue: string }): string => args.names + " asked you about " + args.label + ": " + args.clue,
+  /**
+   * {names} asked you
+   * Note: Short form on the clue itself, where the clue's name stands beside the line already. names as in asking.asked. Leave out the words and keep the faces when there is no room.
+   */
+  tag: (args: { names: string }): string => args.names + " asked you",
+  /**
+   * Go to {label}
+   * Note: Spoken label of the line that says who asked, when the reader's cursor is on another clue. It moves the reader's own cursor. label is the clue's name, like "36 Down".
+   */
+  goTo: (args: { label: string }): string => "Go to " + args.label,
+  arrived: {
+    /**
+     * {label} is filled in now.
+     * Note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
+     */
+    filledIn: (args: { label: string }): string => args.label + " is filled in now.",
+  },
+  /**
+   * The puzzle is over, or the person who asked has left the room.
+   * Note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the two is true, and Crossy does not say which.
+   */
+  ended: "The puzzle is over, or the person who asked has left the room.",
+  home: {
+    /**
+     * {count, plural, one {{names} asked you about {count} clue} other {{names} asked you about {count} clues}}
+     * Note: On a room's card on home, when more than one clue waits for the reader in the room. One clue is asking.asked, which names the clue. names is everybody who asked, joined with common.list; count is how many clues.
+     */
+    many: (args: { names: string; count: number }): string => {
+      switch (plural.select(args.count)) {
+        case "one":
+          return args.names + " asked you about " + integer.format(args.count) + " clue";
+        default:
+          return args.names + " asked you about " + integer.format(args.count) + " clues";
+      }
+    },
+    /**
+     * Join
+     * Note: Button on the card of a room the reader is asked in and not in yet. It brings the reader into the room, on the clue. The card names the room.
+     */
+    join: "Join",
+  },
+  mute: {
+    /**
+     * Mute this room
+     * Note: Button under the notification of an iPhone and an Android phone, on a room's card on home, and on web in a room's menu. No phone is sent anything more about the clues of the room. The question stays in the room and on home, and whoever asked is not told.
+     */
+    mute: "Mute this room",
+    /**
+     * Unmute this room
+     * Note: Takes the place of Mute this room once the room is muted, on the room's card and in the room's menu.
+     */
+    unmute: "Unmute this room",
+    /**
+     * Room muted
+     * Note: One quiet line after Mute this room was pressed inside Crossy, for a couple of seconds.
+     */
+    muted: "Room muted",
+  },
+} as const;
+
 export const check = {
   /**
    * Check puzzle
@@ -2556,7 +2693,7 @@ export const crews = {
   finish: {
     /**
      * Make a crew with {names}?
-     * Note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
+     * Note: Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
      */
     title: (args: { names: string }): string => "Make a crew with " + args.names + "?",
     /**
@@ -2643,11 +2780,6 @@ export const crews = {
      * Note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
      */
     keep: "Make a crew",
-    /**
-     * Hide offer
-     * Note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
-     */
-    close: "Hide offer",
     name: {
       /**
        * Make a crew
@@ -4957,9 +5089,14 @@ export const personality = {
   others: (args: { people: string }): string => args.people + ".",
   /**
    * Everyone
-   * Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+   * Note: Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou.
    */
   everyone: "Everyone",
+  /**
+   * Only you
+   * Note: The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page.
+   */
+  onlyYou: "Only you",
   /**
    * What everyone was like
    * Note: Spoken name of the part of a finished room that says what each person was like. Not visible.
@@ -8845,6 +8982,6 @@ export const titles = {
 } as const;
 
 /** Every web string, in English. */
-export const Copy = { analysis, arrival, check, command, common, completion, create, crews, endgame, join, keyboard, party, personality, plan, puzzles, remote, room, rooms, settings, share, shell, site, slop, solve, titles } as const;
+export const Copy = { analysis, arrival, asking, check, command, common, completion, create, crews, endgame, join, keyboard, party, personality, plan, puzzles, remote, room, rooms, settings, share, shell, site, slop, solve, titles } as const;
 
 export type CopyTable = typeof Copy;

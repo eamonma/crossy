@@ -1,5 +1,5 @@
-// `POST /internal/push/invitation` over the session's real listeners (DESIGN.md section 6, D39). It reads
-// no table, so the pool here connects to nothing.
+// `POST /internal/push/invitation` and `POST /internal/games/{id}/asked` over the session's real listeners
+// (DESIGN.md section 6, D39 and D45). Neither reads a table, so the pool here connects to nothing.
 import { afterEach, describe, expect, it } from "vitest";
 import { Pool } from "pg";
 import { createFakeAuthProvider } from "@crossy/auth";
@@ -43,8 +43,9 @@ const ask = (
   base: string,
   body: unknown,
   bearer: string | null = BEARER,
+  path = "/internal/push/invitation",
 ): Promise<Response> =>
-  fetch(`${base}/internal/push/invitation`, {
+  fetch(`${base}${path}`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -137,5 +138,67 @@ describe("an invitation, sent to a phone", () => {
     const split = await start({ phones, internalPort: 0 });
     expect((await ask(split, BODY)).status).toBe(404);
     expect(sent).toEqual([]);
+  });
+});
+
+describe("an ask about a clue, in a room that is asleep", () => {
+  const PATH = `/internal/games/${BODY.gameId}/asked`;
+  const ASKED = {
+    userId: "a1000000-0000-4000-8000-000000000001",
+    by: "a1000000-0000-4000-8000-000000000002",
+    clue: { number: 36, direction: "down" },
+    askedAt: "2026-12-27T20:00:00.000Z",
+    title: "Greg asked you about 36 Down",
+    body: "Sharp turn",
+    sounds: true,
+    devices: BODY.devices,
+  };
+
+  it("goes to each phone, wakes no room, and answers what became of them", async () => {
+    const { phones, sent } = apple({ as: "sent" }, { as: "dead" });
+    const base = await start({ phones });
+    const res = await ask(base, ASKED, BEARER, PATH);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      told: false,
+      sent: 1,
+      failed: 0,
+      dead: [phone(2).token],
+    });
+    expect(sent.map(({ collapseId }) => collapseId)).toEqual([
+      BODY.gameId,
+      BODY.gameId,
+    ]);
+    expect(server!.liveActorCount()).toBe(0);
+  });
+
+  it("is sent to nobody with no phones, for somebody who muted it", async () => {
+    const { phones, sent } = apple();
+    const muted = { ...ASKED, devices: [] };
+    const res = await ask(await start({ phones }), muted, BEARER, PATH);
+    expect(await res.json()).toEqual({
+      told: false,
+      sent: 0,
+      failed: 0,
+      dead: [],
+    });
+    expect(sent).toEqual([]);
+  });
+
+  it("refuses a body that is not one, and a room that is not an id", async () => {
+    const base = await start({});
+    for (const body of [null, {}, { ...ASKED, clue: {} }])
+      expect((await ask(base, body, BEARER, PATH)).status).toBe(400);
+    const odd = "/internal/games/x/asked";
+    expect((await ask(base, ASKED, BEARER, odd)).status).toBe(400);
+  });
+
+  it("is on the private listener alone, behind the same bearer", async () => {
+    const base = await start({});
+    expect((await ask(base, ASKED, null, PATH)).status).toBe(401);
+    expect((await ask(base, ASKED, "wrong", PATH)).status).toBe(403);
+    await server!.close();
+    const split = await start({ internalPort: 0 });
+    expect((await ask(split, ASKED, BEARER, PATH)).status).toBe(404);
   });
 });

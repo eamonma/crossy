@@ -564,7 +564,7 @@
 /* Shown when starting a game with everyone from the last puzzle is refused because another person made them a crew, or added the reader to one, a moment before. */
 "crews.newGame.keptFirst" = "Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.";
 
-/* Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading. */
+/* Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading. */
 "crews.finish.title" = "Make a crew with %1$@?";
 
 /* Under Make a crew with these people. What a crew is for. */
@@ -602,9 +602,6 @@
 
 /* Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it. */
 "crews.finish.keep" = "Make a crew";
-
-/* Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again. */
-"crews.finish.close" = "Hide offer";
 
 /* Heading of the dialog that makes a crew of the people who solved a puzzle. */
 "crews.finish.name.title" = "Make a crew";

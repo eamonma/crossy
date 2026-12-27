@@ -8,11 +8,8 @@ import type { InvitationToSend } from "@crossy/protocol";
 import { ApnsAdapter } from "./apns";
 import type { AlertResult, Http2Transport } from "./apns";
 import type { DataMessage } from "./fcm";
-import {
-  ATTEMPT_WAIT_MS,
-  readInvitationPush,
-  sendInvitation,
-} from "./invitation";
+import { readInvitationPush, sendInvitation } from "./invitation";
+import { ATTEMPT_WAIT_MS } from "./phones";
 
 const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const CREDS = {

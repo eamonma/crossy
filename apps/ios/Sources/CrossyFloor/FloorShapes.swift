@@ -116,28 +116,53 @@ public enum FloorShapes {
         }
     }
 
-    /// The crew's table on one foot, its radius one. The number is 1 on the top.
+    /// The crew's table on one foot, its radius one. The number is 1 on the top and 2 on the sloped edge round
+    /// that, which has the ribs.
     public static func table() -> [FloorCorner] {
         let foot: [SIMD2<Float>] = [
             SIMD2(0, 0), SIMD2(0.52, 0), SIMD2(0.52, 0), SIMD2(0.53, 0.02), SIMD2(0.4, 0.06), SIMD2(0.2, 0.12),
-            SIMD2(0.12, 0.22), SIMD2(0.11, 0.32), SIMD2(0.17, 0.4), SIMD2(0.36, 0.455), SIMD2(0.8, 0.475),
-            SIMD2(0.95, 0.485),
+            SIMD2(0.12, 0.22), SIMD2(0.11, 0.32), SIMD2(0.17, 0.4), SIMD2(0.36, 0.44), SIMD2(0.8, 0.455),
+            SIMD2(0.95, 0.465),
         ]
-        let rim = arc(SIMD2(0.96, 0.525), 0.04, from: -.pi / 2, to: .pi / 2, steps: 6)
-        return thrown(foot + rim + [SIMD2(0.96, tableTop), SIMD2(0, tableTop)], around: 72) { high, far in
-            high > 0.56 && far < 0.96 ? 1 : 0
+        let lip = arc(SIMD2(0.975, 0.49), 0.025, from: -.pi / 2, to: 0, steps: 4)
+        let slope: [SIMD2<Float>] = [SIMD2(1, 0.505), SIMD2(1, 0.505), SIMD2(0.935, tableTop), SIMD2(0.935, tableTop)]
+        return thrown(foot + lip + slope + [SIMD2(0, tableTop)], around: 120) { high, far in
+            high > 0.564 ? 1 : high > 0.506 && far > 0.93 ? 2 : 0
         }
     }
 
-    /// The bell, one high to its shoulder, its lip at nothing.
-    public static func bell() -> [FloorCorner] {
-        let lip = arc(SIMD2(0.51, 0.015), 0.018, from: -2.2, to: 0.6, steps: 5)
-        let side: [SIMD2<Float>] = [
-            SIMD2(0.46, 0.1), SIMD2(0.4, 0.24), SIMD2(0.365, 0.42), SIMD2(0.345, 0.6), SIMD2(0.3, 0.76), SIMD2(0.2, 0.89),
-            SIMD2(0.09, 0.945), SIMD2(0.055, 0.98), SIMD2(0.06, 1.01),
-        ]
-        let knob = arc(SIMD2(0, 1.1), 0.095, from: -0.9, to: .pi / 2, steps: 8).map { SIMD2(max(0, $0.x), $0.y) }
-        return thrown([SIMD2(0, 0.03), SIMD2(0.45, 0.03), SIMD2(0.49, 0)] + lip + side + knob, around: 40) { _, _ in 0 }
+    /// How high the bell's foot is, whose side has the mark, in its radii; and all of the bell.
+    public static let bellFoot: Float = 0.5
+    public static let bellHigh: Float = 1.5
+    /// How far its button goes down.
+    public static let buttonGoes: Float = 0.085
+
+    /// The bell's foot, its radius one. The number is 1 on its side, for the mark cut into that.
+    public static func foot() -> [FloorCorner] {
+        let h = bellFoot
+        return thrown(
+            [SIMD2(0, 0), SIMD2(0.97, 0), SIMD2(0.97, 0), SIMD2(1, 0.03), SIMD2(1, 0.03), SIMD2(0.955, h - 0.07)]
+                + arc(SIMD2(0.885, h - 0.07), 0.07, from: 0, to: .pi / 2, steps: 5) + [SIMD2(0.88, h), SIMD2(0, h)], around: 72
+        ) { high, _ in high > 0.03 && high < h - 0.06 ? 1 : 0 }
+    }
+    /// A low dome with a lip, standing just clear of the foot. The number is 2, which is brass.
+    public static func dome() -> [FloorCorner] {
+        let line: [SIMD2<Float>] =
+            [SIMD2(0.2, 0), SIMD2(0.2, 0.07), SIMD2(0.2, 0.07), SIMD2(0.79, 0.06), SIMD2(0.79, 0.06)]
+            + arc(SIMD2(0.795, 0.095), 0.035, from: -.pi / 2, to: 2.1, steps: 9) + [
+                SIMD2(0.768, 0.14), SIMD2(0.755, 0.19), SIMD2(0.725, 0.29), SIMD2(0.665, 0.4), SIMD2(0.57, 0.5), SIMD2(0.44, 0.58),
+                SIMD2(0.28, 0.63), SIMD2(0.12, 0.65), SIMD2(0, 0.652),
+            ]
+        return thrown(line.map { $0 + SIMD2(0, bellFoot) }, around: 64) { _, _ in 2 }
+    }
+    /// A flat button on a pin, up.
+    public static func button() -> [FloorCorner] {
+        let h = bellHigh
+        return thrown(
+            [SIMD2(0.07, bellFoot + 0.5), SIMD2(0.07, h - 0.1), SIMD2(0.07, h - 0.1), SIMD2(0.2, h - 0.1)]
+                + arc(SIMD2(0.2, h - 0.06), 0.04, from: -.pi / 2, to: 1.2, steps: 5) + [SIMD2(0.12, h - 0.005), SIMD2(0, h)],
+            around: 36
+        ) { _, _ in 0 }
     }
 
     /// The crystal, its shoulder a little rounded. The number is 1 on its foot and 2 on its shoulder.
@@ -156,7 +181,7 @@ public enum FloorShapes {
         }
     }
 
-    /// A shell chair, its back to -y, about one across. The number is 1 on its seat.
+    /// A shell chair, its back to -y, about one across. The number is 1 on its seat and 2 on its lip.
     public static func chair() -> [FloorCorner] {
         var out: [FloorCorner] = []
         func four(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ d: SIMD3<Float>, _ part: Float) {
@@ -179,7 +204,7 @@ public enum FloorShapes {
         }
         for i in 0..<n {
             let (a, b) = (line(i), line(i + 1))
-            for k in 0..<(a.count - 1) { four(a[k], b[k], b[k + 1], a[k + 1], 0) }
+            for k in 0..<(a.count - 1) { four(a[k], b[k], b[k + 1], a[k + 1], k == 3 || k == 4 ? 2 : 0) }
         }
         for i in 0..<n {
             func rim(_ k: Int, _ r: Float, _ z: Float) -> SIMD3<Float> {

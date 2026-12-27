@@ -14,6 +14,7 @@ import crossy.protocol.CrewLinkView
 import crossy.protocol.CrewList
 import crossy.protocol.CrewMeRequest
 import crossy.protocol.CrewPage
+import crossy.protocol.CrewTiles
 import crossy.protocol.CrewToken
 import crossy.protocol.InvitationMark
 import crossy.protocol.Invitations
@@ -45,6 +46,11 @@ public suspend fun CrossyApiClient.crew(crewId: String): CrewPage =
 /** `GET /crews/{id}/games`: ten more. [before] is the last page's `nextBefore`. */
 public suspend fun CrossyApiClient.crewGames(crewId: String, before: String): CrewGames =
     send(Endpoint("GET", listOf("crews", crewId, "games"), query = pageQuery(null, before)), CrewGames)
+
+/** `GET /crews/{id}/tiles`: the crew's solved puzzles where they lie, fifty at a time, the last laid first. [before]
+ *  is the number the last page ended at, null for the first. */
+public suspend fun CrossyApiClient.crewTiles(crewId: String, before: Int?): CrewTiles =
+    send(Endpoint("GET", listOf("crews", crewId, "tiles"), query = pageQuery(null, before?.toString())), CrewTiles)
 
 /** `GET /crews/link/{token}`: who a link is from, for anyone who holds it. It asks as nobody: the answer
  *  is the same for everyone, and someone signed out has no token to send. */

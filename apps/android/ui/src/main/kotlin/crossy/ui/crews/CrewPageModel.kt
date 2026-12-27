@@ -17,6 +17,7 @@ import crossy.protocol.CrewMeRequest
 import crossy.protocol.CrewPerson
 import crossy.protocol.CrewPuzzleOn
 import crossy.ui.copy.Copy
+import crossy.ui.floor.CrewFloorModel
 
 /** Something asked before it is done, because it is grave. [instead]: a quieter thing the person may have come
  *  for, beside the answer. */
@@ -82,7 +83,28 @@ class CrewPageModel(opened: String, private val crews: CrewsModel) {
         }
 
     suspend fun reload() {
-        if (isMade) fetch()
+        if (!isMade) return
+        fetch()
+        lookAtFloor()
+    }
+
+    // MARK: The floor
+
+    /** The crew's solved puzzles where they lie round its table. Null until there is a floor to go to. */
+    val floor: CrewFloorModel? get() = if (isMade) crews.floor(crewId).takeIf { it.isThere } else null
+
+    /** The last solve the floor was looked at after. A puzzle is laid when somebody asks after it is solved. */
+    private var lookedAfter: String? = null
+
+    /** Asks where the puzzles lie once, and again only when the crew has solved another. */
+    private suspend fun lookAtFloor() {
+        val solved = read?.lastSolvedAt ?: return
+        if (solved == lookedAfter) return
+        lookedAfter = solved
+        val floor = crews.floor(crewId)
+        floor.look()
+        // Not answered, or a server with no floor: the next reading asks again only for the first.
+        if (floor.stones == null && !floor.isTold) lookedAfter = null
     }
 
     /** Read the page. Answers why it could not be, or null. */

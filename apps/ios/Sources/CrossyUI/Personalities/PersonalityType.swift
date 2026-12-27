@@ -38,7 +38,7 @@ struct PersonalityTargetsKey: PreferenceKey {
 
 struct PersonalityType: View {
     /// The space the parts are found in: whoever reads a press names itself this.
-    static let space = "personalities"
+    nonisolated static let space = "personalities"
 
     let runs: [PersonalityRun]
     let size: CGFloat
@@ -48,6 +48,7 @@ struct PersonalityType: View {
     /// Nil where the words are only measured: nothing is reported and nothing is read out.
     var voice: ((PersonalityTarget.Kind) -> PersonalityVoice)? = nil
     var press: ((PersonalityTarget.Kind) -> Void)? = nil
+    var focus: AccessibilityFocusState<TailFocus?>.Binding? = nil
 
     private var washes: [PersonalityTarget.Kind: CrossyDesign.RGBColor] {
         var out: [PersonalityTarget.Kind: CrossyDesign.RGBColor] = [:]
@@ -111,6 +112,7 @@ struct PersonalityType: View {
                         .accessibilityHint(Text(verbatim: voice.hint ?? ""))
                         .accessibilityAddTraits(voice.isSelected ? [.isButton, .isSelected] : .isButton)
                         .accessibilityAction { press?(target) }
+                        .tailFocus(focus, at: .word(target))
                         .offset(x: box.minX, y: box.minY)
                 }
             }

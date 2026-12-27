@@ -1,0 +1,134 @@
+# Asking one person about one clue (PROTOCOL.md section 12h): the menu of a held clue, what the person who
+# asked reads, the mark and the lines the person asked sees, home's card, and muting a
+# room. design/solve/ASKING.md owns what each of these does and when. The notification's own line, which the
+# server writes, is notifications.clue.title; it says asking.asked word for word.
+# Entry shape and the house rules the lint enforces: docs/design/copy-catalog.md.
+# After an edit, run `pnpm copy:gen` and commit the outputs.
+# People are asked and rooms are muted. "Flare", "ping", "nudge" and "request" are never on screen.
+# Whoever asked reads asking.sent and nothing more: no line says that a person is muted, has no phone, has
+# read the question or has not answered.
+# A person is called by their whole name (PROTOCOL.md section 12d, "Names"); somebody with no name is
+# common.someone. Several names are joined with common.list. label is always solve.clueName, "36 Down".
+# Filled in means that every square has a letter. Never say solved, right, done or answered of a clue.
+# Read from other surfaces: the room called together is room.flare.sent; being removed from the room is
+# common.removedByHost; network and unknown failures are common.errors.
+surface: asking
+platforms: [web, ios, android]
+banned:
+  ping: Say ask.
+  nudge: Say ask.
+  request: Say ask.
+  flare: Never visible or spoken.
+  cell: Say square.
+  that: Point at nothing. Name the clue, the room or the person.
+  it: Name the clue, the room or the person.
+  its: Name the clue, the room or the person.
+  them: Name the person.
+  this one: Name the clue or the room.
+  solved: Say filled in. Nobody is told whether letters are right.
+  answered: Say filled in.
+messages:
+  # The menu of a held clue. Its heading is the clue's name and text.
+
+  asking.menu.everyone:
+    text: Show everyone here
+    note: First item in the menu of a held clue. It calls the room to the clue, which lights the clue up for everybody who is in the room now. The heading over it is the clue's name and text.
+  asking.menu.people:
+    text: Ask one person
+    note: Heading in the same menu over the faces and names of the other people of the room, those who are away first. Left out when the reader is alone in the room. Pressing a name asks that person about the clue.
+  asking.menu.person:
+    text: "Ask {name} about {label}"
+    args: { name: string, label: string }
+    note: Spoken label of one person in that menu, on the list of people from the reader's crews, and on a face beside the line that says the room was called. Pressing asks the person. name is the person's, label the clue's name, like "36 Down".
+  asking.menu.crews:
+    text: Ask someone from your crews
+    note: Last item in the menu of a held clue. It opens a list of people who share a crew with the reader and are not in the room. Left out when there is nobody.
+  asking.menu.ask:
+    text: "Ask about {label}"
+    args: { label: string }
+    note: Names the action that opens the menu of a clue without holding, for VoiceOver, TalkBack and the keyboard, and the heading of the list of people from the reader's crews. label is the clue's name, like "36 Down".
+  asking.menu.shortcut:
+    text: Ask about the clue
+    platforms: [web]
+    note: In the list of keyboard shortcuts, the name of the key that opens the menu of the clue the cursor is on.
+  asking.crews.note:
+    text: Whoever you ask can join the room and solve with you.
+    note: One quiet line on the list of people from the reader's crews who are not in the room. Being asked lets a person into the room without its link.
+
+  # What the person who asked reads
+
+  asking.sent:
+    text: "Asked {name} about {label}"
+    args: { name: string, label: string }
+    note: One quiet line for the person who asked, for a couple of seconds. The same words whatever becomes of the question, and nothing follows. name is the person asked, label the clue's name, like "36 Down".
+  asking.failed.soon:
+    text: "You just asked {name}. Wait a minute to ask again."
+    args: { name: string }
+    note: Shown in place of the line that says who was asked, when the reader asked the same person less than a minute ago. name is that person.
+  asking.failed.often:
+    text: You asked a lot in a short time. Wait a minute to ask again.
+    note: Shown when the reader asked many people in one minute, and the last one was not the same person as before.
+  asking.failed.filledIn:
+    text: "{label} is filled in."
+    args: { label: string }
+    note: Shown when every square of the clue got a letter before the question was sent, so nobody was asked. label is the clue's name, like "36 Down".
+  asking.failed.person:
+    text: "{name} isn't in the room or in your crews."
+    args: { name: string }
+    note: Shown when the person can't be asked, since they are neither in the room nor in a crew with the reader any more. name is that person.
+
+  # What the person asked sees
+
+  asking.asked:
+    text: "{names} asked you about {label}"
+    args: { names: string, label: string }
+    note: Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down".
+  asking.askedClue:
+    text: "{names} asked you about {label}: {clue}"
+    args: { names: string, label: string, clue: string }
+    note: Spoken by a screen reader, quietly and never over the person's own typing, when somebody asks while the reader is in the room. names and label as in asking.asked; clue is the clue's text.
+  asking.tag:
+    text: "{names} asked you"
+    args: { names: string }
+    note: Short form on the clue itself, where the clue's name stands beside the line already. names as in asking.asked. Leave out the words and keep the faces when there is no room.
+  asking.goTo:
+    text: "Go to {label}"
+    args: { label: string }
+    note: Spoken label of the line that says who asked, when the reader's cursor is on another clue. It moves the reader's own cursor. label is the clue's name, like "36 Down".
+  asking.arrived.filledIn:
+    text: "{label} is filled in now."
+    args: { label: string }
+    note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
+  asking.ended:
+    text: The puzzle is over, or the person who asked has left the room.
+    note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the two is true, and Crossy does not say which.
+
+  # Home
+
+  asking.home.many:
+    text: "{count, plural, one {{names} asked you about {count} clue} other {{names} asked you about {count} clues}}"
+    args: { names: string, count: number }
+    note: On a room's card on home, when more than one clue waits for the reader in the room. One clue is asking.asked, which names the clue. names is everybody who asked, joined with common.list; count is how many clues.
+  asking.home.join:
+    text: Join
+    note: Button on the card of a room the reader is asked in and not in yet. It brings the reader into the room, on the clue. The card names the room.
+
+  # The room's own switch
+
+  asking.mute.title:
+    text: Notify me about clues in this room
+    platforms: [ios, android]
+    note: Switch in a room's menu. On, a phone is sent a notification when somebody asks the reader about a clue in the room. Off, the clue is still marked in the room and on home, and nobody is told.
+  asking.mute.footer:
+    text: When off, clues are still marked in the room and on home. Nobody is told.
+    platforms: [ios, android]
+    note: One quiet line under the switch.
+  asking.mute.mute:
+    text: Mute this room
+    note: Button under the notification of an iPhone and an Android phone, on a room's card on home, and on web in a room's menu. No phone is sent anything more about the clues of the room. The question stays in the room and on home, and whoever asked is not told.
+  asking.mute.unmute:
+    text: Unmute this room
+    note: Takes the place of Mute this room once the room is muted, on the room's card and in the room's menu.
+  asking.mute.muted:
+    text: Room muted
+    note: One quiet line after Mute this room was pressed inside Crossy, for a couple of seconds.

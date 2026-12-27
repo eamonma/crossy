@@ -23,6 +23,7 @@ import crossy.protocol.CrewPuzzleFace
 import crossy.protocol.CrewPuzzleOn
 import crossy.protocol.CrewPuzzleSolved
 import crossy.protocol.CrewSolve
+import crossy.protocol.CrewTiles
 import crossy.protocol.CrewToken
 import crossy.protocol.EndedInvitation
 import crossy.protocol.Invitation
@@ -40,13 +41,16 @@ import crossy.ui.crews.CrewsAnswer
 import crossy.ui.crews.CrewsFailure
 import crossy.ui.crews.CrewsPort
 import crossy.ui.crews.InvitationsAnswer
+import crossy.ui.floor.FloorFixture
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** [state]: empty, none, one, three, unnamed, question, solved, passed, quiet, arriving, making, slop (two crews
  *  have a puzzle being made and nobody was invited). [count]: how many
- *  are in the first crew. [name]: null for the usual, "none" for no name, "long" for 40 characters. */
-internal class FixtureCrews(private val state: String, count: Int = 4, name: String? = null, hardNames: Boolean = false) : CrewsPort {
+ *  are in the first crew. [laid]: how many puzzles lie round its table. [name]: null for the usual, "none" for no name, "long" for 40 characters. */
+internal class FixtureCrews(private val state: String, count: Int = 4, name: String? = null, hardNames: Boolean = false, private val laid: Int = 0) : CrewsPort {
     private val ids = listOf("maya", "theo", "priya", "lena", "jun", "bea", "sam", "ines", "ravi", "wes", "dot")
     private val names =
         if (hardNames) listOf(
@@ -177,6 +181,16 @@ internal class FixtureCrews(private val state: String, count: Int = 4, name: Str
     }
 
     override suspend fun crewGames(crewId: String, before: String) = soon { CrewGames(emptyList(), null) }
+
+    /** A floor of made-up puzzles, solved by the first four of the crew, or a server that has no stones. */
+    override suspend fun crewTiles(crewId: String, before: Int?): CrewsAnswer<CrewTiles> {
+        delay(400)
+        val people = crewList.firstOrNull { it.crewId == crewId }?.people.orEmpty().filter { !it.asked }.take(4)
+        if (laid == 0 || people.size < 4) return CrewsAnswer.Got(CrewTiles(emptyList(), stones = null, nextBefore = null))
+        val floor = withContext(Dispatchers.Default) { FloorFixture.answer(laid, people) }
+        val page = floor.tiles.values.sortedByDescending { it.number }.filter { before == null || it.number < before }.take(50)
+        return CrewsAnswer.Got(CrewTiles(page, floor.stones, page.lastOrNull()?.number?.takeIf { it > 1 }))
+    }
 
     private fun asked(id: String, slot: Int) =
         CrewPerson(id, names.getOrNull(ids.indexOf(id)) ?: id.replaceFirstChar { it.uppercaseChar() }, null, slot, null, asked = true)

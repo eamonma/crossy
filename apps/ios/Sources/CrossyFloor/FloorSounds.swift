@@ -72,11 +72,13 @@ public struct FloorSounds: Sendable {
         case .climbs: play(.small, note, 0.25, time, apart: 0.02)
         case .bump(let force), .foot(let force): play(.small, note, 0.1 + 0.25 * force, time, apart: 0.02)
         case .plays: play(.tick, note, 0.16, time, apart: 0.045)
+        case .button: play(.tick, 0, 0.3, time, apart: 0)
+        case .still: nil
         }
     }
     /// One square goes in. Each person in a puzzle has a note of their own.
     public mutating func square(of person: Int, at time: Double) -> Note? { play(.tick, person, 0.16, time, apart: 0.045) }
-    /// The bell gets up and rings.
+    /// The bell rings.
     public mutating func ring(at time: Double) -> Note? { play(.bell, 0, 0.5, time, apart: 0) }
 
     private mutating func play(_ kind: Kind, _ note: Int, _ loud: Float, _ time: Double, apart: Double = apart) -> Note? {

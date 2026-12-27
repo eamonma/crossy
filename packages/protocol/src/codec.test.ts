@@ -511,6 +511,15 @@ describe("ephemeral notices (PROTOCOL.md §6)", () => {
       name: "flare",
       frame: { type: "flare", userId: "u2", cell: 5, direction: "across" },
     },
+    {
+      name: "asked",
+      frame: {
+        type: "asked",
+        by: "u2",
+        clue: { number: 36, direction: "down" },
+        askedAt: "2026-12-27T20:00:00.000Z",
+      },
+    },
     { name: "kicked", frame: { type: "kicked", reason: "removed by host" } },
   ];
 

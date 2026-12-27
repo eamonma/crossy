@@ -9,6 +9,8 @@ import crossy.protocol.CrewLink
 import crossy.protocol.CrewPage
 import crossy.protocol.CrewPuzzleSolved
 import crossy.protocol.CrewSolve
+import crossy.protocol.CrewStone
+import crossy.protocol.CrewTiles
 import crossy.ui.copy.Copy
 import java.time.Instant
 import kotlinx.coroutines.test.TestScope
@@ -50,6 +52,47 @@ class CrewPageModelTests {
         assertEquals(CrewPageModel.Load.MISSING, CrewPageModel("x", crews).also { it.reload() }.load)
         server.page = offline
         assertEquals(CrewPageModel.Load.FAILED, CrewPageModel("x", crews).also { it.reload() }.load)
+    }
+
+    // The floor
+
+    private val stone = CrewStone(1, x = 12, y = -7, cols = 15, rows = 15)
+    private fun tiles(stones: List<CrewStone>?) = CrewsAnswer.Got(CrewTiles(emptyList(), stones, null))
+    private val solvedOnce = Sample.crew(lastSolvedAt = "2026-12-22T19:41:00.000Z")
+
+    @Test
+    fun `there is a way to the floor only when there is one, PROTOCOL 12d`() = runTest {
+        server.tiles[null] = tiles(null)
+        assertNull(open(solvedOnce).floor)
+        server.tiles[null] = tiles(listOf(stone))
+        assertEquals(listOf(stone), open(solvedOnce).floor?.stones)
+    }
+
+    @Test
+    fun `a crew that has solved nothing is not asked after`() = runTest {
+        assertNull(open(Sample.crew()).floor)
+        assertEquals(emptyList<String>(), server.calls("tiles"))
+    }
+
+    @Test
+    fun `the floor is asked for once, and again after another solve`() = runTest {
+        server.tiles[null] = tiles(listOf(stone))
+        val model = open(solvedOnce)
+        repeat(2) { model.reload() }
+        assertEquals(1, server.calls("tiles").size)
+        server.page = CrewsAnswer.Got(CrewPage(Sample.crew(lastSolvedAt = "2026-12-23T19:41:00.000Z"), CrewLink("https://crossy.party/crew/a"), emptyList(), null))
+        model.reload()
+        assertEquals(2, server.calls("tiles").size)
+    }
+
+    @Test
+    fun `a floor that did not come is asked for with the next reading`() = runTest {
+        server.tiles[null] = offline
+        val model = open(solvedOnce)
+        assertNull(model.floor)
+        server.tiles[null] = tiles(listOf(stone))
+        model.reload()
+        assertNotNull(model.floor)
     }
 
     @Test

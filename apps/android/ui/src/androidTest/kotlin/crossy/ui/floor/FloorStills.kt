@@ -1,0 +1,161 @@
+package crossy.ui.floor
+
+import android.graphics.Bitmap
+import androidx.test.platform.app.InstrumentationRegistry
+import crossy.floor.FloorWorld
+import crossy.floor.V2
+import crossy.floor.hand
+import crossy.floor.pressBell
+import crossy.floor.pressHand
+import crossy.floor.raiseTable
+import crossy.floor.setSound
+import crossy.floor.tableSeen
+import crossy.floor.takeTable
+import crossy.floor.takeUp
+import crossy.floor.turnBack
+import crossy.floor.turnHand
+import crossy.floor.turnOver
+import crossy.floor.turnTable
+import java.io.File
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+
+/** Pictures of the floor to look at, drawn on the emulator. Only when asked, with what they are called by:
+ *  adb shell am instrument -w -e class crossy.ui.floor.FloorStills -e stills count crossy.ui.test/androidx.test.runner.AndroidJUnitRunner
+ *  They go to the test app's own folder on the phone. */
+class FloorStills {
+    private class Still(
+        val name: String, val count: Int, val isDark: Boolean, val chairs: List<FloorChair> = FloorFixture.chairs, val pose: FloorWorld.() -> Unit,
+    )
+
+    private val only: String? = InstrumentationRegistry.getArguments().getString("stills")
+    private val folder = File(FloorBench.context.getExternalFilesDir(null), "stills").apply { mkdirs() }
+
+    private fun both(name: String, count: Int, pose: FloorWorld.() -> Unit) =
+        listOf(false, true).map { Still("$name-${if (it) "night" else "day"}", count, it, pose = pose) }
+
+    /** Every count, day and night, with the crystal out among them. */
+    private val counts = FloorFixture.COUNTS.flatMap { count -> both("count-$count", count) { send(count * 3 / 5); run(6f) } }
+    private val held = both("held", 25) { takeUp(6); run(3f) } + both("held-rising", 25) { takeUp(6); run(0.75f) } +
+        both("held-turning", 25) {
+            takeUp(6)
+            run(3f)
+            pressHand(hand.middle)
+            turnHand(V2(hand.radius * 0.8f, 20f))
+            step(1f / 120)
+        } + both("held-back", 25) { takeUp(6); run(3f); turnOver(); run(3f) } + both("held-playing", 25) {
+            takeUp(6)
+            run(3f)
+            pressHand(hand.middle)
+            turnHand(V2(-hand.radius * 0.55f, 0f))
+            run(0.5f)
+        } + Still("held-mini-day", 25, false) { takeUp(7); run(3f) } + Still("held-200-night", 200, true) { takeUp(150); run(3f) }
+    private val table = FloorFixture.COUNTS.flatMap { count -> both("table-$count", count) { raiseTable(true); setSound(count % 2 == 0); run(2f) } } +
+        both("table-back", 25) { turnBack(17); run(3f); setSound(true); pressBell(true); run(0.2f) } + Still("table-200-rest-day", 200, false) {}
+
+    /** A finger going round the rim at a steady speed, every fifth of a second. */
+    private val turning = (0..7).map { i ->
+        Still("turning-$i", 25, false) {
+            raiseTable(true)
+            run(2f)
+            val seen = tableSeen
+            fun rim(angle: Float) = seen.middle + V2(cos(angle), sin(angle)) * (seen.radius * 0.8f)
+            takeTable(rim(1.2f))
+            for (frame in 1..i * 24) {
+                turnTable(rim(1.2f - frame * 2.2f / 120))
+                step(1f / 120)
+            }
+        }
+    }
+    /** A crew of so many, every other one not come yet. */
+    private fun crew(count: Int) = List(count) { FloorChair(it, (kotlin.math.PI / 2 + it * 2 * kotlin.math.PI / count).toFloat(), isAsked = it % 2 == 1) }
+    private val kept = listOf(6, 12).flatMap { crew ->
+        listOf(false, true).flatMap { isDark ->
+            val when_ = if (isDark) "night" else "day"
+            listOf(
+                Still("kept-$crew-up-$when_", 25, isDark, crew(crew)) { raiseTable(true); runOut() },
+                Still("kept-$crew-rest-$when_", 25, isDark, crew(crew)) {},
+            )
+        }
+    }
+
+    /** The four things there were to be seen to move, a frame at a time. */
+    private val going = (0..11).flatMap { i ->
+        both("going-%02d".format(i), 25) {
+            raiseTable(true)
+            runOut()
+            turnBack(13)
+            // It takes some 1.17 seconds, and then the last is still on its way.
+            run(0.35f + i * 0.08f)
+        }
+    }
+    private val swing = (0..13).flatMap { i ->
+        both("swing-%02d".format(i), 25) {
+            takeUp(6)
+            while (held == null) step(1f / 120)
+            run(i * 0.07f)
+        }
+    }
+    private val hint = (0..8).flatMap { i ->
+        both("hint-$i", 25) {
+            arrive(hints = true)
+            while (turning.turn == 0f) step(1f / 120)
+            run(i * 0.07f)
+        }
+    }
+    private val bell = (0..3).flatMap { i ->
+        both("bell-$i", 25) {
+            if (i > 1) setSound(true)
+            runOut()
+            if (i % 2 == 1) pressBell(true)
+            run(0.3f)
+        }
+    }
+
+    private val sun = listOf(
+        Still("sun-1-day", 1, false) { press(); drag(V2(0f, -0.9f)); runOut() },
+        Still("sun-close-day", 25, false) { send(6); runOut(); look(170f, crystal.at + V2(0.5f, 0.3f), frame.size / 2f) },
+    )
+    private val playing = listOf(25, 200).flatMap { count ->
+        listOf(1.35f, 3f, 6f, 9.5f, 12.6f).map { seconds ->
+            Still("playing-$count-$seconds", count, count == 200) {
+                send(0)
+                run(5f)
+                sitDown()
+                while (playing == null) step(1f / 120)
+                run(seconds)
+            }
+        }
+    }
+
+    @Test
+    fun stills() {
+        val only = only ?: return assumeTrue("not asked for", false)
+        for (still in counts + held + table + turning + kept + going + swing + hint + bell + sun + playing) {
+            if (only !in still.name && only != "all") continue
+            val bench = FloorBench(still.count, still.isDark)
+            bench.press(FloorPressed("November 30, 2026", listOf("You", "Ivo", "Sena Aydın", "Tomas"), "189 squares"))
+            write(bench.draw(bench.world(still.pose), chairs = still.chairs), still.name)
+            bench.close()
+        }
+    }
+
+    @Test
+    fun glimpses() {
+        assumeTrue("not asked for", only == "glimpse" || only == "all")
+        for ((count, isDark) in listOf(1 to false, 10 to true, 25 to false, 200 to true)) {
+            val bench = FloorBench(count, isDark)
+            val picture = runBlocking {
+                withContext(Dispatchers.Main) { FloorGlimpse.draw(FloorBench.context, bench.laid, FloorFixture.chairs, bench.look, V2(379f, 216f), 2f) }
+            }
+            write(picture!!, "glimpse-$count-${if (isDark) "night" else "day"}")
+        }
+    }
+
+    private fun write(picture: Bitmap, name: String) = File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+}

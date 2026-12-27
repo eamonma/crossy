@@ -44,6 +44,7 @@ import crossy.protocol.JoinedSlop
 import crossy.protocol.PassedInvitation
 import crossy.protocol.WaitingInvitation
 import crossy.ui.copy.Copy
+import crossy.ui.floor.CrewFloorModel
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -336,9 +337,18 @@ class CrewsModel(
         blanks = null
         owed = null
         reading += 1
+        floors.clear()
         leavings.forget()
         isBeingDeleted = false
     }
+
+    // MARK: - The floors
+
+    /** Those that have been looked at, so that going back to one has it as it was. */
+    private val floors = HashMap<String, CrewFloorModel>()
+
+    /** A crew's solved puzzles where they lie round its table. */
+    fun floor(crewId: String): CrewFloorModel = floors.getOrPut(crewId) { CrewFloorModel(crewId, port) }
 
     // MARK: - Where the person is
 
