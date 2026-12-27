@@ -72,14 +72,12 @@ public final class RoomNoticeModel {
     /// `wait` and `announce` are injected so tests pin the timing and the speech; the
     /// defaults sleep and post a VoiceOver announcement.
     public init(
-        wait: @escaping @MainActor (Double) async -> Void = { seconds in
-            try? await Task.sleep(for: .seconds(seconds))
-        },
+        wait: (@MainActor (Double) async -> Void)? = nil,
         announce: @escaping @MainActor (String) -> Void = { text in
             AccessibilityNotification.Announcement(text).post()
         }
     ) {
-        self.wait = wait
+        self.wait = wait ?? { try? await Task.sleep(for: .seconds($0)) }
         self.announce = announce
     }
 

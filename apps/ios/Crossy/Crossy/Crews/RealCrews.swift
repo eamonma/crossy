@@ -28,6 +28,9 @@ struct RealCrews: CrewsPort {
     func crewGames(_ crewId: String, before: String) async -> CrewsAnswer<CrewGames> {
         await ask { try await api.crewGames(crewId, before: before) }
     }
+    func crewTiles(_ crewId: String, before: Int?) async -> CrewsAnswer<CrewTiles> {
+        await ask { try await api.crewTiles(crewId, before: before) }
+    }
     func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<Crew> {
         await ask { try await api.makeCrew(body) }
     }
