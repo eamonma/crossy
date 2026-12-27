@@ -140,9 +140,11 @@ struct PersonalitiesTold: Equatable, Sendable {
     /// Whether everyone's sentence stands: opened, or the reader has none of their own.
     func shows(open: Bool) -> Bool { open || mine == nil }
 
-    /// What opens everyone's: the other person's name in a room of two. Nil with nothing to open.
-    func opens(nameOf: (String) -> String?) -> String? {
+    /// The button under the words: to everyone's, or the other person's name in a room of two, and back
+    /// to the reader's own. Nil with nothing to open.
+    func button(open: Bool, nameOf: (String) -> String?) -> String? {
         guard mine != nil, let first = others.first else { return nil }
+        if open { return Copy.personality.onlyYou }
         return others.count == 1 ? Self.name(first, nameOf) : Copy.personality.everyone
     }
 

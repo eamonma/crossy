@@ -201,9 +201,9 @@ final class EndgameAccessTests: XCTestCase {
 
     // MARK: - The order a screen reader reaches things in
 
-    func test_section3_theBoardFirst_thenTheHead_theControls_andTheRecord() {
+    func test_section3_theBoardFirst_thenTheHead_theFinish_theControls_andTheRecord() {
         let order = EndgameReadingOrder.parts
-        XCTAssertEqual(order, [.board, .head, .transport, .record])
+        XCTAssertEqual(order, [.board, .head, .finish, .transport, .record])
         let priorities = order.map(EndgameReadingOrder.priority)
         XCTAssertEqual(priorities, priorities.sorted(by: >), "earlier reads first: a higher priority")
         XCTAssertEqual(Set(priorities).count, priorities.count)

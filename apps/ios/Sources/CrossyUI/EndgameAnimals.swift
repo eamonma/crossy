@@ -12,8 +12,7 @@
 // letter; with no black square free, on a shelf under the board.
 //
 // The Marquee (the titles after the finish, ruling of the same day) bills them rarest first: the
-// reveal plays the rarest last, so the Marquee reads it back to front. On a phone, the lead and
-// "+N" for the rest.
+// reveal plays the rarest last, so the Marquee reads it back to front.
 //
 // Pure, but for `EndgameAnimalStills`, which reads the catalog.
 
@@ -153,12 +152,6 @@ enum EndgameAnimals {
 
     /// The titles as the Marquee bills them, as indices into the order they played: rarest first.
     static func marquee(count: Int) -> [Int] { Array((0..<max(0, count)).reversed()) }
-
-    /// On a phone: the lead title, and the rest behind "+N".
-    static func marqueeOnPhone(count: Int) -> (lead: Int?, more: [Int]) {
-        let order = marquee(count: count)
-        return (order.first, Array(order.dropFirst()))
-    }
 
     // MARK: - The arrival
 

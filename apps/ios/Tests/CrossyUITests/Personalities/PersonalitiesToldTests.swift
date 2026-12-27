@@ -99,12 +99,13 @@ final class PersonalitiesToldTests: XCTestCase {
     func test_theOtherPersonsNameOpensTheSentenceInARoomOfTwo() throws {
         let two = try XCTUnwrap(
             PersonalitiesTold([said("u1", "a cameo"), said("u2", "a wanderer")], me: "u1", tonight: false))
-        XCTAssertEqual(two.opens(nameOf: { self.names[$0] }), "Sena")
+        XCTAssertEqual(two.button(open: false, nameOf: { self.names[$0] }), "Sena")
         let many = try XCTUnwrap(PersonalitiesTold(four, me: "u1", tonight: false))
-        XCTAssertEqual(many.opens(nameOf: { self.names[$0] }), "Everyone")
+        XCTAssertEqual(many.button(open: false, nameOf: { self.names[$0] }), "Everyone")
+        for told in [two, many] { XCTAssertEqual(told.button(open: true, nameOf: { self.names[$0] }), "Only you") }
         let alone = try XCTUnwrap(PersonalitiesTold([said("u1", "a cameo")], me: "u1", tonight: false))
-        XCTAssertNil(alone.opens(nameOf: { self.names[$0] }))
-        XCTAssertNil(PersonalitiesTold(four, me: nil, tonight: false)?.opens(nameOf: { self.names[$0] }))
+        XCTAssertNil(alone.button(open: false, nameOf: { self.names[$0] }))
+        XCTAssertNil(PersonalitiesTold(four, me: nil, tonight: false)?.button(open: false, nameOf: { self.names[$0] }))
     }
 
     // MARK: - Who is lit

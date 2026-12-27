@@ -83,14 +83,10 @@ final class EndgameAnimalsTests: XCTestCase {
 
     // MARK: - The Marquee
 
-    func test_theMarqueeBillsTheRarestFirst_theLeadAndTheRest() {
+    func test_theMarqueeBillsTheRarestFirst() {
         // The reveal plays the rarest last, so the Marquee reads it back to front.
         XCTAssertEqual(A.marquee(count: 4), [3, 2, 1, 0])
         XCTAssertEqual(A.marquee(count: 0), [])
-        let phone = A.marqueeOnPhone(count: 4)
-        XCTAssertEqual(phone.lead, 3)
-        XCTAssertEqual(phone.more, [2, 1, 0])
-        XCTAssertNil(A.marqueeOnPhone(count: 0).lead)
     }
 
     // MARK: - The glaze
