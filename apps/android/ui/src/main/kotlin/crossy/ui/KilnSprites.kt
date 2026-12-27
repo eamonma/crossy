@@ -191,43 +191,6 @@ internal class KilnSprites(private val stills: TileStills) {
         return out
     }
 
-    /** A figure under its clear glaze (the web's kilnDraw.ts `porcelain`): the bisque lit up by itself
-     *  (screened, so its ink-dot eyes stay ink), its shading thinned to a grey, the satin white, and no
-     *  wider than the bisque; under it all its rim, so a lit edge stands off a white board. */
-    private fun porcelain(a: AnimalStills, px: Int): Bitmap {
-        val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-        val c = Canvas(out)
-        val dst = Rect(0, 0, px, px)
-        fun lay(still: Bitmap, mode: PorterDuff.Mode, strength: Float = 1f) = c.drawBitmap(
-            still, null, dst,
-            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-                xfermode = PorterDuffXfermode(mode)
-                alpha = (255 * strength).roundToInt()
-            },
-        )
-        lay(a.bisque, PorterDuff.Mode.SRC_OVER)
-        lay(a.bisque, PorterDuff.Mode.SCREEN)
-        lay(a.shade, PorterDuff.Mode.SRC_OVER, SHADE)
-        lay(a.sheen, PorterDuff.Mode.SRC_OVER)
-        lay(a.bisque, PorterDuff.Mode.DST_IN)
-        // The rim: the figure's outline, blurred, black.
-        val still = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-        Canvas(still).drawBitmap(a.bisque, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
-        val at = IntArray(2)
-        val rim = still.extractAlpha(Paint().apply { maskFilter = BlurMaskFilter(RIM_BLUR * px, BlurMaskFilter.Blur.NORMAL) }, at)
-        c.drawBitmap(
-            rim, at[0].toFloat(), at[1].toFloat(),
-            Paint().apply {
-                xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OVER)
-                color = Color.BLACK
-                alpha = (255 * RIM).roundToInt()
-            },
-        )
-        rim.recycle()
-        still.recycle()
-        return out
-    }
-
     /** The side of a sprite for a square of [cell] px, at its largest (a tile all the way up). */
     fun sideFor(cell: Float): Int = ceil(FRAME * cell * (1 + GROW)).toInt().coerceAtLeast(8)
 
@@ -239,10 +202,48 @@ internal class KilnSprites(private val stills: TileStills) {
         const val CORNER = 0.11f
         /** Up, a tile grows toward the eye. */
         const val GROW = 0.12f
-        /** A glazed figure keeps this much of its shading. */
-        private const val SHADE = 0.35f
-        /** The soft shade round a glazed figure: how dark, and its blur as a share of the still. */
-        private const val RIM = 0.5f
-        private const val RIM_BLUR = 0.026f
     }
+}
+
+/** A glazed figure keeps this much of its shading. */
+private const val SHADE = 0.35f
+/** The soft shade round a glazed figure: how dark, and its blur as a share of the still. */
+private const val RIM = 0.5f
+private const val RIM_BLUR = 0.026f
+
+/** A figure under its clear glaze (the web's kilnDraw.ts `porcelain`): the bisque lit up by itself
+ *  (screened, so its ink-dot eyes stay ink), its shading thinned to a grey, the satin white, and no
+ *  wider than the bisque; under it all its rim, so a lit edge stands off a white board. */
+internal fun porcelain(a: AnimalStills, px: Int): Bitmap {
+    val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    val c = Canvas(out)
+    val dst = Rect(0, 0, px, px)
+    fun lay(still: Bitmap, mode: PorterDuff.Mode, strength: Float = 1f) = c.drawBitmap(
+        still, null, dst,
+        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            xfermode = PorterDuffXfermode(mode)
+            alpha = (255 * strength).roundToInt()
+        },
+    )
+    lay(a.bisque, PorterDuff.Mode.SRC_OVER)
+    lay(a.bisque, PorterDuff.Mode.SCREEN)
+    lay(a.shade, PorterDuff.Mode.SRC_OVER, SHADE)
+    lay(a.sheen, PorterDuff.Mode.SRC_OVER)
+    lay(a.bisque, PorterDuff.Mode.DST_IN)
+    // The rim: the figure's outline, blurred, black.
+    val still = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    Canvas(still).drawBitmap(a.bisque, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
+    val at = IntArray(2)
+    val rim = still.extractAlpha(Paint().apply { maskFilter = BlurMaskFilter(RIM_BLUR * px, BlurMaskFilter.Blur.NORMAL) }, at)
+    c.drawBitmap(
+        rim, at[0].toFloat(), at[1].toFloat(),
+        Paint().apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OVER)
+            color = Color.BLACK
+            alpha = (255 * RIM).roundToInt()
+        },
+    )
+    rim.recycle()
+    still.recycle()
+    return out
 }

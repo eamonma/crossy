@@ -83,13 +83,11 @@ class CrewVectorTests {
     fun thisReaderKnowsEveryFileOfTheFamily() {
         assertEquals(
             setOf(
-                "README.md", "names.json", "nearest.json", "placement.json", "table.json",
+                "README.md", "names.json", "nearest.json", "placement.json", "standing.json", "table.json",
                 // The API's alone: what an invitation is, and who is asked.
                 "quiet.json", "state.json",
                 // The API's alone: a solved puzzle as colours, and where each one lies.
                 "painting.json", "places.json", "stones.json",
-                // The web's, until this app lays a crew's puzzles out.
-                "standing.json",
                 // The session's, and :protocol's (CrewNotificationTests).
                 "notification.json", "devices.json",
             ),
@@ -278,6 +276,16 @@ class CrewVectorTests {
             ),
         ),
     )
+
+    // MARK: - standing.json
+
+    @TestFactory
+    fun whichPuzzleEachAnimalStandsOn_PROTOCOL12d() = run(cases("standing.json", "standing", setOf("standing")), 5) { c ->
+        val given = c.inside("given").also { it.only("leads", "shown") }
+        val leads = given.json.getValue("leads").jsonArray.map { if (it is JsonNull) null else it.jsonPrimitive.content }
+        val then = c.inside("then").json.mapValues { it.value.jsonPrimitive.long.toInt() }
+        assertEquals(then, standingOn(leads, given.longOrNull("shown")!!.toInt()))
+    }
 
     // MARK: - From the wire
 

@@ -70,6 +70,15 @@ class CrewsRoutesTests : MockServerTest() {
         assertSent("GET /crews/c-1/games?before=2026-12-22T19%3A41%3A00.000Z")
     }
 
+    @Test
+    fun theLaidPuzzles_areAskedForByTheNumberTheLastPageEndedAt_PROTOCOL12d(): Unit = runBlocking {
+        repeat(2) { answer(200, """{"tiles":[],"places":[],"stones":[],"nextBefore":51}""") }
+        assertEquals(51, client().crewTiles("c-1", before = null).nextBefore)
+        assertSent("GET /crews/c-1/tiles")
+        client().crewTiles("c-1", before = 51)
+        assertSent("GET /crews/c-1/tiles?before=51")
+    }
+
     // MARK: - Changing a crew
 
     @Test
