@@ -388,6 +388,10 @@ button[data-press] {
   font-size: var(--text-ui);
   line-height: 1.25rem;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.ask-card-said > .ask-faces {
+  margin-block: -2px;
 }
 /* The clue is the message, in the type it has over the board. */
 .ask-card-clue {
@@ -454,12 +458,26 @@ button[data-press] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (max-width: 28rem) {
+/* On a phone the words have the whole width, and the pattern stands small beside the room's name. */
+@media (max-width: 32rem) {
   .ask-card {
-    grid-template-columns: 5rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ask-card-words {
+    padding: var(--spacing-3);
   }
   .ask-card-puzzle {
-    padding: var(--spacing-2);
+    position: absolute;
+    bottom: var(--spacing-3);
+    left: var(--spacing-3);
+    width: 1.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .ask-card-foot {
+    min-height: 1.75rem;
+    padding-left: 2.25rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
