@@ -226,13 +226,6 @@
 .around-board:focus-visible {
   box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
-.around-others {
-  display: block;
-  width: 100%;
-  height: 100%;
-  fill: var(--color-panel);
-  fill-opacity: 0.74;
-}
 
 /* The line under the board. What stands there steps out from under it and comes back after. */
 [data-around-line] > * {

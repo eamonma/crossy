@@ -24,7 +24,7 @@ import { clockDigits } from "./sentences";
 import { focusStart, moveFocus } from "./boardFocus";
 import { useEngine, useFrame, useSnap } from "./playerContext";
 import { useRoomBits } from "./roomBits";
-import { usePersonalities } from "./personalities/usePersonalities";
+import { useLight } from "./personalities/usePersonalities";
 import { GlazedRest, useRestGlaze } from "./titles/GlazedRest";
 
 const HOLD_AFTER = 250;
@@ -285,9 +285,19 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
     engine.openFan("press", cell, ev.clientX, ev.clientY);
   };
 
-  // One person's squares, lit from the sentence under the board, while it rests on the finish.
-  const person = usePersonalities()?.light ?? null;
-  const light = snap.atRestOnFinish ? person : null;
+  // One person's squares, lit from the sentence or from their place round the board, while it rests on
+  // the finish. A place pressed at any other moment brings the board there, and leaving puts it back.
+  const { light: person, chair, release } = useLight();
+  const resting = snap.atRestOnFinish;
+  const light = resting ? person : null;
+  useEffect(() => {
+    if (chair === null || engine.atRestOnFinish()) return;
+    if (engine.story) engine.closeWord();
+    engine.browse(engine.rows.length - 1, false);
+  }, [chair, engine]);
+  useEffect(() => {
+    if (!resting) release();
+  }, [resting, release]);
   useLayoutEffect(() => {
     api.current?.light(light?.cells ?? null, light?.color);
   }, [light, engine]);

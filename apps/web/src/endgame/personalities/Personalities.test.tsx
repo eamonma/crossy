@@ -25,11 +25,9 @@ function html(self: string | null, over: Partial<PersonalitiesView> = {}) {
     tonight: false,
     open: false,
     pressed: null,
-    light: null,
     toggle: () => {},
     press: () => {},
     point: () => {},
-    release: () => {},
     ...over,
   };
   return renderToStaticMarkup(
@@ -106,6 +104,14 @@ describe("everyone", () => {
     expect(out).toContain(Copy.personality.light);
   });
 
+  it("the way back is the same button, under the words, and says what it leaves", () => {
+    expect(out).toMatch(
+      /<button[^>]*aria-expanded="true"[^>]*>Only you<\/button>/,
+    );
+    expect(out.indexOf("Only you")).toBeGreaterThan(out.indexOf("Dario"));
+    expect(text(out)).not.toContain(Copy.personality.everyone);
+  });
+
   it("the line about whoever is pressed is announced", () => {
     expect(out).toMatch(/<p[^>]*aria-live="polite"[^>]*>.*Sena/);
   });
@@ -117,6 +123,6 @@ it("someone who placed nothing reads everyone else's straight away, with no line
     "Mara was a meddler, Sena was a metronome, Ivo was a homebody, and Dario was a late bloomer.",
   );
   expect(text(out)).not.toContain("You were");
-  expect(out).not.toContain("aria-expanded");
+  expect(out).not.toContain("<button");
   expect(dario).toBeDefined();
 });

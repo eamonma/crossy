@@ -424,7 +424,7 @@
     <string name="crews_new_game_too_many">The crew has started a lot of puzzles today. Try again later.</string>
     <!-- Shown when starting a game with everyone from the last puzzle is refused because another person made them a crew, or added the reader to one, a moment before. -->
     <string name="crews_new_game_kept_first">Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.</string>
-    <!-- Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading. -->
+    <!-- Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading. -->
     <string name="crews_finish_title">Make a crew with %1$s?</string>
     <!-- Under Make a crew with these people. What a crew is for. -->
     <string name="crews_finish_body">When someone in the crew starts a puzzle, everyone else gets an invitation.</string>
