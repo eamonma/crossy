@@ -2047,6 +2047,60 @@ describe("GET /games/{id} (PROTOCOL.md §12; INV-6)", () => {
     expect(body.puzzleAuthor).toBeNull();
   });
 
+  it("says whether the game is over: completedAt or abandonedAt, never both, and null while it is ongoing (PROTOCOL.md §12; INV-4, INV-7)", async () => {
+    const host = await auth.mintUpgraded();
+    const puzzleId = await ingestFixture(host);
+    const endings = async (gameId: string) => {
+      const res = await get(`/games/${gameId}`, host);
+      expect(res.status).toBe(200);
+      const { completedAt, abandonedAt } = (await res.json()) as Record<
+        string,
+        unknown
+      >;
+      return { completedAt, abandonedAt };
+    };
+    const ongoing = { completedAt: null, abandonedAt: null };
+    const at = "2026-06-01T12:00:00.000Z";
+
+    const { gameId: done } = await createGame(host, puzzleId);
+    await seedGameState(done, at);
+    expect(await endings(done)).toEqual({ completedAt: at, abandonedAt: null });
+
+    const { gameId: ended } = await createGame(host, puzzleId);
+    await seedGameState(ended, null, at);
+    expect(await endings(ended)).toEqual({
+      completedAt: null,
+      abandonedAt: at,
+    });
+
+    const { gameId: playing } = await createGame(host, puzzleId);
+    await seedGameState(playing, null);
+    expect(await endings(playing)).toEqual(ongoing);
+
+    // Nobody has opened its socket, so the session has written no game_state row. The view is
+    // still served, and it reads ongoing.
+    const { gameId: unopened } = await createGame(host, puzzleId);
+    expect(await endings(unopened)).toEqual(ongoing);
+  });
+
+  it("says a game is over to a member who joined after it completed (PROTOCOL.md §12)", async () => {
+    const host = await auth.mintUpgraded();
+    const puzzleId = await ingestFixture(host);
+    const { gameId, inviteCode } = await createGame(host, puzzleId);
+    const at = "2026-06-01T12:00:00.000Z";
+    await seedGameState(gameId, at);
+
+    // They are refused the play log, so this is how their client knows to open the finished page.
+    const late = await auth.mintUpgraded({ sub: randomUUID() });
+    await postJson(`/games/${gameId}/join`, late, { code: inviteCode });
+    expect((await get(`/games/${gameId}/keystrokes`, late)).status).toBe(403);
+    const view = await get(`/games/${gameId}`, late);
+    expect(await view.json()).toMatchObject({
+      completedAt: at,
+      abandonedAt: null,
+    });
+  });
+
   it("forbids a non-member authenticated user as NOT_PARTICIPANT", async () => {
     const host = await auth.mintUpgraded();
     const puzzleId = await ingestFixture(host);

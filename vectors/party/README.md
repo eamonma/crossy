@@ -572,8 +572,8 @@ readAsSeat(world, request) -> { status, error? }
 - `when.request`: `{ method, path, authorization }`, `path` naming a concrete game and
   `authorization` the whole header.
 - `then`: the API's `status`, and `error`, the REST code, when it refuses. A served game view
-  also gives `inviteCode`: the game's code in the lobby (ongoing, `firstFillAt` null), else
-  `null`.
+  also gives `inviteCode`, the game's code in the lobby (ongoing, `firstFillAt` null), else
+  `null`, and the game's own `completedAt` and `abandonedAt`, as a member reads them.
 
 The cases pin the four routes a seat credential reaches and a refusal on others (the analysis
 bundle, a share link, a join, the room menu), a seat token sent as `Bearer`, the check order
