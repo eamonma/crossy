@@ -270,48 +270,91 @@ final class FloorTableTests: XCTestCase {
 
     // MARK: It says that it turns
 
-    func test_whoeverIsNew_seesItTurnBackALittle_andSwingHome() {
+    /// How the table is turned in each frame until nothing moves.
+    private func rests(_ world: inout FloorWorld) -> [Float] {
+        var all: [Float] = []
+        for _ in 0..<1800 {
+            let goes = world.step(1 / 120)
+            all.append(world.turning.turn)
+            if !goes { break }
+        }
+        return all
+    }
+
+    /// Ten degrees and home in six tenths of a second, once everything else has come to rest, and nothing with it.
+    func test_whoeverIsNew_seesTheRimRockALittle_andNothingElse() {
         for count in Self.crews {
             var world = Floors.world(Floors.crew(count))
-            world.arrive(shows: true)
-            let whole = world.camera
-            var (least, fewest, told): (Float, Int, [FloorTold]) = (0, count, [])
-            for _ in 0..<1200 where world.step(1 / 120) {
-                (least, fewest) = (min(least, world.turning.turn), min(fewest, world.shown))
-                told += world.takeTold()
-            }
-            XCTAssertLessThan(least, -0.35)
-            XCTAssertGreaterThan(least, -0.6)
-            XCTAssertEqual(fewest, count - 1)
-            XCTAssertEqual(ticks(told), 2)
-            XCTAssertEqual(world.turning.turn, 0)
+            world.arrive(hints: true)
+            let (camera, radius) = (world.camera, world.table.radius)
+            let turns = rests(&world)
+            let told = world.takeTold()
+            let least = turns.min()!
+            XCTAssertEqual(least, -10 * .pi / 180, accuracy: 0.002)
+            XCTAssertLessThanOrEqual(turns.max()!, 0)
+            let rocks = turns.filter { $0 != 0 }.count
+            XCTAssertEqual(Float(rocks) / 120, 0.6, accuracy: 0.03)
+            let begins = Float(turns.firstIndex { $0 != 0 }!) / 120
+            XCTAssertGreaterThan(begins, 1.85, "after the light has gone out over the floor, and a moment more")
+            XCTAssertLessThan(begins, 2.6)
+            // Back, and home, once.
+            let peak = turns.firstIndex(of: least)!
+            for (a, b) in zip(turns[..<peak], turns[..<peak].dropFirst()) { XCTAssertLessThanOrEqual(b, a) }
+            for (a, b) in zip(turns[peak...], turns[peak...].dropFirst()) { XCTAssertGreaterThanOrEqual(b, a) }
+            XCTAssertEqual(turns.last, 0)
+            XCTAssertFalse(told.contains(.night), "no puzzle goes")
             XCTAssertEqual(world.shown, count)
+            XCTAssertEqual(world.camera, camera)
+            XCTAssertEqual(world.table.radius, radius)
             XCTAssertFalse(world.isRaised)
-            XCTAssertEqual(world.camera, whole)
         }
     }
-    func test_itDoesNotShowItself_underAFinger_orWithReducedMotion() {
+    func test_theTableDoesNotComeUp_forWhoeverComes() {
+        for hints in [false, true] {
+            var world = Floors.world(Floors.crew(8))
+            let was = world.table.radius
+            world.arrive(hints: hints)
+            for _ in 0..<1200 where world.step(1 / 120) {
+                XCTAssertEqual(world.table.radius, was, accuracy: 1e-4)
+                XCTAssertFalse(world.isRaised)
+            }
+        }
+    }
+    func test_theRimDoesNotRock_onceAFingerHasBeenDown_orWithReducedMotion() {
         var world = Floors.world(Floors.crew(8))
-        world.arrive(shows: true)
-        world.run(0.2)
+        world.arrive(hints: true)
+        world.run(0.4)
         world.touch()
-        world.run(3)
-        XCTAssertEqual(world.turning.turn, 0)
-        XCTAssertEqual(ticks(world.takeTold()), 0)
-
-        world = Floors.world(Floors.crew(8))
-        world.arrive(shows: true)
-        while world.turning.turn > -0.2 { world.step(1 / 120) }
-        let was = world.turning.turn
-        world.takeTable(at: rim(world, 0))
-        world.run(1)
-        XCTAssertEqual(world.turning.turn, was, "a finger stops it where it is")
+        XCTAssertTrue(rests(&world).allSatisfy { $0 == 0 })
 
         world = Floors.world(Floors.crew(8))
         world.isCalm = true
-        world.arrive(shows: true)
-        world.run(3)
+        world.arrive(hints: true)
+        XCTAssertTrue(rests(&world).allSatisfy { $0 == 0 })
+    }
+    /// Touched while it rocks it goes home from there, and the table still does not come up. Taken, it is the hand's.
+    func test_theRimRocking_givesWayToAFinger() {
+        func rocking() -> FloorWorld {
+            var world = Floors.world(Floors.crew(8))
+            world.arrive(hints: true)
+            while world.turning.turn > -0.12 { world.step(1 / 120) }
+            return world
+        }
+        var world = rocking()
+        let (turn, radius) = (world.turning.turn, world.table.radius)
+        world.touch()
+        world.step(1 / 120)
+        XCTAssertEqual(world.turning.turn, turn, accuracy: 0.02, "no jump")
+        XCTAssertEqual(world.turnedBack, 0, "a hint is no turning, and today is not marked for it")
+        for _ in 0..<60 { world.step(1 / 120); XCTAssertEqual(world.table.radius, radius, accuracy: 1e-4) }
         XCTAssertEqual(world.turning.turn, 0)
+
+        world = rocking()
+        let was = world.turning.turn
+        world.takeTable(at: rim(world, 0))
+        world.run(1)
+        XCTAssertEqual(world.turning.turn, was)
+        XCTAssertGreaterThan(world.table.radius, radius)
     }
 
     // MARK: The bell
@@ -331,14 +374,16 @@ final class FloorTableTests: XCTestCase {
                 let (at, r) = (world.bellSeen.at, world.bellSeen.radius)
                 XCTAssertGreaterThanOrEqual(r * 2, 44)
                 XCTAssertGreaterThanOrEqual(at.x - r, screen.left)
-                XCTAssertLessThanOrEqual(at.x + r, screen.size.x - screen.right)
-                XCTAssertLessThanOrEqual(at.y + r, screen.size.y)
+                XCTAssertLessThanOrEqual(at.x + r, screen.size.x - 8)
+                // Its foot is seen as a low oval.
+                XCTAssertLessThanOrEqual(at.y + r * 0.7, screen.size.y)
                 for slab in world.plan.slabs {
                     let low = world.onScreen(slab.middle + slab.size / 2)
-                    XCTAssertLessThan(low.y, at.y - r * 1.25, "\(count) on \(screen.size)")
+                    XCTAssertLessThan(low.y, at.y - r * FloorBell.tall, "\(count) on \(screen.size)")
                 }
                 XCTAssertTrue(world.takesBell(at: at))
                 XCTAssertTrue(world.takesBell(at: at + SIMD2(22, 0)))
+                XCTAssertTrue(world.takesBell(at: at - SIMD2(0, r * 1.2)), "its button")
                 XCTAssertFalse(world.isRim(at: at))
                 XCTAssertFalse(world.takesBell(at: world.tableSeen.at))
             }
@@ -368,10 +413,25 @@ final class FloorTableTests: XCTestCase {
         XCTAssertEqual(world.run(0.05), [.button(false)])
         XCTAssertTrue(world.runOut())
         XCTAssertEqual(world.bell.down, 0)
-        XCTAssertEqual(world.bell.sound, 0)
+        XCTAssertFalse(world.bell.hasSound)
         world.setSound(true)
         XCTAssertTrue(world.runOut())
-        XCTAssertEqual(world.bell.sound, 1)
+        XCTAssertTrue(world.bell.hasSound)
         XCTAssertFalse(FloorFeel.taps(for: .button(true)).isEmpty)
+    }
+
+    /// The website's (apps/web/src/crews/floor/bell.ts, mesh.ts), so that there is one bell.
+    func test_theBellIsTheSameOneAsOnTheWeb() {
+        var world = up(3)
+        XCTAssertEqual(world.bellSeen.radius, 36)
+        XCTAssertEqual(world.bellSeen.at.x, world.frame.size.x - 36 - 8)
+        world.frame = Self.screens[3]
+        XCTAssertEqual(world.bellSeen.radius, 42)
+        XCTAssertEqual(world.bellSeen.at.x, world.frame.size.x / 2 + 214)
+        XCTAssertEqual(FloorBell.leans, 0.76)
+        XCTAssertEqual(FloorShapes.bellFoot, 0.5)
+        XCTAssertEqual(FloorShapes.bellHigh, 1.5)
+        XCTAssertEqual(FloorShapes.buttonGoes, 0.085)
+        XCTAssertEqual(FloorShapes.button().map(\.place.z).max()!, 1.5, accuracy: 1e-4)
     }
 }

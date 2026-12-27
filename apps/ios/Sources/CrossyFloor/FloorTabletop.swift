@@ -37,6 +37,8 @@ extension FloorWorld {
         showAll()
         turning.hold(shown)
     }
+    /// How far it is turned from today, in radians. The rim's hint is no turning.
+    public var turnedBack: Float { turning.isRocking ? 0 : abs(turning.turn) }
     /// It comes forward to today by itself.
     public mutating func turnForward() { turning.letGo(speed: 0) }
 
@@ -61,6 +63,17 @@ extension FloorWorld {
         return simd_distance(p, seen.at) < max(24, seen.radius * 1.15)
     }
 
+    /// How far down a puzzle that has gone is, and how much smaller.
+    public static let sinks: (down: Float, smaller: Float) = (0.3, 0.1)
+    /// How a puzzle lies while it goes or comes: how high, how large, and how much of it has faded into the ground. It
+    /// sinks away, and never rises: the table and its chairs stand over the puzzles round them, and one that rose
+    /// would come up through a seat. With less motion it only fades.
+    public func lies(_ index: Int) -> (high: Float, size: Float, faded: Float) {
+        let gone = 1 - here[index]
+        let moves = isCalm ? 0 : gone
+        return (rocking[index].sink - Self.sinks.down * moves, 1 - Self.sinks.smaller * moves, gone)
+    }
+
     mutating func stepTurning(_ dt: Float) -> Bool {
         var isBusy = turning.step(dt, isCalm: isCalm)
         let crossed = turning.takeCrossings()
@@ -78,12 +91,12 @@ extension FloorWorld {
                 told.append(.still)
             }
         }
-        let to: Float = isRaised || turning.isAway ? 1 : 0
+        let to: Float = isRaised || (turning.isAway && !turning.isRocking) ? 1 : 0
         spring(&raised, &raisedSpeed, to: to, hz: 2.6, damp: isCalm ? 1 : 0.7, dt)
         if abs(raisedSpeed) > 0.004 || abs(raised - to) > 0.002 { isBusy = true } else { (raised, raisedSpeed) = (to, 0) }
         return isBusy
     }
-    /// Each puzzle that has gone lifts away, and each that has come settles, by itself.
+    /// Each puzzle that has gone sinks away, and each that has come rises to its place, by itself.
     private mutating func layDown(_ dt: Float) -> Bool {
         guard isLaying else { return false }
         isLaying = false
@@ -99,12 +112,17 @@ extension FloorWorld {
 
     // MARK: - The floor plays
 
+    /// How a puzzle stands while the floor plays. All of them are flat before a table that comes up is over them.
+    public func plays(_ index: Int) -> FloorPerformance.Slab? { playing?.slab(index, covered: raised) }
+
     mutating func stepPlaying(_ dt: Float) -> Bool {
         let to: Float = playing == nil ? 1 : 0
         var isBusy = figures != to
         if isBusy { figures = abs(figures - to) < 0.01 ? to : ease(figures, to: to, rate: 9, dt) }
         guard var now = playing else { return isBusy }
         isBusy = true
+        // Not before the table is down again: the puzzles beside it are the first to turn over.
+        if !now.hasStarted, !now.isStopped, raised > 0.02 { return true }
         let begun = now.begun
         let goesOn = now.step(dt)
         if now.begun > begun { told.append(.plays) }

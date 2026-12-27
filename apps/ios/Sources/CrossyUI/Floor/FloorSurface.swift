@@ -205,9 +205,9 @@
                 grips.removeAll()
                 written = nil
                 fit()
-                let isNew = UserDefaults.standard.integer(forKey: Self.shownKey) < Self.shownOften
-                self.world!.arrive(shows: isNew)
-                if isNew, !isCalm { UserDefaults.standard.set(UserDefaults.standard.integer(forKey: Self.shownKey) + 1, forKey: Self.shownKey) }
+                let isNew = !isCalm && !UserDefaults.standard.bool(forKey: Self.hintedKey)
+                self.world!.arrive(hints: isNew)
+                if isNew { UserDefaults.standard.set(true, forKey: Self.hintedKey) }
                 start.set(.puzzles, true)
             }
             world!.paint(laid.puzzles.map { $0 != nil })
@@ -341,9 +341,8 @@
         }
 
         private var ticks = FloorTicks()
-        /// How often the table has shown whoever has this phone that it turns, and how often it does.
-        private static let shownKey = "crews.floor.shown"
-        private static let shownOften = 3
+        /// Whoever has this phone has been here, and the table's rim hints that it turns only the first time.
+        private static let hintedKey = "crews.floor.hinted"
 
         /// Each puzzle sounds a note of its own, and so does each animal.
         private func note(for told: FloorTold, _ now: FloorWorld) -> Int {
@@ -382,8 +381,6 @@
                 sight.set(\.placed, placed)
             } else {
                 sight.set(\.placed, nil)
-                // Somebody has only now come, and the table is up.
-                if sight.looking == nil, now.isRaised { look(.table(now.shown)) }
                 if case .table = sight.looking {
                     look(.table(now.shown))
                     sight.set(\.isTableFresh, now.isRaised && now.shown == now.plan.slabs.count && abs(now.turning.turn) < 0.03)

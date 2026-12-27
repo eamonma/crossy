@@ -42,7 +42,7 @@
         /// What it draws with, which it shares with every other floor.
         let kit: FloorKit
         private(set) var isReady = false
-        private let slab, table, chair, bell, button, crystal: Shape
+        private let slab, table, chair, foot, dome, button, crystal: Shape
         /// The corners of the crystal's shoulder, which are drawn finer than the rest.
         private let shoulder: Range<Int>
         private let nearest: MTLDepthStencilState
@@ -147,8 +147,8 @@
             let words = device.makeTexture(descriptor: page)
             let stand = Self.stack(.rgba8Unorm, side: Self.pictureSide, layers: EndgameAnimals.kinds.count)
             guard let queue = device.makeCommandQueue(), let slab = shape(FloorShapes.slab()),
-                let table = shape(FloorShapes.table()), let chair = shape(FloorShapes.chair()), let bell = shape(FloorShapes.bell()),
-                let button = shape(FloorShapes.button()),
+                let table = shape(FloorShapes.table()), let chair = shape(FloorShapes.chair()), let foot = shape(FloorShapes.foot()),
+                let dome = shape(FloorShapes.dome()), let button = shape(FloorShapes.button()),
                 let crystal = shape(FloorShapes.crystal()), let nearest = depthState(writes: true),
                 let looksOnly = depthState(writes: false), let caustic, let causticMany, let causticRaw,
                 let board, let boardMany, let boardDepth, let words,
@@ -160,7 +160,7 @@
             let parts = FloorShapes.crystal().map(\.part)
             shoulder = (parts.firstIndex(of: 2) ?? 0)..<((parts.lastIndex(of: 2) ?? -1) + 1)
             (self.slab, self.table, self.chair, self.crystal) = (slab, table, chair, crystal)
-            (self.bell, self.button) = (bell, button)
+            (self.foot, self.dome, self.button) = (foot, dome, button)
             (self.board, self.boardMany, self.boardDepth, self.words) = (board, boardMany, boardDepth, words)
             (self.causticMany, self.causticRaw, self.net) = (causticMany, causticRaw, net)
             (self.nearest, self.looksOnly, self.caustic, self.pictures) = (nearest, looksOnly, caustic, pictures)
@@ -328,7 +328,8 @@
                 let stride = MemoryLayout<SolidRow>.stride
                 let bells = world.bell.here > 0.01 ? 1 : 0
                 for (shape, from, count) in [
-                    (table, 0, 1), (chair, 1, chairs.count), (bell, 1 + chairs.count, bells), (button, 2 + chairs.count, bells),
+                    (table, 0, 1), (chair, 1, chairs.count), (foot, 1 + chairs.count, bells), (dome, 2 + chairs.count, bells),
+                    (button, 3 + chairs.count, bells),
                 ] where count > 0 {
                     pen.setVertexBuffer(shape.corners, offset: 0, index: 1)
                     pen.setVertexBuffer(rows.buffer, offset: rows.solids.offset + from * stride, index: 2)
@@ -581,11 +582,9 @@
                             light: SIMD4(world.behind, 0)))
                     continue
                 }
-                let here = world.here[index]
-                let plays = world.playing?.slab(index)
-                // It lifts away, or fades where it lies for whoever asked for less motion.
-                let lifts = world.isCalm ? 0 : 1 - here
-                let up = rocking.sink + lifts * 1.4 + (plays?.up ?? 0)
+                let (here, lies) = (world.here[index], world.lies(index))
+                let plays = world.plays(index)
+                let up = lies.high + (plays?.up ?? 0)
                 var turn = world.turn(of: index)
                 if let plays, plays.turn != 0 { turn = turn * simd_quatf(angle: plays.turn, axis: SIMD3(0, 1, 0)) }
                 let keeps: Float = look.isDark ? 0.86 : 0.8
@@ -600,8 +599,8 @@
                         // Every board keeps its colour away from the light, a little under the glaze.
                         size: SIMD4(
                             slab.size.x, slab.size.y, layer, plays == nil || world.playing?.isStopped == true ? keeps : 1),
-                        more: SIMD4(max(0.01, 1 - lifts), plays?.along ?? 1, plays?.settled ?? 1, count),
-                        light: SIMD4(0, world.isCalm ? 1 - here : 0, 0, 1)))
+                        more: SIMD4(max(0.01, lies.size), plays?.along ?? 1, plays?.settled ?? 1, count),
+                        light: SIMD4(0, lies.faded, 0, 1)))
             }
             let table = world.table
             shades.append(
@@ -612,39 +611,34 @@
                     at: SIMD4(0, 0, 0, table.radius),
                     // It is seen to turn, by its ribs and its dimple.
                     turn: simd_quatf(angle: -world.turning.turn, axis: SIMD3(0, 0, 1)).vector,
-                    colour: SIMD4(look.white, 1 + min(1, abs(world.turning.turn) / 0.35)),
+                    colour: SIMD4(look.white, 1 + min(1, max(0, world.turnedBack * 6 - 0.4))),
                     inner: SIMD4(look.white, Float(chairs.count)))
             ]
-            for chair in chairs {
+            let furniture = FloorFurniture(radius: table.radius, turns: chairs.map(\.turn))
+            for (chair, stands) in zip(chairs, furniture.chairs) {
                 // `turn` goes the way the floor's y does, toward the reader.
-                let (c, s) = (cos(chair.turn), -sin(chair.turn))
-                // One kept for somebody who has not come is hardly there.
-                let own = look.people[min(chair.slot, look.people.count - 1)]
-                let colour = chair.isAsked ? own + (look.ground - own) * 0.72 : own
-                let half = (atan2(-c, s) + .pi) / 2
+                let half = (atan2(-cos(chair.turn), -sin(chair.turn)) + .pi) / 2
+                let colour = look.people[min(chair.slot, look.people.count - 1)]
+                // One kept for somebody who has not come is of glass.
                 solids.append(
                     SolidRow(
-                        at: SIMD4(
-                            c * 1.12 * table.radius, s * 1.12 * table.radius, 0,
-                            table.radius * (chairs.count > 7 ? 0.62 : 0.84)),
-                        turn: SIMD4(0, 0, sin(half), cos(half)), colour: SIMD4(colour, 0),
-                        inner: SIMD4(colour * 0.86, 0)))
+                        at: SIMD4(stands.at.x, -stands.at.y, 0, stands.size), turn: SIMD4(0, 0, sin(half), cos(half)),
+                        colour: SIMD4(colour, chair.isAsked ? 4 : 0), inner: SIMD4(colour * 0.86, 0)))
             }
-            let bell = world.bellPose
-            let brass = SIMD4(look.brass, world.bell.sound)
-            solids.append(SolidRow(at: SIMD4(bell.at, bell.size), turn: bell.turn.vector, colour: SIMD4(look.white, 3), inner: brass))
-            let goes = bell.turn.act(SIMD3(0, 0, -FloorShapes.buttonGoes * world.bell.down * bell.size))
-            solids.append(
-                SolidRow(at: SIMD4(bell.at + goes, bell.size), turn: bell.turn.vector, colour: SIMD4(look.white, 3), inner: brass))
-            // What it keeps from the ground: close under it, and long, away from the sun.
-            for (x, y, wide, high, soft, dark) in [
-                (Float(0.02), Float(-0.18), Float(2.0), Float(1.5), Float(0.12), Float(0.62)), (0.62, -0.62, 2.5, 1.35, 0.42, 0.3),
-            ] {
+            let (bell, dome) = (world.bellPose, world.domePose)
+            let goes = dome.turn.act(SIMD3(0, 0, -FloorShapes.buttonGoes * world.bell.down * dome.size))
+            for (at, turn) in [(bell.at, bell.turn), (dome.at, dome.turn), (dome.at + goes, dome.turn)] {
+                solids.append(
+                    SolidRow(
+                        at: SIMD4(at, bell.size), turn: turn.vector, colour: SIMD4(look.white, 3),
+                        inner: SIMD4(look.brass, world.bell.hasSound ? 1 : 0)))
+            }
+            // What it keeps from the ground: away from the sun a little, and close all round.
+            for (by, soft, dark, size) in [(Float(0.05), Float(0.14), Float(0.34), Float(2.04)), (0.3, 0.3, 0.26, 1.7)] {
                 shades.append(
                     ShadeRow(
-                        at: SIMD4(bell.at.x + x * bell.size, bell.at.y + y * bell.size, -0.073, soft > 0.2 ? -0.6 : 0),
-                        how: SIMD4(wide, -high, soft, 0) * bell.size
-                            + SIMD4(0, 0, 0, (look.isDark ? min(1, dark * 1.4) : dark * 0.8) * world.bell.here)))
+                        at: SIMD4(bell.at.x + by * bell.size, bell.at.y - by * 0.7 * bell.size, -0.073, 0),
+                        how: SIMD4(size * bell.size, 0, soft * bell.size, (look.isDark ? dark * 1.5 : dark) * world.bell.here)))
             }
             var (thrown, behind, inFront): ([ThrownRow], [FigureRow], [FigureRow]) = ([], [], [])
             // The far ones first, so that a near one is drawn over them.
@@ -654,6 +648,8 @@
                 var row = figure(world, index, Float(layer), light, look, &thrown)
                 row.x.w *= world.figures
                 row.tint *= SIMD4(repeating: (1 - world.dim).squareRoot())
+                // Over all of the table and its chairs, or under all of them.
+                row.from.z = furniture.isBehind(world.herd[index].at, wide: world.width) ? 0.035 : max(row.from.z, table.radius * 0.9)
                 // Only on the floor, where nothing of the table's is before it.
                 let isBefore =
                     world.rider == index
@@ -736,10 +732,10 @@
             }
             let buffer = ring[turnOf]!
             var offset = 0
-            func put<Row>(_ rows: [Row]) -> Rows.Part {
+            func put<Row: BitwiseCopyable>(_ rows: [Row]) -> Rows.Part {
                 defer { offset += long(rows) }
-                rows.withUnsafeBytes {
-                    if let from = $0.baseAddress { buffer.contents().advanced(by: offset).copyMemory(from: from, byteCount: $0.count) }
+                if !rows.isEmpty {
+                    buffer.contents().advanced(by: offset).copyMemory(from: rows, byteCount: rows.count * MemoryLayout<Row>.stride)
                 }
                 return Rows.Part(offset: offset, count: rows.count)
             }

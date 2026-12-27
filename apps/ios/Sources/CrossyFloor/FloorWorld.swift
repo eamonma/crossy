@@ -134,9 +134,11 @@ public struct FloorWorld: Sendable {
     private var isLighting = false
     /// Seconds left of the light going out over the floor when it is first seen.
     private var swell: Float = 1.5
-    private var isArriving = false
-    /// The table is to show that it turns, once it is up.
-    private var showsTurning = false
+    /// The rim is to rock once, when everything has come to rest.
+    private var isToRock = false
+    private var restedFor: Float = 0
+    /// Seconds of rest before it does.
+    private static let rests: Float = 0.35
     private var tone = Self.plain
     private var tipped = SIMD2<Float>(0, 0)
     private var glide: (from: FloorCamera, along: Float)?
@@ -204,7 +206,7 @@ public struct FloorWorld: Sendable {
     }
     /// An animal's picture, in places: never so small that it cannot be made out.
     public static func width(scale: Float) -> Float { max(0.86, 36 / scale) }
-    var width: Float { Self.width(scale: camera.scale) }
+    public var width: Float { Self.width(scale: camera.scale) }
 
     public func onScreen(_ p: SIMD2<Float>, high: Float = 0) -> SIMD2<Float> {
         camera.see(SIMD3(p.x, -p.y, high), in: frame).at
@@ -218,19 +220,22 @@ public struct FloorWorld: Sendable {
 
     // MARK: - Under a hand
 
-    /// Somebody has come. The table is up while its light goes out over the floor, so that it is seen to be
-    /// something that comes up. To whoever is new it `shows` that it turns, too.
-    public mutating func arrive(shows: Bool = false) {
+    /// Somebody has come, and the crystal's light goes out over the floor. To whoever is new the rim `hints` that it
+    /// turns, once everything has come to rest. The crystal is still the first thing to touch.
+    public mutating func arrive(hints: Bool = false) {
         guard !isCalm, crystal.isOnTable, !plan.slabs.isEmpty else { return }
-        (swell, isArriving, isRaised, showsTurning) = (1.5, true, true, shows)
+        (swell, isToRock, restedFor) = (1.5, hints, 0)
+    }
+    /// The phone is never quite still, so its tip does not count, and nor does the last of the light going home.
+    private var isAtRest: Bool {
+        swell == 0 && reach < 0.3 && crystal.speed == .zero && crystal.goal == nil && held == nil && playing == nil && !isLaying
     }
 
     /// Any touch at all.
     public mutating func touch() {
         playing?.stop()
-        isArriving = false
-        showsTurning = false
-        turning.stopShowing()
+        isToRock = false
+        turning.stopRocking()
         isLighting = false
         swell = 0
         glide = nil
@@ -301,7 +306,7 @@ public struct FloorWorld: Sendable {
     public var isNear: Bool { camera.scale > whole.scale * 1.001 }
     /// Never while the table is turned: that would take the table from under the finger.
     public mutating func look(scale: Float, holding held: SIMD2<Float>, under p: SIMD2<Float>) {
-        guard !turning.isAway else { return }
+        guard !turning.isAway || turning.isRocking else { return }
         glide = nil
         camera = camera.moved(scale: scale, holding: held, under: p, whole: whole, edges: plan.edges, in: frame)
     }
@@ -341,6 +346,14 @@ public struct FloorWorld: Sendable {
             moves = stepSlabs(dt) || moves
             moves = stepLight(dt) || moves
             isBusy = moves || isBusy
+        }
+        if isToRock {
+            restedFor = isAtRest ? restedFor + seconds : 0
+            if restedFor >= Self.rests {
+                isToRock = false
+                turning.rock()
+            }
+            return true
         }
         return isBusy
     }
@@ -526,11 +539,6 @@ public struct FloorWorld: Sendable {
         if isCalm { swell = 0 }
         let isWide = isLighting || swell > 0
         swell = max(0, swell - dt)
-        if showsTurning, swell < 0.85 {
-            showsTurning = false
-            turning.show()
-        }
-        if isArriving, swell == 0 { (isArriving, isRaised) = (false, false) }
         spring(&lamp, &lampSpeed, to: 1, hz: 0.9, damp: isCalm ? 1 : 0.9, dt)
         spring(&reach, &reachSpeed, to: isWide ? 1 : 0, hz: isWide ? 0.75 : 0.6, damp: 0.95, dt)
         var isBusy = swell > 0 || abs(lampSpeed) + abs(lamp - 1) + abs(reachSpeed) + abs(reach - (isWide ? 1 : 0)) > 0.004

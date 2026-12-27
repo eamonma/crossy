@@ -30,6 +30,7 @@
         @State private var drawnAt: CGFloat = 0
         /// What the card has room for while the table is turned.
         @State private var room: FloorSaid?
+        @State private var width: CGFloat = 0
         /// What a screen reader is on. Nil is anything but the table.
         @AccessibilityFocusState private var isOnTable: Bool
         @Environment(\.accessibilityReduceMotion) private var reducesMotion
@@ -49,7 +50,7 @@
                 FloorCanvas(
                     floor: floor, laid: laid, chairs: chairs, look: FloorLook(ground), isCalm: reducesMotion || isCalmed,
                     // Room for the card under it.
-                    insets: UIEdgeInsets(top: max(safe.top + 8, 116), left: 12, bottom: safe.bottom + 112, right: 12),
+                    insets: UIEdgeInsets(top: max(safe.top + 8, 116), left: 12, bottom: safe.bottom + CGFloat(FloorBell.strip), right: 12),
                     backOf: { index in tile(index).map(words.pressed(into:)) },
                     onOpen: { index in if let tile = tile(index) { onOpen(tile) } },
                     onThree: { showsTimes.toggle() }, onTimes: showsTimes ? { (times, drawnAt) = ($0, $1) } : nil
@@ -62,6 +63,7 @@
                 .accessibilityHidden(sight.hasGivenUp)
             }
             .background(color.ignoresSafeArea())
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .overlay(alignment: .bottom) { card.animation(.easeOut(duration: 0.25), value: sight.isPlaying) }
             .overlay {
                 if sight.hasGivenUp {
@@ -129,7 +131,7 @@
                 FloorCard(said: said, room: isTurning ? room : nil, isDark: ground.isDark, button: opens) { floor.goThrough() }
                     .padding(.leading, 16)
                     // The bell stands beside it.
-                    .padding(.trailing, CGFloat(FloorBell.inset + FloorBell.wide) + 10)
+                    .padding(.trailing, CGFloat(FloorBell.keeps(Float(width), card: 420)))
                     .frame(maxWidth: .infinity)
                     .padding(.bottom, 18)
                     .transition(.opacity)

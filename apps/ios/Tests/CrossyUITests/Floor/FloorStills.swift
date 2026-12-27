@@ -10,6 +10,11 @@
 
     @testable import CrossyUI
 
+    extension FloorChair {
+        /// Six people, of whom three have been asked and have not come.
+        fileprivate static let kept = (0..<6).map { FloorChair(slot: $0, turn: .pi / 2 + Float($0) * .pi / 3, isAsked: $0 % 2 == 1) }
+    }
+
     /// Pictures of the floor to look at, drawn on the Mac. Only when asked, with the folder they go to:
     /// FLOOR_STILLS=<folder> swift test --filter FloorStills
     @MainActor
@@ -21,9 +26,18 @@
             let count: Int
             let isDark: Bool
             var frame = FloorStills.frame
+            var chairs = FloorFixture.chairs
             var pose: (inout FloorWorld) -> Void = { _ in }
         }
         nonisolated static let small = FloorFrame(size: SIMD2(375, 667), top: 116, left: 12, bottom: 112, right: 12)
+        /// Chairs kept for people who have been asked and have not come, one over a puzzle and one over the ground.
+        static let kept: [Still] = [false, true].flatMap { isDark in
+            [("rest", false), ("up", true)].map { name, isUp in
+                Still(
+                    name: "kept-\(isDark ? "night" : "day")-\(name)", count: 10, isDark: isDark,
+                    chairs: FloorChair.kept, pose: after(2) { $0.raiseTable(isUp) })
+            }
+        }
         /// The table up, and turned back far enough for some to have gone, on a small phone and a large one.
         static let tables: [Still] = [1, 3, 10, 25, 200].flatMap { count in
             [(false, small, "small"), (true, small, "small"), (false, frame, "large"), (true, frame, "large")].flatMap { isDark, frame, size in
@@ -117,7 +131,7 @@
         func test_stills() async throws {
             guard let folder = ProcessInfo.processInfo.environment["FLOOR_STILLS"] else { throw XCTSkip("not asked for") }
             let only = ProcessInfo.processInfo.environment["FLOOR_ONLY"]
-            for still in Self.all + Self.counts + Self.few + Self.held + Self.table + Self.tables + Self.playing where only.map({ still.name.contains($0) }) ?? true {
+            for still in Self.all + Self.counts + Self.few + Self.held + Self.table + Self.kept + Self.tables + Self.playing where only.map({ still.name.contains($0) }) ?? true {
                 try await draw(still, to: URL(fileURLWithPath: folder))
             }
         }
@@ -189,19 +203,47 @@
                 }
                 try table.write(to: to.appendingPathComponent("turning-\(count).txt"), atomically: true, encoding: .utf8)
             }
-            // The bell, pressed.
-            var (renderer, world) = try await ready(Still(name: "", count: 3, isDark: false))
-            for shot in 0..<6 {
-                if shot == 1 { world.pressBell(true) }
-                if shot == 3 {
-                    world.pressBell(false)
-                    world.setSound(true)
+            for isDark in [false, true] {
+                let light = isDark ? "night" : "day"
+                // The bell, pressed.
+                var (renderer, world) = try await ready(Still(name: "", count: 3, isDark: isDark))
+                for shot in 0..<4 {
+                    if shot == 1 { world.pressBell(true) }
+                    if shot == 2 {
+                        world.pressBell(false)
+                        world.setSound(true)
+                    }
+                    for _ in 0..<(shot == 3 ? 90 : 9) { world.step(1 / 120) }
+                    try write(await FloorGlimpse.image(of: world, by: renderer, scale: 2), "bell-\(light)-\(shot)", to)
                 }
-                for _ in 0..<(shot == 3 ? 4 : 9) { world.step(1 / 120) }
-                try write(await FloorGlimpse.image(of: world, by: renderer, scale: 2), "bell-\(shot)", to)
+                // The rim's hint.
+                (renderer, world) = try await ready(Still(name: "", count: 10, isDark: isDark))
+                world.arrive(hints: true)
+                while world.turning.turn == 0 { world.step(1 / 120) }
+                for shot in 0..<9 {
+                    try write(await FloorGlimpse.image(of: world, by: renderer, scale: 2), "hint-\(light)-\(shot)", to)
+                    for _ in 0..<9 { world.step(1 / 120) }
+                }
+                // Taken up.
+                (renderer, world) = try await ready(Still(name: "", count: 10, isDark: isDark))
+                world.takeUp(2)
+                while world.held == nil { world.step(1 / 120) }
+                for shot in 0..<14 {
+                    try write(await FloorGlimpse.image(of: world, by: renderer, scale: 2), String(format: "swing-\(light)-%02d", shot), to)
+                    for _ in 0..<9 { world.step(1 / 120) }
+                }
+                // One that goes from under a chair, and comes back.
+                (renderer, world) = try await ready(Still(name: "", count: 10, isDark: isDark, chairs: FloorChair.kept))
+                world.raiseTable(true)
+                for _ in 0..<240 { world.step(1 / 120) }
+                world.turnBack(to: 0)
+                for shot in 0..<12 {
+                    for _ in 0..<13 { world.step(1 / 120) }
+                    try write(await FloorGlimpse.image(of: world, by: renderer, scale: 2), String(format: "going-\(light)-%02d", shot), to)
+                }
             }
             // Less motion: they fade.
-            (renderer, world) = try await ready(Still(name: "", count: 10, isDark: false))
+            var (renderer, world) = try await ready(Still(name: "", count: 10, isDark: false))
             world.isCalm = true
             world.turnBack(to: 7)
             while world.shown > 7 { world.step(1 / 120) }
@@ -219,7 +261,7 @@
             let puzzles = FloorFixture.puzzles(still.count)
             let look = FloorLook(still.isDark ? .observatory : .studio)
             renderer.dress(look)
-            renderer.lay(puzzles, chairs: FloorFixture.chairs)
+            renderer.lay(puzzles, chairs: still.chairs)
             let plan = FloorPlan(puzzles.map(\.stone))
             var world = FloorWorld(plan: plan, tones: puzzles.map { $0.tone(look.people) })
             world.frame = still.frame
