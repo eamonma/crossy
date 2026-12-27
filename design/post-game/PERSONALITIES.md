@@ -108,7 +108,8 @@ A name, and one counted line under it. `copy/personality.yaml` holds them;
 
 - A line has no subject, so the same words serve yours and everyone's.
 - A line never says "only", never sets one person beside another, and never mentions a wrong
-  letter or typing over somebody. The catalog's banned list holds this.
+  letter or typing over somebody. The catalog's banned list holds this, and `personalityKeys.test.ts`
+  holds "only", which one button does say.
 - An all-rounder's line counts answers. A workhorse's counts squares, and two people's squares one
   under the other would be a ranking.
 - Yours is a sentence: "You were a wanderer tonight." That holds on the evening of the finish.
@@ -138,15 +139,27 @@ room is given its own the first time its row is read, by the rules of that day, 
 ## Where they show
 
 - **On a page** (`apps/web/src/endgame/personalities/`), once the ceremony is over there, and on every
-  later visit. Yours is the sentence with its counted line. Everyone, or the other person's name in a
-  room of two, opens the whole sentence: you, then everyone by first square, each part washed in that
-  person's board colour. A part is a button: it lights their squares and says their line. One
-  person's line is on screen at a time.
+  later visit, one notch under Finished board in the log and scrolling with it (`ENDGAME.md` 5.10).
+  Yours is the sentence with its counted line. Everyone, or the other person's name in a room of two,
+  opens the whole sentence: you, then everyone by first square, each part washed in that person's board
+  colour. A part is a button: it lights their squares and says their line. One person's line is on
+  screen at a time.
+- **The way back** is the same button in the same place under the words. It says Only you while the
+  sentence is open, and Escape on the web and Back on Android do the same. Under a sentence longer than
+  the page the button stays in sight, with the line about whoever is pressed.
+- **A finger has the whole line.** Every line of the open sentence is at least 44 points tall, and most of
+  that is the part's own wash. A press between two parts, or past the last, goes to the nearest one on
+  the line it landed on. A mouse presses what it is on.
 - **The light** gives a person's squares their colour at more than half strength, with the ink that
   reads on it, and steps every other white square back, letter and all. The titles' tiles step back
   with them, but for the ones the person earned on squares they placed. The animals stand on black
   squares and stay. Just after the ceremony the reader's own are lit; playing, stepping or opening
   a word puts the board back.
+- **One light, however it is asked for.** On a finished board stepped back to everyone round it, a
+  person's place lights their squares with this same light, and their part of the sentence shows as
+  pressed. The last press has it, and pressing the same one again puts the board back. A place pressed
+  while the board shows another moment takes it to the finish first. A room with no personalities lights
+  a place's squares all the same.
 - **Someone who placed nothing**, a later joiner among them, reads everyone else's at once. They can
   light people's squares too, from the owners the analysis bundle already gives every member.
 - **A quiet phone** shows nothing until its reveal is over, and nothing while a TV plays the room.

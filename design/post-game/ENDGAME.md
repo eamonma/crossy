@@ -1166,6 +1166,32 @@ rewatching, so a tap or Escape steps out of it (on iOS a tap steps it on). A roo
 has neither. The web's list is a page of the column (`CluePage.tsx`, `titles/TitlesSection.tsx`),
 iOS's the bar's sheet (`EndgameTitlesSection`). Android follows.
 
+### 5.10 What follows the finish
+
+The log goes on past its last row. Under Finished board (`endgame.log.finished`) come what everyone was
+like (`PERSONALITIES.md`), then the next puzzle (`PROTOCOL.md` section 12d). Both belong to the log and
+scroll with it. Neither stands over it, so the log never steps away for them and nothing needs putting
+away.
+
+- **At rest the page shows that it goes up.** Finished board stands one row down from the top, under the
+  titles' row where a phone has one. The row before it is in sight above, fading. The words begin one
+  notch below. During play a row is still read on the line, half way down, and the last one rises from
+  there when play ends or what follows arrives. A screen too short for everything keeps that top row and
+  lets the end run on below.
+- **Scrolling past Finished board changes nothing on the board**, which stays finished with whoever is lit.
+  Scrolling up from it goes back through the solve. The two are one page under one finger, and a throw
+  down stops at the end of the page, a throw up at Finished board.
+- **Off the finish** what follows waits under the last row and takes no press or focus of its own. A
+  press on it goes to the finish.
+- **The next puzzle is a row**: the crew's table where a row has its time, the words where a row's start,
+  and one plain way on. The states of the offer are all there, and an invitation that follows the finish
+  takes its place.
+- **The order for a screen reader** is Finished board, the words, the next puzzle, then the controls.
+
+On the web this is `logScroll.ts` (the arithmetic) and `Tail.tsx`. The picks' list goes on the same way
+and opens at the same place. On a phone's page shorter than the room needs, the board gives up height at
+rest and scrolls, and takes it back once the log has been left alone somewhere else.
+
 ## 6. Sentences
 
 The server chooses the sentences. A pick carries them in order, each a catalog key and

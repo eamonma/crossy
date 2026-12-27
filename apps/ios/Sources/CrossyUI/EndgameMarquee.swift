@@ -1,15 +1,12 @@
-// The Marquee (owner ruling 2026-12-19, design/post-game/ENDGAME.md 5.9): after the finish the
-// room's titles are a credits row at the head of its record, "The proofreader · Mara", "The seesaw ·
-// Ivo and Sena", billed rarest first, each a press that plays that title's moment alone on the
-// reveal's stage. On a phone it is the lead title and "+N", which lists the rest. The porcelain
-// animals standing on the board are where each was earned. Titles stay off the share card.
+// The Marquee (owner ruling 2026-12-19, design/post-game/ENDGAME.md 5.9): after the finish the room's
+// titles are a credits row under the board, "The proofreader · Mara", "The seesaw · Ivo and Sena", billed
+// rarest first, each a press that plays that title's moment alone on the reveal's stage. The website's
+// row (apps/web/src/endgame/titles/credits-row.css): every title on one line that scrolls sideways, a
+// hairline between them and the end faded, so no title waits behind a menu and no name is cut short. The
+// porcelain animals standing on the board are where each was earned. Titles stay off the share card.
 //
-// On iOS the room's head is the system's navigation bar, so the credits stand in the record's own
-// head: the running line under the board, while the board rests on the finished room and the line
-// has nothing else to say. The clue list's Titles section keeps the full list and Play again.
-//
-// Names are never cut short: who does not fit beside the title goes beneath it, stacked one to a
-// line if need be (EndgameMarqueeCredit), and the running line grows to hold them.
+// It stands in the running line while the board rests on the finished room and the line has nothing else
+// to say. The clue list's Titles section keeps the full list and Play again.
 
 import CrossyCopy
 import CrossyDesign
@@ -26,9 +23,6 @@ struct EndgameMarquee: Equatable {
 
     /// Billed rarest first (EndgameAnimals.marquee).
     let items: [Item]
-
-    var lead: Item? { items.first }
-    var more: [Item] { Array(items.dropFirst()) }
 
     /// The credits for the titles at rest; nil while the reveal plays and for a room without titles.
     static func make(_ credits: EndgameTitlesReveal.Credits?) -> EndgameMarquee? {
@@ -51,135 +45,125 @@ struct EndgameMarquee: Equatable {
     }
 }
 
-/// The credits in the running line: on a phone the lead title and "+N"; wider, every title in a row.
+/// The credits: every title in one line.
 struct EndgameMarqueeView: View {
     let marquee: EndgameMarquee
     let ground: GridGround
+    /// The reader's text size.
+    var scale: CGFloat = 1
     let play: (Int) -> Void
 
-    @Environment(\.horizontalSizeClass) private var width
-
-    private var ink: Color { Color(rgb: ground.tokens.ink) }
+    /// The row's least height, and how far its end is faded.
+    static let least: CGFloat = 48
+    static let fade: CGFloat = 24
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            if width == .regular {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 18) {
-                        ForEach(marquee.items, id: \.index) { item($0) }
-                    }
-                }
-            } else {
-                // The lead may run to more lines than one; "+N" stays level with its title.
-                if let lead = marquee.lead { item(lead) }
-                if !marquee.more.isEmpty { more }
-                Spacer(minLength: 0)
+        ScrollView(.horizontal, showsIndicators: false) {
+            EndgameMarqueeRow(marquee: marquee, ground: ground, scale: scale, play: play)
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .mask {
+            HStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: Self.fade)
             }
         }
-    }
-
-    private func item(_ item: EndgameMarquee.Item) -> some View {
-        Button {
-            play(item.index)
-        } label: {
-            EndgameMarqueeCredit(item: item, ink: ink)
-                .padding(.vertical, 4)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: EndgameMarquee.label(item)))
-        .accessibilityHint(Text(verbatim: Copy.endgame.reveal.marquee.play))
-    }
-
-    private var more: some View {
-        Menu {
-            ForEach(marquee.more, id: \.index) { item in
-                Button {
-                    play(item.index)
-                } label: {
-                    if item.people.isEmpty {
-                        Text(verbatim: item.name)
-                    } else {
-                        Text(verbatim: item.name)
-                        Text(verbatim: EndgameMarquee.names(item.people.map(\.name)))
-                    }
-                }
-                .accessibilityLabel(Text(verbatim: EndgameMarquee.label(item)))
-            }
-        } label: {
-            Text(verbatim: Copy.endgame.reveal.marquee.more(count: marquee.more.count))
-                .font(.system(size: 15, weight: .semibold).monospacedDigit())
-                .foregroundStyle(ink)
-                .padding(.horizontal, 10)
-                .frame(minWidth: 44, minHeight: 30)
-                .overlay(Capsule().strokeBorder(ink.opacity(0.22), lineWidth: 1))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel(Text(verbatim: Copy.endgame.reveal.marquee.moreLabel(count: marquee.more.count)))
+        .overlay(alignment: .bottom) { Rectangle().fill(Color(rgb: ground.tokens.gridLine)).frame(height: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: Copy.endgame.reveal.list.title))
     }
 }
 
-/// One credit at full size, never cut short: the title, then who beside it while that fits on the
-/// line; otherwise who goes beneath the title, as a row while that fits, else one to a line.
-/// ViewThatFits rather than EndgameNameStack: the row and the stack say who differently (the dots
-/// together before "Ivo and Sena", against a dot by each name).
+/// What the row scrolls.
+struct EndgameMarqueeRow: View {
+    let marquee: EndgameMarquee
+    let ground: GridGround
+    var scale: CGFloat = 1
+    let play: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(marquee.items.enumerated()), id: \.element.index) { i, item in
+                if i > 0 {
+                    Rectangle().fill(Color(rgb: ground.tokens.gridLine)).frame(width: 1, height: 18 * scale)
+                        .padding(.horizontal, 2)
+                }
+                Button {
+                    play(item.index)
+                } label: {
+                    EndgameMarqueeCredit(item: item, ink: Color(rgb: ground.tokens.ink), scale: scale)
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(MarqueePress(fill: Color(rgb: ground.tokens.ink).opacity(0.07)))
+                .accessibilityLabel(Text(verbatim: EndgameMarquee.label(item)))
+                .accessibilityHint(Text(verbatim: Copy.endgame.reveal.marquee.play))
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: EndgameMarqueeView.least)
+    }
+}
+
+/// One credit on its line, whole: the title, then a dot in each person's colour and their names.
 struct EndgameMarqueeCredit: View {
     let item: EndgameMarquee.Item
     let ink: Color
+    var scale: CGFloat = 1
 
     var body: some View {
-        let title = Text(verbatim: item.name)
-            .font(.system(size: 17, weight: .semibold))
-            .tracking(EndgameType.tracking(17))
-            .foregroundStyle(ink)
-            .fixedSize(horizontal: false, vertical: true)
-        if item.people.isEmpty {
-            title
-        } else {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 7) {
-                    title
-                    Text(verbatim: "·").foregroundStyle(ink.opacity(EndgameType.quiet))
-                    together(item.people)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    title
-                    together(item.people)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    title
-                    EndgameNameStack(alignment: .leading, spacing: 14, lineSpacing: 2) {
-                        ForEach(Array(item.people.enumerated()), id: \.offset) { _, person in
-                            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                                dot(person)
-                                Text(verbatim: person.name)
-                                    .foregroundStyle(ink.opacity(EndgameType.quiet))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: item.name)
+                .font(.system(size: 20 * scale, weight: .semibold))
+                .tracking(EndgameType.tracking(20 * scale))
+                .foregroundStyle(ink)
+            if !item.people.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(verbatim: "·").padding(.trailing, 2)
+                    ForEach(Array(item.people.enumerated()), id: \.offset) { _, person in
+                        Circle().fill(Color(rgb: person.color)).frame(width: 7, height: 7)
+                            // Centred on the letters beside it.
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 * scale }
                     }
-                    .font(.system(size: 15, weight: .medium))
+                    Text(verbatim: EndgameMarquee.names(item.people.map(\.name))).padding(.leading, 2)
                 }
+                .font(.system(size: EndgameType.note * scale, weight: .medium))
+                .foregroundStyle(ink.opacity(EndgameType.quiet))
             }
         }
-    }
-
-    /// Who, on one line: their dots, then their names as a list.
-    private func together(_ people: [EndgameTitlesReveal.Credits.Person]) -> some View {
-        HStack(spacing: 5) {
-            ForEach(Array(people.enumerated()), id: \.offset) { _, person in dot(person) }
-            Text(verbatim: EndgameMarquee.names(people.map(\.name)))
-                .foregroundStyle(ink.opacity(EndgameType.quiet))
-        }
-        .font(.system(size: 15, weight: .medium))
+        .lineLimit(1)
         .fixedSize()
     }
+}
 
-    private func dot(_ person: EndgameTitlesReveal.Credits.Person) -> some View {
-        Circle().fill(Color(rgb: person.color)).frame(width: 7, height: 7)
-            // Sat on the baseline: centred on the lower-case letters beside it.
-            .alignmentGuide(.firstTextBaseline) { $0[.bottom] }
+/// A credit under the finger: a quiet ground comes up behind it.
+private struct MarqueePress: ButtonStyle {
+    let fill: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(configuration.isPressed ? fill : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(Rectangle())
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// How the row comes in once the ceremony is over: wiped down from its top.
+struct MarqueeArrival: ViewModifier {
+    let shown: Double
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown)
+            .mask(alignment: .top) { Rectangle().scaleEffect(x: 1, y: shown, anchor: .top) }
+    }
+
+    static var transition: AnyTransition {
+        .asymmetric(
+            insertion: .modifier(active: MarqueeArrival(shown: 0), identity: MarqueeArrival(shown: 1))
+                .animation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.32)),
+            removal: .opacity.animation(.easeOut(duration: 0.2)))
     }
 }

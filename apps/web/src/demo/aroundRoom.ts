@@ -9,6 +9,8 @@ import type { Puzzle } from "../domain/types";
 import { endgameFixture } from "./endgameFixtures";
 import { withProse } from "./endgameProse";
 import { HARD_NAMES } from "./hardNames";
+import { fixturePersonalities } from "./personalitiesFixture";
+import { fixtureTitles } from "./titlesFixture";
 
 const NAMES = [
   "Mara",
@@ -33,11 +35,17 @@ export interface AroundOptions {
   readonly away: boolean;
   readonly watching: boolean;
   readonly solved: boolean;
-  readonly crew: "none" | "some" | "full";
+  /** `less` is a crew without the last of these people. */
+  readonly crew: "none" | "some" | "full" | "less";
+  /** Somebody has started the crew's next puzzle already. */
+  readonly asks: boolean;
   readonly host: boolean;
   /** Nobody has typed. */
   readonly empty: boolean;
   readonly hardNames: boolean;
+  /** One of the endgame's own rooms (endgameFixtures.ts), solved by the people in it: their titles, what
+   * each was like, and the squares each placed. In place of `people`, `size` and `solved`. */
+  readonly room: string | null;
 }
 
 export interface AroundRoom {
@@ -67,13 +75,21 @@ function photo(i: number): string {
 }
 /* eslint-enable shadcn/no-raw-colors */
 
-export function aroundRoom(o: AroundOptions): AroundRoom {
+export function aroundRoom(asked: AroundOptions): AroundRoom {
+  const cast = asked.room === null ? null : endgameFixture(asked.room).members;
+  const o =
+    cast === null ? asked : { ...asked, people: cast.length, solved: true };
   const f = endgameFixture(
-    o.size === 5 ? "solo" : o.size === 15 ? "five" : "big",
+    o.room ?? (o.size === 5 ? "solo" : o.size === 15 ? "five" : "big"),
   );
   const puzzle = withProse(f.puzzle);
   const count = puzzle.cols * puzzle.rows;
-  const ids = Array.from({ length: o.people }, (_, i) => `around-${i}`);
+  const ids =
+    cast?.map((m) => m.userId) ??
+    Array.from({ length: o.people }, (_, i) => `around-${i}`);
+  const nameOf = (i: number): string =>
+    cast?.[i]?.name ??
+    (o.hardNames ? HARD_NAMES[i % HARD_NAMES.length] : NAMES[i % 12])!;
   const slots: Record<string, number> = Object.fromEntries(
     ids.map((id, i) => [id, SLOTS[i % 12]!]),
   );
@@ -127,9 +143,7 @@ export function aroundRoom(o: AroundOptions): AroundRoom {
     checkCount: 0,
     participants: ids.map((userId, i) => ({
       userId,
-      displayName: (o.hardNames
-        ? HARD_NAMES[i % HARD_NAMES.length]
-        : NAMES[i % 12])!,
+      displayName: nameOf(i),
       avatarUrl:
         o.photos === "all" || (o.photos === "some" && i % 2 === 1)
           ? photo(i)
@@ -179,7 +193,7 @@ export function aroundRoom(o: AroundOptions): AroundRoom {
           crewId: "around-crew",
           name: "Tuesday crew",
           people: [
-            ...ids,
+            ...(o.crew === "less" ? ids.slice(0, -1) : ids),
             ...(o.crew === "full"
               ? Array.from(
                   { length: Math.max(0, 12 - o.people) },
@@ -188,7 +202,7 @@ export function aroundRoom(o: AroundOptions): AroundRoom {
               : []),
           ].map((userId, i) => ({
             userId,
-            name: NAMES[i % 12]!,
+            name: i < ids.length ? nameOf(i) : NAMES[i % 12]!,
             avatarUrl: null,
             slot: SLOTS[i % 12]!,
             joinedAt: new Date(0).toISOString(),
@@ -246,7 +260,61 @@ export function aroundRoom(o: AroundOptions): AroundRoom {
             userId: owner.get(e.cell) ?? selfId,
           })),
         });
-      if (path.endsWith("/picks")) return json({ pickerVersion: 1, picks: [] });
+      if (path.endsWith("/picks"))
+        return json({
+          pickerVersion: 1,
+          picks: cast === null ? [] : f.picks,
+          titles: { reveal: cast === null ? [] : fixtureTitles(f) },
+          personalities: cast === null ? [] : fixturePersonalities(f),
+        });
+      if (path === "/crews" && crew !== null)
+        return json({
+          crews: [
+            {
+              ...crew,
+              madeBy: selfId,
+              canRemove: selfId,
+              you: { invitations: "on", asked: [] },
+              on: [],
+              making: [],
+              lastSolvedAt: null,
+            },
+          ],
+        });
+      if (path === "/crews") return json({ crews: [] });
+      if (path === "/invitations")
+        return json({
+          waiting:
+            !o.asks || crew === null
+              ? []
+              : [
+                  {
+                    invitationId: "around-next",
+                    kind: "puzzle",
+                    askedAt: new Date().toISOString(),
+                    toast: true,
+                    fromGameId: "around",
+                    askedBy: {
+                      userId: ids[1],
+                      name: nameOf(1),
+                      inCrew: true,
+                    },
+                    crew,
+                    game: {
+                      gameId: "around-g2",
+                      title: "Second Breakfast",
+                      rows: 3,
+                      cols: 3,
+                      mask: ["..#", "...", "#.."],
+                      here: [ids[1]],
+                    },
+                    wait: null,
+                  },
+                ],
+          passed: [],
+          ended: [],
+          notices: [],
+        });
       return null;
     },
     step(types) {

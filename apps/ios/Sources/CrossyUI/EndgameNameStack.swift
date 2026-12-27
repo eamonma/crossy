@@ -1,5 +1,5 @@
-// People's names set side by side, the way the titles name who earned them: on the reveal's stage,
-// in the Marquee and in the clue list's Titles section. A row stays a row while it fits at full
+// People's names set side by side, the way the titles name who earned them: on the reveal's stage
+// and in the clue list's Titles section. A row stays a row while it fits at full
 // size. When it does not, the names stack one to a line, still at full size, and a name too long
 // for a line of its own wraps. A name is never shrunk to fit and never cut short.
 //

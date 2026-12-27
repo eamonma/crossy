@@ -3,7 +3,7 @@
 // has an outline. Where each of them is on the page is the camera's (camera.ts). This says who is here, what
 // a press does, and the line under the board.
 import { Fragment, useLayoutEffect } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { Copy } from "@crossy/copy/web";
 import { ShellChair } from "../crews/CrewTable";
 import { PersonAvatar } from "../ui/PersonAvatar";
@@ -23,12 +23,8 @@ import type { YourColour } from "./useYourColour";
 const OUT = { here: 0.68, away: 0.8, free: 0.5 } as const;
 
 export interface Rest {
-  /** The board's shape, to light one person's squares on a finished one. */
-  readonly grid: {
-    readonly cols: number;
-    readonly rows: number;
-    readonly blocks: ReadonlySet<number>;
-  };
+  /** How many squares the board is across. */
+  readonly cols: number;
   readonly over: boolean;
   readonly goTo: {
     readonly targets: ReadonlySet<string>;
@@ -54,7 +50,6 @@ export function RoundTheBoard({
   place,
   picked,
   squares,
-  lit,
   colour,
   line,
   rest,
@@ -71,7 +66,6 @@ export function RoundTheBoard({
   place: Measured;
   picked: string | null;
   squares: number;
-  lit: { readonly cells: ReadonlySet<number> } | null;
   colour: YourColour;
   line: boolean;
   rest: Rest;
@@ -103,7 +97,7 @@ export function RoundTheBoard({
   });
 
   // Under about 19 pixels a square the numbers are specks (around.css).
-  const small = open && back.w / rest.grid.cols < 19;
+  const small = open && back.w / rest.cols < 19;
   useLayoutEffect(() => {
     if (!small) return;
     place.board.dataset.aroundSmall = "";
@@ -262,9 +256,7 @@ export function RoundTheBoard({
               h: back.h,
             })}
             onClick={onBack}
-          >
-            {lit !== null && <Others grid={rest.grid} but={lit.cells} />}
-          </button>
+          />
         )}
       </div>
     </>
@@ -273,33 +265,6 @@ export function RoundTheBoard({
 
 /** A wire value of a slot (`value % 12`), for a colour nobody wears yet. */
 const slotHex = (slot: number): string => slot.toString(16).padStart(6, "0");
-
-/** A finished board keeps its own picture. Everyone else's squares step back from it. */
-function Others({
-  grid: { cols, rows, blocks },
-  but,
-}: {
-  grid: Rest["grid"];
-  but: ReadonlySet<number>;
-}) {
-  const squares: ReactNode[] = [];
-  for (let cell = 0; cell < cols * rows; cell++)
-    if (!blocks.has(cell) && !but.has(cell))
-      squares.push(
-        <rect
-          key={cell}
-          x={cell % cols}
-          y={Math.floor(cell / cols)}
-          width={1}
-          height={1}
-        />,
-      );
-  return (
-    <svg className="around-others" viewBox={`0 0 ${cols} ${rows}`} aria-hidden>
-      {squares}
-    </svg>
-  );
-}
 
 function Line({
   at,

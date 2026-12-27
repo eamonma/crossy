@@ -77,7 +77,6 @@ final class FinishOfferModelTests: XCTestCase {
         XCTAssertEqual(toAdd.map(\.userId), ["oskar"])
         XCTAssertEqual(model.said(.crew(crew, toAdd: toAdd), at: room).title, "Add Oskar to Duo?")
         XCTAssertEqual(model.mainTitle(.crew(crew, toAdd: toAdd)), "Add Oskar")
-        XCTAssertEqual(model.chairs(.crew(crew, toAdd: toAdd), at: room).map(\.stands), [.up, .up, .asked])
 
         server.made = .success(
             Sample.crew("duo", name: "Duo", [Sample.maya, Sample.theo, Sample.person("oskar", "Oskar", asked: true)]))
@@ -132,6 +131,77 @@ final class FinishOfferModelTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(40))
         guard case .invitation(let row)? = model.offer(at: room) else { return XCTFail("no invitation") }
         XCTAssertEqual(row.id, "p")
+    }
+
+    // MARK: On the timeline
+
+    /// The offer as the finished room's timeline ends on it, and what its presses came to.
+    private func next(_ model: FinishOfferModel, _ room: FinishedRoom, _ on: Said) -> FinishNext? {
+        model.offer(at: room).map {
+            FinishNext(
+                room: room,
+                finish: CrewFinishRoom(
+                    crews: crews, gameId: room.gameId, crew: room.crew, onNext: { on.next.append($0) },
+                    onCrew: { on.crews.append($0) }), model: model, offer: $0)
+        }
+    }
+
+    private final class Said {
+        var next: [NextGame] = []
+        var crews: [String] = []
+    }
+
+    func test_theCrewsNextPuzzleIsOneQuestionWithOneThingToPress() async throws {
+        let model = await open([duo])
+        let on = Said()
+        let next = try XCTUnwrap(next(model, room([seat("maya"), seat("theo")]), on))
+        XCTAssertEqual(next.said.title, "Solve another puzzle with Duo?")
+        XCTAssertNil(next.line)
+        XCTAssertEqual(next.choices, [.init(press: .next, title: "Choose next puzzle")])
+        next.act(.next)
+        XCTAssertEqual(on.next, [NextGame(crewId: "duo", after: nil)])
+    }
+
+    func test_peopleOfNoCrewMakeOneOrChooseAPuzzle() async throws {
+        let model = await open([])
+        let on = Said()
+        let next = try XCTUnwrap(next(model, room([seat("maya"), seat("wes")]), on))
+        XCTAssertEqual(next.choices.map(\.press), [.make, .next])
+        next.act(.make)
+        XCTAssertTrue(model.isMaking)
+        next.made(.crew("new"))
+        XCTAssertFalse(model.isMaking)
+        XCTAssertEqual(on.crews, ["new"])
+        next.made(.kept)
+        XCTAssertEqual(next.line, Copy.crews.finish.name.kept)
+    }
+
+    func test_somebodyNewIsAddedFromTheRow_andWhatBecameOfItIsSaidThere() async throws {
+        let model = await open([duo])
+        let room = room([seat("maya"), seat("theo"), seat("oskar")])
+        let next = try XCTUnwrap(next(model, room, Said()))
+        XCTAssertEqual(next.choices.map(\.press), [.add, .next, .make])
+        XCTAssertEqual(next.choices.first?.title, "Add Oskar")
+        server.made = .failure(CrewsFailure(.offline))
+        next.act(.add)
+        try? await Task.sleep(for: .milliseconds(40))
+        XCTAssertNotNil(next.line)
+        XCTAssertEqual(next.line, model.problem)
+    }
+
+    func test_anInvitationIsAnsweredFromTheRow() async throws {
+        server.list = Sample.list(waiting: [Sample.waiting(Sample.puzzle("p", from: "g"))])
+        let model = await open([duo])
+        let room = room([seat("maya"), seat("theo")])
+        crews.stand(at: .room("g"))
+        crews.inFront(true)
+        crews.finish(CrewsFinish(gameId: "g", crewId: "duo", completedAt: room.completedAt, playing: false))
+        try? await Task.sleep(for: .milliseconds(40))
+        let next = try XCTUnwrap(next(model, room, Said()))
+        XCTAssertEqual(next.choices.map(\.press), [.join, .notNow])
+        next.act(.join)
+        try? await Task.sleep(for: .milliseconds(20))
+        XCTAssertEqual(server.calls("join"), ["join p"])
     }
 
     // MARK: Making a crew
