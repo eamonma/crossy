@@ -429,6 +429,9 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     /** Frames handed over and not yet done, since the screen or the chip last changed. */
     private var flying = AtomicInteger(0)
 
+    /** Frames in a row that were not the size of the screen. */
+    private var behind = 0
+
     /** Numbers for a frame, two more than are ever on their way at once. */
     private val spare = ArrayDeque(List(3) { FloorNumbers() })
     private var tippedFor = V2.ZERO
@@ -498,13 +501,14 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         pen.shop.run {
             var why: String? = null
             var isLost = false
+            var drawn = 0 to 0
             try {
                 val renderer = pen.renderer
                 val (w, h) = pen.shop.egl.size
+                drawn = w to h
                 if (renderer == null || w == 0) {
                     why = "nothing to draw with"
                 } else {
-                    // The surface may be a size behind what was asked for, for a frame or two.
                     pen.timer.begin()
                     renderer.draw(numbers, w, h, onScreen = true)
                     pen.timer.end()
@@ -529,6 +533,9 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
                     beginAgain(isLost = true)
                 } else if (why == null) {
                     sight.hasDrawn = true
+                    // The surface may be a size behind what was asked for, for a frame or two, and is then seen stretched. If
+                    // nothing else moves there would be no other frame.
+                    if (drawn == points) behind = 0 else if (behind++ < 5) wake()
                 } else {
                     // Asked for once more, since nothing else may move. A few in a row and it is all made again.
                     wake()
