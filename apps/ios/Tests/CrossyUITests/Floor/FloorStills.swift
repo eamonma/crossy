@@ -12,7 +12,10 @@
 
     extension FloorChair {
         /// Six people, of whom three have been asked and have not come.
-        fileprivate static let kept = (0..<6).map { FloorChair(slot: $0, turn: .pi / 2 + Float($0) * .pi / 3, isAsked: $0 % 2 == 1) }
+        fileprivate static let kept = (0..<6).map { i in
+            let turn: Float = Float.pi / 2 + Float(i) * Float.pi / 3
+            return FloorChair(slot: i, turn: turn, isAsked: i % 2 == 1)
+        }
     }
 
     /// Pictures of the floor to look at, drawn on the Mac. Only when asked, with the folder they go to:
@@ -180,10 +183,12 @@
                 world.raiseTable(true)
                 for _ in 0..<240 { world.step(1 / 120) }
                 let (middle, radius) = world.tableSeen
-                func finger(_ angle: Float) -> SIMD2<Float> { middle + SIMD2(cos(angle), sin(angle)) * radius * 0.8 }
+                let reach: Float = radius * 0.8
+                func finger(_ angle: Float) -> SIMD2<Float> { middle + SIMD2<Float>(cos(angle), sin(angle)) * reach }
                 var (angle, table) = (Float.pi / 2, "frame  middle x  middle y  radius  finger  table  puzzles\n")
                 world.takeTable(at: finger(angle))
-                let far = Int(min(Float(count) / 12 * 2 * .pi, 3.6) / 1.6 * 120)
+                let whole: Float = Float(count) / 12 * 2 * Float.pi
+                let far: Int = Int(min(whole, 3.6) / 1.6 * 120)
                 var shot = 0
                 for frame in 0..<far + 300 {
                     if frame < far {
@@ -194,7 +199,8 @@
                     }
                     world.step(1 / 120)
                     let seen = world.tableSeen
-                    let row = [seen.at.x, seen.at.y, seen.radius, angle - .pi / 2, world.turning.turn].map { String(format: "%8.3f", $0) }
+                    let numbers: [Float] = [seen.at.x, seen.at.y, seen.radius, angle - Float.pi / 2, world.turning.turn]
+                    let row = numbers.map { String(format: "%8.3f", $0) }
                     table += String(format: "%5d ", frame) + row.joined(separator: " ") + "  \(world.shown)\n"
                     guard frame % ((far + 300) / 14) == 0 else { continue }
                     let image = await FloorGlimpse.image(of: world, by: renderer, scale: 2)
