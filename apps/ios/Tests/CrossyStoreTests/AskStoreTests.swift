@@ -29,7 +29,7 @@ final class AskStoreTests: XCTestCase {
         var asked: [AskedNotice] = []
         store.onAsked = { asked.append($0) }
         let notice = AskedNotice(
-            by: "leon", clue: ClueRef(number: 36, direction: .down), askedAt: "2026-12-27T20:00:00.000Z")
+            by: "leon", clue: ClueName(number: 36, direction: .down), askedAt: "2026-12-27T20:00:00.000Z")
         store.receive(.asked(notice))
         XCTAssertEqual(asked, [notice])
         XCTAssertEqual(store.seq, 0)

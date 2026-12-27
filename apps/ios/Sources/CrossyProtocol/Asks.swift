@@ -5,7 +5,7 @@
 // No type here has a field for any of those, and a field nobody knows is dropped.
 
 /// One of a puzzle's clues, by its number and direction.
-public struct ClueRef: Sendable, Equatable, Hashable, Codable {
+public struct ClueName: Sendable, Equatable, Hashable, Codable {
     public let number: Int
     public let direction: Direction
 
@@ -18,9 +18,9 @@ public struct ClueRef: Sendable, Equatable, Hashable, Codable {
 /// `POST /games/{id}/asks`: the person asked, and about which clue. The answer is `204` and nothing else.
 public struct AskRequest: Sendable, Equatable, Encodable {
     public let userId: String
-    public let clue: ClueRef
+    public let clue: ClueName
 
-    public init(userId: String, clue: ClueRef) {
+    public init(userId: String, clue: ClueName) {
         self.userId = userId
         self.clue = clue
     }
@@ -59,14 +59,14 @@ public struct Asker: Sendable, Equatable, Decodable {
 
 /// One ask.
 public struct ClueAsk: Sendable, Equatable, Decodable {
-    public let clue: ClueRef
+    public let clue: ClueName
     /// The clue's words, without its runs.
     public let text: String
     public let by: Asker
     /// The last time they asked it.
     public let askedAt: String
 
-    public init(clue: ClueRef, text: String, by: Asker, askedAt: String) {
+    public init(clue: ClueName, text: String, by: Asker, askedAt: String) {
         self.clue = clue
         self.text = text
         self.by = by
@@ -83,7 +83,7 @@ public struct ClueAsk: Sendable, Equatable, Decodable {
 
     public init(from decoder: any Decoder) throws {
         let o = try decoder.container(keyedBy: CodingKeys.self)
-        clue = try o.decode(ClueRef.self, forKey: .clue)
+        clue = try o.decode(ClueName.self, forKey: .clue)
         text = try o.nestedContainer(keyedBy: ClueKeys.self, forKey: .clue).decode(String.self, forKey: .text)
         by = try o.decode(Asker.self, forKey: .by)
         askedAt = try o.time(forKey: .askedAt)
@@ -189,10 +189,10 @@ public struct AskedNotice: Sendable, Equatable, Codable {
 
     /// Whoever asked.
     public let by: String
-    public let clue: ClueRef
+    public let clue: ClueName
     public let askedAt: String
 
-    public init(by: String, clue: ClueRef, askedAt: String) {
+    public init(by: String, clue: ClueName, askedAt: String) {
         self.by = by
         self.clue = clue
         self.askedAt = askedAt
@@ -206,7 +206,7 @@ public struct AskedNotice: Sendable, Equatable, Codable {
         let o = try decoder.container(keyedBy: CodingKeys.self)
         try expectWireType(o, CodingKeys.type, Self.wireType)
         by = try o.decode(String.self, forKey: .by)
-        clue = try o.decode(ClueRef.self, forKey: .clue)
+        clue = try o.decode(ClueName.self, forKey: .clue)
         askedAt = try o.time(forKey: .askedAt)
     }
 

@@ -8,7 +8,7 @@ import XCTest
 
 @available(macOS 12.0, iOS 15.0, *)
 final class AskRoutesTests: XCTestCase {
-    private let clue = ClueRef(number: 36, direction: .down)
+    private let clue = ClueName(number: 36, direction: .down)
 
     private func answer(_ status: Int, _ json: String) {
         let body = Data(json.utf8)

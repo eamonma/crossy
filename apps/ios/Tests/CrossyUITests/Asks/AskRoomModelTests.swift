@@ -1,0 +1,172 @@
+import CrossyCopy
+import CrossyProtocol
+import XCTest
+
+@testable import CrossyUI
+
+// Asking and being asked in one room (design/solve/ASKING.md A6, A9, A10, A14, A15, A18, A19, A21, A22).
+
+@MainActor
+final class AskRoomModelTests: XCTestCase {
+    private let leon = AskSample.member("leon", "Leon Fischer")
+    private let clue = ClueName(number: 4, direction: .across)
+    private var now: TimeInterval = 1000
+    private var said: [RoomNotice] = []
+
+    private func room(_ port: AskStandIn) -> AskRoomModel {
+        let model = AskRoomModel(port: port, clock: { self.now })
+        model.say = { self.said.append($0) }
+        return model
+    }
+
+    private func context(filled: Set<Int> = [], isOngoing: Bool = true) -> AskContext {
+        AskContext(clues: AskSample.clues, filled: filled, roster: [leon], isOngoing: isOngoing)
+    }
+
+    // MARK: - A6, A9, A22
+
+    func test_A9_onePress_isOneRequest_andOneLine_onceTheServerHasAnswered() async {
+        let port = AskStandIn()
+        await room(port).ask(leon, about: clue)
+        XCTAssertEqual(port.asked, [AskRequest(userId: "leon", clue: clue)])
+        XCTAssertEqual(said, [.asked(name: "Leon Fischer", label: "4 Across")])
+        XCTAssertEqual(said[0].text, "Asked Leon Fischer about 4 Across")
+        XCTAssertEqual(said[0].seconds, 2.5)
+    }
+
+    func test_A22_every204_leavesTheAskersRoomTheSame() async {
+        let port = AskStandIn()
+        let model = room(port)
+        await model.ask(leon, about: clue)
+        await model.ask(AskSample.member("ana", "Ana", connected: true), about: clue)
+        XCTAssertEqual(said.map(\.seconds), [2.5, 2.5])
+        XCTAssertTrue(model.book.asks.isEmpty, "no mark on the asker's own clue")
+        XCTAssertNil(model.line.showing)
+        XCTAssertNil(model.isMuted)
+    }
+
+    // MARK: - A10
+
+    func test_A10_eachRefusalHasItsOwnLine_andNothingIsSentAgain() async {
+        let port = AskStandIn()
+        let model = room(port)
+        func say(_ code: String?) async -> String? {
+            port.answer = .failure(ArrivalFailure(code: code))
+            await model.ask(leon, about: clue)
+            return said.last?.text
+        }
+        let often = await say("RATE_LIMITED")
+        XCTAssertEqual(often, Copy.asking.failed.often, "nobody was asked by this app")
+        let filled = await say("CLUE_FILLED")
+        XCTAssertEqual(filled, "4 Across is filled in.")
+        let person = await say("CANNOT_ASK")
+        XCTAssertEqual(person, Copy.asking.failed.person(name: "Leon Fischer"))
+        let offline = await say(nil)
+        XCTAssertEqual(offline, Copy.common.errors.network)
+        let other = await say("GAME_ENDED")
+        XCTAssertEqual(other, Copy.common.errors.unknown)
+        XCTAssertEqual(port.asked.count, 5)
+    }
+
+    func test_A10_theSamePersonWithinAMinute_isJustAsked_andOverAMinuteIsNot() async {
+        let port = AskStandIn()
+        let model = room(port)
+        await model.ask(leon, about: clue)
+        port.answer = .failure(ArrivalFailure(code: "RATE_LIMITED"))
+        now += 30
+        await model.ask(leon, about: clue)
+        XCTAssertEqual(said.last?.text, Copy.asking.failed.soon(name: "Leon Fischer"))
+        now += 31
+        await model.ask(leon, about: clue)
+        XCTAssertEqual(said.last?.text, Copy.asking.failed.often, "a refusal is no ask")
+    }
+
+    // MARK: - A14, A15
+
+    func test_A14_aNoticeAddsTheMark_andOneLine_andIsSpoken() {
+        let model = room(AskStandIn())
+        let notice = AskedNotice(by: "leon", clue: clue, askedAt: AskSample.time(1))
+        let spoken = model.receive(notice, in: context())
+        XCTAssertEqual(spoken, "Leon Fischer asked you about 4 Across: Cat's cry")
+        XCTAssertEqual(model.line.showing?.clue.id, "4A")
+        XCTAssertEqual(model.book.asks.count, 1)
+        XCTAssertEqual(said, [], "the asker's line is not the reader's")
+    }
+
+    func test_A14_aClueThatIsFilledIn_orThatThePuzzleLacks_saysNothing() {
+        let model = room(AskStandIn())
+        let filled = AskedNotice(by: "leon", clue: clue, askedAt: AskSample.time(1))
+        XCTAssertNil(model.receive(filled, in: context(filled: [3, 4, 5])))
+        XCTAssertEqual(model.book.asks.count, 1, "back if a square is cleared")
+        let unknown = AskedNotice(
+            by: "leon", clue: ClueName(number: 99, direction: .down), askedAt: AskSample.time(1))
+        XCTAssertNil(model.receive(unknown, in: context()))
+        XCTAssertNil(model.line.showing)
+    }
+
+    func test_A15_aNoticeThatLandsWhileTheReadIsOut_isKept() async {
+        let port = AskStandIn()
+        let model = room(port)
+        let notice = AskedNotice(by: "leon", clue: clue, askedAt: AskSample.time(9))
+        port.whileReading = { _ = model.receive(notice, in: self.context()) }
+        port.waits = RoomAsks(muted: true, asks: [AskSample.ask(1, .down, by: "greg")])
+        await model.refresh()
+        XCTAssertEqual(model.book.asks.map(\.clue.number), [4, 1])
+        XCTAssertEqual(model.isMuted, true)
+    }
+
+    func test_A15_aReadThatFails_leavesWhatThereWas() async {
+        let port = AskStandIn()
+        let model = room(port)
+        port.waits = RoomAsks(muted: false, asks: [AskSample.ask(1, .down, by: "greg")])
+        await model.refresh()
+        port.waits = nil
+        await model.refresh()
+        XCTAssertEqual(model.book.asks.count, 1)
+    }
+
+    func test_A13_goesWithTheGame() async {
+        let port = AskStandIn()
+        let model = room(port)
+        _ = model.receive(AskedNotice(by: "leon", clue: clue, askedAt: AskSample.time(1)), in: context())
+        model.end()
+        XCTAssertTrue(model.book.asks.isEmpty)
+        XCTAssertNil(model.line.showing)
+    }
+
+    // MARK: - A18, A19
+
+    func test_A18_theCursorGoesToTheFirstEmptySquare_once() {
+        let model = room(AskStandIn())
+        model.land(on: clue)
+        let landing = model.takeLanding(clues: AskSample.clues, filled: [3])
+        XCTAssertEqual(landing?.at, GridSelection(cell: 4, isAcross: true))
+        XCTAssertNil(landing?.filledIn)
+        XCTAssertNil(model.takeLanding(clues: AskSample.clues, filled: []))
+    }
+
+    func test_A19_aClueFilledInMeanwhile_isOpenedOnItsFirstSquare_andSaid() {
+        let model = room(AskStandIn())
+        model.land(on: clue)
+        let landing = model.takeLanding(clues: AskSample.clues, filled: [3, 4, 5])
+        XCTAssertEqual(landing?.at, GridSelection(cell: 3, isAcross: true))
+        XCTAssertEqual(landing?.filledIn, "4 Across")
+        XCTAssertEqual(RoomNotice.clueFilledIn(label: "4 Across").text, "4 Across is filled in now.")
+    }
+
+    // MARK: - A21
+
+    func test_A21_theSwitchMovesAtOnce_andBackIfItWasNotWritten() async {
+        let port = AskStandIn()
+        let model = room(port)
+        await model.mute(true)
+        XCTAssertEqual(port.muted, [], "unknown until it is read")
+        await model.refresh()
+        await model.mute(true)
+        XCTAssertEqual(model.isMuted, true)
+        port.mutes = false
+        await model.mute(false)
+        XCTAssertEqual(model.isMuted, true)
+        XCTAssertEqual(port.muted, [true, false])
+    }
+}

@@ -1,0 +1,170 @@
+// A room being solved as the app draws it, whole, in a window of a phone's size, to ask and to be asked in.
+
+#if canImport(AppKit)
+    import AppKit
+    import CrossyDesign
+    import CrossyProtocol
+    import CrossyStore
+    import SwiftUI
+    import XCTest
+
+    @testable import CrossyUI
+
+    @MainActor
+    final class AskRoomRig {
+        typealias Phone = FinishedRoomRig.Phone
+
+        let phone: Phone
+        let layout: SolveLayout
+        let store = GameStore()
+        let menu = AskMenuModel()
+        let chrome = RoomChromeModel()
+        let notice: RoomNoticeModel
+        let port = AskStandIn()
+        let asks: AskRoomModel
+        let selection: SelectionModel
+        let puzzle: GridPuzzle
+        let clues: ClueBook
+        private(set) var said: [String] = []
+        /// The welcome the room opened with.
+        private(set) var last: WelcomeMessage!
+        private let window: NSWindow
+        private let host: NSView
+
+        static let people: [(id: String, name: String, slot: Int)] = [
+            ("me", "Eleanor Voss", 5), ("leon", "Leon Fischer", 1), ("mara", "Mara Lindqvist-Hughes", 3),
+            ("greg", "Greg Olsen", 6), ("ana", "Ana", 2), ("guest", "Guest", 10),
+        ]
+
+        init(
+            on phone: Phone = .proMax, ground: GridGround = .studio, roster: [Participant]? = nil,
+            status: GameStatus = .ongoing, role: Role = .host, type: DynamicTypeSize = .large,
+            crews: [Crew] = [], waits: [ClueAsk] = [], landing: ClueName? = nil, isStill: Bool = true
+        ) {
+            self.phone = phone
+            let fixture = EndgameFixtures.room("five")
+            puzzle = fixture.puzzle
+            clues = ClueBook(
+                across: Self.entries(fixture.words, .across), down: Self.entries(fixture.words, .down))
+            layout = SolveLayout.make(screen: phone.size, safeArea: phone.safe, textSize: SlotTextSize(type))
+            selection = SelectionModel(store: store, puzzle: puzzle)
+            asks = AskRoomModel(port: port)
+            asks.crews = crews
+            port.waits = RoomAsks(muted: false, asks: waits)
+            if let landing { asks.land(on: landing) }
+            let notice = RoomNoticeModel(announce: { _ in })
+            self.notice = notice
+            let asks = asks
+            let room = SolveScreen(
+                store: store, puzzle: puzzle, clues: clues, roomName: "Tuesday", model: selection, chrome: chrome,
+                onNotice: { notice.post($0) }
+            )
+            .asking(menu)
+            .environment(\.askRoom, asks)
+            .roomNotice(notice, ground: ground) { person, clue in Task { await asks.ask(person, about: clue) } }
+            // Said, not read off the machine, as FinishedRoomRig says it.
+            .environment(\._accessibilityReduceMotion, isStill)
+            .environment(\.dynamicTypeSize, type)
+            // A window that is on no screen is behind everything, and the room then says nothing.
+            .environment(\.scenePhase, .active)
+            .environment(\.colorScheme, ground.isDark ? .dark : .light)
+            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: phone.safe.top) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: phone.safe.bottom) }
+            .frame(width: phone.size.width, height: phone.size.height)
+            let host = NSHostingView(rootView: room)
+            host.frame = CGRect(origin: .zero, size: phone.size)
+            window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: ground.isDark ? .darkAqua : .aqua)
+            window.contentView = host
+            self.host = host
+            asks.say = { [weak self] in
+                self?.said.append($0.text)
+                notice.post($0)
+            }
+            welcome(roster ?? Self.roster(), status: status, role: role, letters: fixture.letters)
+        }
+
+        static func roster(here: Set<String> = ["me", "ana"]) -> [Participant] {
+            people.enumerated().map { i, one in
+                Participant(
+                    userId: one.id, displayName: one.name, avatarUrl: nil, color: IdentityRoster.wire(slot: one.slot),
+                    role: i == 0 ? .host : one.id == "guest" ? .spectator : .solver, connected: here.contains(one.id))
+            }
+        }
+
+        /// The board a third filled in, so that it looks like one.
+        private func welcome(_ people: [Participant], status: GameStatus, role: Role, letters: [Int: String]) {
+            let cells = (0..<puzzle.cellCount).map { cell -> Cell in
+                let isIn = status == .completed || (cell / puzzle.cols) % 5 < 2 && cell % 7 != 3
+                return isIn && letters[cell] != nil ? Cell(v: letters[cell], by: "ana") : Cell(v: nil, by: nil)
+            }
+            last = WelcomeMessage(
+                protocolVersion: 1, selfIdentity: .init(userId: "me", role: role),
+                board: Board(
+                    seq: 0, status: status, firstFillAt: "2026-12-27T19:02:11Z", completedAt: nil,
+                    abandonedAt: nil, cells: cells, participants: people, cursors: [], recentCommandIds: [],
+                    stats: nil))
+            store.receive(.welcome(last))
+        }
+
+        private static let words = [
+            "Sharp turn", "Where the milk goes first, some insist", "Like a cat in a sunbeam", "Tea, in Tours",
+            "It may be bent out of shape at the start of a long negotiation, or simply lent", "Long story",
+            "Not at home", "Hollow sound", "Word after open or folk", "One who leaves early",
+        ]
+
+        private static func entries(_ all: [EndgameWord], _ way: Direction) -> [ClueEntry] {
+            all.filter { ($0.clue.direction == .across) == (way == .across) }.enumerated().map { i, word in
+                ClueEntry(
+                    number: word.clue.number, text: words[(i + (way == .across ? 0 : 3)) % words.count],
+                    cells: word.cells, isAcross: way == .across)
+            }
+        }
+
+        // MARK: - Until, and never for a while
+
+        func until(_ what: String, _ isSo: () -> Bool) async {
+            let from = Date()
+            while !isSo() {
+                guard Date().timeIntervalSince(from) < 60 else { return XCTFail("never: \(what)") }
+                await frame()
+            }
+        }
+
+        /// What was asked for has been drawn, and nothing moves.
+        func settled() async -> AskRoomRig {
+            await until("the asks have been read") { port.reads > 0 }
+            for _ in 0..<4 { await frame() }
+            var was: Data?
+            await until("the screen is still") {
+                let now = pixels(scale: 0.5).tiffRepresentation
+                defer { was = now }
+                return now == was
+            }
+            return self
+        }
+
+        private func frame() async {
+            try? await Task.sleep(for: .milliseconds(16))
+            host.layoutSubtreeIfNeeded()
+            host.displayIfNeeded()
+        }
+
+        /// The clue bar held, where it lies.
+        func hold(_ clue: ClueEntry) {
+            menu.open(clue, at: layout.clueSlot.origin, height: layout.clueSlot.height)
+        }
+
+        func pixels(scale: CGFloat = 2) -> NSBitmapImageRep {
+            let size = phone.size
+            let image = NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+            image.size = size
+            host.cacheDisplay(in: host.bounds, to: image)
+            return image
+        }
+    }
+#endif

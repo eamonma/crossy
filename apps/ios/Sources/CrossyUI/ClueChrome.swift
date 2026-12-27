@@ -58,6 +58,10 @@ struct ClueChrome: View {
     /// frame, so the clue's words step out of its way and return when it goes. The slot's
     /// own element stays for VoiceOver, which reads the line right after it.
     var yieldsToLine: Bool = false
+    /// Whoever asked the reader about a clue, by the clue's id (design/solve/ASKING.md A11).
+    var marks: [String: AskMark] = [:]
+    /// What holding the clue or a row does. Nil where a clue cannot be asked about.
+    var hold: ClueHold? = nil
 
     @State private var dragBase: CGFloat = 0
     @State private var isDragActive = false
@@ -129,6 +133,15 @@ struct ClueChrome: View {
                     .allowsHitTesting(false)
             }
         }
+        // Whoever asked about this clue, on the bar's edge and out of the clue's way.
+        .overlay(alignment: .topTrailing) {
+            if let current, let mark = marks[current.id], !yieldsToLine {
+                AskBarMark(mark: mark, clue: current)
+                    .offset(x: -14, y: -AskBarMark.diameter / 2)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: FlareBook.reducedFadeSeconds), value: current.flatMap { marks[$0.id] })
         .contentShape(shape)
         // Simultaneous, so the chevrons, the toggle, and the browser's rows
         // all keep firing while an open roster or stats card yields (DESIGN.md
@@ -226,6 +239,8 @@ struct ClueChrome: View {
         }
         .buttonStyle(.plain)
         .modifier(
+            HoldsClue(clue: current, hold: hold, height: slotSize.height))
+        .modifier(
             SlotAccessibilityModifier(slot: slotAccessibility, listOpen: open, toggleList: toggle))
     }
 
@@ -282,7 +297,7 @@ struct ClueChrome: View {
     /// One direction's heading and rows (ClueListSection, shared with the endgame room's
     /// sheet). A row lands the cursor and pours the list back.
     private func section(title: String, rows: [ClueBrowserList.Row]) -> some View {
-        ClueListSection(ground: ground, title: title, rows: rows) { clue in
+        ClueListSection(ground: ground, title: title, rows: rows, marks: marks, hold: hold) { clue in
             onJump(clue)
             settle(open: false)
         }
@@ -299,6 +314,8 @@ struct ClueChrome: View {
         // global is safe under any safe-area or layout inset.
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { value in
+                // The finger that held the clue is on its way over the menu (ASKING.md A2).
+                guard isDragActive || hold?.menu.isHeld != true else { return }
                 if !isDragActive {
                     isDragActive = true
                     // A finger catching a settle mid-flight owns progress from
@@ -322,6 +339,7 @@ struct ClueChrome: View {
                 }
             }
             .onEnded { value in
+                guard isDragActive else { return }
                 isDragActive = false
                 chrome.isMeltDragging = false
                 settle(
@@ -353,6 +371,7 @@ struct ClueChrome: View {
         )
         .onChanged { value in
             if !dismissTakeover {
+                guard hold?.menu.isHeld != true else { return }
                 guard
                     PanelDismiss.takes(
                         progress: chrome.meltProgress,
@@ -401,6 +420,7 @@ struct ClueChrome: View {
     }
 
     private func toggle() {
+        if hold?.menu.isHeld == true { return }
         settle(open: chrome.meltProgress < 0.5)
     }
 

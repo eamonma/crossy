@@ -9,9 +9,9 @@ public struct AskNotification: Sendable, Equatable {
     public static let category = "CLUE_ASK"
 
     public let gameId: String
-    public let clue: ClueRef
+    public let clue: ClueName
 
-    public init(gameId: String, clue: ClueRef) {
+    public init(gameId: String, clue: ClueName) {
         self.gameId = gameId
         self.clue = clue
     }
@@ -22,7 +22,7 @@ public struct AskNotification: Sendable, Equatable {
             let clue = ask["clue"] as? [String: Any], let number = clue["number"] as? Int,
             let direction = (clue["direction"] as? String).flatMap(Direction.init(rawValue:))
         else { return nil }
-        self.init(gameId: gameId, clue: ClueRef(number: number, direction: direction))
+        self.init(gameId: gameId, clue: ClueName(number: number, direction: direction))
     }
 }
 

@@ -91,7 +91,7 @@ final class AskWireTests: XCTestCase {
 
     /// The room's go when its person opens the room, or when nothing waits there any more.
     func test_whichNotificationsAreTakenAway_PROTOCOL12h() {
-        let clue = ClueRef(number: 1, direction: .across)
+        let clue = ClueName(number: 1, direction: .across)
         let one = DeliveredNotification(
             request: "a", invitation: nil, ask: AskNotification(gameId: "g1", clue: clue))
         let two = DeliveredNotification(
@@ -166,7 +166,7 @@ final class AskWireTests: XCTestCase {
         let read = try JSONDecoder().decode(
             RoomAsks.self, from: JSONSerialization.data(withJSONObject: body))
         XCTAssertFalse(read.muted)
-        XCTAssertEqual(read.asks.map(\.clue), [ClueRef(number: 36, direction: .down)])
+        XCTAssertEqual(read.asks.map(\.clue), [ClueName(number: 36, direction: .down)])
     }
 
     // MARK: - The writes
@@ -176,7 +176,7 @@ final class AskWireTests: XCTestCase {
             try JSONSerialization.jsonObject(with: JSONEncoder().encode(body)) as? NSDictionary
         }
         XCTAssertEqual(
-            try sent(AskRequest(userId: "u2", clue: ClueRef(number: 36, direction: .down))),
+            try sent(AskRequest(userId: "u2", clue: ClueName(number: 36, direction: .down))),
             ["userId": "u2", "clue": ["number": 36, "direction": "down"] as [String: Any]])
         XCTAssertEqual(try sent(MuteAsksRequest(muted: true)), ["notifications": "muted"])
         XCTAssertEqual(try sent(MuteAsksRequest(muted: false)), ["notifications": "on"])

@@ -230,6 +230,19 @@ public final class RoomChromeModel {
         roomScriptRequest += 1
     }
 
+    /// A press in a held clue's menu with no finger to hold the clue (design/solve/ASKING.md A6, A7).
+    struct ScriptedAsk: Equatable {
+        let id: Int
+        let item: AskMenuItem
+        let clue: ClueEntry
+    }
+
+    private(set) var askRequest: ScriptedAsk?
+
+    func askFromMenu(_ item: AskMenuItem, about clue: ClueEntry) {
+        askRequest = ScriptedAsk(id: (askRequest?.id ?? 0) + 1, item: item, clue: clue)
+    }
+
     /// Bumped by every scripted deck touch (the demo's `-demoHoldBackspace`; evidence
     /// only, never set in production): the room applies `deckTouch` through the same
     /// press and release path as KeyDeck's fingers.

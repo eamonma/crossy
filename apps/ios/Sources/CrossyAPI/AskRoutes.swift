@@ -12,7 +12,7 @@ public enum TaggedRead<Value: Sendable & Equatable>: Sendable, Equatable {
 @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
 extension CrossyAPIClient {
     /// `POST /games/{id}/asks`. The answer is `204` whatever becomes of it, and says nothing of the person.
-    public func ask(_ userId: String, about clue: ClueRef, in gameId: String) async throws {
+    public func ask(_ userId: String, about clue: ClueName, in gameId: String) async throws {
         try await sendNoContent(
             Endpoint(
                 method: "POST", path: ["games", gameId, "asks"],
