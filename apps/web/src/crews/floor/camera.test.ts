@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { fit, moveTo, toFloor, toScreen } from "./camera";
 import type { Frame } from "./camera";
 import { laid } from "./floor.test-util";
-import { edgesOver } from "./ground";
+import { edgesOf as edgesOfStones } from "./ground";
 
 const PHONE: Frame = { w: 440, h: 590, inset: { l: 10, r: 10, t: 14, b: 130 } };
 const WIDE: Frame = { w: 800, h: 900, inset: { l: 40, r: 40, t: 40, b: 130 } };
 /** The edges of a floor of so many puzzles. */
-const edgesOf = (count: number) => edgesOver(laid(count).stones!)(count);
+const edgesOf = (count: number) => edgesOfStones(laid(count).stones!);
 
 describe("the camera", () => {
   it("a point of the floor and its point on the screen lead to each other", () => {

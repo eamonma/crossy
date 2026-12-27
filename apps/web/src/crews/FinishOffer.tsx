@@ -1,12 +1,13 @@
-// What stands under a finished room's story once its titles have played (PROTOCOL.md section 12d,
-// "Where an invitation shows"): the invitation that follows this finish, if somebody has asked, or else
+// The last row of a finished room's log once its titles have played (PROTOCOL.md section 12d, "Where an
+// invitation shows"; endgame/Tail.tsx). It is set as the log sets its rows, with the crew's table where a
+// row has its time, and it covers nothing, so there is nothing to put away. It says the invitation that follows this finish, if somebody has asked, or else
 // the crew these people are or nearly are, with whoever is extra to add and its next puzzle, or else a
 // crew to make of them. Nothing of it shows while the titles run.
 import { useEffect, useId, useRef, useState } from "react";
 import { assignRoomSlots, crewTitle, initialOf } from "@crossy/protocol";
 import type { CrewBrief } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
-import { Cross2Icon } from "@radix-ui/react-icons";
+import { ChevronRightIcon } from "@radix-ui/react-icons";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -108,14 +109,9 @@ export function FinishOffer({
   you,
   onNext,
   onCrew,
-  hidden,
-  onHide,
 }: {
   room: FinishedRoom;
   you: string;
-  /** The reader has hidden the offer. An invitation that follows this finish still shows. */
-  hidden: boolean;
-  onHide: () => void;
   /** To New game, with a crew chosen, the people of this room, or the first with the second beside it. */
   onNext: (withWhom: { crewId?: string; afterGameId?: string }) => void;
   onCrew: (crewId: string) => void;
@@ -138,8 +134,6 @@ export function FinishOffer({
         />
       </section>
     );
-
-  if (hidden) return null;
 
   // To offer a crew before it is known which ones there are could be to offer a second of the same.
   const crews = crewsKnown(desk, room.crew);
@@ -177,7 +171,6 @@ export function FinishOffer({
           you={you}
           late={refused}
           onNext={onNext}
-          onHide={onHide}
           onNewCrew={() => {
             setRefused(null);
             setKeeping(true);
@@ -219,24 +212,16 @@ export function FinishOffer({
           />
         }
         refused={refused}
-        onHide={onHide}
       >
-        <Button
-          size="lg"
+        <Way
           onClick={() => {
             setRefused(null);
             setKeeping(true);
           }}
         >
           {C.keep}
-        </Button>
-        <Button
-          variant="secondary"
-          size="lg"
-          onClick={() => onNext({ afterGameId: room.gameId })}
-        >
-          {C.pick}
-        </Button>
+        </Way>
+        <Way onClick={() => onNext({ afterGameId: room.gameId })}>{C.pick}</Way>
       </Offer>
       {dialog}
     </>
@@ -255,7 +240,6 @@ function CrewOffer({
   you,
   late,
   onNext,
-  onHide,
   onNewCrew,
 }: {
   desk: CrewsDesk;
@@ -266,7 +250,6 @@ function CrewOffer({
   /** Why the dialog that makes a crew closed without one. */
   late: string | null;
   onNext: (withWhom: { crewId?: string; afterGameId?: string }) => void;
-  onHide: () => void;
   onNewCrew: () => void;
 }) {
   const { crew, crewId } = near;
@@ -380,31 +363,19 @@ function CrewOffer({
         />
       }
       refused={refused ?? late}
-      onHide={onHide}
     >
       {count > 0 && (
-        <Button
-          ref={add}
-          size="lg"
-          disabled={busy}
-          onClick={() => void addThem()}
-        >
+        <Way ref={add} disabled={busy} onClick={() => void addThem()}>
           {C.addPeople({ names: say(toAdd), count })}
-        </Button>
+        </Way>
       )}
-      <Button
-        ref={next}
-        variant={count > 0 ? "secondary" : "default"}
-        size="lg"
-        disabled={busy}
-        onClick={choose}
-      >
+      <Way ref={next} disabled={busy} onClick={choose}>
         {C.next}
-      </Button>
+      </Way>
       {(count > 0 || not.size > 0) && (
-        <Button variant="quietLink" disabled={busy} onClick={onNewCrew}>
+        <Way quiet disabled={busy} onClick={onNewCrew}>
           {C.newCrew}
-        </Button>
+        </Way>
       )}
     </Offer>
   );
@@ -438,7 +409,6 @@ function Offer({
   body,
   table,
   refused = null,
-  onHide,
   children,
 }: {
   title: string;
@@ -446,7 +416,6 @@ function Offer({
   body: string;
   table: React.ReactNode;
   refused?: string | null;
-  onHide: () => void;
   children: React.ReactNode;
 }) {
   const heading = useId();
@@ -466,17 +435,26 @@ function Offer({
         </div>
         <div className="crew-ticket-buttons">{children}</div>
       </div>
-      <div className="crew-finish-hide">
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          aria-label={C.close}
-          onClick={onHide}
-        >
-          <Cross2Icon />
-        </Button>
-      </div>
     </section>
+  );
+}
+
+/** One way on from here, as plain as the log's own words. Alone, it has the whole row to press. */
+function Way({
+  quiet = false,
+  children,
+  ...button
+}: React.ComponentProps<"button"> & { quiet?: boolean }) {
+  return (
+    <button
+      type="button"
+      className="crew-way"
+      data-quiet={quiet || undefined}
+      {...button}
+    >
+      {children}
+      {!quiet && <ChevronRightIcon aria-hidden />}
+    </button>
   );
 }
 

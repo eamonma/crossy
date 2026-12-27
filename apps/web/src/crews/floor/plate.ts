@@ -7,6 +7,8 @@ export interface PlateRoom {
   readonly h: number;
   /** What the page keeps along the top. */
   readonly top: number;
+  /** Something else's corner: right of this and below that (bell.ts). */
+  readonly keeps?: { readonly x0: number; readonly y0: number };
 }
 /** Something it stands by: across, its middle; down, from where to where. */
 export interface By {
@@ -35,6 +37,13 @@ export function plateAt(
   const lowest = room.h - size.h - EDGE;
   const first = under ? below : over;
   const fits = (y: number): boolean => y >= room.top && y <= lowest;
-  const y = fits(first) ? first : under ? over : below;
-  return { x, y: clamp(fits(y) ? y : below, EDGE, Math.max(EDGE, lowest)) };
+  const second = fits(first) ? first : under ? over : below;
+  const y = clamp(fits(second) ? second : below, EDGE, Math.max(EDGE, lowest));
+  const { keeps } = room;
+  if (keeps === undefined || y + size.h <= keeps.y0) return { x, y };
+  // It moves over for what stands there, and up where there is not that much room beside it.
+  const beside = Math.min(x, keeps.x0 - size.w);
+  return beside >= EDGE
+    ? { x: beside, y }
+    : { x, y: Math.max(EDGE, keeps.y0 - size.h) };
 }
