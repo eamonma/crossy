@@ -17,8 +17,9 @@ colour, how names are said, shortened and set, and what stands on the label. Wha
 | `line.json`    | the pieces of the line: from which square to which, and whose colour                    |
 | `label.json`   | the title, the day and the time: their lines, their size and where they stand           |
 | `baked.json`   | a whole back at a few points: how high it is, which way it faces, its colour, its sheen |
+| `held.json`    | how large the back is in the hand, beside the front, and as it turns                    |
 
-`packages/long-player` reads all of them, and Swift and Kotlin are to. All but the last were worked out from
+`packages/long-player` reads all of them, and Swift and Kotlin are to. All but `baked.json` were worked out from
 the rules on this page by a second program and not by that package; `baked.json` was taken from the package
 once its pictures were right. A reader fails on a file here that it does not know.
 
@@ -28,7 +29,8 @@ list. No case has a letter of a solution (INV-6): a puzzle here is who, in what 
 
 ## Lengths
 
-A puzzle's longer side is 1000. `half` is half of its shorter side, and everything round is about the
+A back's longer side is 1000, and its shorter one is as `held.json` says, which on an oblong puzzle is a little more than the
+squares would have it. `half` is half of its shorter side, and everything round is about the
 puzzle's middle. A letter is as large on an oblong puzzle as on a square one, down to a `half` of `slab.least`: one
 that is narrower is worked out as if it had that, and all of it is drawn smaller about the middle by its own
 `half` over that. The cases begin after that is done.
@@ -145,3 +147,30 @@ line. Failing that, the smallest, each cut to its room.
 `given` is a whole puzzle and `dark`. `then.points` has points of the back: `high`, how high it stands; `facing`, right
 and up; `colour`, 0 to 255; and `sheen` (`sheen` in the numbers). `within` has a tolerance for each. The points keep off
 the edges of things, where one pixel more or less is right.
+
+## `held.json`
+
+How large the back is on the screen. The front is seen through the crystal, which makes it larger, and the back lies on
+the crystal's foot, toward the reader, with no glass before it. At rest the one is as wide and as tall as the other, so
+the back is a larger thing than what is on the foot, and it comes to that size as it turns.
+
+Lengths here are the crystal's radii. `given` has `wide` and `tall`, the puzzle's squares each way over the longer of the two;
+`eye`, how far the reader's eye is, which is the camera's focal length over the crystal's radius on the screen, both in the same
+pixels; and `turn`, how far it is turned about the upright, in degrees: 0 is the front at rest and 180 the back.
+
+- **The front as it is seen.** Its picture has room for only `held.shows` of the longer side, so a side's half on the foot is
+  `s`, the smaller of `held.half` and `held.half × side / held.shows`. Through the glass it is
+  `seen(side) = s × (lens.near - lens.far × s²)`, and on the screen `front = seen × eye / (eye + lens.deep)`. The three numbers are
+  the crystal's glass, and come within two thousandths of following the light through it.
+- **The back's shape** is the front's as it is seen: its sides are to each other as `seen(wide)` to `seen(tall)`. `sides` has them,
+  the longer 1000, and that is what is laid out and baked. A square is a square.
+- **The back at rest** is as large on the screen as the front: half its longer side is
+  `rest = seen(1) × eye / (eye + lens.deep) × (eye - held.middle) / eye` on the foot, which is nearer the eye by `held.middle` than
+  the point it is turned about. `back` is that on the screen, and `back` over `front` is 1 on both sides.
+- **On the way** half its longer side goes from `held.half` to `rest` by `smooth(0, held.grown, -cos(turn))`: none of the way while
+  the front is to the reader and until it is edge on, and all of it from about 41 degrees off square on. `smooth(a, b, v)` is
+  `t² × (3 - 2t)`, where `t` is `(v - a) / (b - a)` kept to 0 to 1. `half` has both sides then. It depends on the angle and on nothing
+  else, so a finger may hold it anywhere.
+
+The corners of a square back go out over the crystal's rim. They are not cut there: the back is the nearest thing to whoever has
+turned it, and is drawn over the crystal.

@@ -1001,5 +1001,17 @@
     "about": "The phone's own face, for words the letters cannot say: its size in heights of these letters, and its weight.",
     "size": 1.32,
     "weight": 500
+  },
+  "held": {
+    "about": "How large the back is in the hand, in the crystal's radii (vectors/long-player/README.md, held.json). The longer half of a puzzle on the crystal's foot, and the share of that the front's picture has room for; how the front is seen through the glass over it, as three numbers fitted to the shape of the crystal; how far the point it is turned about is over the foot; and how nearly it faces the reader when it has grown.",
+    "half": 0.655,
+    "shows": 0.95,
+    "lens": {
+      "near": 1.206,
+      "far": 0.04,
+      "deep": 0.22
+    },
+    "middle": 0.462,
+    "grown": 0.75
   }
 }
