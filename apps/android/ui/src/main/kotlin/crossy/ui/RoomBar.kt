@@ -29,6 +29,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,6 +105,10 @@ fun RoomBar(
     // Whether the roster sheet stands over the room: while it does the board is not on screen, so a
     // flare arriving then shows nothing (design/solve/FLARE.md F16).
     onRosterOpenChange: (Boolean) -> Unit = {},
+    // Steps back from the board to everyone round it, and comes back (around/). A press on the faces then does
+    // this, and holding them opens the list. Null where there is no board to step back from, or no room to: a
+    // press opens the list, as it always did.
+    onStepBack: (() -> Unit)? = null,
 ) {
     val tokens = ground.tokens
     val members = remember(participants, cursors, selfUserId) {
@@ -148,7 +159,7 @@ fun RoomBar(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            RosterCluster(members, ground) { rosterOpen = true }
+            RosterCluster(members, ground, onStepBack) { rosterOpen = true }
             if (onShare != null) ShareChip(ground, onShare)
             RoomTimePill(sync, status, firstFillAt, freezeAt, ground, reconnectRetryAt, company, onTapTime)
         }
@@ -172,10 +183,16 @@ fun RoomBar(
  *  collapsed to a +N, tappable to open the participant list. Renders nothing before the roster lands
  *  (no welcome, no seed), so the bar shows no hollow chrome. */
 @Composable
-private fun RosterCluster(members: List<RosterMember>, ground: GridGround, onOpen: () -> Unit) {
+private fun RosterCluster(members: List<RosterMember>, ground: GridGround, onStepBack: (() -> Unit)?, onOpen: () -> Unit) {
     val (pucks, overflow) = remember(members) { RosterList.cluster(members) }
     if (pucks.isEmpty()) return
     val tokens = ground.tokens
+    // A press by a screen reader opens the list, which has everything in it, and stepping back is an action by
+    // name: a list behind a hold is one nobody is told of.
+    val spoken = rememberTouchExploration()
+    val step by rememberUpdatedState(onStepBack)
+    val open by rememberUpdatedState(onOpen)
+    val haptics = LocalHapticFeedback.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -185,8 +202,21 @@ private fun RosterCluster(members: List<RosterMember>, ground: GridGround, onOpe
             .semantics(mergeDescendants = true) {
                 contentDescription = Copy.room.roster.label(count = members.size)
                 role = Role.Button
+                onClick { (if (spoken) null else step)?.invoke() ?: open(); true }
+                if (onStepBack != null) {
+                    onLongClick(label = Copy.room.roster.title) { open(); true }
+                    customActions = listOf(CustomAccessibilityAction(Copy.room.around.step) { step?.invoke(); true })
+                }
             }
-            .pointerInput(Unit) { detectTapGestures { onOpen() } },
+            .pointerInput(spoken, onStepBack == null) {
+                detectTapGestures(
+                    onLongPress = if (onStepBack == null) null else { _ ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        open()
+                    },
+                    onTap = { (if (spoken) null else step)?.invoke() ?: open() },
+                )
+            },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy((-7).dp)) {
             for (member in pucks) {

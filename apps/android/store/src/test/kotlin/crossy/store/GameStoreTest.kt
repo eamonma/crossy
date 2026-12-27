@@ -384,6 +384,21 @@ class GameStoreTest {
         assertEquals(listOf("u1"), store.render.value.participants.map { it.userId })
     }
 
+    @Test
+    fun recolourPaintsOnePersonAheadOfTheRoomsNotice_PROTOCOL12g() {
+        val me = Participant("u1", "Host", "#000003", Role.HOST, true)
+        val other = Participant("u2", "Ana", "#000001", Role.SOLVER, true)
+        val (store, _) = makeLiveStore(board(participants = listOf(me, other)))
+        store.recolour("u1", "#000009")
+        assertEquals(listOf(me.copy(color = "#000009"), other), store.render.value.participants)
+        assertEquals(0, store.render.value.seq, "a colour is never sequenced")
+        store.recolour("ghost", "#000002")
+        assertEquals(2, store.render.value.participants.size)
+        // The room's own word is the one that stands.
+        store.receive(ServerMessage.PlayerConnected(crossy.protocol.PlayerConnectedMessage("u1", "Host", color = "#000004", role = Role.HOST)))
+        assertEquals("#000004", store.render.value.participants.first { it.userId == "u1" }.color)
+    }
+
     // --- Seeding the pre-welcome roster (the players pill's first frame; §4, §9) ---
 
     // The REST roster seeds the pill at its true count before the first frame (owner device
