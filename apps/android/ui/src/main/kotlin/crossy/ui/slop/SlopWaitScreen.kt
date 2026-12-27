@@ -47,7 +47,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -78,7 +77,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -117,6 +115,7 @@ import crossy.ui.currentGround
 import crossy.ui.layoutFrame
 import crossy.ui.plan.personClock
 import crossy.ui.rememberReduceMotion
+import crossy.ui.rememberTouchExploration
 import crossy.ui.toColor
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -147,7 +146,7 @@ fun SlopWaitScreen(
     val stands by owner.lifecycle.currentStateAsState()
     val isAwake = stands.isAtLeast(Lifecycle.State.RESUMED)
     val isStill = rememberReduceMotion()
-    val isSpoken = isSpoken()
+    val isSpoken = rememberTouchExploration()
     // Foil and a snake are for a hand that can see them. A screen reader gets the board and the line.
     val hasSnake = !isStill && !isSpoken
     val game = remember(model, model.pattern) { model.pattern?.let { pattern -> SnakeGame(pattern) { haptics.feel(it) } } }
@@ -222,20 +221,6 @@ fun SlopWaitScreen(
         SlopBar(model, turn, onLeave, onChange = { isChanging = true })
     }
     if (isChanging) SlopChangeSheet(model) { isChanging = false }
-}
-
-/** Whether TalkBack or another screen reader that is touched is on. */
-@Composable
-private fun isSpoken(): Boolean {
-    val context = LocalContext.current
-    val spoken by produceState(false, context) {
-        val access = context.getSystemService(android.view.accessibility.AccessibilityManager::class.java) ?: return@produceState
-        value = access.isTouchExplorationEnabled
-        val listener = android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener { value = it }
-        access.addTouchExplorationStateChangeListener(listener)
-        awaitDispose { access.removeTouchExplorationStateChangeListener(listener) }
-    }
-    return spoken
 }
 
 /** How the turns of a game, and of the foil, feel in the hand. */

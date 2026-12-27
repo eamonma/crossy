@@ -33,11 +33,11 @@ final class SlopAskModel {
 
     /// `send` answers nil when the ask led somewhere.
     init(
-        port: any SlopPort, sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        port: any SlopPort, sleep: (@MainActor (Duration) async throws -> Void)? = nil,
         send: @escaping (AskSlopRequest) async -> SlopFailure?
     ) {
         self.port = port
-        self.sleep = sleep
+        self.sleep = sleep ?? { try await Task.sleep(for: $0) }
         self.send = send
     }
 
@@ -114,8 +114,10 @@ final class SlopAskModel {
         return false
     }
 
+    func make() async { await make { nil } }
+
     /// `first` runs before Slop is asked, and answers why Slop cannot be, or nil.
-    func make(after first: () async -> SlopFailure? = { nil }) async {
+    func make(after first: () async -> SlopFailure?) async {
         hasTried = true
         guard !isOpening, !isBlocked, case .words(let words) = AskedWords(words) else { return }
         isOpening = true

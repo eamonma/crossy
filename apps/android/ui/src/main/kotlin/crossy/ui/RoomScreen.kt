@@ -7,6 +7,9 @@
 
 package crossy.ui
 
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -19,6 +22,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -40,6 +45,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +66,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -80,6 +88,7 @@ import crossy.protocol.Clue
 import crossy.protocol.DisplayName
 import crossy.protocol.GameStatus
 import crossy.protocol.Role
+import crossy.protocol.RoomColour
 import crossy.protocol.RouteResult
 import crossy.protocol.WireTitles
 import crossy.store.BoardNavigation
@@ -91,24 +100,39 @@ import crossy.store.endgame.Reveal
 import crossy.store.endgame.RoomOpening
 import crossy.store.endgame.endgameData
 import crossy.store.endgame.picksOnly
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import crossy.ui.around.AroundActs
+import crossy.ui.around.AroundLayer
+import crossy.ui.around.AroundLine
+import crossy.ui.around.AroundLit
+import crossy.ui.around.AroundLooked
+import crossy.ui.around.AroundModel
+import crossy.ui.around.AroundOne
+import crossy.ui.around.AroundOpening
+import crossy.ui.around.AroundPeople
+import crossy.ui.around.AroundPicture
+import crossy.ui.around.AroundPlaces
+import crossy.ui.around.AroundRoom
+import crossy.ui.around.YourColour
+import crossy.ui.around.aroundFacts
+import crossy.ui.around.aroundPeople
+import crossy.ui.around.aroundTitle
+import crossy.ui.around.aroundStands
+import crossy.ui.around.slot
+import crossy.ui.around.stepsBack
 import crossy.ui.copy.Copy
 import crossy.ui.crews.CrewFinishRoom
-import crossy.ui.crews.CrewRoomArrival
-import crossy.ui.crews.CrewRoomShape
-import crossy.ui.crews.CrewRoundBoard
+import crossy.ui.crews.LocalCrewAvatars
 import crossy.ui.crews.CrewsFinish
 import crossy.ui.crews.FinishFoot
 import crossy.ui.crews.FinishOfferCard
 import crossy.ui.crews.FinishOfferModel
-import crossy.ui.crews.growsRoom
-import crossy.ui.crews.rememberCrewRoomOpening
-import crossy.ui.crews.standsInRoom
 import kotlin.math.ceil
 
 /** Glances are spent for this game across room visits in the app session. */
@@ -212,9 +236,9 @@ fun RoomScreen(
     // Solving page's switch, resolved by the composition root the way markStyle is. Off, the named entry
     // keeps its resting tint and nothing steps back; a change takes effect at once (Y15).
     makesRoom: Boolean = true,
-    // How somebody came into a crew's room from their crews (PROTOCOL.md section 12d): the room opens with
-    // a place round the board for each of the crew. Null for every other way in.
-    crewArrival: CrewRoomArrival? = null,
+    // Everyone round the board (around/): whether the room opens that way, and the person's colour in it
+    // (PROTOCOL.md section 12g). Null offers no colour, and never opens stepped back.
+    around: AroundRoom? = null,
     // The crews' part of the finish, for an account that has them.
     crewFinish: CrewFinishRoom? = null,
     landing: RoomLanding? = null,
@@ -778,6 +802,12 @@ fun RoomScreen(
     // and pan (iOS threads its resolved camera into the sticker layer). Null at rest, so nothing moves.
     var gridCamera by remember(puzzle) { mutableStateOf<GridCamera?>(null) }
 
+    // Everyone round the board, a step back from it, and your colour there (around/).
+    val stepping = remember(puzzle) { AroundModel() }
+    val yourColour = remember(puzzle, around) { YourColour(around?.colours) }
+    var removing by remember(puzzle) { mutableStateOf<RosterMember?>(null) }
+    stepping.reduceMotion = reduceMotion
+
     // Fire a reaction at the current cursor cell: the 5/s sliding-window cap decides, an accepted
     // send echoes locally at once (the server never echoes, §9) and goes to the wire. A capped
     // attempt sends nothing and echoes nothing.
@@ -830,6 +860,8 @@ fun RoomScreen(
     // rebus square once, the first-time line (R25, R26); a write of one spends that line; a refused
     // letter plays the light error, shakes the lens and says the cap (R9).
     fun applyStep(step: KeyStep) {
+        // Whatever acts on the puzzle is somebody back at the board.
+        stepping.close()
         val before = rebus
         val after = step.mode.rebus
         rebus = after
@@ -875,6 +907,7 @@ fun RoomScreen(
     // switches the axis exactly as a tap on the current square does, and pencil toggles the mode (D33).
     // A clue step and the direction bar are moves, so an open rebus entry writes first (R13).
     fun onVerb(verb: VerbKey) {
+        stepping.close()
         when (verb) {
             VerbKey.PREVIOUS_CLUE -> moveAway { InputActions.previousWord(it) }
             VerbKey.NEXT_CLUE -> moveAway { InputActions.nextWord(it) }
@@ -1199,6 +1232,112 @@ fun RoomScreen(
     // own coordinates.
     var solveAreaTop by remember { mutableFloatStateOf(0f) }
     var verbRowFrame by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    // Where the board stands in the solve area, for stepping back from it.
+    var aroundPlace by remember { mutableStateOf<BoardPlace?>(null) }
+    fun aroundPicture(): AroundPicture? {
+        val place = aroundPlace ?: return null
+        return AroundPicture.of(stepping.motion, stepping.back ?: return null, place.camera(gridCamera), place.at, geometry.rows, geometry.cols)
+    }
+
+    // MARK: Everyone round the board (around/)
+
+    val ongoing = render.status == GameStatus.ONGOING
+    // Nothing stands over the board that has to be seen through.
+    val aroundClear = !factsOpen && !clueListOpen && !rosterOpen && !(render.showVoteBench && !voteCardDismissed) && voteResolution !is VoteResolution.Ended
+    val aroundMembers = remember(members, render.selfUserId) { aroundPeople(members, render.selfUserId) }
+    val pickedMember = stepping.picked?.takeIf { stepping.isOpen }?.let { id -> aroundMembers.firstOrNull { it.userId == id } }
+    val writers = remember(render.cells) { sequencedWriters(render.cells) }
+    fun squaresOf(person: RosterMember): Set<Int> = writers.filterValues { it == person.userId }.keys
+    // The squares whoever is pressed has filled, and the one they are on.
+    val lit = remember(pickedMember, writers, selection, ground) {
+        pickedMember?.let { person ->
+            val on = if (person.userId == render.selfUserId) selection.cell else person.cursor?.cell
+            AroundLit(person.userId, squaresOf(person) + listOfNotNull(on), ground.rosterColor(puckIdentity(person.userId, person.wireColor)), ground)
+        }
+    }
+    LaunchedEffect(lit) { stepping.lit(lit) }
+    LaunchedEffect(stepping) {
+        stepping.leave = { if (rebus != null) latestPerformKey.value(HardwareKeyAction.Deck(DeckKey.Rebus)) }
+        stepping.onSettledAway = { haptics.play(SolveHaptic.TRAVEL_TICK) }
+    }
+    LaunchedEffect(stepping.isMoving) { while (stepping.isMoving) withFrameMillis { stepping.tick() } }
+    // A finish is a finish on this board, so it is back at once. A card or a list over it brings it back the way a
+    // press does.
+    LaunchedEffect(ongoing) { if (!ongoing) stepping.drop() }
+    LaunchedEffect(aroundClear) { if (!aroundClear) stepping.close() }
+    LaunchedEffect(stepping.isLooking) {
+        if (!stepping.isLooking) return@LaunchedEffect
+        delay(AroundOpening.LOOK_MS)
+        stepping.close()
+    }
+    // How the room opens, asked again as any of it changes until it has been settled. A picture of who is here is
+    // nothing to a screen reader, which has the board itself.
+    val touchExploration = rememberTouchExploration()
+    var aroundOpened by remember(puzzle) { mutableStateOf(false) }
+    // Everybody the room said is here has been given a place, or there is none to give.
+    val everybodyStands = stepping.isMeasured && stepping.people.size == aroundMembers.size
+    LaunchedEffect(render.sync, everybodyStands, aroundClear, stepping.canStep, ongoing, around) {
+        if (aroundOpened) return@LaunchedEffect
+        val opensAs = around?.opensAs
+        val how = AroundOpening.of(
+            isLive = render.sync == SyncState.LIVE && everybodyStands, isClear = aroundClear, isOver = !ongoing,
+            canStep = stepping.canStep, hasLooked = opensAs == null || AroundLooked.has(opensAs), isHost = selfIsHost,
+            hasStarted = render.firstFillAt != null, isAllowed = opensAs != null && !touchExploration,
+        )
+        if (how == AroundOpening.NOT_YET) return@LaunchedEffect
+        aroundOpened = true
+        if (how == AroundOpening.NEVER || opensAs == null) return@LaunchedEffect
+        AroundLooked.set(opensAs)
+        stepping.open(how)
+    }
+    // Your own place: what is free is asked as it is pressed, and again as anybody's colour changes.
+    val coloursWorn = if (pickedMember != null && pickedMember.userId == render.selfUserId && ongoing) aroundMembers.map { it.slot } else null
+    LaunchedEffect(coloursWorn, yourColour) { if (coloursWorn == null) yourColour.close() else yourColour.open() }
+    LaunchedEffect(yourColour.heard) { announceVote(yourColour.heard) }
+    // A screen reader hears who was pressed as the line says it.
+    LaunchedEffect(pickedMember?.userId) {
+        val person = pickedMember ?: return@LaunchedEffect
+        val isSelf = person.userId == render.selfUserId
+        announceVote("${aroundTitle(person, isSelf)} ${aroundFacts(person, isSelf, squaresOf(person).size, yourColour.says(person.slot, render.selfUserId))}")
+    }
+    fun takeColour(slot: Int) {
+        val me = aroundMembers.firstOrNull { it.userId == render.selfUserId } ?: return
+        haptics.play(SolveHaptic.TRAVEL_TICK)
+        // The change outlives their place being let go of.
+        relayScope.launch { yourColour.take(slot, from = me.slot) { store.recolour(me.userId, RoomColour.wire(it)) } }
+    }
+    fun goTo(cursor: RosterCursor) = moveAway { InputEffect(GridSelection(cursor.cell, cursor.isAcross)) }
+    val aroundActs = AroundActs(
+        press = { id ->
+            if (stepping.standing.firstOrNull { it.id == id }?.stands == AroundOne.Stands.Free) {
+                stepping.standing.filter { it.stands == AroundOne.Stands.Free }.indexOfFirst { it.id == id }.let(yourColour.free::getOrNull)?.let(::takeColour)
+            } else {
+                stepping.pick(id)
+            }
+        },
+        goTo = { person -> person.cursor?.takeIf { person.userId != render.selfUserId }?.let { { goTo(it) } } },
+        remove = { person -> if (selfIsHost && RosterList.canKick(person, render.selfUserId)) ({ removing = person }) else null },
+    )
+    val pressAround = rememberUpdatedState { point: Offset ->
+        val id = aroundPicture()?.hit(point, stepping.standing)
+        if (id == null) stepping.close() else aroundActs.press(id)
+    }
+    // The system's back goes in to the board before it leaves the room, and leans it there under the finger.
+    PredictiveBackHandler(enabled = stepping.isOpen) { gesture ->
+        try {
+            gesture.collect { stepping.lean(it.progress) }
+            stepping.close()
+        } catch (e: CancellationException) {
+            stepping.stand()
+            throw e
+        }
+    }
+    removing?.let { person ->
+        RosterRemoveDialog(person, ground, onDismiss = { removing = null }) {
+            removing = null
+            onKick(person.userId)
+        }
+    }
 
     val density = LocalDensity.current.density
     Box(
@@ -1242,11 +1381,14 @@ fun RoomScreen(
             onTapTime = { if (render.status == GameStatus.ONGOING) factsOpen = true },
             // Go to a member's cursor: jump the local selection (the camera follows) exactly as a clue
             // step does. A move, so an open rebus entry writes first (R13); the cursor relays.
-            onGoTo = { cursor -> moveAway { InputEffect(GridSelection(cursor.cell, cursor.isAcross)) } },
+            onGoTo = ::goTo,
             onKick = onKick,
             onJoinIn = onJoinIn,
             reconnectRetryAt = reconnectRetryAt,
             onRosterOpenChange = { rosterOpen = it },
+            // While the board is solved on, with somebody else in the room and room round it. A finished board is the
+            // endgame's, and its faces keep their list.
+            onStepBack = if (ongoing && stepping.canStep) ({ if (aroundClear) stepping.toggle() }) else null,
             // The finish's titles ceremony holds the room: the bar's exit and share wait until it is over.
             modifier = Modifier.onSizeChanged { roomBarHeight = it.height }
                 .then(if (ceremony) Modifier.swallowTouches() else Modifier),
@@ -1392,14 +1534,17 @@ fun RoomScreen(
             // area's size and the font scale (SolveLayout), so the clue can move nothing. The area is the
             // room below its bar and above the navigation bar (the shell pads both insets), so the
             // layout's safe area is zero on both edges.
-            val crewOpening = rememberCrewRoomOpening(
-                crewArrival, isOngoing = render.status == GameStatus.ONGOING, isLive = render.sync == SyncState.LIVE, cursor = { selection },
-            )
             BoxWithConstraints(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .growsRoom(crewOpening)
+                    .stepsBack(
+                        stepping,
+                        isOver = { y -> aroundPlace?.let { y < it.floor } == true },
+                        isWhole = { aroundPlace?.let { it.camera(gridCamera).scale <= it.fit.scale * 1.005f } == true },
+                        ratio = { aroundPlace?.let { place -> stepping.back?.let { AroundLayer.ratio(place.camera(gridCamera), it, geometry.cols) } } },
+                        press = { pressAround.value(it) },
+                    )
                     .onGloballyPositioned { solveAreaTop = it.positionInParent().y / density },
             ) {
                 val fontScale = LocalDensity.current.fontScale
@@ -1417,18 +1562,28 @@ fun RoomScreen(
                 // The board sits on its band's floor, as large as fits (L5); a board whose fit would put
                 // cells under the legibility floor fills the band and pans in it.
                 val boardFrame = solveLayout.boardFrame(geometry.rows, geometry.cols)
-                val boardFull = CrewRoomShape.landing(boardFrame, geometry.cols)
-                val boardSmall = CrewRoomShape.small(solveLayout.boardBand, boardFull)
-                if (crewOpening != null) {
-                    val here = render.participants.filter { it.connected }.mapTo(HashSet()) { it.userId }
-                    CrewRoundBoard(crewOpening, here, boardSmall, boardFull)
+                val place = remember(boardFrame, solveLayout, geometry) { BoardPlace.of(boardFrame, solveLayout, geometry) }
+                SideEffect { aroundPlace = place }
+                val standing = aroundMembers.map { AroundOne(it.userId, aroundStands(it)) }
+                LaunchedEffect(place, standing, yourColour.free.size) {
+                    stepping.measure(AroundPlaces.stepBack(place.board, solveLayout.boardBand, standing.size), standing, yourColour.free.size)
+                }
+                if (stepping.isShown) {
+                    CompositionLocalProvider(LocalCrewAvatars provides avatars) {
+                        AroundPeople(
+                            stepping, aroundMembers, render.selfUserId, yourColour.free, picture = ::aroundPicture,
+                            width = maxWidth.value, ground = ground, acts = aroundActs,
+                        )
+                    }
                 }
                 Box(
                     Modifier
                         .layoutFrame(boardFrame)
+                        // Away, the small board in the middle is one way back and nothing to read.
+                        .then(if (stepping.isOpen) Modifier.clearAndSetSemantics {} else Modifier)
                         .graphicsLayer {
                             alpha = if (landing == null) arrival.value else 1f
-                            standsInRoom(crewOpening, boardSmall, boardFull)
+                            standsBack(stepping, place, gridCamera, geometry.cols)
                         },
                     contentAlignment = Alignment.Center,
                 ) {
@@ -1464,6 +1619,9 @@ fun RoomScreen(
                             salience = salience,
                             modifier = Modifier.fillMaxWidth(),
                             onCamera = { gridCamera = it },
+                            whole = stepping.isShown,
+                            light = { stepping.light },
+                            yields = { stepping.isOpen || stepping.motion.isHeld },
                             // A tap moves the cursor, writing an open rebus entry first (R13); a tap on the
                             // composing square keeps its value to add to (R18).
                             onCellTap = { cell -> SolveKeys.tap(env(), keyMode(), cell)?.let { applyStep(it) } },
@@ -1554,7 +1712,8 @@ fun RoomScreen(
                     clue = activeClue,
                     ground = ground,
                     maxClueNumber = maxClueNumber,
-                    modifier = Modifier.layoutFrame(solveLayout.clueSlot).graphicsLayer { alpha = arrival.value },
+                    modifier = Modifier.layoutFrame(solveLayout.clueSlot).graphicsLayer { alpha = arrival.value }
+                        .then(if (pickedMember != null) Modifier.clearAndSetSemantics {} else Modifier),
                     // The clue keeps its slot while a rebus entry composes (R8); Rebus is an action on it (R27).
                     accessibilityActions = rebusActions,
                     acrossRows = acrossRows,
@@ -1565,6 +1724,21 @@ fun RoomScreen(
                     // first cell, its axis set. A move, so an open rebus entry writes first (R13); it relays.
                     onJump = { row -> moveAway { InputEffect(ClueBrowser.jumpTarget(row)) } },
                 )
+                // Whoever is pressed round the board, in the clue's place.
+                AnimatedContent(
+                    pickedMember?.userId,
+                    Modifier.layoutFrame(solveLayout.clueSlot),
+                    transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(160)) },
+                    label = "",
+                ) { id ->
+                    val person = id?.let { aroundMembers.firstOrNull { member -> member.userId == it } } ?: return@AnimatedContent
+                    val isSelf = person.userId == render.selfUserId
+                    AroundLine(
+                        person, isSelf, squaresOf(person).size, yours = yourColour.says(person.slot, render.selfUserId), ground = ground, avatars = avatars,
+                        type = solveLayout.slotType, goTo = aroundActs.goTo(person), remove = aroundActs.remove(person),
+                        joinIn = if (isSelf && person.isSpectator) onJoinIn else null,
+                    )
+                }
                 // The instrument: the letter rows (or what stands in their frame) and the verb row, one
                 // object that rises together. A terminal status or a seat change crossfades the letter
                 // rows' frame while the reaction key stands.
@@ -1732,6 +1906,54 @@ fun RoomScreen(
           }
       }
     }
+}
+
+/** Where the room draws its board, in dp of the solve area: the grid is as wide as its frame and stands in the middle
+ *  of it, and [fit] has the whole of it there. */
+private class BoardPlace(
+    val frame: androidx.compose.ui.geometry.Rect,
+    /** The grid's corner. */
+    val at: Offset,
+    val fit: GridCamera,
+    /** The whole board, as it is solved on. */
+    val board: androidx.compose.ui.geometry.Rect,
+    /** What is over the board ends here. */
+    val floor: Float,
+) {
+    /** The board's own camera, or the whole of it where nobody has moved it. */
+    fun camera(moved: GridCamera?): GridCamera = moved ?: fit
+
+    companion object {
+        fun of(frame: androidx.compose.ui.geometry.Rect, layout: SolveLayout, geometry: GridGeometry): BoardPlace {
+            val tall = frame.width * geometry.rows / geometry.cols
+            val at = Offset(frame.left, frame.center.y - tall / 2)
+            val fit = GridCamera.initial(frame.width, tall, geometry.rows, geometry.cols)
+            val unit = GridModule.UNIT * fit.scale
+            return BoardPlace(
+                frame, at, fit,
+                androidx.compose.ui.geometry.Rect(
+                    at + Offset(fit.offsetX, fit.offsetY), androidx.compose.ui.geometry.Size(geometry.cols * unit, geometry.rows * unit),
+                ),
+                floor = layout.boardBand.bottom,
+            )
+        }
+    }
+}
+
+/** The room's own board, on its way back from its place and there again. The layer is the board's frame. */
+private fun GraphicsLayerScope.standsBack(stepping: AroundModel, place: BoardPlace, moved: GridCamera?, cols: Int) {
+    val back = stepping.back
+    if (!stepping.isShown || back == null) return
+    val motion = stepping.motion
+    val layer = AroundLayer.of(place.camera(moved), place.at, back, motion.depth.toFloat(), cols)
+    // The grid's corner is not the frame's where the frame is wider or shorter than the grid.
+    val inset = place.at - place.frame.topLeft
+    transformOrigin = TransformOrigin(0f, 0f)
+    scaleX = layer.scale
+    scaleY = layer.scale
+    translationX = (layer.x + inset.x * (1 - layer.scale)) * density
+    translationY = (layer.y + inset.y * (1 - layer.scale)) * density
+    alpha *= motion.opacity.toFloat()
 }
 
 /** The room bar's back chevron and its gap (RoomBar): the line that says someone is here starts after

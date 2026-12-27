@@ -75,6 +75,64 @@
     <string name="room_roster_remove_cancel">Cancel</string>
     <!-- Shown in the roster when removing a person failed. On iOS and Android the roster has closed by then, so the room's notice under its bar says it for a few seconds, and a screen reader reads it out. -->
     <string name="room_roster_remove_failed">Couldn\'t remove them. Try again.</string>
+    <!-- Spoken name of the group of people round the board. Not visible. -->
+    <string name="room_around_label">Everyone in the room</string>
+    <!-- Spoken label of the small board in the middle of everyone, which a press brings back to its size. Not visible. -->
+    <string name="room_around_back">Back to the board</string>
+    <!-- Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open. Not visible. -->
+    <string name="room_around_person__away">%2$s, %3$s, away</string>
+    <string name="room_around_person__other">%2$s, %3$s</string>
+    <!-- Under the name of somebody round the board whose connection dropped. -->
+    <string name="room_around_away">Away</string>
+    <!-- Beside a person's name and colour once their place is pressed. count is how many squares on the board hold a letter of theirs. -->
+    <plurals name="room_around_squares">
+        <item quantity="one">%1$,d square</item>
+        <item quantity="other">%1$,d squares</item>
+    </plurals>
+    <!-- Over the person's own colour, once they press their own place round the board. The colours nobody has stand round the board to be chosen. -->
+    <string name="room_around_your_colour">Your colour</string>
+    <!-- Under Your colour in a crew's game, where a change of colour changes the person's colour in the crew as well. colour is room.colour.title; crew is the crew's name, or the names of its other people. -->
+    <string name="room_around_in_crew">%1$s, in %2$s too</string>
+    <!-- Spoken label of an empty place round the board in a colour nobody has. A press makes that colour the person's own. colour is room.colour.name. Shown as its tooltip too. -->
+    <string name="room_around_take">Take %1$s</string>
+    <!-- Read out after a change of colour. colour is room.colour.name. Not visible. -->
+    <string name="room_around_now">Your colour is %1$s</string>
+    <!-- Under Your colour when somebody took the colour a moment before. colour is room.colour.name. What is still free stays round the board. -->
+    <string name="room_around_taken">Somebody else has %1$s now</string>
+    <!-- Under Your colour when the change did not reach the server. -->
+    <string name="room_around_failed">Your colour did not change. Try again.</string>
+    <!-- Under Your colour in a room where twelve people or more wear all twelve colours. -->
+    <string name="room_around_full">Every colour is taken</string>
+    <!-- Under Your colour in the game of a crew of twelve, whose people keep their colours whether they are in the room or not. crew is the crew's name, or the names of its other people. -->
+    <string name="room_around_full_crew">Every colour is taken until somebody leaves %1$s</string>
+    <!-- A player's colour inside a sentence. colour is one of the twelve player colours. -->
+    <string name="room_colour_name__violet">violet</string>
+    <string name="room_colour_name__orange">orange</string>
+    <string name="room_colour_name__teal">teal</string>
+    <string name="room_colour_name__pink">pink</string>
+    <string name="room_colour_name__gold">gold</string>
+    <string name="room_colour_name__blue">blue</string>
+    <string name="room_colour_name__green">green</string>
+    <string name="room_colour_name__brown">brown</string>
+    <string name="room_colour_name__plum">plum</string>
+    <string name="room_colour_name__sky">sky blue</string>
+    <string name="room_colour_name__red">red</string>
+    <string name="room_colour_name__other">slate</string>
+    <!-- A player's colour on its own, or at the start of a line. colour is one of the twelve player colours. -->
+    <string name="room_colour_title__violet">Violet</string>
+    <string name="room_colour_title__orange">Orange</string>
+    <string name="room_colour_title__teal">Teal</string>
+    <string name="room_colour_title__pink">Pink</string>
+    <string name="room_colour_title__gold">Gold</string>
+    <string name="room_colour_title__blue">Blue</string>
+    <string name="room_colour_title__green">Green</string>
+    <string name="room_colour_title__brown">Brown</string>
+    <string name="room_colour_title__plum">Plum</string>
+    <string name="room_colour_title__sky">Sky blue</string>
+    <string name="room_colour_title__red">Red</string>
+    <string name="room_colour_title__other">Slate</string>
+    <!-- Screen reader action on the faces at the top of a room, where a press without a screen reader steps back from the board to everyone round it. Not visible. -->
+    <string name="room_around_step">See everyone round the board</string>
     <!-- Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title. -->
     <string name="room_you">You</string>
     <!-- Shown after a row of faces when more people are in it than fit. count is how many more. Used by the roster at the top of the room, the clue list, who is solving now and the check vote. -->

@@ -49,6 +49,7 @@ enum class BoardLayer(val id: String, val tier: LayerTier) {
     FRIEND_WORD_OUTLINE("friendWordOutline", LayerTier.BACK),
     STICKER("sticker", LayerTier.BACK),
 
-    /** A finished board's, which the rule never meets (Y3). */
+    /** Who wrote each letter, on a finished board or with one person's squares lit from round the board (around/),
+     *  which the rule never meets (Y3). */
     OWNER_COLOUR("ownerColour", LayerTier.BACK),
 }

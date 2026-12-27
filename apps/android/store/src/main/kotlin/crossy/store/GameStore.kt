@@ -629,6 +629,14 @@ class GameStore(
         publish()
     }
 
+    /** Somebody's colour as this phone was just told of it (the answer to a change of the person's own,
+     * PROTOCOL.md §12g), ahead of the notice to the whole room, which says the same. An unknown userId
+     * is a no-op. */
+    fun recolour(userId: String, color: String) {
+        participants = participants.map { if (it.userId == userId) it.copy(color = color) else it }
+        publish()
+    }
+
     /** Seed the roster from the REST game view before the first `welcome`, so the players pill
      * renders its true width on frame one (owner device finding 2026-07-11). The REST view carries
      * the roster, not presence, so each seeded member holds `connected = false`, the register a
