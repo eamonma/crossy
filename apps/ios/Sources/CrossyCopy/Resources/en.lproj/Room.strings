@@ -150,7 +150,7 @@
 "room.colour.title#red" = "Red";
 "room.colour.title#other" = "Slate";
 
-/* VoiceOver action on the faces at the top of a room, where a press without VoiceOver steps back from the board to everyone round it. Not visible. */
+/* Screen reader action on the faces at the top of a room, where a press without a screen reader steps back from the board to everyone round it. Not visible. */
 "room.around.step" = "See everyone round the board";
 
 /* Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title. */

@@ -65,6 +65,7 @@ import crossy.crews.tableSeats
 import crossy.protocol.CrewPerson
 import crossy.protocol.CrewPuzzleFace
 import crossy.ui.GridGround
+import crossy.ui.PersonRim
 import crossy.ui.RosterAvatars
 import crossy.ui.Silhouette
 import crossy.ui.currentGround
@@ -118,7 +119,7 @@ internal fun CrewFace(initial: String, avatarUrl: String?, slot: Int, size: Dp, 
             color = ground.initialInk(CrewColors.person(ground, slot)).toColor(),
         )
         if (avatar != null) {
-            Image(avatar, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size).clip(CircleShape))
+            Image(avatar, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size - PersonRim.width(size.value).dp * 2).clip(CircleShape))
         }
     }
 }

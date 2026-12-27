@@ -4545,6 +4545,135 @@ object Copy {
             }
         }
 
+        object around {
+            /**
+             * Everyone in the room
+             * Note: Spoken name of the group of people round the board. Not visible.
+             */
+            val label: String get() = CopyRuntime.string(R.string.room_around_label)
+
+            /**
+             * Back to the board
+             * Note: Spoken label of the small board in the middle of everyone, which a press brings back to its size. Not visible.
+             */
+            val back: String get() = CopyRuntime.string(R.string.room_around_back)
+
+            /**
+             * {here, select, away {{name}, {colour}, away} other {{name}, {colour}}}
+             * Note: Spoken label of a person's place round the board. A press lights the squares they filled. name is the person's name or You; colour is room.colour.name; here is away for somebody with no connection open. Not visible.
+             */
+            fun person(here: String, name: String, colour: String): String = when (here) {
+                "away" -> CopyRuntime.string(R.string.room_around_person__away, here, name, colour)
+                else -> CopyRuntime.string(R.string.room_around_person__other, here, name, colour)
+            }
+
+            /**
+             * Away
+             * Note: Under the name of somebody round the board whose connection dropped.
+             */
+            val away: String get() = CopyRuntime.string(R.string.room_around_away)
+
+            /**
+             * {count, plural, one {# square} other {# squares}}
+             * Note: Beside a person's name and colour once their place is pressed. count is how many squares on the board hold a letter of theirs.
+             */
+            fun squares(count: Int): String = CopyRuntime.plural(R.plurals.room_around_squares, count, count)
+
+            /**
+             * Your colour
+             * Note: Over the person's own colour, once they press their own place round the board. The colours nobody has stand round the board to be chosen.
+             */
+            val yourColour: String get() = CopyRuntime.string(R.string.room_around_your_colour)
+
+            /**
+             * {colour}, in {crew} too
+             * Note: Under Your colour in a crew's game, where a change of colour changes the person's colour in the crew as well. colour is room.colour.title; crew is the crew's name, or the names of its other people.
+             */
+            fun inCrew(colour: String, crew: String): String = CopyRuntime.string(R.string.room_around_in_crew, colour, crew)
+
+            /**
+             * Take {colour}
+             * Note: Spoken label of an empty place round the board in a colour nobody has. A press makes that colour the person's own. colour is room.colour.name. Shown as its tooltip too.
+             */
+            fun take(colour: String): String = CopyRuntime.string(R.string.room_around_take, colour)
+
+            /**
+             * Your colour is {colour}
+             * Note: Read out after a change of colour. colour is room.colour.name. Not visible.
+             */
+            fun now(colour: String): String = CopyRuntime.string(R.string.room_around_now, colour)
+
+            /**
+             * Somebody else has {colour} now
+             * Note: Under Your colour when somebody took the colour a moment before. colour is room.colour.name. What is still free stays round the board.
+             */
+            fun taken(colour: String): String = CopyRuntime.string(R.string.room_around_taken, colour)
+
+            /**
+             * Your colour did not change. Try again.
+             * Note: Under Your colour when the change did not reach the server.
+             */
+            val failed: String get() = CopyRuntime.string(R.string.room_around_failed)
+
+            /**
+             * Every colour is taken
+             * Note: Under Your colour in a room where twelve people or more wear all twelve colours.
+             */
+            val full: String get() = CopyRuntime.string(R.string.room_around_full)
+
+            /**
+             * Every colour is taken until somebody leaves {crew}
+             * Note: Under Your colour in the game of a crew of twelve, whose people keep their colours whether they are in the room or not. crew is the crew's name, or the names of its other people.
+             */
+            fun fullCrew(crew: String): String = CopyRuntime.string(R.string.room_around_full_crew, crew)
+
+            /**
+             * See everyone round the board
+             * Note: Screen reader action on the faces at the top of a room, where a press without a screen reader steps back from the board to everyone round it. Not visible.
+             */
+            val step: String get() = CopyRuntime.string(R.string.room_around_step)
+        }
+
+        object colour {
+            /**
+             * {colour, select, violet {violet} orange {orange} teal {teal} pink {pink} gold {gold} blue {blue} green {green} brown {brown} plum {plum} sky {sky blue} red {red} other {slate}}
+             * Note: A player's colour inside a sentence. colour is one of the twelve player colours.
+             */
+            fun name(colour: String): String = when (colour) {
+                "violet" -> CopyRuntime.string(R.string.room_colour_name__violet)
+                "orange" -> CopyRuntime.string(R.string.room_colour_name__orange)
+                "teal" -> CopyRuntime.string(R.string.room_colour_name__teal)
+                "pink" -> CopyRuntime.string(R.string.room_colour_name__pink)
+                "gold" -> CopyRuntime.string(R.string.room_colour_name__gold)
+                "blue" -> CopyRuntime.string(R.string.room_colour_name__blue)
+                "green" -> CopyRuntime.string(R.string.room_colour_name__green)
+                "brown" -> CopyRuntime.string(R.string.room_colour_name__brown)
+                "plum" -> CopyRuntime.string(R.string.room_colour_name__plum)
+                "sky" -> CopyRuntime.string(R.string.room_colour_name__sky)
+                "red" -> CopyRuntime.string(R.string.room_colour_name__red)
+                else -> CopyRuntime.string(R.string.room_colour_name__other)
+            }
+
+            /**
+             * {colour, select, violet {Violet} orange {Orange} teal {Teal} pink {Pink} gold {Gold} blue {Blue} green {Green} brown {Brown} plum {Plum} sky {Sky blue} red {Red} other {Slate}}
+             * Note: A player's colour on its own, or at the start of a line. colour is one of the twelve player colours.
+             */
+            fun title(colour: String): String = when (colour) {
+                "violet" -> CopyRuntime.string(R.string.room_colour_title__violet)
+                "orange" -> CopyRuntime.string(R.string.room_colour_title__orange)
+                "teal" -> CopyRuntime.string(R.string.room_colour_title__teal)
+                "pink" -> CopyRuntime.string(R.string.room_colour_title__pink)
+                "gold" -> CopyRuntime.string(R.string.room_colour_title__gold)
+                "blue" -> CopyRuntime.string(R.string.room_colour_title__blue)
+                "green" -> CopyRuntime.string(R.string.room_colour_title__green)
+                "brown" -> CopyRuntime.string(R.string.room_colour_title__brown)
+                "plum" -> CopyRuntime.string(R.string.room_colour_title__plum)
+                "sky" -> CopyRuntime.string(R.string.room_colour_title__sky)
+                "red" -> CopyRuntime.string(R.string.room_colour_title__red)
+                else -> CopyRuntime.string(R.string.room_colour_title__other)
+            }
+        }
+
         /**
          * You
          * Note: Stands in for the person's own name in the roster, in the list of who is solving now (web), and in a finished game's analysis, where it names the person's color in the legend and on their title.

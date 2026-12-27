@@ -3796,7 +3796,7 @@ public enum Copy {
             }
 
             /// See everyone round the board
-            /// Note: VoiceOver action on the faces at the top of a room, where a press without VoiceOver steps back from the board to everyone round it. Not visible.
+            /// Note: Screen reader action on the faces at the top of a room, where a press without a screen reader steps back from the board to everyone round it. Not visible.
             public static var step: String { CopyTable.string("room.around.step", "Room") }
         }
 

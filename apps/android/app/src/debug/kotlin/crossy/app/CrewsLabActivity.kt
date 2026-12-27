@@ -6,7 +6,8 @@
 //     --es state   empty | none | one | three | unnamed | question | solved | passed | quiet | arriving | making | slop
 //     --es at      rooms (default) | puzzles | crew | link | newGame | room | finish | settings
 //     --es with    room and finish: who else is in it, by id (maya,theo,priya)
-//     --es came    room: started (default) | joined; finish: late, after the puzzle was solved
+//     --es came    room: started (default) | joined, which has it under way; finish: late, after the puzzle was solved
+//     --es colour  room: taken or failed, for what a change of colour comes to
 //     --es crew    the crew whose page opens (sun), or new
 //     --es phone   crew and settings: off, as somebody with notifications off sees the page; ask, as one not asked yet
 //     --es token   the link's last letter: R replaced, N not found, F full, D denied on Join
@@ -55,6 +56,7 @@ import crossy.ui.RoomShelfCounts
 import crossy.ui.RoomsListScreen
 import crossy.ui.SettingsScreen
 import crossy.ui.SolvingPrefs
+import crossy.ui.around.AroundRoom
 import crossy.ui.copy.CopyRuntime
 import crossy.ui.RoomLanding
 import crossy.ui.RoomScreen
@@ -114,8 +116,10 @@ class CrewsLabActivity : ComponentActivity() {
         val isSignedOut = intent.getBooleanExtra("signedOut", false)
 
         val people = (intent.getStringExtra("with") ?: "maya,theo,priya").split(",")
-        val room = if (at == "room" || at == "finish") CrewsLabRoom(assets, people, fixture, isFinished = at == "finish", isLate = intent.getStringExtra("came") == "late") else null
-        val arrival = if (intent.getStringExtra("came") == "joined") CrewsArrival.JOINED else CrewsArrival.STARTED
+        val came = intent.getStringExtra("came")
+        val room = if (at == "room" || at == "finish") {
+            CrewsLabRoom(assets, people, fixture, isFinished = at == "finish", isLate = came == "late", isUnderWay = came == "joined")
+        } else null
 
         setContent {
             val ground = groundFor(rememberThemeSettingsStore().choice)
@@ -218,7 +222,7 @@ class CrewsLabActivity : ComponentActivity() {
                             Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
                                 RoomScreen(
                                     store = room.store, puzzle = room.puzzle, roomName = "Loose Change", endgame = room.endgame, fetchAnalysis = { room.analysis },
-                                    crewArrival = remember { if (at == "room") arrival.inRoom(fixture.sunday, FixtureCrews.YOU) else null },
+                                    around = remember { AroundRoom(opensAs = "lab".takeIf { at == "room" }, colours = FixtureColours(room.store, intent.getStringExtra("colour")).port) },
                                     crewFinish = remember {
                                         CrewFinishRoom(
                                             crews, "lab", crew = null,

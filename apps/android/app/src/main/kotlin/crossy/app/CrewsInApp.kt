@@ -19,11 +19,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
-import crossy.protocol.CrewBrief
 import crossy.ui.RosterAvatars
 import crossy.ui.crews.CrewPageNotifications
 import crossy.ui.crews.CrewPageScreen
-import crossy.ui.crews.CrewRoomArrival
 import crossy.ui.crews.CrewsModel
 import crossy.ui.crews.CrewsScreen
 import crossy.ui.crews.CrewsShelf
@@ -123,11 +121,6 @@ internal enum class CrewsArrival {
 
     /** They have just started a game for anyone with the link. */
     BY_LINK,
-    ;
-
-    /** The room opens with a place for each of its crew, where it is a crew's and the person is in it. */
-    fun inRoom(crew: CrewBrief?, you: String): CrewRoomArrival? =
-        if (crew == null || this == BY_LINK) null else CrewRoomArrival(crew, you, hasStarted = this == STARTED)
 }
 
 /** The account's crews in the signed-in shell, and where they lead. */

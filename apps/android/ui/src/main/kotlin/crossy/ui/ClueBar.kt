@@ -176,7 +176,7 @@ fun ClueSlot(
     }
 }
 
-private const val SLOT_CORNER_RADIUS = 14f
+internal const val SLOT_CORNER_RADIUS = 14f
 
 /** The run-in label column for a puzzle (iOS ClueSlotMeasure.labelColumn): wide enough for its widest
  *  tag (digits are tabular, so the most digits in either direction, measured through solve.clueTag so a

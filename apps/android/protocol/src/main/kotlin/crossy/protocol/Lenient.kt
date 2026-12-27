@@ -49,6 +49,17 @@ internal object CrewBriefOrAbsent :
 internal object TextOrAbsent :
     AbsentIfUnreadable<String>(String.serializer(), { value -> (value as? JsonPrimitive)?.takeIf { it.isString }?.content })
 
+internal object SlotOrAbsent : AbsentIfUnreadable<Int>(Int.serializer(), ::slotIn)
+
+/** Whole or not at all: a list with something in it that is not a slot says nothing. */
+internal object SlotsOrAbsent : AbsentIfUnreadable<List<Int>>(
+    ListSerializer(Int.serializer()),
+    { value -> (value as? JsonArray)?.map(::slotIn)?.takeIf { null !in it }?.filterNotNull() },
+)
+
+private fun slotIn(value: JsonElement): Int? =
+    (value as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toIntOrNull()?.takeIf { it in RoomColour.SLOTS }
+
 /** The names in a list, without whatever in it is not a name. Empty for anything that is not a list. */
 internal object NamesOrNone : KSerializer<List<String>> {
     private val whole = ListSerializer(String.serializer())
