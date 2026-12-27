@@ -515,14 +515,20 @@ crew has solved something, and is loaded only then. It is WebGL 2 with no librar
   turned, so the point the finger is measured from never depends on what the finger does; it did once, and the
   table shook. A puzzle is there or it is not, with some give in the count, and goes and comes by itself in a
   quarter of a second. Animals go with their puzzles, and none walks to another until the table has been still.
-  The first three times somebody comes it turns back by itself and home again, and not once they have turned it.
+  The first time somebody comes the rim rocks ten degrees and home, once the floor is at rest, and never once they
+  have turned it: a hint, and the crystal stays the first thing to touch.
+- **Nothing is ever seen through the table or a chair** (`seats.ts`, `lying.ts`). A puzzle that goes sinks and
+  fades, and one that comes rises from below, since the table is up over them then. The first way was up, and a
+  puzzle showed inside a chair's back.
 - **The bell is the sound** (`bell.ts`). It stands by itself at the foot of the screen, where no puzzle and no card
   is ever under it, and the mark on its foot says whether there is sound.
 - **A room is opened on purpose.** Eight tenths of a second of pressing, and a short press says what a long one
   would do. One the reader had no seat in gives a little and stops, hard.
+- **A puzzle taken up swings sixteen degrees past flat** as it comes to the hand, so that it is seen to have
+  another side. A finger takes it over at any moment.
+- **A chair kept for somebody** who has been asked is the same chair in frosted glass of their colour.
 - **It hides nothing it does not have to.** In its place the crystal is no larger than its seat, and the table with
-  its chairs keeps to the ground the first puzzle leaves it. Among minis all of it is smaller. When somebody
-  comes the table is up for two seconds with its rim to be seen, and then goes down.
+  its chairs keeps to the ground the first puzzle leaves it. Among minis all of it is smaller.
 - **The animals.** The rarest title of each room stands on its puzzle as its white porcelain animal, one of each
   kind, on the last that earned it (`vectors/crews/standing.json`), and white everywhere by the recipe the finish
   draws them with (`endgame/titles/porcelain.ts`). Pressed, an animal says its title, whom it was for and the

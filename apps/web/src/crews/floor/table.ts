@@ -4,8 +4,8 @@
 //
 // A puzzle is there or it is not. How many are there follows the turn with some give in it, so that a finger
 // resting between two never has one come and go.
-import { clamp, mix } from "./math";
-import { spring } from "./motion";
+import { clamp } from "./math";
+import { swept } from "./motion";
 
 const TAU = Math.PI * 2;
 /** Puzzles in one turn. */
@@ -23,12 +23,9 @@ const STILL = 0.03;
 /** How it slows by itself: in proportion, and in radians a second each second. */
 const DRAGS = 0.9;
 const RUBS = 1.6;
-/** Showing that it turns: how far back, and the seconds until it is there and until it goes home. */
-const NUDGE = 0.45;
-const NUDGED = [0.6, 0.95] as const;
-
-/** From nought to one, at rest at both ends. */
-const swept = (t: number): number => t * t * t * (10 - 15 * t + 6 * t * t);
+/** The hint that it turns: how far back it rocks, ten degrees, and the seconds until it is home again. */
+const ROCKS = (10 / 360) * TAU;
+const ROCK_TAKES = 0.6;
 
 export class Table {
   /** Radians from today: less than nothing is back. */
@@ -45,7 +42,8 @@ export class Table {
   private wants: number | null = null;
   /** Winding forward: from how far back, how long it takes, and how much of that is over. */
   private sweep: { from: number; takes: number; t: number } | null = null;
-  private shows: number | null = null;
+  /** Seconds into the hint. */
+  private rocking: number | null = null;
   private quietAt = 0;
   private quietFor = MOMENT;
 
@@ -67,16 +65,16 @@ export class Table {
   get quiet(): boolean {
     return this.quietFor >= MOMENT;
   }
-  /** It turns by itself to show that it does. */
-  get nudging(): boolean {
-    return this.shows !== null;
+  /** It rocks a little by itself. That is no turning: nothing goes, and nothing has to wait for it. */
+  get rocks(): boolean {
+    return this.rocking !== null;
   }
 
   /** A hand on it, at this angle from its middle. False when it is in another. */
   take(hand: string, angle: number): boolean {
     if (this.hand !== null && this.hand !== "keys") return false;
     this.hand = hand;
-    this.wants = this.sweep = this.shows = null;
+    this.wants = this.sweep = this.rocking = null;
     this.from = angle;
     this.taken = this.turn;
     this.speed = 0;
@@ -107,12 +105,12 @@ export class Table {
   hold(shown: number): void {
     this.hand = "keys";
     this.speed = 0;
-    this.sweep = this.shows = null;
+    this.sweep = this.rocking = null;
     this.wants = ((shown - this.count()) / PER_TURN) * TAU;
   }
-  /** Back a little by itself, so that one puzzle goes, and home again. */
-  nudge(): void {
-    if (this.hand === null && this.turn === 0) this.shows = 0;
+  /** Back a little by itself and home, less than would take a puzzle. */
+  rock(): void {
+    if (this.hand === null && this.turn === 0) this.rocking = 0;
   }
 
   /** The puzzles go and come one at a time, each some way after the turn has passed it. */
@@ -142,7 +140,7 @@ export class Table {
       return Math.abs(by) > 0.001;
     }
     if (this.hand !== null) return false;
-    if (this.shows !== null) return this.showsItself(dt);
+    if (this.rocking !== null) return this.rocksOn(this.rocking + dt);
     if (this.turn === 0 && this.speed === 0) return false;
     if (this.speed !== 0 && !still) {
       this.runsOn(dt);
@@ -182,18 +180,15 @@ export class Table {
     }
     this.rest = 0;
   }
-  private showsItself(dt: number): boolean {
-    const was = this.shows!;
-    this.shows = was + dt;
-    const [there, back] = NUDGED;
-    if (was < back) {
-      this.turn = mix(0, -NUDGE, swept(Math.min(1, this.shows / there)));
-      return true;
-    }
-    [this.turn, this.speed] = spring(this.turn, this.speed, 0, 1.1, 0.6, dt);
-    if (Math.abs(this.turn) + Math.abs(this.speed) > 0.004) return true;
-    this.turn = this.speed = 0;
-    this.shows = null;
+  private rocksOn(t: number): boolean {
+    const at = t / ROCK_TAKES;
+    this.rocking = at < 1 ? t : null;
+    // Back in less than half of it, and home a little more slowly.
+    this.turn =
+      at >= 1
+        ? 0
+        : -ROCKS *
+          (at < 0.42 ? swept(at / 0.42) : 1 - swept((at - 0.42) / 0.58));
     return true;
   }
 }

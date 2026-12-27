@@ -40,6 +40,7 @@ import {
   tableMesh,
 } from "./mesh";
 import type { Mesh } from "./mesh";
+import { chairPose } from "./seats";
 import * as S from "./shaders";
 
 type Gl = WebGL2RenderingContext;
@@ -112,6 +113,8 @@ export interface Scene {
   readonly table: Pose;
   /** How far it has turned. */
   readonly turned: number;
+  /** How far it is from today, for the stop that marks that. */
+  readonly away: number;
   /** The desk bell: how far its button is down, how it rocks, and whether there is sound. None in the page. */
   readonly bell: {
     readonly pose: Pose;
@@ -134,7 +137,15 @@ export interface Scene {
 export class Painter {
   private readonly gl: Gl;
   private readonly p: Record<
-    "slab" | "shade" | "solid" | "figure" | "thrown" | "back" | "copy" | "gem",
+    | "slab"
+    | "shade"
+    | "solid"
+    | "figure"
+    | "thrown"
+    | "back"
+    | "copy"
+    | "gem"
+    | "frost",
     Program
   >;
   private readonly quad: WebGLVertexArrayObject;
@@ -203,6 +214,7 @@ export class Painter {
       back: build(gl, S.BACK_VS, S.BACK_FS),
       copy: build(gl, S.BACK_VS, S.COPY_FS),
       gem: build(gl, S.GEM_VS, S.GEM_FS),
+      frost: build(gl, S.SOLID_VS, S.FROST_FS),
     };
     const slab = slabMesh();
     this.slab = { ...over(gl, slab, [3, 3, 1], ROW), n: slab.length / 7 };
@@ -395,9 +407,14 @@ export class Painter {
     this.drawFigures(scene, view, look);
     gl.disable(gl.DEPTH_TEST);
     resolve(gl, this.many, this.w, this.h);
+    // A chair that is kept for somebody is frosted glass, over what is there.
+    gl.enable(gl.DEPTH_TEST);
+    if (this.chairs.some(({ asked }) => asked)) {
+      this.drawKept(scene, view);
+      resolve(gl, this.many, this.w, this.h);
+    }
     // The crystal is drawn over what it stands on, which it is given to look at.
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.many.fb);
-    gl.enable(gl.DEPTH_TEST);
     this.drawGem(gem, scene, view);
     gl.disable(gl.DEPTH_TEST);
     resolve(gl, this.many, this.w, this.h);
@@ -766,11 +783,10 @@ export class Painter {
       pose: Pose,
       colour: Rgb,
       kind: 0 | 1 | 2 | 3 | 4,
-      alpha = 1,
       gloss = kind === 2 ? 0.9 : 1,
     ): void => {
       gl.uniformMatrix4fv(at["uModel"]!, false, matrix(pose));
-      gl.uniform4f(at["uColour"]!, ...colour, alpha);
+      gl.uniform4f(at["uColour"]!, ...colour, 1);
       gl.uniform3fv(at["uInner"]!, floats(times(colour, 0.86)));
       gl.uniform1f(at["uGloss"]!, gloss);
       gl.uniform1f(at["uKind"]!, kind);
@@ -779,31 +795,46 @@ export class Painter {
     };
     const { glaze, brass } = clayOf(look);
     gl.uniform1f(at["uTurned"]!, by);
-    gl.uniform1f(at["uAway"]!, clamp(Math.abs(by) * 6 - 0.4, 0, 1));
+    gl.uniform1f(at["uAway"]!, clamp(scene.away * 6 - 0.4, 0, 1));
     stand("table", { ...table, q: turned([0, 0, 1], by) }, glaze, 1);
     if (bell !== null) this.standBell(bell, look, brass, stand);
-    const wide = 0.84 * (this.chairs.length > 7 ? 0.74 : 1);
-    for (const { slot, turn, up, asked } of this.chairs) {
-      const far = up ? 1.12 : 1.4;
-      // `turn` goes the way the floor's y does, down the screen.
-      const [c, s] = [Math.cos(turn), -Math.sin(turn)];
-      const pose: Pose = {
-        at: add(table.at, [c * far * table.k, s * far * table.k, 0]),
-        q: turned([0, 0, 1], Math.atan2(-c, s) + Math.PI),
-        k: wide * table.k,
-      };
-      const colour = look.people[slot] ?? look.people.at(-1)!;
-      if (asked) {
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        gl.depthMask(false);
-      }
-      stand("chair", pose, colour, 2, asked ? 0.32 : 1);
-      if (asked) {
-        gl.depthMask(true);
-        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        gl.disable(gl.BLEND);
-      }
+    for (const chair of this.chairs)
+      if (!chair.asked)
+        stand(
+          "chair",
+          chairPose(chair, this.chairs.length, table),
+          this.colourOf(chair),
+          2,
+        );
+  }
+  private colourOf({ slot }: FloorChair): Rgb {
+    const { people } = this.look!;
+    return people[slot] ?? people.at(-1)!;
+  }
+  /**
+   * The chair of somebody who has been asked and has not come: the same chair, seat and all, in their colour as
+   * frosted glass. What is behind it comes through as light and not as a picture, and its own back never does:
+   * only its front is drawn, over what was there before it.
+   */
+  private drawKept(scene: Scene, view: M4): void {
+    const { gl } = this;
+    const { program, at } = this.p.frost;
+    gl.useProgram(program);
+    gl.uniformMatrix4fv(at["uView"]!, false, view);
+    this.lightFor(at, scene);
+    this.bind(0, gl.TEXTURE_2D, this.many!.tex);
+    gl.uniform1i(at["uScene"]!, 0);
+    gl.uniform2f(at["uSee"]!, this.w, this.h);
+    const { shapes } = this;
+    gl.bindVertexArray(shapes.chair.vao);
+    for (const chair of this.chairs) {
+      if (!chair.asked) continue;
+      const pose = chairPose(chair, this.chairs.length, scene.table);
+      const across = pose.k * scene.eye.see(pose.at).s * (this.w / scene.eye.w);
+      gl.uniformMatrix4fv(at["uModel"]!, false, matrix(pose));
+      gl.uniform3fv(at["uColour"]!, floats(this.colourOf(chair)));
+      gl.uniform1f(at["uBlur"]!, Math.max(1.5, across * 0.09));
+      gl.drawArrays(gl.TRIANGLES, 0, shapes.chair.n);
     }
   }
 
@@ -816,7 +847,6 @@ export class Painter {
       pose: Pose,
       colour: Rgb,
       kind: 0 | 3 | 4,
-      alpha: number,
       gloss: number,
     ) => void,
   ): void {
@@ -829,12 +859,12 @@ export class Painter {
     }
     this.bind(0, gl.TEXTURE_2D, this.foot);
     const { glaze } = clayOf(look);
-    stand("bellFoot", pose, glaze, 3, 1, 0.8);
+    stand("bellFoot", pose, glaze, 3, 0.8);
     const q = after(pose.q, turned([0, 1, 0], rocks));
     // Matt, so that the crystal is the only thing that glints.
-    stand("bellDome", { ...pose, q }, brass, 4, 1, 0.2);
+    stand("bellDome", { ...pose, q }, brass, 4, 0.2);
     const low = add(pose.at, spin(q, [0, 0, -down * BELL_PRESS * pose.k]));
-    stand("bellButton", { at: low, q, k: pose.k }, glaze, 0, 1, 0.8);
+    stand("bellButton", { at: low, q, k: pose.k }, glaze, 0, 0.8);
     this.bind(0, gl.TEXTURE_2D, this.top);
   }
 

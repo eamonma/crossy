@@ -163,26 +163,46 @@ describe("a puzzle is there or it is not", () => {
   });
 });
 
-describe("the table shows that it turns", () => {
-  it("back a little by itself, the last puzzle goes, and it swings home", () => {
+describe("the rim rocks, for whoever has not turned it", () => {
+  it("ten degrees back and home in six tenths of a second, and no puzzle goes", () => {
     for (const count of [1, 3, 200]) {
-      const { it: t, run } = table(count);
-      t.nudge();
-      const were = run(4);
-      expect(steps(were)).toEqual([-1, 1]);
+      const { it: t } = table(count);
+      t.rock();
+      expect(t.rocks).toBe(true);
+      let [least, seconds] = [0, 0];
+      const speeds: number[] = [];
+      while (t.rocks) {
+        const was = t.turn;
+        t.step(1 / 120, false);
+        seconds += 1 / 120;
+        speeds.push(Math.abs(t.turn - was) * 120);
+        least = Math.min(least, t.turn);
+        expect(t.there).toBe(count);
+      }
+      expect((-least * 180) / Math.PI).toBeCloseTo(10, 1);
+      expect(seconds).toBeCloseTo(0.6, 1);
       expect(t.turn).toBe(0);
-      expect(t.step(1 / 60, false)).toBe(false);
+      // It sets off and comes to rest without a jolt.
+      expect(speeds[0]).toBeLessThan(0.1);
+      expect(speeds.at(-1)).toBeLessThan(0.1);
     }
   });
   it("a hand on it is the end of that, from where it is", () => {
     const { it: t, run } = table(10);
-    t.nudge();
-    run(0.4);
+    t.rock();
+    run(0.25);
     const { turn } = t;
+    expect(turn).toBeLessThan(-0.05);
     t.take("a", 1);
     t.step(1 / 120, false);
-    expect(t.turn).toBe(turn);
+    expect([t.turn, t.rocks]).toEqual([turn, false]);
     t.drag(1);
     expect(t.turn).toBeCloseTo(turn, 9);
+  });
+  it("not while it is turned already", () => {
+    const { it: t, round } = table(10);
+    round(-0.3);
+    t.rock();
+    expect(t.rocks).toBe(false);
   });
 });

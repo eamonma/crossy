@@ -50,7 +50,8 @@ export class Rim {
   /** It is turned back, or held, or on its way to today: the view has to keep still. */
   get turned(): boolean {
     const { table } = this.world;
-    return this.waits !== null || table.hand !== null || table.turn !== 0;
+    const away = table.turn !== 0 && !table.rocks;
+    return this.waits !== null || table.hand !== null || away;
   }
 
   take(x: number, y: number): void {

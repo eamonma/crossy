@@ -125,6 +125,22 @@ describe("the rim", () => {
     expect(world.table.turn).toBeCloseTo(-0.2, 1);
   });
 
+  it("rocking by itself it is not turned: the table stays down and the view is nobody's to hold", () => {
+    const { world, top, rim, step, told } = floor(25);
+    top.raise(false);
+    for (let i = 0; i < 120; i += 1) step();
+    told.length = 0;
+    world.table.rock();
+    let least = 0;
+    for (let i = 0; i < 60; i += 1) {
+      step();
+      least = Math.min(least, world.table.turn);
+      expect([rim.turned, top.up]).toEqual([false, 0]);
+    }
+    expect(least).toBeLessThan(-0.15);
+    expect([world.table.turn, told.length]).toEqual([0, 0]);
+  });
+
   it("while it is turned nobody can bring the view closer", () => {
     const { rim, step, at } = floor(25);
     expect(rim.turned).toBe(false);

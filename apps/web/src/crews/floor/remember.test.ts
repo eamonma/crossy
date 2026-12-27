@@ -10,12 +10,10 @@ function store() {
 }
 
 describe("that the rim turns", () => {
-  it("is shown three times, and then no more", () => {
+  it("is shown once, and then no more", () => {
     const here = store();
-    for (let i = 0; i < 3; i += 1) {
-      expect(showsRim(here)).toBe(true);
-      rimShown(here);
-    }
+    expect(showsRim(here)).toBe(true);
+    rimShown(here);
     expect(showsRim(here)).toBe(false);
   });
   it("is not shown again to somebody who has turned it", () => {

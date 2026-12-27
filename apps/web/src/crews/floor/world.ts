@@ -47,6 +47,8 @@ export class World implements Under {
   kept: Slab | null = null;
   /** Less motion was asked for. */
   still = false;
+  /** Something large is up over the floor, so that nothing may be. */
+  covered = false;
   /** How much of its colour a slab shows when nothing is on it. */
   atRest = 1;
   grain = 1;
@@ -83,7 +85,10 @@ export class World implements Under {
       let slab = was.get(stone.number);
       if (slab === undefined) {
         slab = newSlab(stone.number, lotOf(stone));
-        if (!first && !this.still) Object.assign(slab, { z: 1.1, falls: true });
+        // Under the table it comes as one does that was turned back past.
+        if (!first && this.covered) slab.here = 0;
+        else if (!first && !this.still)
+          Object.assign(slab, { z: 1.1, falls: true });
       }
       slab.tile = has.get(stone.number) ?? slab.tile;
       this.byNumber.set(stone.number, slab);
@@ -263,6 +268,11 @@ export class World implements Under {
       damp,
       dt,
     );
+    if (slab.falls && this.covered) {
+      // The table is coming up over it, so it does the rest from below.
+      slab.here = clamp(1 - slab.z / 1.1, 0, 1);
+      Object.assign(slab, { falls: false, z: 0, zv: 0 });
+    }
     if (slab.falls) {
       slab.zv -= 16 * dt;
       slab.z += slab.zv * dt;

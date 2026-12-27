@@ -248,6 +248,28 @@ void main(){
   o = vec4(out_(e*(1.-uDim)), uColour.a);
 }`;
 
+/** A chair in frosted glass (painter.ts, `drawKept`): what is behind it, spread and dimmed, in its own colour. */
+export const FROST_FS = `${HEAD}
+in vec3 vNor, vAt, vP; in float vFace; uniform vec3 uColour; uniform sampler2D uScene; uniform vec2 uSee; uniform float uBlur;
+${LIGHT}
+out vec4 o;
+void main(){
+  vec3 n = normalize(vNor); if (!gl_FrontFacing) n = -n;
+  vec2 at = gl_FragCoord.xy+n.xy*uBlur*.6; vec3 behind = vec3(0.); float sum = 0.;
+  for (int i=0;i<20;i++) { // round and out, as far as the ground glass spreads it
+    float k = sqrt((float(i)+.5)/20.), a = float(i)*2.39996; vec2 q = (at+vec2(cos(a),sin(a))*k*uBlur)/uSee;
+    float w = 1.-.6*k; vec3 s = texture(uScene,clamp(q,.001,.999)).rgb; behind += s*s*w; sum += w; }
+  behind /= sum;
+  vec3 v = normalize(uEye-vAt); float seat = clamp(vFace,0.,1.);
+  vec3 c = mix(uColour, vec3(1.), .28)*mix(1.,.88,seat);
+  float edge = pow(1.-clamp(dot(n,v),0.,1.),2.);
+  // Mostly its own colour, so that it is a chair on any ground, and thicker where it is seen along
+  vec3 body = lit(vAt,n,c*c,.55)+c*c*mix(.05,.10,uDark);
+  vec3 through = behind*mix(vec3(1.),c*c*1.6,.52)+mix(c*c,vec3(1.),.35)*mix(.10,.085,uDark);
+  vec3 e = mix(through, body, clamp(.24+.62*edge+.04*seat,0.,1.))+vec3(.9,.95,1.)*edge*mix(.10,.05,uDark);
+  o = vec4(out_(e*(1.-uDim)),1.);
+}`;
+
 /** An animal's picture, standing on the floor and turned to the reader. */
 export const FIGURE_VS = `${HEAD}
 layout(location=0) in vec2 aPos; uniform mat4 uView; uniform vec3 uFoot, uX, uY, uNear; uniform vec2 uUp2; out vec2 vUv;

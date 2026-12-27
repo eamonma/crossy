@@ -1,7 +1,7 @@
-// Whether this browser has seen that the table's rim turns: it is shown the first few times somebody comes, and
-// never again once they have turned it.
+// Whether this browser has seen the hint that the table's rim turns: it is there the first time somebody comes,
+// and never once they have turned it.
 const KEY = "crossy.crew.rim";
-const TIMES = 3;
+const TIMES = 1;
 
 type Store = Pick<Storage, "getItem" | "setItem">;
 const local = (): Store | undefined =>

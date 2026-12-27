@@ -270,7 +270,7 @@
   font-variant-numeric: tabular-nums;
 }
 /* While the table turns it has one size: as wide as its longest words and always three lines high. */
-.crew-floor-plate[data-turning] {
+.crew-floor-plate[data-turning]:not([data-beside]) {
   max-width: min(23rem, 100% - 1.25rem);
 }
 .crew-floor-plate[data-turning] > .crew-floor-plate-face {

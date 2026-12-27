@@ -23,3 +23,12 @@ What was wrong, and holds for anything a hand turns:
   leaned toward the reader so that its shape is seen.
 - **What is on or off is said by a mark,** cut into the foot, and not by how the bell lies.
 - Brass is the one metal among the porcelain, and matt: the crystal is the only thing there that glints.
+
+After trying the next one the owner said "this feels much better", and three things more:
+
+- "i think the initial demo for scrolling lasts for too long, makes it seem like the primary cta". A hint is
+  small, comes once, and moves only the thing it is about: the rim rocks and nothing else does.
+- "tapping to opening a crossword could have a brief jiggle on open to show that there is another side". It is
+  part of coming to the hand and not a trick after it.
+- "the puzzle cuts through the chair at some point and stops at some point". Things here are solid. What goes or
+  comes under something goes down and comes from below.

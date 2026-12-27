@@ -3,6 +3,9 @@
 // Pure: how each slab stands at a moment of it.
 import { clamp, smooth } from "./math";
 
+/** The puzzles are flat once the table is a fifth of its way up. */
+const FLAT_BY = 5;
+
 export class Performance {
   private t = 0;
   /** 1 while it goes on, and quickly 0 once somebody touches the floor. */
@@ -13,6 +16,9 @@ export class Performance {
   private readonly row: number;
   private readonly one: number;
   private readonly ends: number;
+  get started(): boolean {
+    return this.t > 0;
+  }
   /** Puzzles that have begun, for the sound. */
   begun = 0;
 
@@ -53,8 +59,15 @@ export class Performance {
     const t = this.t - this.ends;
     return smooth(0, 1.0, t) * (1 - smooth(2.6, 3.3, t)) * this.k;
   }
-  /** Slab `i` of the row: how far its puzzle is in, how high it stands, and how far it has turned over. */
-  slab(i: number): { at: number; settle: number; up: number; flip: number } {
+  /**
+   * Slab `i` of the row: how far its puzzle is in, how high it stands, and how far it has turned over.
+   * `covered` is how far up the table is. It comes up only when somebody has stopped all this, and then every
+   * puzzle is flat before the table is over it.
+   */
+  slab(
+    i: number,
+    covered = 0,
+  ): { at: number; settle: number; up: number; flip: number } {
     const w = i / Math.max(1, this.count - 1);
     if (this.calm) return { at: 1, settle: 1, up: 0, flip: 0 };
     // First they turn over in one wave from the table, and come round with nothing on them.
@@ -68,11 +81,12 @@ export class Performance {
     const rests = smooth(0, 0.5, this.t - begins - this.one);
     const bump = Math.sin(Math.PI * clamp((this.t - begins) / 0.62, 0, 1));
     const { k } = this;
+    const free = k * clamp(1 - covered * FLAT_BY, 0, 1);
     return {
       at: 1 - (1 - at) * k,
       settle: blank ? 1 - (1 - rests) * k : 1,
-      up: (Math.sin(Math.PI * turns) * 0.62 + bump * 0.2) * k,
-      flip: turns < 1 ? eased * Math.PI * 2 * k : 0,
+      up: (Math.sin(Math.PI * turns) * 0.62 + bump * 0.2) * free,
+      flip: turns < 1 ? eased * Math.PI * 2 * free : 0,
     };
   }
 }

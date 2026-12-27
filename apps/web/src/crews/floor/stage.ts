@@ -19,18 +19,9 @@ import { Glow } from "./glow";
 import { edgesOf } from "./ground";
 import { lifted } from "./lift";
 import type { Hand } from "./lift";
+import { poseOf, sunk } from "./lying";
 import type { FloorChair, Look, Pressed } from "./look";
-import {
-  Eye,
-  LEVEL,
-  add,
-  after,
-  clamp,
-  mix,
-  smooth,
-  times,
-  turn,
-} from "./math";
+import { Eye, LEVEL, add, clamp, mix, smooth, times, turn } from "./math";
 import type { Pose, V3 } from "./math";
 import { THICK } from "./measures";
 import { ease } from "./motion";
@@ -41,6 +32,7 @@ import { plateAt } from "./plate";
 import type { By } from "./plate";
 import { Push } from "./push";
 import { Rim } from "./rim";
+import { clearOf } from "./seats";
 import { Sound } from "./sound";
 import { SEAT, TABLE_TOP, Tabletop } from "./tabletop";
 import type { Animal, Slab } from "./things";
@@ -100,15 +92,14 @@ interface Grip {
 /** Pixels a finger goes before it is a drag and not a press, and the longest a press is, in milliseconds. */
 const DRAG_PX = 7;
 const TAP_MS = 400;
-/** Seconds the light takes over the floor when somebody comes, with the table up. */
+/** Seconds the light takes over the floor when somebody comes. */
 const ARRIVES = 1.9;
-/** The same where the table also shows that it turns, and when in that it does. */
-const TEACHES = 3.7;
-const NUDGES = 0.85;
+/** Seconds the floor has been at rest when the rim rocks, for whoever has not seen that it turns. */
+const RESTS_FOR = 0.35;
 /** How far the bell leans toward the reader, in radians. */
 const BELL_LEANS = 0.76;
-/** How high a puzzle lifts as it goes, in places. */
-const LIFTS = 0.34;
+/** The card's height with three lines on it, and what is between it and the table. */
+const PLATE_HIGH = 90;
 /** Seconds what a press said stays to be read. */
 const READ = 0.9;
 /** How much of its colour a board keeps away from the light, by day and by night. */
@@ -121,9 +112,6 @@ const PLAIN_ANIMALS = [
   ...["all-hands", "can-opener", "saboteur", "safecracker", "house-sitter"],
   ...["potluck", "closer"],
 ];
-
-/** Going, it lifts away, slowly at first; coming, it settles. */
-const lift = (here: number): number => LIFTS * (1 - smooth(0, 1, here));
 
 export class Stage {
   private readonly world = new World((told) => this.heard(told), spotOn);
@@ -150,9 +138,10 @@ export class Stage {
   private playing: Performance | null = null;
   /** The slab on its way down, which the crystal goes down with. */
   private falls: Slab | null = null;
-  /** Seconds left of the light going over the floor, and until the table shows that it turns. */
+  /** Seconds left of the light going over the floor. */
   private arriving = 0;
-  private teachesIn: number | null = null;
+  /** Seconds the floor has been at rest since somebody came; null once there is no hint to give. */
+  private rested: number | null = null;
   /** Into a puzzle, and out again if nothing comes of it. */
   private through: { k: number; told: boolean; since: number } | null = null;
   private said: { what: Pressing; left: number } | null = null;
@@ -241,7 +230,9 @@ export class Stage {
       (this.looked === "table" ? null : (this.looked?.tile ?? null));
     this.wake();
   }
+  private chairs: readonly FloorChair[] = [];
   setTable(chairs: readonly FloorChair[]): void {
+    this.chairs = chairs;
     this.painter.setTable(chairs);
     this.wake();
   }
@@ -272,29 +263,17 @@ export class Stage {
     return this.look?.dark === true;
   }
 
-  /**
-   * Somebody has come. The light comes up in the crystal and goes out over the floor once, with the table up so
-   * that it is seen to come up, and both settle.
-   */
+  /** Somebody has come. The light comes up in the crystal, goes out over the floor once, and settles. */
   private arrive(): void {
     this.glow.light();
     if (this.world.still) return;
     this.arriving = ARRIVES;
-    if (this.full && this.crystal.home) {
-      this.top.raise(true, true);
-      this.lookBack();
-      if (this.teaches) {
-        this.arriving = TEACHES;
-        this.teachesIn = NUDGES;
-      }
-    }
+    if (this.full && this.teaches) this.rested = 0;
   }
+  /** Somebody does something: the light need not finish, and there is no hint over what they do. */
   private arrived(): void {
-    if (this.arriving <= 0) return;
     this.arriving = 0;
-    this.teachesIn = null;
-    this.top.raise(false);
-    if (this.looked === "table") this.lookAt(this.world.newest);
+    this.rested = null;
   }
 
   // What the words say
@@ -457,7 +436,7 @@ export class Stage {
     this.top.raise(false);
     this.falls = null;
     this.push.end();
-    this.tilt.level();
+    this.tilt.arrives();
     this.world.take(slab);
     this.world.kept = null;
     this.lookAt(slab);
@@ -687,9 +666,7 @@ export class Stage {
     // What plays stops for a hand, which has then done what it came for.
     const stops = this.playing !== null && !this.playing.stopped;
     this.stopPlaying();
-    // While the table is still up from coming in, this is a hand on it like any other.
-    const settling = this.arriving > 0;
-    if (settling) this.arriving = 0;
+    this.arrived();
     const on = this.whatIsAt(x, y);
     const grip: Grip = {
       id: e.pointerId,
@@ -721,7 +698,7 @@ export class Stage {
       this.canvas.style.cursor = "grabbing";
       if (this.crystal.home) {
         // Pressed in its place, the table under it answers at once.
-        this.wasUp = this.top.stays && !settling;
+        this.wasUp = this.top.stays;
         this.top.raise(true, true);
         this.lookBack();
       }
@@ -1046,17 +1023,13 @@ export class Stage {
     const { world, view } = this;
     let busy = false;
     if (this.arriving > 0) {
-      this.arriving -= dt;
-      this.teach(dt);
-      if (this.arriving <= 0) {
-        this.arriving = 1e-6;
-        this.arrived();
-      }
+      this.arriving = Math.max(0, this.arriving - dt);
       busy = true;
     }
     busy = this.stepPush(dt) || busy;
     busy = this.stepPlaying(dt) || busy;
     busy = this.rim.step(dt) || busy;
+    world.covered = this.top.up > 0.02;
     busy = this.bell.step(dt, world.still) || busy;
     if (this.falls !== null) {
       if (this.falls.up <= 0.001) this.falls = null;
@@ -1080,24 +1053,30 @@ export class Stage {
       busy = true;
     } else this.figuresHere = here;
     world.scale = view.cam.s;
-    busy = world.step(dt) || busy;
+    const moves = world.step(dt) || view.moves || this.arriving > 0;
+    busy = this.hint(dt, moves) || moves || busy;
     this.paint();
     this.placePlate();
     this.drawn += 1;
     return busy;
   }
-  /** The table turns back a little by itself, so that whoever has come sees that it does. */
-  private teach(dt: number): void {
-    if (this.teachesIn === null || this.view.moves) return;
-    this.teachesIn -= dt;
-    if (this.teachesIn > 0) return;
-    this.teachesIn = null;
-    this.world.table.nudge();
+  /** Once the floor has come to rest its rim rocks a little, once, for whoever has not seen that it turns. */
+  private hint(dt: number, moves: boolean): boolean {
+    if (this.rested === null) return false;
+    if (moves || this.world.slabs.length === 0) this.rested = 0;
+    this.rested += dt;
+    if (this.rested < RESTS_FOR) return true;
+    this.rested = null;
+    this.teaches = false;
+    this.world.table.rock();
     this.events.rim("shown");
+    return true;
   }
   private stepPlaying(dt: number): boolean {
     const { playing } = this;
     if (playing === null) return false;
+    // Not before the table is down again: the puzzles beside it are the first to turn over.
+    if (!playing.stopped && this.top.up > 0.02 && !playing.started) return true;
     const before = playing.begun;
     if (!playing.step(dt)) {
       this.stopPlaying();
@@ -1156,11 +1135,11 @@ export class Stage {
       // The crystal has it, and draws it.
       if (slab.up > 0.02 && (slab === world.up || slab === this.falls))
         continue;
-      if (playing === null) slabs.push(this.slabNow(slab, this.poseOf(slab)));
+      if (playing === null) slabs.push(this.slabNow(slab, this.poseNow(slab)));
       else {
-        const as = playing.slab(slab.number - 1);
+        const as = playing.slab(slab.number - 1, this.top.up);
         slabs.push({
-          ...this.slabNow(slab, this.poseOf(slab, as.up, as.flip)),
+          ...this.slabNow(slab, this.poseNow(slab, as.up, as.flip)),
           at: as.at,
           settle: as.settle,
           colour: playing.stopped ? slab.colour : slab.tile === null ? 0 : 1,
@@ -1174,6 +1153,7 @@ export class Stage {
       figures: this.figuresNow(),
       table: this.tablePose,
       turned: -world.table.turn,
+      away: world.table.rocks ? 0 : Math.abs(world.table.turn),
       bell: this.full
         ? {
             pose: this.bellPose,
@@ -1192,35 +1172,14 @@ export class Stage {
   }
 
   private readonly rests = new Map<Slab, Pose>();
-  /** Where a slab lies. Nearly all of them lie as they lay a frame ago. */
-  private poseOf(slab: Slab, up = 0, flip = 0): Pose {
+  /** Nearly all of them lie as they lay a frame ago. */
+  private poseNow(slab: Slab, up = 0, flip = 0): Pose {
+    const { tiltX, tiltY, z, here } = slab;
+    if (tiltX !== 0 || tiltY !== 0 || z + up !== 0 || flip !== 0 || here !== 1)
+      return poseOf(slab, up, flip);
     let rest = this.rests.get(slab);
-    if (rest === undefined) {
-      const level = after(
-        turn([1, 0, 0], -slab.levelX),
-        turn([0, 1, 0], slab.levelY),
-      );
-      rest = {
-        at: [slab.x, -slab.y, 0],
-        q: after(turn([0, 0, 1], -slab.yaw), level),
-        k: 1,
-      };
-      this.rests.set(slab, rest);
-    }
-    const z = slab.z + up + lift(slab.here);
-    if (slab.tiltX === 0 && slab.tiltY === 0 && z === 0 && flip === 0)
-      return rest;
-    return {
-      at: [slab.x, -slab.y, z],
-      q: after(
-        turn([0, 0, 1], -slab.yaw),
-        after(
-          turn([1, 0, 0], -(slab.tiltX + slab.levelX)),
-          turn([0, 1, 0], slab.tiltY + slab.levelY + flip),
-        ),
-      ),
-      k: 1,
-    };
+    if (rest === undefined) this.rests.set(slab, (rest = poseOf(slab)));
+    return rest;
   }
   private slabNow(slab: Slab, pose: Pose): SlabNow {
     return {
@@ -1320,20 +1279,23 @@ export class Stage {
   private figuresNow(): FigureNow[] {
     const { herd } = this.world;
     const wide = herd.width(this.view.cam.s);
-    const table = this.tableRadius;
+    const table = this.tablePose;
+    // One goes down with its puzzle.
+    const sinks = (a: Animal): number =>
+      this.world.table.away ? sunk(a.here) : 0;
     // While the table is up they are under it.
     const clear = ({ x, y }: Animal): number =>
       1 -
-      this.top.up * (1 - smooth(table * 1.35, table * 1.8, Math.hypot(x, y)));
+      this.top.up * (1 - smooth(0, 0.3, clearOf(x, -y, table, this.chairs)));
     return [...herd.animals.values()].flatMap((a) =>
       a.home === null
         ? []
         : [
             {
               kind: a.kind,
-              foot: this.footOf(a),
+              foot: add(this.footOf(a), [0, 0, sinks(a)]),
               wide,
-              high: a.high + (this.world.table.away ? lift(a.here) : 0),
+              high: a.high,
               lean: a.lean,
               squash: clamp(a.squash, -0.3, 0.3),
               here: a.here * this.figuresHere * clear(a),
@@ -1368,6 +1330,8 @@ export class Stage {
     plate.style.visibility = by === null ? "hidden" : "visible";
     if (by === null) return void (this.plateFor = null);
     const { w, h, inset } = this.view.frame;
+    // Then it is beside the bell, and no wider than the room there.
+    plate.toggleAttribute("data-beside", by.under);
     const size = { w: plate.offsetWidth, h: plate.offsetHeight };
     const { keeps } = bellAt(this.view.frame);
     plate.style.setProperty("--most", `${keeps.x0 - 20}px`);
@@ -1397,7 +1361,10 @@ export class Stage {
     if (looked === "table" && (this.top.up > 0.5 || this.top.stays)) {
       // As the table is once it is up, so that the card is in its place before that and stays there.
       const { x, y, r } = this.rim.onScreen;
-      return { x, top: y - r * 1.45, foot: y + r * 1.7, under: false };
+      const top = y - r * 1.38;
+      // On the smallest phone there is no room over it, and the card stays in its place under all of them.
+      if (top > PLATE_HIGH + this.view.frame.inset.t * 0.6)
+        return { x, top, foot: y + r * 1.7, under: false };
     }
     const { up } = this;
     if (up > 0.5) {
