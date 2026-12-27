@@ -1,0 +1,384 @@
+// @vitest-environment happy-dom
+// A finished game opens finished: what the first answer says of its end is drawn at once, the finished
+// page's reads go out beside the socket, and the letters wait for their colours. The welcome wins wherever
+// it disagrees. A finish is played once, for whoever saw it happen (INV-3), and never for this early word.
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ThemeProvider } from "./ui/useTheme";
+import { createMockIdentity } from "./identity";
+import { forgetEndings, noteEnding, noteOngoing } from "./domain/ending";
+import { LiveApp } from "./LiveApp";
+
+const API = "https://api.test";
+const AT = "2026-12-20T20:21:40.000Z";
+const START = "2026-12-20T20:00:00.000Z";
+const CONFIG = {
+  supabaseUrl: "",
+  supabasePublishableKey: "",
+  apiBase: API,
+  guestsEnabled: true,
+};
+const TOKEN = ["{}", JSON.stringify({ sub: "u1" }), ""].map(btoa).join(".");
+const PARAMS = new URLSearchParams({ token: TOKEN });
+
+class Socket {
+  static readonly OPEN = 1;
+  static last: Socket | null = null;
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: ((event: object) => void) | null = null;
+  readyState = 0;
+  constructor() {
+    Socket.last = this;
+  }
+  send(): void {}
+  close(): void {
+    this.readyState = 3;
+  }
+}
+
+const VIEW = {
+  puzzle: {
+    puzzleId: "p1",
+    rows: 1,
+    cols: 2,
+    blocks: [],
+    circles: [],
+    shadedCircles: [],
+    clues: {
+      across: [{ number: 1, text: "Greeting", cellIndices: [0, 1] }],
+      down: [],
+    },
+  },
+  name: "Rainy Sunday",
+  session: { ws: "wss://session.test/games/g1/ws" },
+  members: [
+    { userId: "u1", role: "host", joinedAt: START },
+    { userId: "u2", role: "solver", joinedAt: START },
+  ],
+};
+const LOG = {
+  durationSeconds: 9,
+  events: [
+    {
+      cell: 0,
+      userId: "u1",
+      value: "H",
+      atSeconds: 0,
+      correct: true,
+      first: true,
+    },
+    {
+      cell: 1,
+      userId: "u2",
+      value: "I",
+      atSeconds: 9,
+      correct: true,
+      first: true,
+    },
+  ],
+  rows: [],
+};
+const PICKS = { pickerVersion: 3, picks: [] };
+
+let root: Root;
+let host: HTMLElement;
+/** Every address asked for, in order. */
+let asked: string[];
+/** The answers that have been held back, by address. */
+let held: Map<string, (response: Response) => void>;
+
+const answer = (leaf: string, body: object, status = 200) =>
+  act(async () => {
+    await vi.waitFor(() => expect(held.has(leaf)).toBe(true));
+    held.get(leaf)!(Response.json(body, { status }));
+    held.delete(leaf);
+    await new Promise((done) => setTimeout(done, 0));
+  });
+
+beforeEach(() => {
+  (
+    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
+  forgetEndings();
+  Socket.last = null;
+  asked = [];
+  held = new Map();
+  vi.stubGlobal("WebSocket", Socket);
+  // happy-dom has no layout, and no offsetParent at all.
+  Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+    configurable: true,
+    get: () => null,
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string) => {
+      const leaf = url.replace(`${API}/games/g1`, "");
+      asked.push(leaf);
+      return ["", "/keystrokes", "/picks"].includes(leaf)
+        ? new Promise<Response>((done) => held.set(leaf, done))
+        : Promise.resolve(Response.json({}, { status: 404 }));
+    }),
+  );
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+const open = () =>
+  act(async () =>
+    root.render(
+      <ThemeProvider>
+        <LiveApp
+          gameId="g1"
+          params={PARAMS}
+          config={CONFIG}
+          identity={createMockIdentity({
+            initialSession: {
+              userId: "u1",
+              displayName: "Ada",
+              isAnonymous: false,
+              avatarUrl: null,
+            },
+          })}
+          navigate={() => {}}
+        />
+      </ThemeProvider>,
+    ),
+  );
+
+const say = (frame: object) =>
+  act(async () => Socket.last!.onmessage?.({ data: JSON.stringify(frame) }));
+const welcome = (
+  status: "ongoing" | "completed" | "abandoned",
+  letters: readonly (string | null)[] = ["H", "I"],
+) =>
+  say({
+    type: "welcome",
+    protocolVersion: 1,
+    self: { userId: "u1", role: "host" },
+    board: {
+      seq: 2,
+      status,
+      firstFillAt: START,
+      completedAt: status === "completed" ? AT : null,
+      abandonedAt: status === "abandoned" ? AT : null,
+      cells: letters.map((v, i) => ({
+        v,
+        by: v === null ? null : i === 0 ? "u1" : "u2",
+      })),
+      checkedWrongCells: [],
+      checkCount: 0,
+      participants: [
+        ["u1", "Ada", "#3e63dd", "host"],
+        ["u2", "Grace", "#e5484d", "solver"],
+      ].map(([userId, displayName, color, role]) => ({
+        userId,
+        displayName,
+        color,
+        role,
+        avatarUrl: null,
+        connected: true,
+      })),
+      cursors: [],
+      recentCommandIds: [],
+      stats:
+        status === "completed"
+          ? {
+              solveTimeSeconds: 1300,
+              totalEvents: 2,
+              participantCount: 2,
+              checkCount: 0,
+            }
+          : null,
+    },
+  });
+const finish = async () => {
+  await say({
+    type: "cellSet",
+    seq: 3,
+    cell: 1,
+    value: "I",
+    by: "u2",
+    commandId: "c1",
+    at: AT,
+  });
+  await say({
+    type: "gameCompleted",
+    seq: 4,
+    at: AT,
+    stats: {
+      solveTimeSeconds: 1300,
+      totalEvents: 3,
+      participantCount: 2,
+      checkCount: 0,
+    },
+  });
+};
+
+const DONE = { ...VIEW, completedAt: AT, abandonedAt: null };
+const ENDED = { ...VIEW, completedAt: null, abandonedAt: AT };
+const ONGOING = { ...VIEW, completedAt: null, abandonedAt: null };
+
+const endgame = () => host.querySelector<HTMLElement>("[data-testid=endgame]");
+const letters = () =>
+  [...host.querySelectorAll("[data-letter]")].map((el) => el.textContent);
+const coloured = () =>
+  [...host.querySelectorAll<SVGElement>("[data-wash]")].map(
+    (el) => el.style.opacity !== "0",
+  );
+const clock = () => host.querySelector("[data-part=time]")?.textContent ?? null;
+/** What only a room being solved has, where a person could see it. */
+const solveChrome = () =>
+  [
+    ...host.querySelectorAll(
+      ".keys, [data-part=clue-band], [data-place=across], [data-place=down]",
+    ),
+  ].filter((el) => el.closest("[data-bare], [data-waiting]") === null);
+/** The finish being played: the solve handing over, or the board's bloom. */
+const ceremony = () =>
+  endgame() !== null &&
+  (endgame()!.dataset["handover"] !== "done" ||
+    endgame()!.dataset["bloom"] !== "gone");
+
+describe("a room opened finished", () => {
+  it("is the finished page from the first answer, with its reads beside the socket", async () => {
+    await open();
+    await answer("", DONE);
+    expect(endgame()?.dataset["form"]).toBe("loading");
+    expect(Socket.last).not.toBeNull();
+    expect(asked).toEqual(expect.arrayContaining(["/keystrokes", "/picks"]));
+    expect(solveChrome()).toEqual([]);
+    expect(clock()).toBeNull();
+  });
+
+  it("holds the letters until their colours are known, whichever answer is last", async () => {
+    await open();
+    await answer("", DONE);
+    await answer("/keystrokes", LOG);
+    await answer("/picks", PICKS);
+    expect(letters().join("")).toBe("");
+    await welcome("completed");
+    expect(letters()).toEqual(["H", "I"]);
+    expect(coloured()).toEqual([true, true]);
+    expect(clock()).toBe("21:40");
+  });
+
+  it("holds them as well where the welcome is first", async () => {
+    await open();
+    await answer("", DONE);
+    await welcome("completed");
+    expect(letters().join("")).toBe("");
+    await answer("/keystrokes", LOG);
+    await answer("/picks", PICKS);
+    expect(letters()).toEqual(["H", "I"]);
+    expect(coloured()).toEqual([true, true]);
+  });
+
+  it("INV-3: never plays its finish, told of it first by the answer and then by the welcome", async () => {
+    await open();
+    await answer("", DONE);
+    expect(ceremony()).toBe(false);
+    await answer("/keystrokes", LOG);
+    await answer("/picks", PICKS);
+    expect(ceremony()).toBe(false);
+    await welcome("completed");
+    expect(ceremony()).toBe(false);
+  });
+
+  it("INV-3: nor does a room that ended between the answer and the welcome", async () => {
+    await open();
+    await answer("", ONGOING);
+    await welcome("completed");
+    expect(endgame()).not.toBeNull();
+    expect(ceremony()).toBe(false);
+    expect(letters().join("")).toBe("");
+  });
+
+  it("for somebody who came after the finish, the finished board waits for the welcome's letters", async () => {
+    await open();
+    await answer("", DONE);
+    await answer("/keystrokes", { error: "NOT_PARTICIPANT" }, 403);
+    await answer("/picks", PICKS);
+    expect(letters().join("")).toBe("");
+    await welcome("completed");
+    expect(endgame()?.dataset["form"]).toBe("list");
+    expect(letters()).toEqual(["H", "I"]);
+  });
+
+  it("one a host ended has no keys and no clock, and asks for no play", async () => {
+    await open();
+    await answer("", ENDED);
+    expect(host.querySelector(".keys")).toBeNull();
+    expect(clock()).toBeNull();
+    expect(asked).not.toContain("/keystrokes");
+    await welcome("abandoned");
+    expect(clock()).toBe("21:40");
+  });
+});
+
+describe("a finish seen live", () => {
+  it("INV-3: has its whole ceremony, in a room whose first answer said it was being solved", async () => {
+    await open();
+    await answer("", ONGOING);
+    await welcome("ongoing", ["H", null]);
+    await finish();
+    expect(ceremony()).toBe(true);
+    // The solve's own letters stand while the endgame's answers are on their way.
+    expect(host.querySelector(".er-handover-grid")?.textContent).toContain("H");
+  });
+
+  it("INV-3: has it where the welcome corrects an answer that said the game was over", async () => {
+    await open();
+    await answer("", DONE);
+    await welcome("ongoing", ["H", null]);
+    expect(endgame()).toBeNull();
+    expect(host.querySelector(".keys")).not.toBeNull();
+    expect(solveChrome()).not.toEqual([]);
+    await finish();
+    expect(ceremony()).toBe(true);
+  });
+});
+
+describe("a room nobody has spoken for", () => {
+  it("before any answer is the board alone", async () => {
+    await open();
+    expect(solveChrome()).toEqual([]);
+  });
+
+  it("stays the board alone where the server does not say, until the welcome", async () => {
+    await open();
+    await answer("", VIEW);
+    expect(host.querySelector("[data-testid=grid]")).not.toBeNull();
+    expect(solveChrome()).toEqual([]);
+    expect(clock()).toBeNull();
+    await welcome("ongoing", ["H", null]);
+    expect(solveChrome()).not.toEqual([]);
+    expect(clock()).not.toBeNull();
+  });
+});
+
+describe("a room a list has spoken for", () => {
+  it("one being solved has its clues' places from the first frame, and all of them with the answer", async () => {
+    noteOngoing("g1");
+    await open();
+    expect(solveChrome()).not.toEqual([]);
+    await answer("", ONGOING);
+    expect(host.querySelector(".keys")).not.toBeNull();
+    expect(host.textContent).toContain("Greeting");
+    expect(clock()).toBe("0:00");
+  });
+
+  it("a finished one has the finished page's frame from the first", async () => {
+    noteEnding("g1", { completedAt: AT, abandonedAt: null });
+    await open();
+    expect(solveChrome()).toEqual([]);
+    expect(host.querySelector("[data-place=story]")).not.toBeNull();
+  });
+});

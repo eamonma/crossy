@@ -156,6 +156,7 @@ function useReplayed(engine: EndgamePlayer | null): boolean {
   return replayed;
 }
 
+const NO_LETTERS: ReadonlyMap<number, string> = new Map();
 const NO_DOTS: ReadonlySet<number> = new Set();
 const noColor = (): string => "transparent";
 
@@ -216,6 +217,9 @@ export function EndgameRoom({
   const shape = useMemo(() => shapeOf(puzzle), [puzzle]);
   const handover = useHandover(solve !== undefined, form !== "loading");
   const showSolve = solve !== undefined && handover !== "done";
+  // Opened finished, with the answers on their way: the board waits for its letters and their colours,
+  // which come together, and nothing round it says anything until they do.
+  const waiting = form === "loading" && solve === undefined;
   const bloom = useBloom(solve, engine);
   // On a phone the whole grid fits once the replay is entered, so a moment's squares are never
   // off screen; at rest on the finished board it keeps the solve's frame.
@@ -247,6 +251,8 @@ export function EndgameRoom({
         data-bloom={bloom.phase}
         data-replayed={replayed ? "" : undefined}
         data-plain={plain ? "" : undefined}
+        data-waiting={waiting ? "" : undefined}
+        aria-busy={waiting}
         style={
           {
             "--er-handover": `${HANDOVER_MS}ms`,
@@ -288,7 +294,10 @@ export function EndgameRoom({
                   {chosen === -1 && <ListGlaze puzzle={puzzle} />}
                 </div>
               ) : (
-                <RestBoard puzzle={puzzle} letters={letters} />
+                <RestBoard
+                  puzzle={puzzle}
+                  letters={waiting ? NO_LETTERS : letters}
+                />
               )}
               {showBloom && (
                 // Today's drawing, in the board's place: the room's own CompletedMosaic, unchanged.

@@ -31,6 +31,7 @@ import type { Bearer } from "./net/authedFetch";
 import { mintShareLink } from "./net/shareLink";
 import { puzzleOfView } from "./domain/puzzleView";
 import type { ViewPuzzle } from "./domain/puzzleView";
+import { readEnding, standing } from "./domain/ending";
 import {
   buildAppLink,
   buildIosAppUrl,
@@ -106,7 +107,7 @@ import { useReplayClock } from "./ui/useReplayClock";
 import { Endgame } from "./endgame/Endgame";
 import { PartyRemote } from "./party/remote/PartyRemote";
 import { endgameOptedOut } from "./endgame/optOut";
-import { useEndgameData } from "./endgame/useEndgameData";
+import { ENDGAME_LOADING, useEndgameData } from "./endgame/useEndgameData";
 import { useTvInRoom } from "./party/remote/useTvInRoom";
 import { caughtUpAt } from "./endgame/titles/scene";
 import { useRoomPicks } from "./endgame/useRoomPicks";
@@ -185,6 +186,9 @@ interface GameView {
   // Optional so an older server (absent fields) reads as null, display-only, never a solution.
   puzzleTitle?: string | null;
   puzzleAuthor?: string | null;
+  /** When the game ended, or null (domain/ending.ts). Absent from an older server, which has not said. */
+  completedAt?: string | null;
+  abandonedAt?: string | null;
   /** The crew the room is of, for someone in that crew (PROTOCOL.md section 12d). */
   crew?: CrewBrief | null;
   /** Who asked Slop for the puzzle, for one Slop made (section 12e). */
@@ -235,6 +239,8 @@ export interface Ready {
   puzzleTitle: string | null;
   puzzleAuthor: string | null;
   crew: CrewBrief | null;
+  /** The server did not say whether the game is over, so nobody knows before the welcome. */
+  unsaid?: boolean;
 }
 
 type LoadState =
@@ -468,7 +474,10 @@ export function LiveApp({
       // Resolve a fresh token before every hello (reconnects included) so an expired access token
       // never wedges the reconnect loop. The same bearer resolves it: the ?token= override feeds
       // its fixed string straight back, the identity port refreshes near expiry otherwise.
+      const ending = readEnding(view);
       connection = connectToGame({
+        // The projector's page is a TV's, which draws a finish of its own (party/tv/).
+        ending: party || ending === "ongoing" ? null : ending,
         url: wsUrl,
         getToken: bearer.getToken,
         onRefused: (refusal) => {
@@ -501,6 +510,7 @@ export function LiveApp({
           puzzleTitle: view.puzzleTitle ?? null,
           puzzleAuthor: view.puzzleAuthor ?? null,
           crew: view.crew ?? null,
+          unsaid: ending === null,
         },
       });
     })().catch(() => {
@@ -517,7 +527,7 @@ export function LiveApp({
       cancelled = true;
       connection?.close();
     };
-  }, [gameId, params, config, identity, authTick, attempt]);
+  }, [gameId, params, config, identity, party, authTick, attempt]);
 
   const failed = state.phase === "error" ? state.message : null;
   const retryable = state.phase === "error" && state.retry === true;
@@ -549,7 +559,22 @@ export function LiveApp({
   );
 
   if (state.phase === "loading") {
-    return arrival?.still ?? <LoadingGameShell inShell={inShell} />;
+    // A room somebody was asked into about a clue is being solved.
+    const known = headed === undefined ? standing(gameId) : "ongoing";
+    return (
+      arrival?.still ?? (
+        <LoadingGameShell
+          inShell={inShell}
+          form={
+            known === null
+              ? "board"
+              : known === "ongoing"
+                ? "solving"
+                : "finished"
+          }
+        />
+      )
+    );
   }
   if (state.phase === "needs-auth") {
     // A signed-out invitee on iOS almost never has the app: it is TestFlight-only in the beta era,
@@ -736,8 +761,17 @@ function ShellGate({ children }: { children: React.ReactNode }) {
  * true geometry, and the chrome rows here match the live rows height for height, so only
  * the placeholders change, not the frame. No spinner. In the shell it fills the same
  * content frame the live game will, so nothing jumps when it settles.
+ *
+ * The clue's band, the clues and the reactions are a solve's, so they are drawn only for a room known to
+ * be being solved. A finished one has its column's place, and one nobody has spoken for its board alone.
  */
-function LoadingGameShell({ inShell }: { inShell: boolean }) {
+function LoadingGameShell({
+  inShell,
+  form,
+}: {
+  inShell: boolean;
+  form: "solving" | "finished" | "board";
+}) {
   return (
     <div
       className={`${inShell ? "h-full md:p-3 md:pl-0" : "h-dvh md:p-4"} flex flex-col overflow-hidden bg-background`}
@@ -751,7 +785,10 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
             to the live room holds the chrome row and everything in it still. */}
         <GameToolbarSkeleton />
 
-        <SolveFrame shape={LOADING_SHAPE}>
+        <SolveFrame
+          shape={LOADING_SHAPE}
+          data-bare={form === "solving" ? undefined : ""}
+        >
           {/* The live band itself in its loading form: the strip on a desk, the bar on a phone. */}
           <div data-place="band">
             <ClueStrip clue={undefined} loading />
@@ -789,6 +826,9 @@ function LoadingGameShell({ inShell }: { inShell: boolean }) {
             </div>
           </div>
           <ClueColumnsLoading />
+          {form === "finished" && (
+            <div className="er-column max-md:hidden" data-place="story" />
+          )}
         </SolveFrame>
       </div>
     </div>
@@ -910,6 +950,15 @@ export function LiveGame({
   // snapshot makes it live (item 3/4). `connecting` is only ever the pre-first-welcome
   // state, so this reads as "have we synced once"; a later drop goes `reconnecting`.
   const awaitingFirstSync = store.sync === "connecting";
+  // Opened on a room nobody has said is being solved: the board alone, until the welcome says. So does a
+  // browser that opted out of the endgame, whose finished board is drawn from what the welcome brings.
+  const endgameOn = useMemo(() => !endgameOptedOut(params), [params]);
+  const bare =
+    awaitingFirstSync &&
+    arrival === undefined &&
+    (ready.unsaid === true || (store.status === "completed" && !endgameOn));
+  // The time of a room that is over, or may be, comes with the welcome.
+  const timeUnknown = bare || (awaitingFirstSync && frozen);
   // The status pill renders only after a non-live sync state has held past the grace window, so a
   // routine edge proxy cycle (recovery ~200ms) never flashes it; it hides the instant we recover.
   // The two non-live states collapse to one boolean here, so a resyncing <-> reconnecting bounce
@@ -1515,7 +1564,6 @@ export function LiveGame({
   // The endgame (design/post-game/ENDGAME.md) takes every finished room's body. A browser that
   // opted out (`?endgame=0`, endgame/optOut.ts; `?endgame=1` clears it) keeps today's Analysis
   // panel, its sheet, its titles and its share action, untouched below, until 18.7 retires them.
-  const endgameOn = useMemo(() => !endgameOptedOut(params), [params]);
   const showEndgame = endgameOn && boardCompleted;
   // The finish, as crews see it: an invitation that follows this puzzle comes last in the log once
   // the titles are over, and the count never gives it away before (crews/FinishOffer.tsx).
@@ -1523,7 +1571,7 @@ export function LiveGame({
   const completedAt = store.completedAt;
   const finished = useMemo(
     () =>
-      showEndgame && inShell && completedAt !== null
+      showEndgame && inShell && completedAt !== null && !awaitingFirstSync
         ? {
             gameId,
             completedAt,
@@ -1532,7 +1580,16 @@ export function LiveGame({
             crew: ready.crew,
           }
         : null,
-    [showEndgame, inShell, completedAt, gameId, puzzle, members, ready.crew],
+    [
+      showEndgame,
+      inShell,
+      completedAt,
+      awaitingFirstSync,
+      gameId,
+      puzzle,
+      members,
+      ready.crew,
+    ],
   );
   useStandAtFinish(finished, titlesPlaying);
   const shape = useMemo(() => shapeOf(puzzle), [puzzle]);
@@ -1813,9 +1870,13 @@ export function LiveGame({
         <MilestoneMount fills={store} board={puzzle} gameId={gameId} />
         <GameToolbar
           title={title}
-          timer={formatDuration(
-            showEndgame && endgameClock !== null ? endgameClock : elapsed,
-          )}
+          timer={
+            timeUnknown
+              ? null
+              : formatDuration(
+                  showEndgame && endgameClock !== null ? endgameClock : elapsed,
+                )
+          }
           done={store.status === "completed"}
           members={members}
           selfId={ready.selfId}
@@ -1874,7 +1935,9 @@ export function LiveGame({
           // On a finish seen live the solve as it stood hands over to it, and today's completion
           // drawing plays on its board. A room opened finished opens at rest.
           <Endgame
-            data={endgame}
+            // Everyone's names and colours come with the welcome, and so may a TV's: until then there is
+            // nothing to draw with, whatever has answered.
+            data={awaitingFirstSync ? ENDGAME_LOADING : endgame}
             puzzle={puzzle}
             members={members}
             letters={fills}
@@ -1910,7 +1973,7 @@ export function LiveGame({
                       <CrosswordGrid
                         puzzle={markedPuzzle}
                         fills={fills}
-                        selection={selection}
+                        selection={bare ? null : selection}
                         presence={presence}
                         flashes={flashes}
                         xref={referencedCellSet}
@@ -1952,7 +2015,11 @@ export function LiveGame({
             }
           />
         ) : (
-          <SolveFrame shape={shape} solving={!frozen}>
+          <SolveFrame
+            shape={shape}
+            solving={!frozen && !bare}
+            data-bare={bare ? "" : undefined}
+          >
             <div data-place="band">
               <CheckVoteSurface view={voteView} />
               <ActiveClueHeader
