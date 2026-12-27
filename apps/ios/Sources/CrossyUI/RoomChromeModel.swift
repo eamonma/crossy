@@ -198,6 +198,9 @@ public final class RoomChromeModel {
         endgameScriptRequest += 1
     }
 
+    /// What has come of the script (EndgamePageState).
+    public internal(set) var endgamePage = EndgamePageState()
+
     /// A room intent a rig can script around the endgame (evidence only, never set in
     /// production): the bar's clue list, or the share menu's Share… row, as its tap would.
     public enum RoomScriptAction: Equatable, Sendable {

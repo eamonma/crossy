@@ -85,16 +85,18 @@
     <string name="crews_laid_solved_on">%1$s, in %2$s</string>
     <!-- The same line while a puzzle is played back. placed is how many squares are filled in so far. -->
     <string name="crews_laid_squares">%1$,d of %2$,d squares</string>
-    <!-- Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter. -->
+    <!-- Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter. -->
     <plurals name="crews_laid_all">
         <item quantity="one">%1$,d square</item>
         <item quantity="other">%1$,d squares</item>
     </plurals>
+    <!-- On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be. -->
+    <string name="crews_laid_number">No. %1$,d</string>
     <!-- On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle. -->
     <string name="crews_laid_closed">Only people who were there can open this puzzle.</string>
     <!-- Button while a solved puzzle is held up large. -->
     <string name="crews_laid_back">Put the puzzle back</string>
-    <!-- Button beside that. The puzzle's back has the date and who was there. -->
+    <!-- Button beside that. The puzzle's back has a record on it, with who was there round it. -->
     <string name="crews_laid_turn">Turn the puzzle over</string>
     <!-- Spoken label of a slider that plays a solved puzzle forwards and back, in the colours of whoever filled each square. -->
     <string name="crews_laid_play">How much of the puzzle is filled in</string>
@@ -102,17 +104,17 @@
     <string name="crews_laid_play_all">Play every puzzle</string>
     <!-- Button while only some of a crew's solved puzzles are in view. -->
     <string name="crews_laid_show_all">Show all puzzles</string>
-    <!-- Button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered on this device. -->
+    <!-- Spoken label of a switch, on while touching the puzzles makes a sound. In the picture it is a desk bell. Off until asked for, and remembered on this device. -->
     <string name="crews_laid_sound">Sound</string>
-    <!-- On the card for a moment after the small bell in the picture is pressed and stands up. -->
+    <!-- On the card after the desk bell in the picture is pressed, when that turned the sound on. -->
     <string name="crews_laid_sound_on">Sound on</string>
-    <!-- The same after the bell is pressed again and lies down. -->
+    <!-- The same when it turned the sound off. -->
     <string name="crews_laid_sound_off">Sound off</string>
     <!-- Under a title's name, as "The closer", and who it was for, when its animal is touched among a crew's solved puzzles. title is the puzzle it was earned on, date the day. -->
     <string name="crews_laid_earned">%1$s, %2$s</string>
     <!-- Label of a slider that takes the picture of a crew's solved puzzles back to how it was after an earlier one. It goes forward to today again when let go. -->
     <string name="crews_laid_go_back">Go back to an earlier puzzle</string>
-    <!-- On the card while a round disc in the middle of the picture is up. Its edge is turned with a finger, twelve puzzles to a turn, and the picture goes back to how it was then. -->
+    <!-- On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then. -->
     <string name="crews_laid_turn_back">Turn the rim to go back.</string>
     <!-- Said in place of a date when every solved puzzle is shown. -->
     <string name="crews_laid_today">Today</string>
@@ -159,6 +161,12 @@
     </plurals>
     <!-- How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes". -->
     <string name="crews_time_hours_minutes">%1$s %2$s</string>
+    <!-- How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute. -->
+    <string name="crews_time_brief_under_minute">under 1 min</string>
+    <!-- The same as crews.time.minutes, there. -->
+    <string name="crews_time_brief_minutes">%1$,d min</string>
+    <!-- The same as crews.time.hours, there. -->
+    <string name="crews_time_brief_hours">%1$,d hr</string>
     <!-- Spoken label of a chair at the table. Pressing the chair shows who the person is and what can be done. -->
     <string name="crews_person_show">About %1$s</string>
     <!-- Under a person's name at the table while they have the crew's puzzle open. -->
@@ -424,7 +432,7 @@
     <string name="crews_new_game_too_many">The crew has started a lot of puzzles today. Try again later.</string>
     <!-- Shown when starting a game with everyone from the last puzzle is refused because another person made them a crew, or added the reader to one, a moment before. -->
     <string name="crews_new_game_kept_first">Someone else just invited you to a crew. Answer the invitation on your home page, then start the game with the crew.</string>
-    <!-- Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading. -->
+    <!-- Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading. -->
     <string name="crews_finish_title">Make a crew with %1$s?</string>
     <!-- Under Make a crew with these people. What a crew is for. -->
     <string name="crews_finish_body">When someone in the crew starts a puzzle, everyone else gets an invitation.</string>

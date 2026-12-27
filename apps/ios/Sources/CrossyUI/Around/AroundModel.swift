@@ -147,6 +147,14 @@ final class AroundModel {
         picked = picked == id ? nil : id
     }
 
+    /// Whoever is lit on a finished board already, by their part of what everyone was like. Somebody with
+    /// no place round it is nobody here.
+    func show(_ id: String?) {
+        guard isOpen else { return }
+        let next = id.flatMap { id in people.contains { $0.id == id } ? id : nil }
+        if next != picked { picked = next }
+    }
+
     /// One person's squares, lit on the board. Nil puts everyone else's back.
     func lit(_ lit: AroundLit?) {
         light.show(lit, at: clock())

@@ -887,9 +887,15 @@ public enum Copy {
             }
 
             /// {count, plural, one {# square} other {# squares}}
-            /// Note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
+            /// Note: Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter.
             public static func all(count: Int) -> String {
                 CopyTable.format("crews.laid.all", "Crews", count)
+            }
+
+            /// No. {number}
+            /// Note: On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be.
+            public static func number(number: Int) -> String {
+                CopyTable.format("crews.laid.number", "Crews", number)
             }
 
             /// Only people who were there can open this puzzle.
@@ -901,7 +907,7 @@ public enum Copy {
             public static var back: String { CopyTable.string("crews.laid.back", "Crews") }
 
             /// Turn the puzzle over
-            /// Note: Button beside that. The puzzle's back has the date and who was there.
+            /// Note: Button beside that. The puzzle's back has a record on it, with who was there round it.
             public static var turn: String { CopyTable.string("crews.laid.turn", "Crews") }
 
             /// How much of the puzzle is filled in
@@ -917,15 +923,15 @@ public enum Copy {
             public static var showAll: String { CopyTable.string("crews.laid.showAll", "Crews") }
 
             /// Sound
-            /// Note: Button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered on this device.
+            /// Note: Spoken label of a switch, on while touching the puzzles makes a sound. In the picture it is a desk bell. Off until asked for, and remembered on this device.
             public static var sound: String { CopyTable.string("crews.laid.sound", "Crews") }
 
             /// Sound on
-            /// Note: On the card for a moment after the small bell in the picture is pressed and stands up.
+            /// Note: On the card after the desk bell in the picture is pressed, when that turned the sound on.
             public static var soundOn: String { CopyTable.string("crews.laid.soundOn", "Crews") }
 
             /// Sound off
-            /// Note: The same after the bell is pressed again and lies down.
+            /// Note: The same when it turned the sound off.
             public static var soundOff: String { CopyTable.string("crews.laid.soundOff", "Crews") }
 
             /// {title}, {date}
@@ -939,7 +945,7 @@ public enum Copy {
             public static var goBack: String { CopyTable.string("crews.laid.goBack", "Crews") }
 
             /// Turn the rim to go back.
-            /// Note: On the card while a round disc in the middle of the picture is up. Its edge is turned with a finger, twelve puzzles to a turn, and the picture goes back to how it was then.
+            /// Note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
             public static var turnBack: String { CopyTable.string("crews.laid.turnBack", "Crews") }
 
             /// Today
@@ -992,6 +998,24 @@ public enum Copy {
             /// Note: How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes".
             public static func hoursMinutes(hours: String, minutes: String) -> String {
                 CopyTable.format("crews.time.hoursMinutes", "Crews", hours, minutes)
+            }
+
+            public enum brief {
+                /// under 1 min
+                /// Note: How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute.
+                public static var underMinute: String { CopyTable.string("crews.time.brief.underMinute", "Crews") }
+
+                /// {count} min
+                /// Note: The same as crews.time.minutes, there.
+                public static func minutes(count: Int) -> String {
+                    CopyTable.format("crews.time.brief.minutes", "Crews", count)
+                }
+
+                /// {count} hr
+                /// Note: The same as crews.time.hours, there.
+                public static func hours(count: Int) -> String {
+                    CopyTable.format("crews.time.brief.hours", "Crews", count)
+                }
             }
         }
 
@@ -1641,7 +1665,7 @@ public enum Copy {
 
         public enum finish {
             /// Make a crew with {names}?
-            /// Note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
+            /// Note: Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
             public static func title(names: String) -> String {
                 CopyTable.format("crews.finish.title", "Crews", names)
             }
@@ -1711,10 +1735,6 @@ public enum Copy {
             /// Make a crew
             /// Note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
             public static var keep: String { CopyTable.string("crews.finish.keep", "Crews") }
-
-            /// Hide offer
-            /// Note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
-            public static var close: String { CopyTable.string("crews.finish.close", "Crews") }
 
             public enum name {
                 /// Make a crew
@@ -3239,8 +3259,12 @@ public enum Copy {
         }
 
         /// Everyone
-        /// Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+        /// Note: Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou.
         public static var everyone: String { CopyTable.string("personality.everyone", "Personality") }
+
+        /// Only you
+        /// Note: The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page.
+        public static var onlyYou: String { CopyTable.string("personality.onlyYou", "Personality") }
 
         /// What everyone was like
         /// Note: Spoken name of the part of a finished room that says what each person was like. Not visible.

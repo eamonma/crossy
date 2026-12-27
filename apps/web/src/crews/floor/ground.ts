@@ -1,6 +1,6 @@
 // Where each slab lies and how large it is, from the squares the server gives (PROTOCOL.md section 12d,
 // "Puzzles laid out") to places on the floor, and which slab is under a point. Pure.
-import type { CrewStone, Stone } from "@crossy/protocol";
+import type { Stone } from "@crossy/protocol";
 import type { Box } from "./camera";
 import { clamp } from "./math";
 import { SQUARES, TABLE_ROOM } from "./measures";
@@ -21,37 +21,16 @@ export const lotOf = ({ x, y, cols, rows }: Stone): Lot => ({
   h: rows / SQUARES,
 });
 
-/**
- * The floor's edges when only its first puzzles are shown, for the view to follow while the table is turned
- * back: `edges(0)` is the table's own ground.
- */
-export function edgesOver(
-  stones: readonly CrewStone[],
-): (shown: number) => Box {
-  const boxes: Box[] = [
-    { x0: -TABLE_ROOM, x1: TABLE_ROOM, y0: -TABLE_ROOM, y1: TABLE_ROOM },
-  ];
-  for (const stone of [...stones].sort((a, b) => a.number - b.number)) {
-    const { x, y, w, h } = lotOf(stone);
-    const last = boxes.at(-1)!;
-    boxes.push({
-      x0: Math.min(last.x0, x - w / 2),
-      x1: Math.max(last.x1, x + w / 2),
-      y0: Math.min(last.y0, y - h / 2),
-      y1: Math.max(last.y1, y + h / 2),
-    });
+/** The floor's edges: every puzzle, and the table's own ground. */
+export function edgesOf(stones: readonly Stone[]): Box {
+  let [x0, x1, y0, y1] = [-TABLE_ROOM, TABLE_ROOM, -TABLE_ROOM, TABLE_ROOM];
+  for (const { x, y, w, h } of stones.map(lotOf)) {
+    x0 = Math.min(x0, x - w / 2);
+    x1 = Math.max(x1, x + w / 2);
+    y0 = Math.min(y0, y - h / 2);
+    y1 = Math.max(y1, y + h / 2);
   }
-  return (shown) => {
-    const at = clamp(shown, 0, boxes.length - 1);
-    const [a, b] = [boxes[Math.floor(at)]!, boxes[Math.ceil(at)]!];
-    const t = at - Math.floor(at);
-    return {
-      x0: a.x0 + (b.x0 - a.x0) * t,
-      x1: a.x1 + (b.x1 - a.x1) * t,
-      y0: a.y0 + (b.y0 - a.y0) * t,
-      y1: a.y1 + (b.y1 - a.y1) * t,
-    };
-  };
+  return { x0, y0, x1, y1 };
 }
 
 /**

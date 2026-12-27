@@ -9,7 +9,9 @@
 //   slot     over the top of the page: Paper's caption while one is up (on a phone, a one-line
 //            strip under the board); Story's clue and times
 //   page     rows under the line, the row on the line in full ink: moments, or one word's goes
-//   tick     a short ink stroke out of the column's edge at the line; it never moves
+//   tail     what follows the log's last row, on the same page: what everyone was like, then the next
+//            puzzle (Tail.tsx). At rest on the finish the last row stands near the top, over them
+//   tick     a short ink stroke out of the column's edge at the line, and at the last row where it rises
 //   foot     the react circle, the capsule and the clue list (EndgameBar.tsx)
 //
 // The list form sets its rows in the same frame (EndgameList.tsx); the rest form leaves it empty.
@@ -43,7 +45,6 @@ import type { SpokenRow } from "./logTouch";
 import type { LogRow } from "./logRows";
 import { wordKey } from "./logRows";
 import { pageFrom } from "./pager";
-import { PersonalitiesPlace } from "./personalities/PersonalitiesPlace";
 import { usePersonalities } from "./personalities/usePersonalities";
 import type { RenderedPick } from "./sentences";
 import type { EndgamePlayer, Frame as PlayFrame, StoryParts } from "./player";
@@ -57,6 +58,8 @@ import { usePageQuiet } from "./pageQuiet";
 import { inkAt } from "./goRows";
 import { useWordAction } from "./wordAction";
 import { useWordFold } from "./wordFold";
+import { Tail, useKeptHeight, useTailScroll } from "./Tail";
+import type { Risen, TailApi } from "./Tail";
 import type { WordFold } from "./wordFold";
 import { StoryScroll } from "./storyScroll";
 import {
@@ -182,7 +185,7 @@ export function EndgameColumn({
   onClues,
   onCloseClues,
   head = null,
-  foot = null,
+  next = null,
 }: {
   form: EndgameForm;
   desktop: boolean;
@@ -200,15 +203,15 @@ export function EndgameColumn({
   /** On a phone, the titles' credits row at the column's top (titles/Marquee.tsx), while the
    * room rests on its finished board: playing, a moment or a word takes the place back. */
   head?: ReactNode;
-  /** What comes after this puzzle, under the page. On a phone it stands only while the room rests on
-   * its finished board, as `head` does. */
-  foot?: ReactNode;
+  /** What comes after this puzzle: the last thing on the log's page. */
+  next?: ReactNode;
 }) {
   const engine = useMaybeEngine();
   const { box, g, vars } = useColumn(!desktop);
-  // The list says what everyone was like above its moments, and starts under the titles' row, which
-  // then stays where it is.
+  // The titles' row stands over the list's top whatever it is on, once the list goes on past its end.
   const people = usePersonalities();
+  const [headEl, setHeadEl] = useState<HTMLElement | null>(null);
+  const headHeight = useKeptHeight(headEl, head !== null);
   return (
     <div
       className="er-column"
@@ -226,9 +229,22 @@ export function EndgameColumn({
               cluesOpen={cluesOpen}
               onClues={onClues}
               onCloseClues={onCloseClues}
+              head={headHeight}
+              next={next}
             />
           ) : form === "list" && picks !== null ? (
-            <ListPage picks={picks} chosen={chosen} onChoose={onChoose} />
+            <ListPage
+              g={g}
+              head={headHeight}
+              picks={picks}
+              chosen={chosen}
+              onChoose={onChoose}
+              next={next}
+            />
+          ) : form === "rest" && next !== null ? (
+            <div className="ec-page ec-list">
+              <Tail next={next} />
+            </div>
           ) : form === "loading" ? (
             // The log on its way: named for a screen reader, nothing set in type.
             <div
@@ -241,6 +257,7 @@ export function EndgameColumn({
         {head !== null && (
           <Resting
             className="ec-marquee"
+            box={setHeadEl}
             shown={
               !cluesOpen &&
               (form === "list"
@@ -251,24 +268,7 @@ export function EndgameColumn({
             {head}
           </Resting>
         )}
-        {form === "play" && engine && (
-          <PersonalitiesPlace g={g} phone={!desktop} hidden={cluesOpen} />
-        )}
       </div>
-      {foot !== null && (
-        // One element at every width, so what is open in it survives a window crossing to a phone's.
-        <Resting
-          className="er-column-foot"
-          always={desktop}
-          shown={
-            desktop ||
-            (!cluesOpen &&
-              (form === "list" ? chosen === -1 : form !== "loading"))
-          }
-        >
-          {foot}
-        </Resting>
-      )}
     </div>
   );
 }
@@ -278,40 +278,41 @@ export function EndgameColumn({
 function Resting({
   className,
   shown,
-  always = false,
+  box,
   children,
 }: {
   className: string;
   shown: boolean;
-  /** There whatever the room is doing. */
-  always?: boolean;
+  box: (el: HTMLElement | null) => void;
   children: ReactNode;
 }) {
   const engine = useMaybeEngine();
-  return engine ? (
-    <EngineResting className={className} shown={shown} always={always}>
+  return !shown ? null : engine ? (
+    <EngineResting className={className} box={box}>
       {children}
     </EngineResting>
-  ) : shown ? (
-    <div className={className}>{children}</div>
-  ) : null;
+  ) : (
+    <div ref={box} className={className}>
+      {children}
+    </div>
+  );
 }
 
 function EngineResting({
   className,
-  shown,
-  always,
+  box,
   children,
 }: {
   className: string;
-  shown: boolean;
-  always: boolean;
+  box: (el: HTMLElement | null) => void;
   children: ReactNode;
 }) {
   const snap = useSnap();
   const resting = !snap.playing && snap.storyKey === null && snap.pill === null;
-  return shown && (always || resting) ? (
-    <div className={className}>{children}</div>
+  return resting ? (
+    <div ref={box} className={className}>
+      {children}
+    </div>
   ) : null;
 }
 
@@ -321,13 +322,20 @@ function Frame({
   cluesOpen,
   onClues,
   onCloseClues,
+  head,
+  next,
 }: {
   g: ColumnGeometry;
   desktop: boolean;
   cluesOpen: boolean;
   onClues: () => void;
   onCloseClues: () => void;
+  /** The titles' row's height at a phone column's top, kept while it is away, or 0. */
+  head: RefObject<number>;
+  next: ReactNode;
 }) {
+  const tick = useRef<HTMLSpanElement>(null);
+  const risen = useRef(0);
   const snap = useSnap();
   const engine = useEngine();
   const story = snap.storyKey !== null ? engine.story?.parts : null;
@@ -364,11 +372,25 @@ function Frame({
           under={cluesOpen}
         />
       ) : (
-        <PaperPage g={g} desktop={!strip} quiet={quiet} under={cluesOpen} />
+        <PaperPage
+          g={g}
+          desktop={!strip}
+          quiet={quiet}
+          under={cluesOpen}
+          head={head}
+          next={next}
+          tick={tick}
+          risen={risen}
+        />
       )}
-      <span className="ec-tick" aria-hidden />
+      <span
+        key={story ? "story" : "paper"}
+        ref={tick}
+        className="ec-tick"
+        aria-hidden
+      />
       {/* A phone's moment: a strip over the column's top, the margin rule under it. */}
-      {!story && strip && <PaperSlot g={g} desktop={false} />}
+      {!story && strip && <PaperSlot g={g} desktop={false} risen={risen} />}
       {/* At rest on a moment, the word it names, for whatever fills the word action (Show on TV). */}
       {!story && <MomentLift desktop={!strip} />}
       {story ? (
@@ -559,10 +581,11 @@ function useTrack(
   content: React.RefObject<HTMLDivElement | null>,
   g: ColumnGeometry,
   top: number,
+  /** `raise` is how far above the line row `y` stands: the last row, at rest (Tail.tsx). */
   place: (
     f: PlayFrame,
     e: EndgamePlayer,
-  ) => { y: number; said: SaidRow | null },
+  ) => { y: number; said: SaidRow | null; raise?: number },
   deps: readonly unknown[],
 ): React.RefObject<number[]> {
   const centres = useRef<number[]>([]);
@@ -592,9 +615,9 @@ function useTrack(
   useFrame((f, e) => {
     const el = content.current;
     if (!el) return;
-    const { y, said } = place(f, e);
+    const { y, said, raise = 0 } = place(f, e);
     const at = centreAt(centres.current, y);
-    el.style.transform = `translate3d(0, ${(lineInPage - at).toFixed(2)}px, 0)`;
+    el.style.transform = `translate3d(0, ${(lineInPage - at - raise).toFixed(2)}px, 0)`;
     const list = kids.current;
     for (let i = 0; i < list.length; i++) {
       let ink = inkAt((centres.current[i] as number) - at, FADE_PX);
@@ -749,8 +772,16 @@ function PaperPage({
   desktop,
   quiet,
   under,
+  head,
+  next,
+  tick,
+  risen,
 }: {
   g: ColumnGeometry;
+  head: RefObject<number>;
+  next: ReactNode;
+  tick: RefObject<HTMLSpanElement | null>;
+  risen: Risen;
   /** Moments are told in the desktop's caption room over the page, not the strip. */
   desktop: boolean;
   /** A TV plays the room: the log steps away, so the page is the board, the strip and the bar. */
@@ -760,6 +791,9 @@ function PaperPage({
 }) {
   const engine = useEngine();
   const content = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const tail = useRef<HTMLDivElement>(null);
+  const resting = useSnap().atRestOnFinish;
   const spoken = useMemo(() => spokenRows(engine.rows), [engine]);
   // The keyboard and a screen reader act on the control they used: a word opens, a moment
   // lands under the line at once, as a key does.
@@ -796,18 +830,38 @@ function PaperPage({
       )),
     [engine, spoken, onKey, marks],
   );
+  const scroll = useRef<TailApi>(null);
   const centres = useTrack(
     content,
     g,
     0,
-    (f) => ({
-      y: f.y,
-      said: f.caption
-        ? { row: f.caption.row, up: smooth(f.caption.opacity) }
-        : null,
-    }),
+    (f) => {
+      const raise = scroll.current?.raise(f.y, f) ?? 0;
+      return {
+        y: f.y,
+        // The last caption steps down as the finish rises to where it stands.
+        said: f.caption
+          ? {
+              row: f.caption.row,
+              up: smooth(f.caption.opacity) * (1 - risen.current),
+            }
+          : null,
+        raise,
+      };
+    },
     [rows, g],
   );
+  const to = useTailScroll({
+    g,
+    head,
+    page,
+    content,
+    tail,
+    tick,
+    centres,
+    risen,
+  });
+  scroll.current = to;
 
   // The log takes one gesture (section 2.4): a drag moves it wherever it starts, a still press
   // during play plays at twice the speed while it lasts, and only a clear tap acts (logTouch.ts).
@@ -816,19 +870,20 @@ function PaperPage({
     pointer: string;
     x: number;
     y: number;
-    y0: number;
+    /** Where the page was, in pixels, and how fast the finger is moving. */
+    at: number;
+    v: number;
+    lastY: number;
+    lastT: number;
+    /** Down on what follows the log, whose own controls take a press. */
+    after: boolean;
     t: number;
     farthest: number;
     drag: boolean;
     held: boolean;
     timer: number;
   } | null>(null);
-  const avgRow = () => {
-    const c = centres.current;
-    return c.length > 1
-      ? ((c[c.length - 1] as number) - (c[0] as number)) / (c.length - 1)
-      : g.pitch;
-  };
+  const dragged = useRef(false);
   const wheelTimer = useRef(0);
   useEffect(
     () => () => {
@@ -837,20 +892,27 @@ function PaperPage({
     },
     [],
   );
-  const page = useRef<HTMLDivElement>(null);
   useOwnWheel(page, (ev) => {
-    engine.dragBy(ev.deltaY / avgRow());
+    // A wheel that counts in lines or pages, and not in pixels.
+    const unit = ev.deltaMode === 0 ? 1 : ev.deltaMode === 1 ? 16 : g.line;
+    to.wheel(ev.deltaY * unit);
     window.clearTimeout(wheelTimer.current);
     wheelTimer.current = window.setTimeout(() => engine.release(), 140);
   });
   const onPointerDown = (ev: React.PointerEvent) => {
+    dragged.current = false;
     if (ev.button !== 0) return;
+    const after = tail.current?.contains(ev.target as Node) === true;
     const p = {
       id: ev.pointerId,
       pointer: ev.pointerType,
       x: ev.clientX,
       y: ev.clientY,
-      y0: engine.frame().y,
+      at: to.at(),
+      v: 0,
+      lastY: ev.clientY,
+      lastT: performance.now(),
+      after,
       t: performance.now(),
       farthest: 0,
       drag: false,
@@ -864,11 +926,16 @@ function PaperPage({
       }
     }, HOLD_MS);
     gesture.current = p;
-    (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
+    // What follows the log has buttons of its own: the page takes a press on one once it is a drag.
+    if (!after)
+      (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
   };
   const onPointerMove = (ev: React.PointerEvent) => {
     const p = gesture.current;
-    if (p && p.id === ev.pointerId) {
+    if (p && p.id === ev.pointerId && ev.buttons === 0)
+      // It came up where the page could not hear.
+      gesture.current = null;
+    else if (p && p.id === ev.pointerId) {
       const dy = ev.clientY - p.y;
       p.farthest = Math.max(p.farthest, Math.hypot(ev.clientX - p.x, dy));
       if (!p.drag && isDrag(p.farthest)) {
@@ -877,8 +944,19 @@ function PaperPage({
         if (p.held) engine.boost(false);
         p.held = false;
         engine.hover(null);
+        dragged.current = true;
+        // From here, so nothing jumps by the pixels that made it a drag.
+        p.at = to.at() + dy;
+        (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
       }
-      if (p.drag) engine.dragTo(p.y0 - dy / avgRow());
+      if (p.drag) {
+        const t = performance.now();
+        const ms = t - p.lastT;
+        if (ms > 0) p.v = p.v * 0.4 + ((p.lastY - ev.clientY) / ms) * 0.6;
+        p.lastY = ev.clientY;
+        p.lastT = t;
+        to.drag(p.at - dy);
+      }
       return;
     }
     if (ev.pointerType === "mouse") {
@@ -894,7 +972,8 @@ function PaperPage({
     window.clearTimeout(p.timer);
     gesture.current = null;
     if (p.held) return engine.boost(false);
-    if (p.drag) return engine.release();
+    if (p.drag) return to.let(performance.now() - p.lastT > 60 ? 0 : p.v);
+    if (p.after) return;
     const travel = Math.hypot(ev.clientX - p.x, ev.clientY - p.y);
     const press = {
       pointer: p.pointer,
@@ -907,7 +986,15 @@ function PaperPage({
     if (t?.kind === "open") {
       const word = engine.wordIndex.get(wordKey(t.word));
       if (word) engine.openWord(word);
-    } else if (t) engine.browse(t.row, true);
+      return;
+    }
+    // What follows the finish is not pressed from anywhere else: the press goes there first.
+    const box = tail.current?.getBoundingClientRect();
+    const end = engine.rows.length - 1;
+    const row = t?.row ?? (box && ev.clientY > box.top ? end : null);
+    if (row === null) return;
+    if (row === end && engine.atRestOnFinish()) to.home();
+    else engine.browse(row, true);
   };
 
   return (
@@ -921,20 +1008,24 @@ function PaperPage({
       onPointerUp={(e) => onPointerUp(e, false)}
       onPointerCancel={(e) => onPointerUp(e, true)}
       onPointerLeave={() => engine.hover(null)}
+      // A drag that began on a button is no press of it.
+      onClickCapture={(e) => {
+        if (dragged.current && e.detail > 0) e.stopPropagation();
+      }}
       // A pointer leaves no focus on a row: Space still plays, and Down and Up still move.
       onMouseDown={(e) => {
-        if ((e.target as Element).closest("button")) e.preventDefault();
+        if ((e.target as Element).closest(".ec-row button, button.ec-row"))
+          e.preventDefault();
       }}
     >
-      <div
-        ref={content}
-        className="ec-rows"
-        role="group"
-        aria-label={Copy.endgame.log.name}
-      >
-        {rows}
+      <div ref={content} className="ec-rows">
+        <span className="ec-rule" aria-hidden />
+        <div className="ec-log" role="group" aria-label={Copy.endgame.log.name}>
+          {rows}
+        </div>
+        <Tail ref={tail} next={next} away={!resting} />
       </div>
-      {desktop && <PaperSlot g={g} desktop />}
+      {desktop && <PaperSlot g={g} desktop risen={risen} />}
       <Announcer />
     </div>
   );
@@ -970,7 +1061,10 @@ const smooth = (o: number) => o * o * (3 - 2 * o);
 /** The moment up: its words as play stands (a count ticking while it happens, player.ts
  * `toldText`), set again only when they change, and the same moment as it was sent, which a
  * strip sizes its line for. One at a time. */
-function useTold(fade: React.RefObject<HTMLElement | null>): {
+function useTold(
+  fade: React.RefObject<HTMLElement | null>,
+  risen: Risen,
+): {
   told: RenderedPick | null;
   sent: RenderedPick | null;
 } {
@@ -982,7 +1076,9 @@ function useTold(fade: React.RefObject<HTMLElement | null>): {
   useFrame((f) => {
     const c = f.caption;
     if (fade.current)
-      fade.current.style.opacity = c ? smooth(c.opacity).toFixed(3) : "0";
+      fade.current.style.opacity = c
+        ? (smooth(c.opacity) * (1 - risen.current)).toFixed(3)
+        : "0";
     const next = c ? engine.toldText(c.row, f.pos) : null;
     if (next !== last.current) {
       last.current = next;
@@ -1001,10 +1097,18 @@ function useTold(fade: React.RefObject<HTMLElement | null>): {
 /** The slot over the top of the page: one moment at a time (ENDGAME-SURFACE.md 2.8). On a desktop
  * the caption room, a fixed height (columnGeometry.ts), the page under it giving way. On a phone a
  * one-line strip under the board; the page under it does not clear. */
-function PaperSlot({ g, desktop }: { g: ColumnGeometry; desktop: boolean }) {
+function PaperSlot({
+  g,
+  desktop,
+  risen,
+}: {
+  g: ColumnGeometry;
+  desktop: boolean;
+  risen: Risen;
+}) {
   const snap = useSnap();
   const ground = useRef<HTMLDivElement>(null);
-  const { told, sent } = useTold(ground);
+  const { told, sent } = useTold(ground, risen);
   // A new moment arrives; a count ticking in it does not.
   const key = snap.captionIndex;
   return (

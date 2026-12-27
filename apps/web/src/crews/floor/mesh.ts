@@ -141,9 +141,17 @@ const arc = (
     return [r + Math.cos(a) * by, z + Math.sin(a) * by];
   });
 
-/** The crew's table on one foot, a flat top over it. Its radius is one; the number is 1 on the top. */
-export const tableMesh = (): Mesh =>
-  thrown(
+/** Ribs round the table's rim: eight to a puzzle. */
+export const RIBS = 96;
+/** The rim's flat part ends here and the ribs begin. The groove between them is as wide as that. */
+const FLAT = 0.885;
+
+/**
+ * The crew's table on one foot, a flat top over it and a ribbed edge that slopes away all round, as on a
+ * camera's ring. Its radius is one. The number is 1 on the flat of the top and 2 on the ribs.
+ */
+export const tableMesh = (): Mesh => {
+  const mesh = thrown(
     [
       [0, 0],
       [0.52, 0],
@@ -154,37 +162,97 @@ export const tableMesh = (): Mesh =>
       [0.12, 0.22],
       [0.11, 0.32],
       [0.17, 0.4],
-      [0.36, 0.455],
-      [0.8, 0.475],
-      [0.95, 0.485],
-      ...arc(0.96, 0.525, 0.04, -Math.PI / 2, Math.PI / 2, 6),
-      [0.96, 0.565],
+      [0.36, 0.44],
+      [0.8, 0.455],
+      [0.975, 0.462],
+      [0.975, 0.462],
+      [1, 0.475],
+      [1, 0.475],
+      [1, 0.5],
+      ...arc(0.975, 0.5, 0.025, 0, 0.9, 3),
+      [0.918, 0.56],
+      [0.91, 0.562],
+      [0.91, 0.562],
+      [0.905, 0.548],
+      [0.905, 0.548],
+      [FLAT + 0.006, 0.548],
+      [FLAT + 0.006, 0.548],
+      [FLAT, 0.565],
+      [FLAT, 0.565],
       [0, 0.565],
     ],
-    72,
-    (z, r) => (z > 0.56 && r < 0.96 ? 1 : 0),
+    RIBS * 5,
+    (z, r) => (z > 0.5645 && r < FLAT ? 1 : r > 0.911 && z > 0.465 ? 2 : 0),
   );
+  // The ribs themselves, which are seen against what is behind them.
+  for (let i = 0; i < mesh.length; i += 7) {
+    if (mesh[i + 6] !== 2) continue;
+    const a = Math.atan2(mesh[i + 1]!, mesh[i]!);
+    const k = 1 - 0.0055 * (1 - Math.cos(a * RIBS));
+    mesh[i]! *= k;
+    mesh[i + 1]! *= k;
+  }
+  return mesh;
+};
 
-/** The bell, one high to its shoulder, its lip at nothing. */
-export const bellMesh = (): Mesh =>
+/** How high the bell's foot is, whose side has the mark, in its radii; and all of the bell. */
+export const BELL_FOOT = 0.5;
+export const BELL_HIGH = 1.5;
+/** How far its button goes down. */
+export const BELL_PRESS = 0.085;
+/**
+ * The desk bell (bell.ts), its foot's radius one: a round foot, with 1 on its side for the mark cut into that;
+ * a low dome with a lip, standing just clear of the foot; and a flat button on a pin.
+ */
+export const bellFootMesh = (): Mesh =>
   thrown(
     [
-      [0, 0.03],
-      [0.45, 0.03],
-      [0.49, 0],
-      ...arc(0.51, 0.015, 0.018, -2.2, 0.6, 5),
-      [0.46, 0.1],
-      [0.4, 0.24],
-      [0.365, 0.42],
-      [0.345, 0.6],
-      [0.3, 0.76],
-      [0.2, 0.89],
-      [0.09, 0.945],
-      [0.055, 0.98],
-      [0.06, 1.01],
-      ...arc(0, 1.1, 0.095, -0.9, Math.PI / 2, 8),
+      [0, 0],
+      [0.97, 0],
+      [0.97, 0],
+      [1, 0.03],
+      [1, 0.03],
+      [0.955, BELL_FOOT - 0.07],
+      ...arc(0.885, BELL_FOOT - 0.07, 0.07, 0, Math.PI / 2, 5),
+      [0.88, BELL_FOOT],
+      [0, BELL_FOOT],
     ],
-    40,
+    72,
+    (z) => (z > 0.03 && z < BELL_FOOT - 0.06 ? 1 : 0),
+  );
+export const bellDomeMesh = (): Mesh =>
+  thrown(
+    [
+      [0.2, BELL_FOOT],
+      [0.2, BELL_FOOT + 0.07],
+      [0.2, BELL_FOOT + 0.07],
+      [0.79, BELL_FOOT + 0.06],
+      [0.79, BELL_FOOT + 0.06],
+      ...arc(0.795, BELL_FOOT + 0.095, 0.035, -Math.PI / 2, 2.1, 9),
+      [0.768, BELL_FOOT + 0.14],
+      [0.755, BELL_FOOT + 0.19],
+      [0.725, BELL_FOOT + 0.29],
+      [0.665, BELL_FOOT + 0.4],
+      [0.57, BELL_FOOT + 0.5],
+      [0.44, BELL_FOOT + 0.58],
+      [0.28, BELL_FOOT + 0.63],
+      [0.12, BELL_FOOT + 0.65],
+      [0, BELL_FOOT + 0.652],
+    ],
+    64,
+  );
+export const bellButtonMesh = (): Mesh =>
+  thrown(
+    [
+      [0.07, BELL_FOOT + 0.5],
+      [0.07, BELL_HIGH - 0.1],
+      [0.07, BELL_HIGH - 0.1],
+      [0.2, BELL_HIGH - 0.1],
+      ...arc(0.2, BELL_HIGH - 0.06, 0.04, -Math.PI / 2, 1.2, 5),
+      [0.12, BELL_HIGH - 0.005],
+      [0, BELL_HIGH],
+    ],
+    36,
   );
 
 /** The crystal (glass.ts), its shoulder a little rounded. The number is 1 on its foot. */
@@ -210,6 +278,26 @@ export const domeMesh = (): Mesh => {
     (h, r) => (h <= 0 && r < 0.98 ? 1 : 0),
   );
 };
+
+/** What lies on the crystal's foot, toward whoever has it turned over: a square as large as `r` radii. Its number is 2. */
+export function plateMesh(r: number): Mesh {
+  const z = -0.004;
+  const corners = [
+    ...[
+      [-r, -r],
+      [-r, r],
+      [r, r],
+    ],
+    ...[
+      [-r, -r],
+      [r, r],
+      [r, -r],
+    ],
+  ] as const;
+  return new Float32Array(
+    corners.flatMap(([x, y]) => [x!, y!, z, 0, 0, -1, 2]),
+  );
+}
 
 /** A shell chair, its back to -y, about one across. The number is 1 on its seat. */
 export function chairMesh(): Mesh {

@@ -1,5 +1,5 @@
 // Up off the floor and into the hand: where the crystal is on the way, and how large. Pure.
-import { HIGH } from "./glass";
+import { MIDDLE } from "./glass";
 import { add, after, between, clamp, mix, spin, turn } from "./math";
 import type { Eye, Pose } from "./math";
 
@@ -34,6 +34,6 @@ export function lifted(
   const q = between(low.q, full, clamp(u, 0, 1));
   const k = (r * depth) / eye.f;
   // In the hand it is turned about its middle, and not about its foot.
-  const foot = spin(q, [0, 0, HIGH * 0.42 * k * clamp(u, 0, 1)]);
+  const foot = spin(q, [0, 0, MIDDLE * k * clamp(u, 0, 1)]);
   return { at: add(middle, foot, -1), q, k };
 }

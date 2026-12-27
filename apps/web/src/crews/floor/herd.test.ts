@@ -64,6 +64,26 @@ describe("the animals", () => {
     expect(of("closer").home).toBe(slab(3));
   });
 
+  it("while the table turns nobody walks: one goes with its puzzle and the rest stay", () => {
+    const { world, run, slab, of } = floor(["closer", "sprinter", "closer"]);
+    const sprinter = { x: of("sprinter").x, y: of("sprinter").y };
+    const { x, y } = of("closer");
+    world.table.take("a", 0);
+    // Back past the third puzzle, and a finger that never quite rests.
+    for (let i = 1; i <= 90; i += 1) {
+      world.table.drag(-0.45 + (i % 20 < 10 ? 0.035 : 0));
+      run(1 / 60);
+      expect([of("closer").x, of("closer").y]).toEqual([x, y]);
+      expect(of("sprinter")).toMatchObject(sprinter);
+    }
+    expect(of("closer").here).toBe(0);
+    expect(of("closer").home).toBe(slab(3));
+    // Still for a moment, it stands where it stood then.
+    run(1.5);
+    expect(of("closer").home).toBe(slab(1));
+    expect(of("closer").here).toBe(1);
+  });
+
   it("pressed, it hops and stays, and its puzzle keeps only the squares of whoever it is for", () => {
     const { world, told, run, slab, of } = floor(["closer", null]);
     const at = [of("closer").x, of("closer").y];

@@ -2,16 +2,18 @@
 // each pick a time and its sentence, in order, ending with the finished board, in the column's
 // one frame (the margin rule, the times hung before it, the row rhythm). Choosing a pick lights
 // its squares; the board does not change, since who placed what travels only with the keystrokes
-// (INV-6). Nothing here advances by itself and nothing travels.
+// (INV-6). Nothing here advances by itself and nothing travels. It goes on past Finished board as the log
+// does, with what everyone was like and the next puzzle (Tail.tsx), and opens there.
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Copy } from "@crossy/copy/web";
 import type { Puzzle } from "../domain/types";
-import { Personalities } from "./personalities/Personalities";
-import { useHeadHeight } from "./personalities/PersonalitiesPlace";
-import { usePersonalities } from "./personalities/usePersonalities";
+import type { ColumnGeometry } from "./columnGeometry";
+import { useLight, usePersonalities } from "./personalities/usePersonalities";
 import { useRoomBits } from "./roomBits";
 import { clockDigits, renderPicks } from "./sentences";
 import type { RenderedPick } from "./sentences";
+import { Tail, useTailList } from "./Tail";
 import { StageBoard } from "./StageBoard";
 import type { StageBoardApi } from "./StageBoard";
 import { Said } from "./textParts";
@@ -55,7 +57,7 @@ export function ListBoard({
     b.spotlight(pick && pick.pick.cells.length > 0 ? pick.pick.cells : null);
     b.setRest(pick === undefined);
   }, [listed, chosen]);
-  const person = usePersonalities()?.light ?? null;
+  const person = useLight().light;
   const light = chosen === -1 ? person : null;
   useLayoutEffect(() => {
     board.current?.light(light?.cells ?? null, light?.color);
@@ -77,10 +79,18 @@ export function ListBoard({
 }
 
 export function ListPage({
+  g,
+  head,
   picks,
   chosen,
   onChoose,
+  next,
 }: {
+  g: ColumnGeometry;
+  /** The titles' row's height at a phone column's top, or 0. */
+  head: RefObject<number>;
+  /** What comes after this puzzle. */
+  next: ReactNode;
   picks: readonly WirePick[];
   chosen: number;
   onChoose: (index: number) => void;
@@ -90,15 +100,20 @@ export function ListPage({
   const list = useRef<HTMLOListElement>(null);
   const end = listed[listed.length - 1]?.pick.atSeconds ?? 0;
   const items = [...listed.map((_, i) => i), -1];
-  // What everyone was like comes first, and scrolls with the moments. A moment on the board takes a
-  // person's light off it.
+  // A moment on the board takes a person's light off it, and somebody's chair takes the moment off.
   const people = usePersonalities();
   const page = useRef<HTMLDivElement>(null);
-  const head = useHeadHeight(page, people !== null);
-  const release = people?.release;
+  const tail = useRef<HTMLDivElement>(null);
+  useTailList({ g, head, page, tail });
+  const { chair, release } = useLight();
   useEffect(() => {
-    if (chosen !== -1) release?.();
+    if (chosen !== -1) release();
   }, [chosen, release]);
+  const choose = useRef(onChoose);
+  choose.current = onChoose;
+  useEffect(() => {
+    if (chair !== null) choose.current(-1);
+  }, [chair]);
 
   // The arrows step through the list, a ring through the finished board, and say where they
   // landed; a pointer or a screen reader chooses a row directly.
@@ -140,24 +155,10 @@ export function ListPage({
       <div
         ref={page}
         className="ec-page ec-list"
-        data-people={people === null ? undefined : ""}
-        style={people === null ? undefined : { top: head }}
+        data-whole={people === null ? undefined : ""}
+        data-rests={chosen === -1 ? "" : undefined}
       >
         <div className="sr-only" aria-live="polite" ref={live} />
-        {people !== null && (
-          <>
-            <Personalities
-              view={{
-                ...people,
-                press: (userId) => {
-                  onChoose(-1);
-                  people.press(userId);
-                },
-              }}
-            />
-            <p className="ps-moments eg-caps">{Copy.endgame.moments.name}</p>
-          </>
-        )}
         <ol
           ref={list}
           className="ec-rows"
@@ -193,6 +194,7 @@ export function ListPage({
             );
           })}
         </ol>
+        <Tail ref={tail} next={next} onPress={() => onChoose(-1)} />
       </div>
     </>
   );

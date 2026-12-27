@@ -71,7 +71,7 @@
 			<string>See all %1$lld puzzles</string>
 		</dict>
 	</dict>
-	<!-- Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter. -->
+	<!-- Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter. -->
 	<key>crews.laid.all</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

@@ -1,0 +1,294 @@
+{
+  "purpose": "How large the back of a puzzle is in the hand, beside its front (README.md).",
+  "within": {
+    "length": 0.0001,
+    "side": 0.01
+  },
+  "held": [
+    {
+      "name": "a square puzzle on a phone at rest",
+      "given": {
+        "wide": 1,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 180
+      },
+      "then": {
+        "front": [0.76814, 0.76814],
+        "back": [0.76814, 0.76814],
+        "sides": [1000.0, 1000.0],
+        "half": [0.74599, 0.74599]
+      }
+    },
+    {
+      "name": "on a desk at rest",
+      "given": {
+        "wide": 1,
+        "tall": 1,
+        "eye": 17.29,
+        "turn": 180
+      },
+      "then": {
+        "front": [0.76891, 0.76891],
+        "back": [0.76891, 0.76891],
+        "sides": [1000.0, 1000.0],
+        "half": [0.74836, 0.74836]
+      }
+    },
+    {
+      "name": "in a small square window at rest",
+      "given": {
+        "wide": 1,
+        "tall": 1,
+        "eye": 8.5,
+        "turn": 180
+      },
+      "then": {
+        "front": [0.75904, 0.75904],
+        "back": [0.75904, 0.75904],
+        "sides": [1000.0, 1000.0],
+        "half": [0.71779, 0.71779]
+      }
+    },
+    {
+      "name": "one a little narrow at rest",
+      "given": {
+        "wide": 0.9375,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 180
+      },
+      "then": {
+        "front": [0.75832, 0.76814],
+        "back": [0.75832, 0.76814],
+        "sides": [987.215, 1000.0],
+        "half": [0.73645, 0.74599]
+      }
+    },
+    {
+      "name": "a narrow one at rest",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 180
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.49015, 0.74599]
+      }
+    },
+    {
+      "name": "a flat one at rest",
+      "given": {
+        "wide": 1,
+        "tall": 0.619048,
+        "eye": 17.29,
+        "turn": 180
+      },
+      "then": {
+        "front": [0.76891, 0.5052],
+        "back": [0.76891, 0.5052],
+        "sides": [1000.0, 657.041],
+        "half": [0.74836, 0.4917]
+      }
+    },
+    {
+      "name": "turned 0 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 0
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.43036, 0.655]
+      }
+    },
+    {
+      "name": "turned 45 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 45
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.43036, 0.655]
+      }
+    },
+    {
+      "name": "turned 89 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 89
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.43036, 0.655]
+      }
+    },
+    {
+      "name": "turned 90 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 90
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.43036, 0.655]
+      }
+    },
+    {
+      "name": "turned 91 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 91
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.43046, 0.65515]
+      }
+    },
+    {
+      "name": "turned 100 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 100
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.43849, 0.66737]
+      }
+    },
+    {
+      "name": "turned 110 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 110
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.45632, 0.69451]
+      }
+    },
+    {
+      "name": "turned 120 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 120
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.47465, 0.7224]
+      }
+    },
+    {
+      "name": "turned 135 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 135
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.48958, 0.74513]
+      }
+    },
+    {
+      "name": "turned 139 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 139
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.49015, 0.74599]
+      }
+    },
+    {
+      "name": "turned 150 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 150
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.49015, 0.74599]
+      }
+    },
+    {
+      "name": "turned 220 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 220
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.49015, 0.74599]
+      }
+    },
+    {
+      "name": "turned 250 degrees",
+      "given": {
+        "wide": 0.619048,
+        "tall": 1,
+        "eye": 16.02,
+        "turn": 250
+      },
+      "then": {
+        "front": [0.5047, 0.76814],
+        "back": [0.5047, 0.76814],
+        "sides": [657.041, 1000.0],
+        "half": [0.45632, 0.69451]
+      }
+    }
+  ]
+}

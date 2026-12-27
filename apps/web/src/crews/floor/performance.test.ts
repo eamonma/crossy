@@ -30,8 +30,8 @@ describe("the whole floor plays", () => {
     expect(all.begun).toBe(60);
   });
   it("the picture they make together wants enough of them to be seen in", () => {
-    expect(run(19).picture).toBe(0);
-    expect(run(20).picture).toBe(1);
+    expect(run(59).picture).toBe(0);
+    expect(run(60).picture).toBe(1);
   });
   it("touched, it is over in a third of a second and jumps nowhere", () => {
     const one = new Performance(60);

@@ -1120,9 +1120,15 @@ object Copy {
 
             /**
              * {count, plural, one {# square} other {# squares}}
-             * Note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
+             * Note: Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter.
              */
             fun all(count: Int): String = CopyRuntime.plural(R.plurals.crews_laid_all, count, count)
+
+            /**
+             * No. {number}
+             * Note: On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be.
+             */
+            fun number(number: Int): String = CopyRuntime.string(R.string.crews_laid_number, number)
 
             /**
              * Only people who were there can open this puzzle.
@@ -1138,7 +1144,7 @@ object Copy {
 
             /**
              * Turn the puzzle over
-             * Note: Button beside that. The puzzle's back has the date and who was there.
+             * Note: Button beside that. The puzzle's back has a record on it, with who was there round it.
              */
             val turn: String get() = CopyRuntime.string(R.string.crews_laid_turn)
 
@@ -1162,19 +1168,19 @@ object Copy {
 
             /**
              * Sound
-             * Note: Button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered on this device.
+             * Note: Spoken label of a switch, on while touching the puzzles makes a sound. In the picture it is a desk bell. Off until asked for, and remembered on this device.
              */
             val sound: String get() = CopyRuntime.string(R.string.crews_laid_sound)
 
             /**
              * Sound on
-             * Note: On the card for a moment after the small bell in the picture is pressed and stands up.
+             * Note: On the card after the desk bell in the picture is pressed, when that turned the sound on.
              */
             val soundOn: String get() = CopyRuntime.string(R.string.crews_laid_sound_on)
 
             /**
              * Sound off
-             * Note: The same after the bell is pressed again and lies down.
+             * Note: The same when it turned the sound off.
              */
             val soundOff: String get() = CopyRuntime.string(R.string.crews_laid_sound_off)
 
@@ -1192,7 +1198,7 @@ object Copy {
 
             /**
              * Turn the rim to go back.
-             * Note: On the card while a round disc in the middle of the picture is up. Its edge is turned with a finger, twelve puzzles to a turn, and the picture goes back to how it was then.
+             * Note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
              */
             val turnBack: String get() = CopyRuntime.string(R.string.crews_laid_turn_back)
 
@@ -1257,6 +1263,26 @@ object Copy {
              * Note: How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes".
              */
             fun hoursMinutes(hours: String, minutes: String): String = CopyRuntime.string(R.string.crews_time_hours_minutes, hours, minutes)
+
+            object brief {
+                /**
+                 * under 1 min
+                 * Note: How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute.
+                 */
+                val underMinute: String get() = CopyRuntime.string(R.string.crews_time_brief_under_minute)
+
+                /**
+                 * {count} min
+                 * Note: The same as crews.time.minutes, there.
+                 */
+                fun minutes(count: Int): String = CopyRuntime.string(R.string.crews_time_brief_minutes, count)
+
+                /**
+                 * {count} hr
+                 * Note: The same as crews.time.hours, there.
+                 */
+                fun hours(count: Int): String = CopyRuntime.string(R.string.crews_time_brief_hours, count)
+            }
         }
 
         object person {
@@ -2074,7 +2100,7 @@ object Copy {
         object finish {
             /**
              * Make a crew with {names}?
-             * Note: Heading of what stands under a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
+             * Note: Heading of what comes last in a finished room's story, for people who are not a crew yet. names is the others who solved this puzzle. Make a crew is the main button under this heading.
              */
             fun title(names: String): String = CopyRuntime.string(R.string.crews_finish_title, names)
 
@@ -3920,9 +3946,15 @@ object Copy {
 
         /**
          * Everyone
-         * Note: Button under your own sentence. It opens the sentence that says what everyone else was like, and closes it again. In a room of two the button is the other person's name instead.
+         * Note: Button under your own sentence. It opens the sentence that says what everyone else was like. In a room of two the button is the other person's name instead. While that sentence is open the button is personality.onlyYou.
          */
         val everyone: String get() = CopyRuntime.string(R.string.personality_everyone)
+
+        /**
+         * Only you
+         * Note: The same button, in the same place, while the sentence about everyone is open. It closes that sentence, which leaves your own alone on the page.
+         */
+        val onlyYou: String get() = CopyRuntime.string(R.string.personality_only_you)
 
         /**
          * What everyone was like

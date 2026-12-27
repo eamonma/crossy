@@ -6,7 +6,7 @@ import Foundation
 import simd
 
 /// Where something is, which way round, and how large.
-public struct FloorPose: Sendable {
+public struct FloorPose: Equatable, Sendable {
     public let at: SIMD3<Float>
     public let turn: simd_quatf
     public let size: Float
@@ -25,6 +25,11 @@ public struct FloorHeld: Sendable {
     var turnsTo: Float = 0
     var tip: Float = 0
     var tipSpeed: Float = 0
+    /// Seconds into its swing past flat, which shows each time it comes up that it has another side; how it was turned
+    /// when that began, and whether it is on its way back from it.
+    var arriving: Float?
+    var arrivedFrom: Float = 0
+    var isSwinging = false
     /// How it was turned when a finger came down on it.
     var from: SIMD2<Float>?
     /// How far it has given under a press, 0 to 1.
@@ -52,6 +57,10 @@ public struct FloorHeld: Sendable {
     /// How far it is turned for all of a puzzle's squares to be off, and past where it goes over.
     static let takes: Float = 1.05
     static let over: Float = 0.8
+    /// How far past flat it swings, after how many seconds, and how quickly it comes back.
+    static let swings: (radians: Float, seconds: Float, homeHz: Float) = (16 * .pi / 180, 0.24, 1.8)
+    mutating func swing() { if !isReleased { (arriving, arrivedFrom, isSwinging) = (0, turn, false) } }
+    mutating func stopSwinging() { (arriving, isSwinging) = (nil, false) }
     /// Seconds of pressing until it gives, and how far one that does not give goes.
     static let gives: Float = 0.8
     static let closed: Float = 0.4
@@ -81,7 +90,8 @@ extension FloorWorld {
     public mutating func takeUp(_ slab: Int) {
         guard plan.slabs.indices.contains(slab), !isUp(slab) else { return }
         if held?.slab == slab {
-            held?.isReleased = false
+            held!.isReleased = false
+            held!.swing()
             return
         }
         land(isQuiet: true)
@@ -92,12 +102,14 @@ extension FloorWorld {
         takes = nil
         guard held != nil else { return }
         held!.isReleased = true
+        held!.stopSwinging()
         held!.turnsTo = 0
         (held!.effort, held!.effortSpeed, held!.isPressed, held!.from) = (0, 0, false, nil)
         (held!.isPlayed, held!.alongTo) = (false, 1)
     }
     public mutating func turnOver() {
         guard held != nil, held!.isReleased == false else { return }
+        held!.stopSwinging()
         held!.turnsTo = held!.turnsTo > 1 ? 0 : .pi
         told.append(.turns)
     }
@@ -129,6 +141,7 @@ extension FloorWorld {
         let hand = hand
         let isOn = simd_distance(p, hand.middle) < hand.radius * 1.06
         held!.from = isOn ? SIMD2(held!.turn, held!.tip) : nil
+        if isOn { held!.stopSwinging() }
         // Its back has only words on it, and does not give.
         held!.isPressed = isOn && !held!.isOver
         return isOn
@@ -199,6 +212,7 @@ extension FloorWorld {
     private mutating func lift(_ slab: Int) {
         takes = nil
         held = FloorHeld(slab: slab)
+        held!.swing()
         told.append(.lifts)
         if rider != nil { leaveRider(speed: .zero, goesHome: true) }
         // Whoever stands on it steps off first.
@@ -272,17 +286,27 @@ extension FloorWorld {
     private mutating func swing(_ dt: Float) -> Bool {
         guard var now = held, now.from == nil || now.isGoing else { return false }
         defer { held = now }
+        if let time = now.arriving, !isCalm {
+            let along = min(1, (time + dt) / FloorHeld.swings.seconds)
+            let was = now.turn
+            now.turn = mix(now.arrivedFrom, FloorHeld.swings.radians, swept(along))
+            now.turnSpeed = along < 1 ? (now.turn - was) / dt : 0
+            (now.arriving, now.isSwinging) = (along < 1 ? time + dt : nil, along == 1)
+            return true
+        }
+        now.arriving = nil
         if now.turn < 0, now.along < 1, now.turnsTo == 0, !now.isReleased {
             // It comes round as its squares come back.
             now.turn = min(now.turn + dt * 3, -(1 - now.along) * (FloorHeld.takes - 0.04) - 0.04)
             now.turnSpeed = 0
         } else {
-            spring(&now.turn, &now.turnSpeed, to: now.turnsTo, hz: 1.5, damp: isCalm ? 1 : 0.62, dt)
+            spring(&now.turn, &now.turnSpeed, to: now.turnsTo, hz: now.isSwinging ? FloorHeld.swings.homeHz : 1.5, damp: isCalm ? 1 : 0.62,
+                dt)
         }
         spring(&now.tip, &now.tipSpeed, to: 0, hz: 1.6, damp: isCalm ? 1 : 0.5, dt)
         let left = abs(now.turnSpeed) + abs(now.tipSpeed) + abs(now.turn - now.turnsTo) + abs(now.tip)
         if left > 0.005 { return true }
-        (now.turn, now.turnSpeed, now.tip, now.tipSpeed) = (now.turnsTo, 0, 0, 0)
+        (now.turn, now.turnSpeed, now.tip, now.tipSpeed, now.isSwinging) = (now.turnsTo, 0, 0, 0, false)
         return false
     }
     private mutating func play(_ dt: Float) -> Bool {

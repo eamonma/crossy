@@ -1,0 +1,334 @@
+// A crew's floor over the whole screen, with the card that says what is being looked at. It has every gesture there is
+// on that screen but the way back. For a screen reader the floor is its puzzles in a list, the last solved first, under
+// the table, whose jobs are its actions. The twin of iOS FloorScreen.
+
+package crossy.ui.floor
+
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import crossy.floor.FloorBell
+import crossy.floor.V3
+import crossy.protocol.CrewTile
+import crossy.ui.GridGround
+import crossy.ui.copy.Copy
+import crossy.ui.crews.CappedText
+import crossy.ui.rememberReduceMotion
+import crossy.ui.toColor
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+
+/** The card's words grow so far and no further, since what they are about is under them. A screen reader says them all. */
+private const val CARD_TEXT = 1.6f
+
+internal fun V3.toColor() = Color(x, y, z)
+
+@Composable
+internal fun FloorScreen(
+    stage: FloorStage,
+    /** Null until it has been worked out, and then there is only the ground. */
+    laid: FloorLaid?,
+    /** The puzzles whose colours have come, by number. */
+    tiles: Map<Int, CrewTile>,
+    words: FloorWords,
+    chairs: List<FloorChair>,
+    ground: GridGround,
+    /** What it is called: the crew's name. */
+    name: String,
+    onBack: () -> Unit,
+    /** Into a puzzle's room. */
+    onOpen: (CrewTile) -> Unit,
+    /** How long frames take, over the floor. For a debug build. */
+    showsTimes: Boolean = false,
+    onThree: () -> Unit = {},
+    isCalmed: Boolean = false,
+    /** Somebody hears the screen and does not see it. */
+    isSpoken: Boolean = rememberIsSpoken(),
+) {
+    val sight = stage.sight
+    val look = remember(ground) { FloorLook(ground) }
+    val safe = WindowInsets.safeDrawing.asPaddingValues()
+    val way = LocalLayoutDirection.current
+    val text = minOf(LocalDensity.current.fontScale, CARD_TEXT)
+    // For the card, a title and three lines tall, and for the bell beside it.
+    val strip = 56 + 82 * text
+    val insets = FloorInsets(
+        // Room for the way back over it.
+        top = maxOf(safe.calculateTopPadding().value + 60, 96f), left = 12f + safe.calculateStartPadding(way).value,
+        bottom = safe.calculateBottomPadding().value + strip, right = 12f + safe.calculateEndPadding(way).value, strip = strip,
+    )
+    val isCalm = rememberReduceMotion() || isCalmed
+    SideEffect {
+        stage.insets = insets
+        stage.isCalm = isCalm
+        stage.backOf = { index -> tiles[index + 1]?.let(words::pressed) }
+        stage.onOpen = { index -> tiles[index + 1]?.let(onOpen) }
+        stage.onThree = onThree
+        stage.dress(look)
+        if (laid != null) stage.lay(laid, chairs)
+    }
+    LifecycleResumeEffect(stage) {
+        stage.show(true)
+        onPauseOrDispose { stage.show(false) }
+    }
+    BackHandler { if (sight.held != null) stage.putBack() else onBack() }
+
+    Box(Modifier.fillMaxSize().background(look.ground.toColor())) {
+        if (sight.hasGivenUp) {
+            FloorList(tiles, words.people, Modifier.padding(top = insets.top.dp), onOpen)
+        } else {
+            AndroidView({ FloorView(it, stage) }, Modifier.fillMaxSize())
+            // Its own ground until there is a frame of it, and never a black screen.
+            AnimatedVisibility(!sight.hasDrawn, enter = fadeIn(tween(0)), exit = fadeOut(tween(if (isCalm) 0 else 240))) {
+                Box(Modifier.fillMaxSize().background(look.ground.toColor()))
+            }
+            if (isSpoken) FloorSpoken(stage, tiles, words, laid?.plan?.slabs?.size ?: 0, Modifier.padding(top = insets.top.dp, bottom = safe.calculateBottomPadding()))
+            else FloorCardPlace(stage, tiles, words, laid?.plan?.slabs?.size ?: 0, look.isDark, insets, Modifier.align(Alignment.BottomCenter))
+            if (sight.waited > 0.7) {
+                CircularProgressIndicator(
+                    Modifier.align(Alignment.Center).semantics { contentDescription = Copy.crews.page.loading }, color = ground.tokens.ink.toColor(),
+                )
+            }
+        }
+        FloorTop(name, ground, onBack)
+        if (showsTimes || (sight.steps.isNotEmpty() && (sight.hasGivenUp || sight.waited > 2.5))) FloorDebug(stage, showsTimes)
+    }
+}
+
+@Composable
+private fun FloorTop(name: String, ground: GridGround, onBack: () -> Unit) {
+    val ink = ground.tokens.ink.toColor()
+    Row(
+        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = Copy.crews.laid.leave(name = name), tint = ink) }
+        Text(
+            name, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            // The button beside it says the name.
+            modifier = Modifier.padding(end = 12.dp).clearAndSetSemantics {},
+        )
+    }
+}
+
+@Composable
+private fun FloorDebug(stage: FloorStage, showsTimes: Boolean) {
+    // Four times a second, whether or not anything is drawn, so that it is seen to stand still.
+    val times by produceState(stage.times.told, showsTimes) {
+        while (showsTimes) {
+            value = stage.times.told
+            delay(250)
+        }
+    }
+    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 52.dp)) {
+        if (showsTimes) FloorReadout(floorTimes(times, stage.pace?.density ?: 0f))
+        FloorReadout(stage.sight.steps)
+    }
+}
+
+// The card
+
+@Composable
+private fun FloorCardPlace(stage: FloorStage, tiles: Map<Int, CrewTile>, words: FloorWords, count: Int, isDark: Boolean, insets: FloorInsets, modifier: Modifier) {
+    val sight = stage.sight
+    val said = sight.said(words, tiles, count)
+    // It fades with what it last said on it.
+    var last by remember { mutableStateOf(said) }
+    if (said != null) last = said
+    val longest = remember(tiles, count) { FloorWords.longest(tiles, count) }
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+        // The bell stands beside it. What is the phone's own at the left moves the one as much as the other.
+        val start = insets.left - 12
+        val keeps = FloorBell.keeps(maxWidth.value, CARD_WIDE, aside = insets.right - 12)
+        AnimatedVisibility(said != null, enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+            // In the hand, a puzzle the reader was there for has the way into its room said, and to press.
+            val opens = sight.held?.let { tiles[it + 1] }?.open == true
+            last?.let {
+                CappedText(CARD_TEXT) {
+                    FloorCard(
+                        it, isDark, Modifier.padding(start = (start + 16).dp, end = (start + keeps).dp, bottom = (insets.bottom - insets.strip + 18).dp),
+                        button = Copy.crews.page.openPuzzle.takeIf { opens },
+                        longest = longest.takeIf { sight.looking is FloorSight.Looking.Table && !sight.hasRung }, action = stage::goThrough,
+                    )
+                }
+            }
+        }
+    }
+}
+
+// For somebody who hears it
+
+/** A screen reader is on, and fingers on the glass are its own. */
+@Composable
+internal fun rememberIsSpoken(): Boolean {
+    val manager = LocalContext.current.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager ?: return false
+    var isOn by remember(manager) { mutableStateOf(manager.isTouchExplorationEnabled) }
+    DisposableEffect(manager) {
+        val told = AccessibilityManager.TouchExplorationStateChangeListener { isOn = it }
+        manager.addTouchExplorationStateChangeListener(told)
+        onDispose { manager.removeTouchExplorationStateChangeListener(told) }
+    }
+    return isOn
+}
+
+/** The puzzles as a list that is heard and not seen, over the floor, with the table first. A puzzle in the hand has its
+ *  own things to do, and the list is there again when it is put back. */
+@Composable
+internal fun FloorSpoken(stage: FloorStage, tiles: Map<Int, CrewTile>, words: FloorWords, count: Int, modifier: Modifier = Modifier) {
+    val sight = stage.sight
+    val held = sight.held?.let { index -> tiles[index + 1]?.let { index to it } }
+    if (held != null) {
+        Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) { FloorHeldSpoken(stage, held.second, words) }
+        return
+    }
+    LazyColumn(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        item(key = "table") { FloorTableSpoken(stage, tiles, count) }
+        items(count, key = { count - it }) { row ->
+            val index = count - 1 - row
+            val tile = tiles[index + 1] ?: return@items
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { contentDescription = words.all(tile) }
+                    .clickable(role = Role.Button) { stage.takeUp(index) },
+            ) {}
+        }
+    }
+}
+
+@Composable
+private fun FloorTableSpoken(stage: FloorStage, tiles: Map<Int, CrewTile>, count: Int) {
+    val sight = stage.sight
+    val shown = (sight.looking as? FloorSight.Looking.Table)?.shown ?: count
+    val laid = Copy.crews.laid
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            // It comes forward to today again when the reader goes on from it.
+            .onFocusChanged { if (!it.isFocused && shown != count) stage.turn(null) }
+            .semantics {
+                contentDescription = laid.goBack
+                stateDescription = FloorWords.night(shown, count, tiles[shown]).spoken
+                progressBarRangeInfo = ProgressBarRangeInfo(shown.toFloat(), 0f..maxOf(1, count).toFloat(), maxOf(0, count - 1))
+                setProgress { to ->
+                    stage.turn(to.roundToInt().coerceIn(0, count).takeIf { it < count })
+                    true
+                }
+                customActions = listOfNotNull(
+                    CustomAccessibilityAction(laid.playAll) { stage.playAll(); true },
+                    CustomAccessibilityAction(laid.showAll) { stage.showAll(); true }.takeIf { sight.isNear },
+                )
+            },
+    ) {}
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics {
+            contentDescription = laid.sound
+            role = Role.Switch
+            toggleableState = ToggleableState(sight.hasSound)
+            onClick { stage.setSound(!sight.hasSound); true }
+        },
+    ) {}
+}
+
+@Composable
+private fun FloorHeldSpoken(stage: FloorStage, tile: CrewTile, words: FloorWords) {
+    val sight = stage.sight
+    val laid = Copy.crews.laid
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).semantics {
+            contentDescription = words.puzzle(tile, isUp = true).spoken
+            // Said as it comes up, since what was pressed is no longer there.
+            liveRegion = LiveRegionMode.Polite
+            heading()
+        },
+    ) {}
+    @Composable
+    fun act(label: String, body: () -> Unit) = Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { contentDescription = label }.clickable(role = Role.Button, onClick = body),
+    ) {}
+    if (tile.open) act(Copy.crews.page.openPuzzle, stage::goThrough)
+    act(laid.turn, stage::turnOver)
+    if (sight.isOver) {
+        val back = words.pressed(tile)
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { contentDescription = (listOf(back.date) + back.names + back.foot).joinToString(". ") }) {}
+    }
+    val all = tile.order.size
+    val placed = sight.placed ?: all
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics {
+            contentDescription = laid.play
+            stateDescription = FloorWords.squares(tile, placed)
+            progressBarRangeInfo = ProgressBarRangeInfo(placed.toFloat(), 0f..maxOf(1, all).toFloat())
+            setProgress { to ->
+                stage.play(to.roundToInt().coerceIn(0, all).takeIf { it < all })
+                true
+            }
+        },
+    ) {}
+    act(laid.back, stage::putBack)
+}

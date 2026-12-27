@@ -68,6 +68,88 @@
             return Drawn(bytes: bytes, width: w, scale: scale)
         }
 
+        /// Twelve chairs, every other one kept for somebody who has not come, over ground and over puzzles.
+        private static let twelve = (0..<12).map {
+            FloorChair(slot: $0, turn: .pi / 2 + Float($0) * .pi / 6, isAsked: $0 % 2 == 1)
+        }
+        /// The middle of each chair's seat on the screen, where the table does not hide it.
+        private func seats(_ world: FloorWorld, _ chairs: [FloorChair]) -> [SIMD2<Float>] {
+            FloorFurniture(radius: world.table.radius, turns: chairs.map(\.turn)).chairs.map {
+                world.onScreen($0.at + simd_normalize($0.at) * $0.size * 0.12, high: $0.size * 0.26)
+            }
+        }
+
+        /// Puzzles go, come, and turn over as they play, under the chairs and never up through them. An animal that
+        /// stands behind one is behind it.
+        func test_nothingOnTheFloorComesUpThroughAChair() async throws {
+            for isDark in [false, true] {
+                let (renderer, still) = try await floor(25, isDark: isDark, animals: true)
+                renderer.lay(FloorFixture.puzzles(25), chairs: Self.twelve)
+                func seen(_ world: FloorWorld) throws -> [SIMD3<Float>] {
+                    let drawn = try draw(renderer, world)
+                    return seats(world, Self.twelve).map(drawn.at)
+                }
+                func same(_ a: [SIMD3<Float>], _ b: [SIMD3<Float>], _ what: String) {
+                    for (index, pair) in zip(a, b).enumerated() {
+                        XCTAssertLessThan(simd_reduce_max(simd_abs(pair.0 - pair.1)), 0.03, "\(what): chair \(index)")
+                    }
+                }
+                var world = still
+                world.stand([])
+                world.raiseTable(true)
+                for _ in 0..<600 where world.step(1 / 120) {}
+                let rest = try seen(world)
+                world.turnBack(to: 0)
+                for frame in 0..<300 {
+                    world.step(1 / 120)
+                    if frame % 12 == 0 { same(try seen(world), rest, "going, frame \(frame)") }
+                }
+                // Over the ground as over the puzzles.
+                for _ in 0..<240 { world.step(1 / 120) }
+                same(try seen(world), rest, "gone")
+            }
+        }
+        func test_aPuzzleThatTurnsOverAsItPlays_isUnderTheChairs() async throws {
+            let (renderer, still) = try await floor(200, isDark: false)
+            renderer.lay(FloorFixture.puzzles(200), chairs: Self.twelve)
+            var world = still
+            world.send(to: 0)
+            for _ in 0..<900 where world.step(1 / 120) {}
+            world.sitDown()
+            while world.playing == nil { world.step(1 / 120) }
+            let look = FloorLook(.studio)
+            for _ in 0..<12 {
+                for _ in 0..<12 { world.step(1 / 120) }
+                let at = seats(world, Self.twelve)
+                let playing = try draw(renderer, world)
+                for (index, p) in at.enumerated() where !Self.twelve[index].isAsked {
+                    // Whatever the light, it is that person's colour, and no puzzle's paper or black.
+                    let (own, got) = (look.people[index], playing.at(p))
+                    XCTAssertGreaterThan(simd_dot(simd_normalize(own), simd_normalize(got)), 0.94, "chair \(index)")
+                }
+            }
+        }
+        /// A chair that is kept is seen to be a chair, in its own colour, and not somebody's.
+        func test_aKeptChairIsWhole_andToldFromATakenOne_byDayAndByNight() async throws {
+            for isDark in [false, true] {
+                let (renderer, still) = try await floor(10, isDark: isDark)
+                var world = still
+                world.raiseTable(true)
+                for _ in 0..<600 where world.step(1 / 120) {}
+                func seats(_ asked: Bool) throws -> [SIMD3<Float>] {
+                    let chairs = (0..<6).map { FloorChair(slot: $0, turn: .pi / 2 + Float($0) * .pi / 3, isAsked: asked) }
+                    renderer.lay(FloorFixture.puzzles(10), chairs: chairs)
+                    return try self.seats(world, chairs).map(draw(renderer, world).at)
+                }
+                let (kept, taken) = (try seats(true), try seats(false))
+                let ground = try draw(renderer, world).at(SIMD2(430, 940))
+                for (index, pair) in zip(kept, taken).enumerated() {
+                    XCTAssertGreaterThan(simd_length(pair.0 - pair.1), 0.15, "chair \(index), dark: \(isDark)")
+                    XCTAssertGreaterThan(simd_length(pair.0 - ground), 0.12, "chair \(index), dark: \(isDark)")
+                }
+            }
+        }
+
         func test_everyCountIsDrawn_byDayAndByNight() async throws {
             for count in FloorFixture.counts {
                 for isDark in [false, true] {
