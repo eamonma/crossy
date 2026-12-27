@@ -279,6 +279,26 @@ export const domeMesh = (): Mesh => {
   );
 };
 
+/** What lies on the crystal's foot, toward whoever has it turned over: a square as large as `r` radii. Its number is 2. */
+export function plateMesh(r: number): Mesh {
+  const z = -0.004;
+  const corners = [
+    ...[
+      [-r, -r],
+      [-r, r],
+      [r, r],
+    ],
+    ...[
+      [-r, -r],
+      [r, r],
+      [r, -r],
+    ],
+  ] as const;
+  return new Float32Array(
+    corners.flatMap(([x, y]) => [x!, y!, z, 0, 0, -1, 2]),
+  );
+}
+
 /** A shell chair, its back to -y, about one across. The number is 1 on its seat. */
 export function chairMesh(): Mesh {
   const out: number[] = [];

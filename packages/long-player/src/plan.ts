@@ -1,5 +1,6 @@
 // A solved puzzle's back, laid out: every word, drop and piece with its place, as plain data that a worker can be
 // sent (bake.ts). INV-6: names, a title and who placed what, and never a letter of the solution. Pure.
+import { sidesOf } from "./held";
 import { labelOf } from "./label";
 import { canCut, measuredOn, widthOf } from "./letters";
 import type { OwnWidth, Round } from "./letters";
@@ -61,8 +62,7 @@ export interface Plan {
 
 export function planOf(back: BackFacts, own: OwnWidth): Plan {
   const { rows, cols, mask, slots, squares, order } = back;
-  const longer = Math.max(rows, cols);
-  const [wide, tall] = [(cols / longer) * 1000, (rows / longer) * 1000];
+  const [wide, tall] = sidesOf(rows, cols);
   const half = Math.max(NUMBERS.slab.least, Math.min(wide, tall) / 2);
   const scale = Math.min(wide, tall) / 2 / half;
   const white = mask.join("").replaceAll("#", "").length;

@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { bake } from "./bake";
+import { heldHalf, sidesOf } from "./held";
 import { labelOf } from "./label";
 import type { LabelLine } from "./label";
 import { canCut, cutWords, fitWords } from "./letters";
@@ -36,6 +37,7 @@ it("has no file here that is not read", () => {
   expect(readdirSync(folder).sort()).toEqual([
     "README.md",
     "baked.json",
+    "held.json",
     "label.json",
     "letters.json",
     "line.json",
@@ -248,5 +250,43 @@ describe("baked.json", () => {
             ),
           );
     }
+  });
+});
+
+describe("held.json", () => {
+  type Pair = readonly [number, number];
+  const file = read<{
+    within: { length: number; side: number };
+    held: {
+      name: string;
+      given: { wide: number; tall: number; eye: number; turn: number };
+      then: { front: Pair; back: Pair; sides: Pair; half: Pair };
+    }[];
+  }>("held.json");
+  expect(file.held.length).toBe(19);
+  it.each(file.held.map((c) => [c.name, c] as const))("%s", (_, c) => {
+    const { wide, tall, eye, turn } = c.given;
+    const { front, back, sides, half } = c.then;
+    const got = sidesOf(tall, wide);
+    const now = heldHalf(got, eye, (turn * Math.PI) / 180);
+    const rest = heldHalf(got, eye, Math.PI);
+    for (const k of [0, 1] as const) {
+      near(got[k], sides[k], file.within.side, "side");
+      near(now[k], half[k], file.within.length, "half");
+      // On the screen, and as large there as the front.
+      const seen = (rest[k] * eye) / (eye - NUMBERS.held.middle);
+      near(seen, back[k], file.within.length, "back");
+      near(seen, front[k], file.within.length, "front");
+    }
+  });
+  it("changes size with the angle and never at once, and not at all while the front is to the reader", () => {
+    const at = (turn: number) => heldHalf([1000, 1000], 16, turn)[0];
+    const step = Math.PI / 1800;
+    for (let turn = 0; turn < Math.PI * 1.25; turn += step)
+      expect(Math.abs(at(turn + step) - at(turn))).toBeLessThan(0.0005);
+    expect(at(Math.PI / 2)).toBeCloseTo(NUMBERS.held.half, 12);
+    expect(at(1.2)).toBe(NUMBERS.held.half);
+    // Tipped as far past its back as a hand can, it is as large as at rest.
+    expect(at(Math.PI + NUMBERS.hand.past)).toBeCloseTo(at(Math.PI), 12);
   });
 });

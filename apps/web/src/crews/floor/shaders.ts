@@ -312,16 +312,15 @@ uniform mat4 uView, uModel; out vec3 vP, vN, vAt; out float vFace;
 void main(){ vP=aPos; vN=aNor; vFace=aFace; vec4 p=uModel*vec4(aPos,1.); vAt=p.xyz; gl_Position=uView*p; }`;
 export const GEM_FS = `${HEAD}
 in vec3 vP, vN, vAt; in float vFace;
-uniform mat4 uView; uniform mat3 uIn; uniform vec3 uGemAt; uniform float uGemK, uHolds, uFront, uWall, uSeed; uniform vec2 uBall; uniform vec3 uGlow; uniform sampler2D uScene, uBoard;
+uniform mat4 uView; uniform mat3 uIn; uniform vec3 uGemAt; uniform float uGemK, uHolds, uFront, uHalf, uWall, uSeed; uniform vec2 uBall; uniform vec3 uGlow; uniform sampler2D uScene, uBoard;
 ${LIGHT}
 out vec4 o;
-const float HALF = .655;
 vec3 behind(vec3 p, vec3 d){ // out of the glass and on to the floor, as it is on the screen
   float t = d.z < -.02 ? -p.z/d.z : 4.; t = clamp(t,0.,30.);
   vec4 s = uView*vec4(p+d*t,1.); vec2 u = s.xy/s.w*.5+.5;
   vec3 c = texture(uScene, clamp(u,.002,.998)).rgb; return c*c;
 }
-vec4 board(vec2 q){ vec2 u=q/HALF*.5+.5; vec2 e=step(abs(u-.5),vec2(.5)); return texture(uBoard,u)*e.x*e.y; }
+vec4 board(vec2 q){ vec2 u=q/uHalf*.5+.5; vec2 e=step(abs(u-.5),vec2(.5)); return texture(uBoard,u)*e.x*e.y; }
 // the light inside it: a small bright seed, and the glass round that filled with it
 vec3 seed(vec3 p, vec3 d, float far){ vec3 m=vec3(0.,0.,uSeed)-p; float t=clamp(dot(m,d),0.,far); vec3 e=m-d*t; float q=dot(e,e); return uGlow*(exp(-q/.006)*1.5+exp(-q/.05)*.32+exp(-q/.45)*.13); }
 vec3 go(vec3 p, vec3 n, vec3 v, float ior){
@@ -356,9 +355,11 @@ vec3 go(vec3 p, vec3 n, vec3 v, float ior){
 void main(){
   vec3 eye = normalize(vAt-uEye); vec3 v = uIn*eye; vec3 n = normalize(vN); vec3 p = vP;
   bool under = dot(n,v) > 0.; if (under) n = -n;
-  vec3 c;
-  if (vFace > .5) { // from beneath: the foot, ground flat, and the slab's back close behind it
-    vec4 b4 = board(p.xy*vec2(uFront,1.)); float on = uHolds*b4.a; vec3 s = b4.rgb; vec3 d = refract(v,n,1./1.5);
+  vec3 c; float there = 1.;
+  if (vFace > 1.5) { // the slab's back, on the foot and larger than that: its corners go out over the rim
+    vec4 b4 = board(p.xy*vec2(uFront,1.)); c = b4.rgb*b4.rgb; there = b4.a;
+  } else if (vFace > .5) { // from beneath: the foot, ground flat
+    vec4 b4 = board(p.xy*vec2(uFront,1.)); float on = uHolds*b4.a*step(0.,uFront); vec3 s = b4.rgb; vec3 d = refract(v,n,1./1.5);
     c = mix(behind(vAt, transpose(uIn)*normalize(v+d*.35))*.86+vec3(.03), s*s, on);
   } else c = vec3(go(p,n,v,1.472).r, go(p,n,v,1.50).g, go(p,n,v,1.53).b);
   vec3 w = transpose(uIn)*n; vec3 r = reflect(eye,w);
@@ -370,8 +371,8 @@ void main(){
   // a window's worth of soft light, bent round its shoulder
   float a = smoothstep(.70,.78,dot(r,normalize(vec3(-.55,.62,.42))))*(1.-smoothstep(.93,.96,dot(r,normalize(vec3(-.55,.62,.42)))));
   c += uSky*a*mix(.12,.3,uDark);
-  if (vFace > .5) { // its foot is ground to a narrow slope all round
+  if (vFace > .5 && vFace < 1.5) { // its foot is ground to a narrow slope all round
     float e = length(vP.xy); float g = smoothstep(.905,.92,e); vec2 q = vP.xy/max(e,.01);
     c = mix(c, c*.55+uSky*.5*pow(max(dot((transpose(uIn)*vec3(q,0.)).xy,normalize(vec2(-.6,.7))),0.),2.), g*.9); }
-  o = vec4(out_(c), 1.);
+  o = vec4(out_(c), there);
 }`;

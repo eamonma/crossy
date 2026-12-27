@@ -2047,6 +2047,60 @@ describe("GET /games/{id} (PROTOCOL.md §12; INV-6)", () => {
     expect(body.puzzleAuthor).toBeNull();
   });
 
+  it("says whether the game is over: completedAt or abandonedAt, never both, and null while it is ongoing (PROTOCOL.md §12; INV-4, INV-7)", async () => {
+    const host = await auth.mintUpgraded();
+    const puzzleId = await ingestFixture(host);
+    const endings = async (gameId: string) => {
+      const res = await get(`/games/${gameId}`, host);
+      expect(res.status).toBe(200);
+      const { completedAt, abandonedAt } = (await res.json()) as Record<
+        string,
+        unknown
+      >;
+      return { completedAt, abandonedAt };
+    };
+    const ongoing = { completedAt: null, abandonedAt: null };
+    const at = "2026-06-01T12:00:00.000Z";
+
+    const { gameId: done } = await createGame(host, puzzleId);
+    await seedGameState(done, at);
+    expect(await endings(done)).toEqual({ completedAt: at, abandonedAt: null });
+
+    const { gameId: ended } = await createGame(host, puzzleId);
+    await seedGameState(ended, null, at);
+    expect(await endings(ended)).toEqual({
+      completedAt: null,
+      abandonedAt: at,
+    });
+
+    const { gameId: playing } = await createGame(host, puzzleId);
+    await seedGameState(playing, null);
+    expect(await endings(playing)).toEqual(ongoing);
+
+    // Nobody has opened its socket, so the session has written no game_state row. The view is
+    // still served, and it reads ongoing.
+    const { gameId: unopened } = await createGame(host, puzzleId);
+    expect(await endings(unopened)).toEqual(ongoing);
+  });
+
+  it("says a game is over to a member who joined after it completed (PROTOCOL.md §12)", async () => {
+    const host = await auth.mintUpgraded();
+    const puzzleId = await ingestFixture(host);
+    const { gameId, inviteCode } = await createGame(host, puzzleId);
+    const at = "2026-06-01T12:00:00.000Z";
+    await seedGameState(gameId, at);
+
+    // They are refused the play log, so this is how their client knows to open the finished page.
+    const late = await auth.mintUpgraded({ sub: randomUUID() });
+    await postJson(`/games/${gameId}/join`, late, { code: inviteCode });
+    expect((await get(`/games/${gameId}/keystrokes`, late)).status).toBe(403);
+    const view = await get(`/games/${gameId}`, late);
+    expect(await view.json()).toMatchObject({
+      completedAt: at,
+      abandonedAt: null,
+    });
+  });
+
   it("forbids a non-member authenticated user as NOT_PARTICIPANT", async () => {
     const host = await auth.mintUpgraded();
     const puzzleId = await ingestFixture(host);
@@ -2160,6 +2214,22 @@ async function join(
   return postJson(`/games/${gameId}/join`, token, { code });
 }
 
+/** A stay in the room, as the session writes one. The API's own role has no grant on the table (D41). */
+async function putStay(gameId: string, userId: string): Promise<void> {
+  await adminPool.query(
+    `insert into room_stays (game_id, user_id, came_at, seen_at, went_at)
+     values ($1, $2, now() - interval '20 minutes', now(), now())`,
+    [gameId, userId],
+  );
+}
+async function staysOf(gameId: string): Promise<string[]> {
+  const { rows } = await adminPool.query<{ user_id: string }>(
+    "select user_id from room_stays where game_id = $1 order by user_id",
+    [gameId],
+  );
+  return rows.map((r) => r.user_id);
+}
+
 describe("kick (DELETE /games/{id}/members/{userId}) (PROTOCOL.md §12; DESIGN.md §7; INV-7)", () => {
   it("host kick removes the membership and writes the denylist in one transaction (INV-7)", async () => {
     resetRecorders();
@@ -2169,9 +2239,12 @@ describe("kick (DELETE /games/{id}/members/{userId}) (PROTOCOL.md §12; DESIGN.m
     const memberSub = randomUUID();
     const member = await auth.mintUpgraded({ sub: memberSub });
     await join(gameId, member, inviteCode);
+    await putStay(gameId, memberSub);
 
     const res = await del(`/games/${gameId}/members/${memberSub}`, host);
     expect(res.status).toBe(200);
+    // Their stays in the room went with their seat (D41).
+    expect(await staysOf(gameId)).toEqual([]);
 
     // The membership row is gone and the denylist row is written: one transaction, so a kicked
     // user is never in the "no membership yet not denied" half-state (INV-7 single writer).
@@ -2470,6 +2543,27 @@ describe("account deletion + host succession (DELETE /account) (DESIGN.md §7, �
 
     // The vendor identity is removed through the injected port, with no network (DESIGN.md §8).
     expect(vendorDeletions).toContain(hostSub);
+  });
+
+  it("D41: takes the person's stays in rooms with their seats, and leaves everyone else's", async () => {
+    const hostSub = randomUUID();
+    const host = await auth.mintUpgraded({ sub: hostSub });
+    const guestSub = randomUUID();
+    const guest = await auth.mintAnonymous({ sub: guestSub });
+    const { gameId, inviteCode } = await createGame(
+      host,
+      await ingestFixture(host),
+    );
+    expect((await join(gameId, guest, inviteCode)).status).toBe(200);
+    await putStay(gameId, hostSub);
+    await putStay(gameId, guestSub);
+
+    // A guest who becomes a member is the same person, and keeps theirs.
+    await get("/me", await auth.mintUpgraded({ sub: guestSub }));
+    expect(await staysOf(gameId)).toEqual([hostSub, guestSub].sort());
+
+    expect((await del("/account", host)).status).toBe(200);
+    expect(await staysOf(gameId)).toEqual([guestSub]);
   });
 
   it("host succession passes to the earliest-joined remaining solver (DESIGN.md §7)", async () => {
