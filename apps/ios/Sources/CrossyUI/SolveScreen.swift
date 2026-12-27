@@ -148,6 +148,8 @@ public struct SolveScreen: View {
     @State private var endgameOpenWord: EndgameClue?
     /// The room's titles at rest, as the endgame reports them: the clue list heads with them.
     @State private var endgameTitlesAtRest: EndgameTitlesReveal.Credits?
+    /// The endgame's board stands at rest on the finished room.
+    @State private var endgameRests = false
     /// Fired late: the kiln has let go of the board after a live finish (EndgameKilnReleasedKey);
     /// until it has, the bloom paints no one's colour under the bisque (EndgameFiring.plainBloom).
     @State private var endgameKilnReleased = false
@@ -155,9 +157,7 @@ public struct SolveScreen: View {
     /// The room's crews, for what its finish offers (PROTOCOL.md section 12d).
     @Environment(\.crewFinish) private var crewFinish
     @State private var finishOffer: FinishOfferModel?
-    /// The offer's height as laid out, which the endgame's record gives up.
-    @State private var offerHeight: CGFloat = 0
-    /// The titles have been given once, so the offer stands from then on.
+    /// The titles have been given once, so the next puzzle stands from then on.
     @State private var titlesGiven = false
     @State private var endgameReplay: EndgameReplayClock?
     /// The finish's titles ceremony holds the room (EndgameTitlesReveal.holdsRoom): the bar stands
@@ -335,6 +335,13 @@ public struct SolveScreen: View {
         // hands `.solveActivity`, so the island writer reads the very images the room already
         // resolved (no second fetch). A lone caller passes nil and gets a fresh cache.
         _avatarCache = State(initialValue: avatarCache ?? AvatarImageCache())
+    }
+
+    /// The same room on a stepping back the caller holds, to press its faces from outside the bar.
+    func around(_ model: AroundModel) -> SolveScreen {
+        var room = self
+        room._around = State(initialValue: model)
+        return room
     }
 
     /// The ground, with its number ink lifted under Increase Contrast
@@ -762,7 +769,6 @@ public struct SolveScreen: View {
                 if stickersOnStage {
                     endgameStickers(layout: layout)
                 }
-                finishOfferLayer(layout)
             }
 
             if !opening && postGame.keepsTheSlot {
@@ -773,7 +779,7 @@ public struct SolveScreen: View {
                     .accessibilitySortPriority(1)
             }
 
-            if !opening && postGame.keepsTheSlot, let person = aroundPicked, flareLine == nil {
+            if !opening, let person = aroundPicked, flareLine == nil {
                 aroundLine(person, layout: layout)
                     .accessibilitySortPriority(0.5)
             }
@@ -810,6 +816,11 @@ public struct SolveScreen: View {
         .animation(.easeOut(duration: 0.16), value: aroundPicked?.userId)
         // The endgame room's clue list (18.5.4), resting in the record's space.
         .sheet(isPresented: $clueListPresented) { endgameClueList(layout: layout) }
+        .sheet(isPresented: Binding(get: { finishOffer?.isMaking == true }, set: { finishOffer?.isMaking = $0 })) {
+            if let next = finishNext {
+                MakeCrewForm(room: next.room, crews: next.model.crews) { next.made($0) }
+            }
+        }
         // The withheld birth's settle beat (the one-host arrival) rides one spring for
         // the whole room: the grid and the clue slot fade in place, the instrument
         // rises. Scoped to the stack, not a layer, so nothing on the beat pops in
@@ -978,7 +989,8 @@ public struct SolveScreen: View {
                 model.tap(cell: cell)
             }
         )
-        .around(aroundOffered || around.isShown ? aroundBoard : nil)
+        // A finished board is the endgame's, which steps back itself.
+        .around(!postGame.showsEndgame && (aroundOffered || around.isShown) ? aroundBoard : nil)
         .overlay {
             // Reconnecting dims the room (DESIGN.md §8): a paper wash,
             // never a modal, never a spinner. Input stays live; the
@@ -1040,7 +1052,7 @@ public struct SolveScreen: View {
             letters: finishedLetters, ground: ground, viewport: layout.gridViewport,
             occlusion: layout.gridOcclusion(rows: puzzle.rows, cols: puzzle.cols),
             bay: EndgameSurface.bay(in: layout),
-            page: crewOffer == nil ? EndgameSurface.page(in: layout) : offeredPage(layout),
+            page: EndgameSurface.page(in: layout),
             takesBoard: endgameTakesBoard,
             command: endgameCommand,
             // The room's one fan, so its dismissal seam, the vote card and a change of the five
@@ -1061,7 +1073,8 @@ public struct SolveScreen: View {
             // A later joiner's finished board wears its solvers' colours, as the share card does.
             owners: analysis.bundle?.owners,
             personalities: endgamePersonalities, me: store.selfUserId,
-            finishedAt: store.completedAt.flatMap(AmbientClock.parse))
+            finishedAt: store.completedAt.flatMap(AmbientClock.parse), next: finishNext,
+            around: aroundOffered || around.isShown ? aroundBoard : nil)
         // What the endgame reports up: the word open in Story (the clue list opens on it) and the
         // replay's moment (the time pill shows it). Both go back to nil with the endgame.
         .onPreferenceChange(EndgameOpenWordKey.self) { word in
@@ -1069,6 +1082,12 @@ public struct SolveScreen: View {
         }
         .onPreferenceChange(EndgameReplayClockKey.self) { replay in
             Task { @MainActor in endgameReplay = replay }
+        }
+        .onPreferenceChange(EndgamePageStateKey.self) { page in
+            Task { @MainActor in chrome.endgamePage = page }
+        }
+        .onPreferenceChange(EndgameBoardAtRestKey.self) { rests in
+            Task { @MainActor in endgameRests = rests }
         }
         .onPreferenceChange(EndgameTitlesCreditsKey.self) { credits in
             Task { @MainActor in endgameTitlesAtRest = credits }
@@ -1090,7 +1109,7 @@ public struct SolveScreen: View {
         }
     }
 
-    // MARK: - What the finish offers (Crews/FinishOffer.swift)
+    // MARK: - What the finish offers (Crews/FinishNext.swift)
 
     /// What a finish says of itself to the crews, whenever any of it changes.
     private struct FinishWatch: Equatable {
@@ -1115,40 +1134,12 @@ public struct SolveScreen: View {
         return !EndgameTitleWords.said(endgameTitles).isEmpty && endgameTitlesAtRest == nil
     }
 
-    /// What stands under the record: nothing while the titles run for the first time.
-    private var crewOffer: (room: FinishedRoom, offer: FinishOfferModel.Offer)? {
-        guard titlesGiven, let finishOffer, let room = finishedRoom,
+    /// What the timeline ends on: nothing while the titles run for the first time.
+    private var finishNext: FinishNext? {
+        guard titlesGiven, let crewFinish, let finishOffer, let room = finishedRoom,
             let offer = finishOffer.offer(at: room)
         else { return nil }
-        return (room, offer)
-    }
-
-    /// The record's page with the offer's height taken off its foot. The home indicator's band is under
-    /// the offer now, not under the record.
-    private func offeredPage(_ layout: SolveLayout) -> EndgamePageFrame {
-        let page = EndgameSurface.page(in: layout)
-        var frame = page.frame
-        frame.size.height = max(0, frame.height - offerHeight)
-        return EndgamePageFrame(frame: frame, safeBottom: 0)
-    }
-
-    @ViewBuilder
-    private func finishOfferLayer(_ layout: SolveLayout) -> some View {
-        if let crewFinish, let finishOffer, let (room, offer) = crewOffer {
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                let isTight = FinishOfferCard.isTight(
-                    page: EndgameSurface.page(in: layout),
-                    says: !PersonalityWords.said(endgamePersonalities).isEmpty)
-                FinishOfferCard(
-                    room: room, finish: crewFinish, model: finishOffer, offer: offer, isTight: isTight
-                )
-                    .padding(.horizontal, 12).padding(.top, FinishOfferCard.above(isTight: isTight))
-                    .padding(.bottom, max(12, layout.safeArea.bottom))
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { offerHeight = $0 }
-            }
-            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-        }
+        return FinishNext(room: room, finish: crewFinish, model: finishOffer, offer: offer)
     }
 
     /// Tell the crews that this is a finish, titles and all, so an invitation that follows it is asked for
@@ -1214,11 +1205,11 @@ public struct SolveScreen: View {
     /// lands on the square it names. Hit-inert, as on the board.
     private func endgameStickers(layout: SolveLayout) -> some View {
         let viewport = layout.gridViewport
-        return ReactionStickerLayer(
+        return StageStickers(
             reactions: reactions, puzzle: puzzle,
             camera: EndgameRoomReactions.stageCamera(
                 layout: layout, rows: puzzle.rows, cols: puzzle.cols),
-            reduceMotion: reduceMotion
+            around: around, reduceMotion: reduceMotion
         )
         .frame(width: viewport.width, height: viewport.height)
         .position(x: viewport.midX, y: viewport.midY)
@@ -1513,23 +1504,32 @@ public struct SolveScreen: View {
 
     // MARK: - Everyone round the board (Around/)
 
-    /// Whether the board can be stepped back from: while it is solved on, with somebody else in the room
-    /// and room round it. A finished board is the endgame's, and its faces keep their menu.
+    /// Whether the board can be stepped back from: with somebody else in the room and room round it, while
+    /// the board is solved on, and once it rests finished.
     private var aroundOffered: Bool {
-        !opening && roomStatus == .ongoing && around.canStep && aroundClear
+        !opening && (roomStatus == .ongoing || finishedRests) && around.canStep && aroundClear
+    }
+
+    /// The finished board stands at rest, with no replay on it and no titles over it.
+    private var finishedRests: Bool {
+        AroundFinish.rests(
+            isCompleted: roomStatus == .completed, showsEndgame: postGame.showsEndgame, isAtRest: endgameRests,
+            titlesPlaying: titlesPlaying)
     }
 
     /// What a press on the faces does. The faces' own menu changes how it is pressed with this, so it
     /// waits for the bar to have settled (the mid-transition paint finding, DESIGN.md §4) and then changes
-    /// only with who is in the room, never with what is over the board.
+    /// only with who is in the room, never with what is over the board. While a finished puzzle plays back
+    /// there is nothing to step back from, and the faces open their menu.
     private var aroundPress: (() -> Void)? {
-        guard barSettled, !opening, roomStatus == .ongoing, around.canStep else { return nil }
+        guard barSettled, !opening, roomStatus == .ongoing || finishedRests, around.canStep else { return nil }
         return { if aroundClear { around.toggle() } }
     }
 
     /// Nothing stands over the board that has to be seen through.
     private var aroundClear: Bool {
         !factsPresented && !chrome.isBrowserOpen && !voteCardStanding && !clueListPresented
+            && (roomStatus != .completed || finishedRests)
     }
 
     private var aroundPeople: [RosterMember] {
@@ -1608,7 +1608,8 @@ public struct SolveScreen: View {
 
     /// The squares whoever is pressed has filled, and the one they are on.
     private var aroundLit: AroundLit? {
-        guard let person = aroundPicked else { return nil }
+        // A finished board lights them as it lights whoever's part of the sentence is pressed.
+        guard roomStatus == .ongoing, let person = aroundPicked else { return nil }
         var cells = aroundSquares(person)
         if let cursor = person.cursor { cells.insert(cursor.cell) }
         if person.userId == store.selfUserId { cells.insert(model.selection.cell) }
@@ -1617,7 +1618,13 @@ public struct SolveScreen: View {
     }
 
     private func aroundSquares(_ person: RosterMember) -> Set<Int> {
-        Set(CrossyGridView.sequencedWriters(store: store, puzzle: puzzle).filter { $0.value == person.userId }.keys)
+        // On a finished board whoever was first right in each, as it is painted.
+        if roomStatus == .completed {
+            let owners = EndgameModel.firstRight(endgameData) ?? analysis.bundle?.owners ?? [:]
+            return Set(owners.filter { $0.value == person.userId }.keys)
+        }
+        return Set(
+            CrossyGridView.sequencedWriters(store: store, puzzle: puzzle).filter { $0.value == person.userId }.keys)
     }
 
     private func aroundObservers(_ content: some View) -> some View {
@@ -1636,7 +1643,10 @@ public struct SolveScreen: View {
         }
         .onChange(of: yourColour.heard) { _, heard in if let heard { announce(heard) } }
         .onAppear {
-            around.leave = { model.commitRebus() }
+            around.leave = {
+                model.commitRebus()
+                if postGame.showsEndgame { dismissTransients() }
+            }
             around.onSettledAway = { SolveHaptics.shared.play(.travelTick) }
         }
         // The room brings its colours once it has loaded.
@@ -1683,13 +1693,14 @@ public struct SolveScreen: View {
         let isSelf = person.userId == store.selfUserId
         let slot = IdentityRoster.slot(forWireColor: person.wireColor) ?? IdentityRoster.slot(for: person.userId)
         let isHost = RosterList.selfIsHost(rosterMembers, selfUserId: store.selfUserId)
+        let isOver = roomStatus != .ongoing
         return AroundLine(
-            person: person, isSelf: isSelf, squares: aroundSquares(person).count,
+            person: person, isSelf: isSelf, squares: aroundSquares(person).count, isOver: isOver,
             yours: yourColour.says(slot: slot, you: store.selfUserId), ground: ground,
             slotType: layout.slotType, size: layout.clueSlot.size,
-            goTo: !isSelf && RosterList.canJump(person) ? { goTo(person) } : nil,
-            remove: !isSelf && isHost ? { aroundRemoving = person } : nil,
-            joinIn: isSelf && person.isSpectator ? onJoinIn : nil
+            goTo: !isOver && !isSelf && RosterList.canJump(person) ? { goTo(person) } : nil,
+            remove: !isOver && !isSelf && isHost ? { aroundRemoving = person } : nil,
+            joinIn: !isOver && isSelf && person.isSpectator ? onJoinIn : nil
         )
         .id(person.userId)
         .position(x: layout.clueSlot.midX, y: layout.clueSlot.midY)

@@ -1712,10 +1712,6 @@ public enum Copy {
             /// Note: Main button at the finish, for people who are not a crew yet. It opens a dialog with the crew's name and who is in it.
             public static var keep: String { CopyTable.string("crews.finish.keep", "Crews") }
 
-            /// Hide offer
-            /// Note: Spoken label of the × on what a finished room offers its people, to make a crew or play the next puzzle together. The offer goes until the room is opened again.
-            public static var close: String { CopyTable.string("crews.finish.close", "Crews") }
-
             public enum name {
                 /// Make a crew
                 /// Note: Heading of the dialog that makes a crew of the people who solved a puzzle.

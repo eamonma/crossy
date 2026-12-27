@@ -18,6 +18,7 @@
 //     --es at ask | wait | slopLink, --ei pace 6 (seconds to a stage), --es slopCrew sun, --es slopLinkState waiting | on | solved | closed | neverMade | none
 //     --es no closed|dayFull|busy|words|offline, --ei left 1, --es as friend, --ei size 15, --es kept kept|name
 //     --ei people 4, --es name long|none, --ez hard true   the first crew
+//     --ei floor 25   how many puzzles a crew of four or more has laid; without it the server has no floor
 
 package crossy.app
 
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +73,8 @@ import crossy.ui.crews.CrewsScreen
 import crossy.ui.crews.NewGameSheet
 import crossy.ui.crews.NextGame
 import crossy.ui.crews.hasChoice
+import crossy.ui.floor.CrewFloorScreen
+import crossy.ui.floor.FloorStage
 import crossy.ui.groundFor
 import crossy.ui.plan.PlanCardPlace
 import crossy.ui.plan.PlanModel
@@ -102,6 +106,7 @@ class CrewsLabActivity : ComponentActivity() {
             count = intent.getIntExtra("people", 4),
             name = intent.getStringExtra("name"),
             hardNames = intent.getBooleanExtra("hard", false),
+            laid = intent.getIntExtra("floor", 0),
         )
         val at = intent.getStringExtra("at") ?: "rooms"
         val opens = intent.getStringExtra("crew") ?: "sun"
@@ -140,6 +145,7 @@ class CrewsLabActivity : ComponentActivity() {
             var slopLink by remember { mutableStateOf(SlopToken.of(FixtureSlop.TOKEN).takeIf { at == "slopLink" }) }
             var tab by remember { mutableStateOf(if (at == "ask" || at == "puzzles" || at == "newGame") ShellTab.PUZZLES else ShellTab.ROOMS) }
             var page by remember { mutableStateOf(opens.takeIf { at == "crew" }) }
+            var floor by remember { mutableStateOf<Pair<String, FloorStage>?>(null) }
             var next by remember { mutableStateOf<NextGame?>(null) }
             var choosing by remember { mutableStateOf<PuzzleSummary?>(null) }
             var link by remember { mutableStateOf(token.takeIf { at == "link" }) }
@@ -190,7 +196,7 @@ class CrewsLabActivity : ComponentActivity() {
                 CrewsAround(crews) {
                     Box(
                         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-                            .then(if (asking || waiting) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))),
+                            .then(if (asking || waiting || floor != null) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))),
                     ) {
                         if (waiting) {
                             SystemBarsFollow(isDark = true)
@@ -257,8 +263,12 @@ class CrewsLabActivity : ComponentActivity() {
                         }
                         BackHandler(enabled = page != null) { page = null }
                         val shown = page
-                        if (shown != null) {
-                            CrewHost(shown, crews, onRoom = {}, onWait = { waiting = true }, onStart = start, onHome = { page = null }, notifications = phoneSays(intent.getStringExtra("phone")))
+                        val laid = floor
+                        if (laid != null) {
+                            CrewFloorScreen(laid.first, crews, laid.second, onRoom = {}, onBack = { floor = null })
+                            DisposableEffect(laid) { onDispose { laid.second.close() } }
+                        } else if (shown != null) {
+                            CrewHost(shown, crews, onRoom = {}, onWait = { waiting = true }, onStart = start, onHome = { page = null }, notifications = phoneSays(intent.getStringExtra("phone")), onFloor = { floor = it to FloorStage(this@CrewsLabActivity) })
                         } else ShellFrame(tab, { tab = it }, crews, plan, PlanCardPlace.stands(stands, crews.standing)) { selected ->
                             if (selected == ShellTab.ROOMS) {
                                 RoomsListScreen(

@@ -34,19 +34,20 @@ Gradle modules; arrows point inward only. An undeclared module dependency is an
 unresolved import at compile time, so `settings.gradle.kts` plus each module's
 dependency block is the dependency-cruiser, exactly as `Package.swift` is on iOS.
 
-| module      | ring             | imports                           | iOS twin         | JVM-pure |
-| ----------- | ---------------- | --------------------------------- | ---------------- | -------- |
-| `:engine`   | domain           | nothing                           | `CrossyEngine`   | yes      |
-| `:protocol` | domain edge      | kotlinx.ser                       | `CrossyProtocol` | yes      |
-| `:store`    | application      | engine, protocol                  | `CrossyStore`    | yes      |
-| `:api`      | adapter          | protocol                          | `CrossyAPI`      | yes      |
-| `:session`  | adapter          | store, protocol                   | `CrossySession`  | yes      |
-| `:design`   | adapter          | nothing                           | `CrossyDesign`   | yes      |
-| `:party`    | domain           | nothing                           | none yet         | yes      |
-| `:crews`    | domain           | protocol                          | `CrossyCrews`    | yes      |
-| `:slop`     | domain           | protocol                          | `CrossySlop`     | yes      |
-| `:ui`       | adapter          | store, design, party, crews, slop | `CrossyUI`       | no       |
-| `:app`      | composition root | everything                        | app target       | no       |
+| module      | ring             | imports                                  | iOS twin         | JVM-pure |
+| ----------- | ---------------- | ---------------------------------------- | ---------------- | -------- |
+| `:engine`   | domain           | nothing                                  | `CrossyEngine`   | yes      |
+| `:protocol` | domain edge      | kotlinx.ser                              | `CrossyProtocol` | yes      |
+| `:store`    | application      | engine, protocol                         | `CrossyStore`    | yes      |
+| `:api`      | adapter          | protocol                                 | `CrossyAPI`      | yes      |
+| `:session`  | adapter          | store, protocol                          | `CrossySession`  | yes      |
+| `:design`   | adapter          | nothing                                  | `CrossyDesign`   | yes      |
+| `:party`    | domain           | nothing                                  | none yet         | yes      |
+| `:crews`    | domain           | protocol                                 | `CrossyCrews`    | yes      |
+| `:slop`     | domain           | protocol                                 | `CrossySlop`     | yes      |
+| `:floor`    | domain           | nothing                                  | `CrossyFloor`    | yes      |
+| `:ui`       | adapter          | store, design, party, crews, slop, floor | `CrossyUI`       | no       |
+| `:app`      | composition root | everything                               | app target       | no       |
 
 `:engine` carries the D32 vote machine (Vote.kt ports `applyWithVote`, #320); the
 `families` list in `apps/android/vectors.skip.json` is drained to `[]`, so every
@@ -69,6 +70,25 @@ placement where the person is, and does what they answer over the `CrewsPort` th
 answer, how the patterns tried are played, which joke is on, and snake. It runs `vectors/slop`'s
 `screen` and `asked` cases. No IO, no clock, no chance of its own (a roll is an argument), no Android.
 `:ui`'s `crossy.ui.slop` wires it in over the `SlopPort` that `:app` fills.
+
+`:floor` carries how a crew's solved puzzles lie round its table and how everything on that floor moves
+(PROTOCOL.md 12d, "Puzzles laid out"): the crystal, the slabs, the animals, the table that is turned back in
+time, the bell and the light, stepped with the time passed in, with what is felt and heard told as numbers. Like
+`:party` it declares no main dependency. Its tests are iOS CrossyFloorTests in Kotlin, the approved feel among
+them (`FloorFeelTests`). The table and its chairs stand over the puzzles round them once the table is up, so
+nothing there goes up: `FloorFurnitureTests` holds that for every crew and count.
+
+`:ui`'s `crossy.ui.floor` draws the floor in OpenGL ES 3, with no library, on a surface under the page.
+`FloorStage` has the floor and belongs to the page: `:app` keeps it in `Screen.CrewFloor`, so a room opened over
+it comes back to the same puzzle in the hand, and a view is only somewhere to draw. The floor moves on the main
+thread, and each frame is handed as numbers (`FloorNumbers`) to the one thread that has the graphics chip
+(`FloorShop`), which the picture on the crew's page shares. A frame is drawn only while something moves.
+`FloorStart` watches for the first one: none in five seconds and everything is made once more from nothing, and
+then the puzzles are shown as a list. Android may take the chip from an app behind another, and what was on it
+is made again from what is known. `FloorPace` draws fewer points where a phone cannot keep up, then sixty frames
+where a screen asks for more. The drawing is tested on an emulator (`FloorRendererTests`, `ui/src/androidTest`),
+which CI does not run: `./gradlew :ui:connectedDebugAndroidTest`; `FloorStills` there draws pictures to look at.
+To try it with no crew, a debug build opens it on made-up puzzles from the link `crossy://debug?floor=25`.
 
 `:protocol` decodes `movePlayback`, `playback`, `screens`, `board.playback` and
 `board.screens`, and the member's screen-seat REST shapes with the pairing-code reader

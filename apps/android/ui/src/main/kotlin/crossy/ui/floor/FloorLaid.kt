@@ -1,0 +1,84 @@
+// A crew's puzzles as the floor draws them, from what the server sent: every place, and the colours of those whose
+// page has come. Worked out away from the main thread.
+
+package crossy.ui.floor
+
+import crossy.crews.standingOn
+import crossy.crews.tableSeats
+import crossy.floor.FloorPlan
+import crossy.floor.FloorStone
+import crossy.floor.FloorWorld
+import crossy.protocol.CrewPerson
+import crossy.protocol.CrewPuzzleSolved
+import crossy.protocol.CrewStone
+import crossy.protocol.CrewTile
+import kotlin.math.PI
+
+internal class FloorLaid private constructor(
+    val plan: FloorPlan,
+    /** In the plan's order. Null for one whose colours have not come: a white slab in its place. */
+    val puzzles: List<FloorPuzzle?>,
+) {
+    /** What each puzzle's animal is and where it would stand, null for one with none. */
+    private val stands: List<FloorWorld.Standing?> = puzzles.mapIndexed { i, puzzle ->
+        val spot = puzzle?.spot(plan.slabs[i]) ?: return@mapIndexed null
+        FloorWorld.Standing(puzzle.lead!!.kind, i, spot)
+    }
+
+    override fun equals(other: Any?) = other is FloorLaid && other.plan == plan && other.puzzles == puzzles
+    override fun hashCode() = plan.hashCode()
+
+    /** The animals on the floor with so many of the puzzles shown: one of each kind. */
+    fun standing(shown: Int = stands.size): List<FloorWorld.Standing> =
+        standingOn(stands.map { it?.kind }, shown).values.sorted().mapNotNull { stands[it - 1] }
+
+    companion object {
+        /** [known] is a plan of the same stones, to use again. */
+        fun of(stones: List<CrewStone>, tiles: Map<Int, CrewTile>, known: FloorPlan? = null): FloorLaid {
+            val places = stones.map { FloorStone(it.number, it.x, it.y, it.cols, it.rows) }
+            return of(places, places.map { stone -> tiles[stone.number]?.let { puzzleOf(it, stone) } }, known)
+        }
+
+        @JvmName("ofPuzzles")
+        fun of(stones: List<FloorStone>, puzzles: List<FloorPuzzle?>, known: FloorPlan? = null): FloorLaid =
+            FloorLaid(known?.takeIf { it.stones == stones } ?: FloorPlan(stones), puzzles)
+
+        /** Null for a tile that is not the size of its stone. */
+        private fun puzzleOf(tile: CrewTile, stone: FloorStone): FloorPuzzle? {
+            if (tile.face.cols != stone.cols || tile.face.rows != stone.rows) return null
+            val mask = tile.face.mask.joinToString("")
+            return FloorPuzzle(
+                stone,
+                squares = IntArray(mask.length) { i ->
+                    if (mask[i] == '#') FloorPuzzle.BLACK
+                    else tile.squares[i]?.let { tile.people[it].slot ?: FloorPuzzle.SOMEONE } ?: FloorPuzzle.NOBODY
+                },
+                order = tile.order.toIntArray(), lead = tile.lead?.let { FloorPuzzle.Lead(it.kind, it.cell) }, opens = tile.open,
+            )
+        }
+    }
+}
+
+/** A chair at the table: whose colour, and how far round from the table's right, toward the reader first. */
+internal data class FloorChair(
+    val slot: Int,
+    val turn: Float,
+    /** Kept for somebody who has been asked and has not come. */
+    val isAsked: Boolean = false,
+) {
+    companion object {
+        /** The crew's chairs as this reader sees them, their own at the foot. */
+        fun of(people: List<CrewPerson>, you: String): List<FloorChair> {
+            val by = people.associateBy { it.userId }
+            return tableSeats(people.map { it.userId }, you.takeIf { it in by }).mapNotNull { seat ->
+                by[seat.userId]?.let { FloorChair(it.slot, ((seat.angle - 90) * PI / 180).toFloat(), it.asked) }
+            }
+        }
+    }
+}
+
+/** The floor's puzzles as a list, the last solved first. */
+internal fun floorRows(tiles: Map<Int, CrewTile>): List<CrewTile> = tiles.values.sortedByDescending { it.number }
+
+/** The same puzzle as a crew's page has it. */
+internal val CrewTile.solved: CrewPuzzleSolved get() = CrewPuzzleSolved(face, solve, completedAt, open)

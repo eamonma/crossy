@@ -166,12 +166,13 @@ enum EndgameStorySpoken {
 // MARK: - Reading order
 
 /// The order a screen reader reaches the endgame in: the board, the head that says where the
-/// board stands, the controls, then the record (the log, or the list). The controls come before
-/// the record because the log runs to a row a word and would otherwise bury play behind it.
+/// board stands, the finish and what follows it, the controls, then the record (the log, or the
+/// list). The controls come before the record because the log runs to a row a word and would
+/// otherwise bury play behind it.
 enum EndgameReadingOrder {
-    enum Part: Equatable, CaseIterable { case board, head, transport, record }
+    enum Part: Equatable, CaseIterable { case board, head, finish, transport, record }
 
-    static let parts: [Part] = [.board, .head, .transport, .record]
+    static let parts: [Part] = [.board, .head, .finish, .transport, .record]
 
     /// SwiftUI's sort priority: higher is read first.
     static func priority(_ part: Part) -> Double {

@@ -48,7 +48,8 @@ final class FinishOfferModel {
     /// Whoever the server would not ask. It does not say why, and they are not offered again.
     private var refused: Set<String> = []
     private var sent: String?
-    var isHidden = false
+    /// The form that makes a crew is up.
+    var isMaking = false
 
     init(crews: CrewsModel) { self.crews = crews }
 
@@ -76,7 +77,7 @@ final class FinishOfferModel {
     func crewId(at room: FinishedRoom) -> String? { near(room)?.crew.crewId ?? room.crew?.crewId }
 
     func offer(at room: FinishedRoom) -> Offer? {
-        guard crews.isOn, !isHidden else { return nil }
+        guard crews.isOn else { return nil }
         if let card = crews.placement?.card, let row = crews.rows[card] { return .invitation(row) }
         // To offer a crew before it is known which ones there are could be to offer a second of the same.
         guard known(room) != nil else { return nil }
@@ -125,7 +126,7 @@ final class FinishOfferModel {
     private func called(_ people: [NextGame.Person]) -> [String: String] { called(people.map(\.named)) }
     private func called(_ people: [NamedPerson]) -> [String: String] { CrewWords.calledAtTable(people) }
 
-    /// The one filled button. An invitation has its own.
+    /// The first thing to press. An invitation has its own.
     func mainTitle(_ offer: Offer) -> String? {
         switch offer {
         case .invitation: return nil
@@ -134,29 +135,6 @@ final class FinishOfferModel {
             guard !toAdd.isEmpty else { return Copy.crews.finish.next }
             return Copy.crews.finish.addPeople(
                 names: CrewWords.people(toAdd.map(\.userId), called(toAdd)), count: toAdd.count)
-        }
-    }
-
-    func chairs(_ offer: Offer, at room: FinishedRoom) -> [CrewChair] {
-        switch offer {
-        case .invitation(let row): return row.chairs(you: you)
-        case .make: return CrewChair.of(room.solvers.map { $0.inCrew() }, you: you, here: nil)
-        case .crew(let crew, _):
-            let there = Set(crew.people.map(\.userId))
-            var taken = Set(crew.people.map(\.slot))
-            // In their own colour from this room, where nobody in the crew has that one.
-            let new = room.solvers.filter { !there.contains($0.userId) && !refused.contains($0.userId) }
-                .map { person -> CrewPerson in
-                    let slot =
-                        taken.contains(person.slot)
-                        ? (0..<CrewLimits.chairs).first { !taken.contains($0) } ?? person.slot : person.slot
-                    taken.insert(slot)
-                    return CrewPerson(
-                        userId: person.userId, name: person.name, avatarUrl: person.avatarUrl, slot: slot,
-                        joinedAt: nil, asked: true)
-                }
-            let fits = crew.people.count + new.count <= CrewLimits.chairs
-            return CrewChair.of(crew.people + (fits ? new : []), you: you, here: nil)
         }
     }
 

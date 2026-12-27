@@ -1,0 +1,42 @@
+// The floor lab, debug builds only: a crew's floor of made-up puzzles (FloorFixture) at every count, for review on a
+// phone and for screenshots, without a backend. Not a product surface: the release build never carries it.
+//
+// On a phone, open the link crossy://debug?floor=25 (paste it in a note and tap it). From a computer:
+//   adb shell am start -n party.crossy.app/crossy.app.FloorLabActivity --ei count 25 [--ez dark true] [--ez calm true]
+//     --ez times true     how long frames take, which three fingers on the floor show too
+//     --ez spoken true    as a screen reader has it
+//     --es do             take | over | table | back | play | slide | far: done by itself, for a picture
+
+package crossy.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import crossy.ui.CrossyTheme
+import crossy.ui.GridGround
+import crossy.ui.copy.CopyRuntime
+import crossy.ui.floor.FloorLabScreen
+
+class FloorLabActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        CopyRuntime.install(this)
+        enableEdgeToEdge()
+        val count = intent.data?.getQueryParameter("floor")?.toIntOrNull() ?: intent.getIntExtra("count", 25)
+        setContent {
+            var isDark by remember { mutableStateOf(intent.getBooleanExtra("dark", true)) }
+            SystemBarsFollow(isDark)
+            CrossyTheme(if (isDark) GridGround.OBSERVATORY else GridGround.STUDIO) {
+                FloorLabScreen(
+                    startsAt = count.coerceIn(1, 400), isCalmAtFirst = intent.getBooleanExtra("calm", false), showsTimesAtFirst = intent.getBooleanExtra("times", false),
+                    isSpoken = intent.getBooleanExtra("spoken", false), does = intent.getStringExtra("do"), setDark = { isDark = it }, onDone = ::finish,
+                )
+            }
+        }
+    }
+}

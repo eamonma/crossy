@@ -12,6 +12,7 @@ import crossy.protocol.CrewLink
 import crossy.protocol.CrewLinkView
 import crossy.protocol.CrewMeRequest
 import crossy.protocol.CrewPage
+import crossy.protocol.CrewTiles
 import crossy.protocol.CrewToken
 import crossy.protocol.InvitationMark
 import crossy.protocol.Invitations
@@ -63,6 +64,9 @@ interface CrewsPort {
     suspend fun crews(): CrewsAnswer<List<Crew>>
     suspend fun crew(crewId: String): CrewsAnswer<CrewPage>
     suspend fun crewGames(crewId: String, before: String): CrewsAnswer<CrewGames>
+
+    /** The crew's solved puzzles where they lie round its table. A null [before] is the last laid. */
+    suspend fun crewTiles(crewId: String, before: Int?): CrewsAnswer<CrewTiles>
     suspend fun makeCrew(body: MakeCrewRequest): CrewsAnswer<Crew>
 
     /** Whoever could not be asked is not in the answer, and the server does not say why. */
