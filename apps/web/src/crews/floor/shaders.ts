@@ -2,6 +2,11 @@
 // reflected from, the lamp in the crystal, and whatever stands between. Colours are lit squared, near enough to
 // how light adds, and rooted at the end.
 import { ACROSS } from "./glass";
+import { COLLAR, DIMPLE } from "./look";
+import { BELL_FOOT, RIBS } from "./mesh";
+
+/** The one warm metal: today's stop on the table, and the bell. */
+const BRASS = "vec3(.74,.57,.33)";
 
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
@@ -60,8 +65,8 @@ layout(location=3) in vec4 iAt;    // place, scale
 layout(location=4) in vec4 iTurn;
 layout(location=5) in vec4 iShows; // how far in, at rest, colour, how far alone and 2 more when ringed
 layout(location=6) in vec4 iPuzzle; // layer, first square, columns, rows
-layout(location=7) in vec4 iMore;  // squares placed, underside's layer, whose alone, part of a picture
-layout(location=8) in vec4 iGlow;  // light through it, where that is brightest
+layout(location=7) in vec4 iMore;  // squares placed, nothing, whose alone, part of a picture
+layout(location=8) in vec4 iGlow;  // light through it, where that is brightest, how much of it is there
 layout(location=9) in vec4 iSize;  // wide, high
 uniform mat4 uView;
 ${TURN}
@@ -80,8 +85,8 @@ void main(){
 export const SLAB_FS = `${HEAD}
 in vec2 vL; in vec3 vNor; in vec3 vAt;
 flat in vec4 vShows, vPuzzle, vMore, vGlow; flat in float vFace, vScale; flat in vec3 vX, vY, vO; flat in vec2 vSize;
-uniform sampler2D uSquares; uniform sampler2DArray uField, uBlocks, uUnder;
-uniform vec3 uPeople[13]; uniform vec3 uPaper, uBlock, uClay, uDeep, uRing;
+uniform sampler2D uSquares; uniform sampler2DArray uField, uBlocks;
+uniform vec3 uPeople[13]; uniform vec3 uPaper, uBlock, uClay, uRing;
 uniform float uShine; // boards that shine by themselves in the dark
 uniform sampler2D uPicture; uniform mat4 uPicView; uniform vec4 uPicAt; uniform float uPic;
 ${LIGHT}
@@ -94,13 +99,8 @@ void main(){
   float d = -box(vL, vSize*.5, .05); vec2 fw0 = fwidth(vL)/vSize;
   float ring = step(1.5,vShows.w), alone = vShows.w-2.*ring;
   float shine = 0.;
-  if (vFace > .5 && vFace < 1.5) { c = uClay; gloss = .05; }
-  else if (vFace > 1.5) {
-    c = uClay; vec2 w = uv;
-    if (vMore.y > -.5) { vec4 u = texture(uUnder, vec3(1.-w.x, w.y, vMore.y)); c = c*(1.-u.a)+u.rgb; }
-    c = mix(uDeep, c, smoothstep(.006,.016,abs(box(vL, vSize*.5-.07, .05))));
-    gloss = .15;
-  } else if (vPuzzle.x < -.5) c = uPaper;
+  if (vFace > .5) { c = uClay; gloss = vFace < 1.5 ? .05 : .15; }
+  else if (vPuzzle.x < -.5) c = uPaper;
   else {
     float L = vPuzzle.x; vec2 size = vPuzzle.zw;
     vec2 fill = 1.-.030/vSize;
@@ -160,8 +160,6 @@ void main(){
   }
   vec3 e = lit(vAt, n, a, gloss);
   if (uShine > 0.) e += a*shine*uShine;
-  if (vGlow.x > .001 && vFace > .5) { // its back, by the same light come round to this side
-    vec2 q = uv-.5; e = mix(e, a*vec3(1.,.94,.84)*(.34+.70*exp(-dot(q,q)/.22))*mix(1.,2.,uDark), vGlow.x); }
   if (vGlow.x > .001 && vFace < .5) { // held before a light: the clay is thin enough to see it through
     vec2 q = uv-vGlow.yz; float hot = exp(-dot(q,q)/.028), wide = exp(-dot(q,q)/.17);
     vec3 clear = mix(vec3(1.,.95,.86), vec3(1.), .4);
@@ -170,7 +168,8 @@ void main(){
     vec3 thin = mix(paper, mix(tone, vec3(.9), hot*.35), clamp(shine*1.6,0.,1.));
     e = mix(e, thin*clear*(.07+.72*wide+.85*hot), vGlow.x);
   }
-  o = vec4(out_(e*(1.-uDim*step(.5,vMore.w))),1.);
+  // coming and going it is seen through, a little more or less of it at each point
+  o = vec4(out_(e*(1.-uDim*step(.5,vMore.w))), vGlow.w > .999 ? 1. : clamp(vGlow.w+(lot(gl_FragCoord.xy)-.5)*.24*step(.001,vGlow.w),0.,1.));
 }`;
 
 /** A soft shade on the ground under each slab, of the slab's own shape. */
@@ -187,17 +186,81 @@ export const SOLID_VS = `${HEAD}
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in float aFace;
 uniform mat4 uView, uModel; out vec3 vNor, vAt, vP; out float vFace;
 void main(){ vec4 p = uModel*vec4(aPos,1.); vAt=p.xyz; vP=aPos; vNor=mat3(uModel)*aNor; vFace=aFace; gl_Position=uView*p; }`;
+/**
+ * uKind: 4 is brass. 1 is the table, whose rim turns round the seat and has a dimple for a thumb, the ribs and the sign cut
+ * into it; 2 a chair, with a seat of its own colour; 3 the bell's foot, with a mark cut into that.
+ */
 export const SOLID_FS = `${HEAD}
-in vec3 vNor, vAt, vP; in float vFace; uniform vec4 uColour; uniform vec3 uInner; uniform float uGloss, uKind; uniform sampler2D uTop; // kind 1 has the table's top, 2 a chair's seat
+in vec3 vNor, vAt, vP; in float vFace; uniform mat4 uModel; uniform vec4 uColour; uniform vec3 uInner; uniform float uGloss, uKind, uTurned, uAway; uniform sampler2D uTop;
+${LIGHT}
+out vec4 o;
+const float PI = 3.14159265;
+vec4 top(vec2 p){ return texture(uTop, p*.5*vec2(1.,-1.)+.5); }
+void main(){
+  vec3 n = normalize(vNor); if (!gl_FrontFacing) n = -n;
+  vec3 c = uColour.rgb; float shade = 1., gloss = uGloss;
+  if (uKind > .5 && uKind < 1.5) {
+    float r = length(vP.xy);
+    if (vFace > .5 && vFace < 1.5) {
+      // the seat and the ring round it stand still, and the rim goes round them
+      float s = sin(uTurned), k = cos(uTurned); vec2 fixed_ = vec2(k*vP.x-s*vP.y, s*vP.x+k*vP.y);
+      vec4 t = top(r < ${COLLAR.toFixed(3)} ? fixed_ : vP.xy); c = mix(c, t.rgb/max(t.a,.01), t.a);
+      float groove = 1.-smoothstep(.004,.011,abs(r-${COLLAR.toFixed(3)})); shade *= 1.-.5*groove;
+      // where a thumb goes: a shallow dish, in shadow on the side the light comes from
+      vec2 q = (vP.xy-vec2(0.,-${DIMPLE.at.toFixed(3)}))/${DIMPLE.r.toFixed(3)}; float d = length(q);
+      if (d < 1.12) {
+        float e = fwidth(d), in_ = 1.-smoothstep(1.-e,1.+e,d);
+        vec2 w = normalize(mat2(uModel)*q+1e-5);
+        float steep = sin(PI*clamp(d,0.,1.)); n = normalize(n-vec3(w*steep*.7*in_,0.));
+        float from = dot(w,normalize(uSun.xy));
+        shade *= mix(1., 1.-.20*(1.-d*d*d)-.36*smoothstep(-.35,.8,from*d)*smoothstep(1.,.8,d), in_);
+        // its lip, rounded over
+        float lip = 1.-smoothstep(.0,.10,abs(d-1.03)); n = normalize(n+vec3(w*lip*.28*(1.-in_),0.));
+        gloss *= 1.+.5*in_;
+      }
+      // today, where the dimple is when nothing is turned: a small brass stop at the ring's edge
+      vec2 u = fixed_-vec2(0.,-${COLLAR.toFixed(3)}); float stop = max(abs(u.x)*1.45-u.y*.62-.062, max(u.y-.030,-u.y-.10));
+      float at = (1.-smoothstep(-fwidth(stop),fwidth(stop),stop))*uAway; c = mix(c, ${BRASS}, at); shade = mix(shade,1.,at);
+    } else if (vFace > 1.5) {
+      float a = atan(vP.y,vP.x)*${RIBS}.; float fine = 1.-smoothstep(1.2,2.6,fwidth(vP.x*${RIBS}.)+fwidth(vP.y*${RIBS}.));
+      vec2 w = normalize(mat2(uModel)*vec2(-vP.y,vP.x)); n = normalize(n+vec3(w*sin(a)*.5*fine,0.));
+      shade *= mix(.9, 1.-.24*(.5-.5*cos(a)), fine);
+    }
+  }
+  if (uKind > 1.5 && uKind < 2.5) c = mix(c, uInner, clamp(vFace,0.,1.));
+  if (uKind > 2.5 && uKind < 3.5) {
+    vec4 t = texture(uTop, vec2(vP.x,-vP.z)/${BELL_FOOT.toFixed(3)}+vec2(.5,1.)); // its front, with the mark
+    c = mix(c, t.rgb/max(t.a,.01), t.a*step(.5,vFace)*step(vP.y,0.)*step(abs(vP.x),${(BELL_FOOT / 2).toFixed(3)}));
+    if (vFace < .5 && vP.z > ${(BELL_FOOT - 0.01).toFixed(3)}) shade *= 1.-.5*smoothstep(.95,.7,length(vP.xy)); // under the dome
+  }
+  vec3 e = lit(vAt,n,c*c*shade,gloss*mix(.6,1.,shade));
+  if (uKind > 3.5) { // brushed brass: it takes the room in its own colour, softly, and has no glint
+    vec3 v = normalize(uEye-vAt), r = reflect(-v,n); float ln = max(dot(n,normalize(uLamp.xyz-vAt)),0.);
+    float up = .5+.5*r.z, bar = smoothstep(.15,.95,dot(r,normalize(vec3(-.5,.62,.6))));
+    e = e*.42 + c*c*(uSky*mix(.35,1.5,up*up)+uSunCol*bar*bar*.62)*mix(1.,2.3,uDark); }
+  o = vec4(out_(e*(1.-uDim)), uColour.a);
+}`;
+
+/** A chair in frosted glass (painter.ts, `drawKept`): what is behind it, spread and dimmed, in its own colour. */
+export const FROST_FS = `${HEAD}
+in vec3 vNor, vAt, vP; in float vFace; uniform vec3 uColour; uniform sampler2D uScene; uniform vec2 uSee; uniform float uBlur;
 ${LIGHT}
 out vec4 o;
 void main(){
   vec3 n = normalize(vNor); if (!gl_FrontFacing) n = -n;
-  vec3 c = uColour.rgb;
-  if (uKind > .5 && uKind < 1.5 && vFace > .5) { vec4 t = texture(uTop, vP.xy*.5*vec2(1.,-1.)+.5); c = mix(c,t.rgb/max(t.a,.01),t.a); }
-  if (uKind > 1.5) c = mix(c, uInner, clamp(vFace,0.,1.));
-  vec3 e = lit(vAt,n,c*c,uGloss);
-  o = vec4(out_(e*(1.-uDim)), uColour.a);
+  vec2 at = gl_FragCoord.xy+n.xy*uBlur*.6; vec3 behind = vec3(0.); float sum = 0.;
+  for (int i=0;i<20;i++) { // round and out, as far as the ground glass spreads it
+    float k = sqrt((float(i)+.5)/20.), a = float(i)*2.39996; vec2 q = (at+vec2(cos(a),sin(a))*k*uBlur)/uSee;
+    float w = 1.-.6*k; vec3 s = texture(uScene,clamp(q,.001,.999)).rgb; behind += s*s*w; sum += w; }
+  behind /= sum;
+  vec3 v = normalize(uEye-vAt); float seat = clamp(vFace,0.,1.);
+  vec3 c = mix(uColour, vec3(1.), .28)*mix(1.,.88,seat);
+  float edge = pow(1.-clamp(dot(n,v),0.,1.),2.);
+  // Mostly its own colour, so that it is a chair on any ground, and thicker where it is seen along
+  vec3 body = lit(vAt,n,c*c,.55)+c*c*mix(.05,.10,uDark);
+  vec3 through = behind*mix(vec3(1.),c*c*1.6,.52)+mix(c*c,vec3(1.),.35)*mix(.10,.085,uDark);
+  vec3 e = mix(through, body, clamp(.24+.62*edge+.04*seat,0.,1.))+vec3(.9,.95,1.)*edge*mix(.10,.05,uDark);
+  o = vec4(out_(e*(1.-uDim)),1.);
 }`;
 
 /** An animal's picture, standing on the floor and turned to the reader. */
@@ -249,16 +312,15 @@ uniform mat4 uView, uModel; out vec3 vP, vN, vAt; out float vFace;
 void main(){ vP=aPos; vN=aNor; vFace=aFace; vec4 p=uModel*vec4(aPos,1.); vAt=p.xyz; gl_Position=uView*p; }`;
 export const GEM_FS = `${HEAD}
 in vec3 vP, vN, vAt; in float vFace;
-uniform mat4 uView; uniform mat3 uIn; uniform vec3 uGemAt; uniform float uGemK, uHolds, uFront, uWall, uSeed; uniform vec2 uBall; uniform vec3 uGlow; uniform sampler2D uScene, uBoard;
+uniform mat4 uView; uniform mat3 uIn; uniform vec3 uGemAt; uniform float uGemK, uHolds, uFront, uHalf, uWall, uSeed; uniform vec2 uBall; uniform vec3 uGlow; uniform sampler2D uScene, uBoard;
 ${LIGHT}
 out vec4 o;
-const float HALF = .655;
 vec3 behind(vec3 p, vec3 d){ // out of the glass and on to the floor, as it is on the screen
   float t = d.z < -.02 ? -p.z/d.z : 4.; t = clamp(t,0.,30.);
   vec4 s = uView*vec4(p+d*t,1.); vec2 u = s.xy/s.w*.5+.5;
   vec3 c = texture(uScene, clamp(u,.002,.998)).rgb; return c*c;
 }
-vec4 board(vec2 q){ vec2 u=q/HALF*.5+.5; vec2 e=step(abs(u-.5),vec2(.5)); return texture(uBoard,u)*e.x*e.y; }
+vec4 board(vec2 q){ vec2 u=q/uHalf*.5+.5; vec2 e=step(abs(u-.5),vec2(.5)); return texture(uBoard,u)*e.x*e.y; }
 // the light inside it: a small bright seed, and the glass round that filled with it
 vec3 seed(vec3 p, vec3 d, float far){ vec3 m=vec3(0.,0.,uSeed)-p; float t=clamp(dot(m,d),0.,far); vec3 e=m-d*t; float q=dot(e,e); return uGlow*(exp(-q/.006)*1.5+exp(-q/.05)*.32+exp(-q/.45)*.13); }
 vec3 go(vec3 p, vec3 n, vec3 v, float ior){
@@ -293,9 +355,11 @@ vec3 go(vec3 p, vec3 n, vec3 v, float ior){
 void main(){
   vec3 eye = normalize(vAt-uEye); vec3 v = uIn*eye; vec3 n = normalize(vN); vec3 p = vP;
   bool under = dot(n,v) > 0.; if (under) n = -n;
-  vec3 c;
-  if (vFace > .5) { // from beneath: the foot, ground flat, and the slab's back close behind it
-    vec4 b4 = board(p.xy*vec2(uFront,1.)); float on = uHolds*b4.a; vec3 s = b4.rgb; vec3 d = refract(v,n,1./1.5);
+  vec3 c; float there = 1.;
+  if (vFace > 1.5) { // the slab's back, on the foot and larger than that: its corners go out over the rim
+    vec4 b4 = board(p.xy*vec2(uFront,1.)); c = b4.rgb*b4.rgb; there = b4.a;
+  } else if (vFace > .5) { // from beneath: the foot, ground flat
+    vec4 b4 = board(p.xy*vec2(uFront,1.)); float on = uHolds*b4.a*step(0.,uFront); vec3 s = b4.rgb; vec3 d = refract(v,n,1./1.5);
     c = mix(behind(vAt, transpose(uIn)*normalize(v+d*.35))*.86+vec3(.03), s*s, on);
   } else c = vec3(go(p,n,v,1.472).r, go(p,n,v,1.50).g, go(p,n,v,1.53).b);
   vec3 w = transpose(uIn)*n; vec3 r = reflect(eye,w);
@@ -307,8 +371,8 @@ void main(){
   // a window's worth of soft light, bent round its shoulder
   float a = smoothstep(.70,.78,dot(r,normalize(vec3(-.55,.62,.42))))*(1.-smoothstep(.93,.96,dot(r,normalize(vec3(-.55,.62,.42)))));
   c += uSky*a*mix(.12,.3,uDark);
-  if (vFace > .5) { // its foot is ground to a narrow slope all round
+  if (vFace > .5 && vFace < 1.5) { // its foot is ground to a narrow slope all round
     float e = length(vP.xy); float g = smoothstep(.905,.92,e); vec2 q = vP.xy/max(e,.01);
     c = mix(c, c*.55+uSky*.5*pow(max(dot((transpose(uIn)*vec3(q,0.)).xy,normalize(vec2(-.6,.7))),0.),2.), g*.9); }
-  o = vec4(out_(c), 1.);
+  o = vec4(out_(c), there);
 }`;

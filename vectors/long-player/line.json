@@ -1,0 +1,148 @@
+{
+  "purpose": "The pieces of the line, and whose colour each is (README.md; INV-6: numbers for people and squares, and no letter).",
+  "line": [
+    {
+      "name": "a piece for each time another hand takes over",
+      "given": {
+        "people": [2, 7],
+        "squares": [0, 0, 1, null, 1, 0],
+        "order": [0, 1, 2, 4, 5],
+        "white": 5
+      },
+      "then": {
+        "pieces": [
+          {
+            "slot": 2,
+            "from": 0,
+            "to": 2
+          },
+          {
+            "slot": 7,
+            "from": 2,
+            "to": 4
+          },
+          {
+            "slot": 2,
+            "from": 4,
+            "to": 5
+          }
+        ],
+        "unknown": 0
+      }
+    },
+    {
+      "name": "two people who wore one colour are two pieces",
+      "given": {
+        "people": [3, 3],
+        "squares": [0, 1, 1, 0],
+        "order": [0, 1, 2, 3],
+        "white": 4
+      },
+      "then": {
+        "pieces": [
+          {
+            "slot": 3,
+            "from": 0,
+            "to": 1
+          },
+          {
+            "slot": 3,
+            "from": 1,
+            "to": 3
+          },
+          {
+            "slot": 3,
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "unknown": 0
+      }
+    },
+    {
+      "name": "somebody whose colour nobody remembers",
+      "given": {
+        "people": [2, null],
+        "squares": [0, 1, 1, 0],
+        "order": [1, 2, 0, 3],
+        "white": 4
+      },
+      "then": {
+        "pieces": [
+          {
+            "slot": null,
+            "from": 0,
+            "to": 2
+          },
+          {
+            "slot": 2,
+            "from": 2,
+            "to": 4
+          }
+        ],
+        "unknown": 0
+      }
+    },
+    {
+      "name": "squares that are not in the order are unknown",
+      "given": {
+        "people": [2],
+        "squares": [0, null, null, 0, null, null],
+        "order": [0, 3],
+        "white": 5
+      },
+      "then": {
+        "pieces": [
+          {
+            "slot": 2,
+            "from": 0,
+            "to": 2
+          }
+        ],
+        "unknown": 3
+      }
+    },
+    {
+      "name": "a square in the order that nobody is known to have placed",
+      "given": {
+        "people": [2],
+        "squares": [0, null, 0],
+        "order": [0, 1, 2],
+        "white": 3
+      },
+      "then": {
+        "pieces": [
+          {
+            "slot": 2,
+            "from": 0,
+            "to": 1
+          },
+          {
+            "slot": null,
+            "from": 1,
+            "to": 2
+          },
+          {
+            "slot": 2,
+            "from": 2,
+            "to": 3
+          }
+        ],
+        "unknown": 0
+      }
+    },
+    {
+      "name": "nothing is known",
+      "given": {
+        "people": [],
+        "squares": [null, null, null, null],
+        "order": [],
+        "white": 3
+      },
+      "then": {
+        "pieces": [],
+        "unknown": 3
+      }
+    }
+  ]
+}

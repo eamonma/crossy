@@ -887,9 +887,15 @@ public enum Copy {
             }
 
             /// {count, plural, one {# square} other {# squares}}
-            /// Note: Last on the back of a puzzle, under its date and who was there. count is how many squares had a letter.
+            /// Note: Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter.
             public static func all(count: Int) -> String {
                 CopyTable.format("crews.laid.all", "Crews", count)
+            }
+
+            /// No. {number}
+            /// Note: On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be.
+            public static func number(number: Int) -> String {
+                CopyTable.format("crews.laid.number", "Crews", number)
             }
 
             /// Only people who were there can open this puzzle.
@@ -901,7 +907,7 @@ public enum Copy {
             public static var back: String { CopyTable.string("crews.laid.back", "Crews") }
 
             /// Turn the puzzle over
-            /// Note: Button beside that. The puzzle's back has the date and who was there.
+            /// Note: Button beside that. The puzzle's back has a record on it, with who was there round it.
             public static var turn: String { CopyTable.string("crews.laid.turn", "Crews") }
 
             /// How much of the puzzle is filled in
@@ -917,15 +923,15 @@ public enum Copy {
             public static var showAll: String { CopyTable.string("crews.laid.showAll", "Crews") }
 
             /// Sound
-            /// Note: Button that is pressed while touching the puzzles makes a sound. Off until asked for, and remembered on this device.
+            /// Note: Spoken label of a switch, on while touching the puzzles makes a sound. In the picture it is a desk bell. Off until asked for, and remembered on this device.
             public static var sound: String { CopyTable.string("crews.laid.sound", "Crews") }
 
             /// Sound on
-            /// Note: On the card for a moment after the small bell in the picture is pressed and stands up.
+            /// Note: On the card after the desk bell in the picture is pressed, when that turned the sound on.
             public static var soundOn: String { CopyTable.string("crews.laid.soundOn", "Crews") }
 
             /// Sound off
-            /// Note: The same after the bell is pressed again and lies down.
+            /// Note: The same when it turned the sound off.
             public static var soundOff: String { CopyTable.string("crews.laid.soundOff", "Crews") }
 
             /// {title}, {date}
@@ -939,7 +945,7 @@ public enum Copy {
             public static var goBack: String { CopyTable.string("crews.laid.goBack", "Crews") }
 
             /// Turn the rim to go back.
-            /// Note: On the card while a round disc in the middle of the picture is up. Its edge is turned with a finger, twelve puzzles to a turn, and the picture goes back to how it was then.
+            /// Note: On the card while the round disc in the middle of the picture is up. Its ribbed edge has a dimple for a thumb and is turned, twelve puzzles to a turn, and the picture goes back to how it was then.
             public static var turnBack: String { CopyTable.string("crews.laid.turnBack", "Crews") }
 
             /// Today
@@ -992,6 +998,24 @@ public enum Copy {
             /// Note: How long a puzzle took, inside a sentence. hours is as "1 hour", minutes as "12 minutes".
             public static func hoursMinutes(hours: String, minutes: String) -> String {
                 CopyTable.format("crews.time.hoursMinutes", "Crews", hours, minutes)
+            }
+
+            public enum brief {
+                /// under 1 min
+                /// Note: How long a puzzle took, on the label on its back, which is an inch wide. The same time as crews.time.underMinute.
+                public static var underMinute: String { CopyTable.string("crews.time.brief.underMinute", "Crews") }
+
+                /// {count} min
+                /// Note: The same as crews.time.minutes, there.
+                public static func minutes(count: Int) -> String {
+                    CopyTable.format("crews.time.brief.minutes", "Crews", count)
+                }
+
+                /// {count} hr
+                /// Note: The same as crews.time.hours, there.
+                public static func hours(count: Int) -> String {
+                    CopyTable.format("crews.time.brief.hours", "Crews", count)
+                }
             }
         }
 

@@ -320,9 +320,20 @@ test("a throw up the page on a phone runs on to the next puzzle, and a drag that
   );
   await panel(page).getByRole("button", { name: "Everyone" }).tap();
   await settle(page);
-  // The second line in sight, which is somebody's.
+  // The middle of the first line that is somebody's and clear of the top's fade. The log rests at one of
+  // two heights here, so no fixed height is always on a line and not between two.
   const x = 60;
-  const y = (await boxes(page)).top + 60;
+  const y = await panel(page)
+    .locator(".ps-part")
+    .evaluateAll(
+      (els, [at, from]) =>
+        els
+          .flatMap((el) => Array.from(el.getClientRects()))
+          .filter((r) => r.left < at! && r.right > at!)
+          .map((r) => (r.top + r.bottom) / 2)
+          .find((middle) => middle > from!)!,
+      [x, (await boxes(page)).top + 40],
+    );
   expect(
     await page.evaluate(
       ([px, py]) =>

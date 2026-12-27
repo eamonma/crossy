@@ -74,6 +74,15 @@ struct FloorWords: Sendable {
         guard shown < all, let newest else { return FloorSaid(C.today, count) }
         return FloorSaid(day(newest.completedAt), count, C.newest(title: CrewWords.puzzle(newest.face)))
     }
+    /// As much as the table ever says while it is turned: the longest name there is, and a long date. The card keeps
+    /// the room this takes, so that it does not change under the finger.
+    static func longest(_ tiles: [Int: CrewTile]) -> FloorSaid {
+        let named = tiles.values.max { CrewWords.puzzle($0.face).count < CrewWords.puzzle($1.face).count }
+        let days = tiles.values.map { day($0.completedAt) }
+        return FloorSaid(
+            days.max { $0.count < $1.count } ?? C.before, C.shown(count: tiles.count),
+            named.map { C.newest(title: CrewWords.puzzle($0.face)) } ?? C.turnBack)
+    }
     /// The same with the table up and not yet turned.
     static func table(_ all: Int) -> FloorSaid { FloorSaid(C.today, C.shown(count: all), C.turnBack) }
 

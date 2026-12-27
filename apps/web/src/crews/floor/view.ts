@@ -46,6 +46,18 @@ export class View {
   floorAt(x: number, y: number): TilePlace {
     return toFloor(this.frame, this.cam, x, y);
   }
+  /**
+   * How far the table may reach on the screen, chairs and all, before it is off the nearer side. A few puzzles
+   * lie all to one side of it, and then it is not in the middle.
+   */
+  get tableRoom(): number {
+    const { x } = toScreen(this.frame, this.whole, { x: 0, y: 0 });
+    return Math.min(x, this.frame.w - x);
+  }
+  /** It is on its way from one view to another. */
+  get moves(): boolean {
+    return this.glide !== null;
+  }
   /** Bring a point of the floor to the middle. */
   goTo({ x, y }: TilePlace): void {
     this.glide = { from: this.cam, to: { x, y, s: this.cam.s }, k: 0 };

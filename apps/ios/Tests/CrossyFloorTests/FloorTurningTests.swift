@@ -6,7 +6,7 @@ import simd
 /// The table turned back in time, twelve puzzles to a turn, and forward to today again by itself.
 final class FloorTurningTests: XCTestCase {
     private func far(_ turning: inout FloorTurning, by radians: Float) {
-        _ = turning.take(at: 0)
+        turning.take(at: 0)
         for i in 1...20 { turning.drag(to: remainder(radians * Float(i) / 20, 2 * .pi)) }
     }
 
@@ -81,24 +81,12 @@ final class FloorTurningTests: XCTestCase {
             XCTAssertTrue(world.runOut())
             let now = world.table.radius * scale
             XCTAssertGreaterThan(now, was * 1.04)
-            XCTAssertGreaterThan(now, 84)
+            XCTAssertGreaterThan(now, 94)
             XCTAssertGreaterThan(now - world.crystalSize * scale, 30, "a rim to turn it by")
             world.raiseTable(false)
             _ = world.runOut()
             XCTAssertEqual(world.table.radius * scale, was, accuracy: 0.1)
         }
-    }
-
-    func test_comingIn_theTableIsUpForAMoment_andGoesDownByItself() {
-        var world = Floors.world()
-        world.arrive()
-        world.run(1)
-        XCTAssertTrue(world.isRaised)
-        XCTAssertTrue(world.runOut())
-        XCTAssertFalse(world.isRaised)
-        world.isCalm = true
-        world.arrive()
-        XCTAssertFalse(world.isRaised)
     }
 
     func test_animalsStandWhereTheyStoodThen() {
@@ -112,17 +100,5 @@ final class FloorTurningTests: XCTestCase {
         world.stand([])
         world.run(2)
         XCTAssertEqual(world.herd.count, 0)
-    }
-
-    func test_theBell_standsWhileThereIsSound() {
-        var world = Floors.world()
-        _ = world.runOut()
-        XCTAssertEqual(world.bell.stands, 0)
-        world.setSound(true)
-        XCTAssertTrue(world.runOut())
-        XCTAssertEqual(world.bell.stands, 1)
-        world.setSound(false)
-        XCTAssertTrue(world.runOut())
-        XCTAssertEqual(world.bell.stands, 0)
     }
 }

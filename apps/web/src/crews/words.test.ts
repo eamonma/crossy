@@ -8,6 +8,7 @@ import {
   puzzleName,
   sayPeople,
   sayTime,
+  sayTimeBriefly,
   sayWhyNot,
 } from "./words";
 
@@ -97,6 +98,13 @@ describe("a puzzle", () => {
     expect(sayTime(3600)).toBe("1 hour");
     expect(sayTime(3600 + 12 * 60)).toBe("1 hour 12 minutes");
     expect(sayTime(3599)).toBe("1 hour");
+  });
+  it("says it briefly on the back of a puzzle, and no other time", () => {
+    expect(sayTimeBriefly(20)).toBe("under 1 min");
+    expect(sayTimeBriefly(61)).toBe("1 min");
+    expect(sayTimeBriefly(41 * 60)).toBe("41 min");
+    expect(sayTimeBriefly(3599)).toBe("1 hr");
+    expect(sayTimeBriefly(3600 + 12 * 60)).toBe("1 hr 12 min");
   });
 });
 

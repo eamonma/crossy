@@ -41,7 +41,7 @@ internal enum class InvitePlace {
             Screen.Shell -> OPENS
             Screen.SignIn, Screen.Arrival, is Screen.Onboarding -> WAITS
             is Screen.Room -> if (screen.inviteCode == code) HERE else SAID
-            is Screen.Crew, is Screen.Settings, Screen.Create, is Screen.SlopAsk, is Screen.SlopWait -> SAID
+            is Screen.Crew, is Screen.CrewFloor, is Screen.Settings, Screen.Create, is Screen.SlopAsk, is Screen.SlopWait -> SAID
         }
     }
 }

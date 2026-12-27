@@ -4,7 +4,6 @@ import type { CrewPerson, CrewTile } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
 import { joinList } from "../../ui/listJoin";
 import { calledAtTable, puzzleName, sayTime } from "../words";
-import type { Pressed } from "./look";
 
 const C = Copy.crews.laid;
 
@@ -91,7 +90,7 @@ export function sayNight(
     : [sayDay(tile.completedAt), count, C.newest({ title: puzzleName(tile) })];
 }
 
-/** Everything about it in one breath, for whoever hears it. */
+/** Everything about it in one breath, for whoever hears it: all that its back says, and its title. */
 export const sayAll = (
   tile: CrewTile,
   people: readonly CrewPerson[],
@@ -102,29 +101,7 @@ export const sayAll = (
     sayWhen(tile),
     sayWho(tile, people, you),
     tile.lead === null ? "" : (sayTitle(tile.lead.kind) ?? ""),
+    C.number({ number: tile.number }),
   ]
     .filter((part) => part !== "")
     .join(". ");
-
-/** The most names pressed into an underside before the rest are counted. */
-const NAMES = 6;
-
-export function sayUnderside(
-  tile: CrewTile,
-  people: readonly CrewPerson[],
-  you: string,
-): Pressed {
-  const names = whoIn(tile, people, you);
-  const squares = [...tile.mask.join("")].filter((c) => c === ".").length;
-  return {
-    date: sayDay(tile.completedAt),
-    names:
-      names.length > NAMES
-        ? [
-            ...names.slice(0, NAMES - 1),
-            Copy.crews.more({ count: names.length - NAMES + 1 }),
-          ]
-        : names,
-    foot: C.all({ count: squares }),
-  };
-}

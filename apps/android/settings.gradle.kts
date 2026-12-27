@@ -36,6 +36,7 @@ include(":design")
 include(":party")
 include(":crews")
 include(":slop")
+include(":floor")
 
 // Android (Compose)
 include(":ui")
