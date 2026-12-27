@@ -19,6 +19,8 @@ final class CrewsStandIn: CrewsPort {
     var crewList: CrewsAnswer<[Crew]> = .success([])
     var page: CrewsAnswer<CrewPage> = .failure(CrewsFailure(.offline))
     var older: CrewsAnswer<CrewGames> = .success(CrewGames(games: [], nextBefore: nil))
+    /// The pages of laid puzzles, by the number each is asked for before. With none the server has no stones.
+    var tiles: [Int?: CrewsAnswer<CrewTiles>] = [:]
     var made: CrewsAnswer<Crew> = .failure(CrewsFailure(.notOpen))
     var changed: CrewsAnswer<Void> = .success(())
     var joined: CrewsAnswer<JoinedInvitation> = .failure(CrewsFailure(.offline))
@@ -47,6 +49,10 @@ final class CrewsStandIn: CrewsPort {
     func crewGames(_ crewId: String, before: String) async -> CrewsAnswer<CrewGames> {
         note("games \(before)")
         return older
+    }
+    func crewTiles(_ crewId: String, before: Int?) async -> CrewsAnswer<CrewTiles> {
+        note("tiles \(crewId) \(before.map(String.init) ?? "first")")
+        return tiles[before] ?? .success(CrewTiles(tiles: [], stones: nil, nextBefore: nil))
     }
     func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<Crew> {
         note("make \(body.people?.joined(separator: ",") ?? body.name ?? "alone")")

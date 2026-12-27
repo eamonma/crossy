@@ -98,8 +98,8 @@ public struct WelcomeScreen: View {
         onContinueApple: @escaping () -> Void,
         onContinueDiscord: @escaping () -> Void,
         onContinueHisbaan: @escaping () -> Void = {},
-        sendEmailOTP: @escaping (String) async throws -> Void = { _ in },
-        verifyEmailOTP: @escaping (String, String) async throws -> Void = { _, _ in },
+        sendEmailOTP: ((String) async throws -> Void)? = nil,
+        verifyEmailOTP: ((String, String) async throws -> Void)? = nil,
         onOpenLegal: @escaping (LegalPage) -> Void,
         captchaView: @escaping () -> AnyView = { AnyView(EmptyView()) },
         heldMoment: WelcomeWake.Moment? = nil
@@ -109,8 +109,8 @@ public struct WelcomeScreen: View {
         self.onContinueApple = onContinueApple
         self.onContinueDiscord = onContinueDiscord
         self.onContinueHisbaan = onContinueHisbaan
-        self.sendEmailOTP = sendEmailOTP
-        self.verifyEmailOTP = verifyEmailOTP
+        self.sendEmailOTP = sendEmailOTP ?? { _ in }
+        self.verifyEmailOTP = verifyEmailOTP ?? { _, _ in }
         self.onOpenLegal = onOpenLegal
         self.captchaView = captchaView
     }

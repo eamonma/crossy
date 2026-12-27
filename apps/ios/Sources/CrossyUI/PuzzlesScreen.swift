@@ -85,9 +85,7 @@ public struct PuzzlesScreen: View {
 
     public init(
         loadPage: @escaping (String?) async -> Result<PuzzlesPage, ArrivalFailure>,
-        startGame: @escaping (PuzzleCardModel) async -> Result<String, ArrivalFailure> = { _ in
-            .failure(ArrivalFailure(code: nil))
-        },
+        startGame: ((PuzzleCardModel) async -> Result<String, ArrivalFailure>)? = nil,
         onOpenRoom: @escaping (String) -> Void = { _ in },
         playIntent: PlayIntent? = nil,
         listShapes: ListShapeStore = ListShapeStore(),
@@ -97,7 +95,7 @@ public struct PuzzlesScreen: View {
         self.crews = crews
         self.slop = slop
         self.loadPage = loadPage
-        self.startGame = startGame
+        self.startGame = startGame ?? { _ in .failure(ArrivalFailure(code: nil)) }
         self.onOpenRoom = onOpenRoom
         self.playIntent = playIntent
         self.listShapes = listShapes

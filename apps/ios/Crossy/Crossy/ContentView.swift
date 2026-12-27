@@ -30,6 +30,8 @@ struct ContentView: View {
     @AppStorage(LiveActivityLab.key) private var liveActivityLabOn = false
     /// The party remote lab's switch (PartyRemoteLab.swift), set the same way.
     @AppStorage(RoomStandInLab.key) private var partyRemoteLabOn = false
+    /// The floor lab's switch (CrossyUI's FloorLab.swift), set the same way.
+    @AppStorage(FloorLab.key) private var floorLabOn = false
     #endif
 
     var body: some View {
@@ -40,6 +42,9 @@ struct ContentView: View {
         } else if partyRemoteLabOn {
             // The endgame's remote over a stand-in room with a TV: evidence only.
             PartyRemoteLab().preferredColorScheme(CrosstopherLab.pinnedAppearance)
+        } else if floorLabOn {
+            // A crew's floor with no crew, at every count.
+            FloorLabScreen()
         } else {
             routed.preferredColorScheme(CrosstopherLab.pinnedAppearance)
         }

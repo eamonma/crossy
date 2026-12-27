@@ -83,7 +83,30 @@ final class CrewPageModel {
     }
 
     func reload() async {
-        if isMade { _ = await fetch() }
+        guard isMade else { return }
+        _ = await fetch()
+        await lookAtFloor()
+    }
+
+    // MARK: The floor
+
+    /// The crew's solved puzzles where they lie round its table. Nil until there is a floor to go to.
+    var floor: CrewFloorModel? {
+        guard isMade else { return nil }
+        let floor = crews.floor(of: crewId)
+        return floor.isThere ? floor : nil
+    }
+    /// The last solve the floor was looked at after. A puzzle is laid when somebody asks after it is solved.
+    @ObservationIgnored private var lookedAfter: String?
+
+    /// Asks where the puzzles lie once, and again only when the crew has solved another.
+    private func lookAtFloor() async {
+        guard let solved = read?.lastSolvedAt, solved != lookedAfter else { return }
+        lookedAfter = solved
+        let floor = crews.floor(of: crewId)
+        await floor.look()
+        // Not answered, or a server with no floor: the next reading asks again only for the first.
+        if floor.stones == nil, !floor.isTold { lookedAfter = nil }
     }
 
     /// Read the page. Answers why it could not be, or nil.
