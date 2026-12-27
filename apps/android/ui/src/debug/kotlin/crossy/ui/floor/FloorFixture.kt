@@ -24,6 +24,7 @@ object FloorFixture {
     val PEOPLE = listOf(YOU to null, "ivo" to "Ivo", "sena" to "Sena Aydın", "tomas" to "Tomas").mapIndexed { i, (id, name) ->
         CrewPerson(id, name, avatarUrl = null, slot = SLOTS[i], joinedAt = "2026-01-04T20:00:00.000Z", asked = false)
     }
+    internal val chairs = FloorChair.of(PEOPLE, YOU)
     private val NAMES = listOf(
         "Night Bus", "Low Tide", "Tin Roof", "Half Past", "Left Luggage", "Small Hours", "Second Breakfast", "Loose Change",
         "The Long Way Round", "Slow Burn",

@@ -57,6 +57,13 @@ object FloorShapes {
     const val BALL_RADIUS = (1 + CAP * CAP) / (2 * CAP)
     const val BALL_MIDDLE = CRYSTAL_HIGH - BALL_RADIUS
 
+    /** Its shoulder: part of a small ring's round, from the wall over to the dome, as a hand would have ground it. Its
+     *  middle, out and up, how round it is, and how far over it goes. */
+    const val SHOULDER_OUT = 0.955f
+    const val SHOULDER_UP = CRYSTAL_WALL - 0.035f
+    const val SHOULDER_ROUND = 0.045f
+    const val SHOULDER_OVER = 1.12f
+
     private const val HALF = PI.toFloat() / 2
 
     private class Ring(val places: List<V3>, val ways: List<V3>, val part: Float)
@@ -165,9 +172,8 @@ object FloorShapes {
     fun crystal(): FloorShape {
         val from = asin((CRYSTAL_WALL - BALL_MIDDLE) / BALL_RADIUS)
         val dome = arc(V2(0f, BALL_MIDDLE), BALL_RADIUS, from, HALF, steps = 28).fromTheMiddle()
-        // From the wall over to the dome, as a hand would have ground it.
-        val shoulder = arc(V2(0.955f, CRYSTAL_WALL - 0.035f), 0.045f, 0f, 1.12f, steps = 6)
-        val low = listOf(V2(0f, 0f), V2(0.97f, 0f), V2(0.97f, 0f), V2(1f, 0.03f), V2(1f, 0.03f), V2(1f, CRYSTAL_WALL - 0.035f))
+        val shoulder = arc(V2(SHOULDER_OUT, SHOULDER_UP), SHOULDER_ROUND, 0f, SHOULDER_OVER, steps = 6)
+        val low = listOf(V2(0f, 0f), V2(0.97f, 0f), V2(0.97f, 0f), V2(1f, 0.03f), V2(1f, 0.03f), V2(1f, SHOULDER_UP))
         return thrown(low + shoulder + dome.drop(2), around = 112) { high, far ->
             if (high <= 0 && far < 0.98f) 1f else if (high > CRYSTAL_WALL - 0.045f && far > 0.95f) 2f else 0f
         }

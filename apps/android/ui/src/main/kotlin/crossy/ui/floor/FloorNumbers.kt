@@ -1,0 +1,360 @@
+// One frame of the floor as numbers: a page of them that every shader reads (FloorShaders.PAGE), and a row for each
+// thing that is there. Filled where the floor moves and read where it is drawn, so one is never written to while it is
+// read. No OpenGL here. The twin of the rows in iOS FloorRenderer.
+
+package crossy.ui.floor
+
+import crossy.floor.FloorCamera
+import crossy.floor.FloorLight
+import crossy.floor.FloorWorld
+import crossy.floor.Quat
+import crossy.floor.V2
+import crossy.floor.V3
+import crossy.floor.behind
+import crossy.floor.bellPose
+import crossy.floor.crystalPose
+import crossy.floor.dim
+import crossy.floor.footOf
+import crossy.floor.pictured
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/** Rows of [wide] numbers each. */
+internal class FloorPart(val wide: Int) {
+    var numbers = FloatArray(wide * 16)
+        private set
+    var count = 0
+        private set
+    private var at = 0
+
+    fun clear() {
+        count = 0
+        at = 0
+    }
+    fun begin() {
+        count++
+        if (count * wide > numbers.size) numbers = numbers.copyOf(numbers.size * 2)
+    }
+    fun put(a: Float, b: Float, c: Float, d: Float) {
+        numbers[at++] = a
+        numbers[at++] = b
+        numbers[at++] = c
+        numbers[at++] = d
+    }
+    fun put(v: V3, w: Float) = put(v.x, v.y, v.z, w)
+    fun put(q: Quat) = put(q.x, q.y, q.z, q.w)
+    fun row(i: Int): FloatArray = numbers.copyOfRange(i * wide, (i + 1) * wide)
+}
+
+internal class FloorNumbers {
+    val page = FloatArray(PAGE)
+
+    /** The same for the puzzle in the hand by itself, square on and evenly lit, for the crystal to look at. */
+    val board = FloatArray(PAGE)
+
+    val shades = FloorPart(8)
+    val slabs = FloorPart(24)
+    val held = FloorPart(24)
+    val solids = FloorPart(16)
+    val thrown = FloorPart(12)
+    val figures = FloorPart(20)
+    val inFront = FloorPart(20)
+
+    /** The sun, for the light the crystal gathers. */
+    var sun = V3.ZERO
+        private set
+    var isDark = false
+        private set
+    val isUp: Boolean get() = held.count > 0
+    val chairs: Int get() = solids.count - 2
+
+    /** [kinds]: the animals whose pictures have come, and the layer each is in. [layers]: how many puzzles the chip has
+     *  room for. Where there are more the first solved are white. */
+    fun fill(
+        world: FloorWorld, look: FloorLook, puzzles: List<FloorPuzzle?>, chairs: List<FloorChair>, kinds: Map<String, Int>, hasWords: Boolean,
+        layers: Int = LAYERS,
+    ) {
+        for (part in arrayOf(shades, slabs, held, solids, thrown, figures, inFront)) part.clear()
+        val light = world.light
+        sun = light.sun
+        isDark = look.isDark
+        fillPage(world, light, look, chairs, kinds, hasWords)
+        fillSlabs(world, look, puzzles, blankBelow(puzzles.size, layers))
+        fillSolids(world, look, chairs)
+        fillFigures(world, look, light, kinds)
+        if (isUp) fillBoard(light, look)
+    }
+
+    // The page
+
+    private var at = 0
+    private fun put(a: Float, b: Float, c: Float, d: Float) {
+        page[at++] = a
+        page[at++] = b
+        page[at++] = c
+        page[at++] = d
+    }
+    private fun put(v: V3, w: Float = 0f) = put(v.x, v.y, v.z, w)
+
+    private fun fillPage(world: FloorWorld, light: FloorLight, look: FloorLook, chairs: List<FloorChair>, kinds: Map<String, Int>, hasWords: Boolean) {
+        val camera = world.camera
+        val frame = world.frame
+        val size = frame.size
+        val table = world.table
+        val eye = camera.eye(frame)
+        val mid = camera.see(V3.ZERO, frame).at
+        camera.matrix(frame).copyInto(page)
+        at = 16
+        // How far a thing one across is when it is one point large.
+        put(eye, (eye - V3(camera.at.x, -camera.at.y, 0f)).long * camera.scale)
+        put(FloorCamera.RIGHT)
+        put(FloorCamera.UP)
+        put(FloorCamera.NEAR)
+        put(size.x, size.y, mid.x, mid.y)
+        put(light.sun, if (look.isDark) 1f else 0f)
+        put(light.sunColour)
+        put(light.sky, light.shine)
+        put(light.earth)
+        put(light.lampAt, light.lampReach)
+        put(light.lampColour)
+        put(0f, 0f, table.top * 0.96f, table.radius * 0.97f)
+        val pose = world.crystalPose
+        put(pose.at, pose.size)
+        put(world.glow, world.gathers)
+        put(pose.turn.x, pose.turn.y, pose.turn.z, pose.turn.w)
+        val isUp = (world.held?.up ?: 0f) > UP
+        put(if (isUp) 1f else 0f, if (world.held?.isOver == true) -1f else 1f, world.dim, 0f)
+        val picture = world.playing?.picture ?: 0f
+        val star = if (picture > 0) star(world, kinds) else null
+        if (star != null) {
+            val (where, wide) = world.pictured
+            put(where.x / size.x * 2 - 1, 1 - where.y / size.y * 2, wide / size.x, wide / size.y)
+            put(picture, star.toFloat(), if (hasWords) 1f else 0f, 0f)
+        } else {
+            put(0f, 0f, 1f, 1f)
+            put(0f, 0f, if (hasWords) 1f else 0f, 0f)
+        }
+        for (colour in arrayOf(look.ground, look.far, look.shade, look.paper, look.block, look.clay, look.notch, look.seat)) put(colour)
+        for (colour in look.people) put(colour)
+        for (i in 0 until CHAIRS) {
+            val chair = chairs.getOrNull(i)
+            // `turn` goes the way the floor's y does, toward the reader.
+            if (chair == null) put(V3.ZERO) else put(cos(chair.turn), -sin(chair.turn), 0f, 0f)
+        }
+        for (i in 0 until CHAIRS) put(chairs.getOrNull(i)?.let { colourOf(it, look) } ?: V3.ZERO)
+        put(min(CHAIRS, chairs.size).toFloat(), 0f, 0f, 0f)
+        check(at == PAGE)
+    }
+
+    private fun fillBoard(light: FloorLight, look: FloorLook) {
+        page.copyInto(board)
+        BOARD_VIEW.copyInto(board)
+        fun set(row: Int, v: V3, w: Float) {
+            board[row * 4] = v.x
+            board[row * 4 + 1] = v.y
+            board[row * 4 + 2] = v.z
+            board[row * 4 + 3] = w
+        }
+        set(4, V3(0f, 0f, 30f), BOARD_FOCAL)
+        set(9, V3(-0.4f, 0.5f, 0.9f).unit, page[9 * 4 + 3])
+        if (look.isDark) {
+            set(10, V3(0.75f, 0.8f, 0.95f), 0f)
+            set(11, V3(0.5f, 0.54f, 0.66f), 0.7f)
+        } else {
+            set(10, light.sunColour, 0f)
+            set(11, light.sky, light.shine)
+        }
+        set(13, V3(0f, 0f, 1000f), 1f)
+        set(14, V3.ZERO, 0f)
+        // Nothing stands between it and the light, and nothing is before it.
+        board[15 * 4 + 3] = 0f
+        board[17 * 4 + 3] = 0f
+        board[19 * 4 + 2] = 0f
+        board[21 * 4] = 0f
+    }
+
+    // What lies on the floor
+
+    private fun fillSlabs(world: FloorWorld, look: FloorLook, puzzles: List<FloorPuzzle?>, blanks: Int) {
+        val plays = world.playing
+        val keeps = if (look.isDark) 0.86f else 0.8f
+        var first = 0
+        for ((i, slab) in world.plan.slabs.withIndex()) {
+            val puzzle = puzzles.getOrNull(i)
+            val layer = if (puzzle == null || i < blanks) -1f else (i - blanks).toFloat()
+            val count = (puzzle?.order?.size ?: 0).toFloat()
+            fun squares(part: FloorPart) = part.put(first.toFloat(), (puzzle?.stone?.cols ?: 0).toFloat(), (puzzle?.stone?.rows ?: 0).toFloat(), 0f)
+            val here = world.here[i]
+            val held = world.held
+            if (held != null && held.slab == i && held.up > UP) {
+                this.held.begin()
+                this.held.put(0f, 0f, 0f, world.painted[i])
+                if (held.isOver) this.held.put(0f, 1f, 0f, 0f) else this.held.put(Quat.NONE)
+                this.held.put(slab.size.x, slab.size.y, layer, 1f)
+                this.held.put(1 / max(slab.size.x, slab.size.y), held.along, held.settled, count)
+                this.held.put(world.behind, 0f)
+                squares(this.held)
+            } else if (here > 0.01f) {
+                val rocking = world.rocking[i]
+                val playing = plays?.slab(i)
+                val up = rocking.sink + (1 - here) * 1.4f + (playing?.up ?: 0f)
+                var turn = world.turnOf(i)
+                if (playing != null && playing.turn != 0f) turn *= Quat.round(playing.turn, V3(0f, 1f, 0f))
+                val x = slab.middle.x
+                val y = -slab.middle.y
+                shades.begin()
+                shades.put(x + 0.02f, y - 0.035f, -0.074f, -rocking.turn)
+                shades.put(slab.size.x, slab.size.y, 0.045f, (if (look.isDark) 0.7f else 0.42f) * max(0f, 1 - max(0f, up) * 1.6f) * here)
+                slabs.begin()
+                slabs.put(x, y, up, world.painted[i])
+                slabs.put(turn)
+                // Every board keeps its colour away from the light, a little under the glaze.
+                slabs.put(slab.size.x, slab.size.y, layer, if (plays == null || plays.isStopped) keeps else 1f)
+                slabs.put(0.25f + 0.75f * here, playing?.along ?: 1f, playing?.settled ?: 1f, count)
+                slabs.put(0f, 0f, 0f, 1f)
+                squares(slabs)
+            }
+            first += puzzle?.squares?.size ?: 0
+        }
+        shades.begin()
+        shades.put(0f, 0f, -0.073f, 0f)
+        shades.put(world.table.radius * 1.5f, 0f, 0.08f, if (look.isDark) 0.6f else 0.3f)
+    }
+
+    private fun fillSolids(world: FloorWorld, look: FloorLook, chairs: List<FloorChair>) {
+        val radius = world.table.radius
+        solids.begin()
+        solids.put(0f, 0f, 0f, radius)
+        // It is seen to turn, by the notches on it.
+        solids.put(Quat.round(-world.turning.turn, V3(0f, 0f, 1f)))
+        solids.put(look.white, 1f)
+        solids.put(look.white, 0f)
+        for (chair in chairs.take(CHAIRS)) {
+            val c = cos(chair.turn)
+            val s = -sin(chair.turn)
+            val colour = colourOf(chair, look)
+            solids.begin()
+            solids.put(c * 1.12f * radius, s * 1.12f * radius, 0f, radius * if (chairs.size > 7) 0.62f else 0.84f)
+            solids.put(Quat.round(atan2(-c, s) + PI.toFloat(), V3(0f, 0f, 1f)))
+            solids.put(colour, 0f)
+            solids.put(colour * 0.86f, 0f)
+        }
+        val bell = world.bellPose
+        solids.begin()
+        solids.put(bell.at, bell.size)
+        solids.put(bell.turn)
+        solids.put(look.white, 0f)
+        solids.put(look.white, 0f)
+    }
+
+    /** One kept for somebody who has not come is hardly there. */
+    private fun colourOf(chair: FloorChair, look: FloorLook): V3 {
+        val own = look.people[min(chair.slot, look.people.size - 1)]
+        return if (chair.isAsked) own + (look.ground - own) * 0.72f else own
+    }
+
+    // The animals
+
+    private fun fillFigures(world: FloorWorld, look: FloorLook, light: FloorLight, kinds: Map<String, Int>) {
+        val isUp = (world.held?.up ?: 0f) > UP
+        // The far ones first, so that a near one is drawn over them.
+        for (i in world.herd.indices.sortedBy { world.footOf(it).y }) {
+            val animal = world.herd[i]
+            val layer = kinds[animal.kind] ?: continue
+            if (animal.here * world.figures <= 0.02f) continue
+            // Only on the floor, where nothing of the table's is before it.
+            val isBefore = world.rider == i || (!isUp && world.crystal.high < 0.06f && world.footOf(i).y > world.crystal.at.y)
+            figure(if (isBefore) inFront else figures, world, i, layer.toFloat(), light, look)
+        }
+    }
+
+    private fun star(world: FloorWorld, kinds: Map<String, Int>): Int? {
+        val here = world.herd.map { it.kind }.filter { it in kinds }
+        return kinds[PLAIN.firstOrNull { it in here } ?: here.minOrNull()]
+    }
+
+    private fun figure(to: FloorPart, world: FloorWorld, index: Int, layer: Float, light: FloorLight, look: FloorLook) {
+        val animal = world.herd[index]
+        val plan = world.footOf(index)
+        val foot = V3(plan.x, -plan.y, plan.z)
+        val wide = FloorWorld.width(world.camera.scale)
+        val there = animal.here * world.figures
+
+        if (plan.z < 0.6f) {
+            val stands = V3(foot.x, foot.y, 0.006f)
+            val from = light.lampAt - stands
+            // By day the lamp's is a second, fainter one, and only close by.
+            val k = (1.25f - from.long / light.lampReach * if (look.isDark) 0.62f else 1.1f).coerceIn(0f, 1f)
+            val fades = there * (1 - min(0.5f, plan.z))
+            shadow(stands, layer, from, k * (if (look.isDark) 0.88f else 0.2f), 1 + 0.5f * wide / max(0.2f, light.lampAt.z), wide * if (look.isDark) 4.2f else 2.4f, wide, plan.z, fades)
+            if (!look.isDark) shadow(stands, layer, light.sun, min(1f, light.sun.z * 3) * 0.44f, 1.06f, wide * 1.9f, wide, plan.z, fades)
+        }
+
+        // Lit as what it stands on is.
+        val faces = ((0.55f * light.sun.z + 0.45f * FloorCamera.NEAR.dot(light.sun) + 0.25f) / 1.25f).coerceIn(0f, 1f)
+        val lamp = light.lampAt - (foot + V3(0f, 0f, wide * 0.4f))
+        val d = lamp.long / light.lampReach
+        val k = 1 / (1 + 5.5f * d * d) * ((2.1f - d) / 1.6f).coerceIn(0f, 1f)
+        val tint = light.sunColour * faces + light.sky + light.lampColour * (k * 0.95f)
+        val dim = sqrt(1 - world.dim)
+        fun rooted(v: Float) = sqrt(v.coerceIn(0f, 1.12f)) * dim
+        val side = V2(lamp.dot(FloorCamera.RIGHT), lamp.dot(FloorCamera.UP))
+        val near = side / max(0.3f, side.long) * k
+        val c = cos(animal.lean)
+        val s = sin(animal.lean)
+        val grows = wide * (0.6f + 0.4f * animal.here)
+        to.begin()
+        to.put(foot, layer)
+        to.put((FloorCamera.RIGHT * c - FloorCamera.UP * s) * (grows * (1 + animal.squash * 0.5f)), min(1f, animal.here * 1.3f) * world.figures)
+        to.put(FloorCamera.RIGHT * s + FloorCamera.UP * c, grows * (1 - animal.squash.coerceIn(-0.3f, 0.3f)))
+        to.put(rooted(tint.x), rooted(tint.y), rooted(tint.z), 0f)
+        // Its picture goes down from the top, and the lamp's way up the screen.
+        to.put(near.x, -near.y, grows * 0.5f, 0f)
+    }
+
+    private fun shadow(stands: V3, layer: Float, from: V3, dark: Float, spread: Float, most: Float, wide: Float, high: Float, fades: Float) {
+        if (from.z <= 0.02f || dark <= 0.02f) return
+        val flat = V2(from.x, from.y)
+        val along = flat.long
+        if (along <= 1e-3f) return
+        val way = flat / along * -min(most, along / from.z * wide * 0.6554f * 0.8f)
+        val across = V2(-way.y, way.x) / way.long * wide * if (way.y > 0) -1f else 1f
+        thrown.begin()
+        thrown.put(stands.x - flat.x / along * high * 0.6f, stands.y - flat.y / along * high * 0.6f, stands.z, layer)
+        thrown.put(way.x, way.y, 0f, spread)
+        thrown.put(across.x, across.y, 0f, dark * fades)
+    }
+
+    companion object {
+        /** Numbers in the page: a matrix and fifty-two rows of four. */
+        const val PAGE = 16 + 4 * (26 + 13 + 12 + 12 + 1)
+        const val CHAIRS = 12
+
+        /** Puzzles with colours of their own, where the chip has room for as many. Some have it for 256. */
+        const val LAYERS = 2048
+
+        /** How many of the first solved have none. */
+        fun blankBelow(count: Int, layers: Int): Int = max(0, count - layers)
+
+        /** From here up a puzzle is in the crystal, and not in its place. */
+        private const val UP = 0.02f
+
+        private const val BOARD_FOCAL = 30 / 0.95f
+
+        /** From 30 over it, square on, with a hair of its edge cut off. */
+        val BOARD_VIEW = floatArrayOf(
+            2 * BOARD_FOCAL, 0f, 0f, 0f, 0f, 2 * BOARD_FOCAL, 0f, 0f, 0f, 0f, -3f, -1f, 0f, 0f, 10f, 30f,
+        )
+
+        /** Animals plain enough to be made out in a few hundred squares, for the picture they all make. */
+        private val PLAIN = listOf(
+            "proofreader", "second-wind", "sprinter", "ice-breaker", "slow-cooker", "all-hands", "can-opener", "saboteur", "safecracker",
+            "house-sitter", "potluck", "closer",
+        )
+    }
+}
