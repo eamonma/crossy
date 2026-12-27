@@ -126,6 +126,14 @@ published snapshot, buys thread independence the event rates do not justify and
 pays an await on every view read; it is rejected for v1 and revisited only if
 profiling on a 25x25 with a full room disagrees.
 
+**An async function is never a default argument.** A wait that tests replace is
+`sleep: (... async throws -> Void)? = nil`, and the body has
+`sleep ?? { try await Task.sleep(for: $0) }`. Swift writes a default out again in every
+module that leaves the argument off. In a debug build those copies ask for different
+amounts of room, and the linker of `swift test` can keep one copy's function with
+another's size (swiftlang/swift#92017). The function then writes past its room and the
+process aborts at its next wait. `AsyncDefaultFenceTests` holds the rule.
+
 ## 6. Persistence (AD-4)
 
 No game-state database in v1: no SwiftData, no CoreData, no local model of sequenced

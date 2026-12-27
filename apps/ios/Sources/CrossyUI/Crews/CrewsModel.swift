@@ -249,7 +249,7 @@ public final class CrewsModel {
         lessMotion: @escaping () -> Bool = { false },
         stands: @escaping (Double) -> Duration = { .seconds($0) },
         stayAwake: @escaping () -> () -> Void = { {} },
-        sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        sleep: (@MainActor (Duration) async throws -> Void)? = nil,
         announce: @escaping @MainActor (_ text: String, _ isUrgent: Bool) -> Void = { _, _ in },
         shelf: CrewsShelfStore = CrewsShelfStore()
     ) {
@@ -258,6 +258,7 @@ public final class CrewsModel {
         self.now = now
         self.lessMotion = lessMotion
         self.stands = stands
+        let sleep = sleep ?? { try await Task.sleep(for: $0) }
         self.sleep = sleep
         self.announce = announce
         leavings = CrewLeavings(undoFor: { stands(8) }, stayAwake: stayAwake, sleep: sleep) { await port.leave($0) }
