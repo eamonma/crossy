@@ -116,28 +116,52 @@ public enum FloorShapes {
         }
     }
 
-    /// The crew's table on one foot, its radius one. The number is 1 on the top.
+    /// The crew's table on one foot, its radius one. The number is 1 on the top and 2 on the sloped edge round
+    /// that, which has the ribs.
     public static func table() -> [FloorCorner] {
         let foot: [SIMD2<Float>] = [
             SIMD2(0, 0), SIMD2(0.52, 0), SIMD2(0.52, 0), SIMD2(0.53, 0.02), SIMD2(0.4, 0.06), SIMD2(0.2, 0.12),
-            SIMD2(0.12, 0.22), SIMD2(0.11, 0.32), SIMD2(0.17, 0.4), SIMD2(0.36, 0.455), SIMD2(0.8, 0.475),
-            SIMD2(0.95, 0.485),
+            SIMD2(0.12, 0.22), SIMD2(0.11, 0.32), SIMD2(0.17, 0.4), SIMD2(0.36, 0.44), SIMD2(0.8, 0.455),
+            SIMD2(0.95, 0.465),
         ]
-        let rim = arc(SIMD2(0.96, 0.525), 0.04, from: -.pi / 2, to: .pi / 2, steps: 6)
-        return thrown(foot + rim + [SIMD2(0.96, tableTop), SIMD2(0, tableTop)], around: 72) { high, far in
-            high > 0.56 && far < 0.96 ? 1 : 0
+        let lip = arc(SIMD2(0.975, 0.49), 0.025, from: -.pi / 2, to: 0, steps: 4)
+        let slope: [SIMD2<Float>] = [SIMD2(1, 0.505), SIMD2(1, 0.505), SIMD2(0.935, tableTop), SIMD2(0.935, tableTop)]
+        return thrown(foot + lip + slope + [SIMD2(0, tableTop)], around: 120) { high, far in
+            high > 0.564 ? 1 : high > 0.506 && far > 0.93 ? 2 : 0
         }
     }
 
-    /// The bell, one high to its shoulder, its lip at nothing.
+    /// The bell on its foot, which is one from its middle to its edge. The dome stands to the back of that, and
+    /// before it is room for the mark that says whether there is sound. The number is 1 on the foot's top and 2 on
+    /// the brass.
     public static func bell() -> [FloorCorner] {
-        let lip = arc(SIMD2(0.51, 0.015), 0.018, from: -2.2, to: 0.6, steps: 5)
-        let side: [SIMD2<Float>] = [
-            SIMD2(0.46, 0.1), SIMD2(0.4, 0.24), SIMD2(0.365, 0.42), SIMD2(0.345, 0.6), SIMD2(0.3, 0.76), SIMD2(0.2, 0.89),
-            SIMD2(0.09, 0.945), SIMD2(0.055, 0.98), SIMD2(0.06, 1.01),
-        ]
-        let knob = arc(SIMD2(0, 1.1), 0.095, from: -0.9, to: .pi / 2, steps: 8).map { SIMD2(max(0, $0.x), $0.y) }
-        return thrown([SIMD2(0, 0.03), SIMD2(0.45, 0.03), SIMD2(0.49, 0)] + lip + side + knob, around: 40) { _, _ in 0 }
+        let roll = arc(SIMD2(0.94, 0.12), 0.06, from: 0, to: .pi / 2, steps: 6)
+        let foot = thrown(
+            [SIMD2(0, 0), SIMD2(0.96, 0), SIMD2(0.96, 0), SIMD2(1, 0.03), SIMD2(1, 0.12)] + roll.dropFirst()
+                + [SIMD2(0.9, 0.18), SIMD2(0.86, 0.165), SIMD2(0, 0.165)], around: 72
+        ) { high, far in far < 0.94 && high > 0.1 ? 1 : 0 }
+        // A rolled lip, a hair over the foot, and a round dome from that.
+        let lip = arc(SIMD2(0.655, 0.255), 0.032, from: -2.4, to: 2.2, steps: 10)
+        let dome = (0...20).map { i -> SIMD2<Float> in
+            let a = 0.06 + Float(i) / 20 * (.pi / 2 - 0.19)
+            return SIMD2(0.605 * cos(a), 0.27 + 0.52 * sin(a))
+        }
+        let neck: [SIMD2<Float>] = [SIMD2(0.076, 0.8), SIMD2(0.076, 0.83), SIMD2(0.076, 0.83), SIMD2(0, 0.83)]
+        let brass = thrown([SIMD2(0.2, 0.17), SIMD2(0.2, 0.225), SIMD2(0.6, 0.225)] + lip + dome + neck, around: 72) { _, _ in 2 }
+        return foot + brass.map(back)
+    }
+    /// Its button, up. It goes down by `buttonGoes`.
+    public static func button() -> [FloorCorner] {
+        let edge = arc(SIMD2(0.165, 0.96), 0.03, from: -.pi / 2, to: 1.1, steps: 6)
+        let cap = arc(SIMD2(0, 0.64), 0.375, from: 1.1, to: .pi / 2, steps: 5).map { SIMD2(max(0, $0.x), $0.y) }
+        return thrown(
+            [SIMD2(0.05, 0.6), SIMD2(0.05, 0.93), SIMD2(0.05, 0.93)] + edge + cap, around: 48
+        ) { _, _ in 2 }.map(back)
+    }
+    public static let buttonGoes: Float = 0.085
+    static let bellBack: Float = 0.24
+    private static func back(_ corner: FloorCorner) -> FloorCorner {
+        FloorCorner(place: corner.place + SIMD3(0, bellBack, 0), way: corner.way, part: corner.part)
     }
 
     /// The crystal, its shoulder a little rounded. The number is 1 on its foot and 2 on its shoulder.

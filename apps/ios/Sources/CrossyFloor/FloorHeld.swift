@@ -6,7 +6,7 @@ import Foundation
 import simd
 
 /// Where something is, which way round, and how large.
-public struct FloorPose: Sendable {
+public struct FloorPose: Equatable, Sendable {
     public let at: SIMD3<Float>
     public let turn: simd_quatf
     public let size: Float

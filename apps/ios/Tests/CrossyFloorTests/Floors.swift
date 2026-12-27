@@ -9,6 +9,18 @@ enum Floors {
         FloorStone(number: 3, x: -7, y: 12, cols: 15, rows: 15),
         FloorStone(number: 4, x: -2, y: 28, cols: 5, rows: 5),
     ])
+    /// So many puzzles round the table, the nearest first.
+    static func crew(_ count: Int) -> FloorPlan {
+        let places = (-9...9).flatMap { y in (-9...9).map { x in SIMD2(x, y) } }.filter { $0 != .zero }
+        let near = places.enumerated().sorted {
+            let (a, b) = ($0.element.x * $0.element.x + $0.element.y * $0.element.y, $1.element.x * $1.element.x + $1.element.y * $1.element.y)
+            return a == b ? $0.offset < $1.offset : a < b
+        }
+        return FloorPlan(
+            near.prefix(count).enumerated().map { index, place in
+                FloorStone(number: index + 1, x: place.element.x * 18 - 7, y: place.element.y * 18 - 7, cols: 15, rows: 15)
+            })
+    }
     static let phone = FloorFrame(size: SIMD2(440, 956), top: 116, left: 12, bottom: 60, right: 12)
 
     static func world(_ plan: FloorPlan = few, animals: [FloorWorld.Standing] = []) -> FloorWorld {

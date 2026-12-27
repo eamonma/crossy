@@ -42,7 +42,7 @@
         /// What it draws with, which it shares with every other floor.
         let kit: FloorKit
         private(set) var isReady = false
-        private let slab, table, chair, bell, crystal: Shape
+        private let slab, table, chair, bell, button, crystal: Shape
         /// The corners of the crystal's shoulder, which are drawn finer than the rest.
         private let shoulder: Range<Int>
         private let nearest: MTLDepthStencilState
@@ -148,6 +148,7 @@
             let stand = Self.stack(.rgba8Unorm, side: Self.pictureSide, layers: EndgameAnimals.kinds.count)
             guard let queue = device.makeCommandQueue(), let slab = shape(FloorShapes.slab()),
                 let table = shape(FloorShapes.table()), let chair = shape(FloorShapes.chair()), let bell = shape(FloorShapes.bell()),
+                let button = shape(FloorShapes.button()),
                 let crystal = shape(FloorShapes.crystal()), let nearest = depthState(writes: true),
                 let looksOnly = depthState(writes: false), let caustic, let causticMany, let causticRaw,
                 let board, let boardMany, let boardDepth, let words,
@@ -158,7 +159,8 @@
             self.kit = kit ?? FloorKit.shared(device)
             let parts = FloorShapes.crystal().map(\.part)
             shoulder = (parts.firstIndex(of: 2) ?? 0)..<((parts.lastIndex(of: 2) ?? -1) + 1)
-            (self.slab, self.table, self.chair, self.bell, self.crystal) = (slab, table, chair, bell, crystal)
+            (self.slab, self.table, self.chair, self.crystal) = (slab, table, chair, crystal)
+            (self.bell, self.button) = (bell, button)
             (self.board, self.boardMany, self.boardDepth, self.words) = (board, boardMany, boardDepth, words)
             (self.causticMany, self.causticRaw, self.net) = (causticMany, causticRaw, net)
             (self.nearest, self.looksOnly, self.caustic, self.pictures) = (nearest, looksOnly, caustic, pictures)
@@ -324,7 +326,10 @@
                 pen.setCullMode(.none)
                 pen.setRenderPipelineState(kit.drawn["solid"]!)
                 let stride = MemoryLayout<SolidRow>.stride
-                for (shape, from, count) in [(table, 0, 1), (chair, 1, chairs.count), (bell, 1 + chairs.count, 1)] where count > 0 {
+                let bells = world.bell.here > 0.01 ? 1 : 0
+                for (shape, from, count) in [
+                    (table, 0, 1), (chair, 1, chairs.count), (bell, 1 + chairs.count, bells), (button, 2 + chairs.count, bells),
+                ] where count > 0 {
                     pen.setVertexBuffer(shape.corners, offset: 0, index: 1)
                     pen.setVertexBuffer(rows.buffer, offset: rows.solids.offset + from * stride, index: 2)
                     pen.setFragmentBuffer(rows.buffer, offset: rows.solids.offset + from * stride, index: 2)
@@ -578,7 +583,9 @@
                 }
                 let here = world.here[index]
                 let plays = world.playing?.slab(index)
-                let up = rocking.sink + (1 - here) * 1.4 + (plays?.up ?? 0)
+                // It lifts away, or fades where it lies for whoever asked for less motion.
+                let lifts = world.isCalm ? 0 : 1 - here
+                let up = rocking.sink + lifts * 1.4 + (plays?.up ?? 0)
                 var turn = world.turn(of: index)
                 if let plays, plays.turn != 0 { turn = turn * simd_quatf(angle: plays.turn, axis: SIMD3(0, 1, 0)) }
                 let keeps: Float = look.isDark ? 0.86 : 0.8
@@ -593,7 +600,8 @@
                         // Every board keeps its colour away from the light, a little under the glaze.
                         size: SIMD4(
                             slab.size.x, slab.size.y, layer, plays == nil || world.playing?.isStopped == true ? keeps : 1),
-                        more: SIMD4(0.25 + 0.75 * here, plays?.along ?? 1, plays?.settled ?? 1, count)))
+                        more: SIMD4(max(0.01, 1 - lifts), plays?.along ?? 1, plays?.settled ?? 1, count),
+                        light: SIMD4(0, world.isCalm ? 1 - here : 0, 0, 1)))
             }
             let table = world.table
             shades.append(
@@ -602,8 +610,9 @@
             var solids = [
                 SolidRow(
                     at: SIMD4(0, 0, 0, table.radius),
-                    // It is seen to turn, by the notches on it.
-                    turn: simd_quatf(angle: -world.turning.turn, axis: SIMD3(0, 0, 1)).vector, colour: SIMD4(look.white, 1),
+                    // It is seen to turn, by its ribs and its dimple.
+                    turn: simd_quatf(angle: -world.turning.turn, axis: SIMD3(0, 0, 1)).vector,
+                    colour: SIMD4(look.white, 1 + min(1, abs(world.turning.turn) / 0.35)),
                     inner: SIMD4(look.white, Float(chairs.count)))
             ]
             for chair in chairs {
@@ -622,10 +631,21 @@
                         inner: SIMD4(colour * 0.86, 0)))
             }
             let bell = world.bellPose
+            let brass = SIMD4(look.brass, world.bell.sound)
+            solids.append(SolidRow(at: SIMD4(bell.at, bell.size), turn: bell.turn.vector, colour: SIMD4(look.white, 3), inner: brass))
+            let goes = bell.turn.act(SIMD3(0, 0, -FloorShapes.buttonGoes * world.bell.down * bell.size))
             solids.append(
-                SolidRow(
-                    at: SIMD4(bell.at, bell.size), turn: bell.turn.vector, colour: SIMD4(look.white, 0),
-                    inner: SIMD4(look.white, 0)))
+                SolidRow(at: SIMD4(bell.at + goes, bell.size), turn: bell.turn.vector, colour: SIMD4(look.white, 3), inner: brass))
+            // What it keeps from the ground: close under it, and long, away from the sun.
+            for (x, y, wide, high, soft, dark) in [
+                (Float(0.02), Float(-0.18), Float(2.0), Float(1.5), Float(0.12), Float(0.62)), (0.62, -0.62, 2.5, 1.35, 0.42, 0.3),
+            ] {
+                shades.append(
+                    ShadeRow(
+                        at: SIMD4(bell.at.x + x * bell.size, bell.at.y + y * bell.size, -0.073, soft > 0.2 ? -0.6 : 0),
+                        how: SIMD4(wide, -high, soft, 0) * bell.size
+                            + SIMD4(0, 0, 0, (look.isDark ? min(1, dark * 1.4) : dark * 0.8) * world.bell.here)))
+            }
             var (thrown, behind, inFront): ([ThrownRow], [FigureRow], [FigureRow]) = ([], [], [])
             // The far ones first, so that a near one is drawn over them.
             let order = world.herd.indices.sorted { world.foot(of: $0).y < world.foot(of: $1).y }

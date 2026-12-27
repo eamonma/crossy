@@ -5,6 +5,8 @@ import SwiftUI
 /// The card: a small porcelain plate under the floor.
 struct FloorCard: View {
     let said: FloorSaid
+    /// More than it says now, for the card to have room for.
+    var room: FloorSaid?
     let isDark: Bool
     /// What a press on it does, where there is something.
     var button: String?
@@ -16,10 +18,10 @@ struct FloorCard: View {
     }
     var body: some View {
         VStack(spacing: 3) {
-            Text(verbatim: said.title).font(.headline).lineLimit(2).minimumScaleFactor(0.8)
-            ForEach(said.lines.indices, id: \.self) { index in
-                Text(verbatim: said.lines[index]).font(.subheadline).opacity(0.78).lineLimit(2).minimumScaleFactor(0.8)
-                    .monospacedDigit()
+            ZStack(alignment: .top) {
+                // As wide as it can be, and as high as the longest words are.
+                if let room { words(room).frame(maxWidth: .infinity).hidden() }
+                words(said)
             }
             if let button {
                 Button(action: action) {
@@ -49,5 +51,14 @@ struct FloorCard: View {
         .shadow(color: .black.opacity(isDark ? 0.5 : 0.18), radius: 9, y: 7)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .frame(maxWidth: 420)
+    }
+    private func words(_ said: FloorSaid) -> some View {
+        VStack(spacing: 3) {
+            Text(verbatim: said.title).font(.headline).monospacedDigit().lineLimit(2).minimumScaleFactor(0.8)
+            ForEach(said.lines.indices, id: \.self) { index in
+                Text(verbatim: said.lines[index]).font(.subheadline).opacity(0.78).lineLimit(2).minimumScaleFactor(0.8)
+                    .monospacedDigit()
+            }
+        }
     }
 }

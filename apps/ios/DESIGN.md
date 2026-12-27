@@ -1177,6 +1177,16 @@ floor, and the page then has no picture and no gap where one would be.
   crystal come to it and take it up. Set back on the table, it lights the whole floor and every puzzle plays, one
   after another in the order they were solved; any touch stops that. Pressed where it stands on the table, the
   table comes up to be turned by its rim, twelve puzzles to a turn, and the floor is as it was then.
+- **A turning finger moves the table's angle and nothing else.** The view keeps still from the moment the rim is taken
+  until the table is home, since a table that moves under a finger turns itself. The angle is measured about where the
+  table will stand, and the finger pulls it by a string of 0.6 points, so a finger at rest is at rest. Puzzles are
+  counted off the angle with some give and then go or come by themselves, one tick each. An animal goes with its
+  puzzle, and nobody walks to another until the table has been still for a moment. `FloorTableTests` has all of it.
+- **The rim says that it turns:** a dimple for a finger, ribs round the edge, and the way back cut beside the dimple. A
+  ring marks where the dimple is today. The first three times somebody comes it turns back one puzzle by itself.
+- **The bell** is a hotel's, brass on a porcelain foot, in the corner under the floor. There is no free ground beside
+  the table at most counts, and it may never stand on a puzzle. It leans back, so that it is seen from its front, and
+  is not there close up. The mark on its foot says whether there is sound.
 - **In the hand** a puzzle turned to the right shows its back, with the date and who was there pressed into the
   clay. To the left its squares come off again, the last first. A press that is kept up gives, and opens the
   room; a short one only gives a little. For somebody who had no seat it stops, hard, and the card says why.
@@ -1195,13 +1205,13 @@ floor, and the page then has no picture and no gap where one would be.
   crystal gathers and its finer shoulder, is compiled last and done without where it fails (`FloorKit`). A debug
   build writes each step, its time and its error over a floor that is late, and three fingers show them on one
   that is not.
-- **Sound** is off until the small bell on the table's rim is pressed and stands up. It is remembered on the
+- **Sound** is off until the bell is pressed. It is remembered on the
   phone, silent with the ringer switch, and made from sums: struck clay on the scale the TV rings on.
 - **The floor keeps every swipe** on its screen, so the back button is the way out.
 - **VoiceOver** has the table first, whose value is the day it is turned to and whose actions are Play every
-  puzzle, Show all puzzles and Sound, and then every puzzle, the last solved first. A puzzle in the hand has its
+  puzzle and Show all puzzles, then Sound as a switch, and then every puzzle, the last solved first. A puzzle in the hand has its
   own actions and a value for how much is filled in; the escape gesture puts it back.
-- **Reduce Motion:** no glide and no rocking, no turning over in the performance, only the picture at the end
+- **Reduce Motion:** no glide and no rocking, puzzles that fade as the table turns, no turning shown by itself, no turning over in the performance, only the picture at the end
   fading in and out, and the phone's tip moves no light.
 - **To try it with no crew,** a debug build opens it on made-up puzzles, 1 to 200, with `crossy://debug?floor=1`.
   Three fingers tapped on the floor show how long its frames take. `FLOOR_STILLS=<folder> swift test --filter

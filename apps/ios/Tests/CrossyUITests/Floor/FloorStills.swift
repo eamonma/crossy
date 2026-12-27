@@ -14,13 +14,29 @@
     /// FLOOR_STILLS=<folder> swift test --filter FloorStills
     @MainActor
     final class FloorStills: XCTestCase {
-        static let frame = FloorFrame(size: SIMD2(440, 956), top: 116, left: 12, bottom: 146, right: 12)
+        nonisolated static let frame = FloorFrame(size: SIMD2(440, 956), top: 116, left: 12, bottom: 146, right: 12)
 
         struct Still {
             let name: String
             let count: Int
             let isDark: Bool
+            var frame = FloorStills.frame
             var pose: (inout FloorWorld) -> Void = { _ in }
+        }
+        nonisolated static let small = FloorFrame(size: SIMD2(375, 667), top: 116, left: 12, bottom: 112, right: 12)
+        /// The table up, and turned back far enough for some to have gone, on a small phone and a large one.
+        static let tables: [Still] = [1, 3, 10, 25, 200].flatMap { count in
+            [(false, small, "small"), (true, small, "small"), (false, frame, "large"), (true, frame, "large")].flatMap { isDark, frame, size in
+                let name = "tables-\(count)-\(isDark ? "night" : "day")-\(size)"
+                return [
+                    Still(name: "\(name)-rest", count: count, isDark: isDark, frame: frame),
+                    Still(name: "\(name)-up", count: count, isDark: isDark, frame: frame, pose: after(2) { world in
+                        world.raiseTable(true)
+                        world.setSound(isDark)
+                    }),
+                    Still(name: "\(name)-back", count: count, isDark: isDark, frame: frame, pose: after(4) { $0.turnBack(to: count - max(1, min(5, count / 3))) }),
+                ]
+            }
         }
         static let all: [Still] = [
             Still(name: "25-day", count: 25, isDark: false) { $0.send(to: 6) },
@@ -75,7 +91,7 @@
                 })
             }
         }
-        static let small: [Still] = [
+        static let few: [Still] = [
             Still(name: "held-mini-day", count: 25, isDark: false, pose: after(3) { $0.takeUp(7) }),
             Still(name: "held-200-night", count: 200, isDark: true, pose: after(3) { $0.takeUp(150) }),
         ]
@@ -101,7 +117,7 @@
         func test_stills() async throws {
             guard let folder = ProcessInfo.processInfo.environment["FLOOR_STILLS"] else { throw XCTSkip("not asked for") }
             let only = ProcessInfo.processInfo.environment["FLOOR_ONLY"]
-            for still in Self.all + Self.counts + Self.small + Self.held + Self.table + Self.playing where only.map({ still.name.contains($0) }) ?? true {
+            for still in Self.all + Self.counts + Self.few + Self.held + Self.table + Self.tables + Self.playing where only.map({ still.name.contains($0) }) ?? true {
                 try await draw(still, to: URL(fileURLWithPath: folder))
             }
         }
@@ -126,7 +142,8 @@
                     FloorCard(said: words.puzzle(tiles[7]!), isDark: isDark)
                     FloorCard(said: words.puzzle(tiles[8]!, isUp: true), isDark: isDark, button: Copy.crews.page.openPuzzle)
                     FloorCard(said: words.closed(tiles[5]!), isDark: isDark)
-                    FloorCard(said: FloorWords.table(25), isDark: isDark)
+                    FloorCard(said: FloorWords.table(25), room: FloorWords.longest(tiles), isDark: isDark)
+                    FloorCard(said: FloorWords.night(8, of: 25, newest: tiles[8]), room: FloorWords.longest(tiles), isDark: isDark)
                     FloorCard(said: words.animal(tiles[4]!)!, isDark: isDark)
                     FloorCard(said: FloorSaid(Copy.crews.laid.soundOn), isDark: isDark)
                 }
@@ -138,7 +155,63 @@
             }
         }
 
-        private func draw(_ still: Still, to folder: URL) async throws {
+        /// The table turned by a finger, let go, and home again, one picture every twelfth of a second or so, and
+        /// where the table was in each frame between them.
+        func test_turning() async throws {
+            guard let folder = ProcessInfo.processInfo.environment["FLOOR_STILLS"] else { throw XCTSkip("not asked for") }
+            let to = URL(fileURLWithPath: folder)
+            for (count, isDark) in [(3, false), (25, true)] {
+                let (renderer, made) = try await ready(Still(name: "", count: count, isDark: isDark))
+                var world = made
+                world.raiseTable(true)
+                for _ in 0..<240 { world.step(1 / 120) }
+                let (middle, radius) = world.tableSeen
+                func finger(_ angle: Float) -> SIMD2<Float> { middle + SIMD2(cos(angle), sin(angle)) * radius * 0.8 }
+                var (angle, table) = (Float.pi / 2, "frame  middle x  middle y  radius  finger  table  puzzles\n")
+                world.takeTable(at: finger(angle))
+                let far = Int(min(Float(count) / 12 * 2 * .pi, 3.6) / 1.6 * 120)
+                var shot = 0
+                for frame in 0..<far + 300 {
+                    if frame < far {
+                        angle -= 1.6 / 120
+                        world.turnTable(to: finger(angle))
+                    } else if frame == far {
+                        world.letGoTable(at: finger(angle), speed: .zero)
+                    }
+                    world.step(1 / 120)
+                    let seen = world.tableSeen
+                    let row = [seen.at.x, seen.at.y, seen.radius, angle - .pi / 2, world.turning.turn].map { String(format: "%8.3f", $0) }
+                    table += String(format: "%5d ", frame) + row.joined(separator: " ") + "  \(world.shown)\n"
+                    guard frame % ((far + 300) / 14) == 0 else { continue }
+                    let image = await FloorGlimpse.image(of: world, by: renderer, scale: 2)
+                    try write(image, String(format: "turning-%d-%02d", count, shot), to)
+                    shot += 1
+                }
+                try table.write(to: to.appendingPathComponent("turning-\(count).txt"), atomically: true, encoding: .utf8)
+            }
+            // The bell, pressed.
+            var (renderer, world) = try await ready(Still(name: "", count: 3, isDark: false))
+            for shot in 0..<6 {
+                if shot == 1 { world.pressBell(true) }
+                if shot == 3 {
+                    world.pressBell(false)
+                    world.setSound(true)
+                }
+                for _ in 0..<(shot == 3 ? 4 : 9) { world.step(1 / 120) }
+                try write(await FloorGlimpse.image(of: world, by: renderer, scale: 2), "bell-\(shot)", to)
+            }
+            // Less motion: they fade.
+            (renderer, world) = try await ready(Still(name: "", count: 10, isDark: false))
+            world.isCalm = true
+            world.turnBack(to: 7)
+            while world.shown > 7 { world.step(1 / 120) }
+            for shot in 0..<4 {
+                try write(await FloorGlimpse.image(of: world, by: renderer, scale: 2), "fade-\(shot)", to)
+                for _ in 0..<9 { world.step(1 / 120) }
+            }
+        }
+
+        private func ready(_ still: Still) async throws -> (FloorRenderer, FloorWorld) {
             guard let device = MTLCreateSystemDefaultDevice(), let renderer = FloorRenderer(device: device) else {
                 throw XCTSkip("no Metal device")
             }
@@ -149,11 +222,17 @@
             renderer.lay(puzzles, chairs: FloorFixture.chairs)
             let plan = FloorPlan(puzzles.map(\.stone))
             var world = FloorWorld(plan: plan, tones: puzzles.map { $0.tone(look.people) })
-            world.frame = Self.frame
+            world.frame = still.frame
             world.isDark = still.isDark
             world.stand(FloorLaid(puzzles.map(\.stone), puzzles).standing())
             for one in world.herd { renderer.add(one.kind, picture: try XCTUnwrap(FloorPicture.porcelain(one.kind))) }
             for _ in 0..<600 where world.step(1 / 120) {}
+            return (renderer, world)
+        }
+        private func draw(_ still: Still, to folder: URL) async throws {
+            let (renderer, made) = try await ready(still)
+            var world = made
+            let look = FloorLook(still.isDark ? .observatory : .studio)
             still.pose(&world)
             if Self.all.contains(where: { $0.name == still.name }) { for _ in 0..<1200 where world.step(1 / 120) {} }
             renderer.press(

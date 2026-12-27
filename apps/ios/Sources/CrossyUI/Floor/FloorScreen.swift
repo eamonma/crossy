@@ -4,6 +4,7 @@
 
 #if os(iOS)
     import CrossyCopy
+    import CrossyFloor
     import CrossyProtocol
     import SwiftUI
 
@@ -27,6 +28,8 @@
         @State private var holder = Holder()
         @State private var times: FloorTimes.Told?
         @State private var drawnAt: CGFloat = 0
+        /// What the card has room for while the table is turned.
+        @State private var room: FloorSaid?
         /// What a screen reader is on. Nil is anything but the table.
         @AccessibilityFocusState private var isOnTable: Bool
         @Environment(\.accessibilityReduceMotion) private var reducesMotion
@@ -77,6 +80,7 @@
                     if showsTimes || sight.hasGivenUp || sight.waited > 2.5 { FloorStepsReadout(steps: sight.steps) }
                 }
             #endif
+            .onChange(of: tiles.count, initial: true) { room = tiles.isEmpty ? nil : FloorWords.longest(tiles) }
             .onAppear { floor.show(true) }
             .onDisappear { floor.show(false) }
             .defersSystemGestures(on: .all)
@@ -113,12 +117,20 @@
             }
         }
 
+        private var isTurning: Bool {
+            if case .table = sight.looking { return !sight.hasRung }
+            return false
+        }
+
         @ViewBuilder private var card: some View {
             if let said, !sight.isPlaying, !sight.hasGivenUp {
                 // In the hand, a puzzle the reader was there for has the way into its room said, and to press.
                 let opens = sight.held.flatMap(tile).flatMap { $0.open ? Copy.crews.page.openPuzzle : nil }
-                FloorCard(said: said, isDark: ground.isDark, button: opens) { floor.goThrough() }
-                    .padding(.horizontal, 16)
+                FloorCard(said: said, room: isTurning ? room : nil, isDark: ground.isDark, button: opens) { floor.goThrough() }
+                    .padding(.leading, 16)
+                    // The bell stands beside it.
+                    .padding(.trailing, CGFloat(FloorBell.inset + FloorBell.wide) + 10)
+                    .frame(maxWidth: .infinity)
                     .padding(.bottom, 18)
                     .transition(.opacity)
                     // The list has all of it.
@@ -157,9 +169,9 @@
                     .accessibilityActions {
                         Button(Copy.crews.laid.playAll) { floor.playAll() }
                         if sight.isNear { Button(Copy.crews.laid.showAll) { floor.showAll() } }
-                        Button(Copy.crews.laid.sound) { floor.setSound(!sight.hasSound) }
                     }
                     .accessibilityFocused($isOnTable)
+                Toggle(Copy.crews.laid.sound, isOn: Binding { sight.hasSound } set: { floor.setSound($0) })
                 ForEach((0..<count).reversed(), id: \.self) { index in
                     if let tile = tile(index) {
                         Button(words.all(tile)) { floor.takeUp(index) }
