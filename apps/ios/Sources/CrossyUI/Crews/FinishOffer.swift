@@ -13,26 +13,29 @@ import SwiftUI
 public struct CrewFinishRoom {
     let crews: CrewsModel
     let gameId: String
-    /// The crew the room is of, for somebody in it.
-    let crew: CrewBrief?
+    /// The puzzle's title, where it has one.
+    let title: String?
+    let room: CrewRoom
     let onNext: (NextGame) -> Void
     let onCrew: (String) -> Void
 
     public init(
-        crews: CrewsModel, gameId: String, crew: CrewBrief?, onNext: @escaping (NextGame) -> Void,
+        crews: CrewsModel, gameId: String, title: String?, room: CrewRoom, onNext: @escaping (NextGame) -> Void,
         onCrew: @escaping (String) -> Void
     ) {
         self.crews = crews
         self.gameId = gameId
-        self.crew = crew
+        self.title = title
+        self.room = room
         self.onNext = onNext
         self.onCrew = onCrew
     }
 
-    @MainActor func finished(_ store: GameStore) -> FinishedRoom? {
+    @MainActor func finished(_ store: GameStore, _ puzzle: GridPuzzle) -> FinishedRoom? {
         guard let completedAt = store.completedAt else { return nil }
         return FinishedRoom(
             gameId: gameId, completedAt: completedAt,
+            puzzle: CrewWords.puzzle(title, cols: puzzle.cols, rows: puzzle.rows),
             people: store.participants.map { seat in
                 NextGame.Person(
                     // The offline walk's room calls the reader by a name of its own.
@@ -40,7 +43,7 @@ public struct CrewFinishRoom {
                     avatarUrl: seat.avatarUrl,
                     slot: IdentityRoster.slot(forWireColor: seat.color) ?? IdentityRoster.slot(for: seat.userId),
                     role: seat.role)
-            }, crew: crew)
+            }, room: room)
     }
 }
 
@@ -68,8 +71,8 @@ struct MakeCrewForm: View {
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(room: FinishedRoom, crews: CrewsModel, onDone: @escaping (MakeCrewModel.Made?) -> Void) {
-        _model = State(initialValue: MakeCrewModel(room: room, crews: crews))
+    init(_ model: MakeCrewModel, onDone: @escaping (MakeCrewModel.Made?) -> Void) {
+        _model = State(initialValue: model)
         self.onDone = onDone
     }
 

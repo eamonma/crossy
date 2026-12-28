@@ -118,6 +118,37 @@ public struct CrewBrief: Sendable, Equatable, Codable {
     }
 }
 
+/// `crew` of `GET /games/{id}`: the crew a room's puzzle is in, for somebody in it.
+public struct RoomCrew: Sendable, Equatable, Codable {
+    public let brief: CrewBrief
+    /// The reader may take the puzzle out of the crew. False from a server that has no way to.
+    public let canRemovePuzzle: Bool
+
+    public var crewId: String { brief.crewId }
+    public var people: [CrewPerson] { brief.people }
+
+    public init(brief: CrewBrief, canRemovePuzzle: Bool) {
+        self.brief = brief
+        self.canRemovePuzzle = canRemovePuzzle
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case canRemovePuzzle
+    }
+
+    public init(from decoder: any Decoder) throws {
+        brief = try CrewBrief(from: decoder)
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        canRemovePuzzle = try o.decodeIfPresent(Bool.self, forKey: .canRemovePuzzle) ?? false
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        try brief.encode(to: encoder)
+        var o = encoder.container(keyedBy: CodingKeys.self)
+        try o.encode(canRemovePuzzle, forKey: .canRemovePuzzle)
+    }
+}
+
 /// A crew by its name alone: on a row of `GET /games`, and for somebody removed from it.
 public struct CrewName: Sendable, Equatable, Codable {
     public let crewId: String
@@ -273,16 +304,21 @@ public struct CrewPuzzleSolved: Sendable, Equatable, Decodable {
     public let completedAt: String
     /// The caller has a seat in the room and can go in.
     public let open: Bool
+    /// The caller may take the puzzle out of the crew. False from a server that has no way to.
+    public let canRemovePuzzle: Bool
 
-    public init(face: CrewPuzzleFace, solve: CrewSolve, completedAt: String, open: Bool) {
+    public init(
+        face: CrewPuzzleFace, solve: CrewSolve, completedAt: String, open: Bool, canRemovePuzzle: Bool = false
+    ) {
         self.face = face
         self.solve = solve
         self.completedAt = completedAt
         self.open = open
+        self.canRemovePuzzle = canRemovePuzzle
     }
 
     private enum CodingKeys: String, CodingKey {
-        case completedAt, open
+        case completedAt, open, canRemovePuzzle
     }
 
     public init(from decoder: any Decoder) throws {
@@ -291,6 +327,7 @@ public struct CrewPuzzleSolved: Sendable, Equatable, Decodable {
         solve = try CrewSolve(from: decoder)
         completedAt = try o.time(forKey: .completedAt)
         open = try o.decode(Bool.self, forKey: .open)
+        canRemovePuzzle = try o.decodeIfPresent(Bool.self, forKey: .canRemovePuzzle) ?? false
     }
 }
 
@@ -453,9 +490,44 @@ public struct CrewPage: Sendable, Equatable, Decodable {
     }
 }
 
-/// `POST /crews`, `PATCH /crews/{id}`, `POST /crews/{id}/people`.
+/// `PATCH /crews/{id}`.
 public struct CrewAnswer: Sendable, Equatable, Decodable {
     public let crew: Crew
+}
+
+/// Which crew has the puzzle of a finished room.
+public enum PuzzleIn: Sendable, Equatable {
+    case crew(RoomCrew)
+    /// None that the caller is in. There may be another, and they are not told.
+    case nowhere
+    /// A server from before puzzles could be added by themselves does not say.
+    case unsaid
+}
+
+/// `POST /crews`, `POST /crews/{id}/people`.
+public struct CrewAndPuzzle: Sendable, Equatable, Decodable {
+    public let crew: Crew
+    /// Where the puzzle of `fromGameId` is now. Another press may have put it in another crew.
+    public let puzzleIn: PuzzleIn
+
+    public init(crew: Crew, puzzleIn: PuzzleIn) {
+        self.crew = crew
+        self.puzzleIn = puzzleIn
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case crew, puzzleIn
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let o = try decoder.container(keyedBy: CodingKeys.self)
+        crew = try o.decode(Crew.self, forKey: .crew)
+        guard o.contains(.puzzleIn) else {
+            puzzleIn = .unsaid
+            return
+        }
+        puzzleIn = try o.decodeIfPresent(RoomCrew.self, forKey: .puzzleIn).map(PuzzleIn.crew) ?? .nowhere
+    }
 }
 
 /// `POST /crews/{id}/link`.

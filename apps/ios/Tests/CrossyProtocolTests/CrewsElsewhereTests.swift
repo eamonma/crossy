@@ -85,6 +85,12 @@ final class CrewsElsewhereTests: XCTestCase {
         XCTAssertEqual(view.crew?.people.map(\.slot), [2])
         XCTAssertEqual(
             try JSONDecoder().decode(GameView.self, from: JSONEncoder().encode(view)), view)
+        XCTAssertEqual(view.crew?.canRemovePuzzle, false, "a server that has no way to")
+        for (said, may) in [(true, true), (false, false), (NSNull(), false)] as [(Any, Bool)] {
+            let said = crew.merging(["canRemovePuzzle": said]) { $1 }
+            let view = try JSONDecoder().decode(GameView.self, from: fixture("game-view", ["crew": said]))
+            XCTAssertEqual(view.crew?.canRemovePuzzle, may)
+        }
         for nothing in [NSNull(), "c-1"] as [Any] {
             let view = try JSONDecoder().decode(
                 GameView.self, from: fixture("game-view", ["crew": nothing]))

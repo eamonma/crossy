@@ -54,6 +54,9 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
     private var crewList: [Crew] = []
     private var list = Invitations(waiting: [], passed: [], ended: [], notices: [])
     private var made = 0
+    /// The crew each room's puzzle was added to in this walk, by game.
+    private var puzzles: [String: String] = [:]
+    private var takenOut: Set<String> = []
     private let born = Date()
 
     // MARK: Making people and crews up
@@ -220,6 +223,7 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
         await pause()
         return change(crewId) { $0 }.map { crew in
             let by = Array(crew.people.filter { !$0.asked }.prefix(4).map(\.userId))
+            let gone = lock.withLock { takenOut }
             let games =
                 crew.lastSolvedAt == nil
                 ? []
@@ -227,8 +231,8 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
                     .map { title, ago, seconds in
                         CrewPuzzleSolved(
                             face: Self.face("s-\(title)", title), solve: CrewSolve(seconds: seconds, by: by, others: 0),
-                            completedAt: Self.time(ago), open: true)
-                    }
+                            completedAt: Self.time(ago), open: true, canRemovePuzzle: seconds != 4320)
+                    }.filter { !gone.contains($0.face.gameId) }
             return CrewPage(
                 crew: crew, link: CrewLink(address: "https://crossy.party/crew/mM3nq0aVt8Lx2cYb7RkQzA"),
                 games: games, nextBefore: nil)
@@ -244,7 +248,7 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
         .success(CrewTiles(tiles: [], stones: nil, nextBefore: nil))
     }
 
-    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<Crew> {
+    func makeCrew(_ body: MakeCrewRequest) async -> CrewsAnswer<CrewAndPuzzle> {
         await pause()
         if LaunchFacts.value("i3CrewsNew") == "refused" { return .failure(CrewsFailure(.notOpen)) }
         return lock.withLock {
@@ -259,19 +263,48 @@ final class FixtureCrews: CrewsPort, @unchecked Sendable {
                 madeBy: Self.you, canRemove: Self.you, you: .init(invitations: .on, asked: asked.map(\.userId)),
                 on: [], lastSolvedAt: body.fromGameId == nil ? nil : Self.time(0))
             crewList.insert(crew, at: 0)
-            return .success(crew)
+            return .success(CrewAndPuzzle(crew: crew, puzzleIn: put(body.fromGameId, in: crew)))
         }
     }
 
-    func addPeople(to crewId: String, _ body: AddPeopleRequest) async -> CrewsAnswer<Crew> {
+    /// A puzzle in no crew joins this one. Called with the lock held.
+    private func put(_ gameId: String?, in crew: Crew) -> PuzzleIn {
+        guard let gameId else { return .nowhere }
+        let has = puzzles[gameId].flatMap { id in crewList.first { $0.crewId == id } } ?? crew
+        puzzles[gameId] = has.crewId
+        return .crew(RoomCrew(brief: has.brief, canRemovePuzzle: true))
+    }
+
+    func removePuzzle(_ gameId: String, from crewId: String) async -> CrewsAnswer<Void> {
         await pause()
-        return change(crewId) { crew in
+        lock.withLock {
+            if puzzles[gameId] == crewId { puzzles[gameId] = nil }
+            takenOut.insert(gameId)
+        }
+        return .success(())
+    }
+
+    func room(_ gameId: String) async -> CrewsAnswer<CrewRoom> {
+        await pause()
+        return .success(
+            lock.withLock {
+                let crew = puzzles[gameId].flatMap { id in crewList.first { $0.crewId == id } }
+                return CrewRoom(crew: crew.map { RoomCrew(brief: $0.brief, canRemovePuzzle: true) })
+            })
+    }
+
+    func addPeople(to crewId: String, _ body: AddPeopleRequest) async -> CrewsAnswer<CrewAndPuzzle> {
+        await pause()
+        let answer = change(crewId) { crew in
             let new = body.people.map { id in
                 CrewPerson(
                     userId: id, name: id.prefix(1).uppercased() + id.dropFirst(), avatarUrl: nil, slot: 9,
                     joinedAt: nil, asked: true)
             }
             return crew.with(people: crew.people + new)
+        }
+        return answer.map { crew in
+            lock.withLock { CrewAndPuzzle(crew: crew, puzzleIn: put(body.fromGameId, in: crew)) }
         }
     }
 

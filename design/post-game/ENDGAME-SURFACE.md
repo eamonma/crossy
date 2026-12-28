@@ -877,9 +877,9 @@ other looks and are rejected.
 - **Ink.** The row on the line is in full ink; rows away from it fall to QUIET over
   40 pt.
 - **After the last row** come what everyone was like (`PERSONALITIES.md`), a square in the margin where a
-  row has its time and a hairline between two people, and then the next puzzle. The type is the page's: a
-  headline at SENTENCE, everything after it at 17, and buttons at 15 semibold in capsules 44 pt tall. One
-  button is filled with ink, the first of the next puzzle's.
+  row has its time and a hairline between two people, then this puzzle and a crew, and then the next puzzle.
+  The type is the page's: a headline at SENTENCE, everything after it at 17, and buttons at 15 semibold in
+  capsules 44 pt tall. One button is filled with ink, the first thing the page asks (`ENDGAME.md` 5.10).
 - **Edges.** The page runs under the running line with a fade, and on under the bar.
 - **The one bar** (owner ruling 2026-12-12). The bar belongs to the room, not to a view:
   full width inside 16 pt margins, two points over the home indicator's band, 52 pt tall at

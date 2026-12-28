@@ -13,7 +13,7 @@
 
     @MainActor
     final class FinishedRoomTests: XCTestCase {
-        private func crews() async -> (CrewsModel, CrewBrief) {
+        private func crews() async -> (CrewsModel, RoomCrew) {
             let server = CrewsStandIn()
             UserDefaults.standard.removePersistentDomain(forName: "FinishedRoomTests")
             let crews = CrewsModel(
@@ -25,7 +25,7 @@
             server.crewList = .success([crew])
             crews.account(people[0].userId, features: ["crews"])
             await crews.reload()
-            return (crews, crew.brief)
+            return (crews, RoomCrew(brief: crew.brief, canRemovePuzzle: false))
         }
 
         /// The last thing to press, at the end of the page: its own height over what the page keeps clear of
@@ -63,6 +63,39 @@
             XCTAssertEqual(rig.chosen, [])
             await rig.press(120, last(rig))
             XCTAssertEqual(rig.chosen.map(\.crewId), ["sun"])
+        }
+
+        /// The row over the next puzzle's. Its words are no press: whoever in the crew was not there will see who
+        /// solved what.
+        func test_thePuzzleIsAddedByItsButtonAlone_whereTheButtonIsDrawn() async throws {
+            let server = CrewsStandIn()
+            UserDefaults.standard.removePersistentDomain(forName: "FinishedRoomTests")
+            let crews = CrewsModel(
+                port: server, shelf: CrewsShelfStore(UserDefaults(suiteName: "FinishedRoomTests")!))
+            let people = EndgameFixtures.room("five").members.enumerated().map {
+                Sample.person($0.element.userId, $0.element.name, slot: $0.offset)
+            }
+            let crew = Sample.crew("sun", name: "Sunday crew", people)
+            server.crewList = .success([crew])
+            server.made = .success(crew)
+            server.puzzleIn = .crew(RoomCrew(brief: crew.brief, canRemovePuzzle: true))
+            crews.account(people[0].userId, features: ["crews"])
+            await crews.reload()
+
+            let rig = await FinishedRoomRig(crews: crews).settled()
+            await rig.drag(by: -900)
+            // A button over the next puzzle's button, its question and the space between the rows.
+            let button = last(rig) - 100
+            await rig.press(120, button - 44)
+            XCTAssertEqual(server.calls("add"), [], "the question")
+            await rig.press(330, button)
+            XCTAssertEqual(server.calls("add"), [], "beside the button")
+            await rig.press(120, button)
+            XCTAssertEqual(server.calls("add"), ["add sun "])
+            XCTAssertEqual(rig.chosen, [])
+            await rig.press(100, button)
+            await rig.rest()
+            XCTAssertEqual(server.calls("takeOut"), ["takeOut g sun"], "Undo, where the button was")
         }
 
         /// The bar's own glass, and the page under it to the screen's edge.

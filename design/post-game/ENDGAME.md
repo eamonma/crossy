@@ -1192,7 +1192,12 @@ On an iPhone the system's own scroll view moves the page, so the finger's speed 
 between the log and what follows, and the end of the page stretches and springs back
 (`EndgamePageScroll.swift`, ENDGAME-SURFACE section 2.4). The next puzzle there has its question at the
 rows' size in semibold and the crew pages' buttons under it: the first filled with ink, the rest quiet
-capsules, each a finger tall. It has no picture.
+capsules, each a finger tall. It has no picture. The puzzle that was solved has a row of the same kind before
+it, while the reader can add the puzzle to a crew or take it out of one (`PROTOCOL.md` section 12d,
+`Crews/FinishPuzzle.swift`). Only its button adds the puzzle, not a press on its words, since people who were
+not there will see who solved what. A crew that has the puzzle is a plain sentence with Undo, or later the way
+out. One button on the page is filled: an invitation's, then the one crew's that can have the puzzle, then the
+next puzzle's.
 
 On the web this is `logScroll.ts` (the arithmetic) and `Tail.tsx`. The picks' list goes on the same way
 and opens at the same place. On a phone's page shorter than the room needs, the board gives up height at
