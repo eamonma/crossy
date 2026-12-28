@@ -13,6 +13,7 @@ import {
   DEFAULT_ALGORITHMS,
   DEFAULT_ANONYMOUS_CLAIM,
   DEFAULT_AUDIENCE,
+  DEFAULT_AVATAR_HOSTS,
   DEFAULT_AVATAR_KEYS,
   DEFAULT_CLOCK_TOLERANCE_SEC,
   DEFAULT_EMAIL_CLAIM,
@@ -79,6 +80,11 @@ export interface JwksAuthConfig {
    */
   readonly avatarKeys?: readonly string[];
   /**
+   * Exact, lowercase host names a provider avatar may come from besides Discord's CDN. Defaults to
+   * none.
+   */
+  readonly avatarHosts?: readonly string[];
+  /**
    * The top-level claim carrying the account email, read only to derive a Gravatar URL when no
    * provider avatar is present. Defaults to `email`.
    */
@@ -126,6 +132,7 @@ export async function createJwksAuthPort(
   const metadataClaim = config.metadataClaim ?? DEFAULT_METADATA_CLAIM;
   const nameKeys = config.nameKeys ?? DEFAULT_NAME_KEYS;
   const avatarKeys = config.avatarKeys ?? DEFAULT_AVATAR_KEYS;
+  const avatarHosts = config.avatarHosts ?? DEFAULT_AVATAR_HOSTS;
   const emailClaim = config.emailClaim ?? DEFAULT_EMAIL_CLAIM;
   const algorithms = config.algorithms ?? DEFAULT_ALGORITHMS;
   const clockToleranceSec =
@@ -148,6 +155,7 @@ export async function createJwksAuthPort(
     metadataClaim,
     nameKeys,
     avatarKeys,
+    avatarHosts,
     emailClaim,
   };
 

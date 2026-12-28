@@ -120,11 +120,17 @@ export const DEFAULT_NAME_KEYS: readonly string[] = [
 /**
  * The candidate keys, in priority order, for a provider avatar inside the metadata claim. GoTrue's
  * Discord mapping populates `avatar_url`; `picture` is the OIDC-standard fallback other providers
- * (Apple, Google) use. The first key whose value is a non-empty string is taken verbatim as the
- * avatar URL; non-string or empty values are skipped and an exhausted list falls through to the
- * Gravatar derivation (DESIGN.md §8). Overridable so a different issuer can name it otherwise.
+ * (Apple, Google) use. The first key whose value is an accepted avatar URL (avatar-url.ts) wins;
+ * any other value is skipped and an exhausted list falls through to the Gravatar derivation (DESIGN.md §8). Overridable so a different issuer can name it otherwise.
  */
 export const DEFAULT_AVATAR_KEYS: readonly string[] = ["avatar_url", "picture"];
+
+/**
+ * The default extra hosts a provider avatar may come from: none. Discord's CDN is built into the
+ * check (avatar-url.ts); an issuer whose avatars live elsewhere adds that host via config
+ * (DESIGN.md §8).
+ */
+export const DEFAULT_AVATAR_HOSTS: readonly string[] = [];
 
 /**
  * The claim name carrying the account email, read only to derive a Gravatar URL when the provider
