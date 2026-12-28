@@ -35,33 +35,6 @@ final class EndgameTailTests: XCTestCase {
         XCTAssertEqual(none, .none)
     }
 
-    // MARK: - Under a finger
-
-    func test_downThePageItGivesAtItsEnd() {
-        XCTAssertEqual(tall.drag(from: 30, by: -60).past, 90)
-        XCTAssertEqual(tall.drag(from: 30, by: -60).log, 0)
-        let beyond = tall.drag(from: tall.most, by: -100)
-        XCTAssertGreaterThan(beyond.past, tall.most)
-        XCTAssertLessThan(beyond.past, tall.most + 40)
-    }
-
-    func test_upThePageTheSameFingerGoesOnIntoTheSolve() {
-        XCTAssertEqual(tall.drag(from: 90, by: 60), .init(past: 30, log: 0))
-        XCTAssertEqual(tall.drag(from: 90, by: 130), .init(past: 0, log: -40))
-    }
-
-    // MARK: - Let go
-
-    func test_letGoShortOfHomeItComesHome_andPastItItStaysWhereItIs() {
-        XCTAssertEqual(tall.lets(goAt: tall.home - 10), .past(tall.home))
-        XCTAssertEqual(tall.lets(goAt: tall.home + 25), .past(tall.home + 25))
-        XCTAssertEqual(tall.lets(goAt: 4000), .past(tall.most))
-    }
-
-    func test_thrownUpThePageItGoesIntoTheSolve() {
-        XCTAssertEqual(tall.lets(goAt: -300), .log(-300))
-    }
-
     /// The sentence opened or closed, or the titles came in.
     func test_whenThePageChangesWhoeverIsHomeStaysHome_andNobodyIsLeftPastTheEnd() {
         let shorter = EndgameTail(line: 150, clear: 0, row: 44, hang: 27, end: 53, tail: 150, floor: 296)
@@ -94,28 +67,27 @@ final class EndgameTailTests: XCTestCase {
         XCTAssertEqual(tall.shows(foot: 290, floor: 296, head: 145, clear: 58, from: 31), 31, "or nothing at all")
     }
 
+    /// Somebody's line opens under their row as the one over it closes: the row that was pressed stays put.
+    func test_aPressedRowStaysUnderTheFinger_whateverChangesSizeOverIt() {
+        // The row began 170 down the tail and, with 45 gone from over it, now begins 125 down. The tail
+        // begins 176 down the page.
+        let past = tall.holds(was: 170, head: 125, foot: 214, top: 176, floor: 296, clear: 63, from: 110)
+        XCTAssertEqual(past, 110 + 125 - 170 + 29, "it goes with the row, and then up by what is under the bar")
+        XCTAssertEqual(
+            tall.holds(was: 170, head: 170, foot: 214, top: 176, floor: 296, clear: 63, from: 110), 110,
+            "nothing changed and all of it is in sight")
+    }
+
+    func test_aPressedRowComesNoHigherThanUnderTheTitles() {
+        let past = tall.holds(was: 20, head: 20, foot: 300, top: 176, floor: 296, clear: 63, from: 40)
+        XCTAssertEqual(176 - past + 20, 63)
+    }
+
     /// A screen reader's place is over the bar and under the titles.
     func test_aScreenReaderIsNeverLeftBehindTheBar_norUnderTheTitles() {
         XCTAssertEqual(tall.brings(head: 300, foot: 320, floor: 296, clear: 58, from: 31), 55)
         XCTAssertEqual(tall.brings(head: 20, foot: 44, floor: 296, clear: 58, from: 100), 62)
         XCTAssertEqual(tall.brings(head: -90, foot: -60, floor: 296, clear: 58, from: 100), tall.home)
         XCTAssertEqual(tall.brings(head: 100, foot: 124, floor: 296, clear: 58, from: 70), 70)
-    }
-
-    // MARK: - On its way
-
-    func test_aGlideIsInterruptedWhereItStands() {
-        var glide = EndgameTailGlide()
-        glide.go(to: 100, at: 10, over: 0.4)
-        XCTAssertEqual(glide.at(10), 0)
-        XCTAssertEqual(glide.at(10.4), 100)
-        let half = glide.at(10.2)
-        XCTAssertGreaterThan(half, 0)
-        XCTAssertLessThan(half, 100)
-        glide.go(to: 0, at: 10.2, over: 0.4)
-        XCTAssertEqual(glide.at(10.2), half, accuracy: 1e-9)
-        glide.hold(at: 42)
-        XCTAssertEqual(glide.at(99), 42)
-        XCTAssertEqual(glide.to, 42)
     }
 }

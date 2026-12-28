@@ -5,7 +5,7 @@ import XCTest
 @testable import CrossyUI
 
 // What everyone was like as this phone says it (design/post-game/PERSONALITIES.md): the reader's own
-// sentence, everyone else's as one sentence with a part for each person, and whose squares are lit.
+// sentence, a line for everyone else, and whose squares are lit.
 
 final class PersonalitiesToldTests: XCTestCase {
     private func said(_ id: String, _ name: String, _ line: String = "Placed 12 squares.") -> PersonalitySaid {
@@ -20,8 +20,8 @@ final class PersonalitiesToldTests: XCTestCase {
         ]
     }
 
-    private func text(_ told: PersonalitiesTold) -> String {
-        told.everyone(nameOf: { self.names[$0] }).map(\.text).joined()
+    private func text(_ told: PersonalitiesTold) -> [String] {
+        told.others(nameOf: { self.names[$0] }).map(\.text)
     }
 
     // MARK: - The words
@@ -32,41 +32,37 @@ final class PersonalitiesToldTests: XCTestCase {
             PersonalitiesTold(four, me: "u1", tonight: false)?.yours, "You were a meddler in this puzzle.")
     }
 
-    func test_everyoneIsYouFirstAndThenTheOrderSent() throws {
+    func test_everyoneElseIsInTheOrderSent() throws {
         let told = try XCTUnwrap(PersonalitiesTold(four, me: "u1", tonight: true))
         XCTAssertEqual(
             text(told),
-            "You were a meddler tonight. Sena was a metronome, Ivo was a homebody, and Dario was a late bloomer."
-        )
-        XCTAssertEqual(
-            told.everyone(nameOf: { self.names[$0] }).compactMap(\.userId), ["u1", "u2", "u3", "u4"],
-            "each person's part can be pressed, and nothing between them")
+            ["Sena was a metronome", "Ivo was a homebody", "Dario was a late bloomer"])
+        XCTAssertEqual(told.others(nameOf: { self.names[$0] }).map(\.userId), ["u2", "u3", "u4"])
     }
 
     func test_twoOfOneKindAreEachSaidWhole() throws {
         let told = try XCTUnwrap(
             PersonalitiesTold([said("u2", "a wanderer"), said("u3", "a wanderer")], me: nil, tonight: false))
-        XCTAssertEqual(text(told), "Sena was a wanderer and Ivo was a wanderer.")
+        XCTAssertEqual(text(told), ["Sena was a wanderer", "Ivo was a wanderer"])
     }
 
     func test_somebodyWhoPlacedNothingReadsEveryoneElsesAtOnce() throws {
         let told = try XCTUnwrap(PersonalitiesTold(four, me: "u9", tonight: true))
         XCTAssertNil(told.mine)
-        XCTAssertTrue(text(told).hasPrefix("Sena was a metronome, Mara was a meddler"))
+        XCTAssertEqual(text(told).prefix(2), ["Sena was a metronome", "Mara was a meddler"])
         XCTAssertTrue(told.shows(open: false), "with none of their own there is nothing to open")
     }
 
     func test_somebodyWhoLeftIsSomeone() throws {
         let told = try XCTUnwrap(
             PersonalitiesTold([said("gone", "a cameo"), said("u1", "a wanderer")], me: "u1", tonight: false))
-        XCTAssertTrue(text(told).hasSuffix("Someone was a cameo."))
+        XCTAssertEqual(text(told), ["Someone was a cameo"])
     }
 
-    func test_aNameThatLooksLikeAMarkOrAFormatIsSetAsWritten() throws {
+    func test_aNameThatLooksLikeAFormatIsSetAsWritten() throws {
         let odd = PersonalitiesTold([said("u2", "a cameo"), said("u3", "a cameo")], me: nil, tonight: false)
-        let text = try XCTUnwrap(odd).everyone(nameOf: { $0 == "u2" ? "1 %@ {people}" : "0, and 1" })
-            .map(\.text).joined()
-        XCTAssertEqual(text, "1 %@ {people} was a cameo and 0, and 1 was a cameo.")
+        let text = try XCTUnwrap(odd).others(nameOf: { $0 == "u2" ? "1 %@ {people}" : "0, and 1" }).map(\.text)
+        XCTAssertEqual(text, ["1 %@ {people} was a cameo", "0, and 1 was a cameo"])
     }
 
     func test_nobodyIsNothingToSay() {

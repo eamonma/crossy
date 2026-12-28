@@ -142,8 +142,8 @@ room is given its own the first time its row is read, by the rules of that day, 
   later visit, one notch under Finished board in the log and scrolling with it (`ENDGAME.md` 5.10).
   Yours is the sentence with its counted line. Everyone, or the other person's name in a room of two,
   opens the whole sentence: you, then everyone by first square, each part washed in that person's board
-  colour. A part is a button: it lights their squares and says their line. One person's line is on
-  screen at a time.
+  colour (on an iPhone a row each, below). A part is a button: it lights their squares and says their
+  line. One person's line is on screen at a time.
 - **The way back** is the same button in the same place under the words. It says Only you while the
   sentence is open, and Escape on the web and Back on Android do the same. Under a sentence longer than
   the page the button stays in sight, with the line about whoever is pressed.
@@ -163,13 +163,21 @@ room is given its own the first time its row is read, by the rules of that day, 
 - **Someone who placed nothing**, a later joiner among them, reads everyone else's at once. They can
   light people's squares too, from the owners the analysis bundle already gives every member.
 - **A quiet phone** shows nothing until its reveal is over, and nothing while a TV plays the room.
-- **On an iPhone** (`apps/ios/Sources/CrossyUI/Personalities/`) the sentence takes the page's text
-  column between the running line and the bar, over the log. The reader's own is a part too: washed
-  in their colour and pressed. "Everyone" and a chevron run on at the end of the counted line. The
-  type steps down until the words fit. A sentence longer than its place is drawn along by the finger,
-  and the rest of a drag down goes to the log. Where a page is too short for all of the sentence, the
-  titles' credits and the finish's offer, the offer loses its picture first and then the credits step
-  aside. Later joiners, and everyone under Reduce Motion, read the sentence at the head of the list.
+- **On an iPhone** (`apps/ios/Sources/CrossyUI/Personalities/`) they are the timeline's own last rows,
+  and nothing is washed. A row of the solve has its time in the margin. One of these has a square there,
+  a word row's own size, in that person's colour with their initial in it: the margin says when, and at
+  the end it says who.
+  - The reader's own is set as a moment is, a headline over its counted line. Everyone else is a row
+    each, a word row tall and at the size of a deck but semibold, ruled off from the next by a hairline
+    out of the board's column line. There is no list sentence: "Ivo was a meddler" stands on its own row
+    (`personality.theirs`).
+  - The whole row is the button. Pressed, its square takes the full colour the board's squares do, its
+    words stay in full ink, everybody else's go quiet, and the counted line opens under it, where a
+    moment's deck is. Until somebody is pressed the line on the page is the reader's.
+  - The row that was pressed stays under the finger while another's line closes over it, and the page goes
+    up only as far as the new line needs.
+  - "Everyone" and "Only you" are one quiet capsule with a chevron, a finger tall, under the rows.
+  - Later joiners, and everyone under Reduce Motion, have the same rows at the foot of the list.
 - **On the TV** each name in the strip gets one line, "a wanderer", once the names are up. No
   numbers and no sentence.
 - **On the share card** each credit is the name and "a wanderer", at every size, with no counted line:

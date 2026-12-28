@@ -296,7 +296,6 @@ final class CopyRatchetTests: XCTestCase {
         // What everyone was like: its words are copy/personality.yaml's.
         "Sources/CrossyUI/Personalities/PersonalityWords.swift",
         "Sources/CrossyUI/Personalities/PersonalityView.swift",
-        "Sources/CrossyUI/Personalities/PersonalityType.swift",
         // The remote (Room/): its words are copy/endgame.yaml's endgame.remote.
         "Sources/CrossyUI/Room/RoomFollower.swift",
         "Sources/CrossyUI/Room/RoomRemote.swift",
