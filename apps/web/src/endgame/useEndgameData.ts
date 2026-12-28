@@ -13,7 +13,7 @@ export interface EndgameSource {
   readonly bearer: Bearer;
 }
 
-const LOADING: EndgameData = { kind: "loading" };
+export const ENDGAME_LOADING: EndgameData = { kind: "loading" };
 
 /**
  * `enabled` gates the reads to a completed game: an ongoing game has no endgame, and both
@@ -27,11 +27,11 @@ export function useEndgameData({
   source: EndgameSource;
   enabled: boolean;
 }): EndgameData {
-  const [data, setData] = useState<EndgameData>(LOADING);
+  const [data, setData] = useState<EndgameData>(ENDGAME_LOADING);
   const { apiBase, gameId, bearer } = source;
 
   useEffect(() => {
-    setData(LOADING);
+    setData(ENDGAME_LOADING);
     if (!enabled) return;
     const signal = { aborted: false };
     void Promise.all([

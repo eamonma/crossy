@@ -1,6 +1,8 @@
-import CrossyFloor
+import CrossyLongPlayer
 import XCTest
 import simd
+
+@testable import CrossyFloor
 
 /// A puzzle taken up into the crystal: how it rises, turns, is pressed until it gives, and goes home.
 final class FloorHeldTests: XCTestCase {
@@ -226,5 +228,124 @@ final class FloorHeldTests: XCTestCase {
 
     func test_withLessMotion_itDoesNotSwing() {
         XCTAssertTrue(rise(calm: true).turns.allSatisfy { $0 == 0 })
+    }
+
+    // MARK: Its back
+
+    /// Its back has a sheen to be played with, so it goes further than its back.
+    func test_itTurnsPastItsBack_andComesHomeToThat() {
+        var world = held()
+        let past = Float(LongPlayer.numbers.hand.past)
+        XCTAssertEqual(past, 0.7)
+        _ = world.pressHand(at: middle(world))
+        world.turnHand(by: SIMD2(world.hand.radius * 9, 0))
+        XCTAssertEqual(world.held!.turn, .pi + past, accuracy: 1e-4)
+        XCTAssertTrue(world.held!.isOver, "and its front does not come round")
+        world.letGoHand(speed: .zero, wasTap: false)
+        world.run(3)
+        XCTAssertEqual(world.held!.turn, .pi, accuracy: 0.02)
+        _ = world.pressHand(at: middle(world))
+        world.turnHand(by: SIMD2(0, world.hand.radius * 9))
+        XCTAssertEqual(world.held!.tip, Float(LongPlayer.numbers.hand.tips), accuracy: 1e-4)
+    }
+    func test_aBackThatIsReady_isThereBeforeItIsSeen() {
+        var world = held()
+        XCTAssertEqual(world.held!.back, 0)
+        world.backReady = 2
+        world.step(1 / 120)
+        XCTAssertEqual(world.held!.back, 1)
+        world.backReady = 1
+        world.step(1 / 120)
+        XCTAssertEqual(world.held!.back, 0, "another puzzle's is not this one's")
+    }
+    func test_aBackThatComesLate_comesUpOnTheClay_andAtOnceWithLessMotion() {
+        for isCalm in [false, true] {
+            var world = held()
+            world.isCalm = isCalm
+            world.turnOver()
+            world.run(2)
+            XCTAssertTrue(world.held!.isOver)
+            world.backReady = 2
+            XCTAssertTrue(world.step(1 / 120), "there is a frame to draw")
+            if isCalm {
+                XCTAssertEqual(world.held!.back, 1)
+            } else {
+                XCTAssertLessThan(world.held!.back, 0.1)
+                world.run(Float(LongPlayer.numbers.hand.comes))
+                XCTAssertEqual(world.held!.back, 1)
+            }
+            XCTAssertTrue(world.runOut())
+        }
+    }
+
+    // MARK: How large its back is
+
+    /// Follows one point's light from the eye, in at the dome and down to the foot (the crystal in the hand, seen
+    /// straight on). The three numbers of the lens stand for this, so they change if the crystal's shape does.
+    private func onTheFoot(off: Double, eye: Double) -> Double {
+        let ball = FloorShapes.crystalBall
+        let (radius, middle) = (Double(ball.radius), Double(ball.middle))
+        let (z, long) = (eye + LongPlayer.numbers.held.middle, (1 + off * off).squareRoot())
+        let (dx, dz) = (off / long, -1 / long)
+        let over = z - middle
+        let b = dz * over
+        let t = -b - (b * b - over * over + radius * radius).squareRoot()
+        let (x, y) = (dx * t, z + dz * t)
+        let (nx, nz) = (x / radius, (y - middle) / radius)
+        let (bends, c) = (1 / 1.5, -(nx * dx + nz * dz))
+        let m = bends * c - (1 - bends * bends * (1 - c * c)).squareRoot()
+        return x - (bends * dx + m * nx) / (bends * dz + m * nz) * y
+    }
+    func test_throughThisCrystal_theFrontIsAsLargeAsTheSharedNumbersSay() {
+        let held = LongPlayer.numbers.held
+        XCTAssertEqual(Double(FloorShapes.crystalHigh) * 0.42, held.middle, accuracy: 1e-6)
+        for eye in [8.5, 12, 16, 17.3, 30] {
+            for side in [0.3, 0.6, 0.8, 0.94, 1] {
+                let foot = min(held.half, held.half * side / held.shows)
+                var (low, high) = (0.0, 1.2 / eye)
+                for _ in 0..<50 {
+                    let off = (low + high) / 2
+                    if onTheFoot(off: off, eye: eye) < foot { low = off } else { high = off }
+                }
+                let back = LongPlayer.heldHalf(LongPlayer.sides(rows: 1, cols: side), eye: eye, turn: .pi)
+                XCTAssertEqual(back.wide * eye / (eye - held.middle) / (low * eye), 1, accuracy: 0.002, "\(side) from \(eye)")
+            }
+        }
+    }
+
+    /// Its corners go out over the crystal's rim. They stay on the smallest screen, and off the bell.
+    func test_theBacksCorners_stayOnTheScreen_andOffTheBell_howeverItIsTurned() {
+        let phones = [
+            FloorFrame(size: SIMD2(375, 667), top: 116, left: 12, bottom: 112, right: 12),
+            FloorFrame(size: SIMD2(393, 852), top: 116, left: 12, bottom: 146, right: 12),
+            FloorFrame(size: SIMD2(440, 956), top: 116, left: 12, bottom: 146, right: 12),
+            FloorFrame(size: SIMD2(1032, 1376), top: 116, left: 12, bottom: 132, right: 12),
+        ]
+        for phone in phones {
+            for (cols, rows) in [(15, 15), (5, 5), (13, 21), (21, 13), (21, 21)] {
+                let stone = FloorStone(number: 1, x: -7, y: 12, cols: cols, rows: rows)
+                var world = FloorWorld(plan: FloorPlan([stone]), tones: [])
+                world.frame = phone
+                _ = world.runOut()
+                world.takeUp(0)
+                world.run(3)
+                _ = world.pressHand(at: world.hand.middle)
+                let bell = world.bellSeen
+                for turn in stride(from: Float.pi / 2 + 0.05, through: .pi + 0.7, by: 0.1) {
+                    for tip in [Float(-0.5), -0.25, 0, 0.25, 0.5] {
+                        world.turnHand(by: SIMD2(turn * 0.92, tip * 1.5) * world.hand.radius)
+                        XCTAssertEqual(world.held!.turn, turn, accuracy: 1e-3)
+                        for corner in world.backCorners {
+                            let what = "\(cols) by \(rows) on \(phone.size), \(turn), \(tip): \(corner)"
+                            // Three points clear of the edge where it is tipped as far as it goes.
+                            XCTAssertGreaterThan(corner.x, 3, what)
+                            XCTAssertLessThan(corner.x, phone.size.x - 3, what)
+                            XCTAssertGreaterThan(corner.y, 60, what)
+                            XCTAssertLessThan(corner.y, bell.at.y - bell.radius * FloorBell.tall - 8, what)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

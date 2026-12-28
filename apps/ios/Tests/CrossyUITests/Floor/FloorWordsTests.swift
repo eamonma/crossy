@@ -11,11 +11,12 @@ final class FloorWordsTests: XCTestCase {
 
     private func tile(
         by: [String] = ["maya", "theo"], others: Int = 0, seconds: Double? = 2460, open: Bool = true,
-        lead: CrewTile.Lead? = nil, people: [CrewTile.Painter] = [.init(userId: "maya", slot: 0), .init(userId: nil, slot: 4)]
+        lead: CrewTile.Lead? = nil, people: [CrewTile.Painter] = [.init(userId: "maya", slot: 0), .init(userId: nil, slot: 4)],
+        squares: [Int?] = [0, 0, nil, 0, 0, 0, nil, 0, 0], at: String = "2026-12-22T12:00:00.000Z"
     ) -> CrewTile {
         CrewTile(
             number: 1, stone: .init(x: 0, y: 12), face: Sample.face(), solve: CrewSolve(seconds: seconds, by: by, others: others),
-            completedAt: "2026-12-22T12:00:00.000Z", open: open, people: people, squares: [0, 0, nil, 0, 0, 0, nil, 0, 0],
+            completedAt: at, open: open, people: people, squares: squares,
             order: [0, 1, 3, 4, 5, 7, 8], lead: lead)
     }
     private var day: String { FloorWords.day("2026-12-22T12:00:00.000Z") }
@@ -54,18 +55,54 @@ final class FloorWordsTests: XCTestCase {
         XCTAssertEqual(FloorWords.night(0, of: 9, newest: nil).title, Copy.crews.laid.before)
     }
 
-    func test_theBack_hasSixNamesAtMost_andCountsTheRest_andEverySquareThatHadALetter() {
-        let many = (0..<9).map { Sample.person("p\($0)", "Person \($0)", slot: $0) }
-        let back = FloorWords(people: many, you: "p0").pressed(into: tile(by: many.map(\.userId)))
-        XCTAssertEqual(back.names.count, 6)
-        XCTAssertEqual(back.names.first, Copy.crews.you)
-        XCTAssertEqual(back.names.last, Copy.crews.more(count: 4))
-        XCTAssertEqual(back.foot, Copy.crews.laid.all(count: 7))
+    // MARK: Its back. How it is set is vectors/long-player's.
+
+    func test_theBack_hasRealNames_theReadersToo_inTheOrderTheyCameIn_withTheColoursTheyWore() {
+        let back = words.back(of: tile(people: [.init(userId: "theo", slot: 4), .init(userId: "maya", slot: 2)], squares: [1, 0]))
+        XCTAssertEqual(back.there.people, [.init(name: Sample.theo.name, slot: 4), .init(name: "Maya Lindqvist", slot: 2)])
+        XCTAssertEqual(back.there.there, [])
+        XCTAssertEqual(back.there.others, 0)
+        XCTAssertEqual(back.slots, [4, 2])
+    }
+    func test_theBack_countsWhoIsNotInTheCrew_asTheCardDoes() {
+        let back = words.back(
+            of: tile(by: ["maya"], others: 1, people: [.init(userId: "maya", slot: 2), .init(userId: nil, slot: nil)], squares: [0, 1]))
+        XCTAssertEqual(back.there.people[1], .init(name: nil, slot: nil))
+        XCTAssertEqual(back.there.othersSaid, Copy.crews.page.together.others(count: 1))
+        XCTAssertEqual(back.slots, [2, nil])
+    }
+    /// Somebody a title is for joins the people, with no square and no colour.
+    func test_theBack_saysWhoPlacedNothingAfterThoseWhoDid_inTheCrewsColourForThem() {
+        let back = words.back(
+            of: tile(by: ["maya", "theo"], people: [.init(userId: "maya", slot: 5), .init(userId: "theo", slot: nil)], squares: [0, 0]))
+        XCTAssertEqual(back.there.people, [.init(name: "Maya Lindqvist", slot: 5)])
+        XCTAssertEqual(back.there.there, [.init(name: Sample.theo.name, slot: Sample.theo.slot)])
+    }
+    func test_theBack_hasTheDayAndTheTime_andTheDayAloneWhereNoTimeIsKnown() {
+        let back = words.back(of: tile())
+        XCTAssertEqual(back.facts.count, 2)
+        XCTAssertTrue(back.facts[0].contains("2026"))
+        XCTAssertEqual(back.facts[1], CrewWords.timeBriefly(2460))
+        XCTAssertEqual(back.number, Copy.crews.laid.number(number: 1))
+        XCTAssertEqual(back.title, "Loose Change")
+        XCTAssertEqual(words.back(of: tile(seconds: nil)).facts.count, 1)
+        XCTAssertEqual(words.back(of: tile(at: "soon")).facts, [CrewWords.timeBriefly(2460)], "no empty line for a day it cannot read")
+    }
+    func test_aTimeWhereThereIsHardlyRoomForIt() {
+        let brief = Copy.crews.time.brief.self
+        XCTAssertEqual(CrewWords.timeBriefly(20), brief.underMinute)
+        XCTAssertEqual(CrewWords.timeBriefly(61), brief.minutes(count: 1))
+        XCTAssertEqual(CrewWords.timeBriefly(41 * 60), brief.minutes(count: 41))
+        XCTAssertEqual(CrewWords.timeBriefly(3599), brief.hours(count: 1))
+        let long = Copy.crews.time.hoursMinutes(hours: brief.hours(count: 1), minutes: brief.minutes(count: 12))
+        XCTAssertEqual(CrewWords.timeBriefly(3600 + 12 * 60), long)
     }
 
     func test_toAScreenReader_aPuzzleIsAllOfItInOneBreath() {
         let said = words.all(tile(lead: .init(kind: "closer", by: [0], cell: 0)))
-        for part in ["Loose Change", day, "Maya Lindqvist", Copy.endgame.title.closer.name] { XCTAssertTrue(said.contains(part), part) }
+        let parts = ["Loose Change", day, "Maya Lindqvist and You", Copy.endgame.title.closer.name]
+        for part in parts { XCTAssertTrue(said.contains(part), part) }
+        XCTAssertTrue(said.hasSuffix(Copy.crews.laid.number(number: 1)), "its number is last, as on its back")
     }
 
     #if DEBUG

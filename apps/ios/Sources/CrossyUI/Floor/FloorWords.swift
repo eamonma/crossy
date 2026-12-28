@@ -1,8 +1,9 @@
-// What is said of a crew's floor: on the card under it, pressed into the back of a puzzle, and to a screen
+// What is said of a crew's floor: on the card under it, on the back of a puzzle, and to a screen
 // reader. The words are copy/crews.yaml's (`crews.laid`), the twin of apps/web/src/crews/floor/floorWords.ts.
 // INV-6: a name, a size and a count of squares, and never a letter. Pure.
 
 import CrossyCopy
+import CrossyLongPlayer
 import CrossyProtocol
 import Foundation
 
@@ -86,20 +87,39 @@ struct FloorWords: Sendable {
     /// The same with the table up and not yet turned.
     static func table(_ all: Int) -> FloorSaid { FloorSaid(C.today, C.shown(count: all), C.turnBack) }
 
-    /// Everything about a puzzle in one breath, for whoever hears it.
+    /// Everything about a puzzle in one breath, for whoever hears it: all that its back says, and its title.
     func all(_ tile: CrewTile) -> String {
-        [CrewWords.puzzle(tile.face), when(tile), who(tile), animal(tile)?.title ?? ""].filter { !$0.isEmpty }
-            .joined(separator: ". ")
+        let number = C.number(number: tile.number)
+        return [CrewWords.puzzle(tile.face), when(tile), who(tile), animal(tile)?.title ?? "", number]
+            .filter { !$0.isEmpty }.joined(separator: ". ")
     }
 
-    /// The most names pressed into a back before the rest are counted.
-    private static let most = 6
-    func pressed(into tile: CrewTile) -> FloorPressed {
-        var names = names(tile.solve)
-        if names.count > Self.most {
-            names = names.prefix(Self.most - 1) + [Copy.crews.more(count: names.count - Self.most + 1)]
-        }
-        let squares = tile.face.mask.joined().utf8.count { $0 == UInt8(ascii: ".") }
-        return FloorPressed(date: Self.day(tile.completedAt), names: names, foot: C.all(count: squares))
+    /// What its back says: its name, when, how long, and who was there by their own names, the reader's too, since
+    /// it is made to be shown to somebody else. The twin of apps/web/src/crews/floor/back/sayBack.ts.
+    func back(of tile: CrewTile) -> BackFacts {
+        let called = CrewWords.calledAtTable(people)
+        func name(_ id: String) -> String { called[id] ?? Copy.common.someone }
+        let placed = Set(tile.squares.compactMap { $0 })
+        let painters = tile.people.enumerated().filter { placed.contains($0.offset) }.map(\.element)
+        let said = painters.map { Somebody(name: $0.userId.map(name), slot: $0.slot) }
+        let already = Set(painters.compactMap(\.userId))
+        let there = people.filter { tile.solve.by.contains($0.userId) && !already.contains($0.userId) }
+        let others = tile.solve.others
+        let counted = Copy.crews.page.together.others(count: othersOf(people: said, others: others))
+        let time = tile.solve.seconds.map(CrewWords.timeBriefly) ?? ""
+        let facts = [Self.briefDay(tile.completedAt), time].filter { !$0.isEmpty }
+        return BackFacts(
+            number: C.number(number: tile.number), title: CrewWords.puzzle(tile.face),
+            facts: facts,
+            there: There(
+                people: said, there: there.map { Somebody(name: name($0.userId), slot: $0.slot) }, others: others,
+                othersSaid: counted),
+            rows: tile.face.rows, cols: tile.face.cols, mask: tile.face.mask, slots: tile.people.map(\.slot),
+            squares: tile.squares, order: tile.order)
+    }
+    /// "22 Dec 2026", in the reader's own order.
+    private static func briefDay(_ iso: String) -> String {
+        guard let ms = WireTime.milliseconds(iso) else { return "" }
+        return Date(timeIntervalSince1970: Double(ms) / 1000).formatted(.dateTime.day().month(.abbreviated).year())
     }
 }
