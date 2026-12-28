@@ -35,7 +35,7 @@ final class AskWireTests: XCTestCase {
 
     func test_receiveVectors_decodeExactlyOrAreMalformed_PROTOCOL12h() throws {
         let cases = try XCTUnwrap(json("receive.json") as? [[String: Any]])
-        XCTAssertEqual(cases.count, 9)
+        XCTAssertEqual(cases.count, 11)
         for item in cases {
             let name = try XCTUnwrap(item["name"] as? String)
             let frame = try JSONSerialization.data(withJSONObject: try XCTUnwrap(item["frame"]))
@@ -51,6 +51,23 @@ final class AskWireTests: XCTestCase {
             XCTAssertNil(decoded.seq, name)
             let back = try JSONSerialization.jsonObject(with: JSONEncoder().encode(decoded)) as? NSDictionary
             XCTAssertEqual(back, then["notice"] as? NSDictionary, name)
+        }
+    }
+
+    // MARK: - standing.json
+
+    func test_A13_visitedVectors_everyCase() throws {
+        let file = try XCTUnwrap(json("standing.json") as? [String: Any])
+        let cases = try XCTUnwrap(file["visited"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 5)
+        for one in cases {
+            let name = try XCTUnwrap(one["name"] as? String)
+            let given = try XCTUnwrap(one["given"] as? [String: Any], name)
+            let gone = ClueAsk.isGone(
+                wasFilled: try XCTUnwrap(given["wasFilled"] as? Bool),
+                askedAt: try XCTUnwrap(given["askedAt"] as? String),
+                visited: try XCTUnwrap(given["visited"] as? String))
+            XCTAssertEqual(gone, (one["then"] as? [String: Any])?["gone"] as? Bool, name)
         }
     }
 
@@ -143,6 +160,7 @@ final class AskWireTests: XCTestCase {
         XCTAssertEqual(
             one.asks[0].by, Asker(userId: "u1", name: "Greg Olsen", avatarUrl: nil, slot: 4))
         XCTAssertNil(one.asks[1].by.slot)
+        XCTAssertFalse(one.asks[0].wasFilled, "a server from before does not say")
     }
 
     /// A row that does not read is dropped alone (section 14).
@@ -159,6 +177,13 @@ final class AskWireTests: XCTestCase {
     func test_aSlotThatIsNone_isNoSlot_PROTOCOL12h() throws {
         let read = try asks([room { $0["asks"] = [self.ask(6, slot: 12)] }])
         XCTAssertNil(read.rooms[0].asks[0].by.slot)
+    }
+
+    func test_aClueThatWasFilledIn_saysSo_PROTOCOL12h() throws {
+        var filled = ask(6)
+        filled["wasFilled"] = true
+        let read = try asks([room { $0["asks"] = [filled] }])
+        XCTAssertEqual(read.rooms[0].asks.map(\.wasFilled), [true])
     }
 
     func test_oneRoomsAsks_decode_PROTOCOL12h() throws {
@@ -178,6 +203,14 @@ final class AskWireTests: XCTestCase {
         XCTAssertEqual(
             try sent(AskRequest(userId: "u2", clue: ClueName(number: 36, direction: .down))),
             ["userId": "u2", "clue": ["number": 36, "direction": "down"] as [String: Any]])
+        XCTAssertEqual(
+            try sent(AskRequest(userId: "u2", clue: ClueName(number: 36, direction: .down), filled: true)),
+            ["userId": "u2", "clue": ["number": 36, "direction": "down"] as [String: Any], "filled": true])
+        XCTAssertEqual(
+            try sent(
+                VisitedAskRequest(
+                    clue: ClueName(number: 36, direction: .down), askedAt: "2026-12-27T20:00:00.000Z")),
+            ["clue": ["number": 36, "direction": "down"] as [String: Any], "askedAt": "2026-12-27T20:00:00.000Z"])
         XCTAssertEqual(try sent(MuteAsksRequest(muted: true)), ["notifications": "muted"])
         XCTAssertEqual(try sent(MuteAsksRequest(muted: false)), ["notifications": "on"])
     }

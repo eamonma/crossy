@@ -2946,6 +2946,7 @@ describe("an ask, told in the room (PROTOCOL.md §6, §12h; D45)", () => {
         title: "Greg asked you about 1 Across",
         body: "Sharp turn",
         sounds: true,
+        wasFilled: true,
         devices,
       }),
     });
@@ -2974,6 +2975,7 @@ describe("an ask, told in the room (PROTOCOL.md §6, §12h; D45)", () => {
       by: greg,
       clue: { number: 1, direction: "across" },
       askedAt: "2026-12-27T20:00:00.000Z",
+      wasFilled: true,
     };
     const heard = await Promise.all(
       inRoom.map(async ({ client }) => {

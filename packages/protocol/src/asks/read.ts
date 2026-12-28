@@ -23,6 +23,7 @@ import type {
   ClueRef,
   MuteAsksRequest,
   RoomAsks,
+  VisitedAskRequest,
 } from "./wire";
 
 const isDirection = (v: unknown): v is ClueRef["direction"] =>
@@ -40,7 +41,17 @@ export function clueRef(value: unknown): ClueRef {
 export const readAskRequest = (value: unknown): AskRequest | null =>
   attempt(() => {
     const o = fields(value);
-    return { userId: check(o.userId, isText), clue: clueRef(o.clue) };
+    return {
+      userId: check(o.userId, isText),
+      clue: clueRef(o.clue),
+      ...(o.filled === undefined ? {} : { filled: check(o.filled, isFlag) }),
+    };
+  });
+
+export const readVisitedAsk = (value: unknown): VisitedAskRequest | null =>
+  attempt(() => {
+    const o = fields(value);
+    return { clue: clueRef(o.clue), askedAt: check(o.askedAt, isTime) };
   });
 
 export const readMuteAsks = (value: unknown): MuteAsksRequest | null =>
@@ -63,6 +74,8 @@ function ask(value: unknown): ClueAsk {
       slot: check(by.slot, orNull(isSlot)),
     },
     askedAt: check(o.askedAt, isTime),
+    // A server from before a filled clue could be asked about does not say.
+    wasFilled: check(o.wasFilled ?? false, isFlag),
   };
 }
 

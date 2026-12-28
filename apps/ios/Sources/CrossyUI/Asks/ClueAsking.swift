@@ -8,7 +8,6 @@ import SwiftUI
 
 @MainActor
 struct ClueAsking {
-    let isOffered: (ClueEntry) -> Bool
     let onAsk: (ClueEntry) -> Void
 }
 
@@ -24,7 +23,7 @@ struct AsksByName: ViewModifier {
 
     func body(content: Content) -> some View {
         content.accessibilityActions {
-            if let clue, let asking, asking.isOffered(clue) {
+            if let clue, let asking {
                 Button(Copy.asking.menu.ask(label: clue.spokenName)) { asking.onAsk(clue) }
             }
         }

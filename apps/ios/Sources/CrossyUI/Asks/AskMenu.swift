@@ -65,12 +65,9 @@ struct HeldSquare: Equatable, Sendable {
     /// Where the cursor goes as the menu opens: the held square, in the clue's own direction.
     var selection: GridSelection { GridSelection(cell: cell, isAcross: menu.clue.isAcross) }
 
-    /// The word through the square the way the reader is going. One that is filled in, or no word at all,
-    /// gives way to the word that crosses it (A1). Both filled in is no clue (A4).
-    static func clue(at cell: Int, isAcross: Bool, clues: ClueBook, filled: Set<Int>) -> ClueEntry? {
-        [isAcross, !isAcross].lazy
-            .compactMap { clues.clue(at: cell, isAcross: $0) }
-            .first { !ClueBrowserList.isFilled($0, filled: filled) }
+    /// The word through the square the way the reader is going, or the only word it has (A1).
+    static func clue(at cell: Int, isAcross: Bool, clues: ClueBook) -> ClueEntry? {
+        clues.clue(at: cell, isAcross: isAcross) ?? clues.clue(at: cell, isAcross: !isAcross)
     }
 }
 
@@ -83,7 +80,7 @@ struct BoardHold {
     let onOpen: (HeldSquare) -> Void
     let onChoose: (AskMenu.Choice, ClueEntry) -> Void
 
-    /// The clue was filled in, or the puzzle ended, under an open menu (A4).
+    /// False once the puzzle has ended under an open menu (A4).
     func stillStands(_ square: HeldSquare) -> Bool {
         held(square.cell)?.menu.clue.id == square.menu.clue.id
     }

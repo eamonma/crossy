@@ -13,8 +13,8 @@ final class HeldSquareTests: XCTestCase {
         room: [AskSample.member("leon", "Leon Fischer"), AskSample.member("ana", "", connected: true)],
         crews: [AskSample.member("ivo", "Ivo Hartmann")])
 
-    private func held(_ cell: Int, isAcross: Bool, filled: Set<Int> = []) -> ClueEntry? {
-        HeldSquare.clue(at: cell, isAcross: isAcross, clues: AskSample.clues, filled: filled)
+    private func held(_ cell: Int, isAcross: Bool) -> ClueEntry? {
+        HeldSquare.clue(at: cell, isAcross: isAcross, clues: AskSample.clues)
     }
 
     // MARK: - A1, A4: which clue
@@ -22,38 +22,29 @@ final class HeldSquareTests: XCTestCase {
     func test_A1_theHeldSquaresWord_inTheDirectionTheReaderIsGoing() {
         XCTAssertEqual(held(4, isAcross: true)?.id, "4A")
         XCTAssertEqual(held(4, isAcross: false)?.id, "2D")
-        XCTAssertEqual(held(4, isAcross: true, filled: [3, 5])?.id, "4A")
     }
 
-    func test_A1_aWordThatIsFilledIn_givesWayToTheOneThatCrosses() {
-        XCTAssertEqual(held(4, isAcross: true, filled: [3, 4, 5])?.id, "2D")
-        XCTAssertEqual(held(4, isAcross: false, filled: [1, 4, 7])?.id, "4A")
-    }
-
-    func test_A4_bothFilledIn_isNoClue() {
-        XCTAssertNil(held(4, isAcross: true, filled: [1, 3, 4, 5, 7]))
-    }
-
-    func test_A4_aSquareInNoWord_isNoClue_andASquareWithOneWord_isThatOne() {
+    func test_A1_aSquareWithOneWord_isThatOne_andASquareInNone_isNoClue() {
         XCTAssertNil(held(40, isAcross: true))
         let one = ClueBook(across: [], down: AskSample.clues.down)
-        XCTAssertEqual(HeldSquare.clue(at: 4, isAcross: true, clues: one, filled: [])?.id, "2D")
+        XCTAssertEqual(HeldSquare.clue(at: 4, isAcross: true, clues: one)?.id, "2D")
     }
 
-    /// What closes an open menu: its clue filled in under it, or no menus any more.
-    func test_A4_anOpenMenu_standsForAsLongAsItsClueCanBeAskedAbout() throws {
-        var filled: Set<Int> = [3]
+    /// What closes an open menu: the end of the puzzle, after which no square has one.
+    func test_A4_anOpenMenu_standsUntilThePuzzleEnds() throws {
+        var isOver = false
         let hold = BoardHold(
             held: { cell in
-                HeldSquare.clue(at: cell, isAcross: true, clues: AskSample.clues, filled: filled)
+                guard !isOver else { return nil }
+                return HeldSquare.clue(at: cell, isAcross: true, clues: AskSample.clues)
                     .flatMap { AskMenu(clue: $0, people: self.people, isResting: false) }
                     .map { HeldSquare(cell: cell, menu: $0) }
             }, onOpen: { _ in }, onChoose: { _, _ in })
         let square = try XCTUnwrap(hold.held(4))
         XCTAssertEqual(square.selection, GridSelection(cell: 4, isAcross: true))
         XCTAssertTrue(hold.stillStands(square))
-        filled = [3, 4, 5]
-        XCTAssertFalse(hold.stillStands(square), "the crossing word is another menu")
+        isOver = true
+        XCTAssertFalse(hold.stillStands(square))
     }
 
     // MARK: - A2: whose finger it is

@@ -881,7 +881,17 @@ describe("clue_asks and clue_ask_mutes: the API's alone (0038; INV-7; PROTOCOL.m
       "clue_number",
       "clue_direction",
       "asked_at",
+      "was_filled",
     ]);
+  });
+
+  it("0039: code from before says nothing of a filled clue, and its ask was about an open one", async () => {
+    await asRole("crossy_api", async (c) => {
+      await c.query(...add(greg));
+      const { rows } = await c.query("select was_filled from clue_asks");
+      expect(rows).toEqual([{ was_filled: false }]);
+      await c.query("delete from clue_asks");
+    });
   });
 
   it("goes with its game, and never with a deleted account's id (§8)", async () => {

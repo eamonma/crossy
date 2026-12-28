@@ -124,7 +124,7 @@
                 ground: .studio, content: RoomFactsContent(label: "Tuesday", detail: "Loose Change"),
                 operations: FactsOperations(check: .init(emptyCells: 40), canEndGame: true), solveTimeSeconds: nil,
                 firstFillAt: "2026-12-27T19:02:11Z", completedAt: "2026-12-27T19:22:11Z", onCheckPuzzle: {}, onEndGame: {},
-                notifies: .constant(true)
+                muted: .constant(false)
             )
             .frame(width: 402, height: 420)
             .environment(\.colorScheme, .light)

@@ -69,6 +69,20 @@ final class AskBookTests: XCTestCase {
         XCTAssertNotNil(marks(one, filled: [3, 5])["4A"])
     }
 
+    func test_A13_oneThatFoundTheClueFilledIn_staysFilledInOrNot_untilTheReaderHasBeenOnIt() {
+        var all = book(
+            AskSample.ask(4, .across, by: "a", name: "Ana", at: 1, wasFilled: true),
+            AskSample.ask(4, .across, by: "b", name: "Ben", at: 2, wasFilled: true),
+            AskSample.ask(4, .across, by: "c", name: "Cleo", at: 3), AskSample.ask(1, .across, by: "a", wasFilled: true))
+        XCTAssertEqual(marks(all, filled: [3, 4, 5])["4A"]?.names, "Ben and Ana", "Cleo asked about an open clue")
+        XCTAssertEqual(marks(all, filled: [3])["4A"]?.people.count, 3)
+        XCTAssertEqual(all.visited(ClueName(number: 4, direction: .across)), AskSample.time(2), "the latest of them")
+        XCTAssertNil(marks(all, filled: [3, 4, 5])["4A"])
+        XCTAssertEqual(marks(all, filled: [3])["4A"]?.names, "Cleo")
+        XCTAssertNotNil(marks(all)["1A"], "another clue's waits")
+        XCTAssertNil(all.visited(ClueName(number: 4, direction: .across)))
+    }
+
     // MARK: - A15
 
     func test_A15_theReadTakesThePlaceOfEverything_butOfWhatCameWhileItWasOut() {
