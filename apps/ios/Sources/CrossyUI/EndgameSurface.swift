@@ -852,6 +852,8 @@ struct EndgamePageStateKey: PreferenceKey {
 struct EndgameScripted: ViewModifier {
     let command: EndgameCommand?
     let isAtRest: Bool
+    /// The page, where it moves by itself.
+    var scroll: EndgamePageScroll? = nil
     let hasNext: Bool
     /// False for a command this form has no use for.
     let run: (EndgameCommand.Action) -> Bool
@@ -865,7 +867,7 @@ struct EndgameScripted: ViewModifier {
             }
             .preference(
                 key: EndgamePageStateKey.self,
-                value: EndgamePageState(ran: ran, isAtRest: isAtRest, hasNext: hasNext))
+                value: EndgamePageState(ran: ran, isAtRest: isAtRest && scroll?.spring == nil, hasNext: hasNext))
     }
 }
 
@@ -933,6 +935,7 @@ struct StageBoard: View {
             puzzle: puzzle, ground: ground,
             camera: picture.map { camera.steppedBack($0.back, depth: $0.motion.depth, cols: puzzle.cols) } ?? camera,
             snapshot: plain ? snapshot.plain : snapshot)
+            .equatable()
             .frame(width: viewport.width, height: viewport.height)
             .accessibilityElement()
             .accessibilityAddTraits(.isImage)

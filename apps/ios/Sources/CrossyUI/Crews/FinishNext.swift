@@ -1,5 +1,5 @@
 // The next puzzle, on the finished room's timeline after what everyone was like: a row of the page in the
-// page's own type, with nothing round it and nothing to close, because it covers nothing. What it offers,
+// page's own type, with the crew pages' buttons under it and nothing to close, because it covers nothing. What it offers,
 // to whom, and what became of a press are FinishOfferModel's. The twin of the website's.
 
 import CrossyCopy
@@ -24,8 +24,6 @@ struct FinishNext {
     struct Choice: Equatable {
         let press: Press
         let title: String
-        /// It goes somewhere else.
-        var goes: Bool { press == .next || press == .make || press == .join }
     }
 
     let room: FinishedRoom
@@ -114,8 +112,9 @@ struct FinishNextRow: View {
     let next: FinishNext
     let ground: GridGround
     let scale: CGFloat
-    var touched: FinishNext.Press? = nil
-    /// Where each press stands, in `PersonalityType.space`; nil where the row's own buttons take it.
+    /// The page as a finger moves it, where the page reads a press.
+    var scroll: EndgamePageScroll? = nil
+    /// Where each press stands, in `TailSpace`; nil where the row's own buttons take it.
     var onTargets: (([FinishNext.Press: CGRect]) -> Void)? = nil
     var focus: AccessibilityFocusState<TailFocus?>.Binding? = nil
 
@@ -126,7 +125,7 @@ struct FinishNextRow: View {
         VStack(alignment: .leading, spacing: 0) {
             let size = EndgameType.prose * scale
             Group {
-                Text(verbatim: next.said.title).foregroundStyle(ink)
+                Text(verbatim: next.said.title).fontWeight(.semibold).foregroundStyle(ink)
                     .tailFocus(focus, at: .question)
                 if let line = next.line {
                     Text(verbatim: line).foregroundStyle(ink.opacity(EndgameType.quiet)).padding(.top, 2)
@@ -137,9 +136,10 @@ struct FinishNextRow: View {
             .lineSpacing(EndgameType.leading(size, .prose))
             .fixedSize(horizontal: false, vertical: true)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 24 * scale) { ForEach(choices, id: \.press) { choice($0).fixedSize() } }
-                VStack(alignment: .leading, spacing: 0) { ForEach(choices, id: \.press) { choice($0) } }
+                HStack(spacing: 8) { ForEach(choices, id: \.press) { choice($0).fixedSize() } }
+                VStack(alignment: .leading, spacing: 8) { ForEach(choices, id: \.press) { choice($0) } }
             }
+            .padding(.top, 12 * scale)
             .opacity(next.isBusy ? 0.45 : 1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -152,9 +152,11 @@ struct FinishNextRow: View {
     }
 
     @ViewBuilder private func choice(_ choice: FinishNext.Choice) -> some View {
-        let label = TailPress(
-            title: choice.title, way: choice.goes ? .on : nil, ink: ink, scale: scale,
-            isTouched: touched == choice.press)
+        // The first is the main one, unless all there is to do is to put the row away.
+        let isMain = choice.press == next.choices.first?.press && choice.press != .done
+        let label = TailButton(
+            title: choice.title, isMain: isMain, ground: ground, scale: scale, target: .next(choice.press),
+            scroll: scroll)
         if onTargets == nil {
             Button { next.act(choice.press) } label: { label }
                 .buttonStyle(CrewPressStyle())
@@ -165,7 +167,7 @@ struct FinishNextRow: View {
                     GeometryReader { proxy in
                         Color.clear.preference(
                             key: FinishNextFrames.self,
-                            value: [choice.press: proxy.frame(in: .named(PersonalityType.space))])
+                            value: [choice.press: proxy.frame(in: .named(TailSpace.name))])
                     }
                 }
                 .accessibilityElement(children: .ignore)

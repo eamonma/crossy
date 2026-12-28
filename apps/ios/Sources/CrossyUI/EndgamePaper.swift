@@ -83,17 +83,17 @@ struct EndgamePaperForm: View {
     @State private var awake = false
     @State private var awakeToken = 0
     @State private var awakeUntil: TimeInterval = 0
-    @State private var dragAxis: Axis?
     /// The Marquee's height as laid out.
     @State private var marqueeHeight = EndgameMarqueeView.least
     /// The timeline after its last row: how tall it is, how far the page is drawn up past Finished board,
     /// and where its parts stand in it.
     @State private var tailHeight: CGFloat = 0
-    @State private var tail = EndgameTailGlide()
-    @State private var wordTargets: [PersonalityTarget.Kind: [CGRect]] = [:]
+    @State private var scroll = EndgamePageScroll()
+    @State private var wordTargets: [PersonalityTarget.Kind: CGRect] = [:]
     @State private var nextTargets: [FinishNext.Press: CGRect] = [:]
     @State private var nextRow = CGRect.zero
-    @State private var tailTouched: TailTarget?
+    /// Whoever was pressed last. The rows change size round them, and theirs stays under the finger.
+    @State private var pressedRow: PersonalityTarget.Kind?
     /// When the page came up. Until it has been seen, what it measures moves nothing.
     @State private var opened = Date().timeIntervalSinceReferenceDate
     /// What a screen reader is on, after the last row.
@@ -101,13 +101,8 @@ struct EndgamePaperForm: View {
     /// Everyone's sentence has been opened and nothing touched since: the page goes where that shows best,
     /// as each of its measures comes in.
     @State private var isOpening = false
-    /// A drag under way: where the page stood past its last row as the finger landed there, or that the log
-    /// took it, and where a throw onto the last row is to go on to.
-    @State private var tailFrom: CGFloat?
-    @State private var tailWants: CGFloat?
-    /// A touch on the page: where and when it landed, and the place on the log under the line
-    /// then. A touch with a new origin is a new touch, so a cancelled one leaves nothing.
-    @State private var pageTouch: (origin: CGPoint, at: TimeInterval, logY: Double)?
+    /// A touch on the page: when it landed, and the place on the log under the line then.
+    @State private var pageTouch: (at: TimeInterval, logY: Double)?
     @State private var press: (at: TimeInterval, origin: CGPoint)?
     @State private var holding = false
     @State private var holdTask: Task<Void, Never>?
@@ -209,7 +204,7 @@ struct EndgamePaperForm: View {
         let heights = p.heights(rows, sentences: sentenceHeights)
         let line = p.line(longest: sentenceHeights.values.max() ?? 0, sentence: sentence)
         // Read here so a press or a measure re-renders the timeline's content even while it is paused.
-        let _ = (tail, tailTouched, tailHeight, marqueeHeight, light)
+        let _ = (tailHeight, marqueeHeight, light)
         TimelineView(.animation(minimumInterval: nil, paused: !animating)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
             let f = player.frame(at: t)
@@ -243,8 +238,7 @@ struct EndgamePaperForm: View {
                 .accessibilitySortPriority(EndgameReadingOrder.priority(.board))
 
                 pageView(
-                    f, p: p, line: line, past: tail.at(max(t, now)), heights: heights, sentence: sentence,
-                    presence: presence)
+                    f, p: p, line: line, end: end, heights: heights, sentence: sentence, presence: presence)
                     .frame(width: p.width, height: p.height, alignment: .topLeading)
                     .offset(x: place.frame.minX, y: place.frame.minY)
 
@@ -319,7 +313,7 @@ struct EndgamePaperForm: View {
                 if !rests { release() }
             }
             // Onto Finished board, off it, or the page changed under it.
-            .onChange(of: atEnd(f), initial: true) { _, here in tailSettles(here, end) }
+            .onChange(of: headsForEnd(f), initial: true) { _, here in tailSettles(here, end) }
             .onChange(of: end) { was, end in tailChanges(end, was: was, atEnd: atEnd(f)) }
             // The row play has reached, for the handle: it changes only as lit or ink does.
             .onChange(of: f.lit >= 0 ? f.lit : f.ink) { _, _ in player.report(at: now) }
@@ -355,7 +349,7 @@ struct EndgamePaperForm: View {
         .onChange(of: light) { _, _ in wake() }
         .onChange(of: place) { _, _ in layoutLog() }
         .modifier(EndgameScripted(
-            command: command, isAtRest: isLaid && !animating, hasNext: next != nil,
+            command: command, isAtRest: isLaid && !animating, scroll: scroll, hasNext: next != nil,
             run: { action in
                 run(action)
                 return true
@@ -482,8 +476,8 @@ struct EndgamePaperForm: View {
     // MARK: - The page
 
     private func pageView(
-        _ f: EndgamePlayer.Frame, p: EndgamePaperPage, line: CGFloat, past: CGFloat,
-        heights: [CGFloat], sentence: CGFloat, presence: Double
+        _ f: EndgamePlayer.Frame, p: EndgamePaperPage, line: CGFloat, end: EndgameTail, heights: [CGFloat],
+        sentence: CGFloat, presence: Double
     ) -> some View {
         let c = caption(f)
         // The moment's own row gives way while the strip tells it, so its words show once.
@@ -500,12 +494,13 @@ struct EndgamePaperForm: View {
                 Rectangle().fill(Color(rgb: ground.board.gridLine))
                     .frame(width: 1, height: p.height)
                     .offset(x: p.margin - 0.5, y: marquee == nil ? 0 : marqueeHeight)
+                    .animation(MarqueeArrival.makesRoom, value: marquee == nil)
                     .modifier(PageFoot(page: p))
                     .opacity(1 - presence)
                     .accessibilityHidden(true)
 
                 // A pull down on Story brings it back as Story goes.
-                logView(f, p: p, line: line - past, heights: heights, sentence: sentence, under: under)
+                logView(f, p: p, line: line, heights: heights, sentence: sentence, under: under)
                     .opacity(1 - presence)
                     .opacity(quiet ? 0 : 1)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: quiet)
@@ -513,7 +508,7 @@ struct EndgamePaperForm: View {
                     .accessibilityHidden(detail != nil || quiet)
                     .accessibilitySortPriority(EndgameReadingOrder.priority(.record))
 
-                finishView(f, p: p, line: line - past, heights: heights, sentence: sentence)
+                finishView(f, p: p, line: line, heights: heights, sentence: sentence)
                     .opacity(1 - presence)
                     .opacity(quiet ? 0 : 1)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: quiet)
@@ -531,8 +526,7 @@ struct EndgamePaperForm: View {
             .clipped()
             // No container of its own: the head and the log read in the room's order, either side of
             // the bar.
-            .contentShape(Rectangle())
-            .gesture(pageGesture)
+            .overlay { pageScroller(end) }
 
             // At rest on the finished room, the running line holds the titles' credits. The row scrolls
             // sideways, so it stands beside the page's one gesture and not under it.
@@ -579,32 +573,37 @@ struct EndgamePaperForm: View {
         _ f: EndgamePlayer.Frame, p: EndgamePaperPage, line: CGFloat, heights: [CGFloat], sentence: CGFloat
     ) -> EndgameTail {
         guard let row = rows.last, let height = heights.last else { return .none }
+        // As it will stand once the log is there, so that a page on its way is not sent on when it lands.
+        let hasTitles = marquee != nil && playMoment != nil && !(liveRemote?.quiet ?? false)
         let holds = caption(f) != nil || stamp(f) != nil || liftWord(f) != nil
         return EndgameTail(
-            line: line, clear: marqueeUp(f) != nil ? marqueeHeight : holds ? numbers.runningLine : 0,
+            line: line, clear: hasTitles ? marqueeHeight : holds ? numbers.runningLine : 0,
             row: p.pitch, hang: EndgamePaperPage.hang(row, height: height, sentence: sentence), end: height,
             tail: personalities == nil && next == nil ? 0 : tailHeight, floor: p.floor)
     }
 
+    /// The log rests on its last row, or is on its way there by itself.
+    private func headsForEnd(_ f: EndgamePlayer.Frame) -> Bool {
+        if case .gliding(let glide) = player.motion { return glide.row == player.endRow }
+        return atEnd(f)
+    }
+
+    /// Onto Finished board by a step or at the end of play, or off it: the page and the log go together.
     private func tailSettles(_ here: Bool, _ end: EndgameTail) {
-        drawPage(to: here ? tailWants ?? end.home : 0)
-        tailWants = nil
+        guard !scroll.isHeld else { return }
+        drawPage(to: here ? end.home : 0)
     }
 
     private func tailChanges(_ end: EndgameTail, was: EndgameTail, atEnd: Bool) {
-        guard atEnd, tailFrom == nil else { return }
-        drawPage(to: end.keeps(tail.to, was: was))
+        guard atEnd, !scroll.isHeld else { return }
+        drawPage(to: end.keeps(scroll.to, was: was))
         if isOpening { showSentence() }
     }
 
     /// Draw the page up past Finished board, or back to it.
     private func drawPage(to place: CGFloat) {
-        guard place != tail.to else { return }
-        guard now - opened > 0.5 else { return tail.hold(at: place) }
-        let far = Double(abs(place - tail.at(now)))
-        let seconds = min(0.5, max(0.24, 0.14 + far / 1200))
-        tail.go(to: place, at: now, over: seconds)
-        wake(for: seconds + 0.05)
+        guard now - opened > 0.5 else { return scroll.stand(at: place) }
+        scroll.go(to: place, at: now)
     }
 
     /// What everyone was like, then the next puzzle, in the text column under the last row.
@@ -613,20 +612,21 @@ struct EndgamePaperForm: View {
             if let personalities {
                 PersonalityWordsView(
                     told: personalities.told, open: personalities.press.isOpen, lit: light?.userId,
-                    people: people, ground: ground, scale: p.type, touched: tailTouched?.word,
+                    people: people, ground: ground, page: p, scroll: scroll,
                     press: pressWords, onTargets: { found in
+                        let was = wordTargets
                         wordTargets = found
-                        if isOpening { showSentence() }
+                        if isOpening { showSentence() } else { holdPressed(was) }
                     }, focus: $tailFocus
                 )
                 .transition(.opacity)
             }
             if let next {
                 FinishNextRow(
-                    next: next, ground: ground, scale: p.type, touched: tailTouched?.next,
+                    next: next, ground: ground, scale: p.type, scroll: scroll,
                     onTargets: { nextTargets = $0 }, focus: $tailFocus
                 )
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(PersonalityType.space)) } action: {
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(TailSpace.name)) } action: {
                     nextRow = $0
                 }
                 .transition(.opacity)
@@ -636,7 +636,7 @@ struct EndgamePaperForm: View {
         .animation(.easeOut(duration: 0.3), value: next?.offer)
         .frame(width: p.column, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
-        .coordinateSpace(.named(PersonalityType.space))
+        .coordinateSpace(.named(TailSpace.name))
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tailHeight = $0 }
     }
 
@@ -684,7 +684,8 @@ struct EndgamePaperForm: View {
                         .offset(x: p.textX, y: top + heights[last])
                 }
             }
-            .modifier(PaperTop(page: p, top: logTop(f, p: p)))
+            .modifier(PageShift(scroll: scroll))
+            .modifier(PaperTop(page: p, top: logTop(f, p: p), isUnderTitles: marqueeUp(f) != nil))
             .accessibilityElement(children: .contain)
         }
     }
@@ -706,24 +707,38 @@ struct EndgamePaperForm: View {
         }
         isOpening = target == .everyone && !personalities.press.isOpen
         var said: String?
-        withAnimation(.easeOut(duration: 0.22)) {
+        pressedRow = nil
+        withAnimation(EndgameSheetSpring.layout) {
             said = personalities.pressed(target, nameOf: people.name)
         }
-        if case .person(let id) = target {
+        if case .person = target {
             SolveHaptics.shared.play(.travelTick)
-            if personalities.press.chosen == .person(id) { showLine() }
+            pressedRow = target
+            // Where nothing on the page changes size, nothing else will say so.
+            holdPressed(wordTargets)
         }
         if let said { announce(said) }
         wake()
     }
 
-    /// Bring the line about whoever was pressed clear of the bar.
-    private func showLine() {
-        // Over the button, or at the foot of the words where there is none.
-        show(to: wordTargets[.everyone]?.first?.minY ?? wordsFoot)
+    /// The rows have changed size round whoever was pressed: the line about them has come, and somebody else's
+    /// has gone.
+    private func holdPressed(_ was: [PersonalityTarget.Kind: CGRect]) {
+        guard let pressedRow, let before = was[pressedRow], let row = wordTargets[pressedRow] else { return }
+        // Measured on a moving page, a row that has not changed is a hair out.
+        let moved = max(abs(row.minY - before.minY), abs(row.maxY - before.maxY))
+        guard moved > 0.5 || was == wordTargets else { return }
+        let laid = laid
+        drawPage(
+            to: measures(laid).holds(
+                was: before.minY, head: row.minY, foot: row.maxY, top: tailPlace(laid) + scroll.at(now),
+                floor: laid.page.floor, clear: clearance(laid), from: scroll.to))
     }
 
-    private var wordsFoot: CGFloat { next == nil ? tailHeight : nextRow.minY - EndgameTail.gap * page.type }
+    /// How far down the page something has to stand to be read, under the titles.
+    private func clearance(_ laid: Laid) -> CGFloat {
+        logTop(player.frame(at: now), p: laid.page).clear + EndgamePaperPage.runningFade / 3
+    }
 
     /// A screen reader has come to something after the last row: clear of the bar, and of the page's top.
     private func showFocus(_ place: TailFocus?) {
@@ -738,37 +753,29 @@ struct EndgamePaperForm: View {
         drawPage(
             to: end.brings(
                 head: top + head, foot: top + foot, floor: laid.page.floor,
-                clear: logTop(player.frame(at: now), p: laid.page).clear + EndgamePaperPage.runningFade / 3,
-                from: tail.at(now)))
+                clear: clearance(laid),
+                from: scroll.at(now)))
     }
 
     /// Where something after the last row stands, from the top of the tail.
     private func stands(_ place: TailFocus) -> (head: CGFloat, foot: CGFloat)? {
-        func box(_ rects: [CGRect]?) -> (CGFloat, CGFloat)? {
-            guard let rects, let first = rects.first else { return nil }
-            let all = rects.dropFirst().reduce(first) { $0.union($1) }
-            return (all.minY, all.maxY)
-        }
+        func box(_ rect: CGRect?) -> (CGFloat, CGFloat)? { rect.map { ($0.minY, $0.maxY) } }
         switch place {
         case .finished: return nil
         case .word(let kind): return box(wordTargets[kind])
-        case .line:
-            let parts = wordTargets.filter { $0.key != .everyone }.values.flatMap { $0 }
-            return box(parts).map { ($0.1, wordTargets[.everyone]?.first?.minY ?? wordsFoot) }
         case .question:
             return (nextRow.minY, next?.choices.first.flatMap { nextTargets[$0.press]?.minY } ?? nextRow.maxY)
-        case .next(let press): return box(nextTargets[press].map { [$0] })
+        case .next(let press): return box(nextTargets[press])
         }
     }
 
     /// Everyone's sentence has just been opened: as much of the sentence, and of the way back under it, as
     /// the page has room for.
     private func showSentence() {
-        guard let button = wordTargets[.everyone]?.first,
-            let first = wordTargets.filter({ $0.key != .everyone }).values.joined().map(\.minY).min()
+        guard let button = wordTargets[.everyone],
+            let first = wordTargets.filter({ $0.key != .everyone }).values.map(\.minY).min()
         else { return }
-        // To the foot of the button's letters. The rest of its height is air.
-        show(to: button.midY + 9 * page.type, from: first)
+        show(to: button.maxY, from: first)
     }
 
     private func show(to foot: CGFloat, from head: CGFloat? = nil) {
@@ -777,13 +784,13 @@ struct EndgamePaperForm: View {
         drawPage(
             to: measures(laid).shows(
                 foot: top + foot, floor: laid.page.floor, head: head.map { top + $0 },
-                clear: logTop(player.frame(at: now), p: laid.page).clear + EndgamePaperPage.runningFade / 3,
-                from: tail.at(now)))
+                clear: clearance(laid),
+                from: scroll.at(now)))
     }
 
     /// Where the tail begins, down the page.
     private func tailPlace(_ laid: Laid) -> CGFloat {
-        laid.line - tail.at(now) + CGFloat((player.centres.last ?? 0) - player.frame(at: now).y)
+        laid.line - scroll.at(now) + CGFloat((player.centres.last ?? 0) - player.frame(at: now).y)
             + tailTop(laid.heights, laid.sentence)
     }
 
@@ -916,7 +923,8 @@ struct EndgamePaperForm: View {
                 .offset(x: mark.minX, y: mark.minY)
                 .accessibilityHidden(true)
         }
-        .modifier(PaperTop(page: p, top: top))
+        .modifier(PageShift(scroll: scroll))
+        .modifier(PaperTop(page: p, top: top, isUnderTitles: marqueeUp(f) != nil))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: Copy.endgame.log.name))
         // A screen reader reaches every row, in order, each one element (section 3).
@@ -1286,14 +1294,21 @@ struct EndgamePaperForm: View {
 
     // MARK: - Gestures
 
-    /// The page under a finger, its one gesture (section 2.4). A touch that travels 6 pt is a drag
-    /// wherever it started: up and down scrubs, the board following; sideways steps. During play a
-    /// still touch is the hold. A clear tap opens the word nearest it in a word row, or goes to a
-    /// sentence or the end. Anything else does nothing.
-    private var pageGesture: some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { pageTouched(from: $0.startLocation, by: $0.translation) }
-            .onEnded { pageLifted(from: $0.startLocation, by: $0.translation, predicted: $0.predictedEndTranslation) }
+    /// The page under a finger (section 2.4). Up and down it scrolls as the system's own pages do
+    /// (EndgamePageScroll), the log and the board with it; sideways steps. During play a still touch is the
+    /// hold. A clear tap opens the word nearest it in a word row, goes to a sentence or the end, or presses
+    /// what follows. Anything else does nothing.
+    @ViewBuilder private func pageScroller(_ end: EndgameTail) -> some View {
+        #if os(iOS)
+            EndgamePageScroller(track: EndgamePageTrack(centres: player.centres, tail: end), hand: hand)
+        #endif
+    }
+
+    private var hand: EndgamePageHand {
+        EndgamePageHand(
+            stands: { pageTrack.offset(y: player.frame(at: now).y, past: scroll.at(now)) },
+            touched: pageTouched, strayed: pageStrayed, lifted: pageLifted, took: takePage, moved: movePage,
+            threw: throwPage, landed: landPage, swiped: { if detail == nil { step($0) } })
     }
 
     /// The page's measures as they stand, for a finger.
@@ -1312,68 +1327,44 @@ struct EndgamePaperForm: View {
             heights: p.heights(rows, sentences: sentenceHeights), sentence: sentence)
     }
 
-    private func pageTouched(from start: CGPoint, by travel: CGSize) {
-        let laid = laid
-        if pageTouch?.origin != start {
-            pageTouch = (start, now, player.frame(at: now).y)
-            dragAxis = nil
-            tailFrom = nil
-            tailTouched = tailTarget(at: start, laid)
-            // A standing fan yields to a touch on the page, which still lands.
-            if let key = reactions { reactDriver(key).tapAway() }
-            // During play, or while a word replays, a still press is the hold.
-            armHold()
-        }
-        // A touch that became a drag ends the hold.
-        if EndgameTouch.isDrag(travel) { endHold() }
-        guard detail == nil else { return }
-        if dragAxis == nil {
-            guard EndgameTouch.isDrag(travel) else { return }
-            dragAxis = abs(travel.width) > abs(travel.height) ? .horizontal : .vertical
-            tailTouched = nil
-            if dragAxis == .vertical { beginPageDrag() }
-        }
-        if dragAxis == .vertical { dragPage(by: travel.height, end: measures(laid)) }
+    private func pageTouched(_ point: CGPoint) {
+        pageTouch = (now, player.frame(at: now).y)
+        scroll.touched = tailTarget(at: point, laid)
+        // A standing fan yields to a touch on the page, which still lands.
+        if let key = reactions { reactDriver(key).tapAway() }
+        // During play, or while a word replays, a still press is the hold.
+        armHold()
     }
 
-    private func pageLifted(from start: CGPoint, by travel: CGSize, predicted: CGSize) {
+    private func pageStrayed() {
+        endHold()
+        scroll.touched = nil
+    }
+
+    private func pageLifted(_ point: CGPoint?) {
         let touch = pageTouch
-        let axis = dragAxis
-        let pressed = tailTouched
+        let pressed = scroll.touched
         pageTouch = nil
-        dragAxis = nil
-        tailTouched = nil
-        defer { tailFrom = nil }
+        scroll.touched = nil
         if endHold() { return }
-        guard detail == nil else { return }
+        guard let point, let touch, detail == nil else { return }
+        if let pressed { return press(pressed) }
         let laid = laid
-        switch axis {
-        case .vertical: letPageGo(by: predicted.height, end: measures(laid))
-        case .horizontal:
-            if abs(travel.width) > 36 || abs(predicted.width) > 90 {
-                step(travel.width < 0 || predicted.width < -90 ? 1 : -1)
-            }
-        case nil where pressed != nil:
-            if let pressed { press(pressed) }
-        case nil:
-            guard let touch, touch.origin == start, start.y < laid.page.floor,
-                logTop(player.frame(at: now), p: laid.page).takesTap(at: start.y),
-                EndgameTouch.isTap(distance: hypot(travel.width, travel.height), duration: now - touch.at)
-            else { return }
-            let at = EndgameTouch.logPoint(start, lineY: laid.line - tail.at(now), logY: touch.logY)
-            let drawn = laid.page.drawn(
-                rows, centres: player.centres, heights: laid.heights, sentence: laid.sentence)
-            switch EndgameTouch.target(at: at, rows: drawn) {
-            case .word(let row, let word):
-                let middle = drawn[row].words.map { $0[word].midY - at.y + start.y } ?? start.y
-                guard !EndgamePaperPage.isCovered(middle: middle, floor: laid.page.floor) else { return }
-                openWord(row: row, word: word)
-            case .moment(let row):
-                if row == player.endRow, tail.to > 0 { drawPage(to: measures(laid).home) }
-                player.browse(to: row, at: now, travel: true)
-                wake()
-            case nil: break
-            }
+        guard point.y < laid.page.floor, logTop(player.frame(at: now), p: laid.page).takesTap(at: point.y),
+            EndgameTouch.isTap(distance: 0, duration: now - touch.at)
+        else { return }
+        let at = EndgameTouch.logPoint(point, lineY: laid.line - scroll.at(now), logY: touch.logY)
+        let drawn = laid.page.drawn(rows, centres: player.centres, heights: laid.heights, sentence: laid.sentence)
+        switch EndgameTouch.target(at: at, rows: drawn) {
+        case .word(let row, let word):
+            let middle = drawn[row].words.map { $0[word].midY - at.y + point.y } ?? point.y
+            guard !EndgamePaperPage.isCovered(middle: middle, floor: laid.page.floor) else { return }
+            openWord(row: row, word: word)
+        case .moment(let row):
+            if row == player.endRow, scroll.to > 0 { drawPage(to: measures(laid).home) }
+            player.browse(to: row, at: now, travel: true)
+            wake()
+        case nil: break
         }
     }
 
@@ -1388,44 +1379,70 @@ struct EndgamePaperForm: View {
         return height - EndgamePaperPage.hang(row, height: height, sentence: sentence)
     }
 
-    /// A finger takes the page: from the last row the page alone until it is back at the log, and from
-    /// anywhere else the log.
-    private func beginPageDrag() {
+    private var pageTrack: EndgamePageTrack { EndgamePageTrack(centres: player.centres, tail: measures(laid)) }
+
+    /// A finger draws the page along, from wherever it stands or was on its way.
+    private func takePage() -> CGFloat {
         isOpening = false
-        if atEnd(player.frame(at: now)) {
-            tailFrom = tail.at(now)
-        } else {
+        pressedRow = nil
+        pageStrayed()
+        let past = scroll.at(now)
+        scroll.take()
+        scroll.stand(at: past)
+        if !atEnd(player.frame(at: now)) {
             player.beginDrag(at: now)
-            tailFrom = CGFloat(player.y - (player.centres.last ?? 0))
+            scroll.hasScrubbed = true
         }
-        tailWants = nil
+        scroll.track = pageTrack
+        return scroll.track.offset(y: player.y, past: past)
     }
 
-    private func dragPage(by dy: CGFloat, end: EndgameTail) {
-        guard let from = tailFrom else { return }
-        let drag = end.drag(from: from, by: dy)
-        if drag.log < 0, player.motion == .still { player.beginDrag(at: now) }
-        // A finger that found the log leaves a page on its way back to it alone.
-        if drag.log == 0 || from >= 0 { tail.hold(at: drag.past) }
-        // The log counts from where the finger found it, or from its last row.
-        player.drag(by: min(0, from) - drag.log)
-        wake()
+    /// The page is `offset` down. In the log the log moves, and the board with it. Past the last row only the
+    /// page does.
+    private func movePage(to offset: CGFloat) -> Bool {
+        // Play, a step, a word, or somebody else's remote has it now.
+        let isElsewhere = player.motion == .still && !atEnd(player.frame(at: now))
+        guard scroll.isHeld, detail == nil, !player.isMovingItself, !isElsewhere else {
+            scroll.letGo()
+            player.landed(at: now)
+            return false
+        }
+        let place = scroll.track.place(at: offset)
+        if let past = place.past {
+            if player.motion != .still, !player.isLeaving {
+                player.drag(to: place.y)
+                player.landed(at: now)
+            }
+            scroll.stand(at: past)
+        } else {
+            if player.motion == .still {
+                player.beginDrag(at: now)
+                scroll.hasScrubbed = true
+            }
+            player.drag(to: place.y)
+            scroll.stand(at: 0)
+        }
+        return true
     }
 
-    private func letPageGo(by predicted: CGFloat, end: EndgameTail) {
-        guard let from = tailFrom else { return }
-        switch end.lets(goAt: from - predicted) {
-        case .past(let place) where player.motion == .still:
-            tailFrom = nil
-            drawPage(to: place)
-        case .past(let place):
-            tailWants = place
-            player.endDrag(predicted: min(0, from), at: now)
-        case .log(let at):
-            if player.motion == .still { player.beginDrag(at: now) }
-            player.endDrag(predicted: min(0, from) - at, at: now)
+    /// Let go on its way to `offset`: where it comes to rest.
+    private func throwPage(to offset: CGFloat) -> CGFloat {
+        let rest = pageTrack.rest(near: offset)
+        if scroll.hasScrubbed || rest.row != player.endRow { player.letGo(onto: rest.row, at: now) }
+        scroll.hasScrubbed = false
+        return rest.offset
+    }
+
+    private func landPage() {
+        guard scroll.isHeld else { return }
+        scroll.letGo()
+        let end = measures(laid)
+        if player.motion != .still {
+            player.landed(at: now)
+            wake()
         }
-        wake()
+        // What stands on the page may have changed under the finger.
+        if atEnd(player.frame(at: now)) { drawPage(to: min(end.most, max(end.home, scroll.to))) }
     }
 
     /// A tap on a square opens its word, play running or not (`EndgameTouch.board`). During play a
@@ -1639,12 +1656,13 @@ struct EndgamePaperForm: View {
         case .freeze(let moment): freezeOn = moment
         case .touchPage(let x, let y):
             let at = CGPoint(x: x, y: y)
-            pageTouched(from: at, by: .zero)
-            pageLifted(from: at, by: .zero, predicted: .zero)
+            pageTouched(at)
+            pageLifted(at)
         case .dragPage(let y):
-            let from = CGPoint(x: place.frame.width / 2, y: numbers.runningLine * 2)
-            for part in 1...8 { pageTouched(from: from, by: CGSize(width: 0, height: y * part / 8)) }
-            pageLifted(from: from, by: CGSize(width: 0, height: y), predicted: CGSize(width: 0, height: y))
+            let from = takePage()
+            for part in 1...8 { _ = movePage(to: from - CGFloat(y * part) / 8) }
+            _ = movePage(to: throwPage(to: from - CGFloat(y)))
+            landPage()
         case .swipeWord(let x): storyPose = StoryPose(swipe: CGFloat(x), pull: nil)
         case .pullWord(let y):
             storyPose = StoryPose(swipe: nil, pull: CGFloat(y))
@@ -2041,6 +2059,7 @@ enum TailTarget: Equatable {
 private struct PaperTop: ViewModifier {
     let page: EndgamePaperPage
     let top: EndgamePaperPage.LogTop
+    let isUnderTitles: Bool
 
     func body(content: Content) -> some View {
         content
@@ -2053,6 +2072,8 @@ private struct PaperTop: ViewModifier {
                         .frame(height: top.fade)
                     Color.black
                 }
+                // The titles come and go while a finger moves the page, and it makes room as they do.
+                .animation(MarqueeArrival.makesRoom, value: isUnderTitles)
             }
             .modifier(PageFoot(page: page))
     }

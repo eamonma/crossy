@@ -55,7 +55,8 @@
             let keystrokes = Self.json(fixture.keystrokes)
             let picks = Self.json(fixture.picks, titles: fixture.titles, people: fixture.personalities)
             let room = SolveScreen(
-                store: store, puzzle: fixture.puzzle, clues: .empty, roomName: fixture.name, chrome: chrome,
+                store: store, puzzle: fixture.puzzle, clues: OpeningRoomRig.clues(fixture), roomName: fixture.name,
+                chrome: chrome,
                 endgame: EndgameSource(
                     keystrokes: { isLater ? .forbidden : .ok(keystrokes) }, picks: { .ok(picks) })
             )

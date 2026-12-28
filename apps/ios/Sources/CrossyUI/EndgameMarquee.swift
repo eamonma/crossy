@@ -160,6 +160,9 @@ struct MarqueeArrival: ViewModifier {
             .mask(alignment: .top) { Rectangle().scaleEffect(x: 1, y: shown, anchor: .top) }
     }
 
+    /// The page under the row, as the row comes and goes.
+    static let makesRoom = Animation.easeOut(duration: 0.24)
+
     static var transition: AnyTransition {
         .asymmetric(
             insertion: .modifier(active: MarqueeArrival(shown: 0), identity: MarqueeArrival(shown: 1))

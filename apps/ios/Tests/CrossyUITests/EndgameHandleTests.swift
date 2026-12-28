@@ -301,18 +301,21 @@ final class EndgameHandleTests: XCTestCase {
         p.beginDrag(at: 0)
         XCTAssertTrue(touches.isEmpty, "taking hold moves no row")
         var rows = [12]
+        let from = p.y
         for dy in stride(from: 0.0, through: 260, by: 3) {
-            p.drag(by: dy)
+            p.drag(to: from - dy)
             let row = p.currentRow(at: 0)
             if row != rows.last { rows.append(row) }
         }
         XCTAssertGreaterThan(rows.count, 2)
         XCTAssertEqual(touches, rows.dropFirst().map { .scrub(row: $0) })
         heard = []
-        p.endDrag(predicted: 300, at: 1)
-        let row = p.currentRow(at: 1)
-        XCTAssertEqual(touches, [.release(row: row, state: .paused)], "the row it snaps to")
-        p.settle(at: 2)
+        let row = rows.last! - 1
+        p.letGo(onto: row, at: 1)
+        XCTAssertEqual(touches, [.release(row: row, state: .paused)], "the row it comes to rest on")
+        for dy in stride(from: 260.0, through: 300, by: 3) { p.drag(to: from - dy) }
+        XCTAssertEqual(p.currentRow(at: 1.5), row)
+        p.landed(at: 2)
         XCTAssertEqual(p.frame(at: 2).lit, row)
         XCTAssertEqual(touches.count, 1, "the snap landing is no touch")
     }
