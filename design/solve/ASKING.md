@@ -178,8 +178,8 @@ invitation.
 ### Mute
 
 **A21 One room.** `asking.mute.mute` on the notification, on home's card and in the room's own menu;
-`asking.mute.unmute` in its place once the room is muted. On a phone the room's menu has it as a switch,
-`asking.mute.title`, with `asking.mute.footer`. Muting changes nothing on any screen but the switch: every
+`asking.mute.unmute` in its place once the room is muted. On a phone the room's menu has it as a switch of the same
+name, on when the room is muted, with `asking.mute.footer`. Muting changes nothing on any screen but the switch: every
 mark and every line of A11 to A20 stays. A muted crew mutes its rooms' asks too, and its switch is the
 crew's (`design/crews/ARCHITECTURE.md`); the room's switch then still reads as its own.
 
