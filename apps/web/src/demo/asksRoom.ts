@@ -32,7 +32,7 @@ import { HARD_NAMES } from "./hardNames";
 
 export const ASKS_GAME = "asks-lab";
 const KEPT = "crossy:asks-lab";
-const STARTED = "2026-12-27T18:40:00.000Z";
+const STARTED = new Date(Date.now() - 12 * 60_000).toISOString();
 
 interface Person {
   readonly userId: string;

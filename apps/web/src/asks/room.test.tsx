@@ -647,6 +647,8 @@ describe("A11 to A15 being asked", () => {
     ];
     await open({ letters: { 7: "A", 8: "B", 9: "C" } });
     expect(marked()).toHaveLength(1);
+    // It is asked about, so it does not sit back as the other filled-in clues do.
+    expect(row("4 Across").innerHTML).not.toContain("opacity-40");
     // In the word, but the other way: not on the clue.
     await click(row("2 Down"));
     await click(square(8));

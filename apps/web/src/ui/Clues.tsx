@@ -449,12 +449,14 @@ function ClueRow({
 }) {
   const isRef =
     !active && referenced?.has(`${c.direction}-${c.number}`) === true;
+  const { mark, action } = useClueAsk(c);
+  // One that somebody asked about, filled in, is not done with.
   const solved =
     !active &&
+    mark === undefined &&
     filled !== undefined &&
     c.cells.every((cell) => filled.has(cell));
   const onClue = presence?.get(`${c.direction}-${c.number}`);
-  const { mark, action } = useClueAsk(c);
   // The dimming lives on the content spans, not the whole button, so presence dots
   // keep full strength on a solved row (a child can never exceed its parent's opacity).
   const dim = solved && "opacity-40 group-hover:opacity-100";
