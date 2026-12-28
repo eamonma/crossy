@@ -285,7 +285,7 @@ export function EndgameBoard({ cursor }: { cursor: number | null }) {
     engine.openFan("press", cell, ev.clientX, ev.clientY);
   };
 
-  // One person's squares, lit from the sentence or from their place round the board, while it rests on
+  // One person's squares, lit from their row or from their place round the board, while it rests on
   // the finish. A place pressed at any other moment brings the board there, and leaving puts it back.
   const { light: person, chair, release } = useLight();
   const resting = snap.atRestOnFinish;

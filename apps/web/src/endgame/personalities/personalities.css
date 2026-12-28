@@ -1,11 +1,11 @@
 /*
  * What everyone was like (Personalities.tsx), and the board while it lights one person's squares.
- * Only the room's tokens. The one chroma is a person's colour, as --c on their part of the sentence
- * and --lit on the board.
+ * Only the room's tokens. The one chroma is a person's colour, as --c on their row's square and --lit on
+ * the board.
  */
 
 :root {
-  /* How much of a person's colour their squares and their part wear while lit, and the ink on it. A
+  /* How much of a person's colour their squares, and their row's, wear while lit, and the ink on it. A
      night ground's identity colours are light, so theirs is dark. */
   --lit-wash: 58%;
   --lit-ink: var(--letter);
@@ -15,166 +15,181 @@
   --lit-ink: var(--color-sand-1);
 }
 
-/* ---- The words ---------------------------------------------------------------------------- */
+/* ---- The rows ----------------------------------------------------------------------------- */
 
+/* The log's own measures (columnGeometry.ts): the margin rule a square hangs beside, the x the words start
+   at, the height of a row. */
 .ps {
-  --ps-side: 16px;
-  padding: 8px var(--ps-side) 12px;
+  padding-block: 0 12px;
   color: var(--color-text);
   animation: ps-in 300ms var(--ease-out) both;
-}
-@media (min-width: 48rem) {
-  .ps {
-    --ps-side: 24px;
-  }
 }
 @keyframes ps-in {
   from {
     opacity: 0;
-    translate: 0 6px;
   }
 }
-.ps-mine {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-title);
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.012em;
-  text-wrap: balance;
-}
-.ps-line {
-  margin: 5px 0 0;
-  font-size: var(--text-body);
-  line-height: 1.4;
-  color: var(--color-text-muted);
-  text-wrap: pretty;
-  overflow-wrap: anywhere;
-
-  & b {
-    margin-inline-end: 0.3em;
-    font-weight: 600;
-    color: var(--color-text);
-  }
-}
-.ps-open {
-  animation: ps-in 300ms var(--ease-out) both;
-}
-.ps-say {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-lead);
-  font-weight: 500;
-  line-height: 1.75;
-  letter-spacing: -0.006em;
-  overflow-wrap: anywhere;
-}
-/* Two lines are kept for whoever is pressed, so nothing under them moves. */
-.ps-under {
-  min-height: calc(var(--text-body) * 2.8);
-}
-/* Under a sentence longer than the column, the line about whoever is pressed and the way back stay in
-   sight. The player moves them there (Tail.tsx); in the list the browser does. */
-.ps-keep {
+.ps-row {
+  --ps-side: 18px;
+  /* The height of a first line, which the square stands in the middle of. */
+  --ps-first: 1.35rem;
   position: relative;
-  margin-inline: calc(-1 * var(--ps-side));
-  padding-inline: var(--ps-side);
-}
-.ec-list .ps[data-open] > .ps-keep {
-  position: sticky;
-  z-index: 1;
-  bottom: 0;
-}
-/* Their own ground covers what runs on behind them, down to the bar. */
-.ps-keep:where([data-kept], .ec-list .ps[data-open] > *)::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -14px 0 -48px;
-  background: linear-gradient(to bottom, transparent, var(--color-panel) 14px);
-  pointer-events: none;
-}
-.ps-keep[data-kept] {
-  z-index: 1;
-}
-/* With nobody pressed the two lines are empty, and the sentence is seen through them. */
-.ps-keep:has(> .ps-under:not([data-said])) {
-  pointer-events: none;
-
-  &::before {
-    top: calc(var(--text-body) * 2.8 - 10px);
-  }
-  & > .ps-all {
-    pointer-events: auto;
-  }
-}
-.ps-part {
-  margin-inline: -3px -1px;
-  padding: 3px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--c) 28%, var(--cell-default));
-  color: var(--letter);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    background-color 200ms ease-out,
-    color 200ms ease-out;
-}
-/* To a finger a line is 44 pixels, and what is washed is nearly all of it: what is seen is what is
-   pressed. */
-@media (any-pointer: coarse) {
-  .ps-say {
-    line-height: max(44px, 1.75em);
-  }
-  .ps-part {
-    padding-block: 7px;
-  }
-}
-.ps-part[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--c) var(--lit-wash), var(--cell-default));
-  color: var(--lit-ink);
-}
-.ps-part:focus-visible,
-.ps-all:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-.ps-all {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  min-height: 44px;
-  margin: 0;
-  padding: 0;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--c-pitch);
+  padding: calc((var(--c-pitch) - var(--ps-first)) / 2) var(--c-inset)
+    calc((var(--c-pitch) - var(--ps-first)) / 2) var(--c-content);
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: var(--text-ui);
-  font-weight: 600;
   text-align: start;
-  overflow-wrap: anywhere;
   cursor: pointer;
-  pointer-events: auto;
   touch-action: manipulation;
 }
-.ps-all::after {
+/* One row is ruled off from the next, out of the board's own margin rule. */
+.ps-others > .ps-row::before {
   content: "";
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border: solid;
-  border-width: 0 2px 2px 0;
-  rotate: 45deg;
-  translate: 0 -2px;
-  transition: rotate 200ms var(--ease-out);
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--c-margin);
+  height: 1px;
+  background: var(--color-border);
 }
-.ps-all[aria-expanded="true"]::after {
-  rotate: 225deg;
-  translate: 0 2px;
+/* The rule goes on down beside them, from the log's to the last of them. */
+.ps-row::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: var(--c-margin);
+  width: 1px;
+  background: var(--color-border);
+}
+/* Somebody's square, hung where a row has its time and as large as a word row's. */
+.ps-square {
+  position: absolute;
+  top: calc(
+    (var(--c-pitch) - var(--ps-first)) / 2 + (var(--ps-first) - 20px) / 2
+  );
+  left: calc(var(--c-time-l) + var(--c-time-w) - 20px);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--stroke);
+  background: var(--cell-default);
+  color: var(--letter);
+  font-size: calc(var(--ps-side) * 0.6);
+  line-height: 1;
+
+  & > i {
+    position: absolute;
+    inset: 0;
+    background: var(--c);
+    opacity: 0.3;
+    transition: opacity 200ms ease-out;
+  }
+  & > b {
+    position: relative;
+    font-weight: 500;
+    transition: color 200ms ease-out;
+  }
+}
+.ps-says,
+.ps-name,
+.ps-line {
+  display: block;
+  min-width: 0;
+}
+.ps-name {
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.006em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  transition: color 200ms ease-out;
+}
+.ps-line {
+  margin-top: 3px;
+  font-size: var(--text-ui);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+  animation: ps-in 220ms ease-out both;
+}
+/* A desk sets a moment a step larger, and yours is set as one. */
+@media (min-width: 48rem) {
+  .ps-row[data-mine] {
+    --ps-first: 1.65rem;
+
+    & .ps-name {
+      font-size: var(--text-lead);
+      line-height: 1.32;
+      letter-spacing: -0.01em;
+    }
+  }
+}
+/* Somebody is pressed: everybody else steps back, as the rows away from the line do. */
+.ps[data-pressed] .ps-row[aria-pressed="false"] .ps-name {
+  color: var(--color-text-muted);
+}
+.ps-row[aria-pressed="true"] > .ps-square {
+  & > i {
+    opacity: var(--lit-wash);
+  }
+  & > b {
+    color: var(--lit-ink);
+  }
+}
+/* The log's own ground under a row a press acts on. A finger that goes on to scroll has gone before any of
+   it shows. */
+.ps-row {
+  background: linear-gradient(
+      to right,
+      transparent var(--c-margin),
+      var(--color-sand-3) calc(var(--c-margin) + 12px),
+      var(--color-sand-3) calc(100% - 12px),
+      transparent
+    )
+    0 0 / 0 0 no-repeat;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ps-row:hover {
+    background-size: 100% 100%;
+  }
+}
+.ps-row:active {
+  background-size: 100% 100%;
+  transition: background-size 0s 70ms;
+}
+.ps-row:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+.ps-all {
+  max-width: calc(100% - var(--c-content) - var(--c-inset));
+  margin: 10px 0 0 var(--c-content);
+  display: flex;
+
+  & svg {
+    transition: rotate 200ms var(--ease-out);
+  }
+  & > [aria-expanded="true"] svg {
+    rotate: 180deg;
+  }
+}
+/* To a finger a button after the log is 44 pixels tall, as a row is. */
+@media (any-pointer: coarse), (max-width: 47.99rem) {
+  .ps-all > button,
+  .crew-finish .crew-ticket-buttons > button {
+    height: 2.75rem;
+    padding-inline: 16px;
+  }
 }
 
 /* ---- The board, one person lit ------------------------------------------------------------ */
@@ -208,11 +223,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ps,
-  .ps-open {
+  .ps {
     animation-name: ec-in;
   }
-  .ps-all::after {
+  .ps-all svg {
     transition: none;
   }
 }

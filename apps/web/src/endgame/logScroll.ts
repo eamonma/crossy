@@ -1,7 +1,8 @@
 // The log goes on past its last row (ENDGAME.md 5.10): under Finished board come
 // what everyone was like and the next puzzle, and the three are one page under a finger. The board is
-// read off the log's rows (player.ts), and past the last of them it is finished whatever moves. So a
-// scroll is two numbers: the row, in the player's own units, and `past`, the pixels beyond the last one.
+// read off the log's rows (player.ts), and past the last of them it is finished whatever moves. The browser
+// scrolls it (useLogScroll.ts), and what is here says which row a scroll is, where each row wants the page,
+// and where a page let go may rest.
 //
 // During play a row is read on the line, half way down the column. At rest the last row rises from there
 // to one row under the top, which leaves the column to what follows and keeps the row before in sight.
@@ -31,93 +32,96 @@ export function restLine(i: RestInputs): number {
   return Math.min(i.line, i.head + above + i.pitch / 2);
 }
 
-export interface Track {
+/** The air kept between the end of the page and the bar. */
+export const AIR = 10;
+
+/** The page as the browser scrolls it: one length, in pixels of scroll. */
+export interface LogPage {
+  /** The room over the first row, so that it stands on the line with nothing scrolled. */
+  readonly pad: number;
+  /** The scroll that brings each row to the line. */
+  readonly stops: readonly number[];
+  /** Finished board on the line. */
+  readonly last: number;
+  /** Finished board where it stands at rest. With nothing after it, on the line. */
+  readonly home: number;
+  /** The end of the page. */
+  readonly end: number;
+}
+
+export function logPage(i: {
+  readonly height: number;
+  readonly foot: number;
+  readonly line: number;
   /** Each row's middle, from the log's top. */
   readonly centres: readonly number[];
-  /** How far the last row rises from the line. */
-  readonly rise: number;
+  /** The y Finished board has at rest, or null with nothing after it. */
+  readonly rest: number | null;
+  /** How far what follows reaches under the middle of Finished board. */
+  readonly bottom: number;
+}): LogPage {
+  const first = i.centres[0] ?? 0;
+  // Whole pixels: a browser that scrolls by no less comes to rest exactly on a row.
+  const stops = i.centres.map((c) => Math.round(c - first));
+  const last = stops[stops.length - 1] ?? 0;
+  const home = last + (i.rest === null ? 0 : Math.round(i.line - i.rest));
+  const end =
+    i.rest === null
+      ? home
+      : Math.max(
+          home,
+          Math.ceil(last + i.line + i.bottom - (i.height - i.foot - AIR)),
+        );
+  return { pad: i.line - first, stops, last, home, end };
 }
 
 /** 0 up to the row before the last, 1 on the last. */
 export const endness = (rows: number, y: number): number =>
   rows === 0 ? 0 : Math.min(1, Math.max(0, y - (rows - 2)));
 
-/** How many pixels of the log have gone by with row `y` where it is read. */
-export function travelOf({ centres, rise }: Track, y: number): number {
-  const n = centres.length;
+/** The scroll with row `y` where it is read. `risen` is how far the last row has gone from the line to
+ * where it rests, 0 to 1, when the player and not a hand moves the page. */
+export function scrollOf(page: LogPage, y: number, risen = 0): number {
+  const { stops, last, home } = page;
+  const n = stops.length;
   if (n === 0) return 0;
-  const i = Math.min(Math.max(0, n - 2), Math.max(0, Math.floor(y)));
-  const a = centres[i]!;
-  const b = centres[i + 1] ?? a + 52;
-  return a + (b - a) * (y - i) + rise * endness(n, y);
+  const at = Math.min(n - 1, Math.max(0, y));
+  const i = Math.min(Math.max(0, n - 2), Math.floor(at));
+  const a = stops[i]!;
+  const b = stops[i + 1] ?? a;
+  return a + (b - a) * (at - i) + (home - last) * risen * endness(n, at);
 }
 
-/** The row that is there after `travel`. The other way round from `travelOf`. */
-export function rowAt(track: Track, travel: number): number {
-  const n = track.centres.length;
-  if (n === 0) return 0;
+/** The row on the line at a scroll; the last one from there to the end of the page. */
+export function rowAt({ stops, last }: LogPage, scroll: number): number {
+  const n = stops.length;
+  if (n === 0 || scroll <= 0) return 0;
+  if (scroll >= last) return n - 1;
   let i = 0;
-  while (i < n - 2 && travelOf(track, i + 1) < travel) i++;
-  const a = travelOf(track, i);
-  const b = travelOf(track, i + 1);
-  return b === a ? i : i + (travel - a) / (b - a);
+  while (stops[i + 1]! <= scroll) i++;
+  return i + (scroll - stops[i]!) / (stops[i + 1]! - stops[i]!);
 }
 
-/** The most `past` can be: until the foot of what follows stands clear of the bar. `bottom` is how far
- * that is under the middle of Finished board, and `rest` where that stands. */
-export const pastOf = (i: {
-  readonly height: number;
+/** Where a page at `scroll` may rest: on a row in the log, on Finished board where that stands at rest, and
+ * after it anywhere. */
+export function restOf(page: LogPage, scroll: number): number {
+  const { stops, last, home, end } = page;
+  if (scroll >= last) return Math.min(end, Math.max(home, scroll));
+  const row = Math.round(rowAt(page, scroll));
+  return row === stops.length - 1 ? home : stops[row]!;
+}
+
+/** How far the page goes for a row that was pressed at `was` and now stands from `head` to `foot`, its
+ * line opened or somebody else's closed over it: with the row, so it stays where it was pressed, and then
+ * up by what is under `floor`, but never past `clear`. */
+export function heldBy(i: {
+  readonly was: number;
+  readonly head: number;
   readonly foot: number;
-  readonly rest: number;
-  readonly bottom: number;
-}): number => Math.max(0, i.rest + i.bottom - (i.height - i.foot));
-
-/** How slowly a throw runs down, and how fast a pull past the end comes back, in seconds. */
-const THROW = 0.325;
-const BACK = 0.07;
-
-/** The pixels past the last row, under a finger, a wheel or a throw. */
-export class TailScroll {
-  past = 0;
-  private v = 0;
-  private held = false;
-
-  /** Under a finger. Beyond the end it follows less and less. */
-  hold(past: number, max: number): void {
-    this.held = true;
-    this.v = 0;
-    this.past = past > max ? max + (past - max) * 0.35 : Math.max(0, past);
-  }
-
-  /** The finger is up, moving at `v` pixels a millisecond. */
-  let(v: number): void {
-    this.held = false;
-    this.v = Math.abs(v) < 0.05 ? 0 : v * 1000;
-  }
-
-  /** A wheel. What it returns is left for the log, and is never more than nothing. */
-  by(dy: number, max: number): number {
-    this.v = 0;
-    this.held = false;
-    const to = this.past + dy;
-    this.past = Math.min(max, Math.max(0, to));
-    return Math.min(0, to);
-  }
-
-  /** One frame on. */
-  frame(dt: number, max: number): number {
-    if (this.held) return this.past;
-    if (this.v !== 0) {
-      this.past += this.v * dt;
-      this.v *= Math.exp(-dt / THROW);
-      if (this.past <= 0 || this.past >= max || Math.abs(this.v) < 8)
-        this.v = 0;
-      this.past = Math.max(0, this.past);
-    }
-    if (this.past > max) {
-      this.past = max + (this.past - max) * Math.exp(-dt / BACK);
-      if (this.past - max < 0.3) this.past = max;
-    }
-    return this.past;
-  }
+  readonly clear: number;
+  readonly floor: number;
+}): number {
+  const held = i.head - i.was;
+  const under = i.foot - held - i.floor;
+  return held + Math.max(0, Math.min(under, i.was - i.clear));
 }

@@ -368,6 +368,18 @@
   pointer-events: none;
 }
 
+/* How far down the page's top fade begins, and how long it is. Named to the browser so that they can come
+   and go with the titles' row. */
+@property --log-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --log-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 14px;
+}
 .ec-page {
   position: absolute;
   z-index: 1;
@@ -381,23 +393,47 @@
   /* The rows run under the header and on under the foot, fading at both. */
   mask-image: linear-gradient(
     to bottom,
-    transparent var(--log-top, 0px),
-    #000 calc(var(--log-top, 0px) + var(--log-fade, 14px)),
+    transparent var(--log-top),
+    #000 calc(var(--log-top) + var(--log-fade)),
     #000 calc(100% - var(--c-foot) - 4px),
     transparent calc(100% - var(--c-foot) + 18px)
   );
   animation: ec-in 160ms ease-out both;
 }
-/* What the keyboard, a screen reader or a search brings into sight stands clear of the titles' row and
-   the bar (Tail.tsx takes the scroll over). */
-.ec-page[data-goes-on] {
-  scroll-padding-block: calc(var(--log-top, 0px) + 8px)
-    calc(var(--c-foot) + 10px);
-}
 /* Paper's page starts at the column's top: no band over the rows. The line and the caption room
-   keep their place in the column, so nothing moves when a word opens. */
+   keep their place in the column, so nothing moves when a word opens.
+
+   It is one scroll box, the log and what follows it, and the browser scrolls it (useLogScroll.ts). It keeps
+   what is scrolled past its ends, so nothing under it moves, and anchors nothing, since what a press changes
+   on it is put right by the press (Tail.tsx). */
 .ec-paper {
   top: 0;
+  overflow: hidden scroll;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  outline: none;
+  transition:
+    --log-top 240ms ease-out,
+    --log-fade 240ms ease-out;
+}
+.ec-paper::-webkit-scrollbar {
+  display: none;
+}
+/* The player has it, or a hand took it from the player between two rows. */
+.ec-paper[data-driven] {
+  scroll-snap-type: none;
+}
+/* On the last row and after it the page comes in under the titles' row, and the row before is seen to go up. */
+.ec-paper[data-at-end][data-goes-on] {
+  --log-top: var(--head, 0px);
+  --log-fade: 56px;
+}
+/* What the keyboard or a screen reader brings into sight stands clear of the titles' row and the bar. */
+.ec-tail :is(button, a, input) {
+  scroll-margin-block: calc(var(--head, 0px) + 10px) calc(var(--c-foot) + 10px);
 }
 @keyframes ec-in {
   from {
@@ -408,7 +444,58 @@
   position: relative;
   will-change: transform;
 }
+/* Paper's rows, with room over the first for it to stand on the line and under the last for the end of the
+   page to stand clear of the bar. */
+.ec-paper > .ec-rows {
+  box-sizing: border-box;
+  min-height: var(--log-all, 100%);
+  padding-top: var(--log-pad, 0px);
+}
+/* In the log the page stops on a row, brought to the line by the row's own scroll margin... */
+.ec-paper .ec-row {
+  scroll-snap-align: start;
+}
+.ec-paper .ec-row[data-kind="end"] {
+  scroll-snap-align: none;
+}
+/* ...and from Finished board at rest on, it is one stop as long as what follows, which rests anywhere. */
+.ec-after {
+  position: absolute;
+  z-index: -1;
+  top: var(--home, 0px);
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  scroll-snap-align: start;
+  /* Longer than the page, so a throw past the end is still in it. */
+  scroll-margin-bottom: 200vh;
+  pointer-events: none;
+}
+/* The line's own length: the tick keeps to the line until the last row leaves it, and goes with that row. */
+.ec-line {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: var(--c-tick);
+  height: calc(var(--log-to, 0px) + 1px);
+  pointer-events: none;
+}
+.ec-line > .ec-tick {
+  position: sticky;
+  display: block;
+}
+/* Off the finish it waits under the last row, and is not pressed. */
+.ec-tail {
+  position: relative;
+  transition: opacity 220ms ease-out;
+}
+.ec-tail[inert] {
+  opacity: 0.42;
+}
 .ec-log {
+  /* What the rows are measured against, whether or not a press is moving it by transform. */
+  position: relative;
   transition:
     opacity 220ms ease-out,
     visibility 0s;
@@ -443,7 +530,7 @@
 .ec-tick {
   transition: opacity 220ms ease-out;
 }
-.ec-paper[data-quiet] ~ .ec-tick,
+.ec-paper[data-quiet] .ec-tick,
 .ec-col:has(> .ec-paper[data-quiet]) > .ec-margin {
   opacity: 0;
 }
@@ -1300,18 +1387,15 @@
   overscroll-behavior: contain;
   touch-action: auto;
   scrollbar-width: none;
+  --log-top: var(--head, 0px);
   mask-image: linear-gradient(
     to bottom,
-    transparent var(--log-top, 0px),
-    #000 calc(var(--log-top, 0px) + 14px)
+    transparent var(--log-top),
+    #000 calc(var(--log-top) + var(--log-fade))
   );
 }
 .ec-list[data-goes-on] {
-  mask-image: linear-gradient(
-    to bottom,
-    transparent var(--log-top, 0px),
-    #000 calc(var(--log-top, 0px) + 56px)
-  );
+  --log-fade: 56px;
 }
 .ec-list[data-whole] {
   top: 0;

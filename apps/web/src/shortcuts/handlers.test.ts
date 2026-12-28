@@ -84,7 +84,11 @@ const HANDLERS: Record<string, Entry> = {
   },
   "endgame/personalities/Personalities.tsx": {
     widget:
-      "A person's part of the sentence under a finished board, a button that wraps across lines: Enter and Space press it.",
+      "Everyone's rows under a finished board: Escape closes them, and is left alone where they are not on the page.",
+  },
+  "endgame/useLogScroll.ts": {
+    widget:
+      "The finished room's log is a scroll box: Page Up, Page Down, Home and End are the browser's own, and are only heard to tell a person's scroll from the layout's.",
   },
   "endgame/titles/TitlesReveal.tsx": {
     widget:

@@ -3,8 +3,8 @@
 // Endgame.tsx keeps the one state; the panel (Personalities.tsx) sets it and the boards read it.
 //
 // The light is one person's at a time, however it was asked for: whoever the mouse is on, else whoever's
-// place round the board was pressed (around/), else whoever was pressed in the sentence. The last press
-// has it, so a chair takes the light from a part and a part from a chair. Just after the ceremony it is
+// place round the board was pressed (around/), else whoever's row was pressed. The last press has
+// it, so a chair takes the light from a row and a row from a chair. Just after the ceremony it is
 // the reader's own. It lasts only while the room rests on its finished board: a person who plays, steps
 // or opens a word comes back to the board as it rests (`release`).
 import {
