@@ -18,12 +18,20 @@ struct RealRoomAsks: AskPort {
 
     func waiting() async -> RoomAsks? { try? await api.roomAsks(gameId: gameId) }
 
-    func ask(_ userId: String, about clue: ClueName) async -> Result<Void, ArrivalFailure> {
+    func ask(_ userId: String, about clue: ClueName, filled: Bool?) async -> Result<Void, ArrivalFailure> {
         do {
-            return .success(try await api.ask(userId, about: clue, in: gameId))
+            return .success(try await api.ask(userId, about: clue, filled: filled, in: gameId))
         } catch {
             return .failure(ArrivalFailure(digesting: error))
         }
+    }
+
+    /// The room may be closing and the app going with it, so the system is asked for the time to send this.
+    @MainActor func visited(_ clue: ClueName, askedAt: String) async -> Bool {
+        let done = BackgroundTime.ask(for: "ask-visited")
+        let isSent = (try? await api.visitedAsk(about: clue, askedAt: askedAt, in: gameId)) != nil
+        done()
+        return isSent
     }
 
     func mute(_ muted: Bool) async -> Bool { (try? await api.muteAsks(muted, in: gameId)) != nil }
@@ -59,7 +67,9 @@ struct RealAsks: AskHomePort {
 struct FixtureAsks: AskHomePort, AskPort {
     func waiting() async -> RoomAsks? { RoomAsks(muted: false, asks: []) }
 
-    func ask(_ userId: String, about clue: ClueName) async -> Result<Void, ArrivalFailure> {
+    func visited(_ clue: ClueName, askedAt: String) async -> Bool { true }
+
+    func ask(_ userId: String, about clue: ClueName, filled: Bool?) async -> Result<Void, ArrivalFailure> {
         try? await Task.sleep(for: .milliseconds(250))
         return .success(())
     }

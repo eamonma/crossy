@@ -32,9 +32,20 @@ final class AskRoutesTests: XCTestCase {
         XCTAssertEqual(StubURLProtocol.recordedRequests.count, 1)
     }
 
+    func test_theLiveBoardGoesWithTheAsk_andAVisitNamesTheClueAndTheLatest_A6_A13() async throws {
+        answer(204, "")
+        try await makeStubbedClient().ask("u2", about: clue, filled: true, in: "g1")
+        let named = ["number": 36, "direction": "down"] as [String: Any]
+        try sent("POST /games/g1/asks", ["userId": "u2", "clue": named, "filled": true])
+
+        answer(204, "")
+        try await makeStubbedClient().visitedAsk(about: clue, askedAt: "2026-12-28T20:00:00.000Z", in: "g1")
+        try sent("POST /games/g1/asks/visited", ["clue": named, "askedAt": "2026-12-28T20:00:00.000Z"])
+    }
+
     func test_eachRefusalKeepsItsCode_PROTOCOL12h() async {
         let refusals: [(Int, APIErrorCode)] = [
-            (409, .clueFilled), (422, .cannotAsk), (404, .clueNotFound), (409, .askEnded),
+            (422, .cannotAsk), (404, .clueNotFound), (409, .askEnded),
         ]
         for (status, code) in refusals {
             answer(status, #"{"error":"\#(code.rawValue)","message":"no"}"#)

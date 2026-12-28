@@ -82,7 +82,6 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
     // Asking about a clue (§12h). `GAME_ENDED` is above, and `RATE_LIMITED` carries Retry-After.
     case clueNotFound = "CLUE_NOT_FOUND"
     case askEnded = "ASK_ENDED"
-    case clueFilled = "CLUE_FILLED"
     case cannotAsk = "CANNOT_ASK"
 
     /// The HTTP status the §12 tables pair with each code.
@@ -98,7 +97,7 @@ public enum APIErrorCode: String, Codable, Sendable, Equatable, CaseIterable {
         case .slopRunning, .slopOver, .colourTaken: return 409
         case .slopWords, .cannotAsk: return 422
         case .clueNotFound: return 404
-        case .askEnded, .clueFilled: return 409
+        case .askEnded: return 409
         case .slopDayFull: return 429
         case .slopBusy, .slopClosed: return 503
         case .notTogether, .crewFull, .crewLimit: return 422

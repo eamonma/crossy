@@ -1059,6 +1059,7 @@ struct ArrivalRootView: View {
             onOpen: { gameId, asks in
                 askedAbout = nil
                 asks.onMuted = { [weak home = model.asks] in home?.wasMuted($0, in: gameId) }
+                asks.onVisited = { [weak home = model.asks] in home?.visited($0, askedAt: $1, in: gameId) }
                 model.openRoom.opened(gameId, asks)
                 notifications.takeAwayAsks(in: gameId)
             },

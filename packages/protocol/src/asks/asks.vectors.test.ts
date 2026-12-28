@@ -14,7 +14,15 @@ import {
 import type { AskForAndroid, AskSent, AskToSend } from "./notification";
 import { askMuted, askSounds } from "./phone";
 import type { AskMuting } from "./phone";
-import { askJoin, askListed, askOutcome, askStands, isFilledIn } from "./rules";
+import {
+  askGone,
+  askJoin,
+  askListed,
+  askOutcome,
+  askStands,
+  askWasFilled,
+  isFilledIn,
+} from "./rules";
 import type {
   StandingAskFacts,
   AskOutcome,
@@ -69,20 +77,34 @@ each(
 
 const standing = read<{
   asks: Case<
-    StandingAskFacts & { filled: boolean },
+    StandingAskFacts & { filled: boolean; wasFilled: boolean },
     { stands: boolean; listed: boolean }
+  >[];
+  wasFilled: Case<
+    { said: boolean | null; board: boolean },
+    { wasFilled: boolean }
+  >[];
+  visited: Case<
+    { wasFilled: boolean; askedAt: string; visited: string },
+    { gone: boolean }
   >[];
   join: Case<
     { inRoom: boolean; barred: boolean; asked: boolean },
     { join: JoinByAsk }
   >[];
 }>("standing.json");
-each("an ask stands", standing.asks, 9, ({ given, then }) => {
+each("an ask stands", standing.asks, 14, ({ given, then }) => {
   expect({
     stands: askStands(given),
-    listed: askListed(given, given.filled),
+    listed: askListed(given, given),
   }).toEqual(then);
 });
+each("the clue was filled in", standing.wasFilled, 4, ({ given, then }) =>
+  expect(askWasFilled(given.said, given.board)).toBe(then.wasFilled),
+);
+each("having been on the clue", standing.visited, 5, ({ given, then }) =>
+  expect(askGone(given, given.visited)).toBe(then.gone),
+);
 each("INV-6: coming in by an ask", standing.join, 5, ({ given, then }) =>
   expect(askJoin(given)).toBe(then.join),
 );
@@ -147,7 +169,7 @@ each(
       then: { notice: unknown } | { malformed: true };
     }[]
   >("receive.json"),
-  9,
+  11,
   ({ frame, then }) => {
     const decoded = decodeServerMessage(frame);
     if ("malformed" in then)

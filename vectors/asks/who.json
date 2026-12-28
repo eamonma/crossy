@@ -225,7 +225,7 @@
       }
     },
     {
-      "name": "a clue that is filled in",
+      "name": "a clue that is filled in, as any other",
       "given": {
         "role": "solver",
         "how": null,
@@ -238,11 +238,11 @@
         }
       },
       "then": {
-        "error": "CLUE_FILLED"
+        "ask": "written"
       }
     },
     {
-      "name": "a filled clue refuses for somebody the host removed as for anybody",
+      "name": "a filled clue, for somebody the host removed: nothing is written there either, and the asker is answered as ever",
       "given": {
         "role": "solver",
         "how": null,
@@ -255,7 +255,7 @@
         }
       },
       "then": {
-        "error": "CLUE_FILLED"
+        "ask": "nothing"
       }
     },
     {

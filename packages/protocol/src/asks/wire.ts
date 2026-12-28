@@ -17,6 +17,15 @@ export interface AskRequest {
   /** The person asked. */
   readonly userId: string;
   readonly clue: ClueRef;
+  /** Whether the clue is filled in on the asker's own live board. An app from before this says nothing. */
+  readonly filled?: boolean;
+}
+
+/** `POST /games/{id}/asks/visited`: the caller has been on a clue and left it, or left the room. */
+export interface VisitedAskRequest {
+  readonly clue: ClueRef;
+  /** The latest ask about it that their app had. */
+  readonly askedAt: string;
 }
 
 /** Whoever asked. */
@@ -38,6 +47,8 @@ export interface ClueAsk {
   readonly by: Asker;
   /** The last time they asked it. */
   readonly askedAt: string;
+  /** The clue was filled in then, so the ask waits until the person has been on the clue. */
+  readonly wasFilled: boolean;
 }
 
 /** `GET /games/{id}/asks`: what waits for the caller in one room, newest first. */
@@ -76,16 +87,15 @@ export interface AskedNotice {
   readonly by: string;
   readonly clue: ClueRef;
   readonly askedAt: string;
+  readonly wasFilled: boolean;
 }
 
 /** The codes these routes add to section 12's. */
-export type AskErrorCode =
-  "ASK_ENDED" | "CLUE_FILLED" | "CLUE_NOT_FOUND" | "CANNOT_ASK";
+export type AskErrorCode = "ASK_ENDED" | "CLUE_NOT_FOUND" | "CANNOT_ASK";
 
 /** Each code's HTTP status. */
 export const ASK_ERRORS: Readonly<Record<AskErrorCode, number>> = {
   CLUE_NOT_FOUND: 404,
   ASK_ENDED: 409,
-  CLUE_FILLED: 409,
   CANNOT_ASK: 422,
 };

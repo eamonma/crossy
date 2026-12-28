@@ -869,7 +869,7 @@ public struct SolveScreen: View {
             slotAccessibility: slotAccessibility,
             yieldsToLine: flareLine != nil || aroundPicked != nil || askLineShowing != nil,
             marks: askMarks(filled: filledCells),
-            asking: clueAsking(filled: filledCells))
+            asking: clueAsking)
     }
 
     /// The clue slot as VoiceOver's hub (SlotAccessibility): the word as the value, the
@@ -1540,15 +1540,15 @@ public struct SolveScreen: View {
             // hold-to-propose control, opening the vote for the room (PROTOCOL.md §10, D32;
             // Wave 15.5). Solo is the only connected host/solver (the electorate of one).
             soloRoom: isSoloRoom,
-            notifies: asksNotify)
+            muted: asksMuted)
     }
 
-    /// Whether this person's phones are told about clues here (design/solve/ASKING.md A21).
-    private var asksNotify: Binding<Bool>? {
+    /// Whether this person has muted the room's clues (design/solve/ASKING.md A21).
+    private var asksMuted: Binding<Bool>? {
         guard let askRoom, askRoom.hasPhone, let isMuted = askRoom.isMuted, roomStatus == .ongoing else {
             return nil
         }
-        return Binding(get: { !isMuted }, set: { isOn in Task { await askRoom.mute(!isOn) } })
+        return Binding(get: { isMuted }, set: { isOn in Task { await askRoom.mute(isOn) } })
     }
 
     // MARK: - Everyone round the board (Around/)
@@ -2470,7 +2470,7 @@ public struct SolveScreen: View {
         flareTick &+= 1
         let away = AskPeople.away(
             roster: rosterMembers, departed: store.departed, selfUserId: store.selfUserId)
-        if let clue = word.clue, canAsk(clue, filled: filledCells), !away.isEmpty {
+        if let clue = word.clue, canAsk, !away.isEmpty {
             onNotice(.roomCalled(label: word.spokenName, clue: clue.ref, away: away))
         } else {
             onNotice(.flareSent(label: word.spokenName))
@@ -2479,9 +2479,9 @@ public struct SolveScreen: View {
 
     // MARK: - Asking about a clue (design/solve/ASKING.md)
 
-    /// Whether this person has a clue's menu now (A4).
-    private func canAsk(_ clue: ClueEntry, filled: Set<Int>) -> Bool {
-        askRoom != nil && AskPeople.isOffered(clue, isSeated: callSeated, status: roomStatus, filled: filled)
+    /// Whether this person has the menus of the clues now (A4).
+    private var canAsk: Bool {
+        askRoom != nil && AskPeople.isOffered(isSeated: callSeated, status: roomStatus)
     }
 
     private var askPeople: AskPeople {
@@ -2489,21 +2489,21 @@ public struct SolveScreen: View {
     }
 
     /// The menu of a clue, or nil where it has none now.
-    private func askMenu(_ clue: ClueEntry, people: AskPeople, filled: Set<Int>) -> AskMenu? {
-        guard canAsk(clue, filled: filled) else { return nil }
+    private func askMenu(_ clue: ClueEntry, people: AskPeople) -> AskMenu? {
+        guard canAsk else { return nil }
         let isResting = call.isResting(at: Date().timeIntervalSinceReferenceDate)
         return AskMenu(clue: clue, people: people, isResting: isResting)
     }
 
     /// What holding a square of the board does (A1), or nil where nobody can be asked.
     private var boardHold: BoardHold? {
-        guard askRoom != nil, roomStatus == .ongoing, callSeated, !voteCardStanding else { return nil }
-        let (people, filled, isAcross) = (askPeople, filledCells, model.selection.isAcross)
+        guard canAsk, !voteCardStanding else { return nil }
+        let (people, isAcross) = (askPeople, model.selection.isAcross)
         guard !people.isEmpty else { return nil }
         return BoardHold(
             held: { cell in
-                HeldSquare.clue(at: cell, isAcross: isAcross, clues: clues, filled: filled)
-                    .flatMap { askMenu($0, people: people, filled: filled) }
+                HeldSquare.clue(at: cell, isAcross: isAcross, clues: clues)
+                    .flatMap { askMenu($0, people: people) }
                     .map { HeldSquare(cell: cell, menu: $0) }
             },
             onOpen: { square in
@@ -2514,16 +2514,13 @@ public struct SolveScreen: View {
     }
 
     /// The named action on the clue bar and in the clue list (A5).
-    private func clueAsking(filled: Set<Int>) -> ClueAsking? {
-        guard askRoom != nil else { return nil }
-        let hasPeople = !askPeople.isEmpty
-        return ClueAsking(
-            isOffered: { hasPeople && canAsk($0, filled: filled) },
-            onAsk: { clue in
-                guard let menu = askMenu(clue, people: askPeople, filled: filledCells) else { return }
-                dismissTransients()
-                askByName = AskMenuRequest(menu: menu)
-            })
+    private var clueAsking: ClueAsking? {
+        guard canAsk, !askPeople.isEmpty else { return nil }
+        return ClueAsking { clue in
+            guard let menu = askMenu(clue, people: askPeople) else { return }
+            dismissTransients()
+            askByName = AskMenuRequest(menu: menu)
+        }
     }
 
     /// One press does one thing (A6). The menu has closed itself.
@@ -2612,7 +2609,7 @@ public struct SolveScreen: View {
         around.close()
         chrome.pourBackMeltUnlessDragging(animated: !reduceMotion)
         model.jump(to: landing.at)
-        if let label = landing.filledIn { onNotice(.clueFilledIn(label: label)) }
+        if let clue = landing.filled { askRoom?.arrived(onFilled: clue.ref, label: clue.spokenName) }
     }
 
     private var askLandingIsReady: Bool {
@@ -2635,13 +2632,28 @@ public struct SolveScreen: View {
                 hold.onOpen(square)
                 if let choice = held.choice { hold.onChoose(choice, square.menu.clue) }
             }
-            // The clue was filled in, or the puzzle ended, under a menu asked for by name (A4).
-            .onChange(of: askByNameStands) { _, stands in if !stands { askByName = nil } }
+            // The puzzle ended under a menu asked for by name (A4).
+            .onChange(of: canAsk) { _, can in if !can { askByName = nil } }
+            // Being on a clue and leaving it, or the room, ends an ask that found it filled in (A13).
+            .onChange(of: askStandsOn, initial: true) { _, clue in askRoom?.stand(on: clue) }
+            .onDisappear { askRoom?.stand(on: nil) }
+            .onChange(of: clues, initial: true) { _, clues in readBoardForAsks(clues) }
             // Their pictures are in hand before a menu has to draw them.
             .task(id: askPictures) { for url in askPictures { avatarCache.load(url) } }
     }
 
-    private var askByNameStands: Bool { askByName.map { canAsk($0.menu.clue, filled: filledCells) } ?? true }
+    /// The clue the reader is on, once there is a board to be on.
+    private var askStandsOn: ClueName? {
+        guard !opening, store.welcomes > 0 else { return nil }
+        return clues.current(for: model.selection)?.ref
+    }
+
+    /// An ask says whether its clue is filled in, by this room's own live board (A6).
+    private func readBoardForAsks(_ clues: ClueBook) {
+        askRoom?.isFilled = { [store] name in
+            clues.entry(name).map { $0.cells.allSatisfy { store.renderValue($0) != nil } }
+        }
+    }
 
     private var askPictures: [String] {
         guard askRoom != nil else { return [] }

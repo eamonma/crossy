@@ -45,6 +45,9 @@ public final class AskHomeModel {
     @ObservationIgnored private let sleep: @MainActor (Double) async throws -> Void
     @ObservationIgnored private var latest: [AskedRoom] = []
     @ObservationIgnored private var tag: String?
+    /// The clues the reader has been on in each room, with the latest ask of each: a read that was out as they
+    /// left the room still has it.
+    @ObservationIgnored private var visits: [String: [ClueName: String]] = [:]
     @ObservationIgnored private var pressedAt: TimeInterval = -.infinity
     @ObservationIgnored private var isHome = false
     @ObservationIgnored private var isFront = false
@@ -75,7 +78,7 @@ public final class AskHomeModel {
         guard isSignedIn != self.isSignedIn else { return }
         self.isSignedIn = isSignedIn
         if !isSignedIn {
-            (rooms, latest, tag, busy, hasRead) = ([], [], nil, [], false)
+            (rooms, latest, tag, busy, hasRead, visits) = ([], [], nil, [], false, [:])
             reading += 1
         }
         look()
@@ -115,10 +118,25 @@ public final class AskHomeModel {
         guard let answer = await port.asks(tag: tag), mine == reading, case .asks(let all, let tag) = answer
         else { return }
         self.tag = tag
-        latest = all.rooms.filter { !$0.asks.isEmpty }
+        latest = unvisited(all.rooms)
         onRead(Set(latest.map(\.face.gameId)))
         settle()
         hasRead = true
+    }
+
+    /// They have been on a clue in the room, and what was asked about it as it stood filled in is over (A13).
+    public func visited(_ clue: ClueName, askedAt: String, in gameId: String) {
+        visits[gameId, default: [:]][clue] = askedAt
+        rooms = unvisited(rooms)
+        latest = unvisited(latest)
+    }
+
+    private func unvisited(_ rooms: [AskedRoom]) -> [AskedRoom] {
+        rooms.compactMap { room in
+            let been = visits[room.face.gameId] ?? [:]
+            let left = room.asks.filter { ask in !(been[ask.clue].map(ask.isGone) ?? false) }
+            return left.isEmpty ? nil : room.with(left)
+        }
     }
 
     /// What was read is drawn, unless that would move the page under a finger.
@@ -176,6 +194,10 @@ public final class AskHomeModel {
 
 extension AskedRoom {
     func muted(_ muted: Bool) -> AskedRoom {
+        AskedRoom(face: face, name: name, inRoom: inRoom, muted: muted, asks: asks)
+    }
+
+    fileprivate func with(_ asks: [ClueAsk]) -> AskedRoom {
         AskedRoom(face: face, name: name, inRoom: inRoom, muted: muted, asks: asks)
     }
 

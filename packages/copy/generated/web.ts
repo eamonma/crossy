@@ -443,10 +443,10 @@ export const asking = {
   },
   crews: {
     /**
-     * Whoever you ask can join the room and solve with you.
+     * Whomever you ask can join the room.
      * Note: One quiet line on the list of people from the reader's crews who are not in the room. Being asked lets a person into the room without its link.
      */
-    note: "Whoever you ask can join the room and solve with you.",
+    note: "Whomever you ask can join the room.",
   },
   /**
    * Asked {name} about {label}
@@ -455,20 +455,15 @@ export const asking = {
   sent: (args: { name: string; label: string }): string => "Asked " + args.name + " about " + args.label,
   failed: {
     /**
-     * You just asked {name}. Wait a minute to ask again.
+     * You just asked {name}. Give {name} a minute.
      * Note: Shown in place of the line that says who was asked, when the reader asked the same person less than a minute ago. name is that person.
      */
-    soon: (args: { name: string }): string => "You just asked " + args.name + ". Wait a minute to ask again.",
+    soon: (args: { name: string }): string => "You just asked " + args.name + ". Give " + args.name + " a minute.",
     /**
-     * You asked a lot in a short time. Wait a minute to ask again.
+     * Give everyone a minute.
      * Note: Shown when the reader asked many people in one minute, and the last one was not the same person as before.
      */
-    often: "You asked a lot in a short time. Wait a minute to ask again.",
-    /**
-     * {label} is filled in.
-     * Note: Shown when every square of the clue got a letter before the question was sent, so nobody was asked. label is the clue's name, like "36 Down".
-     */
-    filledIn: (args: { label: string }): string => args.label + " is filled in.",
+    often: "Give everyone a minute.",
     /**
      * {name} isn't in the room or in your crews.
      * Note: Shown when the person can't be asked, since they are neither in the room nor in a crew with the reader any more. name is that person.
@@ -498,15 +493,15 @@ export const asking = {
   arrived: {
     /**
      * {label} is filled in now.
-     * Note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
+     * Note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter, put in since the question. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
      */
     filledIn: (args: { label: string }): string => args.label + " is filled in now.",
   },
   /**
-   * The puzzle is over, or the person who asked has left the room.
+   * Too late. The puzzle is over, or whoever asked has left.
    * Note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the two is true, and Crossy does not say which.
    */
-  ended: "The puzzle is over, or the person who asked has left the room.",
+  ended: "Too late. The puzzle is over, or whoever asked has left.",
   home: {
     /**
      * {count, plural, one {{names} asked you about {count} clue} other {{names} asked you about {count} clues}}
@@ -529,7 +524,7 @@ export const asking = {
   mute: {
     /**
      * Mute this room
-     * Note: Button under the notification of an iPhone and an Android phone, on a room's card on home, and on web in a room's menu. No phone is sent anything more about the clues of the room. The question stays in the room and on home, and whoever asked is not told.
+     * Note: Button under the notification of an iPhone and an Android phone, on a room's card on home, and on web in a room's menu. On a phone also the name of a switch in the room's menu, over asking.mute.footer. No phone is sent anything more about the clues of the room. The question stays in the room and on home, and whoever asked is not told.
      */
     mute: "Mute this room",
     /**

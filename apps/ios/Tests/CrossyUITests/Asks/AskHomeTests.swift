@@ -160,6 +160,24 @@ final class AskHomeTests: XCTestCase {
         XCTAssertEqual(rooms, [["g1", "g2"], []])
     }
 
+    func test_A13_aClueTheyHaveBeenOn_leavesHome_whateverAReadThatWasOutStillHas() async {
+        let port = AskHomeStandIn()
+        let filled = AskSample.ask(36, .down, by: "greg", at: 1, wasFilled: true)
+        let open = AskSample.ask(6, .across, by: "ana")
+        port.answer = answer(AskSample.room("g1", asks: [filled]), AskSample.room("g2", asks: [filled, open]))
+        let model = home(port)
+        model.account(isSignedIn: true)
+        await model.read()
+        for room in ["g1", "g2"] { model.visited(filled.clue, askedAt: filled.askedAt, in: room) }
+        XCTAssertEqual(model.rooms.map(\.face.gameId), ["g2"])
+        await model.read()
+        XCTAssertEqual(model.rooms, [AskSample.room("g2", asks: [open])])
+        port.answer = answer(
+            AskSample.room("g1", asks: [AskSample.ask(36, .down, by: "greg", at: 2, wasFilled: true)]))
+        await model.read()
+        XCTAssertEqual(model.rooms.map(\.face.gameId), ["g1"], "asked again since")
+    }
+
     func test_signingOut_leavesNothing() async {
         let port = AskHomeStandIn()
         port.answer = answer(one)
