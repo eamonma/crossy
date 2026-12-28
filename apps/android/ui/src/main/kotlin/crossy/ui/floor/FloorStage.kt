@@ -38,6 +38,9 @@ import crossy.floor.turnBack
 import crossy.floor.turnForward
 import crossy.floor.turnOver
 import crossy.floor.turnedBack
+import crossy.longplayer.BackFacts
+import crossy.longplayer.Baked
+import crossy.longplayer.Numbers
 import crossy.ui.floor.FloorSight.Looking
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicInteger
@@ -45,8 +48,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** What stands over each edge of the floor, in the phone's points. */
-/** [strip]: how much of what is at the foot is the card's and the bell's, over whatever is the phone's own. */
+/** What stands over each edge of the floor, in the phone's points. [strip]: how much of what is at the foot is the card's and the bell's, over whatever is the phone's own. */
 internal data class FloorInsets(val top: Float, val left: Float, val bottom: Float, val right: Float, val strip: Float)
 
 /** [draws] is false only in the tests, which have no graphics chip and are not to wait for one. */
@@ -65,8 +67,8 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     /** Into a puzzle's room, by the puzzle's place in the plan. */
     internal var onOpen: (Int) -> Unit = {}
 
-    /** The words for the back of a puzzle. */
-    internal var backOf: (Int) -> FloorPressed? = { null }
+    /** What the back of a puzzle has on it. */
+    internal var backOf: (Int) -> BackFacts? = { null }
 
     /** Called when a debug build's read-out is asked for: three fingers, tapped. */
     internal var onThree: () -> Unit = {}
@@ -101,9 +103,14 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     private val pictures = HashMap<String, ByteBuffer>()
     private var isFetching = false
 
-    /** The puzzle whose words are on the back now, and whether they have been sent. */
-    private var written: Int? = null
-    private var hasWords = false
+    /** The puzzle whose back is wanted now, by its place in the plan, that back, and how far it has come up on the clay. */
+    private var turned: Int? = null
+    private var back: FloorBack? = null
+    private var backThere = 0f
+
+    /** The backs that have been sent, and what bakes the next. */
+    private val shelf = FloorShelf()
+    private var baker: FloorBaker? = null
 
     // Where it is drawn
 
@@ -185,8 +192,9 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     private fun sendAll() {
         laid?.let { laid -> chip { it.renderer?.lay(laid.puzzles) } }
         for ((kind, layer) in kinds) pictures[kind]?.let { send(layer, it) }
-        written = null
-        hasWords = false
+        // The pictures of the backs were on the old chip and nowhere else.
+        shelf.clear()
+        turned = null
     }
 
     /** With the chip, on its own thread, after everything asked for before. */
@@ -206,6 +214,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         main.removeCallbacks(warden)
         if (isUp && draws) {
             if (pen == null) begin()
+            if (baker == null) baker = FloorBaker(FloorBackOven(), ::keep)
             if (!start.hasGivenUp) main.post(warden)
             world?.comeBack()
             wake()
@@ -257,6 +266,8 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         leaveSurface()
         leaveShop()
         speaker.close()
+        baker?.close()
+        baker = null
         tilt.want(false)
         onOpen = { _ -> }
         onThree = {}
@@ -296,7 +307,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         start.set(Need.LOOK, true)
         world?.isDark = look.isDark
         world?.tones = laid?.puzzles?.map { it?.tone(look.people) }.orEmpty()
-        written = null
+        turned = null
         wake()
     }
 
@@ -309,12 +320,12 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         val tones = look?.let { look -> laid.puzzles.map { it?.tone(look.people) } }.orEmpty()
         val known = world
         // More colours on the same floor leave everything on it where it is, a crystal in a hand included.
-        val world = if (known != null && laid.plan == was?.plan) known.also { it.tones = tones } else FloorWorld(laid.plan, tones).also {
+        val world = if (known != null && laid.plan == was?.plan) known.also { it.tones = tones } else FloorWorld(laid.plan, tones, laid.turns).also {
             it.isDark = look?.isDark ?: false
             it.isCalm = isCalm
             it.setSound(speaker.isOn)
             this.world = it
-            written = null
+            turned = null
             fit()
             it.arrive(hints = isNew())
             start.set(Need.PUZZLES, true)
@@ -418,6 +429,9 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     /** Frames handed over and not yet done, since the screen or the chip last changed. */
     private var flying = AtomicInteger(0)
 
+    /** Frames in a row that were not the size of the screen. */
+    private var behind = 0
+
     /** Numbers for a frame, two more than are ever on their way at once. */
     private val spare = ArrayDeque(List(3) { FloorNumbers() })
     private var tippedFor = V2.ZERO
@@ -463,10 +477,11 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         tilt.step(dt.toFloat())
         tippedFor = tilt.value
         world.tip = tippedFor
-        val moves = world.step(dt.toFloat())
+        val steps = world.step(dt.toFloat())
         feel(world, dt)
         tell(world)
-        numbers.fill(world, look, laid?.puzzles.orEmpty(), chairs, kinds, hasWords, pen.layers)
+        val moves = comeUp(world, dt.toFloat()) || steps
+        numbers.fill(world, look, laid?.puzzles.orEmpty(), chairs, kinds, pen.layers, back?.let { shelf[it] }, backThere)
         times.asked()
         draw(pen, numbers)
         times.frame(apart, pace.every, (SystemClock.elapsedRealtimeNanos() - began) / 1e9)
@@ -486,13 +501,14 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         pen.shop.run {
             var why: String? = null
             var isLost = false
+            var drawn = 0 to 0
             try {
                 val renderer = pen.renderer
                 val (w, h) = pen.shop.egl.size
+                drawn = w to h
                 if (renderer == null || w == 0) {
                     why = "nothing to draw with"
                 } else {
-                    // The surface may be a size behind what was asked for, for a frame or two.
                     pen.timer.begin()
                     renderer.draw(numbers, w, h, onScreen = true)
                     pen.timer.end()
@@ -517,6 +533,9 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
                     beginAgain(isLost = true)
                 } else if (why == null) {
                     sight.hasDrawn = true
+                    // The surface may be a size behind what was asked for, for a frame or two, and is then seen stretched. If
+                    // nothing else moves there would be no other frame.
+                    if (drawn == points) behind = 0 else if (behind++ < 5) wake()
                 } else {
                     // Asked for once more, since nothing else may move. A few in a row and it is all made again.
                     wake()
@@ -582,6 +601,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
             main.postDelayed(saysAgain, 1000)
         }
         sight.isPressed = held != null && seconds() - pressedAt < 0.9
+        world.takes?.let(::turnTo)
         if (held != null) return tellHeld(held)
         sight.placed = null
         if (sight.looking is Looking.Table) {
@@ -595,7 +615,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
     }
     private fun tellHeld(held: FloorHeld) {
         sight.look(Looking.Puzzle(held.slab))
-        write(held.slab)
+        turnTo(held.slab)
         val puzzle = laid?.puzzles?.getOrNull(held.slab)
         val count = puzzle?.order?.size ?: 0
         val placed = if (held.along < 1) (held.along * count).roundToInt() else null
@@ -615,22 +635,36 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         }
     }
 
-    /** The words on a puzzle's back, before it is turned to them. */
-    private fun write(index: Int) {
+    /** The back of a puzzle is baked as that leaves the floor, and is there by the time a hand has turned it. */
+    private fun turnTo(index: Int) {
         val look = look ?: return
-        if (written == index) return
-        written = index
-        hasWords = false
-        val words = backOf(index) ?: return
-        Thread({
-            val picture = FloorPicture.words(words, look)
-            main.post {
-                if (written != index || this.look != look) return@post
-                chip { it.renderer?.press(picture) }
-                hasWords = true
-                wake()
-            }
-        }, "crossy-floor-words").start()
+        if (turned == index) return
+        turned = index
+        val back = backOf(index)?.let { FloorBack(it, look.isDark) }
+        this.back = back ?: return
+        val isKept = shelf[back] != null
+        backThere = if (isKept) 1f else 0f
+        if (!isKept) baker?.want(back)
+    }
+
+    /** It has been baked. */
+    private fun keep(back: FloorBack, baked: Baked) {
+        if (pen == null) return
+        val kept = shelf.keep(back)
+        chip { pen ->
+            pen.renderer?.keep(kept.id, baked)
+            kept.gone?.let { pen.renderer?.drop(it) }
+        }
+        wake()
+    }
+
+    /** Where it was not ready what is on it comes up on the clay. Not seen, it is there at once. */
+    private fun comeUp(world: FloorWorld, dt: Float): Boolean {
+        val back = back
+        if (back == null || backThere >= 1 || shelf[back] == null) return false
+        val isSeen = world.held?.isOver == true && !world.isCalm
+        backThere = if (isSeen) min(1f, backThere + dt / Numbers.hand.comes) else 1f
+        return true
     }
 
     // For whoever does not touch it

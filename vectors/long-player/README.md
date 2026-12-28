@@ -19,9 +19,9 @@ colour, how names are said, shortened and set, and what stands on the label. Wha
 | `baked.json`   | a whole back at a few points: how high it is, which way it faces, its colour, its sheen |
 | `held.json`    | how large the back is in the hand, beside the front, and as it turns                    |
 
-`packages/long-player` reads all of them, and Swift and Kotlin are to. All but `baked.json` were worked out from
-the rules on this page by a second program and not by that package; `baked.json` was taken from the package
-once its pictures were right. A reader fails on a file here that it does not know.
+`packages/long-player`, the iPhone's `CrossyLongPlayer` and Android's `:longplayer` read all of them. All but
+`baked.json` were worked out from the rules on this page by a second program and not by that package; `baked.json`
+was taken from the package once its pictures were right. A reader fails on a file here that it does not know.
 
 Each file has `within`, how far a number may be from the one written: lengths in thousandths of the
 puzzle's longer side, angles in degrees. Words, counts and slots are exact, and so is the order of every

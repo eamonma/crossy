@@ -21,6 +21,8 @@ class FloorWorld(
     val plan: FloorPlan,
     /** The colour each slab gives the light that goes through it. Null for one with no colours yet. */
     var tones: List<V3?>,
+    /** How far a hand turns a puzzle past its back, and tips it. */
+    internal val turns: FloorTurns = FloorTurns(),
 ) {
     /** [slab]: the one it stands for, by its place in the plan. [spot]: where it stands on the floor. */
     data class Standing(val kind: String, val slab: Int, val spot: V2)

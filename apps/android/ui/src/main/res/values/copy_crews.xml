@@ -85,11 +85,6 @@
     <string name="crews_laid_solved_on">%1$s, in %2$s</string>
     <!-- The same line while a puzzle is played back. placed is how many squares are filled in so far. -->
     <string name="crews_laid_squares">%1$,d of %2$,d squares</string>
-    <!-- Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter. -->
-    <plurals name="crews_laid_all">
-        <item quantity="one">%1$,d square</item>
-        <item quantity="other">%1$,d squares</item>
-    </plurals>
     <!-- On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be. -->
     <string name="crews_laid_number">No. %1$,d</string>
     <!-- On the card with a solved puzzle's name, while somebody who had no seat in its room presses it. For somebody who had one the card says crews.page.openPuzzle. -->

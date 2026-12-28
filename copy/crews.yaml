@@ -180,11 +180,6 @@ messages:
     text: "{placed} of {count} squares"
     args: { placed: number, count: number }
     note: The same line while a puzzle is played back. placed is how many squares are filled in so far.
-  crews.laid.all:
-    text: "{count, plural, one {# square} other {# squares}}"
-    args: { count: number }
-    platforms: [android]
-    note: Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter.
   crews.laid.number:
     text: "No. {number}"
     args: { number: number }

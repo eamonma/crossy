@@ -129,7 +129,7 @@ internal fun FloorScreen(
     SideEffect {
         stage.insets = insets
         stage.isCalm = isCalm
-        stage.backOf = { index -> tiles[index + 1]?.let(words::pressed) }
+        stage.backOf = { index -> tiles[index + 1]?.let(words::back) }
         stage.onOpen = { index -> tiles[index + 1]?.let(onOpen) }
         stage.onThree = onThree
         stage.dress(look)
@@ -314,8 +314,7 @@ private fun FloorHeldSpoken(stage: FloorStage, tile: CrewTile, words: FloorWords
     if (tile.open) act(Copy.crews.page.openPuzzle, stage::goThrough)
     act(laid.turn, stage::turnOver)
     if (sight.isOver) {
-        val back = words.pressed(tile)
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { contentDescription = (listOf(back.date) + back.names + back.foot).joinToString(". ") }) {}
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { contentDescription = words.all(tile) }) {}
     }
     val all = tile.order.size
     val placed = sight.placed ?: all

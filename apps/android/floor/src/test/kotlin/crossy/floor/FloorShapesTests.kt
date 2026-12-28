@@ -25,6 +25,15 @@ class FloorShapesTests {
     @Test fun foot() = check(FloorShapes.foot(), "foot")
     @Test fun dome() = check(FloorShapes.dome(), "dome")
     @Test fun button() = check(FloorShapes.button(), "button")
+    @Test
+    fun `what lies on the crystal's foot faces whoever has it turned over`() {
+        val plate = FloorShapes.plate()
+        assertEquals(6, plate.count)
+        for (i in 0 until 6 step 3) {
+            val (a, b, c) = List(3) { plate.place(i + it) }
+            assertTrue((b - a).cross(c - a).z < 0)
+        }
+    }
     @Test fun chairsHaveFaces() = assertTrue(FloorShapes.chair().count > 300)
 
     @Test
