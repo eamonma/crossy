@@ -35,6 +35,17 @@ export interface PlayLog {
   landedBefore(seconds: number): number;
 }
 
+/** The board as the last keystroke left it. */
+export function lettersLeft(
+  events: readonly Keystroke[],
+): ReadonlyMap<number, string> {
+  const letters = new Map<number, string>();
+  for (const { cell, value } of events)
+    if (value === null) letters.delete(cell);
+    else letters.set(cell, value);
+  return letters;
+}
+
 /** Piecewise-linear lookup through ascending knots, held at both ends. */
 function lerp(xs: readonly number[], ys: readonly number[], x: number): number {
   let lo = 0;
