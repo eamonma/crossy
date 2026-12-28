@@ -12,6 +12,7 @@
 //    - `canAsk` and `ask()`: the system's question, which it asks once in the life of the app. It
 //      comes only after somebody has pressed Turn on notifications.
 //    - `pending`, a press waiting for a screen: join an invitation, or open one, by its id.
+//    - `pendingAsk`, a press on somebody asking about a clue (section 12h), which opens its room there.
 //    - `permission` and `openSettings()`, for the one line that says notifications are off.
 //
 
@@ -43,10 +44,13 @@ final class CrewNotifications: NSObject {
     /// A press the shell has still to act on. A launch from the lock screen has it before there is a
     /// screen. Whoever acts on it clears it.
     var pending: CrewNotification.Answer?
+    /// The same for a clue somebody was asked about.
+    var pendingAsk: AskNotification?
 
-    private enum Action {
+    private nonisolated enum Action {
         static let join = "JOIN"
         static let notNow = "NOT_NOW"
+        static let mute = "MUTE_ROOM"
     }
 
     @ObservationIgnored private let model: ArrivalModel
@@ -108,12 +112,16 @@ final class CrewNotifications: NSObject {
         let notNow = UNNotificationAction(
             identifier: Action.notNow, title: Copy.notifications.notNow,
             options: [.authenticationRequired])
-        center.setNotificationCategories(
-            Set(
-                CrewNotification.categories.map { category in
-                    UNNotificationCategory(
-                        identifier: category, actions: [join, notNow], intentIdentifiers: [], options: [])
-                }))
+        // Muting a room is done with the app closed as well, and by the phone's owner.
+        let mute = UNNotificationAction(
+            identifier: Action.mute, title: Copy.asking.mute.mute, options: [.authenticationRequired])
+        let invitations = CrewNotification.categories.map { category in
+            UNNotificationCategory(
+                identifier: category, actions: [join, notNow], intentIdentifiers: [], options: [])
+        }
+        let ask = UNNotificationCategory(
+            identifier: AskNotification.category, actions: [mute], intentIdentifiers: [], options: [])
+        center.setNotificationCategories(Set(invitations + [ask]))
         NotificationCenter.default.addObserver(
             self, selector: #selector(cameToFront),
             name: UIApplication.didBecomeActiveNotification, object: nil)
@@ -138,6 +146,8 @@ final class CrewNotifications: NSObject {
         Task {
             await settleAccount()
             await takeAwayAnswered()
+            if let gameId = model.openRoom.gameId { takeAwayAsks(in: gameId) }
+            await takeAwayOldAsks()
         }
     }
 
@@ -146,6 +156,7 @@ final class CrewNotifications: NSObject {
         guard model.isSignedIn else {
             hasAskedApple = false
             pending = nil
+            pendingAsk = nil
             registrar?.signedOut()
             // Heard by iOS at once, whether or not the server hears.
             UIApplication.shared.unregisterForRemoteNotifications()
@@ -214,16 +225,60 @@ final class CrewNotifications: NSObject {
         await model.crews.notNow(id, fromNotification: true)
     }
 
+    /// Somebody's own switch for one room. Nothing on any screen changes but the switch.
+    private func mute(_ ask: AskNotification) async {
+        guard model.isSignedIn, let api else { return }
+        guard (try? await api.muteAsks(true, in: ask.gameId)) != nil else { return }
+        model.asks.wasMuted(true, in: ask.gameId)
+        if model.openRoom.gameId == ask.gameId { model.openRoom.asks?.wasMuted(true) }
+    }
+
     // MARK: - Taking away
+
+    private func shown() async -> [DeliveredNotification] {
+        await center.deliveredNotifications().map { one in
+            let payload = one.request.content.userInfo
+            return DeliveredNotification(
+                request: one.request.identifier, invitation: CrewNotification(payload),
+                ask: AskNotification(payload))
+        }
+    }
+
+    /// The person has opened the room, where the clue is marked.
+    func takeAwayAsks(in gameId: String) {
+        guard api != nil else { return }
+        Task {
+            center.removeDeliveredNotifications(
+                withIdentifiers: DeliveredNotification.asks(await shown(), in: gameId))
+        }
+    }
+
+    /// Home has read what waits. One that is shown for a room not among them may have come since, so the
+    /// question is put again before any is taken away.
+    func asksWait(in rooms: Set<String>) {
+        guard api != nil else { return }
+        Task {
+            guard !DeliveredNotification.asks(await shown(), notIn: rooms).isEmpty else { return }
+            await takeAwayOldAsks()
+        }
+    }
+
+    /// Those of rooms where nothing waits any more.
+    private func takeAwayOldAsks() async {
+        guard model.isSignedIn, let api else { return }
+        let shown = await shown()
+        guard shown.contains(where: { $0.ask != nil }) else { return }
+        // After what is shown was read, as below.
+        guard case .value(let asks, _)? = try? await api.asks(ifNoneMatch: nil) else { return }
+        let rooms = Set(asks.rooms.map(\.face.gameId))
+        center.removeDeliveredNotifications(
+            withIdentifiers: DeliveredNotification.asks(shown, notIn: rooms))
+    }
 
     /// Those answered in the app, on another device or by the puzzle being over.
     private func takeAwayAnswered() async {
         guard model.isSignedIn, let api else { return }
-        let shown = await center.deliveredNotifications().map { one in
-            DeliveredNotification(
-                request: one.request.identifier,
-                invitation: CrewNotification(one.request.content.userInfo))
-        }
+        let shown = await shown()
         guard shown.contains(where: { $0.invitation != nil }) else { return }
         // After what is shown was read, so one that arrives meanwhile is not taken for answered.
         guard case .list(let list, _)? = try? await api.invitations(ifNoneMatch: nil) else { return }
@@ -246,22 +301,38 @@ extension CrewNotifications: UNUserNotificationCenterDelegate {
             case Action.notNow: .notNow
             default: nil
             }
-        let invitation = CrewNotification(response.notification.request.content.userInfo)
+        let payload = response.notification.request.content.userInfo
+        let invitation = CrewNotification(payload)
         let answer = press.flatMap { invitation?.answer(to: $0) }
+        let ask = AskNotification(payload)
+        let isMuting = response.actionIdentifier == Action.mute
+        let isPressed = press == .notification
         Task { @MainActor in
             if let answer { await self.answer(answer) }
+            if let ask, isMuting { await self.mute(ask) }
+            if let ask, isPressed, self.model.isSignedIn { self.pendingAsk = ask }
             // The system may put the app to sleep from here.
             done()
         }
     }
 
-    /// The app in front shows its own invitation.
+    /// The app in front shows its own invitation, and an ask in the room that is open is marked there. One
+    /// about another room comes as it would with the app closed: a quiet one goes to the list without a word.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
         withCompletionHandler show: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        let isInvitation = CrewNotification(notification.request.content.userInfo) != nil
-        show(isInvitation ? [] : [.banner, .list, .sound])
+        let payload = notification.request.content.userInfo
+        let isInvitation = CrewNotification(payload) != nil
+        let isQuiet = notification.request.content.sound == nil
+        let gameId = AskNotification(payload)?.gameId
+        nonisolated(unsafe) let show = show
+        Task { @MainActor in
+            let isOpenRoom = gameId != nil && self.model.openRoom.gameId == gameId
+            guard !isInvitation, !isOpenRoom else { return show([]) }
+            show(gameId != nil && isQuiet ? [.list] : [.banner, .list, .sound])
+            if gameId != nil { await self.model.asks.read() }
+        }
     }
 }
 

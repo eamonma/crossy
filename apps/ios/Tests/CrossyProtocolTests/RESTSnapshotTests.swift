@@ -80,6 +80,11 @@ final class RESTSnapshotTests: XCTestCase {
             "SLOP_BUSY": 503,
             "SLOP_CLOSED": 503,
             "COLOUR_TAKEN": 409,
+            // Asks (§12h).
+            "CLUE_NOT_FOUND": 404,
+            "ASK_ENDED": 409,
+            "CLUE_FILLED": 409,
+            "CANNOT_ASK": 422,
         ]
         XCTAssertEqual(Set(APIErrorCode.allCases.map(\.rawValue)), Set(table.keys))
         for code in APIErrorCode.allCases {

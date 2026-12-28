@@ -238,6 +238,20 @@ public final class RoomChromeModel {
         roomScriptRequest += 1
     }
 
+    /// A square held with no finger, and an item of its menu pressed (design/solve/ASKING.md A1, A6, A7). The
+    /// menu between the two is the system's, and a test has neither.
+    struct ScriptedHold: Equatable {
+        let id: Int
+        let cell: Int
+        let choice: AskMenu.Choice?
+    }
+
+    private(set) var heldSquare: ScriptedHold?
+
+    func holdSquare(_ cell: Int, choosing choice: AskMenu.Choice? = nil) {
+        heldSquare = ScriptedHold(id: (heldSquare?.id ?? 0) + 1, cell: cell, choice: choice)
+    }
+
     /// Bumped by every scripted deck touch (the demo's `-demoHoldBackspace`; evidence
     /// only, never set in production): the room applies `deckTouch` through the same
     /// press and release path as KeyDeck's fingers.

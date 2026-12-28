@@ -1,0 +1,148 @@
+// Home's word of an ask (design/solve/ASKING.md A20): a note tucked under the card of a room the reader is
+// in, and a card of its own for a room they are not. The person who asked comes first in both.
+
+import CrossyCopy
+import CrossyDesign
+import CrossyProtocol
+import SwiftUI
+
+/// Every card of its own, in the order they were asked.
+struct AskedCards: View {
+    let asks: AskHomeModel
+    let rooms: [AskedRoom]
+    let zoom: RoomZoomSource?
+
+    var body: some View {
+        ForEach(rooms, id: \.face.gameId) { room in
+            AskedCard(room: room, asks: asks)
+                .modifier(RoomZoomSourceMark(source: zoom, gameId: room.face.gameId))
+                .transition(.opacity)
+        }
+    }
+}
+
+struct AskedCard: View {
+    let room: AskedRoom
+    let asks: AskHomeModel
+    @Environment(\.gridGround) private var ground
+    @Environment(\.dynamicTypeSize) private var type
+
+    private var isBusy: Bool { asks.busy.contains(room.face.gameId) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: open) {
+                AskedWords(room: room, diameter: 40).padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(CrewPressStyle())
+            Rectangle().fill(Color(rgb: ground.tokens.gridLine)).frame(height: 1)
+            foot.padding(.horizontal, 14).padding(.vertical, 10)
+        }
+        .background(CardPaper(cornerRadius: 18, ground: ground))
+        .disabled(isBusy)
+        .modifier(AskMuteMenu(room: room, asks: asks))
+        .accessibilityElement(children: .contain)
+    }
+
+    private var foot: some View {
+        let stands = type.isAccessibilitySize
+        let layout =
+            stands
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            HStack(spacing: 10) {
+                CrewPuzzleFaceView(face: room.face).frame(width: 40, height: 40)
+                Text(verbatim: room.called)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color(rgb: ground.tokens.ink))
+                    .lineLimit(2)
+            }
+            if !stands { Spacer(minLength: 0) }
+            if !room.inRoom {
+                CrewMainButton(Copy.asking.home.join, isWide: false, isBusy: isBusy, action: open)
+            }
+        }
+    }
+
+    private func open() { Task { await asks.press(room) } }
+}
+
+/// The note under the card of a room the reader is in.
+struct AskedNote: View {
+    /// How far the note goes under the card.
+    static let tuck: CGFloat = 14
+
+    let room: AskedRoom
+    let asks: AskHomeModel
+    @Environment(\.gridGround) private var ground
+
+    var body: some View {
+        Button { Task { await asks.press(room) } } label: {
+            AskedWords(room: room, diameter: 28, isSmall: true)
+                .padding(.horizontal, 12)
+                .padding(.top, Self.tuck + 9)
+                .padding(.bottom, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color(rgb: ground.tokens.ink).opacity(ground.isDark ? 0.12 : 0.07))
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(CrewPressStyle())
+        .disabled(asks.busy.contains(room.face.gameId))
+        .modifier(AskMuteMenu(room: room, asks: asks))
+        .padding(.top, -Self.tuck)
+        .padding(.horizontal, 2)
+    }
+}
+
+/// Whoever asked, what they asked about, and the clue's words.
+private struct AskedWords: View {
+    let room: AskedRoom
+    let diameter: CGFloat
+    var isSmall = false
+    @Environment(\.gridGround) private var ground
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            AskFaces(mark: AskMark(people: room.people), diameter: diameter)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: room.line)
+                    .font((isSmall ? Font.footnote : .headline).weight(.semibold))
+                    .foregroundStyle(Color(rgb: ground.tokens.ink))
+                if let words = room.words {
+                    Text(verbatim: words)
+                        .font(isSmall ? .footnote : .subheadline)
+                        .foregroundStyle(ground.crewQuiet)
+                        .lineLimit(isSmall ? 2 : 3)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Muting the room, by holding its card (A21), and by name for whoever does not hold.
+private struct AskMuteMenu: ViewModifier {
+    let room: AskedRoom
+    let asks: AskHomeModel
+
+    private var title: String { room.muted ? Copy.asking.mute.unmute : Copy.asking.mute.mute }
+    private func turn() { Task { await asks.mute(!room.muted, in: room.face.gameId) } }
+
+    func body(content: Content) -> some View {
+        content
+            .contextMenu {
+                Button(action: turn) {
+                    Text(verbatim: title)
+                    if room.muted { Image(systemName: "bell") } else { Image(systemName: "bell.slash") }
+                }
+            }
+            .accessibilityAction(named: Text(verbatim: title), turn)
+    }
+}

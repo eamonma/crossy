@@ -149,6 +149,8 @@ struct ArrivalRootView: View {
     @State private var isSharingCrew = false
     /// How the person came into the room they are in, where it was from their crews.
     @State private var arrival: CrewsArrival?
+    /// The clue the room being pushed opens on, for somebody asked about one.
+    @State private var askedAbout: (gameId: String, clue: ClueName)?
     @Namespace private var joinZoom
     /// The room push's zoom namespace, distinct from the join sheet's: room cards
     /// and the Join capsule stamp themselves as sources here, and the room
@@ -305,8 +307,10 @@ struct ArrivalRootView: View {
             honorPendingPlay()
             honorPendingRoom()
             leadCrews()
+            leadAsks()
             if let userId = model.session.userId { model.slop.expect(userId) }
             honorPendingInvitation()
+            honorPendingAsk()
             #if DEBUG || SLOP_FRAMES
                 if FixtureSlop.opensRoom { openSlopRoom(FixtureSlop.roomId) }
                 if FixtureSlop.opensAsking { askSlop() }
@@ -330,11 +334,15 @@ struct ArrivalRootView: View {
         }
         .onChange(of: notifications.pending) { honorPendingInvitation() }
         .onChange(of: pendingMagicLink.link) { completePendingMagicLink() }
-        .onChange(of: crewsScreen, initial: true) { _, screen in model.crews.stand(at: screen) }
+        .onChange(of: crewsScreen, initial: true) { _, screen in
+            model.crews.stand(at: screen)
+            model.asks.stand(atHome: screen == .home)
+        }
         .onChange(of: scenePhase, initial: true) { _, phase in
             // Inactive is a glance at Control Centre: still in front.
             if phase != .inactive {
                 model.crews.inFront(phase == .active)
+                model.asks.inFront(phase == .active)
                 model.plan.inFront(phase == .active)
             }
             if phase == .background { hasBeenBehind = true }
@@ -343,6 +351,7 @@ struct ArrivalRootView: View {
                 Task { await model.readFeaturesAgain() }
             }
         }
+        .modifier(AsksWatch(model: model, notifications: notifications, onPressed: honorPendingAsk))
         .onChange(of: model.isSignedIn) { _, signedIn in
             if signedIn {
                 // The one transition into signed in: an interactive sign-in
@@ -376,6 +385,7 @@ struct ArrivalRootView: View {
                 // card is gone).
                 roomZoomSourceID = nil
                 roomSeeds.removeAll()
+                askedAbout = nil
                 roomEndings.removeAll()
                 pendingJoinGameId = nil
                 // Onboarding is per sign-in: drop the sheet and re-arm the one-shot so the
@@ -525,6 +535,14 @@ struct ArrivalRootView: View {
         }
     }
 
+    /// Act on a press on an ask's notification (design/solve/ASKING.md A18): in by the ask, and the room on
+    /// the clue. Too late is said where the person stands.
+    private func honorPendingAsk() {
+        guard model.isSignedIn, let ask = notifications.pendingAsk else { return }
+        notifications.pendingAsk = nil
+        Task { await model.asks.open(ask.gameId, on: ask.clue) }
+    }
+
     /// Honor a crossy://play/<id> deep link from the Safari extension's "Play in Crossy".
     /// The extension already imported the puzzle (POST /puzzles); this just lands the solver
     /// in the library where it appears, and they start a game manually from there. Puzzle
@@ -601,7 +619,8 @@ struct ArrivalRootView: View {
                         // The harness identity carries no person, so it draws no avatar.
                         account: model.selfIdentity,
                         onOpenSettings: { sheets.settings = true },
-                        crews: crewsOnRooms
+                        crews: crewsOnRooms,
+                        asks: model.asks
                     )
                     .safeAreaInset(edge: .bottom) { CrewLeftLines(crews: model.crews) }
                     .safeAreaInset(edge: .bottom) { CrewBanner(crews: model.crews, isRooms: true) }
@@ -901,6 +920,7 @@ struct ArrivalRootView: View {
                     seed: roomSeeds[gameId],
                     ending: roomEndings[gameId] ?? .unsaid,
                     opening: opening,
+                    askedAbout: askedAbout?.gameId == gameId ? askedAbout?.clue : nil,
                     navigationPrefs: { typingPrefs.navigationPrefs },
                     swipeTuning: { typingPrefs.swipeTuning },
                     outlinedMarks: { typingPrefs.outlinedBoardMarks },
@@ -908,6 +928,7 @@ struct ArrivalRootView: View {
                 arrival: arrival?.gameId == gameId ? arrival : nil,
                 landing: landing,
                 finish: { crewFinish(gameId, $0) },
+                asking: roomAsking,
                 // The model's shared personal-set store (D25): the fan is born
                 // wearing the synced five and follows a Settings edit live.
                 reactionSets: model.reactionSets,
@@ -1010,6 +1031,55 @@ struct ArrivalRootView: View {
             sheets.close()
             tab = .rooms
             path.removeAll()
+        }
+    }
+
+    // MARK: - Asking about a clue (PROTOCOL.md section 12h)
+
+    /// Where a press on an ask leads, and what else in the app hears of one, said once.
+    private func leadAsks() {
+        model.asks.onOpen = { gameId, clue in openAskedRoom(gameId, on: clue) }
+        // In a room the line is the room's: nothing of the pages is on the screen.
+        model.asks.say = { line, isFailure in
+            if let room = model.openRoom.asks {
+                room.say(.notAsked(line))
+            } else {
+                model.crews.say(line, isFailure: isFailure)
+            }
+        }
+        model.asks.onRead = { rooms in notifications.asksWait(in: rooms) }
+        model.asks.onMuted = { gameId, muted in
+            if model.openRoom.gameId == gameId { model.openRoom.asks?.wasMuted(muted) }
+        }
+    }
+
+    private var roomAsking: RoomAsking {
+        RoomAsking(
+            crews: model.crews.known, isGuest: model.selfIdentity?.isGuest == true,
+            onOpen: { gameId, asks in
+                askedAbout = nil
+                asks.onMuted = { [weak home = model.asks] in home?.wasMuted($0, in: gameId) }
+                model.openRoom.opened(gameId, asks)
+                notifications.takeAwayAsks(in: gameId)
+            },
+            onLeave: { model.openRoom.left($0) })
+    }
+
+    /// Into the room somebody was asked in, on the clue. The room that is open already only moves there.
+    private func openAskedRoom(_ gameId: String, on clue: ClueName) {
+        sheets.close()
+        if openGame == gameId {
+            model.openRoom.asks?.land(on: clue)
+            return
+        }
+        arrival = nil
+        askedAbout = (gameId, clue)
+        if tab == .puzzles {
+            puzzlesZoomSourceID = nil
+            puzzlesPath = [roomRoute(for: gameId)]
+        } else {
+            roomZoomSourceID = RoomZoomSource.sourceID(for: gameId)
+            path = path.filter { !$0.isRoom } + [roomRoute(for: gameId)]
         }
     }
 
@@ -1209,6 +1279,21 @@ struct ArrivalRootView: View {
 
     private func roomRoute(for gameId: String, opening: RoomOpening = .room) -> ArrivalRoute {
         model.liveRoomFacts == nil ? .fixtureRoom : .room(gameId: gameId, opening: opening)
+    }
+}
+
+/// Who may be asked, and a press on the lock screen, for asking about a clue.
+private struct AsksWatch: ViewModifier {
+    let model: ArrivalModel
+    let notifications: CrewNotifications
+    let onPressed: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: model.isSignedIn, initial: true) { _, signedIn in
+                model.asks.account(isSignedIn: signedIn)
+            }
+            .onChange(of: notifications.pendingAsk) { onPressed() }
     }
 }
 
