@@ -24,7 +24,7 @@ struct FloorHome: Sendable {
     }
 
     /// Seconds the way down takes, and so many more for a whole half turn.
-    static let seconds: (down: Float, turning: Float) = (0.6, 0.16)
+    static let seconds: (down: Float, turning: Float) = (0.44, 0.12)
     static let eager: Float = 8
     /// The share of that by which it is flat, and by which its squares are on and it is its own size.
     static let isFlat: Float = 0.85

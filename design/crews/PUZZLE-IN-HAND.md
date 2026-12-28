@@ -80,8 +80,8 @@ With `s` from 0 to 1 over the time it takes, something that was at `x` and going
 which has the speed it began with at the start, and neither speed nor push at the end. The last part is what sets it off: a
 thing let go does not wait.
 
-- **How long.** 0.6 seconds down, and 0.16 more for a whole half turn, by the share of that there is to turn. Let go when it is
-  not yet all the way up, the 0.6 is times the root of how far up it is, and 0.55 at the least.
+- **How long.** 0.44 seconds down, and 0.12 more for a whole half turn, by the share of that there is to turn. Let go when it is
+  not yet all the way up, the 0.44 is times the root of how far up it is, and 0.55 at the least.
 - **Flat by 0.85 of that,** turned the shortest way from where it is and is going, and level. So it is flat before it is down, and
   no edge of it goes through the floor. A half turn either way is as short, and it goes back as it came.
 - **Whole by 0.6 of it.** Its squares are all on, and what it had given under a press is gone.

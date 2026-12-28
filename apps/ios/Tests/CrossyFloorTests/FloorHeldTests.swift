@@ -473,12 +473,12 @@ final class FloorHeldTests: XCTestCase {
                 let (all, lands, seconds) = home(&world, slab)
                 let what = "\(slab), \(isBack ? "back" : "front")"
                 XCTAssertNil(world.held, what)
-                XCTAssertGreaterThan(seconds, 0.45, what)
-                XCTAssertLessThan(seconds, 0.85, what)
+                XCTAssertGreaterThan(seconds, 0.4, what)
+                XCTAssertLessThan(seconds, 0.6, what)
                 XCTAssertEqual(lands.count, 1, what)
                 for (kind, value, step, end) in [
-                    ("where", { $0.at.x } as (Seen) -> Float, Float(12), Float(0.25)), ("where, down", { $0.at.y }, 12, 0.25),
-                    ("wide", { $0.wide }, 45, 0.3), ("level", { $0.level }, 0.2, 0.01), ("shade", { $0.shade }, 0.2, 0.03),
+                    ("where", { $0.at.x } as (Seen) -> Float, Float(12), Float(0.45)), ("where, down", { $0.at.y }, 12, 0.45),
+                    ("wide", { $0.wide }, 45, 0.45), ("level", { $0.level }, 0.2, 0.01), ("shade", { $0.shade }, 0.2, 0.03),
                 ] {
                     let speeds = zip(all, all.dropFirst()).map { value($1) - value($0) }
                     let jerks = zip(speeds, speeds.dropFirst()).map { abs($1 - $0) }
@@ -553,7 +553,7 @@ final class FloorHeldTests: XCTestCase {
         XCTAssertEqual(world.hand.radius, radius, accuracy: 0.01, "it does not shrink at once")
     }
     func test_takenUpAgainHalfWay_itTurnsRoundThere() {
-        for frames in [6, 20, 40, 60] {
+        for frames in [6, 20, 40, 50] {
             var world = frames % 40 == 0 ? back() : held()
             world.putBack()
             for _ in 0..<frames { world.step(1 / 120) }
