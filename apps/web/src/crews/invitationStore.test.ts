@@ -9,6 +9,7 @@ import type {
   WaitingInvitation,
 } from "@crossy/protocol";
 import type { Moment } from "../net/moments";
+import type { AsksApi } from "../asks/api";
 import { askBy, roomOf } from "../asks/fixture";
 import { askId } from "../asks/waiting";
 import {
@@ -76,8 +77,8 @@ const api = {
   me: vi.fn(() => ok(true as const)),
 };
 const asks = {
-  all: vi.fn((_tag: string | null) => ok({ asks: { rooms }, tag: '"a"' })),
-  mute: vi.fn((_gameId: string, _muted: boolean) => ok(true as const)),
+  all: vi.fn<AsksApi["all"]>(() => ok({ asks: { rooms }, tag: '"a"' })),
+  mute: vi.fn<AsksApi["mute"]>(() => ok(true as const)),
 };
 const flush = async (): Promise<void> => {
   for (let i = 0; i < 5; i += 1) await Promise.resolve();

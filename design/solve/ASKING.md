@@ -142,7 +142,8 @@ cursor, never takes the focus, never swallows a key, and can be dismissed. Press
 (`asking.goTo`), on the word's first empty square or the first of a full one, and offers the way back as F12 does. Their phones are left
 alone while they are using the room: until 2 minutes after any of their connections came in, or sent anything
 but a heartbeat. In a room left open and idle for longer they are told all the same, and on their phones as
-well. VoiceOver and TalkBack speak `asking.askedClue` at the priority of a flare (F18). A flare and an ask at
+well. On the website what the room shows while its tab is looked at is seen (A24), and an ask that comes while
+the tab is hidden is in the tab's title. VoiceOver and TalkBack speak `asking.askedClue` at the priority of a flare (F18). A flare and an ask at
 one moment take turns on the line; the flare is first, since it is gone sooner.
 
 **A15 Reading them.** An app asks for the room's asks after every `welcome` and replaces what it has with the
@@ -157,9 +158,10 @@ TV. It is not in the replay. The reader's own other devices show it, since it is
 **A17 The notification.** On an iPhone Apple shows it as it comes; on Android the app draws it from the data
 (PROTOCOL.md section 12h, "On a phone"). Its one button is `asking.mute.mute`. It comes to somebody without the
 room open, and to somebody whose open room has been idle for 2 minutes (A14). The app in front shows no banner
-for a room that is open, so nobody reading quietly is buzzed over the board.
+for a room that is open, so nobody reading quietly is buzzed over the board. The website sends none: A24 is
+what it has instead.
 
-**A18 Pressing it.** The app sends `POST /games/{id}/asks/join` and opens the room with the cursor on the clue,
+**A18 Pressing it.** The notification, home's card or the website's message (A24). The app sends `POST /games/{id}/asks/join` and opens the room with the cursor on the clue,
 on its first empty square, or the first of a full one, in its direction, exactly as if the reader had put it there. The cursor's own
 `moveCursor` goes out as usual. Someone who was never in the room is now a solver in it, and nothing asks
 whether they are sure.
@@ -178,12 +180,32 @@ newest clue. `GET /asks` is the one read, asked with home's other reads. Asks co
 the rest, and a card that arrives does not move the page under a finger, as section 12d has it for an
 invitation.
 
+**A24 Anywhere else on the website.** An ask shows as an invitation does (PROTOCOL.md section 12d, "Where an
+invitation shows"; `vectors/crews/placement.json`), from the same reads.
+
+- **On any page but home and a board,** one message stays until it is pressed: the faces, `asking.asked` and the
+  clue's own words. Several clues of one room are `asking.home.many`. Its button is A18, `asking.goTo` for a room
+  the reader is in and `asking.home.join` for one they are not in. Asks in several rooms are one message that
+  leads home (`asking.home.show`). The × puts it away, and home keeps the card.
+- **In turn with invitations.** There is one message at a time. The one that is up stays up, and the other
+  comes after it; when both are new the invitation is first.
+- **Over a board nothing comes.** An ask about another room is in the count on the way home, as an invitation is.
+  The cursor, the focus and the keys are left alone.
+- **The tab.** While nobody looks at the page and something waits that has not been seen, an invitation or an
+  ask, the tab's title is `asking.tab`. It is the page's own again when somebody looks. A hidden tab reads every 2
+  minutes for its first hour, and then not until it is looked at (PROTOCOL.md section 12d, "When to ask").
+- **Seen once is seen,** in every tab of the browser and after a reload: on home's card, in the open room, or
+  by pressing the message or its ×. Asking again is a new ask. Another browser or device keeps its own account of it.
+- **A muted room is quiet,** by its own switch or its crew's, as a phone is for it: no message, no title and no
+  place in the count.
+
 ### Mute
 
 **A21 One room.** `asking.mute.mute` on the notification, on home's card and in the room's own menu;
 `asking.mute.unmute` in its place once the room is muted. On a phone the room's menu has it as a switch of the same
-name, on when the room is muted, with `asking.mute.footer`. Muting changes nothing on any screen but the switch: every
-mark and every line of A11 to A20 stays. A muted crew mutes its rooms' asks too, and its switch is the
+name, on when the room is muted, with `asking.mute.footer`. Muting changes nothing in the room or on home but the switch: every
+mark and every line of A11 to A16 stays, and so does home's card. The notification stops, and on the website the
+message, the count and the tab's title of A24. A muted crew mutes its rooms' asks too, and its switch is the
 crew's (`design/crews/ARCHITECTURE.md`); the room's switch then still reads as its own.
 
 **A22 Never told.** Nothing on the asker's side ever differs, before or after somebody has been on the clue. An app does not infer: it shows no "may not
@@ -209,7 +231,8 @@ a flick are unchanged), A3 (the parts left out, and who is in each), A4, A7 (the
 A8 (the faces, and the longer life only with them), A9 (one request for one press, and one line), A12 and A13
 (join, clear and return, and one that waits to be visited), A14 (no cursor moved and a key typed normally), A18 and A19 (each answer of Join), and
 A22 (the asker's screen is the same for every `204`). The wire is the vectors': each platform reads
-`vectors/asks/receive.json` and `filled.json`, and a phone its own half of `notification.json`.
+`vectors/asks/receive.json` and `filled.json`, and a phone its own half of `notification.json`. The website also
+pins A24: when the message is up, what is seen, a muted room, and the hidden tab's interval, hour and stop.
 
 ## Left to each platform
 

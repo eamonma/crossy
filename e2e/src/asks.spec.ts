@@ -1,13 +1,15 @@
 // Asking one person about a clue (design/solve/ASKING.md, PROTOCOL.md section 12h), end to end: the real
 // API, the real session service and two Chromium pages on the built web client. A right clicks a square
 // and asks B from its menu. B's page says so and marks the clue, for B alone. The mark goes with the
-// letters, or, for a clue that was filled in when it was asked about, once B has been on it.
+// letters, or, for a clue that was filled in when it was asked about, once B has been on it. Somebody who is
+// on a crew's page when they are asked is told there, once.
 
 import { expect, test } from "@playwright/test";
 import type { Browser, Locator, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
 import { SmokeHarness } from "./harness";
-import { openRoom } from "./room";
+import { live, openRoom } from "./room";
+import { signedIn } from "./signedIn";
 
 let harness: SmokeHarness;
 let browser: Browser;
@@ -18,7 +20,7 @@ test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
   harness = new SmokeHarness();
-  await harness.start({ told: true });
+  await harness.start({ told: true, features: ["crews"] });
   browser = await launchBrowser();
   const game = await harness.createGame();
   a = await browser.newPage();
@@ -98,4 +100,81 @@ test("a filled-in clue stays marked until its person has been on it, and the ser
   await a.reload();
   expect(await (await read).json()).toMatchObject({ asks: [] });
   await expect(marks(a)).toHaveCount(0);
+});
+
+test("somebody on a crew's page is told there and by the tab, goes to the clue, and is not told again (A18, A24)", async () => {
+  test.setTimeout(150_000);
+  const greg = await harness.account("Greg Olsen");
+  const leon = await harness.account("Leon Okafor");
+  const errors: string[] = [];
+  const his = await (await signedIn(browser, harness, greg, errors)).newPage();
+  const page = await (await signedIn(browser, harness, leon, errors)).newPage();
+  const { gameId } = await harness.createGame(undefined, {
+    host: greg.token,
+    other: leon.token,
+  });
+  const made = await fetch(`${harness.apiUrl}/crews`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${leon.token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ name: "Sunday crew" }),
+  });
+  const { crew } = (await made.json()) as { crew: { crewId: string } };
+  const crewPage = `${harness.webUrl}/crews/${crew.crewId}`;
+  await page.goto(crewPage);
+  await expect(
+    page.getByRole("heading", { name: "Sunday crew" }).first(),
+  ).toBeVisible();
+
+  await openRoom(his, harness, gameId, greg.token);
+  await askTheOther(his, 12, "7 Across");
+  const message = page.locator("[role=status] [data-asked]");
+  // Read every half minute, as an invitation is.
+  await expect(message).toContainText("Greg Olsen asked you about 7 Across", {
+    timeout: 45_000,
+  });
+
+  const look = (state: "visible" | "hidden") =>
+    page.evaluate((to) => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: to,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  const title = await page.title();
+  await look("hidden");
+  await expect(page).toHaveTitle("Waiting for you · Crossy");
+  await look("visible");
+  await expect(page).toHaveTitle(title);
+
+  await message.getByRole("button", { name: "Go to 7 Across" }).click();
+  await page.waitForURL(new RegExp(gameId));
+  await live(page);
+  await expect(marks(page)).toHaveCount(1);
+  await expect
+    .poll(() =>
+      his.evaluate(
+        (id) =>
+          [...window.__crossy!.store.cursors.values()].find(
+            (one) => one.userId === id,
+          )?.cell,
+        leon.userId,
+      ),
+    )
+    .toBe(10);
+
+  // The clue still waits, since nobody has filled it in, and it has been seen.
+  const read = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === "/asks",
+  );
+  await page.goto(crewPage);
+  expect(await (await read).json()).toMatchObject({ rooms: [{ gameId }] });
+  await expect(
+    page.getByRole("button", { name: "1 waiting for you on your home page" }),
+  ).toBeVisible();
+  await expect(message).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

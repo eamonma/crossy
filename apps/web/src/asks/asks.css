@@ -115,6 +115,23 @@
   }
 }
 
+/* ---- On any other page: the message invitations have (crews.css) ---- */
+.crew-stay[data-asked] {
+  --faces-on: var(--color-fill-waiting);
+}
+.crew-stay[data-asked] .ask-faces > span + span:not(.ask-faces-more) {
+  margin-left: -10px;
+}
+.crew-stay[data-asked] > .crew-stay-words > .crew-stay-title {
+  text-wrap: balance;
+}
+/* The clue is the message, and on a phone it has the lines to be read whole. */
+@media (max-width: 39.99rem) {
+  .crew-stay[data-asked] > .crew-stay-words > span {
+    -webkit-line-clamp: 3;
+  }
+}
+
 /* ---- On home ---- */
 .ask-cards {
   display: grid;
