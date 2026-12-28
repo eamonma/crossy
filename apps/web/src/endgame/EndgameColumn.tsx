@@ -874,7 +874,8 @@ function PaperPage({
         window.clearTimeout(p.timer);
         if (p.held) engine.boost(false);
         p.held = false;
-        if (p.pointer !== "mouse") return;
+        // A finger has the replay from here, though the browser may want more of it before it scrolls.
+        if (p.pointer !== "mouse") return scroll.touch();
         p.drag = true;
         engine.hover(null);
         dragged.current = true;

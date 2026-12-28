@@ -213,7 +213,9 @@ frame, so in forward play the flash (section 4) always plays.
 - **Play and pause.** One button in the transport (section 6); Space on a keyboard. Play
   starts from where the log sits, and from the top when the log is on the end row. A pause
   glides forward (2.3).
-- **Scrolling the log** takes over at once and pauses play. The board follows the
+- **Scrolling the log** takes over at once and pauses play, however small the movement, wherever play is
+  and whether or not the page has anywhere to go, and a room that watches together is told as the hand
+  takes hold (PROTOCOL.md section 9a). The board follows the
   scroll: keystrokes land as rows pass the line, with no fade while the finger drives.
   When scrolling settles on a row, its squares light. The log snaps to rows. Past the end row the
   page goes on (ENDGAME.md 5.10): it does not snap there, and the board stays finished.
@@ -229,7 +231,8 @@ frame, so in forward play the flash (section 4) always plays.
   wheel, a trackpad and a finger are the browser's own. Scroll snapping puts a row on the line in the log
   and Finished board one row down from the top. What follows is one snap area taller than the page, so it
   rests anywhere. Play, a step and a key write the scroll position frame by frame with snapping off, and
-  any hand takes the page from them. Going past the last row sets no style and lays nothing out. The page
+  any hand takes the page from them: the wheel, the finger or the key itself, and never what it scrolled,
+  which may be nothing. Going past the last row sets no style and lays nothing out. The page
   keeps what it cannot scroll (`overscroll-behavior: contain`), so the window never moves.
 - **The log takes one gesture.** A drag scrolls wherever it starts: on a word's
   squares, a time, a clue tag, a sentence or a gap. A touch becomes a drag at 6 pt of

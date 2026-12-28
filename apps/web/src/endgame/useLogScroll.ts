@@ -9,7 +9,9 @@
 //   the player   play, a step, a glide: the scroll is written a frame at a time, with the snap off. The part of
 //             a pixel a scroll cannot hold goes on the rows as a transform until the page stands
 //
-// A hand takes the page from the player at once, and the player from a hand.
+// A hand takes the page from the player at once, and the player from a hand. A hand is a wheel, a finger that
+// travels, a mouse that drags or a scrolling key, and not what the browser then scrolls: at the top and at
+// the end that may be nothing, and a few pixels under a page the player is moving are written over.
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { RefObject } from "react";
 import type { ColumnGeometry } from "./columnGeometry";
@@ -59,6 +61,8 @@ export interface LogScroll {
   readonly at: () => number;
   readonly drag: (scroll: number) => void;
   readonly drop: () => void;
+  /** A finger has begun to travel on the page. */
+  readonly touch: () => void;
   /** The page is still going from a throw: a finger that stops it presses nothing. */
   readonly going: () => boolean;
 }
@@ -178,12 +182,22 @@ function makeLog(
     drive(false);
     follow();
   };
+  /** A hand is on the page, whether or not the page can go where it is sent. On the finished board at rest
+   * there is no play to take, and what follows the log is only a page. */
+  const hand = () => {
+    if (!engine.atRestOnFinish()) take();
+    if (by === "hand") quiet();
+  };
   /** The log is where the page is: under the hand, or on its finished board. */
   const follow = () => {
     const at = box()?.scrollTop ?? 0;
     inLog = at < p.last - 0.5;
     if (inLog) engine.dragTo(rowAt(p, at));
-    else if (!engine.atRestOnFinish()) engine.browse(p.stops.length - 1, false);
+    else if (!engine.atRestOnFinish()) {
+      // The hand has brought the log to its end, and the room with it. Going on past it is no part of that.
+      engine.dragTo(p.stops.length - 1);
+      engine.release(false);
+    }
   };
   /** Nothing else has moved the log since: no play, no step, no key, nobody's remote. */
   const isHeld = () =>
@@ -362,7 +376,9 @@ function makeLog(
       if (!(Math.abs(scroll - last) < 0.05)) {
         if (!moving) drive(true);
         write(scroll);
-      } else if (moving) {
+      } else if (moving && Math.abs(restOf(p, scroll) - scroll) <= 1) {
+        // Standing on a stop, and only there. A glide's first frame has not moved yet, and the snap put back
+        // on between two rows would scroll the page by itself, which reads as a hand that nobody has on it.
         drive(false);
         write(scroll);
       }
@@ -387,15 +403,17 @@ function makeLog(
     listen: () => {
       const el = box();
       if (el === null) return;
-      // Before the browser scrolls for it: a page on its way under the player stops where it is.
+      // Before the browser scrolls for either: a page on its way under the player stops where it is.
       const wheel = (e: WheelEvent) => {
         if (e.ctrlKey || e.deltaY === 0) return;
         asked = performance.now();
-        if (moving) take();
-        if (by === "hand") quiet();
+        hand();
       };
       const key = (e: KeyboardEvent) => {
-        if (/^(Page(Up|Down)|Home|End)$/.test(e.key)) asked = performance.now();
+        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (!/^(Page(Up|Down)|Home|End)$/.test(e.key)) return;
+        asked = performance.now();
+        hand();
       };
       const down = (e: TouchEvent) => (fingers = e.touches.length);
       const lift = (e: TouchEvent) => {
@@ -440,6 +458,7 @@ function makeLog(
       dragging = false;
       over();
     },
+    touch: hand,
     going: () => by === "hand" && fingers <= 1 && !dragging,
   };
 }

@@ -373,6 +373,37 @@ describe("following", () => {
     expect(r.engine.handle.state).toBe("paused");
   });
 
+  it("§9a: a hand that moves no row, before a press still on its way has begun to play, keeps the replay and is said", () => {
+    const r = rig();
+    r.feed.push(snapshot(null, 1));
+    run(1);
+    r.feed.push(r.notice({ row: 0, state: "playing" }));
+    runUntil(() => r.engine.frame().y < 0.05);
+    r.engine.dragTo(r.engine.frame().y);
+    expect(r.feed.sent.map((m) => [m.via, m.row])).toEqual([["scrub", 0]]);
+    // The wheel settles 140 ms after its last turn; play was due to start in between.
+    run(0.14);
+    expect(r.engine.handle.state).toBe("paused");
+    r.engine.release();
+    run(0.5);
+    expect(r.feed.sent.at(-1)?.via).toBe("release");
+    expect(r.engine.handle.state).toBe("paused");
+  });
+
+  it("§9a: a hand that takes the replay to its end moves the room there, and stays in it", () => {
+    const r = rig();
+    r.feed.push(snapshot(null, 1));
+    run(1);
+    r.feed.push(r.notice({ row: 0, state: "playing" }));
+    run(3);
+    r.engine.dragTo(r.engine.rows.length - 1);
+    r.engine.release(false);
+    run(0.5);
+    const last = r.feed.sent.at(-1)!;
+    expect([last.via, last.row]).toEqual(["release", r.log.rows.length - 1]);
+    expect(r.follower.view().mode).toBe("following");
+  });
+
   it("§9a: an echo 2 s late gives the screen back to the room and names its mover", () => {
     const r = rig();
     r.feed.push(snapshot(r.room({ row: 32, state: "paused", by: IVO }), 1));
