@@ -28,8 +28,19 @@ export interface AuthPortContractHarness {
   mintHs256(opts?: MintOptions): Promise<string>;
 }
 
+/** Port config a contract test varies; both harnesses pass it to the port they verify with. */
+export interface AuthPortContractConfig {
+  readonly avatarHosts?: readonly string[];
+}
+
+const DISCORD = "https://cdn.discordapp.com";
+const ADA_GRAVATAR =
+  "https://www.gravatar.com/avatar/3e3417d7ef77d5932a6734b916515ed5?d=404";
+
 export function runAuthPortContract(
-  makeHarness: () => Promise<AuthPortContractHarness>,
+  makeHarness: (
+    config?: AuthPortContractConfig,
+  ) => Promise<AuthPortContractHarness>,
 ): void {
   let h: AuthPortContractHarness;
   beforeEach(async () => {
@@ -88,6 +99,118 @@ export function runAuthPortContract(
           avatarUrl: "https://cdn.discordapp.com/avatars/u/hash.png",
         }),
       });
+    });
+
+    // The metadata object is editable by the user it describes, so its avatar is input to check.
+    async function avatarFor(
+      harness: AuthPortContractHarness,
+      opts: MintOptions,
+    ): Promise<string | null> {
+      const result = await harness.port.verify(await harness.mint(opts));
+      // Whatever the avatar, the token still verifies.
+      if (!result.ok) throw new Error(`refused the token: ${result.reason}`);
+      return result.identity.avatarUrl;
+    }
+
+    it.each([
+      ["a user avatar", "/avatars/80351110224678912/8342729096ea3675.png"],
+      ["an animated avatar", "/avatars/80351110224678912/a_8342729096ea.gif"],
+      ["a default avatar", "/embed/avatars/4.png"],
+      ["a jpg", "/avatars/u/h.jpg"],
+      ["a jpeg", "/avatars/u/h.jpeg"],
+      ["a webp", "/avatars/u/h.webp"],
+      ["a path with no user segment", "/avatars/h.png"],
+    ])("accepts %s on Discord's CDN (auth port DESIGN §8)", async (_, path) => {
+      const avatar_url = `${DISCORD}${path}`;
+      expect(await avatarFor(h, { userMetadata: { avatar_url } })).toBe(
+        avatar_url,
+      );
+    });
+
+    it("returns an accepted avatar rebuilt from its origin and path (auth port DESIGN §8)", async () => {
+      const avatar_url =
+        "HTTPS://CDN.discordapp.com:443/avatars/u/h.png?size=128#x";
+      expect(await avatarFor(h, { userMetadata: { avatar_url } })).toBe(
+        `${DISCORD}/avatars/u/h.png`,
+      );
+    });
+
+    it.each([
+      ["an unknown host", "https://tracker.example/avatars/u/h.png"],
+      ["http", "http://cdn.discordapp.com/avatars/u/h.png"],
+      ["credentials", "https://a:b@cdn.discordapp.com/avatars/u/h.png"],
+      ["a username alone", "https://a@cdn.discordapp.com/avatars/u/h.png"],
+      ["an odd port", "https://cdn.discordapp.com:8443/avatars/u/h.png"],
+      [
+        "a host that only starts like Discord's",
+        "https://cdn.discordapp.com.evil.example/avatars/u/h.png",
+      ],
+      ["a trailing-dot host", "https://cdn.discordapp.com./avatars/u/h.png"],
+      ["a Discord attachment", `${DISCORD}/attachments/1/2/h.png`],
+      ["an attachment nested deeper", `${DISCORD}/x/avatars/u/h.png`],
+      ["an svg", `${DISCORD}/avatars/u/h.svg`],
+      ["an encoded slash", `${DISCORD}/avatars/..%2fattachments%2fh.png`],
+      ["an encoded backslash", `${DISCORD}/avatars/..%5cattachments%5ch.png`],
+      ["dot segments out", `${DISCORD}/avatars/../attachments/1/2/h.png`],
+      ["encoded dots out", `${DISCORD}/avatars/%2e%2e/attachments/1/h.png`],
+      ["dot segments back in", `${DISCORD}/attachments/../avatars/u/h.png`],
+      ["encoded dots back in", `${DISCORD}/attachments/%2e%2e/avatars/h.png`],
+      ["a backslash path", `${DISCORD}\\avatars\\u\\h.png`],
+      ["a newline in the path", `${DISCORD}/avatars/u/h\n.png`],
+      ["javascript:", "javascript:alert(1)"],
+      ["data:", "data:image/png;base64,AAAA"],
+      ["text that is no URL", "not a url"],
+      ["a Gravatar URL", ADA_GRAVATAR],
+    ])(
+      "refuses a metadata avatar with %s and still verifies the token (auth port DESIGN §8)",
+      async (_, avatar_url) => {
+        expect(await avatarFor(h, { userMetadata: { avatar_url } })).toBeNull();
+      },
+    );
+
+    it("derives the Gravatar when the metadata avatar is refused (auth port DESIGN §8)", async () => {
+      expect(
+        await avatarFor(h, {
+          email: "ada@example.com",
+          userMetadata: { avatar_url: "https://tracker.example/a.png" },
+        }),
+      ).toBe(ADA_GRAVATAR);
+    });
+
+    it("tries the next avatar key when the first is refused (auth port DESIGN §8)", async () => {
+      expect(
+        await avatarFor(h, {
+          email: "ada@example.com",
+          userMetadata: {
+            avatar_url: "https://tracker.example/a.png",
+            picture: `${DISCORD}/avatars/u/h.png`,
+          },
+        }),
+      ).toBe(`${DISCORD}/avatars/u/h.png`);
+    });
+
+    it("accepts a configured extra host, exactly and over https only (auth port DESIGN §8: config, not a literal)", async () => {
+      const extra = await makeHarness({ avatarHosts: ["pictures.example"] });
+      const avatar = (picture: string) =>
+        avatarFor(extra, { userMetadata: { picture } });
+      expect(await avatar("https://pictures.example/people/ada?v=2")).toBe(
+        "https://pictures.example/people/ada",
+      );
+      expect(await avatar("https://a.pictures.example/ada")).toBeNull();
+      expect(await avatar("http://pictures.example/ada")).toBeNull();
+      // The built-in host stays allowed beside it.
+      expect(await avatar(`${DISCORD}/avatars/u/h.png`)).toBe(
+        `${DISCORD}/avatars/u/h.png`,
+      );
+    });
+
+    it("keeps Discord's path rule when its host is also configured (auth port DESIGN §8)", async () => {
+      const extra = await makeHarness({ avatarHosts: ["cdn.discordapp.com"] });
+      expect(
+        await avatarFor(extra, {
+          userMetadata: { avatar_url: `${DISCORD}/attachments/1/2/h.png` },
+        }),
+      ).toBeNull();
     });
 
     it("derives a Gravatar avatarUrl from the email when the provider gives no avatar (auth port DESIGN §8)", async () => {

@@ -15,6 +15,7 @@ import {
 } from "./jwks";
 import {
   runAuthPortContract,
+  type AuthPortContractConfig,
   type AuthPortContractHarness,
 } from "./port-contract";
 
@@ -63,7 +64,9 @@ function flush(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-async function makeAdapterHarness(): Promise<AuthPortContractHarness> {
+async function makeAdapterHarness(
+  config: AuthPortContractConfig = {},
+): Promise<AuthPortContractHarness> {
   const idp = await createFakeAuthProvider({
     issuer: ISSUER,
     audience: AUDIENCE,
@@ -71,6 +74,7 @@ async function makeAdapterHarness(): Promise<AuthPortContractHarness> {
     now: () => FIXED_NOW,
   });
   const adapter = await createJwksAuthPort({
+    ...config,
     issuer: ISSUER,
     audience: AUDIENCE,
     clockToleranceSec: SKEW,
