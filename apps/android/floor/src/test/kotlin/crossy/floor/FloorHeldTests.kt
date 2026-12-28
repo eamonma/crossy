@@ -182,22 +182,6 @@ class FloorHeldTests {
         assertNear(half, world.held!!.turn, 0.02f)
     }
 
-    /** Its back has a sheen to be played with, so a finger goes on past it, and tips it either way. */
-    @Test
-    fun `a finger turns it so far past its back and no further, and it comes home to that`() {
-        val world = held()
-        world.turnOver()
-        world.run(3f)
-        world.pressHand(world.middle)
-        world.turnHand(V2(5000f, 5000f))
-        assertNear(half + Floors.turns.past, world.held!!.turn, 1e-5f)
-        assertNear(Floors.turns.tips, world.held!!.tipped, 1e-5f)
-        world.letGoHand(V2.ZERO, wasTap = false)
-        assertTrue(world.runOut())
-        assertNear(half, world.held!!.turn, 1e-5f)
-        assertNear(0f, world.held!!.tipped, 1e-5f)
-    }
-
     // It has another side
 
     private class Rise(val world: FloorWorld, val turns: List<Float>, val up: List<Float>)

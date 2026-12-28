@@ -5,9 +5,9 @@ package crossy.ui.floor
 
 import crossy.crews.standingOn
 import crossy.crews.tableSeats
+import crossy.floor.FloorInHand
 import crossy.floor.FloorPlan
 import crossy.floor.FloorStone
-import crossy.floor.FloorTurns
 import crossy.floor.FloorWorld
 import crossy.longplayer.Numbers
 import crossy.protocol.CrewPerson
@@ -21,8 +21,8 @@ internal class FloorLaid private constructor(
     /** In the plan's order. Null for one whose colours have not come: a white slab in its place. */
     val puzzles: List<FloorPuzzle?>,
 ) {
-    /** How far a hand turns a puzzle past its back. Read here, away from the main thread, as all of that file is. */
-    val turns = FloorTurns(past = Numbers.hand.past, tips = Numbers.hand.tips)
+    /** How a puzzle is in the hand. Read here, away from the main thread, as all of that file is. */
+    val inHand = FloorInHand(tips = Numbers.hand.tips, half = (Numbers.held.half * Numbers.held.shows).toFloat())
 
     /** What each puzzle's animal is and where it would stand, null for one with none. */
     private val stands: List<FloorWorld.Standing?> = puzzles.mapIndexed { i, puzzle ->

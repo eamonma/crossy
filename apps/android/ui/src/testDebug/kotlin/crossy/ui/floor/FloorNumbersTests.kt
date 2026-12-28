@@ -8,6 +8,7 @@ import crossy.floor.crystalPose
 import crossy.floor.hand
 import crossy.floor.letGoHand
 import crossy.floor.pressHand
+import crossy.floor.putBack
 import crossy.floor.raiseTable
 import crossy.floor.stand
 import crossy.floor.takeUp
@@ -28,7 +29,7 @@ class FloorNumbersTests {
 
     private fun world(count: Int, change: FloorWorld.() -> Unit = {}): Pair<FloorWorld, FloorLaid> {
         val laid = FloorFixture.laid(count)
-        val world = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(look.people) }, laid.turns)
+        val world = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(look.people) }, laid.inHand)
         world.frame = frame
         world.stand(laid.standing())
         world.change()
@@ -57,6 +58,33 @@ class FloorNumbersTests {
         val now = numbers(world, laid)
         assertEquals(24, now.slabs.count)
         assertEquals(1, now.held.count)
+    }
+
+    /** As it leaves the floor and as it is set down it is there twice, one over the other: on the floor, and in the glass,
+     *  which has little of it yet. So nothing is seen of the crystal taking it or handing it back. */
+    @Test
+    fun `a puzzle just off the floor is on it still, at its own size and place`() {
+        // The crystal stands on it, as it does when it hands one back.
+        val (world, laid) = world(25) { takeUp(6) }
+        world.putBack()
+        repeat(1200) { world.step(1f / 120) }
+        val before = numbers(world, laid).slabs.row(6)
+        world.takeUp(6)
+        while (world.held == null) world.step(1f / 120)
+        val now = numbers(world, laid)
+        assertEquals(25, now.slabs.count)
+        assertEquals(1, now.held.count)
+        val row = now.slabs.row(6)
+        fun seen(row: FloatArray) = world.camera.see(V3(row[0], row[1], row[2]), world.frame)
+        assertEquals(0f, (seen(before).at - seen(row).at).long, 6f, "its place, in points of the screen")
+        assertEquals(1f, seen(row).scale * row[12] / (seen(before).scale * before[12]), 0.04f, "and as large there")
+        assertEquals(1f, row[23], "all of it")
+        assertTrue(now.page[PAGE_HOLDS] < 0.3f, "and little in the glass yet")
+        repeat(240) { world.step(1f / 120) }
+        val up = numbers(world, laid)
+        assertEquals(24, up.slabs.count)
+        assertEquals(1f, up.page[PAGE_HOLDS])
+        assertEquals(1f, up.page[PAGE_HOLDS + 10], "as large as it is in the hand")
     }
 
     /** Turned over it is a back, lit as it is turned, and until that is baked the clay alone. */
@@ -201,7 +229,8 @@ class FloorNumbersTests {
             }
             world.turnOver()
             repeat(600) { world.step(1f / 120) }
-            val reach = V2(Numbers.hand.past, Numbers.hand.tips)
+            // Any further round and it is on its way to its front.
+            val reach = V2(1f, Numbers.hand.tips)
             for (x in listOf(-1f, 0f, 1f)) for (y in listOf(-1f, 0f, 1f)) {
                 world.pressHand(world.hand.middle)
                 // Its skin goes with the finger (FloorHeld).
@@ -219,5 +248,10 @@ class FloorNumbersTests {
                 repeat(600) { world.step(1f / 120) }
             }
         }
+    }
+
+    private companion object {
+        /** Where the page says how much of a puzzle is in the crystal: after a matrix and fifteen rows. */
+        const val PAGE_HOLDS = 16 + 15 * 4
     }
 }

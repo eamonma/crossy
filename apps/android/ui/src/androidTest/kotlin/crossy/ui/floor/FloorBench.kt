@@ -23,7 +23,7 @@ internal class FloorBench(
     private var renderer: FloorRenderer? = null
     private var back: Int? = null
 
-    fun world(change: FloorWorld.() -> Unit = {}): FloorWorld = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(look.people) }, laid.turns).apply {
+    fun world(change: FloorWorld.() -> Unit = {}): FloorWorld = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(look.people) }, laid.inHand).apply {
         frame = FRAME
         isDark = this@FloorBench.isDark
         if (kinds.isNotEmpty()) stand(laid.standing())

@@ -25,7 +25,7 @@ class FloorCrystalTests {
     fun `a floor of any size opens with all of it in view, and stays whole when the screen changes`() {
         val long = FloorPlan(List(12) { FloorStone(it + 1, x = -7, y = 12 + it * 16, cols = 15, rows = 15) })
         for (plan in listOf(Floors.few, long)) {
-            val world = FloorWorld(plan, emptyList())
+            val world = FloorWorld(plan, emptyList(), Floors.inHand)
             world.frame = Floors.phone
             assertEquals(FloorCamera.whole(plan.edges, Floors.phone), world.camera)
             assertFalse(world.isNear)

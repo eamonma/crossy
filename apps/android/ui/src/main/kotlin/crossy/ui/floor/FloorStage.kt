@@ -320,7 +320,7 @@ class FloorStage internal constructor(context: Context, private val draws: Boole
         val tones = look?.let { look -> laid.puzzles.map { it?.tone(look.people) } }.orEmpty()
         val known = world
         // More colours on the same floor leave everything on it where it is, a crystal in a hand included.
-        val world = if (known != null && laid.plan == was?.plan) known.also { it.tones = tones } else FloorWorld(laid.plan, tones, laid.turns).also {
+        val world = if (known != null && laid.plan == was?.plan) known.also { it.tones = tones } else FloorWorld(laid.plan, tones, laid.inHand).also {
             it.isDark = look?.isDark ?: false
             it.isCalm = isCalm
             it.setSound(speaker.isOn)

@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 
 class FloorLightTests {
     private fun light(isDark: Boolean, change: FloorWorld.() -> Unit = {}): FloorLight {
-        val world = FloorWorld(Floors.few, listOf(V3(1f, 0.4f, 0.2f), V3(0.2f, 1f, 0.8f), V3(1f, 1f, 1f), V3(1f, 1f, 1f)))
+        val world = FloorWorld(Floors.few, listOf(V3(1f, 0.4f, 0.2f), V3(0.2f, 1f, 0.8f), V3(1f, 1f, 1f), V3(1f, 1f, 1f)), Floors.inHand)
         world.frame = Floors.phone
         world.isDark = isDark
         world.runOut()

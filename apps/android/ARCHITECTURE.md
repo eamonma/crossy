@@ -76,8 +76,10 @@ answer, how the patterns tried are played, which joke is on, and snake. It runs 
 (PROTOCOL.md 12d, "Puzzles laid out"): the crystal, the slabs, the animals, the table that is turned back in
 time, the bell and the light, stepped with the time passed in, with what is felt and heard told as numbers. Like
 `:party` it declares no main dependency. Its tests are iOS CrossyFloorTests in Kotlin, the approved feel among
-them (`FloorFeelTests`). The table and its chairs stand over the puzzles round them once the table is up, so
-nothing there goes up: `FloorFurnitureTests` holds that for every crew and count.
+them (`FloorFeelTests`). How a puzzle turns, tips and goes home in the hand is `design/crews/PUZZLE-IN-HAND.md`:
+`FloorHeld` has the hand and `FloorHome` the way down, and `FloorRoundTests` runs `vectors/puzzle-in-hand`. The
+table and its chairs stand over the puzzles round them once the table is up, so nothing there goes up:
+`FloorFurnitureTests` holds that for every crew and count.
 
 `:longplayer` carries what is on the back of a solved puzzle (`design/crews/LONG-PLAYER.md`): the website's
 `packages/long-player` function by function, laid out and baked to two pictures by arithmetic alone. It runs
