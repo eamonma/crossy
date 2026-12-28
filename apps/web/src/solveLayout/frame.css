@@ -94,6 +94,18 @@
   }
 }
 
+/* A room that may be over: its board, and nothing of a solve. Each keeps its place. */
+.solve-frame[data-bare]
+  :is(
+    [data-place="band"],
+    [data-place="tray"],
+    [data-place="across"],
+    [data-place="down"],
+    .keys
+  ) {
+  visibility: hidden;
+}
+
 /* A room its host ended says so in the reactions' row, which steps aside for the line. Where that row
  * is beside the board and has no room to spare, the line stands on it. */
 @media (min-width: 48rem) {
