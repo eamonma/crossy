@@ -39,6 +39,7 @@ async function open(
     timezoneId: "America/Toronto",
     viewport: size,
     hasTouch: over.touch === true,
+    isMobile: over.touch === true,
     ...(over.reducedMotion ? { reducedMotion: over.reducedMotion } : {}),
   });
   const page = await context.newPage();
@@ -349,13 +350,24 @@ async function throwPage(
   speed: number,
 ): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Input.synthesizeScrollGesture", {
-    ...from,
-    yDistance: dy,
-    speed,
-    preventFling: false,
-    gestureSourceType: "touch",
-  });
+  const start = Date.now() / 1000;
+  // Each touch says when it was, so the speed is the finger's and not that of the pipe it comes down.
+  const touch = (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    moved: number,
+    seconds: number,
+  ) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      timestamp: start + seconds,
+      touchPoints:
+        type === "touchEnd" ? [] : [{ x: from.x, y: from.y + moved }],
+    });
+  await touch("touchStart", 0, 0);
+  const moves = Math.ceil(Math.abs(dy) / speed / 0.008);
+  for (let i = 1; i <= moves; i += 1)
+    await touch("touchMove", (dy * i) / moves, i * 0.008);
+  await touch("touchEnd", dy, (moves + 1) * 0.008);
   await cdp.detach();
 }
 
@@ -407,7 +419,9 @@ test("play, or a step, takes the page from a throw that is still running", async
   await settle(page);
   const { top } = await boxes(page);
   for (const key of ["Space", "ArrowLeft"]) {
+    const { end } = await boxes(page);
     await throwPage(page, { x: 250, y: top + 30 }, 200, 2400);
+    expect((await boxes(page)).end.top).toBeGreaterThan(end.top + 100);
     await page.keyboard.press(key);
     if (key === "Space")
       await expect(page.locator(".er-board[data-playing]")).toHaveCount(1);
@@ -446,13 +460,7 @@ test("past the last row nothing is laid out or worked out again while the page m
   };
   const before = await boxes(page);
   const [layouts, styles] = await count();
-  await cdp.send("Input.synthesizeScrollGesture", {
-    x: 250,
-    y: before.foot - 30,
-    yDistance: -160,
-    speed: 400,
-    gestureSourceType: "touch",
-  });
+  await throwPage(page, { x: 250, y: before.foot - 30 }, -160, 400);
   await frames(page, 20);
   const [after, again] = await count();
   expect((await boxes(page)).end.top).toBeLessThan(before.end.top - 100);
