@@ -110,6 +110,20 @@ public struct ClueAsk: Sendable, Equatable, Decodable {
     }
 }
 
+extension ClueAsk {
+    /// Whether an ask is over because the reader has been on its clue (vectors/asks/standing.json, `visited`).
+    /// Only one whose clue was filled in when they were asked, and only as late as the last one this app had.
+    public static func isGone(wasFilled: Bool, askedAt: String, visited: String) -> Bool {
+        guard wasFilled, let asked = WireTime.milliseconds(askedAt), let last = WireTime.milliseconds(visited)
+        else { return false }
+        return asked <= last
+    }
+
+    public func isGone(visited: String) -> Bool {
+        Self.isGone(wasFilled: wasFilled, askedAt: askedAt, visited: visited)
+    }
+}
+
 /// `GET /games/{id}/asks`: what waits for the caller in one room, newest first.
 public struct RoomAsks: Sendable, Equatable, Decodable {
     /// Their own switch for this room. Nobody else is told.

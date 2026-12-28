@@ -83,7 +83,6 @@ final class RESTSnapshotTests: XCTestCase {
             // Asks (§12h).
             "CLUE_NOT_FOUND": 404,
             "ASK_ENDED": 409,
-            "CLUE_FILLED": 409,
             "CANNOT_ASK": 422,
         ]
         XCTAssertEqual(Set(APIErrorCode.allCases.map(\.rawValue)), Set(table.keys))

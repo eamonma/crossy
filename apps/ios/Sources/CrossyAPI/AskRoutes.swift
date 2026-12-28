@@ -12,11 +12,22 @@ public enum TaggedRead<Value: Sendable & Equatable>: Sendable, Equatable {
 @available(macOS 12.0, iOS 15.0, tvOS 15.0, watchOS 8.0, *)
 extension CrossyAPIClient {
     /// `POST /games/{id}/asks`. The answer is `204` whatever becomes of it, and says nothing of the person.
-    public func ask(_ userId: String, about clue: ClueName, in gameId: String) async throws {
+    /// `filled` is whether the clue is filled in on the live board.
+    public func ask(
+        _ userId: String, about clue: ClueName, filled: Bool? = nil, in gameId: String
+    ) async throws {
         try await sendNoContent(
             Endpoint(
                 method: "POST", path: ["games", gameId, "asks"],
-                body: try encode(AskRequest(userId: userId, clue: clue))))
+                body: try encode(AskRequest(userId: userId, clue: clue, filled: filled))))
+    }
+
+    /// `POST /games/{id}/asks/visited`: the caller has been on a clue and left it. Whoever asked is told nothing.
+    public func visitedAsk(about clue: ClueName, askedAt: String, in gameId: String) async throws {
+        try await sendNoContent(
+            Endpoint(
+                method: "POST", path: ["games", gameId, "asks", "visited"],
+                body: try encode(VisitedAskRequest(clue: clue, askedAt: askedAt))))
     }
 
     /// `GET /games/{id}/asks`: what waits for the caller in one room.

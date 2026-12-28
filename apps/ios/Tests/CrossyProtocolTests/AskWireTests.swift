@@ -54,6 +54,23 @@ final class AskWireTests: XCTestCase {
         }
     }
 
+    // MARK: - standing.json
+
+    func test_A13_visitedVectors_everyCase() throws {
+        let file = try XCTUnwrap(json("standing.json") as? [String: Any])
+        let cases = try XCTUnwrap(file["visited"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 5)
+        for one in cases {
+            let name = try XCTUnwrap(one["name"] as? String)
+            let given = try XCTUnwrap(one["given"] as? [String: Any], name)
+            let gone = ClueAsk.isGone(
+                wasFilled: try XCTUnwrap(given["wasFilled"] as? Bool),
+                askedAt: try XCTUnwrap(given["askedAt"] as? String),
+                visited: try XCTUnwrap(given["visited"] as? String))
+            XCTAssertEqual(gone, (one["then"] as? [String: Any])?["gone"] as? Bool, name)
+        }
+    }
+
     // MARK: - notification.json
 
     func test_notificationVectors_read_everyCase_PROTOCOL12h() throws {

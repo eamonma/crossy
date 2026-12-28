@@ -42,11 +42,13 @@ enum AskSample {
     }
 
     static func ask(
-        _ number: Int, _ direction: Direction, by: String, name: String? = "Greg Olsen", at second: Int = 0
+        _ number: Int, _ direction: Direction, by: String, name: String? = "Greg Olsen", at second: Int = 0,
+        wasFilled: Bool = false
     ) -> ClueAsk {
         ClueAsk(
             clue: ClueName(number: number, direction: direction), text: "",
-            by: Asker(userId: by, name: name, avatarUrl: nil, slot: 4), askedAt: time(second))
+            by: Asker(userId: by, name: name, avatarUrl: nil, slot: 4), askedAt: time(second),
+            wasFilled: wasFilled)
     }
 
     static func room(
@@ -61,7 +63,7 @@ enum AskSample {
 }
 
 extension ClueAsk {
-    func saying(_ text: String) -> ClueAsk { ClueAsk(clue: clue, text: text, by: by, askedAt: askedAt) }
+    func saying(_ text: String) -> ClueAsk { ClueAsk(clue: clue, text: text, by: by, askedAt: askedAt, wasFilled: wasFilled) }
 }
 
 /// Home's routes, answered from what the test says.
@@ -108,9 +110,17 @@ final class AskStandIn: AskPort {
         return waits
     }
 
-    func ask(_ userId: String, about clue: ClueName) async -> Result<Void, ArrivalFailure> {
-        asked.append(AskRequest(userId: userId, clue: clue))
+    func ask(_ userId: String, about clue: ClueName, filled: Bool?) async -> Result<Void, ArrivalFailure> {
+        asked.append(AskRequest(userId: userId, clue: clue, filled: filled))
         return answer
+    }
+
+    var takesVisits = true
+    private(set) var visited: [VisitedAskRequest] = []
+
+    func visited(_ clue: ClueName, askedAt: String) async -> Bool {
+        visited.append(VisitedAskRequest(clue: clue, askedAt: askedAt))
+        return takesVisits
     }
 
     func mute(_ muted: Bool) async -> Bool {

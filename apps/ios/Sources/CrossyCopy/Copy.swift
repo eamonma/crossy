@@ -245,12 +245,6 @@ public enum Copy {
             /// Note: Shown when the reader asked many people in one minute, and the last one was not the same person as before.
             public static var often: String { CopyTable.string("asking.failed.often", "Asking") }
 
-            /// {label} is filled in.
-            /// Note: Shown when every square of the clue got a letter before the question was sent, so nobody was asked. label is the clue's name, like "36 Down".
-            public static func filledIn(label: String) -> String {
-                CopyTable.format("asking.failed.filledIn", "Asking", label)
-            }
-
             /// {name} isn't in the room or in your crews.
             /// Note: Shown when the person can't be asked, since they are neither in the room nor in a crew with the reader any more. name is that person.
             public static func person(name: String) -> String {
@@ -284,7 +278,7 @@ public enum Copy {
 
         public enum arrived {
             /// {label} is filled in now.
-            /// Note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
+            /// Note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter, put in since the question. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
             public static func filledIn(label: String) -> String {
                 CopyTable.format("asking.arrived.filledIn", "Asking", label)
             }

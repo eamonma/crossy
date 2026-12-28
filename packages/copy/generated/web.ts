@@ -465,11 +465,6 @@ export const asking = {
      */
     often: "You asked a lot in a short time. Wait a minute to ask again.",
     /**
-     * {label} is filled in.
-     * Note: Shown when every square of the clue got a letter before the question was sent, so nobody was asked. label is the clue's name, like "36 Down".
-     */
-    filledIn: (args: { label: string }): string => args.label + " is filled in.",
-    /**
      * {name} isn't in the room or in your crews.
      * Note: Shown when the person can't be asked, since they are neither in the room nor in a crew with the reader any more. name is that person.
      */
@@ -498,7 +493,7 @@ export const asking = {
   arrived: {
     /**
      * {label} is filled in now.
-     * Note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
+     * Note: One quiet line for somebody who pressed a notification or home's card and found every square of the clue with a letter, put in since the question. The cursor goes to the clue all the same. label is the clue's name, like "36 Down".
      */
     filledIn: (args: { label: string }): string => args.label + " is filled in now.",
   },
