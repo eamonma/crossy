@@ -3,7 +3,7 @@
 // format is translated exactly once, here at ingest; formatting is CAPTURED as runs and rendered
 // downstream, never stripped and never sent as raw HTML on the wire (INV-6 is untouched: runs are
 // clue prose, never solution data). Every translator in the registry (xwordinfo, nyt, amuselabs,
-// guardian) funnels its raw clue string through `parseClueRuns`, so the markup rule applies
+// guardian, cells-words) funnels its raw clue string through `parseClueRuns`, so the markup rule applies
 // uniformly across formats.
 //
 // The output is `{ text, runs? }`: `text` is the plain projection (concatenation of every run's
