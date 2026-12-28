@@ -829,3 +829,39 @@ test("INV-6: a person who joined after completion is refused the keystrokes and 
   await expect(c.locator(".eg-board [data-outline]")).toHaveCSS("opacity", "1");
   await context.close();
 });
+
+test("the first answer says who is who as the socket does, so a finished board painted from it never changes", async () => {
+  const page = await browser.newPage();
+  await open(page, game.hostToken);
+  await solved(page);
+  const fromTheSocket = await page.evaluate(() =>
+    (
+      window.__crossy!.store as unknown as {
+        participants: readonly {
+          userId: string;
+          displayName: string;
+          color: string;
+        }[];
+      }
+    ).participants.map(({ userId, displayName, color }) => ({
+      userId,
+      displayName,
+      color,
+    })),
+  );
+  const answer = await fetch(`${harness.apiUrl}/games/${game.gameId}`, {
+    headers: { authorization: `Bearer ${game.hostToken}` },
+  });
+  const { members } = (await answer.json()) as {
+    members: { userId: string; displayName: string; color: string }[];
+  };
+  expect(
+    members.map(({ userId, displayName, color }) => ({
+      userId,
+      displayName,
+      color,
+    })),
+  ).toEqual(fromTheSocket);
+  expect(fromTheSocket.length).toBeGreaterThan(1);
+  await page.close();
+});

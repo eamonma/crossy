@@ -29,6 +29,16 @@
 }
 .er-fit {
   position: relative;
+  transition: opacity 300ms var(--eg-ease-out);
+}
+/* Opened finished, and waiting for its letters: the board as the solve's stands before it is live. */
+.er-room[data-waiting] {
+  .er-fit {
+    opacity: 0.45;
+  }
+  [data-place="band"] {
+    visibility: hidden;
+  }
 }
 
 /* The solve as it stood, on top until the endgame is drawn under it, then gone in one fade. */
@@ -1171,7 +1181,7 @@
 .eg-wash {
   transition: opacity 140ms ease-out;
 }
-.eg-board[data-instant] .eg-wash {
+.eg-board:is([data-instant], [data-first]) .eg-wash {
   transition: none;
 }
 /* The quiet phone hides the colours (ENDGAME.md ruling 50): while the TV says the names, the

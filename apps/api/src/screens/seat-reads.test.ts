@@ -275,6 +275,28 @@ describe("vectors/party/seat.json §12b reads: what the API answers a seat crede
     for (const c of cases) expect(c.given).toEqual(world);
   });
 
+  it("a seat's view of a finished game names nobody and gives no colour (§12b)", async () => {
+    const { request } = cases.find((c) =>
+      c.name.endsWith("reads its game view"),
+    )!.when;
+    const res = await app.request(concretePath(request!.path), {
+      headers: { authorization: request!.authorization },
+    });
+    const { completedAt, members } = (await res.json()) as {
+      completedAt: string | null;
+      members: object[];
+    };
+    expect(completedAt).not.toBeNull();
+    expect(members.length).toBeGreaterThan(0);
+    for (const member of members)
+      expect(Object.keys(member).sort()).toEqual([
+        "avatarUrl",
+        "joinedAt",
+        "role",
+        "userId",
+      ]);
+  });
+
   for (const c of cases) {
     it(c.name, async () => {
       expect(await readAsSeat(c.when.request!)).toEqual(c.then);
