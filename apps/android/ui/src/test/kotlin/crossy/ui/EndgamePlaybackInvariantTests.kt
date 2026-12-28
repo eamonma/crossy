@@ -63,6 +63,21 @@ class EndgamePlaybackInvariantTests {
     }
 
     @Test
+    fun `PERSONALITIES the board rests on the finished room until it is played dragged or stepped`() {
+        val controller = controller()
+        assertTrue(controller.atFinish)
+        controller.toggle()
+        assertFalse(controller.atFinish)
+        controller.toggle()
+        controller.land(controller.endRow)
+        assertTrue(controller.atFinish)
+        controller.drag(12.0)
+        assertFalse(controller.atFinish)
+        controller.land(0)
+        assertFalse(controller.atFinish)
+    }
+
+    @Test
     fun `ENDGAME-SURFACE 2_4 tapping a moment opens the first clue it names and closing resumes play`() {
         val controller = controller()
         controller.toggle()
