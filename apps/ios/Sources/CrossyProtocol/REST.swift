@@ -756,12 +756,21 @@ public struct GameView: Sendable, Equatable, Codable {
         /// throws, and encode omits it when nil, so a pre-avatar `GET /games/{id}`
         /// still decodes and re-encodes byte-for-byte.
         public let avatarUrl: String?
+        /// Who they are on a finished board, once the game is over: what the welcome says of them (§12). Both
+        /// absent while it is being solved, and always from an older server; then the welcome alone says.
+        public let displayName: String?
+        public let color: String?
 
-        public init(userId: String, role: Role, joinedAt: String, avatarUrl: String? = nil) {
+        public init(
+            userId: String, role: Role, joinedAt: String, avatarUrl: String? = nil, displayName: String? = nil,
+            color: String? = nil
+        ) {
             self.userId = userId
             self.role = role
             self.joinedAt = joinedAt
             self.avatarUrl = avatarUrl
+            self.displayName = displayName
+            self.color = color
         }
     }
 

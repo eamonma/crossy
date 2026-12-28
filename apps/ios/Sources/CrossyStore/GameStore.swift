@@ -463,7 +463,7 @@ public final class GameStore {
     ///
     /// A later seed never blanks what an earlier one knew: the tapped card seeds true names,
     /// and the REST view then seeds the same members with no name, no colour and maybe no
-    /// avatar (its membership row carries none of them). The REST seed decides who belongs,
+    /// avatar (its membership row carries a name and a colour only once the game is over). The REST seed decides who belongs,
     /// in its order, with its roles; for a member already held, a blank name or colour or a
     /// missing avatar keeps the one held. A finished room's endgame can build before the
     /// welcome, so a name the store already had stays in its sentences.

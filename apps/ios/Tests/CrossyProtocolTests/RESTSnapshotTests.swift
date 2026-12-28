@@ -344,6 +344,8 @@ final class RESTSnapshotTests: XCTestCase {
         XCTAssertEqual(view.puzzleTitle, "Sunday Themeless No. 42")
         XCTAssertEqual(view.puzzleAuthor, "Robyn Weintraub")
         XCTAssertEqual(view.ending, .completed(at: "2026-07-08T20:11:47.000Z"))
+        XCTAssertEqual(view.members.map(\.displayName), ["Ana", "Someone"])
+        XCTAssertEqual(view.members.map(\.color), ["#7F77DD", "#1D9E75"])
     }
 
     func test_gameViewSaysWhetherTheGameIsOver_andSilenceIsNotOngoing_additive14() throws {

@@ -23,8 +23,8 @@
             /// A link, a code or a notification: nothing but the game's id.
             case link
         }
-        /// What the first answer says of the game's end.
-        enum Says { case standing, nothing }
+        /// What the first answer says: whether the game is over and, once it is, who is who.
+        enum Says { case everything, onlyTheEnd, nothing }
 
         /// One frame, as somebody watching would put it.
         struct Seen: Equatable {
@@ -60,7 +60,9 @@
         private(set) var saidBeforeTheWelcome = false
         /// When a letter was first on the board.
         private(set) var letteredAt: Date?
-        private var began = Date()
+        /// The welcome changed something on the board or its page.
+        private(set) var changedWithTheWelcome = false
+        private var stood: Data?
         private let strip: URL?
 
         init(_ way: Way, finished: Bool = true, later: Bool = false, named strip: String? = nil) {
@@ -85,6 +87,7 @@
                     try? await Task.sleep(for: .seconds(Self.log))
                     return .ok(picks)
                 })
+            chrome.me = fixture.members.first?.userId
             Self.led(way, into: store, finished: finished, fixture: fixture)
             let words = Self.clues(fixture)
             let selection = SelectionModel(store: store, puzzle: fixture.puzzle)
@@ -121,15 +124,27 @@
         // MARK: - What the app does with what it is told (RealRoom)
 
         private static func led(_ way: Way, into store: GameStore, finished: Bool, fixture: EndgameFixture) {
+            if way == .rooms { store.seedRoster(people(fixture, coloured: false)) }
             guard way != .link, finished else { return }
             store.seed(.completed(at: FinishedRoomRig.completedAt))
         }
 
+        /// The room's people as an answer has them, in the welcome's order.
+        private static func people(_ fixture: EndgameFixture, named: Bool = true, coloured: Bool) -> [Participant] {
+            fixture.members.enumerated().map { i, m in
+                Participant(
+                    userId: m.userId, displayName: named ? m.name : "", color: coloured ? m.wireColor : "",
+                    role: i == 0 ? .host : .solver, connected: false)
+            }
+        }
+
         private func answered(_ says: Says, finished: Bool) {
+            let saysWho = says == .everything && finished
+            store.seedRoster(Self.people(fixture, named: saysWho, coloured: saysWho))
             let ending: GameEnding =
                 switch says {
                 case .nothing: .unsaid
-                case .standing: finished ? .completed(at: FinishedRoomRig.completedAt) : .ongoing
+                case .everything, .onlyTheEnd: finished ? .completed(at: FinishedRoomRig.completedAt) : .ongoing
                 }
             chrome.endingUnsaid = ending == .unsaid
             store.seed(ending)
@@ -138,18 +153,18 @@
         // MARK: - The line
 
         /// Open the room, and watch it until it has come to rest.
-        func open(says: Says = .standing, finished: Bool = true) async {
-            began = Date()
+        func open(says: Says = .everything, finished: Bool = true, welcome: Double = welcome) async {
             let line = Task { @MainActor in
                 try? await Task.sleep(for: .seconds(Self.view))
                 answered(says, finished: finished)
                 arrival.ready = true
-                try? await Task.sleep(for: .seconds(Self.welcome))
+                try? await Task.sleep(for: .seconds(welcome))
+                stood = board(picture())
                 welcomedAt = Date()
                 store.receive(
                     .welcome(FinishedRoomRig.welcome(fixture, here: .max, finished: finished)))
             }
-            await watch(for: Self.view + Self.welcome + 1.6)
+            await watch(for: Self.view + welcome + 1.6)
             _ = await line.value
         }
 
@@ -183,6 +198,7 @@
                 let now = look(image)
                 if seen.last != now { seen.append(now) }
                 if welcomedAt == nil, now.under { saidBeforeTheWelcome = true }
+                if welcomedAt != nil, let stood, !changedWithTheWelcome { changedWithTheWelcome = board(image) != stood }
                 if letteredAt == nil, now.letters > 0 { letteredAt = Date() }
                 let at = Date().timeIntervalSince(from)
                 if let strip, at >= next {
@@ -202,6 +218,14 @@
             image.size = phone.size
             host.cacheDisplay(in: host.bounds, to: image)
             return image
+        }
+
+        /// The board and all under it: what the welcome may not change.
+        private func board(_ image: NSBitmapImageRep) -> Data? {
+            let top = layout.boardFrame(rows: fixture.puzzle.rows, cols: fixture.puzzle.cols).minY
+            return image.cgImage?
+                .cropping(to: CGRect(x: 0, y: top, width: phone.size.width, height: phone.size.height - top))
+                .flatMap { NSBitmapImageRep(cgImage: $0).tiffRepresentation }
         }
 
         private func keep(_ image: NSBitmapImageRep, at ms: Int, in folder: URL) {

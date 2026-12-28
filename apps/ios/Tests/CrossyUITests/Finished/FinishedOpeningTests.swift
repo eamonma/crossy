@@ -86,11 +86,11 @@ final class FinishedOpeningTests: XCTestCase {
 
     private func opening(
         _ status: RoomStatus = .completed, sync: SyncState = .live, sawSolve: Bool = false, unsaid: Bool = false,
-        surface: PostGameSurface = .endgame, data: EndgameData? = nil, analysis: Bool = false
+        surface: PostGameSurface = .endgame, data: EndgameData? = nil, analysis: Bool = false, saidWho: Bool = false
     ) -> FinishedOpening {
         FinishedOpening(
             status: status, sync: sync, sawSolve: sawSolve, endingUnsaid: unsaid, surface: surface,
-            data: data ?? play, analysisIsComing: analysis)
+            data: data ?? play, analysisIsComing: analysis, firstAnswerSaidWho: saidWho)
     }
 
     func test_theLettersWaitForTheirColours() {
@@ -103,6 +103,31 @@ final class FinishedOpeningTests: XCTestCase {
         XCTAssertFalse(opening(data: .rest).boardWaits, "nothing more is coming")
         XCTAssertTrue(opening(surface: .board, data: .loading, analysis: true).boardWaits)
         XCTAssertFalse(opening(surface: .board, data: .loading).boardWaits)
+    }
+
+    func test_theFirstAnswersNamesAndColoursDrawThePlayBeforeTheWelcome_andNothingElse() {
+        XCTAssertFalse(opening(sync: .connecting, saidWho: true).boardWaits)
+        XCTAssertEqual(opening(sync: .connecting, saidWho: true).drawn, play)
+        XCTAssertTrue(opening(sync: .connecting, data: .loading, saidWho: true).boardWaits)
+        // Without the play log the letters are the welcome's.
+        for data in [EndgameData.list([]), .rest] {
+            XCTAssertTrue(opening(sync: .connecting, data: data, saidWho: true).boardWaits)
+            XCTAssertEqual(opening(sync: .connecting, data: data, saidWho: true).drawn, .loading)
+        }
+        XCTAssertTrue(opening(sync: .connecting, surface: .board, saidWho: true).boardWaits)
+    }
+
+    func test_whoIsWhoIsSaidWhenEverybodyIsNamedAndColoured() {
+        func seat(_ id: String, _ name: String, _ color: String) -> Participant {
+            Participant(userId: id, displayName: name, color: color, role: .solver, connected: false)
+        }
+        let me = seat("me", "Ada", "#3E63DD")
+        XCTAssertTrue(FinishedOpening.saysWho([me, seat("g", "Grace", "#E5484D")], me: "me"))
+        XCTAssertFalse(FinishedOpening.saysWho([me, seat("g", "Grace", "")], me: "me"))
+        XCTAssertFalse(FinishedOpening.saysWho([me, seat("g", "", "#E5484D")], me: "me"))
+        XCTAssertFalse(FinishedOpening.saysWho([], me: "me"))
+        XCTAssertFalse(FinishedOpening.saysWho([me], me: nil), "whose page it is, too")
+        XCTAssertFalse(FinishedOpening.saysWho([me], me: "somebody else"))
     }
 
     func test_aFinishSeenLiveHoldsNothingBack() {

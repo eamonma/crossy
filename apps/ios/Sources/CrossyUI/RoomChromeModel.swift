@@ -62,6 +62,10 @@ public final class RoomChromeModel {
     /// both paths.
     public var seeded = false
 
+    /// The account this phone is signed in to, which the welcome confirms. With it a finished room's page can
+    /// say what it says to its reader before the welcome. The composition root's fact; nil where none is known.
+    public var me: String?
+
     /// The first answer did not say whether the game is over (an older server), so nobody knows before the
     /// welcome, and the room is its board alone until then (FinishedOpening). The composition root's fact.
     public var endingUnsaid = false

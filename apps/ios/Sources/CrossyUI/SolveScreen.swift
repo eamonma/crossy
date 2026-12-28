@@ -1036,8 +1036,12 @@ public struct SolveScreen: View {
         FinishedOpening(
             status: roomStatus, sync: store.sync, sawSolve: completion.sawSolve,
             endingUnsaid: chrome.endingUnsaid, surface: postGame, data: endgameData,
-            analysisIsComing: fetchAnalysis != nil && (analysis.phase == .idle || analysis.phase == .loading))
+            analysisIsComing: fetchAnalysis != nil && (analysis.phase == .idle || analysis.phase == .loading),
+            firstAnswerSaidWho: FinishedOpening.saysWho(store.participants, me: me))
     }
+
+    /// Whose phone this is: the welcome's word, or the account's before it.
+    private var me: String? { store.selfUserId ?? chrome.me }
 
     /// The clue slot and the keys' row, in a room known to have them.
     private var keepsTheSlot: Bool { postGame.keepsTheSlot && !finishedOpening.isBare }
@@ -1096,7 +1100,7 @@ public struct SolveScreen: View {
                 completedAt: store.completedAt),
             // A later joiner's finished board wears its solvers' colours, as the share card does.
             owners: analysis.bundle?.owners,
-            personalities: endgamePersonalities, me: store.selfUserId,
+            personalities: endgamePersonalities, me: me,
             finishedAt: store.completedAt.flatMap(AmbientClock.parse), next: finishNext,
             around: aroundOffered || around.isShown ? aroundBoard : nil)
         // What the endgame reports up: the word open in Story (the clue list opens on it) and the
@@ -1147,8 +1151,9 @@ public struct SolveScreen: View {
     }
 
     private var finishedRoom: FinishedRoom? {
-        // Everyone who solved it is known with the welcome.
-        guard roomStatus == .completed, postGame.showsEndgame, store.sync != .connecting else { return nil }
+        guard roomStatus == .completed, postGame.showsEndgame,
+            store.sync != .connecting || FinishedOpening.saysWho(store.participants, me: me)
+        else { return nil }
         return crewFinish?.finished(store)
     }
 
@@ -1241,8 +1246,11 @@ public struct SolveScreen: View {
         .position(x: viewport.midX, y: viewport.midY)
     }
 
-    /// The finished board as the room holds it, for a person without the keystrokes.
+    /// The finished board as the room holds it, and before the welcome as the play log leaves it: the same.
     private var finishedLetters: [Int: String] {
+        if store.sync == .connecting, case .play(let keystrokes, _) = endgameData {
+            return keystrokes.events.reduce(into: [:]) { $0[$1.cell] = $1.value }
+        }
         var letters: [Int: String] = [:]
         for cell in 0..<puzzle.cellCount {
             if let value = store.renderValue(cell) { letters[cell] = value }

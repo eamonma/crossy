@@ -897,6 +897,7 @@ struct ArrivalRootView: View {
                     // deep link or a code-join (no card), which keeps the one-beat
                     // arrival. RealRoom seeds the store's roster and the share
                     // payload from it before the REST fetch.
+                    me: model.session.userId,
                     seed: roomSeeds[gameId],
                     ending: roomEndings[gameId] ?? .unsaid,
                     opening: opening,

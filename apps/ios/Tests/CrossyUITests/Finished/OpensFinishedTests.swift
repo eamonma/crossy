@@ -12,27 +12,48 @@
 
     @MainActor
     final class OpensFinishedTests: XCTestCase {
-        private func cameFinished(_ rig: OpeningRoomRig, _ what: String) throws {
+        private func cameFinished(_ rig: OpeningRoomRig, _ what: String, beforeTheWelcome: Bool = false) throws {
             let last = try XCTUnwrap(rig.seen.last)
             XCTAssertGreaterThan(last.letters, 100, what)
             XCTAssertTrue(last.under, "\(what): the finished page is there")
-            // Everyone's names and colours come with the welcome, so before it a letter's would be a guess.
-            XCTAssertGreaterThan(try XCTUnwrap(rig.letteredAt), try XCTUnwrap(rig.welcomedAt), what)
+            // Until somebody has said everyone's names and colours, a letter's would be a guess.
+            XCTAssertEqual(
+                try XCTUnwrap(rig.letteredAt) < XCTUnwrap(rig.welcomedAt), beforeTheWelcome,
+                "\(what): the letters, against the welcome")
             XCTAssertLessThan(rig.lettersWithoutTheirColour(), 6, "\(what): letters in plain ink first")
             // The two fade in as one, and the first frame of it may show the page's words and not yet a letter.
             XCTAssertLessThan(
                 rig.seen.filter { $0.under && $0.letters == 0 }.count, 2,
                 "\(what): something under a board with no letters")
-            XCTAssertFalse(rig.saidBeforeTheWelcome, what)
+            XCTAssertEqual(rig.saidBeforeTheWelcome, beforeTheWelcome, what)
         }
 
         func test_INV3_fromEveryWayInAFinishedGameOpensFinished() async throws {
             for way in OpeningRoomRig.Way.allCases {
                 let rig = OpeningRoomRig(way, named: way.rawValue)
                 await rig.open()
-                try cameFinished(rig, way.rawValue)
+                try cameFinished(rig, way.rawValue, beforeTheWelcome: true)
                 XCTAssertLessThan(
                     try XCTUnwrap(rig.askedAt), try XCTUnwrap(rig.welcomedAt), "\(way): asked beside the socket")
+            }
+        }
+
+        /// Two seconds and a half after everything else has come to rest: a welcome with nothing new in it.
+        func test_INV3_nothingOnAFinishedBoardOrItsPageChangesWhenTheWelcomeComes() async throws {
+            for way in [OpeningRoomRig.Way.rooms, .link] {
+                let rig = OpeningRoomRig(way)
+                await rig.open(welcome: 3.5)
+                try cameFinished(rig, way.rawValue, beforeTheWelcome: true)
+                XCTAssertFalse(rig.changedWithTheWelcome, way.rawValue)
+            }
+        }
+
+        func test_aServerThatDoesNotSayWhoIsWho_isWaitedForAsBefore() async throws {
+            for way in [OpeningRoomRig.Way.rooms, .link] {
+                let rig = OpeningRoomRig(way)
+                await rig.open(says: .onlyTheEnd)
+                try cameFinished(rig, way.rawValue)
+                XCTAssertTrue(rig.changedWithTheWelcome, way.rawValue)
             }
         }
 

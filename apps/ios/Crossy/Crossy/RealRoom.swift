@@ -146,6 +146,7 @@ final class RealRoom {
         sessionBaseURL: URL,
         gameId: String,
         tokenProvider: any BearerTokenProviding,
+        me: String? = nil,
         seed: RoomArrivalSeed? = nil,
         ending: GameEnding = .unsaid,
         opening: RoomOpening = .room,
@@ -186,6 +187,7 @@ final class RealRoom {
             inviteCode = seed.inviteCode
             chrome.seeded = true
         }
+        chrome.me = me
         // Whatever was pressed to come here may know that the game is over: the card on Rooms, a crew's row,
         // a puzzle on its table. Then the finished page's reads go out before the first answer, and no key is
         // ever drawn (gated to connecting; the welcome overrides).
