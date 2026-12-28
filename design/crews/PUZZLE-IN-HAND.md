@@ -65,6 +65,8 @@ These hold it. The speed is in radii a second and `turned` is how far from where
 | the back  | -0.5   | -3.5  | the front, as it came |
 | the back  | 1.2    | -2    | the back              |
 
+Taken hold of while it goes on round, it is still the far side that the finger has: it does not jump, and its squares stay on.
+
 They are to be a file of `vectors/long-player/` once all three can read it. A reader there fails on a file it does not know, so
 it cannot come before them.
 

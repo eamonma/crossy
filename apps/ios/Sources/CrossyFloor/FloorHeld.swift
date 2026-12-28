@@ -65,6 +65,8 @@ public struct FloorHeld: Sendable {
 
     /// How far it is turned for all of a puzzle's squares to be off, and past where it goes over.
     static let takes: Float = 1.05
+    /// The furthest to the left of flat that its squares are counted off from.
+    static let mostFlat: Float = 0.5
     static let over: Float = 0.8
     /// How far off its back it leaves that, either way. Nearer than this there is its sheen to be played with.
     static let leaves: Float = 1
@@ -178,9 +180,11 @@ extension FloorWorld {
         guard held != nil, !held!.isReleased, !held!.isGoing else { return false }
         let hand = hand
         let isOn = simd_distance(p, hand.middle) < hand.radius * 1.06
+        // On its way on round, with all of its squares, it is still the far side that the finger has.
+        if isOn, held!.along == 1, held!.turn < -FloorHeld.mostFlat { held!.turn += 2 * .pi }
         held!.from = isOn ? SIMD2(held!.turn, held!.tip) : nil
         if isOn { held!.stopSwinging() }
-        held!.flat = held!.along == 1 ? min(0, max(-0.5, held!.turn)) : 0
+        held!.flat = held!.along == 1 ? min(0, max(-FloorHeld.mostFlat, held!.turn)) : 0
         // Its back has only words on it, and does not give.
         held!.isPressed = isOn && !held!.isOver
         return isOn

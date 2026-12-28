@@ -572,6 +572,28 @@ final class FloorHeldTests: XCTestCase {
             XCTAssertNil(world.held)
         }
     }
+    /// On its way on round from its back it is still the far side that a finger has: it does not jump, and none of its
+    /// squares come off.
+    func test_takenHoldOf_whileItGoesOnRound_itStaysUnderTheFinger() {
+        for frames in [2, 12, 24] {
+            var world = back()
+            let middle = world.hand.middle
+            XCTAssertTrue(world.pressHand(at: middle))
+            world.turnHand(by: SIMD2(world.hand.radius * 1.2, 0))
+            world.letGoHand(speed: .zero, wasTap: false)
+            for _ in 0..<frames { world.step(1 / 120) }
+            let was = world.held!.turn
+            XCTAssertTrue(world.pressHand(at: middle))
+            world.turnHand(by: SIMD2(1, 0))
+            let moved = remainder(world.held!.turn - was, 2 * .pi)
+            XCTAssertEqual(moved, 0, accuracy: 0.05, "\(frames) frames on")
+            XCTAssertFalse(world.held!.isPlayed)
+            world.letGoHand(speed: .zero, wasTap: false)
+            world.run(3)
+            XCTAssertEqual(world.held!.along, 1)
+            XCTAssertEqual(remainder(world.held!.turn, .pi), 0, accuracy: 0.02, "it rests on a side")
+        }
+    }
     /// A finger may catch it on its way down.
     func test_onItsWayDown_aFingerOnItIsOnIt_andOneBesideItIsNot() {
         var world = held()
