@@ -82,7 +82,10 @@ export class Crystal {
     this.slidesOn = false;
     this.goal = { x: 0, y: 0, slab: null };
     this.setsDown(0, 0);
-    if (this.world.still) Object.assign(this, { x: 0, y: 0, vx: 0, vy: 0 });
+    if (this.world.still && this.world.falling === null) this.isThere(0, 0);
+  }
+  private isThere(x: number, y: number): void {
+    Object.assign(this, { x, y, vx: 0, vy: 0 });
   }
   /** To a puzzle, to take it up. It says so when it is there. */
   send(slab: Slab): void {
@@ -161,7 +164,8 @@ export class Crystal {
     const { still } = world;
     const was = { x: this.x, y: this.y };
     let busy = false;
-    if (world.up === null) {
+    // It goes down with a puzzle to where that lies, and anywhere else after that.
+    if (world.up === null && world.falling === null) {
       busy = this.slides(dt, sizes);
       this.meets(was, dt, sizes);
     }
@@ -197,6 +201,11 @@ export class Crystal {
           Math.hypot(hand.x - this.x, hand.y - this.y) >
         0.004
       );
+    }
+    if (goal !== null && still && this.home) {
+      this.isThere(goal.x, goal.y);
+      this.goal = null;
+      return true;
     }
     if (goal !== null) {
       const hz = goal.slab === null ? 1.4 : 2.1;

@@ -54,7 +54,7 @@ describe("something heavy lands on one", () => {
 });
 
 describe("one taken up", () => {
-  it("comes up, plays forwards and back, and set down lands once, hard, with all of it filled in", () => {
+  it("comes up, plays forwards and back, and set down lands once, softly, with all of it filled in and nothing beside it stirred", () => {
     const { world, told, run, rest, first } = floor(10);
     world.take(first);
     run(1.5);
@@ -69,9 +69,45 @@ describe("one taken up", () => {
       first.tile!.order.length / 2,
     );
     world.setDown();
-    rest();
-    expect(told.filter((t) => t.what === "land")).toHaveLength(1);
+    let stirred = 0;
+    while (world.step(1 / 60))
+      for (const { tiltX, tiltY } of world.slabs)
+        stirred = Math.max(stirred, Math.abs(tiltX) + Math.abs(tiltY));
+    expect(stirred).toBe(0);
+    expect(told.filter((t) => t.what === "land")).toEqual([
+      { what: "land", slab: first, force: 0.1 },
+    ]);
     expect([first.at, first.settle, first.up]).toEqual([1, 1, 0]);
+  });
+
+  it("taken again on its way down it turns round where it is, and has not landed", () => {
+    const { world, told, run, first } = floor(10);
+    world.take(first);
+    run(1.5);
+    world.setDown();
+    run(0.2);
+    const { up, upV } = first;
+    expect(up).toBeLessThan(0.8);
+    expect(upV).toBeLessThan(0);
+    world.take(first);
+    expect([world.up, world.falling]).toEqual([first, null]);
+    expect([first.up, first.upV]).toEqual([up, upV]);
+    run(1.5);
+    expect(first.up).toBeCloseTo(1, 1);
+    expect(told.some(({ what }) => what === "land")).toBe(false);
+  });
+
+  it("with another taken up, the one on its way down lies in its place, and says so", () => {
+    const { world, told, run, first } = floor(10);
+    world.take(first);
+    run(1.5);
+    world.setDown();
+    run(0.2);
+    world.take(world.of(2)!);
+    expect([first.up, first.at, first.settle]).toEqual([0, 1, 1]);
+    expect(told.filter((t) => t.what === "land")).toEqual([
+      { what: "land", slab: first, force: 0.1 },
+    ]);
   });
 
   it("there is one at a time", () => {
