@@ -138,7 +138,7 @@ public struct SolveScreen: View {
     @State private var endgameTitles: [EndgameTitle] = []
     /// What everyone was like, beside the picks (PERSONALITIES.md); none from an older server.
     @State private var endgamePersonalities: [EndgamePersonality] = []
-    @State private var endgameLoading = false
+    @State private var endgameReads: Task<Void, Never>?
     /// The endgame room's clue list, a sheet from the bar (18.5.4), and the word it asks the
     /// endgame to open.
     @State private var clueListPresented = false
@@ -383,6 +383,7 @@ public struct SolveScreen: View {
         // are the birth shape, standing from the push's first frame); only the
         // timer and the unseeded cluster wait out the settle beat.
         let barSync: SyncState = barSettled ? store.sync : .connecting
+        let isBare = finishedOpening.isBare
 
         // Home Row (design/solve/UX.md): ONE pure function of the screen, the room
         // container's safe area and the text size places every band and every key. The reader
@@ -404,7 +405,7 @@ public struct SolveScreen: View {
             // responder for a hardware keyboard, and while the deck stands, the deck's
             // frame published as the keyboard's.
             let claimRoom = DeckClaimRoom(
-                opening: opening, status: status, spectating: spectating,
+                opening: opening || isBare, status: status, spectating: spectating,
                 voteCardStanding: voteCardStanding, sheetPresented: factsPresented,
                 voiceOverRunning: voiceOverRunning)
             roomStack(
@@ -742,7 +743,7 @@ public struct SolveScreen: View {
             // place. Inside it, a terminal status retires the deck on the quiet
             // crossfade while the reaction key stands (nothing reflows: the board keeps
             // its solving frame, Home Row superseding the 2026-07-10 reshape).
-            if !opening && postGame.keepsTheSlot {
+            if !opening && keepsTheSlot {
                 instrument(layout: layout, status: status, spectating: spectating)
                     .modifier(instrumentUnderList(layout: layout))
                     .transition(
@@ -771,7 +772,7 @@ public struct SolveScreen: View {
                 }
             }
 
-            if !opening && postGame.keepsTheSlot {
+            if !opening && keepsTheSlot {
                 clueChrome(layout: layout, status: status)
                     .transition(.opacity)
                     // VoiceOver reaches the slot, the hub, before the board
@@ -787,7 +788,7 @@ public struct SolveScreen: View {
             // Someone called the room (FLARE.md F11): the line in the slot's frame, outside
             // the board and the keys, moving nothing. VoiceOver reaches it right after the
             // slot (F18).
-            if !opening && postGame.keepsTheSlot, let line = flareLine {
+            if !opening && keepsTheSlot, let line = flareLine {
                 flareLineView(line, layout: layout)
                     .accessibilitySortPriority(0.5)
             }
@@ -828,6 +829,7 @@ public struct SolveScreen: View {
         // every transition on the beat is an opacity, so the room cross-fades in
         // place and nothing travels (DESIGN.md §7).
         .animation(.crossyChrome, value: opening)
+        .animation(.crossyChrome, value: finishedOpening.isBare)
         .frame(width: layout.screen.width, height: layout.screen.height)
     }
 
@@ -989,19 +991,23 @@ public struct SolveScreen: View {
                 model.tap(cell: cell)
             }
         )
+        // The stage comes up over this board by a fade, so a room opened finished keeps it bare under there:
+        // its letters in ink would show through before their colours.
+        .bare(finishedOpening.isBare || (stickersOnStage && !completion.sawSolve))
         // A finished board is the endgame's, which steps back itself.
         .around(!postGame.showsEndgame && (aroundOffered || around.isShown) ? aroundBoard : nil)
         .overlay {
             // Reconnecting dims the room (DESIGN.md §8): a paper wash,
             // never a modal, never a spinner. Input stays live; the
             // store holds it gracefully (PROTOCOL.md §8).
-            if weather.boardDimmed {
+            if weather.boardDimmed || finishedOpening.isBare {
                 Color(rgb: ground.tokens.canvas)
                     .opacity(RoomWeather.boardDimOpacity)
                     .allowsHitTesting(false)
             }
         }
         .animation(.crossyChrome, value: weather.boardDimmed)
+        .allowsHitTesting(!finishedOpening.isBare)
         // The entry's speech, haptics, first-time line and room rules (RebusRoomEffects).
         .modifier(effects)
     }
@@ -1025,12 +1031,34 @@ public struct SolveScreen: View {
         PostGameSurface.choose(status: roomStatus, endgameOn: endgame != nil)
     }
 
-    /// Both reads, once, when a completed room shows the endgame.
+    /// The room as it was opened, while its answers come (FinishedOpening).
+    private var finishedOpening: FinishedOpening {
+        FinishedOpening(
+            status: roomStatus, sync: store.sync, sawSolve: completion.sawSolve,
+            endingUnsaid: chrome.endingUnsaid, surface: postGame, data: endgameData,
+            analysisIsComing: fetchAnalysis != nil && (analysis.phase == .idle || analysis.phase == .loading),
+            firstAnswerSaidWho: FinishedOpening.saysWho(store.participants, me: me))
+    }
+
+    /// Whose phone this is: the welcome's word, or the account's before it.
+    private var me: String? { store.selfUserId ?? chrome.me }
+
+    /// The clue slot and the keys' row, in a room known to have them.
+    private var keepsTheSlot: Bool { postGame.keepsTheSlot && !finishedOpening.isBare }
+
+    /// Both reads, once, when a completed room shows the endgame. They go out with the first word that the
+    /// room is over, which may be before its socket's; a welcome that says otherwise puts them back.
     private func loadEndgame() {
-        guard postGame.showsEndgame, let endgame, !endgameLoading else { return }
-        endgameLoading = true
-        Task { @MainActor in
+        guard postGame.showsEndgame else {
+            endgameReads?.cancel()
+            endgameReads = nil
+            endgameData = .loading
+            return
+        }
+        guard let endgame, endgameReads == nil else { return }
+        endgameReads = Task { @MainActor in
             let load = await endgame.loadTitled()
+            guard !Task.isCancelled else { return }
             endgameTitles = load.titles
             endgamePersonalities = load.personalities
             endgameData = load.data
@@ -1042,7 +1070,7 @@ public struct SolveScreen: View {
     /// takes the board once the bloom has settled (ENDGAME.md section 3).
     private func endgameLayer(layout: SolveLayout) -> some View {
         EndgameSurface(
-            data: endgameData, puzzle: puzzle,
+            data: finishedOpening.boardWaits ? .loading : finishedOpening.drawn, puzzle: puzzle,
             words: (clues.across + clues.down).map {
                 EndgameWord(
                     clue: EndgameClue(number: $0.number, direction: $0.isAcross ? .across : .down),
@@ -1072,7 +1100,7 @@ public struct SolveScreen: View {
                 completedAt: store.completedAt),
             // A later joiner's finished board wears its solvers' colours, as the share card does.
             owners: analysis.bundle?.owners,
-            personalities: endgamePersonalities, me: store.selfUserId,
+            personalities: endgamePersonalities, me: me,
             finishedAt: store.completedAt.flatMap(AmbientClock.parse), next: finishNext,
             around: aroundOffered || around.isShown ? aroundBoard : nil)
         // What the endgame reports up: the word open in Story (the clue list opens on it) and the
@@ -1123,13 +1151,15 @@ public struct SolveScreen: View {
     }
 
     private var finishedRoom: FinishedRoom? {
-        guard roomStatus == .completed, postGame.showsEndgame else { return nil }
+        guard roomStatus == .completed, postGame.showsEndgame,
+            store.sync != .connecting || FinishedOpening.saysWho(store.participants, me: me)
+        else { return nil }
         return crewFinish?.finished(store)
     }
 
     /// The finish is still giving its titles, or has not come to them.
     private var titlesPlaying: Bool {
-        if !endgameTakesBoard || endgameData == .loading || endgameCeremony { return true }
+        if !endgameTakesBoard || finishedOpening.drawn == .loading || endgameCeremony { return true }
         if completion.celebrationFiredAt != nil, !endgameKilnReleased { return true }
         return !EndgameTitleWords.said(endgameTitles).isEmpty && endgameTitlesAtRest == nil
     }
@@ -1198,7 +1228,8 @@ public struct SolveScreen: View {
     private var stickersOnStage: Bool {
         postGame.showsEndgame
             && EndgameRoomReactions.stageHoldsBoard(
-                data: endgameData, takesBoard: endgameTakesBoard)
+                data: finishedOpening.boardWaits ? .loading : finishedOpening.drawn,
+                takesBoard: endgameTakesBoard)
     }
 
     /// The room's stickers over the stage, in the board's frame on the stage's camera, so each
@@ -1215,8 +1246,11 @@ public struct SolveScreen: View {
         .position(x: viewport.midX, y: viewport.midY)
     }
 
-    /// The finished board as the room holds it, for a person without the keystrokes.
+    /// The finished board as the room holds it, and before the welcome as the play log leaves it: the same.
     private var finishedLetters: [Int: String] {
+        if store.sync == .connecting, case .play(let keystrokes, _) = endgameData {
+            return keystrokes.events.reduce(into: [:]) { $0[$1.cell] = $1.value }
+        }
         var letters: [Int: String] = [:]
         for cell in 0..<puzzle.cellCount {
             if let value = store.renderValue(cell) { letters[cell] = value }
