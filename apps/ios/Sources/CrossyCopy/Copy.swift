@@ -253,7 +253,7 @@ public enum Copy {
         }
 
         /// {names} asked you about {label}
-        /// Note: Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down".
+        /// Note: Says who asked the reader about a clue. Beside the clue when the cursor is on the clue, as the spoken label of the small mark that the line about an ask leaves behind, on the clue's row in the clue list as its spoken label, and on a room's card on home when one clue waits. names is one name, or several joined with common.list when more than one person asked about the same clue. label is the clue's name, like "36 Down".
         public static func asked(names: String, label: String) -> String {
             CopyTable.format("asking.asked", "Asking", names, label)
         }
@@ -284,9 +284,37 @@ public enum Copy {
             }
         }
 
-        /// Too late. The puzzle is over, or whoever asked has left.
-        /// Note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the two is true, and Crossy does not say which.
+        /// Too late. The puzzle is over, whoever asked has left, or you dismissed the clue.
+        /// Note: Shown to somebody outside the room who pressed a notification or home's card too late to come in. One of the three is true, and Crossy does not say which. The last is when they dismissed the clue on another device.
         public static var ended: String { CopyTable.string("asking.ended", "Asking") }
+
+        public enum dismiss {
+            /// Dismiss {label}
+            /// Note: Spoken label of the × on the line that says who asked, and of the button or the action on the clue's mark in the clue list. Nothing about the clue waits for the reader any more, on any of their devices, and nobody is told. The clue itself stays in the puzzle. label is the clue's name, like "36 Down".
+            public static func clue(label: String) -> String {
+                CopyTable.format("asking.dismiss.clue", "Asking", label)
+            }
+
+            /// Dismiss
+            /// Note: Button on home's card for a room where somebody asked the reader about clues. It dismisses every clue that waits in the room. The card names the room.
+            public static var button: String { CopyTable.string("asking.dismiss.button", "Asking") }
+
+            /// Dismissed {label}
+            /// Note: One quiet line after a clue was dismissed, with asking.dismiss.undo beside it for eight seconds. The server hears of it only then. label is the clue's name, like "36 Down".
+            public static func done(label: String) -> String {
+                CopyTable.format("asking.dismiss.done", "Asking", label)
+            }
+
+            /// Dismissed {count} clues
+            /// Note: The same after home's button dismissed more than one clue. count is always more than one.
+            public static func doneMany(count: Int) -> String {
+                CopyTable.format("asking.dismiss.doneMany", "Asking", count)
+            }
+
+            /// Undo
+            /// Note: Button on that line. Everything that was dismissed waits again, as before.
+            public static var undo: String { CopyTable.string("asking.dismiss.undo", "Asking") }
+        }
 
         public enum home {
             /// {count, plural, one {{names} asked you about {count} clue} other {{names} asked you about {count} clues}}
