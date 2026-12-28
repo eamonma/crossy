@@ -12,6 +12,11 @@
 // A hand takes the page from the player at once, and the player from a hand. A hand is a wheel, a finger that
 // travels, a mouse that drags or a scrolling key, and not what the browser then scrolls: at the top and at
 // the end that may be nothing, and a few pixels under a page the player is moving are written over.
+//
+// A scroll with no hand behind it is nobody's, and is never told: the browser keeps to a stop by itself when
+// what is on the page changes size, and says so whenever a busy page gets round to it. A screen reader's own
+// scroll and Find in the page look just the same from here. The page is left where they put it, and neither the
+// board nor the room moves. (No scrollbar is drawn, so there is none to drag.)
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { RefObject } from "react";
 import type { ColumnGeometry } from "./columnGeometry";
@@ -41,6 +46,8 @@ const QUIET_MS = 140;
  * size the browser moves the page for it, in ms. */
 const ASKED_MS = 400;
 const LAID_MS = 250;
+/** Each of those is so many frames too, whatever they took: a busy page hears of a scroll by the next few. */
+const HEARD_FRAMES = 3;
 /** How long a page that may not scroll takes to lose its throw, in ms. */
 const STOP_MS = 80;
 
@@ -142,6 +149,14 @@ function makeLog(
   /** When a wheel or a key last asked the browser to scroll, and when the page was last measured. */
   let asked = -Infinity;
   let laid = -Infinity;
+  /** The frames drawn, and how many there were at each. */
+  let drawn = 0;
+  let askedOn = -Infinity;
+  let laidOn = -Infinity;
+  /** The finger that is down, or was, has travelled. A press alone scrolls nothing. */
+  let travelled = false;
+  /** The middle button went down: some browsers scroll after the pointer from here to the next press. */
+  let wheeled = false;
   /** The player took it from a throw, and nobody has touched it since. */
   let taken = false;
   let timer = 0;
@@ -191,11 +206,22 @@ function makeLog(
     if (!engine.atRestOnFinish()) take();
     if (by === "hand") quiet();
   };
+  /** Now is when a person last asked for a scroll. */
+  const mark = () => {
+    asked = performance.now();
+    askedOn = drawn;
+  };
+  /** Somebody asked for the scroll that the page has just heard of. */
+  const isAsked = () =>
+    wheeled ||
+    (fingers > 0 && travelled) ||
+    performance.now() - asked <= ASKED_MS ||
+    drawn - askedOn < HEARD_FRAMES;
   /** A hand that asks the browser to scroll, `down` the page or up. */
   const ask = (down: boolean) => {
     const el = box();
     if (el === null) return;
-    asked = performance.now();
+    mark();
     const room = down
       ? el.scrollHeight - el.clientHeight - el.scrollTop
       : el.scrollTop;
@@ -261,15 +287,14 @@ function makeLog(
     if (by === "player") {
       // What the player wrote comes back as a scroll of its own.
       if (Math.abs(at - Math.round(last)) <= 1.5) return;
-      const t = performance.now();
-      if (
-        fingers === 0 &&
-        t - asked > ASKED_MS &&
-        (taken || t - laid < LAID_MS)
-      ) {
-        // Nobody asked: the browser kept to a stop as something on the page changed size, or this is the
-        // last of a throw that the player has taken the page from.
-        if (!engine.atRestOnFinish() || at < p.home - 1) write(last);
+      if (!isAsked()) {
+        // The browser kept to a stop as something on the page changed size, or this is the last of a throw
+        // that the player has taken the page from. The page goes back, but for what follows the log.
+        const own =
+          taken ||
+          performance.now() - laid < LAID_MS ||
+          drawn - laidOn < HEARD_FRAMES;
+        if (own && (!engine.atRestOnFinish() || at < p.home - 1)) write(last);
         return;
       }
       take();
@@ -297,6 +322,7 @@ function makeLog(
       (k, i) => k.offsetTop - first.offsetTop + middles[i]!,
     );
     laid = performance.now();
+    laidOn = drawn;
     headed = refs.head.current;
     there = tail !== null && tail.offsetHeight > 0;
     const height = el.clientHeight;
@@ -342,17 +368,22 @@ function makeLog(
       k.style.scrollMarginBottom = `${1 - over - k.offsetHeight}px`;
     });
     if (by === "hand") return;
+    const to = want(engine.frame());
+    // Where the page stands is between two stops now: Finished board rises when what follows it arrives. The
+    // snap would take the page to the nearest by itself, so it is off until the player has it on one.
+    if (measured && near <= 1 && Math.abs(restOf(p, to) - to) > 1) drive(true);
     // Finished board keeps its place with whatever comes in under it, and a page that has gone on past it
     // keeps to what it shows.
     if (measured && !moving && near > 1 && engine.atRestOnFinish())
       el.scrollTop = Math.min(p.end, p.home + near);
     else if (!measured || p.home !== was.home || !engine.atRestOnFinish())
-      write(want(engine.frame()));
+      write(to);
     measured = true;
   };
 
   const frame = (f: Frame) => {
     const el = box();
+    drawn++;
     if (el === null || kids.length === 0) return;
     if (refs.head.current !== headed) measure();
     const t = performance.now() / 1000;
@@ -395,6 +426,9 @@ function makeLog(
       owed = null;
       taken = true;
       asked = -Infinity;
+      askedOn = -Infinity;
+      travelled = false;
+      wheeled = false;
       el.style.overflowY = "hidden";
       window.setTimeout(() => (el.style.overflowY = ""), STOP_MS);
     }
@@ -439,17 +473,30 @@ function makeLog(
         if (/^(PageDown|End)$/.test(e.key)) ask(true);
         else if (/^(PageUp|Home)$/.test(e.key)) ask(false);
       };
-      const down = (e: TouchEvent) => (fingers = e.touches.length);
+      const down = (e: TouchEvent) => {
+        fingers = e.touches.length;
+        if (fingers === 1) travelled = false;
+      };
+      const travel = () => {
+        travelled = true;
+        mark();
+      };
       const lift = (e: TouchEvent) => {
         fingers = e.touches.length;
+        if (travelled) mark();
         if (fingers === 0 && by === "hand") quiet();
       };
+      const press = (e: MouseEvent) => {
+        wheeled = e.button === 1 && el.contains(e.target as Node);
+      };
       const passive = { passive: true } as const;
+      window.addEventListener("mousedown", press, true);
       el.addEventListener("scroll", scrolled, passive);
       el.addEventListener("scrollend", over);
       el.addEventListener("wheel", wheel, passive);
       el.addEventListener("keydown", key);
       el.addEventListener("touchstart", down, passive);
+      el.addEventListener("touchmove", travel, passive);
       el.addEventListener("touchend", lift, passive);
       el.addEventListener("touchcancel", lift, passive);
       return () => {
@@ -460,6 +507,8 @@ function makeLog(
         el.removeEventListener("wheel", wheel);
         el.removeEventListener("keydown", key);
         el.removeEventListener("touchstart", down);
+        window.removeEventListener("mousedown", press, true);
+        el.removeEventListener("touchmove", travel);
         el.removeEventListener("touchend", lift);
         el.removeEventListener("touchcancel", lift);
       };
@@ -483,7 +532,11 @@ function makeLog(
       dragging = false;
       over();
     },
-    touch: hand,
+    touch: () => {
+      travelled = true;
+      mark();
+      hand();
+    },
     going: () => by === "hand" && fingers <= 1 && !dragging,
   };
 }

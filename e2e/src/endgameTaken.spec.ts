@@ -6,6 +6,8 @@
 //   - on the built client's `?demo=endgame` lab, with no backend: a wheel, a finger, a mouse and the keys
 //     each stop the play they meet;
 //   - in a real room with a TV: one member plays, the other's hand takes over, and the TV says so.
+//
+// And only a hand does: a page that nobody touches says nothing to the room, ever.
 import { expect, test } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { launchBrowser } from "./browser";
@@ -175,7 +177,9 @@ test.describe("in a room with a TV", () => {
     await harness?.stop();
   });
 
-  test("whoever's hand is on the log has the room's replay, and the TV says so", async () => {
+  /** A room that Ada and Bo are in with a TV, solved by both, so that both have something said of
+   * them. `before` has Bo's page before it opens. */
+  async function solved(before?: (bo: Page) => Promise<void>) {
     const game = await harness.createGame();
     await harness.name(game.hostToken, "Ada");
     await harness.name(game.bToken, "Bo");
@@ -186,13 +190,51 @@ test.describe("in a room with a TV", () => {
     };
     const tv = await open({ width: 1920, height: 1080 });
     const [ada, bo] = [await open(DESK), await open(DESK)];
+    await before?.(bo);
     await openRoom(ada, harness, game.gameId, game.hostToken);
     await openRoom(bo, harness, game.gameId, game.bToken);
     await showOnTv(ada, await openTv(tv, harness));
     await expect(tvRoot(tv)).toHaveAttribute("data-phase", "lobby", {
       timeout: 30_000,
     });
+    await typeRows(bo, ["AB"]);
     await typeRows(ada);
+    return { tv, ada, bo };
+  }
+
+  for (const [when, comes] of [
+    ["at once", ".er-play"],
+    ["once what follows the finish has come", "[data-part=personalities]"],
+  ] as const)
+    test(`a page that nobody touches says nothing, from the solve to the end of a play pressed ${when}`, async () => {
+      const said: string[] = [];
+      const { tv, ada, bo } = await solved(async (page) => {
+        page.on("websocket", (socket) =>
+          socket.on("framesent", ({ payload }) => {
+            if (String(payload).includes("movePlayback"))
+              said.push(String(payload));
+          }),
+        );
+        // A slow machine, which hears late of what the browser scrolled by itself.
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      });
+      await expect(bo.locator(comes)).toBeVisible({ timeout: 90_000 });
+      await ada.locator(".er-play").click({ timeout: 90_000 });
+      await expect(tv.locator(".tv-mover")).toHaveText("Ada pressed play", {
+        timeout: 20_000,
+      });
+      await expect
+        .poll(async () => (await state(bo)).playing, { timeout: 60_000 })
+        .toBe(true);
+      await expect
+        .poll(async () => (await state(bo)).playing, { timeout: 90_000 })
+        .toBe(false);
+      await staysAt(async () => said, [], 1_500);
+    });
+
+  test("whoever's hand is on the log has the room's replay, and the TV says so", async () => {
+    const { tv, ada, bo } = await solved();
     await expect(tvRoot(tv)).toHaveAttribute("data-phase", "rest", {
       timeout: 60_000,
     });

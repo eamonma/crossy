@@ -232,7 +232,9 @@ frame, so in forward play the flash (section 4) always plays.
   and Finished board one row down from the top. What follows is one snap area taller than the page, so it
   rests anywhere. Play, a step and a key write the scroll position frame by frame with snapping off, and
   any hand takes the page from them: the wheel, the finger or the key itself, and never what it scrolled,
-  which may be nothing. Going past the last row sets no style and lays nothing out. The page
+  which may be nothing. A scroll with none of those behind it is the browser's own, or a screen reader's or
+  Find in the page, which look the same from here: the page is left there, and neither the board nor the room
+  moves. Going past the last row sets no style and lays nothing out. The page
   keeps what it cannot scroll (`overscroll-behavior: contain`), so the window never moves.
 - **The log takes one gesture.** A drag scrolls wherever it starts: on a word's
   squares, a time, a clue tag, a sentence or a gap. A touch becomes a drag at 6 pt of
