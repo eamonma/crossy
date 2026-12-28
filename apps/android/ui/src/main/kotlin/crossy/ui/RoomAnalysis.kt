@@ -30,7 +30,13 @@ class AnalysisModel {
     var bundle: RoomAnalysis? by mutableStateOf(null)
         private set
 
-    private var asked = false
+    private var asked by mutableStateOf(false)
+
+    /** It has given up. */
+    private var gone by mutableStateOf(false)
+
+    /** Nothing has been answered and something still may be. */
+    val isComing: Boolean get() = bundle == null && !gone
 
     /** Ask once for this room: a second call while the first runs, or after it has ended, does nothing.
      *  `fetch` returns null on any failure (a 404, transport weather, a decode fault). Suspends on the
@@ -49,5 +55,13 @@ class AnalysisModel {
             }
             if (attempt < tries - 1) delay(delayMillis)
         }
+        gone = true
+    }
+
+    /** The room is not over after all, so what was asked of its finish was asked too soon. */
+    fun forget() {
+        bundle = null
+        asked = false
+        gone = false
     }
 }

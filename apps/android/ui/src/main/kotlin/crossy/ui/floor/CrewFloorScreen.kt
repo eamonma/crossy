@@ -60,7 +60,7 @@ private suspend fun CrewFloorModel.laid(known: FloorPlan?): FloorLaid? {
 
 /** [stage] has the floor itself, a puzzle in the hand and all, and outlives this page while a room is over it. */
 @Composable
-fun CrewFloorScreen(crewId: String, crews: CrewsModel, stage: FloorStage, onRoom: (String) -> Unit, onBack: () -> Unit) {
+fun CrewFloorScreen(crewId: String, crews: CrewsModel, stage: FloorStage, onSolved: (gameId: String, completedAt: String) -> Unit, onBack: () -> Unit) {
     val floor = remember(crews, crewId) { crews.floor(crewId) }
     val crew = crews.crew(crewId)
     val people = crew?.people.orEmpty()
@@ -74,7 +74,7 @@ fun CrewFloorScreen(crewId: String, crews: CrewsModel, stage: FloorStage, onRoom
     Box(Modifier.fillMaxSize()) {
         FloorScreen(
             stage, laid, floor.tiles, remember(people, crews.you) { FloorWords(people, crews.you) }, remember(people, crews.you) { FloorChair.of(people, crews.you) },
-            currentGround(), name = crew?.let { CrewWords.name(it.brief, crews.you) }.orEmpty(), onBack = onBack, onOpen = { onRoom(it.face.gameId) },
+            currentGround(), name = crew?.let { CrewWords.name(it.brief, crews.you) }.orEmpty(), onBack = onBack, onOpen = { onSolved(it.face.gameId, it.completedAt) },
             showsTimes = showsTimes, onThree = { showsTimes = !showsTimes && stage.isDebug },
         )
         // Why a room did not open.

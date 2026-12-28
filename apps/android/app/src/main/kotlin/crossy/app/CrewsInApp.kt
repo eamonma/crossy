@@ -143,12 +143,14 @@ internal class CrewsInShell(
 internal fun CrewHost(
     crewId: String, crews: CrewsModel, onRoom: (String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onHome: () -> Unit,
     notifications: CrewPageNotifications = CrewPageNotifications(), onFloor: (String) -> Unit = {},
+    onSolved: (String, String) -> Unit = { gameId, _ -> onRoom(gameId) },
 ) {
     val context = LocalContext.current
     CrewPageScreen(
         crewId = crewId,
         crews = crews,
         onRoom = onRoom,
+        onSolved = onSolved,
         onWait = onWait,
         onStart = onStart,
         onShareLink = { link ->

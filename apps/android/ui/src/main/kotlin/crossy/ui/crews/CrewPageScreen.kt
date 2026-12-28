@@ -108,6 +108,8 @@ fun CrewPageScreen(
     crewId: String,
     crews: CrewsModel,
     onRoom: (String) -> Unit,
+    /** Into a solved puzzle's room, by its game and when it was solved. */
+    onSolved: (gameId: String, completedAt: String) -> Unit,
     /** Into the waiting room of a puzzle being made for the crew. */
     onWait: (String) -> Unit,
     onStart: (String) -> Unit,
@@ -184,7 +186,7 @@ fun CrewPageScreen(
                 },
                 modifier = Modifier.padding(inner).fillMaxSize(),
             ) {
-                CrewPageBody(model, crew, onRoom, onWait, onStart, share, notifications, onFloor)
+                CrewPageBody(model, crew, onRoom, onSolved, onWait, onStart, share, notifications, onFloor)
             }
             model.load == CrewPageModel.Load.FAILED ->
                 CrewNothingHere(Copy.crews.page.loadFailed, null, Copy.crews.retry, Modifier.padding(inner)) { scope.launch { model.reload() } }
@@ -303,7 +305,7 @@ private fun CrewQuestionDialog(question: CrewQuestion, onDismiss: () -> Unit, on
 
 @Composable
 private fun CrewPageBody(
-    model: CrewPageModel, crew: Crew, onRoom: (String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onShare: (() -> Unit)?,
+    model: CrewPageModel, crew: Crew, onRoom: (String) -> Unit, onSolved: (String, String) -> Unit, onWait: (String) -> Unit, onStart: (String) -> Unit, onShare: (() -> Unit)?,
     notifications: CrewPageNotifications, onFloor: (String) -> Unit,
 ) {
     val g = SettingsGround(currentGround())
@@ -356,7 +358,7 @@ private fun CrewPageBody(
                 games.games.forEachIndexed { index, game ->
                     key(game.face.gameId) {
                         if (index > 0) SettingsDivider(g)
-                        CrewSolvedRow(game, crew.people, onOpen = if (game.open) ({ onRoom(game.face.gameId) }) else null)
+                        CrewSolvedRow(game, crew.people, onOpen = if (game.open) ({ onSolved(game.face.gameId, game.completedAt) }) else null)
                     }
                 }
                 if (games.nextBefore != null) {

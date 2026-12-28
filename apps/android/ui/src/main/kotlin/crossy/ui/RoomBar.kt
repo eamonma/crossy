@@ -87,6 +87,8 @@ fun RoomBar(
     // Who solved the puzzle, the sealed pill's select code (solvedCompany); unread while the game is on.
     company: String,
     modifier: Modifier = Modifier,
+    // False while a finished room waits to hear how long it took: the pill's place is kept and nothing is said.
+    timeKnown: Boolean = true,
     // The resolved-avatar bridge for the roster sheet's pucks (threaded from :app; the demo room and
     // previews pass the no-cache provider, which renders every row as its initial).
     avatars: RosterAvatars = RosterAvatars.none,
@@ -161,7 +163,9 @@ fun RoomBar(
             )
             RosterCluster(members, ground, onStepBack) { rosterOpen = true }
             if (onShare != null) ShareChip(ground, onShare)
-            RoomTimePill(sync, status, firstFillAt, freezeAt, ground, reconnectRetryAt, company, onTapTime)
+            Box(if (timeKnown) Modifier else Modifier.alpha(0f).clearAndSetSemantics {}) {
+                RoomTimePill(sync, status, firstFillAt, freezeAt, ground, reconnectRetryAt, company, onTapTime)
+            }
         }
     }
 
