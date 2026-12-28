@@ -30,13 +30,8 @@ struct AskPeople: Equatable, Sendable {
             everyone: !here.isEmpty, room: others.filter { !$0.connected } + here, crews: outside)
     }
 
-    /// Who has the menu (A4): a host or a solver, while the puzzle is being solved, on a clue with a square
-    /// still empty.
-    static func isOffered(
-        _ clue: ClueEntry, isSeated: Bool, status: RoomStatus, filled: Set<Int>
-    ) -> Bool {
-        isSeated && status == .ongoing && !ClueBrowserList.isFilled(clue, filled: filled)
-    }
+    /// Who has the menu (A4): a host or a solver, while the puzzle is being solved, on any of its clues.
+    static func isOffered(isSeated: Bool, status: RoomStatus) -> Bool { isSeated && status == .ongoing }
 
     /// What Show everyone here points at (A7): the reader's own square when the held clue's word holds it,
     /// else the word's first empty square, always in the clue's own direction.

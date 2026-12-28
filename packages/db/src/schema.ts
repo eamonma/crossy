@@ -1325,7 +1325,8 @@ export const crewTiles = pgTable(
  *
  * Whether it stands and whether the clue is filled in are read each time (`askStands` and `isFilledIn` in
  * packages/protocol, pinned by vectors/asks). A row is deleted when its puzzle ends, and when either person
- * is removed from the room or deletes their account, so nothing is kept of who asked whom after that.
+ * is removed from the room or deletes their account, so nothing is kept of who asked whom after that. One
+ * about a clue that was filled in when it was asked goes sooner, once the person asked has been on the clue.
  *
  * The person asked may have no seat in the room, so there is no key into `memberships`.
  *
@@ -1348,6 +1349,8 @@ export const clueAsks = pgTable(
     clueDirection: text("clue_direction").notNull(),
     // The last time they asked it.
     askedAt: timestamp("asked_at", { withTimezone: true }).notNull(),
+    // The clue was filled in when they asked, so the ask waits until the person has been on it.
+    wasFilled: boolean("was_filled").notNull().default(false),
   },
   (t) => [
     primaryKey({

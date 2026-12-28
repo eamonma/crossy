@@ -109,8 +109,17 @@ const ask = (
   gameId: string,
   userId: string,
   clue: object = DOWN,
+  filled?: boolean,
 ): Promise<Response> =>
-  h.call(who, "POST", `/games/${gameId}/asks`, { userId, clue });
+  h.call(who, "POST", `/games/${gameId}/asks`, { userId, clue, filled });
+/** The person asked has been on a clue, the latest ask about it being from now unless another time is said. */
+const visit = (
+  who: Person,
+  gameId: string,
+  askedAt = new Date(h.clock.now).toISOString(),
+  clue: object = DOWN,
+): Promise<Response> =>
+  h.call(who, "POST", `/games/${gameId}/asks/visited`, { clue, askedAt });
 /** Ask, a minute after the last time, and see everybody told. */
 async function asks(
   who: Person,
@@ -167,6 +176,7 @@ describe("who can ask whom", () => {
             slot: null,
           },
           askedAt,
+          wasFilled: false,
         },
       ],
     });
@@ -247,7 +257,6 @@ describe("who can ask whom", () => {
     const [greg, leon, other] = await h.people("Greg", "Leon", "Other");
     const gameId = await room(greg!, leon!);
     const none = "6a2f41a3-c54c-4d2e-9f0e-0a7d1c1f0000";
-    await fill(gameId, [1, 4, 7]);
     const refused: [Promise<Response>, [number, string]][] = [
       [ask(other!, gameId, leon!.id), [403, "NOT_PARTICIPANT"]],
       [ask(greg!, none, leon!.id), [404, "GAME_NOT_FOUND"]],
@@ -261,7 +270,6 @@ describe("who can ask whom", () => {
         ask(greg!, gameId, leon!.id, { number: 1e15, direction: "across" }),
         [404, "CLUE_NOT_FOUND"],
       ],
-      [ask(greg!, gameId, leon!.id), [409, "CLUE_FILLED"]],
       [ask(greg!, gameId, leon!.id, { number: 36 }), [400, "VALIDATION"]],
       [ask(null, gameId, leon!.id), [401, "UNAUTHORIZED"]],
     ];
@@ -391,8 +399,8 @@ describe("asking again", () => {
   it("an ask that was refused for another reason does not use up the minute", async () => {
     const [greg, leon] = await h.people("Greg", "Leon");
     const gameId = await room(greg!, leon!);
-    await fill(gameId, [1, 4, 7]);
-    expect((await ask(greg!, gameId, leon!.id)).status).toBe(409);
+    const nowhere = { number: 2, direction: "down" };
+    expect((await ask(greg!, gameId, leon!.id, nowhere)).status).toBe(404);
     expect((await ask(greg!, gameId, leon!.id, ACROSS)).status).toBe(204);
   });
 
@@ -431,6 +439,126 @@ describe("filled in", () => {
     // It is one clue's own squares that count.
     await fill(gameId, [0, 1]);
     expect(await waiting()).toEqual([1, 1]);
+    // Having been on a clue that was open ends nothing.
+    expect((await visit(leon!, gameId)).status).toBe(204);
+    expect(await waiting()).toEqual([1, 1]);
+  });
+});
+
+describe("a clue that was filled in when it was asked about", () => {
+  /** A room of two with 36 Down filled in, and Greg's ask to Leon about it. */
+  async function asked(): Promise<[Person, Person, string]> {
+    const [greg, leon] = await h.people("Greg", "Leon");
+    const gameId = await room(greg!, leon!);
+    await fill(gameId, [1, 4, 7]);
+    await asks(greg!, gameId, leon!);
+    return [greg!, leon!, gameId];
+  }
+  const waiting = async (who: Person, gameId: string) => [
+    (await inRoom(who, gameId)).asks.map(({ wasFilled }) => wasFilled),
+    (await home(who)).rooms.length,
+  ];
+
+  it("waits, filled in or not, and is told in the room and on phones as any other", async () => {
+    const [greg, leon] = await h.people("Greg", "Leon");
+    await addPhone(leon!);
+    const gameId = await room(greg!, leon!);
+    await fill(gameId, [1, 4, 7]);
+    await asks(greg!, gameId, leon!);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({
+      wasFilled: true,
+      title: "Greg asked you about 36 Down",
+    });
+    expect(told[0]!.devices).toHaveLength(1);
+    expect(await waiting(leon!, gameId)).toEqual([[true], 1]);
+    await fill(gameId, [1]);
+    expect(await waiting(leon!, gameId)).toEqual([[true], 1]);
+    expect((await join(leon!, gameId)).status).toBe(200);
+  });
+
+  it("goes once the person asked has been on the clue, and whoever asked is answered as before", async () => {
+    const [greg, leon, gameId] = await asked();
+    const res = await visit(leon, gameId);
+    expect([res.status, await res.text()]).toEqual([204, ""]);
+    expect(await waiting(leon, gameId)).toEqual([[], 0]);
+    expect(await rowsIn(gameId)).toEqual([]);
+    // Again, and with nothing there, is the same.
+    expect((await visit(leon, gameId)).status).toBe(204);
+    // Too soon is still too soon, and a minute on it is written again.
+    expect((await ask(greg, gameId, leon.id)).status).toBe(429);
+    await asks(greg, gameId, leon);
+    expect(await waiting(leon, gameId)).toEqual([[true], 1]);
+  });
+
+  it("one that comes as they leave the clue waits, and so do other clues and other people's", async () => {
+    const [greg, leon] = await h.people("Greg", "Leon");
+    const maya = await h.person("Maya");
+    const gameId = await room(greg!, leon!, maya);
+    await fill(gameId, [0, 1, 4, 7]);
+    await asks(greg!, gameId, leon!);
+    const had = new Date(h.clock.now).toISOString();
+    await asks(greg!, gameId, leon!, ACROSS);
+    await asks(greg!, gameId, maya);
+    await asks(maya, gameId, leon!);
+    expect((await visit(leon!, gameId, had)).status).toBe(204);
+    const left = (await rowsIn(gameId)).map((row) => [
+      row.asked_by,
+      row.user_id,
+      row.clue_number,
+    ]);
+    expect(left).toHaveLength(3);
+    expect(left).toEqual(
+      expect.arrayContaining([
+        [greg!.id, leon!.id, 1],
+        [greg!.id, maya.id, 36],
+        [maya.id, leon!.id, 36],
+      ]),
+    );
+  });
+
+  it("the asker's own live board decides, since the server's is behind", async () => {
+    const [greg, leon] = await h.people("Greg", "Leon");
+    const gameId = await room(greg!, leon!);
+    // The last letter has not been written down yet.
+    await fill(gameId, [1, 4]);
+    h.wait(MINUTE);
+    await ask(greg!, gameId, leon!.id, DOWN, true);
+    await fill(gameId, [1, 4, 7]);
+    expect(await waiting(leon!, gameId)).toEqual([[true], 1]);
+    h.wait(MINUTE);
+    // Asked again with a square cleared: an open clue's ask, which a full clue hides.
+    await ask(greg!, gameId, leon!.id, DOWN, false);
+    expect(await waiting(leon!, gameId)).toEqual([[], 0]);
+    expect(await rowsIn(gameId)).toHaveLength(1);
+  });
+
+  it("an app that never says so: the ask ends with the puzzle", async () => {
+    const [, leon, gameId] = await asked();
+    await h.solve(gameId);
+    expect(await home(leon)).toEqual({ rooms: [] });
+    await tidyAsks(h.db);
+    expect(await rowsIn(gameId)).toEqual([]);
+  });
+
+  it("is for somebody in the room, about a clue and a time", async () => {
+    const [, leon, gameId] = await asked();
+    const other = await h.person("Other");
+    expect(await errorOf(await visit(other, gameId))).toEqual([
+      403,
+      "NOT_PARTICIPANT",
+    ]);
+    expect(await errorOf(await visit(leon, "x"))).toEqual([
+      404,
+      "GAME_NOT_FOUND",
+    ]);
+    expect(await errorOf(await visit(leon, gameId, "yesterday"))).toEqual([
+      400,
+      "VALIDATION",
+    ]);
+    const none = { number: 1e15, direction: "down" };
+    expect((await visit(leon, gameId, undefined, none)).status).toBe(204);
+    expect(await rowsIn(gameId)).toHaveLength(1);
   });
 });
 
@@ -565,6 +693,7 @@ describe("the reads", () => {
       ["GET", `/games/${gameId}/asks`],
       ["PATCH", `/games/${gameId}/asks`],
       ["POST", `/games/${gameId}/asks`],
+      ["POST", `/games/${gameId}/asks/visited`],
       ["POST", `/games/${gameId}/asks/join`],
     ] as const)
       for (const headers of [{}, { authorization: `Seat ${"a".repeat(43)}` }])
@@ -627,6 +756,7 @@ describe("what the session is asked to tell", () => {
       title: "Greg Olsen asked you about 36 Down",
       body: DOWN_TEXT,
       sounds: true,
+      wasFilled: false,
     });
     expect(devices).toContainEqual(droid);
     expect(devices).toContainEqual({

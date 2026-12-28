@@ -7,8 +7,8 @@ import type { Refusal } from "./errors";
 import { asksOf, placeIn } from "./repository";
 import type { AskRow } from "./repository";
 
-export const isListed = ({ facts, filled }: AskRow): boolean =>
-  askListed(facts, filled);
+export const isListed = ({ facts, filled, ask }: AskRow): boolean =>
+  askListed(facts, { filled, wasFilled: ask.wasFilled });
 
 /** Every room somebody waits for an answer in, the one asked in last first. */
 export async function asksFor(db: Db, userId: string): Promise<Asks> {

@@ -18,7 +18,8 @@
           "number": 36,
           "direction": "down"
         },
-        "askedAt": "2026-12-27T20:00:00.000Z"
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "wasFilled": false
       }
     }
   },
@@ -41,7 +42,33 @@
           "number": 1,
           "direction": "across"
         },
-        "askedAt": "2026-12-27T20:00:00.000Z"
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "wasFilled": false
+      }
+    }
+  },
+  {
+    "name": "a clue that was filled in when it was asked about says so",
+    "frame": {
+      "type": "asked",
+      "by": "u1",
+      "clue": {
+        "number": 36,
+        "direction": "down"
+      },
+      "askedAt": "2026-12-27T20:00:00.000Z",
+      "wasFilled": true
+    },
+    "then": {
+      "notice": {
+        "type": "asked",
+        "by": "u1",
+        "clue": {
+          "number": 36,
+          "direction": "down"
+        },
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "wasFilled": true
       }
     }
   },
@@ -68,7 +95,8 @@
           "number": 36,
           "direction": "down"
         },
-        "askedAt": "2026-12-27T20:00:00.000Z"
+        "askedAt": "2026-12-27T20:00:00.000Z",
+        "wasFilled": false
       }
     }
   },
@@ -151,6 +179,22 @@
         "number": 36,
         "direction": "down"
       }
+    },
+    "then": {
+      "malformed": true
+    }
+  },
+  {
+    "name": "whether it was filled in is a flag, or is not there",
+    "frame": {
+      "type": "asked",
+      "by": "u1",
+      "clue": {
+        "number": 36,
+        "direction": "down"
+      },
+      "askedAt": "2026-12-27T20:00:00.000Z",
+      "wasFilled": "yes"
     },
     "then": {
       "malformed": true

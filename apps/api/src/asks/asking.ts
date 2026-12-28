@@ -6,8 +6,12 @@
 // one. The session writes that a puzzle is solved before it tells anyone (INV-3), so a Join that reads "not
 // over" was in time.
 import type { Identity } from "@crossy/auth";
-import { askJoin, askOutcome, askStands } from "@crossy/protocol";
-import type { AskRequest, JoinedGame } from "@crossy/protocol";
+import { askJoin, askOutcome, askStands, askWasFilled } from "@crossy/protocol";
+import type {
+  AskRequest,
+  JoinedGame,
+  VisitedAskRequest,
+} from "@crossy/protocol";
 import { comeIntoHeldRoom } from "../crews/rooms";
 import type { Db } from "../db/client";
 import { holdRoom } from "../games/colours";
@@ -16,6 +20,7 @@ import type { Refusal } from "./errors";
 import {
   askingFacts,
   asksOf,
+  dropVisitedAsks,
   holdGame,
   mute,
   placeIn,
@@ -37,7 +42,7 @@ export function askAbout(
   db: Db,
   gameId: string,
   askerId: string,
-  { userId, clue }: AskRequest,
+  { userId, clue, filled }: AskRequest,
   again: RateLimiter,
   now: Date,
 ): Promise<Asked | Refusal> {
@@ -51,7 +56,9 @@ export function askAbout(
     if (!allowed.ok)
       return { error: "RATE_LIMITED", retryAfterSec: allowed.retryAfterSec };
     if (outcome.ask === "nothing") return { written: false };
-    await writeAsk(tx, { gameId, userId, askedBy: askerId, clue }, now);
+    const wasFilled = askWasFilled(filled ?? null, facts.clue === "filled");
+    const row = { gameId, userId, askedBy: askerId, clue, wasFilled };
+    await writeAsk(tx, row, now);
     return { written: true };
   });
 }
@@ -92,6 +99,23 @@ export function joinByAsk(
       }
     }
   });
+}
+
+/**
+ * The caller has been on a clue and left it. Null when that is done, whether or not anybody had asked: it is
+ * their own, and whoever asked is told nothing of it and answered no differently after.
+ */
+export async function haveVisited(
+  db: Db,
+  gameId: string,
+  userId: string,
+  { clue, askedAt }: VisitedAskRequest,
+): Promise<Refusal | null> {
+  const place = await placeIn(db, gameId, userId);
+  if (place === null) return { error: "GAME_NOT_FOUND" };
+  if (place.role === null) return { error: "NOT_PARTICIPANT" };
+  await dropVisitedAsks(db, gameId, userId, clue, new Date(askedAt));
+  return null;
 }
 
 /** Turn one room's notifications off or on for the caller. Null when it is done, or was already. */
