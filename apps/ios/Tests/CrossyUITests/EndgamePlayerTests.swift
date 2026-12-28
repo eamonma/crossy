@@ -77,8 +77,8 @@ final class EndgamePlayerTests: XCTestCase {
         XCTAssertEqual(rest.lit, p.endRow)
         p.beginDrag(at: end + 6)
         XCTAssertNil(p.frame(at: end + 6).caption)
-        p.endDrag(predicted: 0, at: end + 6)
-        p.settle(at: end + 7)
+        p.letGo(onto: p.endRow, at: end + 6)
+        p.landed(at: end + 7)
         XCTAssertNil(p.frame(at: end + 7).caption, "gone once the log has moved")
     }
 
@@ -168,14 +168,14 @@ final class EndgamePlayerTests: XCTestCase {
                 XCTAssertEqual(held.pos, p.scrub(held.y), accuracy: 1e-9)
                 var last = held.pos
                 for dy in stride(from: 0.0, through: -300, by: -7) {
-                    p.drag(by: dy)
+                    p.drag(to: held.y - dy)
                     let f = p.frame(at: t)
                     XCTAssertEqual(f.pos, p.scrub(f.y), accuracy: 1e-9)
                     XCTAssertGreaterThanOrEqual(f.pos, last - 1e-9, "a scrub down the log never runs back")
                     last = f.pos
                 }
-                p.endDrag(predicted: -300, at: t)
-                p.settle(at: t + 1)
+                p.letGo(onto: EndgamePace.rowNearest(p.centres, held.y + 300), at: t)
+                p.landed(at: t + 1)
                 let rest = p.frame(at: t + 1)
                 XCTAssertGreaterThanOrEqual(rest.lit, 0, "it snaps to a row and lights it")
                 XCTAssertEqual(rest.y, p.centres[rest.lit], accuracy: 1e-9)
@@ -393,11 +393,11 @@ final class EndgamePlayerTests: XCTestCase {
         let old = player()
         old.land(on: 12)
         old.beginDrag(at: 0)
-        old.drag(by: -60)
+        old.drag(to: old.y + 60)
         let new = player()
         new.resume(from: old, at: 0.5)
-        new.drag(by: -120)
-        old.drag(by: -120)
+        new.drag(to: old.y + 60)
+        old.drag(to: old.y + 60)
         XCTAssertEqual(new.frame(at: 1), old.frame(at: 1))
     }
 

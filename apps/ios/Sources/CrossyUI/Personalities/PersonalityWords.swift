@@ -122,10 +122,10 @@ struct PersonalitiesTold: Equatable, Sendable {
         self.tonight = tonight
     }
 
-    /// A stretch of the sentence: a person's own part, which can be pressed, or the text between.
+    /// What one person was like, which can be pressed.
     struct Piece: Equatable, Sendable {
+        let userId: String
         let text: String
-        var userId: String? = nil
     }
 
     /// "You were a wanderer tonight."
@@ -137,7 +137,7 @@ struct PersonalitiesTold: Equatable, Sendable {
         }
     }
 
-    /// Whether everyone's sentence stands: opened, or the reader has none of their own.
+    /// Whether everyone stands on the page: opened, or the reader has none of their own.
     func shows(open: Bool) -> Bool { open || mine == nil }
 
     /// The button under the words: to everyone's, or the other person's name in a room of two, and back
@@ -156,25 +156,12 @@ struct PersonalitiesTold: Equatable, Sendable {
         nameOf(person.userId) ?? Copy.common.someone
     }
 
-    /// The whole sentence in pieces. The catalog orders and joins the parts, so it is asked for with
-    /// a mark in each part's place and a name is set after the split: nothing in one can break it.
-    func everyone(nameOf: (String) -> String?) -> [Piece] {
-        var out: [Piece] = []
-        if let mine, let yours { out.append(Piece(text: yours, userId: mine.userId)) }
-        guard !others.isEmpty else { return out }
-        if !out.isEmpty { out.append(Piece(text: " ")) }
-        let marks = others.indices.map { "\u{E000}\($0)\u{E001}" }
-        var rest = Substring(Copy.personality.others(people: CopyList.names(marks)))
-        while let start = rest.firstIndex(of: "\u{E000}"), let end = rest.firstIndex(of: "\u{E001}") {
-            if start > rest.startIndex { out.append(Piece(text: String(rest[..<start]))) }
-            if let i = Int(rest[rest.index(after: start)..<end]), others.indices.contains(i) {
-                let said = Copy.personality.theirs(
-                    name: Self.name(others[i], nameOf), personality: others[i].name)
-                out.append(Piece(text: said, userId: others[i].userId))
-            }
-            rest = rest[rest.index(after: end)...]
+    /// Everyone but the reader, a line for each.
+    func others(nameOf: (String) -> String?) -> [Piece] {
+        others.map { person in
+            Piece(
+                userId: person.userId,
+                text: Copy.personality.theirs(name: Self.name(person, nameOf), personality: person.name))
         }
-        if !rest.isEmpty { out.append(Piece(text: String(rest))) }
-        return out
     }
 }

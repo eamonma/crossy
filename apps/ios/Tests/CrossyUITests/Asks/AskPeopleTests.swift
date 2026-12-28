@@ -51,16 +51,11 @@ final class AskPeopleTests: XCTestCase {
 
     // MARK: - A4
 
-    func test_A4_aHostOrASolver_whileThePuzzleIsOn_onAClueWithAnEmptySquare() {
-        func offered(_ seated: Bool, _ status: RoomStatus, _ filled: Set<Int>) -> Bool {
-            AskPeople.isOffered(clue, isSeated: seated, status: status, filled: filled)
-        }
-        XCTAssertTrue(offered(true, .ongoing, []))
-        XCTAssertTrue(offered(true, .ongoing, [3, 5]))
-        XCTAssertFalse(offered(false, .ongoing, []))
-        XCTAssertFalse(offered(true, .completed, []))
-        XCTAssertFalse(offered(true, .abandoned, []))
-        XCTAssertFalse(offered(true, .ongoing, [3, 4, 5]))
+    func test_A4_aHostOrASolver_whileThePuzzleIsOn() {
+        XCTAssertTrue(AskPeople.isOffered(isSeated: true, status: .ongoing))
+        XCTAssertFalse(AskPeople.isOffered(isSeated: false, status: .ongoing))
+        XCTAssertFalse(AskPeople.isOffered(isSeated: true, status: .completed))
+        XCTAssertFalse(AskPeople.isOffered(isSeated: true, status: .abandoned))
     }
 
     // MARK: - A7

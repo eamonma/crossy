@@ -20,6 +20,8 @@ export interface AskToTell {
   /** Whoever asked. */
   readonly by: string;
   readonly ask: AskToSend;
+  /** The clue was filled in when they asked. No phone is told it. */
+  readonly wasFilled: boolean;
   readonly devices: readonly Device[];
 }
 
@@ -34,7 +36,7 @@ const NOBODY: AskTold = { told: false, sent: 0, failed: 0, dead: [] };
 export async function tellAsk(
   actor: GameActor | null,
   senders: PhoneSenders,
-  { userId, by, ask, devices }: AskToTell,
+  { userId, by, ask, wasFilled, devices }: AskToTell,
   now: () => number = Date.now,
 ): Promise<AskTold> {
   // It ended since the API looked (INV-4).
@@ -46,6 +48,7 @@ export async function tellAsk(
     by,
     clue,
     askedAt,
+    wasFilled,
   }) ?? { told: false, atHand: false };
   if (atHand) return { ...NOBODY, told };
   const { expiresAt, ...apple } = askNotification(ask);
@@ -64,11 +67,11 @@ export function readAskToTell(gameId: string, raw: unknown): AskToTell | null {
   // The person asked and the clue are read as the route's own body was.
   const asked = readAskRequest(raw);
   if (asked === null || !isId(gameId) || !isId(asked.userId)) return null;
-  const { by, askedAt, title, body, sounds, devices } = raw as Record<
-    string,
-    unknown
-  >;
+  const { by, askedAt, title, body, sounds, devices, wasFilled } =
+    raw as Record<string, unknown>;
   if (!isId(by) || typeof sounds !== "boolean") return null;
+  // An API from before a filled clue could be asked about does not say.
+  if (wasFilled !== undefined && typeof wasFilled !== "boolean") return null;
   if (typeof askedAt !== "string" || Number.isNaN(Date.parse(askedAt)))
     return null;
   if (typeof title !== "string" || title === "") return null;
@@ -80,6 +83,7 @@ export function readAskToTell(gameId: string, raw: unknown): AskToTell | null {
     userId: asked.userId,
     by,
     ask: { gameId, clue: asked.clue, askedAt, title, body, sounds },
+    wasFilled: wasFilled ?? false,
     devices: phones as Device[],
   };
 }

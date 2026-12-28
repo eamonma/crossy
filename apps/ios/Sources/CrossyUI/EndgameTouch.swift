@@ -22,6 +22,14 @@ enum EndgameTouch {
         hypot(translation.width, translation.height) >= dragStart
     }
 
+    /// SWIPE: a finger let go across the page, `travel` points from where it landed at `speed` points a
+    /// second. 1 is a step on, to the left; nil is none.
+    static func step(across travel: CGFloat, speed: CGFloat) -> Int? {
+        let carried = travel + speed / 4
+        guard abs(travel) > 36 || abs(carried) > 90 else { return nil }
+        return travel < 0 || carried < -90 ? 1 : -1
+    }
+
     /// HOLD_AFTER: a still touch becomes a hold this many seconds in (section 2.4): during play,
     /// or while a word replays, it plays at twice the chosen speed until it lifts. A tenth of a
     /// second past `tapTime`, so the same touch never reads as either; a still touch between the

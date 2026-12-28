@@ -13,8 +13,10 @@ import SwiftUI
 public protocol AskPort: Sendable {
     /// `GET /games/{id}/asks`. Nil when nobody could say.
     func waiting() async -> RoomAsks?
-    /// `POST /games/{id}/asks`.
-    func ask(_ userId: String, about clue: ClueName) async -> Result<Void, ArrivalFailure>
+    /// `POST /games/{id}/asks`. `filled` is whether the clue is filled in on this app's live board.
+    func ask(_ userId: String, about clue: ClueName, filled: Bool?) async -> Result<Void, ArrivalFailure>
+    /// `POST /games/{id}/asks/visited`. Whether it arrived.
+    func visited(_ clue: ClueName, askedAt: String) async -> Bool
     /// `PATCH /games/{id}/asks`. Whether it was written.
     func mute(_ muted: Bool) async -> Bool
 }
@@ -45,6 +47,10 @@ public final class AskRoomModel {
     @ObservationIgnored public var say: (RoomNotice) -> Void = { _ in }
     /// Something of the room's was muted, unmuted or read, for home to have as well.
     @ObservationIgnored public var onMuted: (Bool) -> Void = { _ in }
+    /// The reader has been on a clue asked about as it stood filled in, for home to have as well.
+    @ObservationIgnored public var onVisited: (ClueName, _ askedAt: String) -> Void = { _, _ in }
+    /// Whether a clue is filled in on the room's live board. Nil for one it does not have.
+    @ObservationIgnored var isFilled: (ClueName) -> Bool? = { _ in nil }
 
     @ObservationIgnored private let port: any AskPort
     @ObservationIgnored private let clock: () -> TimeInterval
@@ -52,6 +58,14 @@ public final class AskRoomModel {
     @ObservationIgnored private var askedAt: [String: TimeInterval] = [:]
     @ObservationIgnored private var read = 0
     @ObservationIgnored private var arrivedInRead: [AskBook.Ask] = []
+    @ObservationIgnored private var hasRead = false
+    /// The clue the reader's cursor is on.
+    @ObservationIgnored private var isOn: ClueName?
+    /// The clues they have been on, with the latest ask of each. A read that was out meanwhile still has it.
+    @ObservationIgnored private var visits: [ClueName: String] = [:]
+    @ObservationIgnored private var unsent: Set<ClueName> = []
+    /// A clue arrived on and found filled in, until it is known whether it was when it was asked about.
+    @ObservationIgnored private var arrivedFilled: (clue: ClueName, label: String)?
     @ObservationIgnored private var lineEnds: Task<Void, Never>?
     /// The line is nobody else's and the board is on the screen (A14).
     @ObservationIgnored private var isLineFree = true
@@ -71,14 +85,14 @@ public final class AskRoomModel {
         let had = askedAt[person.userId]
         askedAt[person.userId] = now
         let label = AskWords.label(clue)
-        switch await port.ask(person.userId, about: clue) {
+        switch await port.ask(person.userId, about: clue, filled: isFilled(clue)) {
         case .success:
             SolveHaptics.shared.play(.asked)
             say(.asked(name: person.displayName, label: label))
         case .failure(let failure):
             askedAt[person.userId] = had
             let isSoon = had.map { now - $0 < 60 } ?? false
-            say(.notAsked(AskWords.refusal(failure, of: person.displayName, label: label, isSoon: isSoon)))
+            say(.notAsked(AskWords.refusal(failure, of: person.displayName, isSoon: isSoon)))
         }
     }
 
@@ -89,9 +103,37 @@ public final class AskRoomModel {
         read += 1
         let mine = read
         arrivedInRead = []
-        guard let answer = await port.waiting(), mine == read else { return }
-        book.replace(with: answer.asks, since: arrivedInRead)
+        for clue in unsent { await send(clue) }
+        let answer = await port.waiting()
+        guard mine == read else { return }
+        defer { sayIfFilledSince() }
+        guard let answer else { return arrivedFilled = nil }
+        hasRead = true
+        let asks = answer.asks.filter { ask in !(visits[ask.clue].map(ask.isGone) ?? false) }
+        book.replace(with: asks, since: arrivedInRead)
         isMuted = answer.muted
+    }
+
+    // MARK: - On a clue, and off it (A13)
+
+    /// Where the reader's cursor is. Nil as they leave the room. Going from a clue is what ends an ask about it
+    /// that found it filled in.
+    func stand(on clue: ClueName?) {
+        guard clue != isOn else { return }
+        let left = isOn
+        isOn = clue
+        guard let left, let time = book.visited(left) else { return }
+        arrivedInRead.removeAll { $0.clue == left && $0.wasFilled }
+        visits[left] = time
+        unsent.insert(left)
+        onVisited(left, time)
+        // Not the room's to cancel: it may be closing.
+        Task { await send(left) }
+    }
+
+    private func send(_ clue: ClueName) async {
+        guard let time = visits[clue], await port.visited(clue, askedAt: time), visits[clue] == time else { return }
+        unsent.remove(clue)
     }
 
     /// Somebody asked while the room is open (A14). Answers what a screen reader says, nil when there is
@@ -101,7 +143,7 @@ public final class AskRoomModel {
         arrivedInRead.append(ask)
         book.add(ask)
         guard room.isOngoing, let entry = room.clues.entry(notice.clue),
-            !ClueBrowserList.isFilled(entry, filled: room.filled)
+            notice.wasFilled || !ClueBrowserList.isFilled(entry, filled: room.filled)
         else { return nil }
         let person = RosterMember(asker: ask.by, roster: room.roster)
         line.arrive(entry, by: person, isFree: isLineFree, at: clock())
@@ -154,14 +196,28 @@ public final class AskRoomModel {
     /// The app pressed its way here by an ask (A18). The room puts the cursor there once it has a board.
     public func land(on clue: ClueName) { landing = clue }
 
-    /// Where the cursor goes, and whether the clue was filled in meanwhile (A19). Nil when nothing waits to
+    /// Where the cursor goes, and the clue where it is filled in. Nil when nothing waits to
     /// land, or the puzzle has no such clue.
-    func takeLanding(clues: ClueBook, filled: Set<Int>) -> (at: GridSelection, filledIn: String?)? {
+    func takeLanding(clues: ClueBook, filled: Set<Int>) -> (at: GridSelection, filled: ClueEntry?)? {
         guard let clue = landing else { return nil }
         landing = nil
         guard let entry = clues.entry(clue) else { return nil }
         let isFilled = ClueBrowserList.isFilled(entry, filled: filled)
-        return (ClueBrowserList.rowTapTarget(entry, filled: filled), isFilled ? entry.spokenName : nil)
+        return (ClueBrowserList.rowTapTarget(entry, filled: filled), isFilled ? entry : nil)
+    }
+
+    /// They came by an ask and the clue is filled in. That is said only of one filled in since (A19), which
+    /// the room's own read knows.
+    func arrived(onFilled clue: ClueName, label: String) {
+        arrivedFilled = (clue, label)
+        if hasRead { sayIfFilledSince() }
+    }
+
+    private func sayIfFilledSince() {
+        guard let (clue, label) = arrivedFilled else { return }
+        arrivedFilled = nil
+        guard visits[clue] == nil, !book.waitsFilled(clue) else { return }
+        say(.clueFilledIn(label: label))
     }
 
     // MARK: - Mute
@@ -183,10 +239,9 @@ public final class AskRoomModel {
 
 extension AskWords {
     /// Why nobody was asked (A10). None of them says anything of the person but that they cannot be asked.
-    static func refusal(_ failure: ArrivalFailure, of name: String, label: String, isSoon: Bool) -> String {
+    static func refusal(_ failure: ArrivalFailure, of name: String, isSoon: Bool) -> String {
         switch failure.code.flatMap(APIErrorCode.init(rawValue:)) {
         case .rateLimited: return isSoon ? Copy.asking.failed.soon(name: name) : Copy.asking.failed.often
-        case .clueFilled: return Copy.asking.failed.filledIn(label: label)
         case .cannotAsk: return Copy.asking.failed.person(name: name)
         default: return failure.code == nil ? Copy.common.errors.network : Copy.common.errors.unknown
         }

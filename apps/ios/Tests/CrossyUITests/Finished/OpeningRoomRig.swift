@@ -295,7 +295,7 @@
         }
 
         /// The puzzle's words with something to say, so a clue on the screen is seen there.
-        private static func clues(_ room: EndgameFixture) -> ClueBook {
+        static func clues(_ room: EndgameFixture) -> ClueBook {
             func list(isAcross: Bool) -> [ClueEntry] {
                 room.words.filter { ($0.clue.direction == .across) == isAcross }.map {
                     ClueEntry(

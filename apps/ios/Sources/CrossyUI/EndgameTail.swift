@@ -1,6 +1,7 @@
 // The timeline past its last row. Under Finished board come what everyone was like and the next puzzle,
-// on the same page and under the same finger, so the page can be drawn further up than the log goes. The
-// log's own place, and the board read off it, stop at the last row: past it the board is finished.
+// on the same page and under the same finger (EndgamePageScroll), so the page can be drawn further up than
+// the log goes. The log's own place, and the board read off it, stop at the last row: past it the board is
+// finished.
 //
 // At rest the page is drawn up until Finished board stands one row down from the top, the row before it
 // in sight and fading above it, which is how the page says that it goes up. Pure: the page's measures in,
@@ -20,9 +21,9 @@ struct EndgameTail: Equatable {
     /// Nothing under Finished board: it stands on the line, as every other row does.
     static let none = EndgameTail(home: 0, most: 0)
 
-    /// The space between the words and the next puzzle. The words themselves begin at the foot of Finished
-    /// board's row, whose own air is the notch between the two.
-    static let gap: CGFloat = 6
+    /// The space between what everyone was like and the next puzzle. The first of them begins at the foot of
+    /// Finished board's row, whose own air is the notch between the two.
+    static let gap: CGFloat = 24
 
     private init(home: CGFloat, most: CGFloat) {
         self.home = home
@@ -44,39 +45,24 @@ struct EndgameTail: Equatable {
         most = max(home, line - hang + end + tail - floor)
     }
 
-    // MARK: - Under a finger
-
-    struct Drag: Equatable {
-        /// How far the page is drawn up past the last row.
-        let past: CGFloat
-        /// How far the log has gone back from its last row, 0 or less.
-        let log: CGFloat
-    }
-
-    /// A finger that has travelled `dy` since it landed with the page at `from`: past the last row the
-    /// page alone, and from there up the log.
-    func drag(from: CGFloat, by dy: CGFloat) -> Drag {
-        let at = from - dy
-        guard at > 0 else { return Drag(past: 0, log: at) }
-        return Drag(past: CGFloat(EndgamePlayer.rubberBand(Double(at), lo: 0, hi: Double(most))), log: 0)
-    }
-
-    enum Landing: Equatable {
-        case past(CGFloat)
-        /// Back in the log, this far from its last row.
-        case log(CGFloat)
-    }
-
-    /// Where the page settles, let go with its momentum taking it to `at`.
-    func lets(goAt at: CGFloat) -> Landing {
-        at < 0 ? .log(at) : .past(min(most, max(home, at)))
-    }
+    // MARK: - What a press or a screen reader brings into sight
 
     /// Where the page goes from `past` to bring what a press put up into sight: far enough for its foot at
     /// `foot` to come up to `floor`, and where there is a `head` to keep, no further than leaves that under
     /// `clear`.
     func shows(foot: CGFloat, floor: CGFloat, head: CGFloat? = nil, clear: CGFloat = 0, from past: CGFloat) -> CGFloat {
         min(most, past + max(0, min(foot - floor, head.map { $0 - clear } ?? .infinity)))
+    }
+
+    /// Where the page goes from `past` for a row that began `was` down the tail and now runs from `head` to
+    /// `foot`: nowhere under the finger that pressed it, but far enough up for its foot. `top` is where the
+    /// tail begins with the page not drawn up at all.
+    func holds(
+        was: CGFloat, head: CGFloat, foot: CGFloat, top: CGFloat, floor: CGFloat, clear: CGFloat, from past: CGFloat
+    ) -> CGFloat {
+        let held = past + head - was
+        let under = top - held + foot - floor
+        return min(most, max(home, held + max(0, min(under, top - held + head - clear))))
     }
 
     /// Where the page goes from `past` for a screen reader that has come to what stands from `head` to `foot`:
@@ -95,8 +81,6 @@ struct EndgameTail: Equatable {
 enum TailFocus: Hashable {
     case finished
     case word(PersonalityTarget.Kind)
-    /// The line about whoever is lit.
-    case line
     /// What the next puzzle's row asks, and each thing to press in it.
     case question
     case next(FinishNext.Press)
@@ -107,33 +91,5 @@ extension View {
     @ViewBuilder
     func tailFocus(_ focus: AccessibilityFocusState<TailFocus?>.Binding?, at place: TailFocus) -> some View {
         if let focus { accessibilityFocused(focus, equals: place) } else { self }
-    }
-}
-
-/// How far the page is drawn up now: at rest, or on its way from wherever it stood.
-struct EndgameTailGlide: Equatable {
-    private var from: CGFloat = 0
-    private(set) var to: CGFloat = 0
-    private var began: TimeInterval = 0
-    private var seconds: TimeInterval = 0
-
-    func at(_ t: TimeInterval) -> CGFloat {
-        guard seconds > 0 else { return to }
-        let x = (t - began) / seconds
-        return x >= 1 ? to : from + (to - from) * CGFloat(EndgamePaperPage.easeOut(x))
-    }
-
-    mutating func go(to next: CGFloat, at t: TimeInterval, over duration: TimeInterval) {
-        guard next != to || seconds > 0 else { return }
-        from = at(t)
-        to = next
-        began = t
-        seconds = duration
-    }
-
-    /// At a place, at once: under a finger, or before the page has been seen.
-    mutating func hold(at place: CGFloat) {
-        self = EndgameTailGlide()
-        to = place
     }
 }

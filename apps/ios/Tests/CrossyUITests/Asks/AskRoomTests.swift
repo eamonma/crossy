@@ -63,18 +63,34 @@
             XCTAssertFalse(rig.selection.isRebusActive, "a held square is no rebus")
         }
 
-        func test_A1_aHeldSquareOfAFilledWord_turnsToTheOneThatCrosses() async throws {
+        func test_A1_aHeldSquareOfAFilledWord_isAboutThatWord_andTheAskSaysSo() async throws {
             let rig = await AskRoomRig().settled()
             let filled = Set((0..<rig.puzzle.cellCount).filter { rig.store.renderValue($0) != nil })
-            let across = try XCTUnwrap(
-                rig.clues.across.first { word in
-                    ClueBrowserList.isFilled(word, filled: filled)
-                        && !(rig.clues.clue(at: word.cells[0], isAcross: false)
-                            .map { ClueBrowserList.isFilled($0, filled: filled) } ?? true)
-                })
-            rig.hold(across)
-            await rig.until("the direction has turned") { !rig.selection.selection.isAcross }
-            XCTAssertEqual(rig.selection.selection.cell, across.cells[0])
+            let across = try XCTUnwrap(rig.clues.across.first { ClueBrowserList.isFilled($0, filled: filled) })
+            rig.hold(across, choosing: .person("leon"))
+            await rig.until("asked") { !rig.port.asked.isEmpty }
+            XCTAssertEqual(rig.port.asked, [AskRequest(userId: "leon", clue: across.ref, filled: true)])
+            XCTAssertEqual(rig.selection.selection, GridSelection(cell: across.cells[0], isAcross: true))
+        }
+
+        // MARK: - A13
+
+        func test_A13_theMarkOnAFilledClue_goesWhenTheCursorLeaves_andTheServerIsTold() async throws {
+            let plain = await AskRoomRig().settled()
+            let filled = Set((0..<plain.puzzle.cellCount).filter { plain.store.renderValue($0) != nil })
+            let clue = try XCTUnwrap(plain.clues.across.last { ClueBrowserList.isFilled($0, filled: filled) })
+            let name = clue.ref
+            let waits = AskSample.ask(name.number, .across, by: "greg", at: 1, wasFilled: true)
+            let rig = await AskRoomRig(waits: [waits], landing: name).settled()
+            await rig.until("on the clue") { rig.selection.selection.cell == clue.cells[0] }
+            await rig.until("the asks are in") { rig.asks.book.waitsFilled(name) }
+            _ = await rig.settled()
+            XCTAssertNil(rig.notice.current, "it was filled in when it was asked about (A19)")
+            XCTAssertEqual(rig.port.visited, [])
+            rig.selection.jump(to: GridSelection(cell: rig.clues.across[3].cells[0], isAcross: true))
+            await rig.until("told") { !rig.port.visited.isEmpty }
+            XCTAssertEqual(rig.port.visited, [VisitedAskRequest(clue: name, askedAt: waits.askedAt)])
+            XCTAssertFalse(rig.asks.book.waitsFilled(name))
         }
 
         func test_A4_aSpectatorAndAFinishedRoom_haveNoMenu() async throws {
@@ -154,7 +170,7 @@
             let clue = empty(rig)
             rig.hold(clue, choosing: .person("leon"))
             await rig.until("said") { rig.said == ["Asked Leon Fischer about \(clue.spokenName)"] }
-            XCTAssertEqual(rig.port.asked, [AskRequest(userId: "leon", clue: clue.ref)])
+            XCTAssertEqual(rig.port.asked, [AskRequest(userId: "leon", clue: clue.ref, filled: false)])
         }
 
         // MARK: - A15

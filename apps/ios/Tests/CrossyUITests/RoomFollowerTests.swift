@@ -333,16 +333,17 @@ final class RoomFollowerTests: XCTestCase {
     func test_scrubs_goOutAtMostEvery250ms_andTheReleaseAtOnce_PROTOCOL9a() {
         let (r, _) = following()
         r.player.beginDrag(at: time.t)
-        r.player.drag(by: 44)
-        r.player.drag(by: 88)
-        r.player.drag(by: 132)
+        let from = r.player.y
+        r.player.drag(to: from - 44)
+        r.player.drag(to: from - 88)
+        r.player.drag(to: from - 132)
         XCTAssertEqual(touches(.scrub).count, 1, "one scrub in the first 250 ms")
         let latest = r.rows.shared(r.player.handle.row)
         run(r, to: time.t + 0.26)
         XCTAssertEqual(touches(.scrub).count, 2)
         XCTAssertEqual(touches(.scrub).last?.row, latest, "the window sends the latest row")
         XCTAssertEqual(touches(.scrub).last?.state, .paused)
-        r.player.endDrag(predicted: 132, at: time.t)
+        r.player.letGo(onto: r.player.handle.row, at: time.t)
         XCTAssertEqual(touches(.release).count, 1)
     }
 

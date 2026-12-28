@@ -45,7 +45,7 @@ export function createAskTeller(deps: {
         ask.clue.number === clue.number &&
         ask.clue.direction === clue.direction,
     );
-    // Filled in, over or taken away since: there is nothing to say.
+    // Filled in since, over or taken away: there is nothing to say.
     if (row === undefined || !isListed(row)) return;
     const askedAt = now();
     const devices = (await isMutedFor(db, row, userId, askedBy))
@@ -64,7 +64,13 @@ export function createAskTeller(deps: {
       sounded.set(key, time);
     }
     const { sent, failed, dead } = await carrier.tell(
-      { ...sayingOf(row), userId, by: askedBy, sounds },
+      {
+        ...sayingOf(row),
+        userId,
+        by: askedBy,
+        sounds,
+        wasFilled: row.ask.wasFilled,
+      },
       devices,
     );
     // No phone made a sound: they are at the room and were told there alone, or nothing arrived.

@@ -841,6 +841,8 @@ function decodeAsked(o: Record<string, unknown>): AskedNotice {
       direction: asDirection(clue.direction, "clue.direction"),
     },
     askedAt: asString(o.askedAt, "askedAt"),
+    // A session from before a filled clue could be asked about does not say.
+    wasFilled: asBoolean(o.wasFilled ?? false, "wasFilled"),
   };
 }
 
