@@ -403,9 +403,7 @@ describe("A3 what is in the menu", () => {
     await wait(100);
     expect(items()).toContain("Ask Theo about 4 Across");
     expect(items().filter((i) => i?.includes("Leon"))).toHaveLength(1);
-    expect(says("Whoever you ask can join the room and solve with you.")).toBe(
-      true,
-    );
+    expect(says("Whomever you ask can join the room.")).toBe(true);
   });
 
   it("A3, A7: with nobody connected there is no call, and nobody in the room leaves out its heading", async () => {
@@ -503,11 +501,7 @@ describe("A6, A9, A10, A22 asking", () => {
 
   it.each([
     ["CANNOT_ASK", 422, Copy.asking.failed.person({ name: "Leon" })],
-    [
-      "RATE_LIMITED",
-      429,
-      "You asked a lot in a short time. Wait a minute to ask again.",
-    ],
+    ["RATE_LIMITED", 429, "Give everyone a minute."],
   ])(
     "A10: %s is one line, and nothing is sent again",
     async (error, status, line) => {
@@ -530,7 +524,7 @@ describe("A6, A9, A10, A22 asking", () => {
       Response.json({ error: "RATE_LIMITED", message: "" }, { status: 429 });
     await rightClick(square(11));
     await click(item("Ask Leon"));
-    expect(says("You just asked Leon. Wait a minute to ask again.")).toBe(true);
+    expect(says("You just asked Leon. Give Leon a minute.")).toBe(true);
   });
 });
 
