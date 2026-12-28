@@ -532,15 +532,14 @@
             let pose = world.crystalPose
             page.gem = SIMD4(pose.at, pose.size)
             page.turn = pose.turn.vector
-            let isUp = (world.held?.up ?? 0) > 0.02
             // The picture of its back is so many points of the screen across, and is laid over the crystal.
             let isBack = isBack(world)
             let foot = Float(LongPlayer.numbers.held.half)
             let half = isBack ? FloorBacks.across(world.backHalf) : foot
             let across = 2 * half * world.hand.radius * density
             let smaller = isBack ? log2(max(1, Float(FloorBacks.side) / max(1, across))) : 0
-            page.holds = SIMD4(isUp ? 1 : 0, world.held?.isOver == true ? -1 : 1, world.dim, smaller)
-            page.shows = SIMD4(0, 0, isBack ? foot / half : 1, isBack ? 1 : 0)
+            page.holds = SIMD4(world.inGlass, world.held?.isOver == true ? -1 : 1, world.dim, smaller)
+            page.shows = SIMD4(0, 0, isBack ? foot / half : FloorWorld.inHand / world.frontHalf, isBack ? 1 : 0)
             if let playing = world.playing, playing.picture > 0, let star = star(world) {
                 let (at, size) = world.pictured
                 page.picture = SIMD4(
@@ -578,14 +577,30 @@
                 let (slab, rocking) = (slabs[index], world.rocking[index])
                 let layer = index < puzzles.count && puzzles[index] != nil ? Float(index) : -1
                 let count = index < puzzles.count ? Float(puzzles[index]?.order.count ?? 0) : 0
-                if isUp, let now = world.held, now.slab == index {
-                    // It is in the crystal, and not in its place.
+                if let now = world.held, now.slab == index {
+                    // In the crystal, square on for that to look at.
                     held.append(
                         SlabRow(
                             at: SIMD4(0, 0, 0, world.painted[index]), turn: now.isOver ? SIMD4(0, 1, 0, 0) : SIMD4(0, 0, 0, 1),
                             size: SIMD4(slab.size.x, slab.size.y, layer, 1),
                             more: SIMD4(1 / max(slab.size.x, slab.size.y), now.along, now.settled, count),
                             light: SIMD4(world.behind, 0)))
+                    // And on the crystal's foot, until that has it to itself.
+                    let lying = world.lying(index)
+                    let far = simd_clamp((now.up - 0.35) / 0.15, 0, 1)
+                    let (x, y) = (slab.middle.x + 0.02, -slab.middle.y - 0.035)
+                    let dark: Float = (look.isDark ? 0.7 : 0.42) * lying.shade
+                    if dark > 0 {
+                        let how = SIMD4(slab.size.x, slab.size.y, 0.045 + 0.2 * (1 - lying.shade), dark)
+                        shades.append(ShadeRow(at: SIMD4(x, y, -0.074, -rocking.turn), how: how))
+                    }
+                    if far < 1 {
+                        laid.append(
+                            SlabRow(
+                                at: SIMD4(lying.at, world.painted[index]), turn: lying.turn.vector,
+                                size: SIMD4(slab.size.x, slab.size.y, layer, look.isDark ? 0.86 : 0.8),
+                                more: SIMD4(lying.size, now.along, now.settled, count), light: SIMD4(0, far, 0, 1)))
+                    }
                     continue
                 }
                 let (here, lies) = (world.here[index], world.lies(index))
