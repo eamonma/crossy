@@ -843,9 +843,11 @@ test("the first answer says who is who as the socket does, so a finished board p
           color: string;
         }[];
       }
-    ).participants
-      .map(({ userId, displayName, color }) => ({ userId, displayName, color }))
-      .sort((a, b) => (a.userId < b.userId ? -1 : 1)),
+    ).participants.map(({ userId, displayName, color }) => ({
+      userId,
+      displayName,
+      color,
+    })),
   );
   const answer = await fetch(`${harness.apiUrl}/games/${game.gameId}`, {
     headers: { authorization: `Bearer ${game.hostToken}` },
@@ -854,9 +856,11 @@ test("the first answer says who is who as the socket does, so a finished board p
     members: { userId: string; displayName: string; color: string }[];
   };
   expect(
-    members
-      .map(({ userId, displayName, color }) => ({ userId, displayName, color }))
-      .sort((a, b) => (a.userId < b.userId ? -1 : 1)),
+    members.map(({ userId, displayName, color }) => ({
+      userId,
+      displayName,
+      color,
+    })),
   ).toEqual(fromTheSocket);
   expect(fromTheSocket.length).toBeGreaterThan(1);
   await page.close();

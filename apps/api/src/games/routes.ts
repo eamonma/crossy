@@ -7,7 +7,7 @@
 // live board is still not part of any view here: it arrives on the WebSocket `welcome`
 // (PROTOCOL.md §2), and this module never selects the board column.
 import { Hono } from "hono";
-import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { Copy } from "@crossy/copy/server";
 import {
@@ -404,7 +404,9 @@ export async function loadGameView(
     })
     .from(schema.memberships)
     .innerJoin(schema.users, eq(schema.users.userId, schema.memberships.userId))
-    .where(eq(schema.memberships.gameId, gameId));
+    .where(eq(schema.memberships.gameId, gameId))
+    // The order `welcome` has them in, so a client that drew from this has nothing to put in another.
+    .orderBy(asc(schema.memberships.joinedAt), asc(schema.memberships.userId));
 
   // INV-6: project the server snapshot to its client shape. `puzzle` is typed
   // `ClientPuzzle`, so no solution can be attached; the type is the guarantee, not a strip.

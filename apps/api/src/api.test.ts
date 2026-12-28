@@ -2134,7 +2134,8 @@ describe("GET /games/{id} (PROTOCOL.md §12; INV-6)", () => {
       }>(
         `select m.user_id, m.joined_at, m.slot, u.display_name, g.crew_slots
            from memberships m join users u using (user_id) join games g using (game_id)
-          where m.game_id = $1`,
+          where m.game_id = $1
+          order by m.joined_at, m.user_id`,
         [gameId],
       );
       const colors = assignRoomColors(
@@ -2174,6 +2175,10 @@ describe("GET /games/{id} (PROTOCOL.md §12; INV-6)", () => {
         await seedGameState(gameId, completedAt, abandonedAt);
         const people = said(await members(gameId, host));
         expect(people).toEqual(await welcomed(gameId));
+        // In its order as well.
+        expect([...people.keys()]).toEqual([
+          ...(await welcomed(gameId)).keys(),
+        ]);
         expect(people.get(ids[0])!.displayName).toBe("Ada");
         expect(people.get(ids[2])!.displayName).toBe(Copy.common.someone);
         expect(new Set([...people.values()].map((p) => p.color)).size).toBe(3);
