@@ -95,7 +95,8 @@ test("a filled-in clue stays marked until its person has been on it, and the ser
   await expect(marks(a)).toHaveCount(0);
   expect((await visited).status()).toBe(204);
   const read = a.waitForResponse(
-    (r) => r.request().method() === "GET" && r.url().endsWith("/asks"),
+    (r) =>
+      r.request().method() === "GET" && /\/games\/[^/]+\/asks$/.test(r.url()),
   );
   await a.reload();
   expect(await (await read).json()).toMatchObject({ asks: [] });
