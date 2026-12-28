@@ -177,6 +177,20 @@ struct StageSnapshot {
 
     /// The same board with no one's colour on it: its letters, outline and dots, but no wash, ring
     /// or flash. The quiet phone's board while the TV says the names (ENDGAME.md ruling 50).
+    /// Nothing on the board is on its way to being something else.
+    private var isSettled: Bool {
+        flashes.isEmpty && now - litChangedAt >= EndgameTiming.squareFade
+            && now - lightChangedAt >= PersonalityLight.fade
+            && !changedAt.contains { now - $0 < EndgameTiming.squareFade }
+    }
+
+    /// Both settled, and on the same board.
+    func isDrawn(as other: StageSnapshot) -> Bool {
+        isSettled && other.isSettled && shown == other.shown && lit == other.lit && strong == other.strong
+            && dots == other.dots && presence == other.presence && beneath == other.beneath
+            && playing == other.playing && light == other.light
+    }
+
     var plain: StageSnapshot {
         func strip(_ paint: StagePaint?) -> StagePaint? {
             paint.map { StagePaint(value: $0.value, wash: nil, ring: nil) }
@@ -228,11 +242,16 @@ struct StagePainter {
 
 /// The board as drawn on one frame. Lives in the solve board's frame: the same camera fit, the
 /// same module, so the swap from the solve board to the stage moves nothing.
-struct EndgameStageCanvas: View {
+struct EndgameStageCanvas: View, Equatable {
     let puzzle: GridPuzzle
     let ground: GridGround
     let camera: GridCamera
     let snapshot: StageSnapshot
+
+    /// A board that has settled is drawn once, however often the page under it moves.
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.ground == b.ground && a.camera == b.camera && a.puzzle == b.puzzle && a.snapshot.isDrawn(as: b.snapshot)
+    }
 
     var body: some View {
         Canvas { context, size in
@@ -258,6 +277,7 @@ struct EndgameStageCanvas: View {
         let visible = camera.visibleCells(viewport: viewport, rows: puzzle.rows, cols: puzzle.cols)
         let glyphWeight = Font.Weight(cssAxis: ground.glyphWeight)
         let looks = snapshot.looks
+        let letters = SquareTextSet()
 
         // Paper and the squares' fills: the wash under a correct letter, crossfading on change.
         for row in visible.rows {
@@ -342,7 +362,7 @@ struct EndgameStageCanvas: View {
                         let (glyph, alpha) = Self.ink(cell, light: look.light, ground)
                         drawLetter(
                             paint, origin: origin, opacity: opacity * alpha * look.weight,
-                            ink: Color(rgb: glyph), weight: glyphWeight, &context)
+                            ink: Color(rgb: glyph), weight: glyphWeight, letters, &context)
                     }
                 }
                 if f < 1, let old = snapshot.previous[cell] { letter(old, 1 - f) }
@@ -435,7 +455,7 @@ struct EndgameStageCanvas: View {
 
     private static func drawLetter(
         _ paint: StagePaint, origin: CGPoint, opacity: Double, ink: Color, weight: Font.Weight,
-        _ context: inout GraphicsContext
+        _ letters: SquareTextSet, _ context: inout GraphicsContext
     ) {
         guard opacity > 0 else { return }
         if let ring = paint.ring {
@@ -450,7 +470,7 @@ struct EndgameStageCanvas: View {
         // A rebus sets on the type ladder, as on the solve board (design/solve/REBUS.md R24).
         context.drawSquareValue(
             paint.value, side: GridModule.unit, centre: SquareText.boardCentre(origin: origin),
-            weight: weight, color: ink.opacity(opacity))
+            weight: weight, color: ink.opacity(opacity), set: letters)
     }
 
     /// The edges of a set of squares that face a square outside it: one outline around the lit

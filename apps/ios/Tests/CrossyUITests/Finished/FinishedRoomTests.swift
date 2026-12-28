@@ -103,13 +103,13 @@
             XCTAssertEqual(after, page)
         }
 
-        /// Opened, the way back is in sight and pressed there: the same page as before.
-        func test_onTheLargestPhoneFivePeoplesSentenceOpensWithItsWayBackInSight() async throws {
-            guard #available(macOS 15, *) else { throw XCTSkip("the parts are found from iOS 18") }
+        /// Everyone, and back: the same page as before.
+        func test_theWayBackFromEveryoneIsAtTheEndOfThem_andPutsThePageBack() async throws {
             let rig = await FinishedRoomRig().settled()
             let words = CGRect(x: 70, y: rig.page.minY + 60, width: 340, height: 220)
             await rig.press(100, 268)
             let open = try rig.shot(of: words)
+            await rig.drag(by: -400)
             await rig.press(100, bar(rig).glass.minY - rig.page.minY - EndgamePaperPage.footFade - 11)
             let closed = try rig.shot(of: words)
             XCTAssertNotEqual(closed, open)
@@ -121,7 +121,6 @@
         }
 
         func test_aPersonsPartLightsTheirSquares_andAgainPutsTheBoardBack() async throws {
-            guard #available(macOS 15, *) else { throw XCTSkip("the parts are found from iOS 18") }
             let rig = await FinishedRoomRig().settled()
             let board = try rig.shot(of: rig.board)
             await rig.press(100, 168)
@@ -130,6 +129,22 @@
             await rig.press(100, 168)
             let back = try rig.shot(of: rig.board)
             XCTAssertEqual(back, board)
+        }
+
+        /// The line about whoever is pressed comes under them as somebody else's goes from over them.
+        func test_aPressedRowIsStillUnderTheFingerAfterwards() async throws {
+            let (crews, crew) = await crews()
+            let rig = await FinishedRoomRig(crews: crews, crew: crew).settled()
+            await rig.press(100, 228)
+            // The second of them, in ink before it is pressed and in ink after.
+            let words = CGRect(x: 72, y: 743, width: 200, height: 20)
+            let before = try rig.shot(of: words)
+            let board = try rig.shot(of: rig.board)
+            await rig.press(100, words.midY - rig.page.minY)
+            let after = try rig.shot(of: words)
+            let lit = try rig.shot(of: rig.board)
+            XCTAssertNotEqual(lit, board)
+            XCTAssertEqual(after, before)
         }
 
         func test_everyoneStandsRoundTheFinishedBoard_andAChairLightsWhatTheyPlaced() async throws {

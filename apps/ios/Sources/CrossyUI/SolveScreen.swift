@@ -159,7 +159,7 @@ public struct SolveScreen: View {
     @State private var finishOffer: FinishOfferModel?
     /// The titles have been given once, so the next puzzle stands from then on.
     @State private var titlesGiven = false
-    @State private var endgameReplay: EndgameReplayClock?
+    @State private var endgameReplay = EndgameReplayReading()
     /// The finish's titles ceremony holds the room (EndgameTitlesReveal.holdsRoom): the bar stands
     /// still under it.
     @State private var endgameCeremony = false
@@ -1114,7 +1114,7 @@ public struct SolveScreen: View {
             Task { @MainActor in endgameOpenWord = word }
         }
         .onPreferenceChange(EndgameReplayClockKey.self) { replay in
-            Task { @MainActor in endgameReplay = replay }
+            Task { @MainActor in endgameReplay.now = replay }
         }
         .onPreferenceChange(EndgamePageStateKey.self) { page in
             Task { @MainActor in chrome.endgamePage = page }

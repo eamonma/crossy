@@ -58,7 +58,7 @@ struct EndgameListForm: View {
     /// The list following the unseen player while a remote moves it.
     @State private var unfollow: (@MainActor () -> Void)?
     /// Where the parts of the sentence stand.
-    @State private var wordTargets: [PersonalityTarget.Kind: [CGRect]] = [:]
+    @State private var wordTargets: [PersonalityTarget.Kind: CGRect] = [:]
     /// How far the list has scrolled.
     @State private var scrolled: CGFloat = 0
     @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 1
@@ -367,11 +367,11 @@ struct EndgameListForm: View {
             .onChange(of: hasMore) { _, more in
                 if more, chosen == list.end { sight(chosen, proxy, p, height: height) }
             }
-            // The line about whoever is pressed, which has their id (PersonalityWordsView), out from under the
-            // bar.
+            // Whoever is pressed, with the line about them, out from under the bar.
             .onChange(of: light?.userId) { _, lit in
                 guard let lit, personalities?.isOpen == true else { return }
-                if still { proxy.scrollTo(lit) } else { withAnimation(.easeInOut(duration: 0.28)) { proxy.scrollTo(lit) } }
+                let row = PersonalityWordsView.rowID(lit)
+                if still { proxy.scrollTo(row) } else { withAnimation(EndgameSheetSpring.layout) { proxy.scrollTo(row) } }
             }
             .onChange(of: chosen) { _, next in
                 // Into sight at once under Reduce Motion; on an ease otherwise.
@@ -411,12 +411,12 @@ struct EndgameListForm: View {
     private func words(_ room: PersonalitiesRoom, p: EndgamePaperPage) -> some View {
         PersonalityWordsView(
             told: room.told, open: room.press.isOpen, lit: light?.userId, people: people, ground: ground,
-            scale: p.type, press: pressWords, onTargets: { wordTargets = $0 }
+            page: p, press: pressWords, onTargets: { wordTargets = $0 }
         )
         .padding(.leading, p.textX)
         .padding(.trailing, numbers.trailing)
         .contentShape(Rectangle())
-        .coordinateSpace(.named(PersonalityType.space))
+        .coordinateSpace(.named(TailSpace.name))
         .onTapGesture(coordinateSpace: .local) { point in
             if let target = PersonalityTarget.hit(point, in: wordTargets) { pressWords(target) }
         }
@@ -433,7 +433,7 @@ struct EndgameListForm: View {
             SolveHaptics.shared.play(.travelTick)
         }
         var said: String?
-        withAnimation(.easeOut(duration: 0.22)) {
+        withAnimation(still ? nil : EndgameSheetSpring.layout) {
             said = personalities.pressed(target, nameOf: people.name)
         }
         if let said { announce(said) }

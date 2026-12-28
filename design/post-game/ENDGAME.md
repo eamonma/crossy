@@ -1188,6 +1188,12 @@ away.
   takes its place.
 - **The order for a screen reader** is Finished board, the words, the next puzzle, then the controls.
 
+On an iPhone the system's own scroll view moves the page, so the finger's speed goes on through the join
+between the log and what follows, and the end of the page stretches and springs back
+(`EndgamePageScroll.swift`, ENDGAME-SURFACE section 2.4). The next puzzle there has its question at the
+rows' size in semibold and the crew pages' buttons under it: the first filled with ink, the rest quiet
+capsules, each a finger tall. It has no picture.
+
 On the web this is `logScroll.ts` (the arithmetic) and `Tail.tsx`. The picks' list goes on the same way
 and opens at the same place. On a phone's page shorter than the room needs, the board gives up height at
 rest and scrolls, and takes it back once the log has been left alone somewhere else.
