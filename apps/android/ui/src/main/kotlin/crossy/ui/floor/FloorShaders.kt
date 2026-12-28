@@ -35,9 +35,9 @@ layout(std140) uniform Page {
   vec4 gem;                      // its foot's middle, and its radius
   vec4 glow;                     // the light in it, and how much it throws on the floor
   vec4 turn;                     // how it is turned
-  vec4 holds;                    // whether a puzzle is in it, which way that faces, how dark the floor is, half its back's picture
+  vec4 holds;                    // how much of a puzzle is in it, which way that faces, how dark the floor is, half its back's picture
   vec4 picture;                  // the one all the squares make: its middle and size on the screen
-  vec4 shows;                    // how much of it there is, and its layer
+  vec4 shows;                    // how much of it there is, its layer, and the front in the hand over the front as it is
   vec4 ground, far, shade, paper, block, clay, notch, seat;
   vec4 people[13];
   vec4 chairs[12];               // which way each stands from the table's middle
@@ -516,11 +516,13 @@ vec3 behind(vec3 p, vec3 d) {
 }
 // The puzzle it holds stands on its foot, and is seen from there.
 vec4 held(vec2 q) {
-  if (page.holds.x < .5) return vec4(0.);
+  if (page.holds.x <= 0.) return vec4(0.);
   vec2 u = vec2(q.x * page.holds.y, q.y) / ${Numbers.held.half} * .5 + .5;
   // Its back is larger.
   if (page.holds.y < 0.) u = (u - .5) * (${Numbers.held.half} / page.holds.w) + .5;
-  return any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.))) ? vec4(0.) : textureLod(uBoard, u, fine);
+  // On its way up or home its front is as large as it is on the floor beneath.
+  else if (page.shows.z != 1.) u = (u - .5) * page.shows.z + .5;
+  return any(lessThan(u, vec2(0.))) || any(greaterThan(u, vec2(1.))) ? vec4(0.) : textureLod(uBoard, u, fine) * vec4(1., 1., 1., page.holds.x);
 }
 // The light inside: a small bright seed, and the glass round that filled with it.
 vec3 seed(vec3 p, vec3 d, float far) {

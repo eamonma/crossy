@@ -5,8 +5,10 @@ import crossy.floor.V2
 import crossy.floor.V3
 import crossy.floor.FloorFurniture
 import crossy.floor.footOf
+import crossy.floor.putBack
 import crossy.floor.raiseTable
 import crossy.floor.stand
+import crossy.floor.takeUp
 import crossy.floor.turnBack
 import kotlin.math.abs
 import kotlin.math.cos
@@ -230,6 +232,41 @@ class FloorRendererTests {
         }
         assertTrue("$seen", seen > world.herd.size / 2)
         bench.close()
+    }
+
+    /** Drawn as often as a quick screen is, no frame of its way up or home is a step from the one before: not where the
+     *  crystal takes it from the floor, and not where it hands it back. */
+    @Test
+    fun theCrystalTakesAPuzzleUpAndHandsItBack_withNoStepBetweenTwoFrames() {
+        for (isDark in listOf(false, true)) {
+            val bench = FloorBench(25, isDark)
+            val world = bench.world { send(6); runOut() }
+            val middle = world.onScreen(world.plan.slabs[6].middle)
+            val spots = (-12..12).flatMap { x -> (-12..12).map { y -> middle + V2(x * 5f, y * 5f) } }.filter { inside(world, it) }
+            fun seen() = bench.draw(world, scale = 1f).let { drawn -> spots.map { drawn.at(it, 1f) } }
+            fun walk(what: String, isWhole: Boolean = true, until: () -> Boolean) {
+                var was = seen()
+                val far = mutableListOf<Float>()
+                var more = 4
+                while (more > 0) {
+                    world.step(1f / 120)
+                    if (until()) more -= 1
+                    val now = seen()
+                    far += now.zip(was) { a, b -> (a - b).long }.average().toFloat()
+                    was = now
+                }
+                println("$what ${far.joinToString { "%.4f".format(it) }}")
+                for (i in 1 until far.size - 1) assertTrue("$what at $i: $far", far[i] < 0.012f + 1.6f * maxOf(far[i - 1], far[i + 1]))
+                if (isWhole) assertTrue("$what ends: $far", far.takeLast(4).max() < 0.012f)
+            }
+            world.takeUp(6)
+            var frames = 0
+            walk("up", isWhole = false) { ++frames > 30 }
+            world.run(2f)
+            world.putBack()
+            walk("home ${if (isDark) "by night" else "by day"}") { world.held == null }
+            bench.close()
+        }
     }
 
     private companion object {

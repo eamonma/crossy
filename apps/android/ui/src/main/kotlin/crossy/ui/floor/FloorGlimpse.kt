@@ -71,7 +71,7 @@ internal object FloorGlimpse {
     }
 
     fun posed(laid: FloorLaid, look: FloorLook, size: V2): FloorWorld {
-        val world = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(look.people) }, laid.turns)
+        val world = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(look.people) }, laid.inHand)
         world.isDark = look.isDark
         world.isCalm = true
         world.stand(laid.standing())

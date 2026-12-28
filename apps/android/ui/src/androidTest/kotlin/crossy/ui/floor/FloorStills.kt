@@ -9,6 +9,7 @@ import crossy.floor.hand
 import crossy.floor.letGoHand
 import crossy.floor.pressBell
 import crossy.floor.pressHand
+import crossy.floor.putBack
 import crossy.floor.raiseTable
 import crossy.floor.setSound
 import crossy.floor.tableSeen
@@ -207,6 +208,65 @@ class FloorStills {
                     world.run(4f)
                 }
             }
+            bench.close()
+        }
+    }
+
+    /** What a hand does with a puzzle, by frames: tipped on its back and on its front, on round, and home from each. */
+    @Test
+    fun hand() {
+        assumeTrue("not asked for", only == "hand" || only == "all")
+        val answer = FloorHard.answer
+        val laid = FloorLaid.of(answer.stones, answer.tiles)
+        val words = FloorWords(FloorHard.people(false), FloorFixture.YOU)
+        val chairs = FloorChair.of(words.people, words.you)
+        for (isDark in listOf(false, true)) {
+            val bench = FloorBench(answer.stones.size, isDark, animals = false, laid = laid)
+            val slab = FloorHard.IDS.indexOf("four")
+            bench.back(FloorBack(words.back(answer.tiles.getValue(slab + 1)), isDark))
+            val when_ = if (isDark) "night" else "day"
+            fun up(isOver: Boolean) = bench.world {
+                takeUp(slab)
+                run(3f)
+                if (isOver) turnOver()
+                run(4f)
+            }
+            fun strip(name: String, world: FloorWorld, frames: Int, each: Float) {
+                for (i in 0 until frames) {
+                    write(bench.draw(world, chairs = chairs), "hand-$name-%02d-$when_".format(i))
+                    world.run(each)
+                }
+            }
+            // Up and down, where a finger has it. Up tips the top toward the reader or away the same way on both sides.
+            for (isOver in listOf(false, true)) {
+                val world = up(isOver)
+                world.pressHand(world.hand.middle)
+                for ((i, y) in listOf(-0.7f, -0.35f, 0f, 0.35f, 0.7f).withIndex()) {
+                    world.turnHand(V2(0f, world.hand.radius * y))
+                    world.run(0.05f)
+                    write(bench.draw(world, chairs = chairs), "hand-${if (isOver) "tip-back" else "tip-front"}-%02d-$when_".format(i))
+                }
+            }
+            // From the back on round to the front, let go two thirds of the way.
+            val round = up(true)
+            round.pressHand(round.hand.middle)
+            for (i in 0..5) {
+                round.turnHand(V2(round.hand.radius * 0.92f * 0.4f * i, 0f))
+                round.run(0.05f)
+                write(bench.draw(round, chairs = chairs), "hand-round-%02d-$when_".format(i))
+            }
+            round.letGoHand(V2(300f, 0f), wasTap = false)
+            strip("round-on", round, 8, 0.09f)
+            for ((name, isOver) in listOf("home-front" to false, "home-back" to true)) {
+                val world = up(isOver)
+                world.putBack()
+                strip(name, world, 14, 0.05f)
+            }
+            // With less motion it sinks, and does not swing.
+            val calm = up(true)
+            calm.isCalm = true
+            calm.putBack()
+            strip("home-calm", calm, 14, 0.05f)
             bench.close()
         }
     }

@@ -1,6 +1,7 @@
 // A puzzle taken up into the crystal. The slab leaves its place and the glass comes up to the reader with it. It is
-// turned under a finger: one way over, to its back, and the other way takes its squares off again in the order they
-// were placed. Pressed and kept pressed it gives, and that is the way into its room. Pure.
+// turned under a finger: one way over, to its back, and from there on round or back again; and the other way takes its
+// squares off in the order they were placed. Pressed and kept pressed it gives, and that is the way into its room. How it
+// goes home is FloorHome's. The rules are design/crews/PUZZLE-IN-HAND.md's. Pure.
 
 package crossy.floor
 
@@ -9,25 +10,27 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** How far past its back a finger turns a puzzle, and how far it tips it either way, in radians. How far that is belongs
- *  to what is on the back, whose sheen is there to be played with, so whoever draws that says. */
-class FloorTurns(val past: Float = 0f, val tips: Float = 0f)
+/** What of a puzzle in the hand is whoever's that draws one: how far a finger tips it either way, in radians, and half its
+ *  longer side as it stands on the crystal's foot, in the crystal's radii. */
+class FloorInHand(val tips: Float, val half: Float)
 
 class FloorHeld internal constructor(val slab: Int) {
     /** How far up it is: 0 in its place, 1 in the hand. */
     internal val rise = Spring()
     val up: Float get() = rise.at
 
-    /** It is on its way home. */
+    /** It is on its way home, and how. */
     var isReleased = false
         internal set
+    internal var home: FloorHome? = null
 
-    /** How far it is turned to the right, and tipped toward the reader. */
+    /** How far it is turned to the right, and tipped toward the reader, whichever side that sees. */
     internal val turning = Spring()
     val turn: Float get() = turning.at
     internal var turnsTo = 0f
@@ -69,6 +72,9 @@ class FloorHeld internal constructor(val slab: Int) {
     /** How it was turned when a finger came down on it. */
     internal var from: V2? = null
 
+    /** Where its squares are counted off from: flat, or a little to the left of that where it was taken with all of them on. */
+    internal var flat = 0f
+
     /** How far it has given under a press, 0 to 1. */
     internal val giving = Spring()
     val effort: Float get() = giving.at
@@ -98,12 +104,34 @@ class FloorHeld internal constructor(val slab: Int) {
     /** Its back is to the reader. */
     val isOver: Boolean get() = cos(turn) < 0
 
+    /** It is at its back, or on its way there. */
+    internal val goesToBack: Boolean get() = turnsTo > 1
+
+    /** Its front next, by the shortest way from where it is and is going. The same turn is said by another number, so nothing
+     *  is seen of that. A half turn either way is as short, and it goes back as it came. */
+    internal fun faceFront() {
+        turning.at -= floor((turn + turning.speed * 0.05f) / TAU - 0.001f + 0.5f) * TAU
+        turnsTo = 0f
+    }
+
     internal companion object {
         const val HALF = PI.toFloat()
 
         /** How far it is turned for all of a puzzle's squares to be off, and past where it goes over. */
         const val TAKES = 1.05f
         const val OVER = 0.8f
+
+        /** The furthest to the left of flat that its squares are counted off from. */
+        const val MOST_FLAT = 0.5f
+
+        /** How far off its back it leaves that, either way. Nearer than this there is its sheen to be played with. */
+        const val LEAVES = 1f
+
+        /** How much of a second a throw is worth of where it is going. */
+        const val THROWS_FOR = 0.16f
+
+        /** Turned no further than this it swings when it is caught on its way home. */
+        const val NEARLY_FLAT = 0.35f
 
         /** How far past flat it swings, sixteen degrees, after how many seconds, and how quickly it comes back. */
         const val SWINGS = 16 * TAU / 360
@@ -146,31 +174,34 @@ fun FloorWorld.takeUp(slab: Int) {
     held?.let {
         if (it.slab == slab) {
             it.isReleased = false
-            it.swing()
+            it.home = null
+            // Still far round, it only comes home from there.
+            if (abs(it.turn) < FloorHeld.NEARLY_FLAT) it.swing()
             return
         }
     }
-    land(isQuiet = true)
+    land()
     send(slab)
     takes = slab
 }
 fun FloorWorld.putBack() {
     takes = null
-    val held = held ?: return
+    val held = held?.takeIf { !it.isReleased } ?: return
     held.isReleased = true
     held.stopSwinging()
-    held.turnsTo = 0f
-    held.giving.rest(0f)
+    held.faceFront()
+    held.giving.speed = 0f
     held.isPressed = false
     held.from = null
     held.pinched = null
     held.isBeingPlayed = false
     held.alongTo = 1f
+    held.home = FloorHome(held)
 }
 fun FloorWorld.turnOver() {
     val held = held?.takeIf { !it.isReleased } ?: return
     held.stopSwinging()
-    held.turnsTo = if (held.turnsTo > 1) 0f else FloorHeld.HALF
+    held.turnsTo = if (held.goesToBack) 0f else FloorHeld.HALF
     told += FloorTold.Turns
 }
 
@@ -180,7 +211,7 @@ fun FloorWorld.goThrough() {
     held.isGoing = true
     held.isPressed = false
     held.from = null
-    held.turnsTo = 0f
+    held.faceFront()
     told += FloorTold.Gives
 }
 
@@ -202,12 +233,23 @@ private fun FloorWorld.opens(slab: Int): Boolean = canOpen.getOrNull(slab) == tr
 
 // Under a finger
 
+/** Whether a point of the screen is on a puzzle that is on its way home, for a finger to catch it. */
+fun FloorWorld.isFalling(p: V2): Boolean {
+    if (held?.isReleased != true) return false
+    val pose = crystalPose
+    val seen = camera.see(pose.at + pose.turn.act(V3(0f, 0f, FloorShapes.MIDDLE * pose.size)), frame)
+    return p.far(seen.at) < max(34f, pose.size * seen.scale * 1.06f)
+}
+
 /** A finger comes down while a puzzle is up. Whether it is on the crystal. */
 fun FloorWorld.pressHand(p: V2): Boolean {
     val held = held?.takeIf { !it.isReleased && !it.isGoing } ?: return false
     val hand = hand
     val isOn = p.far(hand.middle) < hand.radius * 1.06f
-    held.from = if (isOn) V2(held.turn, held.tipping.at) else null
+    // On its way on round, with all of its squares, it is still the far side that the finger has.
+    if (isOn && held.along == 1f && held.turn < -FloorHeld.MOST_FLAT) held.turning.at += TAU
+    held.from = if (isOn) V2(held.turn, held.tipped) else null
+    held.flat = if (held.along == 1f) clamp(held.turn, -FloorHeld.MOST_FLAT, 0f) else 0f
     if (isOn) held.stopSwinging()
     // Its back has only words on it, and does not give.
     held.isPressed = isOn && !held.isOver
@@ -221,10 +263,11 @@ fun FloorWorld.turnHand(far: V2) {
     val radius = hand.radius
     held.isPressed = false
     // Its skin goes with the finger.
-    held.turning.rest(clamp(from.x + far.x / (radius * 0.92f), -FloorHeld.TAKES - 0.12f, FloorHeld.HALF + turns.past))
-    held.tipping.rest(clamp(from.y + far.y / (radius * 1.5f), -turns.tips, turns.tips))
-    held.isBeingPlayed = held.turn < -0.04f
-    held.alongTo = if (held.isBeingPlayed) clamp(1 + (held.turn + 0.04f) / (FloorHeld.TAKES - 0.04f), 0f, 1f) else 1f
+    held.turning.rest(clamp(from.x + far.x / (radius * 0.92f), held.flat - FloorHeld.TAKES - 0.12f, TAU))
+    held.tipping.rest(clamp(from.y + far.y / (radius * 1.5f), -inHand.tips, inHand.tips))
+    val off = held.flat - 0.04f - held.turn
+    held.isBeingPlayed = off > 0
+    held.alongTo = clamp(1 - max(0f, off) / (FloorHeld.TAKES - 0.04f), 0f, 1f)
 }
 
 /** Two fingers come apart on it, by this many times: further is into its room, and together is home. */
@@ -254,17 +297,31 @@ fun FloorWorld.letGoHand(speed: V2, wasTap: Boolean) {
     held.from = null
     if (wasTap) {
         if (!wasOn) return putBack()
-        if (held.turnsTo > 1) return turnOver()
+        if (held.goesToBack) return turnOver()
+        // Touched on its way on round, it goes on the way it was going.
+        if (held.turn > FloorHeld.HALF) held.turning.at -= TAU
         // It gives a little, to say that there is more.
         held.giving.speed += 8
         held.giving.at = max(held.effort, 0.03f)
         return
     }
     if (!wasOn) return
-    val on = held.turn + speed.x / hand.radius * 0.16f
-    val was = held.turnsTo
-    held.turnsTo = if (held.turn > 0 && on > FloorHeld.OVER + (if (was > 1) 1.2f else 0f)) FloorHeld.HALF else 0f
-    if (held.turnsTo != was) told += FloorTold.Turns
+    val on = held.turn + speed.x / hand.radius * FloorHeld.THROWS_FOR
+    val wasAtBack = held.goesToBack
+    if (!held.isBeingPlayed) {
+        // It goes on at the speed of the hand.
+        held.turning.speed = clamp(speed.x / (hand.radius * 0.92f), -14f, 14f)
+        held.tipping.speed = clamp(speed.y / (hand.radius * 1.5f), -8f, 8f)
+    }
+    if (on > FloorHeld.HALF + FloorHeld.LEAVES) {
+        // On round, and it is the front that comes next.
+        held.turning.at -= TAU
+        held.turnsTo = 0f
+    } else {
+        val leaves = if (wasAtBack) FloorHeld.HALF - FloorHeld.LEAVES else FloorHeld.OVER
+        held.turnsTo = if (held.turn > 0 && on > leaves) FloorHeld.HALF else 0f
+    }
+    if (held.goesToBack != wasAtBack) told += FloorTold.Turns
     held.isBeingPlayed = false
     held.alongTo = 1f
 }
@@ -300,19 +357,23 @@ private fun FloorWorld.lift(slab: Int) {
 }
 
 private fun FloorWorld.rise(held: FloorHeld, dt: Float): Boolean {
-    val to = if (held.isReleased) 0f else 1f
-    held.rise.step(to, if (to > 0) 3f else 2.5f, if (isCalm) 1f else if (to > 0) 0.78f else 0.72f, dt)
-    if (held.isReleased && held.up <= 0.001f) {
-        land(isQuiet = false)
+    val home = held.home
+    if (home != null) {
+        // Down, flat, whole and as large as it was, all by one clock.
+        val isHome = home.step(dt, held, isCalm)
+        // It is heard and felt as it touches, which is before the last hair of the way.
+        if (home.touches(held)) told += FloorTold.Lands(FloorHome.SOFTLY)
+        if (isHome) land()
         return true
     }
-    if (abs(held.up - to) + abs(held.rise.speed) > 0.003f) return true
-    held.rise.rest(to)
+    held.rise.step(1f, 3f, if (isCalm) 1f else 0.78f, dt)
+    if (abs(held.up - 1) + abs(held.rise.speed) > 0.003f) return true
+    held.rise.rest(1f)
     return false
 }
 
-/** Home, once and hard. */
-private fun FloorWorld.land(isQuiet: Boolean) {
+/** It lies where it lay, and the crystal stands on it. */
+private fun FloorWorld.land() {
     val was = held ?: return
     held = null
     for (animal in animals) {
@@ -320,10 +381,6 @@ private fun FloorWorld.land(isQuiet: Boolean) {
         animal.hasStoodAside = false
         animal.goesHome = true
     }
-    if (isQuiet) return
-    val force = clamp(-was.rise.speed / 9, 0.2f, 1f)
-    told += FloorTold.Lands(force)
-    rock(was.slab, force)
     under = was.slab
 }
 
@@ -355,13 +412,13 @@ private fun FloorWorld.go(held: FloorHeld, dt: Float): Boolean {
     return true
 }
 private fun FloorWorld.swing(held: FloorHeld, dt: Float): Boolean {
-    if (held.from != null && !held.isGoing) return false
+    if (held.home != null || (held.from != null && !held.isGoing)) return false
     if (!isCalm && held.arrives(dt)) return true
     if (isCalm) held.stopSwinging()
     val turning = held.turning
-    if (turning.at < 0 && held.along < 1 && held.turnsTo == 0f && !held.isReleased) {
+    if (turning.at < held.flat && held.along < 1 && held.turnsTo == 0f) {
         // It comes round as its squares come back.
-        turning.rest(min(turning.at + dt * 3, -(1 - held.along) * (FloorHeld.TAKES - 0.04f) - 0.04f))
+        turning.rest(min(turning.at + dt * 3, held.flat - (1 - held.along) * (FloorHeld.TAKES - 0.04f) - 0.04f))
     } else {
         turning.step(held.turnsTo, held.comesHz, if (isCalm) 1f else 0.62f, dt)
     }
@@ -374,6 +431,7 @@ private fun FloorWorld.swing(held: FloorHeld, dt: Float): Boolean {
     return false
 }
 private fun FloorWorld.play(held: FloorHeld, dt: Float): Boolean {
+    if (held.home != null) return true
     if (held.isBeingPlayed) {
         val isBusy = abs(held.alongTo - held.along) > 0.001f || held.settled > 0.001f
         held.along = ease(held.along, held.alongTo, 26f, dt)
@@ -411,11 +469,45 @@ val FloorWorld.crystalPose: FloorPose
         val focal = frame.focal
         val ray = FloorCamera.RIGHT * ((seen.x - frame.size.x / 2) / focal) - FloorCamera.UP * ((seen.y - frame.size.y / 2) / focal)
         val size = mix(low.size * from.scale, hand.radius, u) * away / focal
-        val turn = Quat.NONE.toward(FACING * Quat.round(held.turn, Y) * Quat.round(held.tipping.at, X), k)
+        // Turned about its own upright, and then tipped about the reader's level line, so that it tips the way the finger goes
+        // whichever side is seen.
+        val turn = Quat.NONE.toward(FACING, k) * Quat.round(held.tipped, X) * Quat.round(held.turn, Y)
         // In the hand it is turned about its middle, and not about its foot.
         val back = turn.act(V3(0f, 0f, FloorShapes.MIDDLE * size * k))
         return FloorPose(eye + (ray - FloorCamera.NEAR) * away - back, turn, size)
     }
+
+/** How much of the puzzle is in the glass, 0 to 1. It is the same thing on the crystal's foot as under it, so one comes for
+ *  the other as it leaves the floor and nothing is seen to change. */
+val FloorWorld.inGlass: Float get() = smooth(0f, 0.06f, held?.up ?: 0f)
+
+/** Half the longer side of its front as that stands on the crystal's foot, in the crystal's radii: its own size as it leaves
+ *  the floor, and in the hand as much as goes on the foot. */
+val FloorWorld.frontHalf: Float
+    get() {
+        val held = held?.takeIf { it.up < 1 } ?: return inHand.half
+        val size = plan.slabs[held.slab].size
+        // On the screen it goes evenly from the one to the other, as the glass round it does.
+        val scale = camera.see(V3(crystal.at.x, -crystal.at.y, crystal.high), frame).scale
+        val glass = mix(crystalSize * scale, hand.radius, held.up)
+        return mix(max(size.x, size.y) / 2 * scale, inHand.half * hand.radius, held.up) / glass
+    }
+
+/** Where a puzzle is and how it lies, on the floor or on the crystal's foot. [size]: over its own. [shade]: how much of its
+ *  shade is on the floor. */
+class FloorLying(val at: V3, val turn: Quat, val size: Float, val shade: Float)
+
+fun FloorWorld.lying(index: Int): FloorLying {
+    val slab = plan.slabs[index]
+    val own = turnOf(index)
+    val held = held?.takeIf { it.slab == index } ?: return FloorLying(V3(slab.middle.x, -slab.middle.y, rocking[index].sink), own, 1f, 1f)
+    val pose = crystalPose
+    // As it was set by hand on the floor, and square in the crystal.
+    val turn = pose.turn * own.toward(Quat.NONE, smooth(0f, 0.3f, held.up))
+    return FloorLying(
+        pose.at - turn.act(V3(0f, 0f, 0.004f)), turn, 2 * frontHalf * pose.size / max(slab.size.x, slab.size.y), 1 - smooth(0f, 0.3f, held.up),
+    )
+}
 
 /** The crystal's light behind the puzzle it holds: how strong, and where that is brightest, across and down. */
 val FloorWorld.behind: V3

@@ -8,6 +8,7 @@ import crossy.floor.FloorWorld
 import crossy.floor.V2
 import crossy.floor.animal
 import crossy.floor.hop
+import crossy.floor.isFalling
 import crossy.floor.isRim
 import crossy.floor.letGoHand
 import crossy.floor.letGoPinch
@@ -43,7 +44,7 @@ internal class FloorFingers(private val home: Home) {
     }
 
     /** What a finger has hold of. SPENT is for one that has done what it came for. */
-    private enum class On { CRYSTAL, RIM, BELL, FLOOR, HAND, OFF, SPENT }
+    private enum class On { CRYSTAL, RIM, BELL, FLOOR, HAND, OFF, FALLING, SPENT }
 
     private class Grip(val id: Int, val from: V2, val since: Double) {
         var at = from
@@ -96,7 +97,12 @@ internal class FloorFingers(private val home: Home) {
         val held = world.held
         if (held != null) {
             world.touch()
-            grip.on = if (held.isReleased || held.through > 0) On.SPENT else if (world.pressHand(grip.at)) On.HAND else On.OFF
+            grip.on = when {
+                held.isReleased -> if (world.isFalling(grip.at)) On.FALLING else On.SPENT
+                held.through > 0 -> On.SPENT
+                world.pressHand(grip.at) -> On.HAND
+                else -> On.OFF
+            }
             return
         }
         val takesCrystal = world.takesCrystal(grip.at)
@@ -166,7 +172,7 @@ internal class FloorFingers(private val home: Home) {
                 On.BELL -> world.pressBell(world.takesBell(at))
                 On.HAND -> world.turnHand(at - grip.from)
                 On.FLOOR -> if (world.isNear && grips.size == 1) world.look(world.camera.scale, world.onFloor(was), at)
-                On.OFF, On.SPENT -> Unit
+                On.OFF, On.FALLING, On.SPENT -> Unit
             }
         } else if (grips.size >= 2) {
             val (a, b) = grips
@@ -221,6 +227,8 @@ internal class FloorFingers(private val home: Home) {
             }
             On.HAND -> world.letGoHand(speed, isTap)
             On.OFF -> if (isTap) world.putBack()
+            // Caught on its way down, or just as it was down.
+            On.FALLING -> if (isTap) world.plan.closest(world.crystal.at)?.let(home::takeUp)
             On.FLOOR -> if (isTap) presses(grip.at, world)
             On.SPENT -> Unit
         }

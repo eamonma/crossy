@@ -18,9 +18,12 @@ import crossy.floor.crystalPose
 import crossy.floor.dim
 import crossy.floor.domePose
 import crossy.floor.footOf
+import crossy.floor.frontHalf
 import crossy.floor.hand
 import crossy.floor.highOf
+import crossy.floor.inGlass
 import crossy.floor.largeOf
+import crossy.floor.lying
 import crossy.floor.pictured
 import crossy.floor.plays
 import crossy.floor.turnedBack
@@ -161,20 +164,20 @@ internal class FloorNumbers {
         put(pose.at, pose.size)
         put(world.glow, world.gathers)
         put(pose.turn.x, pose.turn.y, pose.turn.z, pose.turn.w)
-        val isUp = (world.held?.up ?: 0f) > UP
         val isOver = world.held?.isOver == true
         val shows = if (isOver) backHalf(world).let { max(it.wide, it.tall) }.toFloat() / FloorBackLight.SHARE else 1f
         holds = at
-        put(if (isUp) 1f else 0f, if (isOver) -1f else 1f, world.dim, shows)
+        put(world.inGlass, if (isOver) -1f else 1f, world.dim, shows)
+        val front = world.inHand.half / world.frontHalf
         val picture = world.playing?.picture ?: 0f
         val star = if (picture > 0) star(world, kinds) else null
         if (star != null) {
             val (where, wide) = world.pictured
             put(where.x / size.x * 2 - 1, 1 - where.y / size.y * 2, wide / size.x, wide / size.y)
-            put(picture, star.toFloat(), 0f, 0f)
+            put(picture, star.toFloat(), front, 0f)
         } else {
             put(0f, 0f, 1f, 1f)
-            put(V3.ZERO)
+            put(0f, 0f, front, 0f)
         }
         for (colour in arrayOf(look.ground, look.far, look.shade, look.paper, look.block, look.clay, look.notch, look.seat)) put(colour)
         for (colour in look.people) put(colour)
@@ -238,7 +241,8 @@ internal class FloorNumbers {
                 part.put(first.toFloat(), (puzzle?.stone?.cols ?: 0).toFloat(), (puzzle?.stone?.rows ?: 0).toFloat(), there)
             val here = world.here[i]
             val held = world.held
-            if (held != null && held.slab == i && held.up > UP) {
+            if (held != null && held.slab == i) {
+                // In the crystal, square on for that to look at.
                 this.held.begin()
                 this.held.put(0f, 0f, 0f, world.painted[i])
                 if (held.isOver) this.held.put(0f, 1f, 0f, 0f) else this.held.put(Quat.NONE)
@@ -246,6 +250,26 @@ internal class FloorNumbers {
                 this.held.put(1 / max(slab.size.x, slab.size.y), held.along, held.settled, count)
                 this.held.put(world.behind, 0f)
                 squares(this.held, 1f)
+                // And on the crystal's foot, until that has it to itself.
+                val lies = world.lying(i)
+                val dark = (if (look.isDark) 0.7f else 0.42f) * lies.shade
+                if (dark > 0) {
+                    shades.begin()
+                    shades.put(slab.middle.x + 0.02f, -slab.middle.y - 0.035f, -0.074f, -world.rocking[i].turn)
+                    // Soft at first, as what throws it is still high.
+                    shades.put(slab.size.x, slab.size.y, 0.045f + 0.2f * (1 - lies.shade), dark)
+                }
+                val there = 1 - ((held.up - 0.35f) / 0.15f).coerceIn(0f, 1f)
+                if (there > 0) {
+                    slabs.begin()
+                    slabs.put(lies.at, world.painted[i])
+                    slabs.put(lies.turn)
+                    slabs.put(slab.size.x, slab.size.y, layer, keeps)
+                    slabs.put(lies.size, held.along, held.settled, count)
+                    slabs.put(0f, 0f, 0f, 1f)
+                    squares(slabs, there)
+                    if (there < 1) fades = true
+                }
             } else if (here > 0.01f) {
                 val rocking = world.rocking[i]
                 val playing = world.plays(i)

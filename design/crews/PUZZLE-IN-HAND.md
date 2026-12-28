@@ -6,8 +6,8 @@ status: normative
 
 Companions: `ARCHITECTURE.md` section 10 is the floor, and `LONG-PLAYER.md` is what is on a puzzle's back. The iPhone does
 all of this (`apps/ios/Sources/CrossyFloor/FloorHeld.swift` and `FloorHome.swift`). So does the web
-(`apps/web/src/crews/floor/tilt.ts` and `home.ts`). Android still tips the older way while a puzzle is turned over, stops short
-past its back, and sets it down with a spring; it is to follow.
+(`apps/web/src/crews/floor/tilt.ts` and `home.ts`). So does Android
+(`FloorHeld.kt` and `FloorHome.kt` in `apps/android/floor/src/main/kotlin/crossy/floor/`).
 
 Angles are radians. A _radius_ is the crystal's on the screen while it is in the hand. Speeds of a finger are in radii a second,
 so that a throw is the same throw on every screen.
