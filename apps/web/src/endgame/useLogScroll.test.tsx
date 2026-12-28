@@ -218,4 +218,32 @@ describe("a hand", () => {
       expect(kinds().filter((k) => k !== "scrub")).toEqual(["release"]);
       expect(engine.handle.row).toBe(engine.rows.length - 4);
     });
+
+  it("is not let go while its scroll is still running: a page that draws nothing for a while is only busy", () => {
+    fire("wheel", { deltaY: -120 });
+    run(0.05);
+    const from = page().scrollTop;
+    scrollTo(from - 0.1 * ROW);
+    // Half a second in which one frame is drawn, and the scroll goes on after it.
+    ms += 500;
+    vi.advanceTimersByTime(500);
+    run(1 / 60);
+    scrollTo(from - 2 * ROW);
+    run(1);
+    expect(kinds().filter((k) => k !== "scrub")).toEqual(["release"]);
+    expect(engine.handle.row).toBe(engine.rows.length - 3);
+  });
+
+  it("is not let go by the end of a scroll that was the player's", () => {
+    fire("wheel", { deltaY: -120 });
+    run(0.05);
+    const from = page().scrollTop;
+    scrollTo(from - 0.1 * ROW);
+    fire("scrollend");
+    run(1 / 60);
+    scrollTo(from - 2 * ROW);
+    run(1);
+    expect(kinds().filter((k) => k !== "scrub")).toEqual(["release"]);
+    expect(engine.handle.row).toBe(engine.rows.length - 3);
+  });
 });

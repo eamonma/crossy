@@ -39,8 +39,10 @@ export const FADE_PX = 40;
 const RISE_S = 0.5;
 /** A room opened finished has what follows from the start, so nothing rises in its first moments. */
 const SETTLED_S = 1.2;
-/** Where a browser does not say that a scroll is over, it is over after this long with none, in ms. */
+/** Where a browser does not say that a scroll is over, it is over after this long with none, in ms, and this
+ * many frames. A scroll moves with the frames, so a page that has drawn none has not heard that it stopped. */
 const QUIET_MS = 140;
+const QUIET_FRAMES = 8;
 
 /** How long a wheel or a key goes on scrolling after it was last heard of, and how soon after a change of
  * size the browser moves the page for it, in ms. */
@@ -242,15 +244,22 @@ function makeLog(
   /** Nothing else has moved the log since: no play, no step, no key, nobody's remote. */
   const isHeld = () =>
     inLog ? engine.frame().instant : engine.atRestOnFinish();
-  const quiet = () => {
+  /** Let go once nothing has scrolled for a while. A scroll starts the wait again. */
+  const quiet = (forMs = QUIET_MS, frames = QUIET_FRAMES) => {
     window.clearTimeout(timer);
     const mine = ++turn;
-    // A busy page may come to this before it has heard of a scroll that is still running. It hears by the
-    // next frame, and a scroll starts the wait again.
-    timer = window.setTimeout(
-      () => requestAnimationFrame(() => mine === turn && over()),
-      QUIET_MS,
-    );
+    const from = drawn;
+    const look = () => {
+      if (mine !== turn) return;
+      if (drawn - from < frames) requestAnimationFrame(look);
+      else over();
+    };
+    timer = window.setTimeout(look, forMs);
+  };
+  /** The browser says that a scroll is over. It may be one of the player's, from before the hand: a hand's
+   * own that is still running is heard of again within a frame or two. */
+  const ended = () => {
+    if (by === "hand") quiet(0, HEARD_FRAMES);
   };
 
   /** The page has come to rest under a hand. */
@@ -492,7 +501,7 @@ function makeLog(
       const passive = { passive: true } as const;
       window.addEventListener("mousedown", press, true);
       el.addEventListener("scroll", scrolled, passive);
-      el.addEventListener("scrollend", over);
+      el.addEventListener("scrollend", ended);
       el.addEventListener("wheel", wheel, passive);
       el.addEventListener("keydown", key);
       el.addEventListener("touchstart", down, passive);
@@ -503,7 +512,7 @@ function makeLog(
         window.clearTimeout(timer);
         turn++;
         el.removeEventListener("scroll", scrolled);
-        el.removeEventListener("scrollend", over);
+        el.removeEventListener("scrollend", ended);
         el.removeEventListener("wheel", wheel);
         el.removeEventListener("keydown", key);
         el.removeEventListener("touchstart", down);
