@@ -19,10 +19,25 @@ public struct ClueName: Sendable, Equatable, Hashable, Codable {
 public struct AskRequest: Sendable, Equatable, Encodable {
     public let userId: String
     public let clue: ClueName
+    /// Whether the clue is filled in on the asker's own live board. Nil says nothing.
+    public let filled: Bool?
 
-    public init(userId: String, clue: ClueName) {
+    public init(userId: String, clue: ClueName, filled: Bool? = nil) {
         self.userId = userId
         self.clue = clue
+        self.filled = filled
+    }
+}
+
+/// `POST /games/{id}/asks/visited`: the reader has been on a clue and left it, or left the room.
+public struct VisitedAskRequest: Sendable, Equatable, Encodable {
+    public let clue: ClueName
+    /// The latest ask about it that this app had.
+    public let askedAt: String
+
+    public init(clue: ClueName, askedAt: String) {
+        self.clue = clue
+        self.askedAt = askedAt
     }
 }
 
@@ -65,16 +80,19 @@ public struct ClueAsk: Sendable, Equatable, Decodable {
     public let by: Asker
     /// The last time they asked it.
     public let askedAt: String
+    /// The clue was filled in then, so the ask waits until the reader has been on the clue.
+    public let wasFilled: Bool
 
-    public init(clue: ClueName, text: String, by: Asker, askedAt: String) {
+    public init(clue: ClueName, text: String, by: Asker, askedAt: String, wasFilled: Bool = false) {
         self.clue = clue
         self.text = text
         self.by = by
         self.askedAt = askedAt
+        self.wasFilled = wasFilled
     }
 
     private enum CodingKeys: String, CodingKey {
-        case clue, by, askedAt
+        case clue, by, askedAt, wasFilled
     }
 
     private enum ClueKeys: String, CodingKey {
@@ -87,6 +105,8 @@ public struct ClueAsk: Sendable, Equatable, Decodable {
         text = try o.nestedContainer(keyedBy: ClueKeys.self, forKey: .clue).decode(String.self, forKey: .text)
         by = try o.decode(Asker.self, forKey: .by)
         askedAt = try o.time(forKey: .askedAt)
+        // A server from before a filled clue could be asked about does not say.
+        wasFilled = try o.decodeIfPresent(Bool.self, forKey: .wasFilled) ?? false
     }
 }
 
@@ -191,15 +211,18 @@ public struct AskedNotice: Sendable, Equatable, Codable {
     public let by: String
     public let clue: ClueName
     public let askedAt: String
+    /// The clue was filled in when it was asked about.
+    public let wasFilled: Bool
 
-    public init(by: String, clue: ClueName, askedAt: String) {
+    public init(by: String, clue: ClueName, askedAt: String, wasFilled: Bool = false) {
         self.by = by
         self.clue = clue
         self.askedAt = askedAt
+        self.wasFilled = wasFilled
     }
 
     private enum CodingKeys: String, CodingKey {
-        case type, by, clue, askedAt
+        case type, by, clue, askedAt, wasFilled
     }
 
     public init(from decoder: any Decoder) throws {
@@ -208,6 +231,7 @@ public struct AskedNotice: Sendable, Equatable, Codable {
         by = try o.decode(String.self, forKey: .by)
         clue = try o.decode(ClueName.self, forKey: .clue)
         askedAt = try o.time(forKey: .askedAt)
+        wasFilled = try o.decodeIfPresent(Bool.self, forKey: .wasFilled) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -216,5 +240,6 @@ public struct AskedNotice: Sendable, Equatable, Codable {
         try o.encode(by, forKey: .by)
         try o.encode(clue, forKey: .clue)
         try o.encode(askedAt, forKey: .askedAt)
+        try o.encode(wasFilled, forKey: .wasFilled)
     }
 }

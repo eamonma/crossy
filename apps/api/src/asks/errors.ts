@@ -24,7 +24,6 @@ const MESSAGES: Record<
 > = {
   ASK_ENDED: "no question lets you into this room",
   CANNOT_ASK: "this person is neither in the room nor in a crew with you",
-  CLUE_FILLED: "this clue is filled in",
   CLUE_NOT_FOUND: "the puzzle has no such clue",
   DENIED: "removed from this game",
   FORBIDDEN: "not yours to ask",

@@ -3,7 +3,13 @@
 // clue's own words are what an ask is about. Then the readers.
 import { describe, expect, it } from "vitest";
 import type { AskForAndroid, AskPayload } from "./notification";
-import { readAskRequest, readAsks, readMuteAsks, readRoomAsks } from "./read";
+import {
+  readAskRequest,
+  readAsks,
+  readMuteAsks,
+  readRoomAsks,
+  readVisitedAsk,
+} from "./read";
 import { ASK_ERRORS } from "./wire";
 import type { AskedNotice, Asks, RoomAsks } from "./wire";
 
@@ -22,13 +28,13 @@ type Allowed =
   | ("rooms" | "gameId" | "name" | "title" | "rows" | "cols" | "mask")
   | ("inRoom" | "muted" | "asks")
   | ("clue" | "number" | "direction" | "text")
-  | ("by" | "userId" | "avatarUrl" | "slot" | "askedAt");
+  | ("by" | "userId" | "avatarUrl" | "slot" | "askedAt" | "wasFilled");
 const answers: Same<FieldsIn<Asks | RoomAsks>, Allowed> = true;
 
 /** The notice names a clue and does not say it: the room has the puzzle. */
 const notice: Same<
   FieldsIn<AskedNotice>,
-  "type" | "by" | "clue" | "number" | "direction" | "askedAt"
+  "type" | "by" | "clue" | "number" | "direction" | "askedAt" | "wasFilled"
 > = true;
 
 /** What Apple and Google are sent, and a lock screen shows. */
@@ -49,6 +55,7 @@ const ask = {
   clue: { number: 36, direction: "down", text: "Sharp turn" },
   by: { userId: "u1", name: "Greg", avatarUrl: null, slot: 4 },
   askedAt: "2026-12-27T20:00:00.000Z",
+  wasFilled: false,
 };
 const room = {
   gameId: GAME,
@@ -99,6 +106,13 @@ describe("reading an answer (section 14)", () => {
     });
   });
 
+  it("one from a server that does not say was about an open clue", () => {
+    const { wasFilled, ...older } = ask;
+    expect(readRoomAsks({ muted: false, asks: [older] })?.asks).toEqual([
+      { ...older, wasFilled },
+    ]);
+  });
+
   it("an answer that is not the right shape at all is null", () => {
     for (const wrong of [null, [], "x", {}, { asks: [] }, { muted: false }])
       expect(readRoomAsks(wrong)).toBeNull();
@@ -126,6 +140,28 @@ describe("reading a request", () => {
       expect(readAskRequest(wrong)).toBeNull();
   });
 
+  it("an app says whether the clue is filled in, or says nothing", () => {
+    const one = { userId: "u2", clue: { number: 36, direction: "down" } };
+    for (const filled of [true, false])
+      expect(readAskRequest({ ...one, filled })).toEqual({ ...one, filled });
+    expect(readAskRequest({ ...one, filled: "yes" })).toBeNull();
+  });
+
+  it("having been on a clue names the clue and the latest ask", () => {
+    const one = {
+      clue: { number: 36, direction: "down" },
+      askedAt: ask.askedAt,
+    };
+    expect(readVisitedAsk({ ...one, by: "u1" })).toEqual(one);
+    for (const wrong of [
+      null,
+      {},
+      { clue: one.clue },
+      { ...one, askedAt: "now" },
+    ])
+      expect(readVisitedAsk(wrong)).toBeNull();
+  });
+
   it("the switch is on or muted", () => {
     expect(readMuteAsks({ notifications: "muted" })).toEqual({
       notifications: "muted",
@@ -147,7 +183,6 @@ it("each code has its status", () => {
   expect(ASK_ERRORS).toEqual({
     CLUE_NOT_FOUND: 404,
     ASK_ENDED: 409,
-    CLUE_FILLED: 409,
     CANNOT_ASK: 422,
   });
 });

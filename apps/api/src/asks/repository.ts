@@ -1,11 +1,11 @@
 // The rows of `clue_asks` and `clue_ask_mutes`, with what is true around each one now (DESIGN.md D45). Only
-// who asked whom, about which clue and when is stored. That the clue is filled in, that the puzzle is over
+// who asked whom, about which clue, when, and whether it was filled in then is stored. That the clue is filled in, that the puzzle is over
 // and that somebody has gone are read here, every time, and packages/protocol says what they come to
 // (vectors/asks).
 //
 // INV-6: two things are taken out of a puzzle and a board in SQL, so the rest of either never enters the
 // process: a clue's words, and for each square of its word whether it holds anything. Never what it holds.
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, desc, eq, lte, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { schema } from "@crossy/db";
 import { isFilledIn } from "@crossy/protocol";
@@ -137,10 +137,11 @@ export async function writeAsk(
     readonly userId: string;
     readonly askedBy: string;
     readonly clue: ClueRef;
+    readonly wasFilled: boolean;
   },
   now: Date,
 ): Promise<void> {
-  const { gameId, userId, askedBy, clue } = ask;
+  const { gameId, userId, askedBy, clue, wasFilled } = ask;
   await tx
     .delete(asks)
     .where(
@@ -159,7 +160,32 @@ export async function writeAsk(
     clueNumber: clue.number,
     clueDirection: clue.direction,
     askedAt: now,
+    wasFilled,
   });
+}
+
+/**
+ * The person asked has been on a clue and left it: what they were asked about it goes, which is `askGone` said
+ * in SQL.
+ */
+export async function dropVisitedAsks(
+  db: Reader,
+  gameId: string,
+  userId: string,
+  { number, direction }: ClueRef,
+  visited: Date,
+): Promise<void> {
+  await db.delete(asks).where(
+    and(
+      eq(asks.gameId, gameId),
+      eq(asks.userId, userId),
+      // A number no clue could have is no row's, and is compared as one all the same.
+      sql`${asks.clueNumber}::text = ${String(number)}`,
+      eq(asks.clueDirection, direction),
+      asks.wasFilled,
+      lte(asks.askedAt, visited),
+    ),
+  );
 }
 
 /** One ask with what is true around it now, for the person asked and nobody else. */
@@ -190,6 +216,7 @@ export async function asksOf(
       number: asks.clueNumber,
       direction: asks.clueDirection,
       askedAt: asks.askedAt,
+      wasFilled: asks.wasFilled,
       text: sql<string | null>`${clue} ->> 'text'`,
       holds: holdsAt(clue),
       over: isOver,
@@ -255,6 +282,7 @@ export async function asksOf(
         slot: row.askerSlot,
       },
       askedAt: row.askedAt.toISOString(),
+      wasFilled: row.wasFilled,
     },
   }));
 }

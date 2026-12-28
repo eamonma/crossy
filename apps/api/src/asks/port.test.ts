@@ -23,6 +23,7 @@ it("is one request for the room, with who asked whom, the clue, its words and th
     title: "Greg asked you about 36 Down",
     body: "Sharp turn",
     sounds: true,
+    wasFilled: true,
   } as const;
   const gameId = "b1000000-0000-4000-8000-000000000001";
   expect(await carrier.tell({ gameId, ...ask }, DEVICES)).toEqual({
