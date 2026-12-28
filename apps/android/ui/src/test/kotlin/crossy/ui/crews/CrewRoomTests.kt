@@ -31,12 +31,17 @@ import crossy.protocol.Cell
 import crossy.protocol.ClientPuzzle
 import crossy.protocol.Clue
 import crossy.protocol.Clues
+import crossy.protocol.EndgameKeystroke
 import crossy.protocol.GameStatus
+import crossy.protocol.KeystrokesResponse
 import crossy.protocol.Participant
+import crossy.protocol.PicksResponse
 import crossy.protocol.Role
 import crossy.protocol.RouteResult
 import crossy.protocol.ServerMessage
 import crossy.protocol.WelcomeMessage
+import crossy.protocol.WirePersonality
+import crossy.protocol.WireSentence
 import crossy.store.GameStore
 import crossy.ui.CrossyTheme
 import crossy.ui.EndgameHost
@@ -57,6 +62,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h914dp-420dpi")
@@ -115,12 +121,12 @@ class CrewRoomTests {
 
     // MARK: The finish
 
-    private fun finish(vararg seats: String, fontScale: Float = 1f) {
+    private fun finish(vararg seats: String, fontScale: Float = 1f, endgame: EndgameHost = EndgameHost(keystrokes = { RouteResult.Absent }, picks = { RouteResult.Absent })) {
         val store = store(GameStatus.COMPLETED, *seats.map { seat(it) }.toTypedArray())
         show(fontScale) {
             RoomScreen(
                 store = store, puzzle = PUZZLE, roomName = "Room",
-                endgame = EndgameHost(keystrokes = { RouteResult.Absent }, picks = { RouteResult.Absent }),
+                endgame = endgame,
                 crewFinish = androidx.compose.runtime.remember {
                     CrewFinishRoom(model, "g", crew = null, onNext = { nexts += it }, onCrew = { crewsOpened += it })
                 },
@@ -171,6 +177,31 @@ class CrewRoomTests {
         compose.onNodeWithContentDescription(Copy.crews.finish.close).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(Copy.crews.finish.title(names = "Wes")).assertDoesNotExist()
+    }
+
+    /** What everyone was like, the play's controls and the offer share the space under a small phone's board
+     *  (design/post-game/PERSONALITIES.md). */
+    @Test
+    @Config(qualifiers = "w360dp-h616dp-mdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun onASmallPhoneTheOfferAndWhatEveryoneWasLikeBothStand() {
+        Settings.Global.putFloat(ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        val key = WireSentence("wanderer.name", emptyMap())
+        val line = WireSentence("wanderer.lineAll", emptyMap())
+        val events = List(9) { EndgameKeystroke(it, if (it < 5) "maya" else "wes", "A", it.toDouble(), correct = true, first = true) }
+        finish(
+            "maya", "wes", "dot",
+            endgame = EndgameHost(
+                keystrokes = { RouteResult.Ok(KeystrokesResponse(8.0, events, emptyList())) },
+                picks = { RouteResult.Ok(PicksResponse(emptyList(), null, listOf("maya", "wes").map { WirePersonality(it, "wanderer", key, line) })) },
+            ),
+        )
+        val said = Copy.personality.yoursAnyTime(personality = Copy.personality.wanderer.name)
+        val words = compose.onNode(hasContentDescription(said, substring = true)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val play = compose.onNodeWithContentDescription(Copy.endgame.play.start).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithText(Copy.crews.finish.title(names = "Wes and Dot")).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val keep = compose.onNodeWithText(Copy.crews.finish.keep).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("$words, $play, $title, $keep", words.bottom <= play.top && play.bottom <= title.top && keep.bottom <= 616 - 56)
     }
 
     /** The offer may take the bay at the largest text, and never the board. */

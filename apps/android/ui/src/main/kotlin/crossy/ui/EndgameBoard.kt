@@ -43,6 +43,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import crossy.protocol.EndgameKeystroke
 import crossy.store.endgame.PlayLog
+import crossy.ui.personalities.PersonalityLight
+import crossy.ui.personalities.PersonalityPaint
+import crossy.ui.personalities.rememberPersonalityLooks
 
 /** The stage's numbers, in module units of a 36-unit square, and its timings. */
 internal object Stage {
@@ -191,10 +194,11 @@ class StageState(private val log: PlayLog?) {
  * Draw the stage. With a [PlayLog] in [stage], squares come from the keystrokes at the stage's
  * position; without one (a person without the keystrokes, or nothing answered) [letters] is the
  * finished board, each square in the colour of its person in [owners], or in ink where that is not
- * known. [dots] are the squares carrying a pick dot at rest.
+ * known. [dots] are the squares carrying a pick dot at rest. [light] is one person's squares lit on the
+ * finished board, every other one stepped back.
  */
 @Composable
-fun EndgameBoard(
+internal fun EndgameBoard(
     geometry: GridGeometry,
     ground: GridGround,
     log: PlayLog?,
@@ -205,7 +209,9 @@ fun EndgameBoard(
     owners: Map<Int, String> = emptyMap(),
     dots: Set<Int> = emptySet(),
     description: String? = null,
+    light: PersonalityLight? = null,
 ) {
+    val looksNow = rememberPersonalityLooks(light)
     val measurer = rememberTextMeasurer()
     val glyphs = remember(ground) { GlyphCache() }
     val colors = remember(people) { HashMap<String?, androidx.compose.ui.graphics.Color>() }
@@ -254,12 +260,28 @@ fun EndgameBoard(
             glyphs.layouts.getOrPut("$value|$units") {
                 measurer.measure(value, TextStyle(color = color, fontSize = (units * s).toSp(), fontWeight = weight))
             }
+        val looks = looksNow()
+        val litWash = PersonalityPaint.wash(ground)
+        val litInk = PersonalityPaint.litInk(ground).toColor()
         fun colorOf(userId: String?) = colors.getOrPut(userId) { people.colorOf(userId).toColor() }
 
         fun fade(c: Int): Float {
             val at = stage.changedAt[c] ?: return 1f
             val f = ((now - at).toDouble() / Stage.FADE_NANOS).coerceIn(0.0, 1.0)
             return (1 - (1 - f) * (1 - f) * (1 - f)).toFloat()
+        }
+
+        // A square's wash: its owner's, or while one person is lit theirs near solid and everyone else's
+        // stepped back.
+        fun wash(c: Int, origin: Offset, owner: String, alpha: Float) {
+            for (look in looks.all) {
+                val (color, share) = when {
+                    look.light == null -> colorOf(owner) to Stage.WASH_ALPHA
+                    c in look.light.cells -> look.light.color.toColor() to litWash
+                    else -> colorOf(owner) to PersonalityLight.REST_WASH
+                }
+                drawRect(color, origin, Size(cell, cell), alpha = share * look.weight * alpha)
+            }
         }
 
         for (row in 0 until rows) for (col in 0 until cols) {
@@ -278,9 +300,9 @@ fun EndgameBoard(
             val value = if (log != null) standing?.value else letters[c]
             if (standing != null && standing.correct) {
                 val owner = log?.ownerOf(c) ?: standing.userId
-                drawRect(colorOf(owner), origin, Size(cell, cell), alpha = Stage.WASH_ALPHA * fade(c))
+                wash(c, origin, owner, fade(c))
             } else if (log == null && !value.isNullOrEmpty()) {
-                owners[c]?.let { drawRect(colorOf(it), origin, Size(cell, cell), alpha = Stage.WASH_ALPHA) }
+                owners[c]?.let { wash(c, origin, it, 1f) }
             }
             // A shaded circle is the solve board's soft ink wash (CrossyGrid), over the owner's colour and
             // under the ring, the number and the letter.
@@ -304,10 +326,12 @@ fun EndgameBoard(
                 )
             }
             // Every square on the type ladder, as the solve board sets it (design/solve/REBUS.md R24).
-            if (!value.isNullOrEmpty()) {
-                drawSquareValue(value, origin.x, origin.y, unit = s, alpha = if (log != null) fade(c) else 1f) { line, sizePx, tracked ->
-                    glyphs.layouts.getOrPut("$line|$sizePx|$tracked") {
-                        measurer.measure(line, squareValueStyle(ink, sizePx, glyphWeight, tracked) { it.toSp() })
+            if (!value.isNullOrEmpty()) for (look in looks.all) {
+                val isLit = look.light != null && c in look.light.cells
+                val share = look.weight * if (look.light == null || isLit) 1f else PersonalityLight.REST_INK
+                drawSquareValue(value, origin.x, origin.y, unit = s, alpha = share * if (log != null) fade(c) else 1f) { line, sizePx, tracked ->
+                    glyphs.layouts.getOrPut("$line|$sizePx|$tracked|$isLit") {
+                        measurer.measure(line, squareValueStyle(if (isLit) litInk else ink, sizePx, glyphWeight, tracked) { it.toSp() })
                     }
                 }
             }
@@ -333,7 +357,7 @@ fun EndgameBoard(
         for ((c, number) in geometry.numbers) {
             if (c in geometry.blocks) continue
             val layout = glyph(number.toString(), GridModule.NUMBER_FONT_SIZE, board.number.toColor(), null)
-            drawText(layout, topLeft = Offset((c % cols) * cell + GridModule.NUMBER_LEADING * s, (c / cols) * cell + 1f))
+            drawText(layout, color = if (looks.isLit(c)) litInk else androidx.compose.ui.graphics.Color.Unspecified, topLeft = Offset((c % cols) * cell + GridModule.NUMBER_LEADING * s, (c / cols) * cell + 1f))
         }
 
         // The flash: the actor's colour over the square, fading out.
@@ -373,12 +397,13 @@ fun EndgameBoard(
             }
         }
 
-        // The pick dots, at rest only.
-        if (stage.atRest && lit.isEmpty()) {
+        // The pick dots, at rest only, and not while one person's squares are lit.
+        val unlit = looks.unlit
+        if (stage.atRest && lit.isEmpty() && unlit > 0f) {
             for (c in dots) {
                 if (c in geometry.blocks) continue
                 drawCircle(
-                    ink.copy(alpha = Stage.DOT_ALPHA),
+                    ink.copy(alpha = Stage.DOT_ALPHA * unlit),
                     Stage.DOT_RADIUS * s,
                     Offset((c % cols) * cell + cell - Stage.DOT_INSET * s, (c / cols) * cell + Stage.DOT_INSET * s),
                 )

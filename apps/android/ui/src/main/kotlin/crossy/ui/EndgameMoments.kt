@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -101,6 +102,8 @@ internal fun MomentsBay(
     onOpenWord: (RowWord) -> Unit = {},
     /** One line under the last moment, in sight while the finished board is what is chosen, as at first. */
     foot: String? = null,
+    /** What stands before the moments and scrolls with them; the moments then say what they are. */
+    head: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val tokens = ground.tokens
@@ -108,7 +111,9 @@ internal fun MomentsBay(
     val muted = tokens.number.toColor()
     val scroll = rememberScrollState()
     // What comes up under the list takes its room from below.
-    if (foot != null && current == moments.lastOrNull()?.row) LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    val atEnd = current == moments.lastOrNull()?.row
+    if (head == null && foot != null && atEnd) LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    if (head != null && atEnd) LaunchedEffect(Unit) { scroll.scrollTo(0) }
     Column(modifier = modifier.semantics { isTraversalGroup = true }) {
         Column(
             modifier = Modifier
@@ -119,6 +124,15 @@ internal fun MomentsBay(
                 .semantics { contentDescription = Copy.endgame.moments.name },
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            if (head != null) {
+                head()
+                if (moments.any { it.pick != null }) {
+                    Text(
+                        Copy.endgame.moments.name, style = EndgameType.time, color = muted,
+                        modifier = Modifier.padding(start = 8.dp, top = 14.dp).semantics { heading() },
+                    )
+                }
+            }
             for (moment in moments) {
                 val chosen = moment.row == current
                 val time = clockDigits(moment.seconds)
