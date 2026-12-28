@@ -6,7 +6,7 @@ import { useCallback, useMemo } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { Direction } from "@crossy/engine";
 import { Copy } from "@crossy/copy/web";
-import type { Puzzle } from "../domain/types";
+import type { Clue, Puzzle } from "../domain/types";
 import type { GameStore } from "../store/gameStore";
 import type { BoardDuck, BoardFlare } from "../ui/CrosswordGrid";
 import { duckForward } from "../ui/duck";
@@ -20,13 +20,15 @@ import { FlareLine } from "./FlareLine";
 import { sentLine } from "./lines";
 import { mayFlare } from "./target";
 import { CALL_KEY, useCall } from "./useCall";
-import type { CallSource } from "./useCall";
+import type { Call, CallSource } from "./useCall";
 import { useRoomFlare } from "./useRoomFlare";
 
 type Cursor = { readonly cell: number; readonly direction: Direction };
 
 /** How long the sender's quiet line and the hold hint stay (F3, F5). */
-const QUIET_LINE_MS = 2500;
+export const QUIET_LINE_MS = 2500;
+/** The sender's line. */
+export const SENT_TOAST = "flare-sent";
 
 const NOTHING: ReadonlySet<number> = new Set();
 
@@ -48,6 +50,10 @@ export interface LiveFlare {
   /** The call key on the board (F6): true when taken. */
   keyDown(key: string, repeat: boolean): boolean;
   keyUp(key: string): boolean;
+  /** Call the room to a held clue (ASKING.md A7). */
+  readonly toClue: Call["toClue"];
+  /** The sender's rest: neither the button nor the menu sends (F5). */
+  readonly resting: boolean;
 }
 
 export function useLiveFlare(opts: {
@@ -67,6 +73,9 @@ export function useLiveFlare(opts: {
   /** Your initial and wire colour, for the button's face (F1); the colour is null until the
    * first snapshot names it. */
   readonly self: { readonly initial: string; readonly color: string | null };
+  /** Draw the sender's line another way, with the faces of those who are away (ASKING.md A8). False: it
+   * has nothing to add. */
+  readonly onSent?: (word: Clue) => boolean;
 }): LiveFlare {
   const { store, puzzle, cursor, isDark, reduced, boardRef, moveTo } = opts;
   const duck = useBoardDuck(reduced);
@@ -109,12 +118,13 @@ export function useLiveFlare(opts: {
         duration: QUIET_LINE_MS,
       }),
     onSent: (word) => {
-      toast({
-        id: "flare-sent",
-        tone: "neutral",
-        message: sentLine(word),
-        duration: QUIET_LINE_MS,
-      });
+      if (opts.onSent?.(word) !== true)
+        toast({
+          id: SENT_TOAST,
+          tone: "neutral",
+          message: sentLine(word),
+          duration: QUIET_LINE_MS,
+        });
       // F5: one light haptic on a phone, where the browser has one.
       if (typeof navigator !== "undefined" && "vibrate" in navigator)
         navigator.vibrate(10);
@@ -195,6 +205,8 @@ export function useLiveFlare(opts: {
     duckPhase: duck.phase ?? undefined,
     keyDown: (key, repeat) => call.keyDown(key, repeat),
     keyUp: (key) => call.keyUp(key),
+    toClue: call.toClue,
+    resting: call.state.kind === "resting",
   };
 }
 

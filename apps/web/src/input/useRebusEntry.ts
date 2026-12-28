@@ -40,8 +40,6 @@ export interface RebusRoom {
   key(key: string, shift: boolean, repeat?: boolean): boolean;
   /** The Rebus key: opens an entry on the cursor's square, or writes the open one (R1, R12). */
   press(): void;
-  /** A held square (R2): writes any open entry, then opens one there. */
-  hold(cell: number): void;
   /** Before any move that is not a key (a click, a clue jump): write and close (R13). */
   leave(): void;
   /** A press on the entry or its square: keep the opening value to add to it (R18). */
@@ -133,13 +131,6 @@ export function useRebusEntry({
         return;
       }
       key("Enter", false);
-    },
-    hold: (cell) => {
-      if (!enabled) return;
-      leaveNow();
-      select({ ...env().selection, cell });
-      setEntry(openRebus(cell, values.get(cell) ?? null));
-      setFull(0);
     },
     leave: leaveNow,
     keep: () => {

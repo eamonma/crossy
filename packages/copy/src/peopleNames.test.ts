@@ -22,6 +22,7 @@ const LOOKS_FOR_NAMES = "apps/slop/src/shown.ts";
 const SAYS_INITIALS = [
   "packages/long-player/src/names.ts",
   "apps/ios/Sources/CrossyLongPlayer/Names.swift",
+  "apps/android/longplayer/src/main/kotlin/crossy/longplayer/Names.kt",
 ];
 
 const cuts = (source: string): string[] =>

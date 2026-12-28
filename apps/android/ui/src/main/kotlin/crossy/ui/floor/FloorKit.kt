@@ -57,19 +57,19 @@ internal class FloorSolid(shape: FloorShape) {
 }
 
 /** What there is on the chip for every floor. Made and used on [FloorShop]'s thread alone. */
-internal class FloorKit(private val steps: FloorSteps, sources: Map<String, FloorShaders.Source> = SOURCES) {
+internal class FloorKit(private val steps: FloorSteps, sources: Map<String, FloorShaders.Source>) {
     enum class Name(val samplers: List<String>) {
         GROUND(listOf("uCaustic")), SHADE(emptyList()),
-        SLAB(listOf("uCaustic", "uField", "uBlocks", "uWords", "uPictures", "uSquares")), SOLID(listOf("uCaustic")),
+        SLAB(listOf("uCaustic", "uField", "uBlocks", "uPictures", "uSquares")), SOLID(listOf("uCaustic")),
         THROWN(listOf("uPictures")), FIGURE(listOf("uPictures")), COPY(listOf("uScene")), GEM(listOf("uScene", "uBoard")),
         FIELD(listOf("uSquares")), BLOCKS(listOf("uSquares")),
 
-        // The crystal's shoulder drawn finer, and the light and shade it throws on the floor.
-        EDGE(listOf("uScene", "uBoard")), CAUSTIC(emptyList()), KEPT(emptyList()), SOFT(listOf("uNet")),
+        // What is on the back of a puzzle, the crystal's shoulder drawn finer, and the light and shade it throws on the floor.
+        BACK(listOf("uShape", "uCoat")), EDGE(listOf("uScene", "uBoard")), CAUSTIC(emptyList()), KEPT(emptyList()), SOFT(listOf("uNet")),
         ;
 
         val key = name.lowercase()
-        val isFinish: Boolean get() = this >= EDGE
+        val isFinish: Boolean get() = this >= BACK
     }
 
     private val sources = HashMap(sources)
@@ -88,6 +88,8 @@ internal class FloorKit(private val steps: FloorSteps, sources: Map<String, Floo
         private set
     lateinit var crystal: FloorSolid
         private set
+    lateinit var plate: FloorSolid
+        private set
 
     fun has(name: Name): Boolean = name in made
     fun program(name: Name): FloorProgram = made.getValue(name)
@@ -103,6 +105,7 @@ internal class FloorKit(private val steps: FloorSteps, sources: Map<String, Floo
         dome = FloorSolid(FloorShapes.dome())
         button = FloorSolid(FloorShapes.button())
         crystal = FloorSolid(FloorShapes.crystal())
+        plate = FloorSolid(FloorShapes.plate())
     }
 
     /** One program. It throws what kept it from being. */
@@ -114,7 +117,7 @@ internal class FloorKit(private val steps: FloorSteps, sources: Map<String, Floo
         val SOURCES: Map<String, FloorShaders.Source> = with(FloorShaders) {
             mapOf(
                 "ground" to ground, "shade" to shade, "slab" to slab, "solid" to solid, "thrown" to thrown, "figure" to figure, "copy" to copy,
-                "gem" to gem, "field" to field, "blocks" to blocks, "edge" to edge, "caustic" to caustic, "kept" to kept, "soft" to soft,
+                "gem" to gem, "field" to field, "blocks" to blocks, "back" to back, "edge" to edge, "caustic" to caustic, "kept" to kept, "soft" to soft,
             )
         }
     }
@@ -122,7 +125,7 @@ internal class FloorKit(private val steps: FloorSteps, sources: Map<String, Floo
 
 /** The one thread that has the graphics chip, with the kit it has made on it. The picture on the crew's page and the
  *  floor itself share one, so the floor opens with its shaders ready. The last to leave takes it down, a while after. */
-internal class FloorShop private constructor(private val sources: Map<String, FloorShaders.Source>) {
+internal class FloorShop private constructor(private val sources: Map<String, FloorShaders.Source>?) {
     enum class State { MAKING, READY, WHOLE, FAILED, CLOSED }
 
     val steps = FloorSteps()
@@ -147,7 +150,8 @@ internal class FloorShop private constructor(private val sources: Map<String, Fl
         handler.post {
             val isMade = runCatching {
                 egl = steps.step("context") { FloorEgl() }
-                kit = FloorKit(steps, sources)
+                // Written out here, away from the main thread, unless a test has others.
+                kit = FloorKit(steps, sources ?: FloorKit.SOURCES)
                 kit.shapes()
                 for (name in FloorKit.Name.entries) if (!name.isFinish) kit.make(name)
             }.isSuccess
@@ -225,7 +229,7 @@ internal class FloorShop private constructor(private val sources: Map<String, Fl
         private var open: FloorShop? = null
 
         /** The one there is, or a new one. Whoever takes it leaves it again. Main thread. */
-        fun take(sources: Map<String, FloorShaders.Source> = FloorKit.SOURCES): FloorShop {
+        fun take(sources: Map<String, FloorShaders.Source>? = null): FloorShop {
             // One that could not be made, or that was made of others, is no good to the next.
             val shop = open?.takeIf { it.state != State.FAILED && it.sources === sources } ?: FloorShop(sources).also {
                 open?.forget()

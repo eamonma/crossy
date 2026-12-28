@@ -116,7 +116,12 @@ function Home() {
     </div>
   );
 }
+const BEARER = {
+  getToken: () => Promise.resolve("t"),
+  refresh: () => Promise.resolve(null),
+};
 const went = {
+  asked: vi.fn(),
   room: vi.fn(),
   crew: vi.fn(),
   wait: vi.fn((): Promise<string | null> => Promise.resolve(null)),
@@ -125,6 +130,7 @@ async function open(
   node: React.ReactNode,
   answers: Answers,
   board = false,
+  reader = maya(),
 ): Promise<{ page: Screen; calls: string[] }> {
   const { calls } = stubApi({
     "GET /crews": { json: { crews: [crew()] } },
@@ -138,15 +144,19 @@ async function open(
     <SidebarProvider>
       <TooltipProvider>
         <CrewsDeskProvider
-          identity={maya()}
+          identity={reader}
           apiBase="https://api.test"
-          bearer={{
-            getToken: () => Promise.resolve("t"),
-            refresh: () => Promise.resolve(null),
-          }}
+          bearer={BEARER}
           epoch="1"
         >
           <InvitationsProvider
+            you="maya"
+            guest={false}
+            apiBase="https://api.test"
+            bearer={BEARER}
+            open={null}
+            rooms={null}
+            onAsked={went.asked}
             epoch="1"
             board={board}
             onRoom={went.room}

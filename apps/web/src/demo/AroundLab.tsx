@@ -131,6 +131,13 @@ export default function AroundLab({ params }: { params: URLSearchParams }) {
       epoch="lab"
     >
       <InvitationsProvider
+        you={room.selfId}
+        guest={false}
+        apiBase=""
+        bearer={BEARER}
+        open="around"
+        rooms={null}
+        onAsked={() => {}}
         epoch="lab"
         board
         onRoom={() => {}}

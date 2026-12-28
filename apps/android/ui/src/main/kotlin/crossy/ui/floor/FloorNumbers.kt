@@ -18,11 +18,19 @@ import crossy.floor.crystalPose
 import crossy.floor.dim
 import crossy.floor.domePose
 import crossy.floor.footOf
+import crossy.floor.frontHalf
+import crossy.floor.hand
 import crossy.floor.highOf
+import crossy.floor.inGlass
 import crossy.floor.largeOf
+import crossy.floor.lying
 import crossy.floor.pictured
 import crossy.floor.plays
 import crossy.floor.turnedBack
+import crossy.longplayer.Numbers
+import crossy.longplayer.Sides
+import crossy.longplayer.heldHalf
+import crossy.longplayer.sidesOf
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -79,6 +87,13 @@ internal class FloorNumbers {
         private set
     val isUp: Boolean get() = held.count > 0
 
+    /** The back of the puzzle in the hand is to the reader: how it is lit, and which it is, or null for the clay alone. */
+    var isOver = false
+        private set
+    var back: Int? = null
+        private set
+    val backLight = FloatArray(FloorBackLight.NUMBERS)
+
     /** How many chairs there are, and whether the bell is there with its foot, its dome and its button. */
     var chairs = 0
         private set
@@ -89,22 +104,27 @@ internal class FloorNumbers {
     var fades = false
         private set
 
-    /** [kinds]: the animals whose pictures have come, and the layer each is in. [layers]: how many puzzles the chip has
+    /** [back]: which back the puzzle in the hand has (FloorShelf), and how far that has come up on its clay. [kinds]: the animals whose pictures have come, and the layer each is in. [layers]: how many puzzles the chip has
      *  room for. Where there are more the first solved are white. */
     fun fill(
-        world: FloorWorld, look: FloorLook, puzzles: List<FloorPuzzle?>, chairs: List<FloorChair>, kinds: Map<String, Int>, hasWords: Boolean,
-        layers: Int = LAYERS,
+        world: FloorWorld, look: FloorLook, puzzles: List<FloorPuzzle?>, chairs: List<FloorChair>, kinds: Map<String, Int>,
+        layers: Int = LAYERS, back: Int? = null, backThere: Float = 1f,
     ) {
         for (part in arrayOf(shades, slabs, held, solids, thrown, figures, inFront)) part.clear()
         val light = world.light
         sun = light.sun
         isDark = look.isDark
-        fillPage(world, light, look, chairs, kinds, hasWords)
+        fillPage(world, light, look, chairs, kinds)
         fillSlabs(world, look, puzzles, blankBelow(puzzles.size, layers))
         val furniture = FloorFurniture(world.table.radius, chairs.take(CHAIRS).map { it.turn })
         fillSolids(world, look, chairs, furniture)
         fillFigures(world, look, light, kinds, furniture)
-        if (isUp) fillBoard(light, look)
+        if (!isUp) return
+        val held = world.held!!
+        isOver = held.isOver
+        this.back = back
+        if (isOver) FloorBackLight.fill(backLight, world.crystalPose.turn, look.isDark, backHalf(world).let { V2(it.wide.toFloat(), it.tall.toFloat()) }, if (back == null) 0f else backThere)
+        else fillBoard(light, look)
     }
 
     // The page
@@ -118,7 +138,7 @@ internal class FloorNumbers {
     }
     private fun put(v: V3, w: Float = 0f) = put(v.x, v.y, v.z, w)
 
-    private fun fillPage(world: FloorWorld, light: FloorLight, look: FloorLook, chairs: List<FloorChair>, kinds: Map<String, Int>, hasWords: Boolean) {
+    private fun fillPage(world: FloorWorld, light: FloorLight, look: FloorLook, chairs: List<FloorChair>, kinds: Map<String, Int>) {
         val camera = world.camera
         val frame = world.frame
         val size = frame.size
@@ -144,17 +164,20 @@ internal class FloorNumbers {
         put(pose.at, pose.size)
         put(world.glow, world.gathers)
         put(pose.turn.x, pose.turn.y, pose.turn.z, pose.turn.w)
-        val isUp = (world.held?.up ?: 0f) > UP
-        put(if (isUp) 1f else 0f, if (world.held?.isOver == true) -1f else 1f, world.dim, 0f)
+        val isOver = world.held?.isOver == true
+        val shows = if (isOver) backHalf(world).let { max(it.wide, it.tall) }.toFloat() / FloorBackLight.SHARE else 1f
+        holds = at
+        put(world.inGlass, if (isOver) -1f else 1f, world.dim, shows)
+        val front = world.inHand.half / world.frontHalf
         val picture = world.playing?.picture ?: 0f
         val star = if (picture > 0) star(world, kinds) else null
         if (star != null) {
             val (where, wide) = world.pictured
             put(where.x / size.x * 2 - 1, 1 - where.y / size.y * 2, wide / size.x, wide / size.y)
-            put(picture, star.toFloat(), if (hasWords) 1f else 0f, 0f)
+            put(picture, star.toFloat(), front, 0f)
         } else {
             put(0f, 0f, 1f, 1f)
-            put(0f, 0f, if (hasWords) 1f else 0f, 0f)
+            put(0f, 0f, front, 0f)
         }
         for (colour in arrayOf(look.ground, look.far, look.shade, look.paper, look.block, look.clay, look.notch, look.seat)) put(colour)
         for (colour in look.people) put(colour)
@@ -166,6 +189,14 @@ internal class FloorNumbers {
         for (i in 0 until CHAIRS) put(chairs.getOrNull(i)?.let { colourOf(it, look) } ?: V3.ZERO)
         put(min(CHAIRS, chairs.size).toFloat(), 0f, 0f, 0f)
         check(at == PAGE)
+    }
+
+    private var holds = 0
+
+    /** The crystal as it is with nothing in it. For the tests, which see by that where a puzzle is. */
+    internal fun emptyHand() {
+        page[holds] = 0f
+        held.clear()
     }
 
     private fun fillBoard(light: FloorLight, look: FloorLook) {
@@ -210,7 +241,8 @@ internal class FloorNumbers {
                 part.put(first.toFloat(), (puzzle?.stone?.cols ?: 0).toFloat(), (puzzle?.stone?.rows ?: 0).toFloat(), there)
             val here = world.here[i]
             val held = world.held
-            if (held != null && held.slab == i && held.up > UP) {
+            if (held != null && held.slab == i) {
+                // In the crystal, square on for that to look at.
                 this.held.begin()
                 this.held.put(0f, 0f, 0f, world.painted[i])
                 if (held.isOver) this.held.put(0f, 1f, 0f, 0f) else this.held.put(Quat.NONE)
@@ -218,6 +250,26 @@ internal class FloorNumbers {
                 this.held.put(1 / max(slab.size.x, slab.size.y), held.along, held.settled, count)
                 this.held.put(world.behind, 0f)
                 squares(this.held, 1f)
+                // And on the crystal's foot, until that has it to itself.
+                val lies = world.lying(i)
+                val dark = (if (look.isDark) 0.7f else 0.42f) * lies.shade
+                if (dark > 0) {
+                    shades.begin()
+                    shades.put(slab.middle.x + 0.02f, -slab.middle.y - 0.035f, -0.074f, -world.rocking[i].turn)
+                    // Soft at first, as what throws it is still high.
+                    shades.put(slab.size.x, slab.size.y, 0.045f + 0.2f * (1 - lies.shade), dark)
+                }
+                val there = 1 - ((held.up - 0.35f) / 0.15f).coerceIn(0f, 1f)
+                if (there > 0) {
+                    slabs.begin()
+                    slabs.put(lies.at, world.painted[i])
+                    slabs.put(lies.turn)
+                    slabs.put(slab.size.x, slab.size.y, layer, keeps)
+                    slabs.put(lies.size, held.along, held.settled, count)
+                    slabs.put(0f, 0f, 0f, 1f)
+                    squares(slabs, there)
+                    if (there < 1) fades = true
+                }
             } else if (here > 0.01f) {
                 val rocking = world.rocking[i]
                 val playing = world.plays(i)
@@ -381,6 +433,14 @@ internal class FloorNumbers {
 
         /** How far each of the bell's shades is moved, how soft it is, how dark, and how wide, in the foot's radii. */
         private val BELL_SHADES = arrayOf(floatArrayOf(0.05f, 0.14f, 0.34f, 2.04f), floatArrayOf(0.3f, 0.3f, 0.26f, 1.7f))
+
+        /** Half the sides of the back of the puzzle in the hand, in the crystal's radii. At rest it is as large on the screen as
+         *  the front is there, through the glass, and it comes to that as it turns. */
+        fun backHalf(world: FloorWorld): Sides {
+            val held = world.held ?: return Sides(0.0, 0.0)
+            val stone = world.plan.stones[held.slab]
+            return heldHalf(sidesOf(stone.rows, stone.cols), (world.frame.focal / world.hand.radius).toDouble(), held.turn.toDouble())
+        }
 
         /** From here up a puzzle is in the crystal, and not in its place. */
         private const val UP = 0.02f

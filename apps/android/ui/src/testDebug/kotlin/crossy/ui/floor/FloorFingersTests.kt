@@ -6,6 +6,7 @@ import crossy.floor.V2
 import crossy.floor.bellSeen
 import crossy.floor.hand
 import crossy.floor.isUp
+import crossy.floor.lying
 import crossy.floor.stand
 import crossy.floor.takeUp
 import crossy.floor.tableSeen
@@ -24,7 +25,7 @@ import org.junit.jupiter.api.Test
 /** What each finger on the floor takes hold of and does, as iOS FloorSurface has it. */
 class FloorFingersTests {
     private val laid = FloorFixture.laid(25)
-    private val world = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(FloorLook(GridGround.STUDIO).people) }).apply {
+    private val world = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(FloorLook(GridGround.STUDIO).people) }, laid.inHand).apply {
         frame = FloorFrame(V2(411f, 914f), top = 116f, left = 12f, bottom = 136f, right = 12f)
         stand(laid.standing())
         canOpen = laid.puzzles.map { it!!.opens }
@@ -257,5 +258,27 @@ class FloorFingersTests {
         tap(at)
         assertTrue(sight.hasSound)
         assertEquals(false, world.held?.isReleased)
+    }
+
+    /** A finger that comes down on it as it goes is enough. */
+    @Test
+    fun `a puzzle on its way home is caught, and one that is pressed beside is let go`() {
+        fun falling(): V2 {
+            world.takeUp6()
+            fingers.down(0, V2(6f, 160f), time)
+            run(0.05)
+            fingers.up(0, time)
+            run(0.15)
+            assertTrue(world.held!!.isReleased)
+            return world.lying(6).at.let { world.camera.see(it, world.frame).at }
+        }
+        tap(falling(), long = 0.05)
+        assertTrue(world.isUp(6), "caught")
+        run(2.0)
+        assertEquals(6, world.held?.slab)
+        falling()
+        tap(V2(8f, 160f), long = 0.05)
+        run(2.0)
+        assertNull(world.held)
     }
 }

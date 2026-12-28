@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +75,9 @@ internal fun FloorCard(said: FloorSaid, isDark: Boolean, modifier: Modifier = Mo
 @Composable
 private fun FloorCardWords(said: FloorSaid) {
     val ink = Color(0xFF141414)
+    // Beside the bell on the smallest phone a date takes three lines in the largest words. In others two are enough, and a
+    // puzzle in the hand is clear of the card.
+    val most = if (LocalDensity.current.fontScale > 1.3f) 3 else 2
     Text(
         said.title, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = ink, textAlign = TextAlign.Center, maxLines = 2,
         overflow = TextOverflow.Ellipsis, style = Digits,
@@ -81,8 +85,7 @@ private fun FloorCardWords(said: FloorSaid) {
     for (line in said.lines) {
         Text(
             line, fontSize = 15.sp, lineHeight = 20.sp, color = ink.copy(alpha = 0.78f), textAlign = TextAlign.Center,
-            // Beside the bell on the smallest phone, in the largest words, a date takes three.
-            maxLines = 3, overflow = TextOverflow.Ellipsis, style = Digits,
+            maxLines = most, overflow = TextOverflow.Ellipsis, style = Digits,
         )
     }
 }

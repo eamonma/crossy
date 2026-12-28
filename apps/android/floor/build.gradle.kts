@@ -10,10 +10,11 @@ kotlin { jvmToolchain(21) }
 
 dependencies {
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotlinx.serialization.json)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-// FloorPurityTest reads this build file and the sources, outside the classpath Gradle fingerprints.
+// FloorPurityTest reads this build file and the sources, and FloorRoundTests vectors/puzzle-in-hand, outside the classpath Gradle fingerprints.
 tasks.test {
     useJUnitPlatform()
     inputs.file(project.file("build.gradle.kts"))
@@ -21,5 +22,8 @@ tasks.test {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(project.file("src/main"))
         .withPropertyName("floorSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(rootProject.file("../../vectors/puzzle-in-hand"))
+        .withPropertyName("puzzleInHandVectors")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }

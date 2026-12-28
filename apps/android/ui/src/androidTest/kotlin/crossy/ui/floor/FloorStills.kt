@@ -2,11 +2,14 @@ package crossy.ui.floor
 
 import android.graphics.Bitmap
 import androidx.test.platform.app.InstrumentationRegistry
+import crossy.floor.FloorFrame
 import crossy.floor.FloorWorld
 import crossy.floor.V2
 import crossy.floor.hand
+import crossy.floor.letGoHand
 import crossy.floor.pressBell
 import crossy.floor.pressHand
+import crossy.floor.putBack
 import crossy.floor.raiseTable
 import crossy.floor.setSound
 import crossy.floor.tableSeen
@@ -34,7 +37,6 @@ class FloorStills {
     )
 
     private val only: String? = InstrumentationRegistry.getArguments().getString("stills")
-    private val folder = File(FloorBench.context.getExternalFilesDir(null), "stills").apply { mkdirs() }
 
     private fun both(name: String, count: Int, pose: FloorWorld.() -> Unit) =
         listOf(false, true).map { Still("$name-${if (it) "night" else "day"}", count, it, pose = pose) }
@@ -139,7 +141,7 @@ class FloorStills {
         for (still in counts + held + table + turning + kept + going + swing + hint + bell + sun + playing) {
             if (only !in still.name && only != "all") continue
             val bench = FloorBench(still.count, still.isDark)
-            bench.press(FloorPressed("November 30, 2026", listOf("You", "Ivo", "Sena Aydın", "Tomas"), "189 squares"))
+            if ("back" in still.name) bench.back(FloorBack(FloorWords(FloorFixture.PEOPLE, FloorFixture.YOU).back(FloorFixture.answer(25).tiles.getValue(7)), still.isDark))
             write(bench.draw(bench.world(still.pose), chairs = still.chairs), still.name)
             bench.close()
         }
@@ -157,5 +159,120 @@ class FloorStills {
         }
     }
 
-    private fun write(picture: Bitmap, name: String) = File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    /** The hard backs in the hand, on two sizes of phone, and one of them turned. */
+    @Test
+    fun backs() {
+        assumeTrue("not asked for", only == "backs" || only == "all")
+        val answer = FloorHard.answer
+        val laid = FloorLaid.of(answer.stones, answer.tiles)
+        val large = FloorBench.FRAME.copy(size = V2(440f, 956f))
+        val small = FloorBench.FRAME.copy(size = V2(320f, 640f), top = 96f)
+        for (isDark in listOf(false, true)) for (isLong in listOf(false, true)) {
+            val words = FloorWords(FloorHard.people(isLong), FloorFixture.YOU)
+            val bench = FloorBench(answer.stones.size, isDark, animals = false, laid = laid)
+            for ((i, id) in FloorHard.IDS.withIndex()) {
+                if (isLong && id !in listOf("nine", "twelve", "eight", "four")) continue
+                bench.back(FloorBack(words.back(answer.tiles.getValue(i + 1)), isDark))
+                val name = "back-$id${if (isLong) "-long" else ""}-${if (isDark) "night" else "day"}"
+                fun over(frame: FloorFrame) = bench.world {
+                    this.frame = frame
+                    runOut()
+                    takeUp(i)
+                    run(3f)
+                    turnOver()
+                    run(4f)
+                }
+                val chairs = FloorChair.of(words.people, words.you)
+                val world = over(large)
+                write(bench.draw(world, scale = 3f, chairs = chairs), name)
+                if (id in listOf("four", "nine", "mini")) write(bench.draw(over(small), chairs = chairs), "$name-small")
+                if (id != "four" || isLong) continue
+                // From its front to its back under a finger, growing as it turns.
+                world.turnOver()
+                world.run(4f)
+                world.pressHand(world.hand.middle)
+                for ((step, degrees) in listOf(0, 45, 75, 85, 95, 105, 120, 139, 180, 220).withIndex()) {
+                    world.turnHand(V2(world.hand.radius * 0.92f * (degrees * Math.PI / 180).toFloat(), 0f))
+                    world.step(1f / 120)
+                    write(bench.draw(world, chairs = chairs), "back-over-$step-${if (isDark) "night" else "day"}")
+                }
+                world.letGoHand(V2.ZERO, wasTap = false)
+                world.run(4f)
+                // As far past its back as a finger takes it, and back.
+                for (step in 0..7) {
+                    world.pressHand(world.hand.middle)
+                    world.turnHand(V2(world.hand.radius * (0.1f * (step - 1)), world.hand.radius * 0.06f * (step - 4)))
+                    world.step(1f / 120)
+                    write(bench.draw(world, chairs = chairs), "back-turning-$step-${if (isDark) "night" else "day"}")
+                    world.letGoHand(V2.ZERO, wasTap = false)
+                    world.run(4f)
+                }
+            }
+            bench.close()
+        }
+    }
+
+    /** What a hand does with a puzzle, by frames: tipped on its back and on its front, on round, and home from each. */
+    @Test
+    fun hand() {
+        assumeTrue("not asked for", only == "hand" || only == "all")
+        val answer = FloorHard.answer
+        val laid = FloorLaid.of(answer.stones, answer.tiles)
+        val words = FloorWords(FloorHard.people(false), FloorFixture.YOU)
+        val chairs = FloorChair.of(words.people, words.you)
+        for (isDark in listOf(false, true)) {
+            val bench = FloorBench(answer.stones.size, isDark, animals = false, laid = laid)
+            val slab = FloorHard.IDS.indexOf("four")
+            bench.back(FloorBack(words.back(answer.tiles.getValue(slab + 1)), isDark))
+            val when_ = if (isDark) "night" else "day"
+            fun up(isOver: Boolean) = bench.world {
+                takeUp(slab)
+                run(3f)
+                if (isOver) turnOver()
+                run(4f)
+            }
+            fun strip(name: String, world: FloorWorld, frames: Int, each: Float) {
+                for (i in 0 until frames) {
+                    write(bench.draw(world, chairs = chairs), "hand-$name-%02d-$when_".format(i))
+                    world.run(each)
+                }
+            }
+            // Up and down, where a finger has it. Up tips the top toward the reader or away the same way on both sides.
+            for (isOver in listOf(false, true)) {
+                val world = up(isOver)
+                world.pressHand(world.hand.middle)
+                for ((i, y) in listOf(-0.7f, -0.35f, 0f, 0.35f, 0.7f).withIndex()) {
+                    world.turnHand(V2(0f, world.hand.radius * y))
+                    world.run(0.05f)
+                    write(bench.draw(world, chairs = chairs), "hand-${if (isOver) "tip-back" else "tip-front"}-%02d-$when_".format(i))
+                }
+            }
+            // From the back on round to the front, let go two thirds of the way.
+            val round = up(true)
+            round.pressHand(round.hand.middle)
+            for (i in 0..5) {
+                round.turnHand(V2(round.hand.radius * 0.92f * 0.4f * i, 0f))
+                round.run(0.05f)
+                write(bench.draw(round, chairs = chairs), "hand-round-%02d-$when_".format(i))
+            }
+            round.letGoHand(V2(300f, 0f), wasTap = false)
+            strip("round-on", round, 8, 0.09f)
+            for ((name, isOver) in listOf("home-front" to false, "home-back" to true)) {
+                val world = up(isOver)
+                world.putBack()
+                strip(name, world, 14, 0.05f)
+            }
+            // With less motion it sinks, and does not swing.
+            val calm = up(true)
+            calm.isCalm = true
+            calm.putBack()
+            strip("home-calm", calm, 14, 0.05f)
+            bench.close()
+        }
+    }
+
+    companion object {
+        val folder = File(FloorBench.context.getExternalFilesDir(null), "stills").apply { mkdirs() }
+        fun write(picture: Bitmap, name: String) = File(folder, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }

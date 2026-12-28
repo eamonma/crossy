@@ -7,6 +7,7 @@ package crossy.ui.floor
 
 import android.opengl.GLES30
 import crossy.floor.V3
+import crossy.longplayer.Baked
 import crossy.ui.floor.FloorKit.Name
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -30,8 +31,8 @@ internal class FloorRenderer(private val shop: FloorShop) {
     private val pictures = stack(GLES30.GL_RGBA8, FloorPicture.SIDE, KINDS)
     private var arePicturesFresh = false
 
-    /** The words on the back of the puzzle that is up. */
-    private val words = texture(GLES30.GL_RGBA8, FloorPicture.WORDS_SIDE, FloorPicture.WORDS_SIDE, levels(FloorPicture.WORDS_SIDE))
+    /** The backs of puzzles in the hand, once there is one. */
+    private var backs: FloorBacks? = null
 
     /** The puzzle in the hand, square on, for the crystal to look at. */
     private var board: FloorSheet? = null
@@ -106,12 +107,15 @@ internal class FloorRenderer(private val shop: FloorShop) {
         arePicturesFresh = true
     }
 
-    /** The words on the back of the puzzle that is up. */
-    fun press(picture: ByteBuffer) {
-        val side = FloorPicture.WORDS_SIDE
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, words)
-        GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, side, side, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, picture.duplicate().rewind())
-        GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
+    /** A back that has been baked, by the number it is known by from now on. */
+    fun keep(id: Int, baked: Baked) = backs().keep(id, baked)
+    fun drop(id: Int) = backs().drop(id)
+    private fun backs() = backs ?: FloorBacks(kit).also { backs = it }
+
+    /** The back alone, as the crystal is given it to look at, to be read back (from the bottom row up). */
+    fun readBack(id: Int?, light: FloatArray): ByteBuffer = backs().run {
+        draw(id, light, nothing)
+        read()
     }
 
     // A frame
@@ -126,7 +130,9 @@ internal class FloorRenderer(private val shop: FloorShop) {
         send(now)
         paint()
         gather(now)
-        if (now.isUp) drawBoard(now)
+        // A chip that cannot draw what is on a back draws the clay it is made of.
+        val back = backs?.takeIf { now.isUp && now.isOver && kit.has(Name.BACK) }
+        if (back != null) back.draw(now.back, now.backLight, nothing) else if (now.isUp) drawBoard(now)
 
         read(0)
         scene.take()
@@ -162,8 +168,9 @@ internal class FloorRenderer(private val shop: FloorShop) {
         GLES30.glDepthMask(false)
         bind(0, GLES30.GL_TEXTURE_2D, scene.picture)
         whole(Name.COPY)
-        bind(1, GLES30.GL_TEXTURE_2D, board?.picture ?: scene.picture)
+        bind(1, GLES30.GL_TEXTURE_2D, back?.picture ?: board?.picture ?: scene.picture)
         crystal()
+        if (now.isUp && now.isOver) plate()
         // Whoever stands before the crystal, or on it, is not behind the glass.
         GLES30.glEnable(GLES30.GL_BLEND)
         bind(0, GLES30.GL_TEXTURE_2D_ARRAY, pictures)
@@ -272,9 +279,8 @@ internal class FloorRenderer(private val shop: FloorShop) {
         aim(Name.SLAB, kit.slab, part.wide, at)
         bind(1, GLES30.GL_TEXTURE_2D_ARRAY, field)
         bind(2, GLES30.GL_TEXTURE_2D_ARRAY, blocks)
-        bind(3, GLES30.GL_TEXTURE_2D, words)
-        bind(4, GLES30.GL_TEXTURE_2D_ARRAY, pictures)
-        bind(5, GLES30.GL_TEXTURE_2D, squares)
+        bind(3, GLES30.GL_TEXTURE_2D_ARRAY, pictures)
+        bind(4, GLES30.GL_TEXTURE_2D, squares)
         GLES30.glEnable(GLES30.GL_CULL_FACE)
         GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLES, 0, kit.slab.count, part.count)
         GLES30.glDisable(GLES30.GL_CULL_FACE)
@@ -303,6 +309,19 @@ internal class FloorRenderer(private val shop: FloorShop) {
             aim(name, kit.crystal, 0, 0)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLES, from, to - from)
         }
+        GLES30.glDisable(GLES30.GL_CULL_FACE)
+    }
+
+    /** The back of what the crystal holds, over all of it: it is the nearest thing to whoever has turned it. What the screen
+     *  itself lets through stays none. */
+    private fun plate() {
+        GLES30.glEnable(GLES30.GL_CULL_FACE)
+        GLES30.glEnable(GLES30.GL_BLEND)
+        GLES30.glBlendFuncSeparate(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA, GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        aim(Name.GEM, kit.plate, 0, 0)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, kit.plate.count)
+        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        GLES30.glDisable(GLES30.GL_BLEND)
         GLES30.glDisable(GLES30.GL_CULL_FACE)
     }
 
@@ -423,7 +442,8 @@ internal class FloorRenderer(private val shop: FloorShop) {
         rest()
         board?.close()
         net?.close()
-        GLES30.glDeleteTextures(6, intArrayOf(squares, field, blocks, pictures, words, caustic), 0)
+        backs?.close()
+        GLES30.glDeleteTextures(5, intArrayOf(squares, field, blocks, pictures, caustic), 0)
         GLES30.glDeleteBuffers(4, intArrayOf(pages[0], pages[1], rows, meshes), 0)
         GLES30.glDeleteFramebuffers(1, intArrayOf(layerSheet), 0)
         val all = arrays.values.toIntArray() + nothing

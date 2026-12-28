@@ -1,5 +1,6 @@
 package crossy.ui.floor
 
+import crossy.longplayer.Somebody
 import crossy.protocol.CrewSolve
 import crossy.protocol.CrewTile
 import crossy.ui.CopyLists
@@ -20,9 +21,10 @@ class FloorWordsTests {
     private fun tile(
         by: List<String> = listOf("maya", "theo"), others: Int = 0, seconds: Double? = 2460.0, open: Boolean = true, lead: CrewTile.Lead? = null,
         people: List<CrewTile.Painter> = listOf(CrewTile.Painter("maya", 0), CrewTile.Painter(null, 4)),
+        squares: List<Int?> = listOf(0, 0, null, 0, 0, 0, null, 0, 0),
     ) = CrewTile(
         number = 1, stone = CrewTile.Place(0, 12), face = Sample.face(), solve = CrewSolve(seconds, by, others),
-        completedAt = "2026-12-22T12:00:00.000Z", open = open, people = people, squares = listOf(0, 0, null, 0, 0, 0, null, 0, 0),
+        completedAt = "2026-12-22T12:00:00.000Z", open = open, people = people, squares = squares,
         order = listOf(0, 1, 3, 4, 5, 7, 8), lead = lead,
     )
     private val day = FloorWords.day("2026-12-22T12:00:00.000Z")
@@ -80,20 +82,49 @@ class FloorWordsTests {
         assertEquals(laid.turnBack, FloorWords.table(9).lines.last())
     }
 
+    /** What the website's sayBack.test.ts holds. How it is set is vectors/long-player's. */
     @Test
-    fun `the back has six names at most and counts the rest, and every square that had a letter`() {
-        val many = (0 until 9).map { Sample.person("p$it", "Person $it", slot = it) }
-        val back = FloorWords(many, you = "p0").pressed(tile(by = many.map { it.userId }))
-        assertEquals(6, back.names.size)
-        assertEquals(Copy.crews.you, back.names.first())
-        assertEquals(Copy.crews.more(count = 4), back.names.last())
-        assertEquals(laid.all(count = 7), back.foot)
+    fun `a puzzle's back has real names, the reader's too, in the order they came in, with the colours they wore`() {
+        val there = words.back(tile(people = listOf(CrewTile.Painter("theo", 4), CrewTile.Painter("maya", 2)), squares = listOf(0, 1, null, 0, 0, 0, null, 0, 0))).there
+        assertEquals(listOf(Somebody(Sample.theo.name, 4), Somebody("Maya Lindqvist", 2)), there.people)
+        assertEquals(emptyList<Somebody>() to 0, there.there to there.others)
+    }
+
+    @Test
+    fun `whoever is not in the crew is counted there, as on the card, and their colour stays in the line`() {
+        val back = words.back(tile(others = 1, people = listOf(CrewTile.Painter("maya", 2), CrewTile.Painter(null, null)), squares = listOf(0, 1, null, 0, 0, 0, null, 0, 0)))
+        assertEquals(Somebody(null, null), back.there.people[1])
+        assertEquals("1 other", back.there.othersSaid)
+        assertEquals(listOf(2, null), back.slots)
+    }
+
+    /** Somebody a title is for joins the people, with no square and no colour. */
+    @Test
+    fun `whoever was there and placed nothing comes after those who did, in the crew's colour for them`() {
+        val nobody = Sample.person("wren", null, slot = 5)
+        val back = FloorWords(listOf(Sample.maya, nobody), you = "maya")
+            .back(tile(by = listOf("maya", "wren"), people = listOf(CrewTile.Painter("maya", 2), CrewTile.Painter("wren", null))))
+        assertEquals(listOf(Somebody("Maya Lindqvist", 2)), back.there.people)
+        assertEquals(listOf(Somebody(Copy.common.someone, 5)), back.there.there)
+    }
+
+    @Test
+    fun `the back has its number, the day and the time, and the day alone where no time is known`() {
+        val back = words.back(tile())
+        assertEquals("No. 1", back.number)
+        assertEquals("Loose Change", back.title)
+        assertTrue("2026" in back.facts[0] && "Dec" in back.facts[0] && "December" !in back.facts[0], back.facts[0])
+        assertEquals("41 min", back.facts[1])
+        assertEquals(1, words.back(tile(seconds = null)).facts.size)
+        assertEquals(listOf("under 1 min", "1 hr", "1 hr 12 min"), listOf(20.0, 3600.0, 4320.0).map(CrewWords::briefTime))
     }
 
     @Test
     fun `to a screen reader a puzzle is all of it in one breath`() {
         val said = words.all(tile(lead = CrewTile.Lead("closer", listOf(0), cell = 0)))
         for (part in listOf("Loose Change", day, "Maya Lindqvist", Copy.endgame.title.closer.name)) assertTrue(part in said, part)
+        assertTrue("You" in said, "the reader is you to themselves")
+        assertTrue(said.endsWith("No. 1"), said)
     }
 
     /** What the card says for each thing there is to look at. */

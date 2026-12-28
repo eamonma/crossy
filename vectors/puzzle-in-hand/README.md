@@ -13,5 +13,5 @@ radians and more than nothing to the right, and `speed` how fast the finger goes
 side it was at, or the back from the front, to which there is one way.
 
 `packages/` has no reader: how a puzzle turns is each app's own. The web's is
-`apps/web/src/crews/floor/tilt.test.ts`, and Swift and Kotlin are to read it by path. It is not in `vectors/long-player/`, whose
-readers fail on a file they do not know. A reader here fails on one too.
+`apps/web/src/crews/floor/tilt.test.ts`, and Android's is `FloorRoundTests` in
+`apps/android/floor`, which reads it by path. Swift is to do the same. It is not in `vectors/long-player/`, whose readers fail on a file they do not know. A reader here fails on one too.

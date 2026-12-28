@@ -109,6 +109,10 @@ const HANDLERS: Record<string, Entry> = {
     widget:
       "The Studio's clue field: italic, and the puzzle's own undo and redo in place of the browser's.",
   },
+  "asks/useHomeAsks.ts": {
+    widget:
+      "When a key was last pressed, never which: a card that arrives on home waits for the page to be still.",
+  },
   "studio/clues/ClueList.tsx": {
     widget: "The Studio's clue list: arrows move between entries.",
   },

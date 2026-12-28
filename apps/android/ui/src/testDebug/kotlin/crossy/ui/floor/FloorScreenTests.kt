@@ -127,8 +127,8 @@ class FloorScreenTests {
         compose.onNodeWithContentDescription(laid.turn).performClick()
         run(3f)
         compose.waitForIdle()
-        val back = words.pressed(answer.tiles.getValue(1))
-        compose.onNode(hasContentDescription(back.foot, substring = true)).assertExists()
+        // What its back says, with the reader as "You" and its number last.
+        compose.onNodeWithContentDescription(words.all(answer.tiles.getValue(1))).assertExists()
         compose.onNodeWithContentDescription(laid.play).performSemanticsAction(SemanticsActions.SetProgress) { it(40f) }
         run(1f)
         compose.waitForIdle()

@@ -16,6 +16,7 @@ import type {
   Cursor,
   Direction,
   ErrorCode,
+  AskedNotice,
   FlareNotice,
   GameStatus,
   MovePlaybackMessage,
@@ -236,6 +237,8 @@ export class GameStore {
   private readonly flashListeners = new Set<(flash: ConflictFlash) => void>();
   private readonly reactionListeners = new Set<(r: ReactionNotice) => void>();
   private readonly flareListeners = new Set<(f: FlareNotice) => void>();
+  private readonly askedListeners = new Set<(a: AskedNotice) => void>();
+  private readonly welcomeListeners = new Set<() => void>();
   private readonly presenceListeners = new Set<(p: PresenceNotice) => void>();
   private readonly fillListeners = new Set<(f: LiveFill) => void>();
   private readonly voteClosedListeners = new Set<
@@ -429,6 +432,21 @@ export class GameStore {
   subscribeFlare(listener: (f: FlareNotice) => void): () => void {
     this.flareListeners.add(listener);
     return () => this.flareListeners.delete(listener);
+  }
+
+  /**
+   * Relay an `asked` notice to the view (PROTOCOL.md §6, §12h; design/solve/ASKING.md), the flare's
+   * split: the store forwards and keeps nothing. What waits for the reader is read over REST.
+   */
+  subscribeAsked(listener: (a: AskedNotice) => void): () => void {
+    this.askedListeners.add(listener);
+    return () => this.askedListeners.delete(listener);
+  }
+
+  /** Hear each `welcome`, once its snapshot has landed: what is read beside the board is read again. */
+  subscribeWelcome(listener: () => void): () => void {
+    this.welcomeListeners.add(listener);
+    return () => this.welcomeListeners.delete(listener);
   }
 
   /**
@@ -683,6 +701,7 @@ export class GameStore {
         this.applySnapshot(message.board);
         this.relaySnapshotFeed(message.board);
         this.resendCursor(message.self.role);
+        for (const listener of this.welcomeListeners) listener();
         return;
       case "sync":
         this.applySnapshot(message.board);
@@ -795,6 +814,9 @@ export class GameStore {
       case "flare":
         // Presence, then gone (PROTOCOL.md §6, §9): forward and keep nothing. No bump.
         for (const listener of this.flareListeners) listener(message);
+        return;
+      case "asked":
+        for (const listener of this.askedListeners) listener(message);
         return;
       case "puzzleChecked":
         // An ordinary sequenced event (PROTOCOL.md §6, §7): applied under the seq gate so

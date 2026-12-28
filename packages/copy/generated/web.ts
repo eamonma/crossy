@@ -520,7 +520,32 @@ export const asking = {
      * Note: Button on the card of a room the reader is asked in and not in yet. It brings the reader into the room, on the clue. The card names the room.
      */
     join: "Join",
+    /**
+     * Show clues
+     * Note: Button on the message that stays on other pages when people asked about clues in several rooms. It opens home, where each room has a card. The message is asking.home.many, about all of the rooms together.
+     */
+    show: "Show clues",
+    /**
+     * Hide. The clue stays on your home page.
+     * Note: Spoken label of the × on the message that stays on other pages after somebody asked about a clue. Nobody is told.
+     */
+    putAside: "Hide. The clue stays on your home page.",
+    /**
+     * Waiting for you
+     * Note: The row in the sidebar that leads home, beside a count, when rooms with clues for the reader are in the count. With invitations alone the row is crews.waiting.one.
+     */
+    waiting: "Waiting for you",
+    /**
+     * {count} waiting for you on your home page
+     * Note: Spoken label of that count, in the sidebar, in a phone's header and on a room's back button. It counts invitations and rooms with clues for the reader together.
+     */
+    count: (args: { count: number }): string => integer.format(args.count) + " waiting for you on your home page",
   },
+  /**
+   * Waiting for you · Crossy
+   * Note: The browser tab's title while the page is hidden and an invitation or a clue somebody asked about has not been seen. Never holds a name, a clue or a title.
+   */
+  tab: "Waiting for you · Crossy",
   mute: {
     /**
      * Mute this room

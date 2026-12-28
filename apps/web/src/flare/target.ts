@@ -52,6 +52,25 @@ export function flareTarget(
 }
 
 /**
+ * What the menu of a held clue sends (ASKING.md A7): the sender's own square when the clue's word holds
+ * it, else the word's first empty square, else its first. Always the clue's direction.
+ */
+export function clueTarget(
+  clue: Clue,
+  cursor: { readonly cell: number; readonly direction: Direction },
+  filled: ReadonlySet<number>,
+): { cell: number; direction: Direction } {
+  const cell = clue.cells.includes(cursor.cell)
+    ? cursor.cell
+    : firstEmpty(clue, filled);
+  return { cell, direction: clue.direction };
+}
+
+/** The word's first empty square, or its first when none is. */
+export const firstEmpty = (clue: Clue, filled: ReadonlySet<number>): number =>
+  clue.cells.find((cell) => !filled.has(cell)) ?? clue.cells[0]!;
+
+/**
  * Who has the call button (F2): a host or a solver, while the game is ongoing, once the first
  * snapshot has landed (before it the store sends nothing).
  */

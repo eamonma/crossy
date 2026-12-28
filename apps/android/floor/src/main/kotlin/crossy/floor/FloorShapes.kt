@@ -55,6 +55,9 @@ object FloorShapes {
     const val CRYSTAL_WALL = 0.85f
     const val CRYSTAL_HIGH = 1.1f
 
+    /** The middle of what is held is this far over the crystal's foot, and it is turned about that. */
+    const val MIDDLE = CRYSTAL_HIGH * 0.42f
+
     /** The ball the dome is cut from. */
     private const val CAP = CRYSTAL_HIGH - CRYSTAL_WALL
     const val BALL_RADIUS = (1 + CAP * CAP) / (2 * CAP)
@@ -202,6 +205,16 @@ object FloorShapes {
         return thrown(low + shoulder + dome.drop(2), around = 112) { high, far ->
             if (high <= 0 && far < 0.98f) 1f else if (high > CRYSTAL_WALL - 0.045f && far > 0.95f) 2f else 0f
         }
+    }
+
+    /** What lies on the crystal's foot, toward whoever has it turned over: a square as large as the foot, its corners out over
+     *  the rim. The number is 3. */
+    fun plate(): FloorShape {
+        val out = Clay()
+        for (at in listOf(V2(-1f, -1f), V2(-1f, 1f), V2(1f, 1f), V2(-1f, -1f), V2(1f, 1f), V2(1f, -1f))) {
+            out.put(V3(at.x, at.y, -0.004f), V3(0f, 0f, -1f), 3f)
+        }
+        return out.fired()
     }
 
     /** A shell chair, its back to -y, about one across. The number is 1 on its seat and 2 on its lip. */

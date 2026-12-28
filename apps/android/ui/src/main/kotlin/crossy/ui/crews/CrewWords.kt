@@ -95,6 +95,17 @@ object CrewWords {
         return if (all % 60 == 0) hours else Copy.crews.time.hoursMinutes(hours = hours, minutes = minutes)
     }
 
+    /** The same time where there is hardly room for it: "1 hr 12 min". */
+    fun briefTime(seconds: Double): String {
+        val all = (seconds / 60).roundToLong().toInt()
+        val brief = Copy.crews.time.brief
+        if (all < 1) return brief.underMinute
+        val minutes = brief.minutes(count = all % 60)
+        if (all < 60) return minutes
+        val hours = brief.hours(count = all / 60)
+        return if (all % 60 == 0) hours else Copy.crews.time.hoursMinutes(hours = hours, minutes = minutes)
+    }
+
     /** How long ago, inside a sentence: "2 days ago". The web's `relativeTime`. [now] is milliseconds. */
     fun ago(iso: String, now: Long): String {
         val then = WireTime.milliseconds(iso) ?: return ""

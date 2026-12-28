@@ -33,7 +33,7 @@ internal object FloorGlimpse {
                 if (!shop.isWhole()) return@withTimeoutOrNull null
                 val kinds = laid.standing().map { it.kind }.withIndex().associate { it.value to it.index }
                 val (numbers, animals) = withContext(Dispatchers.Default) {
-                    FloorNumbers().apply { fill(posed(laid, look, size), look, laid.puzzles, chairs, kinds, hasWords = false) } to
+                    FloorNumbers().apply { fill(posed(laid, look, size), look, laid.puzzles, chairs, kinds) } to
                         kinds.mapNotNull { (kind, layer) -> FloorPicture.porcelain(context, kind)?.let { layer to it } }
                 }
                 val wide = (size.x * scale).roundToInt()
@@ -71,7 +71,7 @@ internal object FloorGlimpse {
     }
 
     fun posed(laid: FloorLaid, look: FloorLook, size: V2): FloorWorld {
-        val world = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(look.people) })
+        val world = FloorWorld(laid.plan, laid.puzzles.map { it?.tone(look.people) }, laid.inHand)
         world.isDark = look.isDark
         world.isCalm = true
         world.stand(laid.standing())

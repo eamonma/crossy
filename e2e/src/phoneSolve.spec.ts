@@ -503,6 +503,8 @@ for (const [label, options] of PHONES) {
       )) {
         const r = el.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) continue;
+        // An action for a screen reader alone (ASKING.md A5) stands nowhere a finger could press.
+        if (el.classList.contains("sr-only")) continue;
         // A control the stage has scrolled out of view is not standing: skip it.
         if (
           el.closest(".board-stage") !== null &&

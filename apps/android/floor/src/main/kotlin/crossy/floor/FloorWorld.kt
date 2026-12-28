@@ -21,6 +21,7 @@ class FloorWorld(
     val plan: FloorPlan,
     /** The colour each slab gives the light that goes through it. Null for one with no colours yet. */
     var tones: List<V3?>,
+    val inHand: FloorInHand,
 ) {
     /** [slab]: the one it stands for, by its place in the plan. [spot]: where it stands on the floor. */
     data class Standing(val kind: String, val slab: Int, val spot: V2)
@@ -497,14 +498,6 @@ class FloorWorld(
     }
 
     // The slabs
-
-    /** It lands in its place, and the ones round it rock. */
-    internal fun rock(index: Int, force: Float) {
-        val k = force * if (isCalm) 0.12f else 1f
-        val middle = plan.slabs[index].middle
-        push(index, V2(lot(middle, 7f), lot(middle, 8f)), k * 5)
-        for (next in plan.neighbours[index]) push(next, middle - plan.slabs[next].middle, k * 2.4f)
-    }
 
     /** The crystal comes on to a slab from here: that tips, and the ones beside it rock. */
     private fun strike(index: Int, from: V2, force: Float) {

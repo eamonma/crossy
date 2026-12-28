@@ -27,6 +27,7 @@ export interface RoomStore {
   >;
   renderValue(cell: number): string | null;
   placeLetter(cell: number, value: string): void;
+  clearCell(cell: number): void;
   react(emoji: string, cell: number): void;
   /** Tells what was last said of the room at once, then all that follows. */
   subscribeRoomFeed(listener: (frame: RoomFrame) => void): () => void;

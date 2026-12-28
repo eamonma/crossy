@@ -405,13 +405,16 @@ export class SmokeHarness {
   }
 
   /** `features`: on for every full account. `maker`: Slop's maker too, against a stand-in model, which
-   * answers at once but for what `holdModel` holds. */
+   * answers at once but for what `holdModel` holds. `told`: the API tells the session what happens over
+   * REST, as in production, so somebody asked about a clue hears of it in the room. */
   async start({
     features = [],
     maker = false,
+    told = false,
   }: {
     features?: readonly string[];
     maker?: boolean;
+    told?: boolean;
   } = {}): Promise<void> {
     if (!existsSync(webDist)) {
       throw new Error(
@@ -441,7 +444,9 @@ export class SmokeHarness {
       number,
       number,
     ];
+    const shared = told ? { INTERNAL_BEARER_TOKEN: randomUUID() } : {};
     this.sessionEnv = {
+      ...shared,
       DATABASE_URL: this.dbUrl,
       SUPABASE_ISSUER: this.issuer,
       PORT: String(this.sessionPort),
@@ -449,6 +454,10 @@ export class SmokeHarness {
     };
     this.session = spawnService("session", sessionEntry, this.sessionEnv);
     this.api = spawnService("api", apiEntry, {
+      ...shared,
+      ...(told && {
+        SESSION_INTERNAL_BASE: `http://127.0.0.1:${this.sessionPort}`,
+      }),
       DATABASE_URL: this.dbUrl,
       SUPABASE_ISSUER: this.issuer,
       SESSION_WS_BASE: this.sessionWsBase,
