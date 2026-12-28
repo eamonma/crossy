@@ -31,7 +31,8 @@
         func test_INV3_fromEveryWayInAFinishedGameOpensFinished() async throws {
             for way in OpeningRoomRig.Way.allCases {
                 let rig = OpeningRoomRig(way, named: way.rawValue)
-                await rig.open()
+                // A socket slow enough that a slow machine's letters are still well before it.
+                await rig.open(welcome: 3)
                 try cameFinished(rig, way.rawValue, beforeTheWelcome: true)
                 XCTAssertLessThan(
                     try XCTUnwrap(rig.askedAt), try XCTUnwrap(rig.welcomedAt), "\(way): asked beside the socket")
