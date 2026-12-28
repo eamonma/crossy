@@ -1758,6 +1758,16 @@ export const crews = {
       more: "Show older puzzles",
     },
     /**
+     * Remove puzzle from crew…
+     * Note: Button that takes a solved puzzle out of its crew, in the finished room and in the crew's list of solved puzzles. It opens a question before anything happens. Only somebody who may do it has the button.
+     */
+    removePuzzle: "Remove puzzle from crew…",
+    /**
+     * Remove {puzzle} from crew…
+     * Note: Spoken label of the same button in the list, where each puzzle has one. puzzle is the puzzle's title.
+     */
+    removePuzzleNamed: (args: { puzzle: string }): string => "Remove " + args.puzzle + " from crew…",
+    /**
      * In progress
      * Note: Heading over a crew's puzzles that are being solved, when there is more than the one shown on the table.
      */
@@ -2171,6 +2181,33 @@ export const crews = {
        */
       yes: (args: { name: string }): string => "Remove " + args.name,
     },
+    removePuzzle: {
+      /**
+       * Remove {puzzle} from {crew}?
+       * Note: Heading of the question before taking a solved puzzle out of a crew. puzzle is its title, crew the crew's name.
+       */
+      title: (args: { puzzle: string; crew: string }): string => "Remove " + args.puzzle + " from " + args.crew + "?",
+      /**
+       * Remove {puzzle} from your crew with {crew}?
+       * Note: The same heading for a crew nobody has named. crew is its people's names.
+       */
+      titleUnnamed: (args: { puzzle: string; crew: string }): string => "Remove " + args.puzzle + " from your crew with " + args.crew + "?",
+      /**
+       * Remove {puzzle} from your crew?
+       * Note: The same heading for a crew nobody has named with nobody else in it now.
+       */
+      titleAlone: (args: { puzzle: string }): string => "Remove " + args.puzzle + " from your crew?",
+      /**
+       * Everyone who solved the puzzle keeps the room. Nobody is notified.
+       * Note: Under Remove the puzzle from the crew?
+       */
+      body: "Everyone who solved the puzzle keeps the room. Nobody is notified.",
+      /**
+       * Remove puzzle
+       * Note: Button that takes the puzzle out of the crew.
+       */
+      yes: "Remove puzzle",
+    },
     takeBack: {
       /**
        * Withdraw the invitation to {name}?
@@ -2228,6 +2265,11 @@ export const crews = {
      */
     removed: (args: { name: string }): string => args.name + " was removed from the crew.",
     /**
+     * {puzzle} was removed from the crew.
+     * Note: Toast after taking a solved puzzle out of a crew, in the finished room or in the crew's list.
+     */
+    puzzleRemoved: (args: { puzzle: string }): string => args.puzzle + " was removed from the crew.",
+    /**
      * Invitation to {name} withdrawn.
      * Note: Toast after withdrawing an invitation.
      */
@@ -2244,11 +2286,16 @@ export const crews = {
     passed: "Moved below your rooms. Nobody is notified.",
     /**
      * Undo
-     * Note: Button on that toast, and on the line that says the reader left a crew. The invitation goes back to the top of home, or the reader is back in the crew.
+     * Note: Button on that toast, on the line that says the reader left a crew, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, or the puzzle is taken out of the crew.
      */
     undo: "Undo",
   },
   error: {
+    /**
+     * Couldn't remove {puzzle} from the crew.
+     * Note: Shown when Undo, or removing a puzzle from a crew, did not work and nothing says why.
+     */
+    removePuzzle: (args: { puzzle: string }): string => "Couldn’t remove " + args.puzzle + " from the crew.",
     /**
      * You're in 20 crews, the most anyone can be in. Leave a crew first.
      * Note: Shown when making or joining a crew is refused because the reader is in too many.
@@ -2750,7 +2797,7 @@ export const crews = {
     body: "When someone in the crew starts a puzzle, everyone else gets an invitation.",
     /**
      * Solve another puzzle?
-     * Note: Heading of the same place in a crew's room, for someone alone in a crew nobody has named.
+     * Note: Heading of the same place in a crew's room, for someone alone in a crew nobody has named. Also where the reader shares a crew with some of the people who solved this puzzle, and these people are not that crew.
      */
     again: "Solve another puzzle?",
     /**
@@ -2812,6 +2859,73 @@ export const crews = {
      * Note: Shown at the finish when someone could not be added to the crew. It gives no reason, because the reason may be private.
      */
     notInvited: (args: { names: string }): string => "Couldn’t invite " + args.names + " to the crew.",
+    puzzle: {
+      /**
+       * Add {puzzle} to {crew}?
+       * Note: Heading of the row when the reader has one crew that this puzzle can be added to. crew is its name. Pressing the button adds the puzzle at once.
+       */
+      title: (args: { puzzle: string; crew: string }): string => "Add " + args.puzzle + " to " + args.crew + "?",
+      /**
+       * Add {puzzle} to your crew with {crew}?
+       * Note: The same heading for a crew nobody has named. crew is its people's names, as in "Add Tuesday Mini to your crew with Theo and Priya?"
+       */
+      titleUnnamed: (args: { puzzle: string; crew: string }): string => "Add " + args.puzzle + " to your crew with " + args.crew + "?",
+      /**
+       * Add {puzzle} to a crew?
+       * Note: The same heading when there is more than one crew, each with a button of its own.
+       */
+      titleMany: (args: { puzzle: string }): string => "Add " + args.puzzle + " to a crew?",
+      /**
+       * {names} will see who solved which squares. No letters.
+       * Note: Under Add the puzzle to the crew? names is the people in the crew who did not solve this puzzle with the reader. Left out when everyone in the crew did. They see each square in the colour of whoever filled it, and never a letter.
+       */
+      body: (args: { names: string }): string => args.names + " will see who solved which squares. No letters.",
+      /**
+       * People in the crew will see who solved which squares. No letters.
+       * Note: The same line when there is more than one crew. Left out when nobody in any of them was missing.
+       */
+      bodyMany: "People in the crew will see who solved which squares. No letters.",
+      /**
+       * Add puzzle to {crew}
+       * Note: Button that adds the puzzle to the crew. With more than one crew, each has this button. crew is its name.
+       */
+      add: (args: { crew: string }): string => "Add puzzle to " + args.crew,
+      /**
+       * Add puzzle to crew with {crew}
+       * Note: The same button for a crew nobody has named. crew is its people's names.
+       */
+      addUnnamed: (args: { crew: string }): string => "Add puzzle to crew with " + args.crew,
+      /**
+       * {puzzle} is in {crew}.
+       * Note: The row once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
+       */
+      joined: (args: { puzzle: string; crew: string }): string => args.puzzle + " is in " + args.crew + ".",
+      /**
+       * {puzzle} is in your crew with {crew}.
+       * Note: The same for a crew nobody has named. crew is its people's names.
+       */
+      joinedUnnamed: (args: { puzzle: string; crew: string }): string => args.puzzle + " is in your crew with " + args.crew + ".",
+      /**
+       * {puzzle} is in your crew.
+       * Note: The same for a crew nobody has named with nobody else in it now.
+       */
+      joinedAlone: (args: { puzzle: string }): string => args.puzzle + " is in your crew.",
+      /**
+       * Someone else added {puzzle} first.
+       * Note: Under the line above, for somebody who pressed a moment later and had chosen another crew. Only said when the reader is in the crew that has the puzzle.
+       */
+      first: (args: { puzzle: string }): string => "Someone else added " + args.puzzle + " first.",
+      /**
+       * Couldn't add {puzzle} to {crew}.
+       * Note: Shown when the puzzle was not added. It gives no reason, because another crew may have the puzzle and the reader may not be in that crew. crew is its name.
+       */
+      failed: (args: { puzzle: string; crew: string }): string => "Couldn’t add " + args.puzzle + " to " + args.crew + ".",
+      /**
+       * Couldn't add {puzzle} to your crew with {crew}.
+       * Note: The same for a crew nobody has named. crew is its people's names.
+       */
+      failedUnnamed: (args: { puzzle: string; crew: string }): string => "Couldn’t add " + args.puzzle + " to your crew with " + args.crew + ".",
+    },
     /**
      * Choose next puzzle
      * Note: Second button at the finish. It opens New game with everyone from this puzzle chosen, and starting that game makes the crew too.

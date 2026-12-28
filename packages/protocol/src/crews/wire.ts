@@ -69,6 +69,8 @@ export interface CrewPuzzleSolved extends CrewPuzzleFace, CrewSolve {
   readonly open: boolean;
   /** As on `CrewPuzzleOn`. */
   readonly slop: GameSlop | null;
+  /** The caller may take it out of the crew. */
+  readonly canRemovePuzzle: boolean;
 }
 
 /**
@@ -124,7 +126,8 @@ export interface CrewGames {
 
 /** One solved puzzle, laid. INV-6: its painting is numbers for people, and no letter. */
 export interface CrewTile extends CrewPuzzleFace, CrewSolve, CrewPainting {
-  /** From 1, in the order laid. Neither this nor `at` nor `stone` ever changes. */
+  /** From 1, in the order laid, with none left out: one that is taken out has those after it counted again.
+   * `at` and `stone` never change. */
   readonly number: number;
   readonly at: TilePlace;
   /** Where it lies as a stone of its own size, which is `cols` by `rows`: its top left square.
@@ -176,9 +179,18 @@ export interface AddPeopleRequest {
   readonly people: readonly string[];
 }
 
-/** `POST /crews`, `PATCH /crews/{id}`, `POST /crews/{id}/people`. */
+/** `PATCH /crews/{id}`. */
 export interface CrewAnswer {
   readonly crew: Crew;
+}
+
+/** `POST /crews`, `POST /crews/{id}/people`. */
+export interface CrewAndPuzzle extends CrewAnswer {
+  /**
+   * The crew that has the puzzle of `fromGameId` now, which another press may have made a different one.
+   * Null for none, and for one the caller is not in: they are not told that there is one.
+   */
+  readonly puzzleIn: RoomCrew | null;
 }
 
 /** `PATCH /crews/{id}`. Null takes the name off. */
@@ -346,6 +358,12 @@ export interface JoinedWait {
 export type JoinedInvitation = JoinedGame | JoinedWait | JoinedCrew;
 
 // Rooms
+
+/** `crew` of `GET /games/{id}`: null for a room of no crew, and for a reader not in it. */
+export interface RoomCrew extends CrewBrief {
+  /** The reader may take the puzzle out of the crew (`mayRemovePuzzle`). */
+  readonly canRemovePuzzle: boolean;
+}
 
 /** `crew` on a row of `GET /games`: null for a room of no crew, and for a reader not in it. */
 export interface GameCrewName {

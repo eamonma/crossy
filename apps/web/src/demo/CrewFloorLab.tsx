@@ -49,7 +49,11 @@ export default function CrewFloorLab({ params }: { params: URLSearchParams }) {
     const { tiles: all, stones } =
       hard === null ? labLaid(count, people, minis) : hardTiles();
     const ok = <T,>(value: T) => Promise.resolve({ ok: true as const, value });
-    const games = all.map((tile) => ({ ...tile, slop: null }));
+    const games = all.map((tile) => ({
+      ...tile,
+      slop: null,
+      canRemovePuzzle: false,
+    }));
     const api: Partial<CrewsApi> = {
       page: () =>
         ok({

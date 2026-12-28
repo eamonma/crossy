@@ -39,10 +39,15 @@ final class CrewVectorTests: XCTestCase {
                 "devices.json", "names.json", "nearest.json",
                 // Its `read` is a phone's, once this app is sent notifications.
                 "notification.json",
+                // Not run yet: this app does not offer to add a puzzle to a crew. It is a client's, so the
+                // offer and a test of every case come together.
+                "offered.json",
                 // The API's alone: a solved puzzle as colours, and where each one lies.
                 "painting.json", "placement.json", "places.json",
                 // The API's alone: what an invitation is, and who is asked.
                 "quiet.json",
+                // The API's alone: who may take a puzzle out of a crew.
+                "removing.json",
                 "standing.json", "state.json",
                 // The API's alone: where a puzzle goes as a stone of its own size.
                 "stones.json",

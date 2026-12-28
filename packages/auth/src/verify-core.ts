@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import { decodeProtectedHeader, jwtVerify } from "jose";
 import type { JWTVerifyGetKey } from "jose";
+import { acceptAvatarUrl } from "./avatar-url";
 import { GRAVATAR_BASE_URL } from "./port";
 import type { AuthFailureReason, VerifyResult } from "./port";
 
@@ -37,10 +38,15 @@ export interface VerifyCoreConfig {
   readonly nameKeys: readonly string[];
   /**
    * Candidate keys inside the metadata object for a provider avatar, in priority order. The first
-   * key whose value is a non-empty string is taken verbatim as `avatarUrl`; an exhausted list falls
-   * through to the Gravatar derivation. The port configs default it to `avatar_url`, `picture`.
+   * key whose value is an accepted avatar URL (avatar-url.ts) maps to `avatarUrl`; an exhausted list
+   * falls through to the Gravatar derivation. The port configs default it to `avatar_url`, `picture`.
    */
   readonly avatarKeys: readonly string[];
+  /**
+   * Exact, lowercase host names a provider avatar may come from besides the built-in one. The port
+   * configs default it to none.
+   */
+  readonly avatarHosts: readonly string[];
   /**
    * The top-level claim name carrying the account email, read only to derive a Gravatar URL when no
    * provider avatar is present. The email is hashed here and never returned. The port configs
@@ -83,7 +89,8 @@ function readStringClaim(
 /**
  * Resolve the avatar URL from the token (DESIGN.md §8), in priority order: a provider avatar from
  * the metadata claim (Discord's `avatar_url`, OIDC `picture`), else a Gravatar URL derived from the
- * account email, else `null`.
+ * account email, else `null`. The metadata is user-editable, so a value that is not an accepted
+ * avatar URL (avatar-url.ts) is skipped as if absent; it never fails the token.
  *
  * The Gravatar hash is the MD5 of the email lowercased and trimmed (ASCII-only lowercasing, INV-1,
  * so the two ports agree), per Gravatar's spec, with `d=404` so an absent Gravatar returns a 404
@@ -94,6 +101,7 @@ function resolveAvatarUrl(
   payload: Record<string, unknown>,
   metadataClaim: string,
   avatarKeys: readonly string[],
+  avatarHosts: readonly string[],
   emailClaim: string,
 ): string | null {
   const meta = payload[metadataClaim];
@@ -101,10 +109,12 @@ function resolveAvatarUrl(
     const record = meta as Record<string, unknown>;
     for (const key of avatarKeys) {
       const value = record[key];
-      if (typeof value === "string" && value.trim() !== "") return value;
+      if (typeof value !== "string") continue;
+      const accepted = acceptAvatarUrl(value, avatarHosts);
+      if (accepted !== null) return accepted;
     }
   }
-  // No provider avatar: fall back to Gravatar from the email. The email is a hash input only.
+  // No accepted provider avatar: fall back to Gravatar from the email. The email is a hash input only.
   const email =
     readStringClaim(payload, emailClaim) ??
     (typeof meta === "object" && meta !== null
@@ -208,6 +218,7 @@ export async function verifyToken(
           payload,
           config.metadataClaim,
           config.avatarKeys,
+          config.avatarHosts,
           config.emailClaim,
         ),
       },

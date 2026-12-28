@@ -844,6 +844,16 @@ public enum Copy {
                 public static var more: String { CopyTable.string("crews.page.together.more", "Crews") }
             }
 
+            /// Remove puzzle from crew…
+            /// Note: Button that takes a solved puzzle out of its crew, in the finished room and in the crew's list of solved puzzles. It opens a question before anything happens. Only somebody who may do it has the button.
+            public static var removePuzzle: String { CopyTable.string("crews.page.removePuzzle", "Crews") }
+
+            /// Remove {puzzle} from crew…
+            /// Note: Spoken label of the same button in the list, where each puzzle has one. puzzle is the puzzle's title.
+            public static func removePuzzleNamed(puzzle: String) -> String {
+                CopyTable.format("crews.page.removePuzzleNamed", "Crews", puzzle)
+            }
+
             /// In progress
             /// Note: Heading over a crew's puzzles that are being solved, when there is more than the one shown on the table.
             public static var onNow: String { CopyTable.string("crews.page.onNow", "Crews") }
@@ -1178,6 +1188,34 @@ public enum Copy {
                 }
             }
 
+            public enum removePuzzle {
+                /// Remove {puzzle} from {crew}?
+                /// Note: Heading of the question before taking a solved puzzle out of a crew. puzzle is its title, crew the crew's name.
+                public static func title(puzzle: String, crew: String) -> String {
+                    CopyTable.format("crews.confirm.removePuzzle.title", "Crews", puzzle, crew)
+                }
+
+                /// Remove {puzzle} from your crew with {crew}?
+                /// Note: The same heading for a crew nobody has named. crew is its people's names.
+                public static func titleUnnamed(puzzle: String, crew: String) -> String {
+                    CopyTable.format("crews.confirm.removePuzzle.titleUnnamed", "Crews", puzzle, crew)
+                }
+
+                /// Remove {puzzle} from your crew?
+                /// Note: The same heading for a crew nobody has named with nobody else in it now.
+                public static func titleAlone(puzzle: String) -> String {
+                    CopyTable.format("crews.confirm.removePuzzle.titleAlone", "Crews", puzzle)
+                }
+
+                /// Everyone who solved the puzzle keeps the room. Nobody is notified.
+                /// Note: Under Remove the puzzle from the crew?
+                public static var body: String { CopyTable.string("crews.confirm.removePuzzle.body", "Crews") }
+
+                /// Remove puzzle
+                /// Note: Button that takes the puzzle out of the crew.
+                public static var yes: String { CopyTable.string("crews.confirm.removePuzzle.yes", "Crews") }
+            }
+
             public enum takeBack {
                 /// Withdraw the invitation to {name}?
                 /// Note: Heading of the question before withdrawing an invitation to a crew.
@@ -1238,6 +1276,12 @@ public enum Copy {
                 CopyTable.format("crews.said.removed", "Crews", name)
             }
 
+            /// {puzzle} was removed from the crew.
+            /// Note: Toast after taking a solved puzzle out of a crew, in the finished room or in the crew's list.
+            public static func puzzleRemoved(puzzle: String) -> String {
+                CopyTable.format("crews.said.puzzleRemoved", "Crews", puzzle)
+            }
+
             /// Invitation to {name} withdrawn.
             /// Note: Toast after withdrawing an invitation.
             public static func takenBack(name: String) -> String {
@@ -1253,11 +1297,17 @@ public enum Copy {
             public static var passed: String { CopyTable.string("crews.said.passed", "Crews") }
 
             /// Undo
-            /// Note: Button on that toast, and on the line that says the reader left a crew. The invitation goes back to the top of home, or the reader is back in the crew.
+            /// Note: Button on that toast, on the line that says the reader left a crew, and beside a puzzle that has just been added to a crew. The invitation goes back to the top of home, the reader is back in the crew, or the puzzle is taken out of the crew.
             public static var undo: String { CopyTable.string("crews.said.undo", "Crews") }
         }
 
         public enum error {
+            /// Couldn't remove {puzzle} from the crew.
+            /// Note: Shown when Undo, or removing a puzzle from a crew, did not work and nothing says why.
+            public static func removePuzzle(puzzle: String) -> String {
+                CopyTable.format("crews.error.removePuzzle", "Crews", puzzle)
+            }
+
             /// You're in 20 crews, the most anyone can be in. Leave a crew first.
             /// Note: Shown when making or joining a crew is refused because the reader is in too many.
             public static var limit: String { CopyTable.string("crews.error.limit", "Crews") }
@@ -1687,7 +1737,7 @@ public enum Copy {
             public static var body: String { CopyTable.string("crews.finish.body", "Crews") }
 
             /// Solve another puzzle?
-            /// Note: Heading of the same place in a crew's room, for someone alone in a crew nobody has named.
+            /// Note: Heading of the same place in a crew's room, for someone alone in a crew nobody has named. Also where the reader shares a crew with some of the people who solved this puzzle, and these people are not that crew.
             public static var again: String { CopyTable.string("crews.finish.again", "Crews") }
 
             /// Solve another puzzle with {crew}?
@@ -1734,6 +1784,84 @@ public enum Copy {
             /// Note: Shown at the finish when someone could not be added to the crew. It gives no reason, because the reason may be private.
             public static func notInvited(names: String) -> String {
                 CopyTable.format("crews.finish.notInvited", "Crews", names)
+            }
+
+            public enum puzzle {
+                /// Add {puzzle} to {crew}?
+                /// Note: Heading of the row when the reader has one crew that this puzzle can be added to. crew is its name. Pressing the button adds the puzzle at once.
+                public static func title(puzzle: String, crew: String) -> String {
+                    CopyTable.format("crews.finish.puzzle.title", "Crews", puzzle, crew)
+                }
+
+                /// Add {puzzle} to your crew with {crew}?
+                /// Note: The same heading for a crew nobody has named. crew is its people's names, as in "Add Tuesday Mini to your crew with Theo and Priya?"
+                public static func titleUnnamed(puzzle: String, crew: String) -> String {
+                    CopyTable.format("crews.finish.puzzle.titleUnnamed", "Crews", puzzle, crew)
+                }
+
+                /// Add {puzzle} to a crew?
+                /// Note: The same heading when there is more than one crew, each with a button of its own.
+                public static func titleMany(puzzle: String) -> String {
+                    CopyTable.format("crews.finish.puzzle.titleMany", "Crews", puzzle)
+                }
+
+                /// {names} will see who solved which squares. No letters.
+                /// Note: Under Add the puzzle to the crew? names is the people in the crew who did not solve this puzzle with the reader. Left out when everyone in the crew did. They see each square in the colour of whoever filled it, and never a letter.
+                public static func body(names: String) -> String {
+                    CopyTable.format("crews.finish.puzzle.body", "Crews", names)
+                }
+
+                /// People in the crew will see who solved which squares. No letters.
+                /// Note: The same line when there is more than one crew. Left out when nobody in any of them was missing.
+                public static var bodyMany: String { CopyTable.string("crews.finish.puzzle.bodyMany", "Crews") }
+
+                /// Add puzzle to {crew}
+                /// Note: Button that adds the puzzle to the crew. With more than one crew, each has this button. crew is its name.
+                public static func add(crew: String) -> String {
+                    CopyTable.format("crews.finish.puzzle.add", "Crews", crew)
+                }
+
+                /// Add puzzle to crew with {crew}
+                /// Note: The same button for a crew nobody has named. crew is its people's names.
+                public static func addUnnamed(crew: String) -> String {
+                    CopyTable.format("crews.finish.puzzle.addUnnamed", "Crews", crew)
+                }
+
+                /// {puzzle} is in {crew}.
+                /// Note: The row once a crew has the puzzle, with crews.said.undo beside it when the reader has just added it, and later crews.page.removePuzzle. Also a toast, with Undo, when the puzzle was added by choosing the next one or by making a crew. crew is its name.
+                public static func joined(puzzle: String, crew: String) -> String {
+                    CopyTable.format("crews.finish.puzzle.joined", "Crews", puzzle, crew)
+                }
+
+                /// {puzzle} is in your crew with {crew}.
+                /// Note: The same for a crew nobody has named. crew is its people's names.
+                public static func joinedUnnamed(puzzle: String, crew: String) -> String {
+                    CopyTable.format("crews.finish.puzzle.joinedUnnamed", "Crews", puzzle, crew)
+                }
+
+                /// {puzzle} is in your crew.
+                /// Note: The same for a crew nobody has named with nobody else in it now.
+                public static func joinedAlone(puzzle: String) -> String {
+                    CopyTable.format("crews.finish.puzzle.joinedAlone", "Crews", puzzle)
+                }
+
+                /// Someone else added {puzzle} first.
+                /// Note: Under the line above, for somebody who pressed a moment later and had chosen another crew. Only said when the reader is in the crew that has the puzzle.
+                public static func first(puzzle: String) -> String {
+                    CopyTable.format("crews.finish.puzzle.first", "Crews", puzzle)
+                }
+
+                /// Couldn't add {puzzle} to {crew}.
+                /// Note: Shown when the puzzle was not added. It gives no reason, because another crew may have the puzzle and the reader may not be in that crew. crew is its name.
+                public static func failed(puzzle: String, crew: String) -> String {
+                    CopyTable.format("crews.finish.puzzle.failed", "Crews", puzzle, crew)
+                }
+
+                /// Couldn't add {puzzle} to your crew with {crew}.
+                /// Note: The same for a crew nobody has named. crew is its people's names.
+                public static func failedUnnamed(puzzle: String, crew: String) -> String {
+                    CopyTable.format("crews.finish.puzzle.failedUnnamed", "Crews", puzzle, crew)
+                }
             }
 
             /// Choose next puzzle

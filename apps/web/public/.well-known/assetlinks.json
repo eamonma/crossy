@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "party.crossy.app",
+      "sha256_cert_fingerprints": [
+        "08:DB:12:CD:01:60:5A:98:7D:08:F1:22:FF:92:70:D3:97:4A:38:DE:6A:AD:E3:DB:51:54:D2:26:CC:8C:C4:B2"
+      ]
+    }
+  }
+]

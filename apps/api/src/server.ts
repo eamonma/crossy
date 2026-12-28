@@ -21,6 +21,7 @@ import { buildApp, corsOrigins } from "./app";
 import { createHttpAskCarrier } from "./asks/port";
 import { createAskTeller } from "./asks/telling";
 import { tidyAsks } from "./asks/upkeep";
+import { readAvatarHosts } from "./auth/avatar-hosts";
 import { createInvitationNotifier } from "./crews/notifying";
 import { createHttpRoomPresence } from "./crews/presence";
 import { createHttpInvitationPush } from "./crews/push";
@@ -56,6 +57,7 @@ async function main(): Promise<void> {
   // service supplies the real `fetch`, the adapter never fetches on the verify path (SP2).
   const authPort = await createJwksAuthPort({
     issuer: required("SUPABASE_ISSUER"),
+    avatarHosts: readAvatarHosts(process.env),
     fetchJwks: async (jwksUri) => {
       const response = await fetch(jwksUri);
       return (await response.json()) as Jwks;

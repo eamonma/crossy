@@ -18,6 +18,10 @@ import type {
 import { readDevice, readForgetDevice } from "../device";
 import type { Device } from "../device";
 import type { NearCrew, NearestInput } from "./nearest";
+import { crewsToOffer } from "./offered";
+import type { CrewOffered, OfferedInput } from "./offered";
+import { mayRemovePuzzle } from "./removing";
+import type { RemovingInput } from "./removing";
 import { placeInvitations } from "./placement";
 import type { Placement, PlacementInput } from "./placement";
 import { afterCrewAct, askOnStart } from "./quiet";
@@ -78,10 +82,12 @@ it("reads every file of vectors/crews", () => {
     "names.json",
     "nearest.json",
     "notification.json",
+    "offered.json",
     "painting.json",
     "placement.json",
     "places.json",
     "quiet.json",
+    "removing.json",
     "standing.json",
     "state.json",
     "stones.json",
@@ -184,6 +190,26 @@ each(
   28,
   ({ given, then }) => {
     expect(nearestCrew(given)).toEqual(then);
+  },
+);
+
+each(
+  "crews/offered.json",
+  read<{ offered: Case<OfferedInput, CrewOffered[]>[] }>("offered.json")
+    .offered,
+  23,
+  ({ given, then }) => {
+    expect(crewsToOffer(given)).toEqual(then);
+  },
+);
+
+each(
+  "crews/removing.json",
+  read<{ mayRemove: Case<RemovingInput, boolean>[] }>("removing.json")
+    .mayRemove,
+  12,
+  ({ given, then }) => {
+    expect(mayRemovePuzzle(given)).toBe(then);
   },
 );
 

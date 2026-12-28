@@ -22,10 +22,10 @@ import {
 } from "@crossy/protocol";
 import type {
   ClientPuzzle,
-  CrewBrief,
   GameCrewName,
   GameSlop,
   Mask,
+  RoomCrew,
   ServerPuzzle,
 } from "@crossy/protocol";
 import type { Device, Role } from "@crossy/protocol";
@@ -40,7 +40,7 @@ import { forgetAsksOf } from "../asks/repository";
 import { isRefusal, refuse } from "../crews/errors";
 import { comeIntoRoom } from "../crews/rooms";
 import { startForCrew } from "../crews/starting";
-import { crewBriefFor } from "../crews/view";
+import { roomCrewFor } from "../crews/view";
 import { slopOf } from "../slop/of-game";
 import {
   chooseColour,
@@ -199,7 +199,7 @@ export interface GameView {
    * The crew this room belongs to, for a member who is in that crew (PROTOCOL.md section 12d). Null for
    * a room of no crew, and for a member who is not in it: they are not told that there is one.
    */
-  readonly crew: CrewBrief | null;
+  readonly crew: RoomCrew | null;
   /**
    * Who asked Slop for this puzzle, and for what, by the rules for this reader (PROTOCOL.md section
    * 12e). Null for a puzzle Slop did not make, and on a TV: what somebody typed was to the people here.
@@ -454,7 +454,7 @@ export async function loadGameView(
     crew:
       game.crewId === null || viewer === null
         ? null
-        : await crewBriefFor(deps.db, game.crewId, viewer),
+        : await roomCrewFor(deps.db, gameId, viewer),
     slop:
       game.madeBy === null || viewer === null
         ? null
