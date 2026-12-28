@@ -18,7 +18,7 @@ test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
   harness = new SmokeHarness();
-  await harness.start();
+  await harness.start({ told: true });
   browser = await launchBrowser();
   const game = await harness.createGame();
   a = await browser.newPage();
@@ -75,10 +75,11 @@ test("a right clicked square asks the other person, who alone is told, and the m
 });
 
 test("a filled-in clue stays marked until its person has been on it, and the server keeps that (A13)", async () => {
+  // A asked from the clue, and leaves it before anybody asks A about it.
+  await square(a, 0).click();
   // B asks this time: the same person is asked once a minute at most.
   await askTheOther(b, 12, "7 Across");
   await expect(marks(a)).toHaveCount(1);
-  await square(a, 0).click();
   await a.reload();
   await expect(marks(a)).toHaveCount(1);
 
