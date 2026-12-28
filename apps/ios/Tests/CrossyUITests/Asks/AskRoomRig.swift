@@ -17,7 +17,6 @@
         let phone: Phone
         let layout: SolveLayout
         let store = GameStore()
-        let menu = AskMenuModel()
         let chrome = RoomChromeModel()
         let notice: RoomNoticeModel
         let port = AskStandIn()
@@ -59,7 +58,6 @@
                 store: store, puzzle: puzzle, clues: clues, roomName: "Tuesday", model: selection, chrome: chrome,
                 onNotice: { notice.post($0) }
             )
-            .asking(menu)
             .environment(\.askRoom, asks)
             .roomNotice(notice, ground: ground) { person, clue in Task { await asks.ask(person, about: clue) } }
             // Said, not read off the machine, as FinishedRoomRig says it.
@@ -82,14 +80,14 @@
                 self?.said.append($0.text)
                 notice.post($0)
             }
-            welcome(roster ?? Self.roster(), status: status, role: role, letters: fixture.letters)
+            welcome(roster ?? Self.roster(as: role), status: status, role: role, letters: fixture.letters)
         }
 
-        static func roster(here: Set<String> = ["me", "ana"]) -> [Participant] {
+        static func roster(here: Set<String> = ["me", "ana"], as role: Role = .host) -> [Participant] {
             people.enumerated().map { i, one in
                 Participant(
                     userId: one.id, displayName: one.name, avatarUrl: nil, color: IdentityRoster.wire(slot: one.slot),
-                    role: i == 0 ? .host : one.id == "guest" ? .spectator : .solver, connected: here.contains(one.id))
+                    role: i == 0 ? role : one.id == "guest" ? .spectator : .solver, connected: here.contains(one.id))
             }
         }
 
@@ -151,9 +149,9 @@
             host.displayIfNeeded()
         }
 
-        /// The clue bar held, where it lies.
-        func hold(_ clue: ClueEntry) {
-            menu.open(clue, at: layout.clueSlot.origin, height: layout.clueSlot.height)
+        /// The first square of a clue held, and an item of its menu pressed.
+        func hold(_ clue: ClueEntry, choosing choice: AskMenu.Choice? = nil) {
+            chrome.holdSquare(clue.cells[0], choosing: choice)
         }
 
         func pixels(scale: CGFloat = 2) -> NSBitmapImageRep {

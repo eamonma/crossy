@@ -95,9 +95,9 @@ public struct CrossyGridView: View {
     /// An open rebus entry (design/solve/REBUS.md R6 to R9): its square previews the entry and
     /// wears a ring, and the lens stands beside it. Nil with none open.
     private let rebusLens: RebusLensInput?
-    /// A press held on a playable square (R2): open an entry there. Nil where this seat cannot
-    /// compose (a spectator, a finished room), so the board has no hold.
-    private let onHoldSquare: ((Int) -> Void)?
+    /// What holding a square does (design/solve/ASKING.md A1). Nil where nobody can be asked, so the
+    /// board has no hold.
+    private var hold: BoardHold?
     /// Stepping back from the board to everyone round it (Around/). Nil where there is no room to.
     private var around: AroundBoard?
     private let onSwipe: ((SwipeIntent) -> Void)?
@@ -130,14 +130,16 @@ public struct CrossyGridView: View {
     /// The camera-follow animator (I2c): Canvas draws through context transforms,
     /// which SwiftUI cannot animate, so the follow pan interpolates by hand.
     @State private var followTask: Task<Void, Never>?
-    /// The hold on a square (R2): one touch's samples, folded.
-    @State private var hold = SquareHold()
-    @State private var holdTask: Task<Void, Never>?
-    @GestureState private var holdTouching = false
+    /// One finger has gone further than a held one may. It resets on a system cancel too.
+    @GestureState private var isMoving = false
+    /// A held square's menu is up: the finger that held it is the menu's now, and moves nothing here.
+    @State private var menuIsUp = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The room's avatar cache (SolveScreen injects it): teammates' photos for the
     /// presence pucks. Nil in previews, where every puck is the initial.
     @Environment(\.avatarImageCache) private var avatarCache
+    @Environment(\.layoutDirection) private var layoutDirection
+    private var rightToLeft: Bool { layoutDirection == .rightToLeft }
 
     /// `initialCamera` seeds the first camera (nil opens at the clamp, centered):
     /// the hook for restoring a solver's zoom across scene changes. Every camera is
@@ -173,12 +175,10 @@ public struct CrossyGridView: View {
         stickerDim: Double = 0,
         makesRoom: Bool = true,
         rebusLens: RebusLensInput? = nil,
-        onHoldSquare: ((Int) -> Void)? = nil,
         onSwipe: ((SwipeIntent) -> Void)? = nil,
         onPlaceCursor: @escaping (Int) -> Void
     ) {
         self.rebusLens = rebusLens
-        self.onHoldSquare = onHoldSquare
         self.flare = flare
         self.duck = duck
         self.stickerDim = stickerDim
@@ -210,6 +210,13 @@ public struct CrossyGridView: View {
     func around(_ around: AroundBoard?) -> CrossyGridView {
         var view = self
         view.around = around
+        return view
+    }
+
+    /// The same board, with a menu for a held square.
+    func holding(_ hold: BoardHold?) -> CrossyGridView {
+        var view = self
+        view.hold = hold
         return view
     }
 
@@ -298,6 +305,17 @@ public struct CrossyGridView: View {
                 selection.map {
                     puzzle.wordCells(through: $0.cell, isAcross: $0.isAcross).union([$0.cell])
                 } ?? []
+            // A held square's word, drawn as the board stands at this render.
+            let lift: (ClueEntry) -> LiftedWord? = { clue in
+                Self.lifted(clue.cells, camera: camera, viewport: viewport, occlusion: occlusion, cols: puzzle.cols) {
+                    context, camera, size in
+                    Self.draw(
+                        frame: frame, camera: camera, ground: ground, light: nil, flashes: flashes,
+                        mosaic: nil, wash: nil, now: renderedAt, markStyle: markStyle, photos: photos,
+                        flare: flare, duck: duck, ownForward: ownForward, salience: standing(renderedAt),
+                        context: &context, viewport: size)
+                }
+            }
             // The timeline drives redraws only while a flash decays, the mosaic
             // BLOOMS, or the mark wash reveals; a settled mosaic is a constant field, so it pauses like rest (the Canvas
             // redraws only when the snapshot inputs change). The wash's own start
@@ -354,19 +372,16 @@ public struct CrossyGridView: View {
                         ground: ground)
                 }
             }
+            // A held square's menu, the system's (design/solve/ASKING.md A1), under the board's own
+            // gestures. Off where nobody can be asked, and away from the board.
+            .overlay { holdView(camera: camera, isOn: picture == nil, lift: lift) }
             .gesture(
                 SpatialTapGesture().onEnded { value in
-                    // The lift after a hold does nothing more (R2): its tap is the hold's.
-                    guard !hold.takeTap() else { return }
+                    // The lift of the finger that opened a menu is no tap.
+                    guard !menuIsUp else { return }
                     tapped(value.location, camera: drawn, picture: picture)
                 }
             )
-            // Hold a square (design/solve/REBUS.md R2), alongside the tap, pan and pinch: a
-            // still press of about 450 ms opens a rebus entry there. Off where this seat
-            // cannot compose.
-            .simultaneousGesture(
-                holdGesture(camera: camera),
-                including: onHoldSquare == nil || picture != nil ? .none : .all)
             // Pinch and pan are ONE gesture, so a two-finger pinch solves scale
             // and centroid-pan together off one frozen base, never two gestures
             // racing the same camera against separate bases. The drag reports the
@@ -381,9 +396,13 @@ public struct CrossyGridView: View {
                         with: DragGesture(
                             minimumDistance: 1, coordinateSpace: .named(Self.boardSpace)))
                     .updating($isPinching) { value, pinching, _ in pinching = value.first != nil }
+                    .updating($isMoving) { value, moving, _ in
+                        moving = moving || Self.isMove(value.second?.translation)
+                    }
                     .onChanged { value in
+                        // The held finger is on its way to an item of the menu.
+                        guard !menuIsUp else { return }
                         if let magnify = value.first, takesPinch(magnify.magnification, camera: camera, viewport: viewport) {
-                            hold.cancel()
                             around?.model.pinch(magnify.magnification)
                             return
                         }
@@ -392,8 +411,6 @@ public struct CrossyGridView: View {
                         followTask?.cancel()
                         let base = dragBase ?? camera
                         dragBase = base
-                        // A second finger makes the touch a pinch, never a hold (R2).
-                        if value.first != nil { hold.cancel() }
                         if let magnify = value.first {
                             // A pinch: pin the board point under the start centroid
                             // to the live centroid at the new scale, so a drifting
@@ -512,16 +529,7 @@ public struct CrossyGridView: View {
                 if salience.state.clock != was { salienceTick &+= 1 }
             }
             .task(id: salience.state.clock) { await runSalienceClock() }
-            .onDisappear {
-                followTask?.cancel()
-                holdTask?.cancel()
-            }
-            // A touch the system cancelled ends the hold too.
-            .onChange(of: holdTouching) { _, touching in
-                guard !touching, hold.isTouching else { return }
-                hold.lift()
-                holdTask?.cancel()
-            }
+            .onDisappear { followTask?.cancel() }
             // The edge-pop gutter (owner report 2026-07-12): the camera drag
             // claims any touch that moves one point, so a back swipe from the
             // leading edge never reached the system's interactive pop — the
@@ -533,11 +541,17 @@ public struct CrossyGridView: View {
             // matching the pop gesture's own edge.
             .overlay(alignment: .leading) {
                 Color.clear
+                    .overlay {
+                        holdView(
+                            camera: camera, isOn: picture == nil, lift: lift,
+                            leading: rightToLeft ? viewport.width - Self.popGutterWidth : 0)
+                    }
                     .frame(width: Self.popGutterWidth)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .gesture(
                         SpatialTapGesture().onEnded { value in
+                            guard !menuIsUp else { return }
                             tapped(value.location, camera: drawn, picture: picture)
                         }
                     )
@@ -631,35 +645,51 @@ public struct CrossyGridView: View {
         return true
     }
 
-    /// The hold (design/solve/REBUS.md R2): every sample of one finger feeds SquareHold, and a
-    /// timer asks it whether the finger has stood still long enough. A finger that moves more
-    /// than a few points is a pan or a swipe; the board's own gestures keep it.
-    private func holdGesture(camera: GridCamera) -> some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .local)
-            // Gesture state resets on a system cancel too, where onEnded never runs.
-            .updating($holdTouching) { _, touching, _ in touching = true }
-            .onChanged { value in
-                let now = Date().timeIntervalSinceReferenceDate
-                let starting = !hold.isTouching
-                hold.touch(at: value.location, time: now)
-                guard starting else { return }
-                holdTask?.cancel()
-                holdTask = Task { @MainActor in
-                    try? await Task.sleep(for: .seconds(SquareHold.duration))
-                    guard !Task.isCancelled,
-                        let point = hold.due(at: Date().timeIntervalSinceReferenceDate),
-                        let cell = camera.cell(at: point, rows: puzzle.rows, cols: puzzle.cols),
-                        !puzzle.blocks.contains(cell), let onHoldSquare
-                    else { return }
-                    KeyHaptics.shared.tick()
-                    onHoldSquare(cell)
+    // MARK: - A held square (design/solve/ASKING.md A1)
+
+    /// How far a finger may wander and still be holding: UIKit's own allowance for a long press.
+    private static let holdSlop: CGFloat = 10
+
+    static func isMove(_ translation: CGSize?) -> Bool {
+        translation.map { hypot($0.width, $0.height) > holdSlop } ?? false
+    }
+
+    /// Where the system's interaction lives. `leading` is how far this part of the board stands from its
+    /// leading edge: the strip that lets a back swipe through has one of its own.
+    @ViewBuilder
+    private func holdView(
+        camera: GridCamera, isOn: Bool, lift: @escaping (ClueEntry) -> LiftedWord?, leading: CGFloat = 0
+    ) -> some View {
+        #if os(iOS)
+            BoardHoldView(
+                hold: isOn ? hold : nil, ground: ground, avatars: avatarCache,
+                cell: { point in
+                    let on = CGPoint(x: point.x + leading, y: point.y)
+                    return camera.cell(at: on, rows: puzzle.rows, cols: puzzle.cols)
+                },
+                word: { lift($0)?.moved(by: -leading) }, isBusy: isPinching || isMoving,
+                onMenu: { isUp in
+                    menuIsUp = isUp
+                    // The finger is the menu's: a pan it had begun, by a point or two, is over.
+                    if isUp { (dragBase, pinchStartCentroid, pinchOwner) = (nil, nil, nil) }
                 }
-            }
-            .onEnded { _ in
-                hold.lift()
-                holdTask?.cancel()
-                holdTask = nil
-            }
+            )
+            .allowsHitTesting(isOn && hold != nil)
+        #endif
+    }
+
+    /// A word cut out of the board: the same draw pass through the same camera, on a canvas of the word's size.
+    static func lifted(
+        _ cells: [Int], camera: GridCamera, viewport: CGSize, occlusion: GridOcclusion, cols: Int,
+        draw: @escaping (inout GraphicsContext, GridCamera, CGSize) -> Void
+    ) -> LiftedWord? {
+        guard
+            let frame = LiftedWord.frame(
+                of: cells, camera: camera, cols: cols, viewport: viewport, occlusion: occlusion)
+        else { return nil }
+        let own = GridCamera(
+            scale: camera.scale, offset: CGPoint(x: camera.offset.x - frame.minX, y: camera.offset.y - frame.minY))
+        return LiftedWord(frame: frame, picture: AnyView(Canvas { context, size in draw(&context, own, size) }))
     }
 
     /// The follow pan, interpolated by hand at display cadence: the Canvas draws
@@ -760,7 +790,7 @@ extension CrossyGridView {
     ///
     /// Everything below draws from plain values. `nonisolated`: the Canvas renderer
     /// closure is not actor-isolated, and the snapshot means it needs nothing that is.
-    private nonisolated static func draw(
+    nonisolated static func draw(
         frame: GridFrame, camera: GridCamera, ground: GridGround, light: AroundLight?,
         flashes: FlashBook, mosaic: MosaicWash?, wash: CheckWash?, now: TimeInterval,
         markStyle: BoardMarkStyle, photos: [String: Image],

@@ -20,63 +20,6 @@
 
         private var isAsked: Bool { ProcessInfo.processInfo.environment["ASK_PICTURES"] != nil }
 
-        private let crews = [
-            AskSample.crew("c", ["me", "Ivo Hartmann", "Sena Okafor", "Bea"].map { AskSample.person($0) })
-        ]
-
-        private func open(_ rig: AskRoomRig, clue: Int = 3) async {
-            rig.hold(rig.clues.across[clue])
-            await rig.until("the menu is up") { !rig.menu.frames.isEmpty }
-            _ = await rig.settled()
-        }
-
-        func test_menu() async throws {
-            try XCTSkipUnless(isAsked)
-            for (ground, light) in [(GridGround.studio, "light"), (.observatory, "dark")] {
-                for phone in [FinishedRoomRig.Phone.proMax, .se] {
-                    let rig = await AskRoomRig(on: phone, ground: ground, crews: crews).settled()
-                    await open(rig)
-                    try save(rig, "menu-\(phone.name)-\(light)")
-                }
-            }
-            let rig = await AskRoomRig(crews: crews).settled()
-            await open(rig, clue: 4)
-            try save(rig, "menu-long-clue")
-            _ = rig.menu.choose(.crews, of: AskPeople(everyone: false, room: [], crews: []))
-            _ = await rig.settled()
-            try save(rig, "menu-crews")
-        }
-
-        /// The clue on its way to being the menu, with motion on.
-        func test_menuOpening() async throws {
-            try XCTSkipUnless(isAsked)
-            let rig = await AskRoomRig(crews: crews, isStill: false).settled()
-            rig.hold(rig.clues.across[3])
-            for step in 1...3 {
-                for _ in 0..<(step == 1 ? 2 : 3) { await rig.frame() }
-                try save(rig, "menu-opening-\(step)")
-            }
-        }
-
-        func test_menuSizes() async throws {
-            try XCTSkipUnless(isAsked)
-            let two = AskRoomRig.roster().filter { ["me", "leon"].contains($0.userId) }
-            let pair = await AskRoomRig(roster: two).settled()
-            await open(pair)
-            try save(pair, "menu-one-person")
-            let big = await AskRoomRig(type: .accessibility2, crews: crews).settled()
-            await open(big)
-            try save(big, "menu-largest-text")
-            let many = (0..<14).map { i in
-                Participant(
-                    userId: "p\(i)", displayName: ["Leon", "Mara Lindqvist", "Greg Olsen", "Ana"][i % 4], avatarUrl: nil,
-                    color: IdentityRoster.wire(slot: i % 12), role: .solver, connected: i % 3 == 0)
-            }
-            let full = await AskRoomRig(on: .se, roster: AskRoomRig.roster().prefix(1) + many, crews: crews).settled()
-            await open(full)
-            try save(full, "menu-fifteen-people-se")
-        }
-
         func test_asked() async throws {
             try XCTSkipUnless(isAsked)
             for (ground, light) in [(GridGround.studio, "light"), (.observatory, "dark")] {

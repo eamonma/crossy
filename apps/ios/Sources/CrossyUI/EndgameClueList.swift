@@ -233,8 +233,8 @@ struct ClueListSection: View {
     let rows: [ClueBrowserList.Row]
     /// Whoever asked the reader about a clue, by the clue's id (design/solve/ASKING.md A11).
     var marks: [String: AskMark] = [:]
-    /// What holding a row does. Nil where a clue cannot be asked about.
-    var hold: ClueHold? = nil
+    /// The named action that opens a clue's menu, for VoiceOver (A5). Nil where nobody can be asked.
+    var asking: ClueAsking? = nil
     let onChoose: (ClueEntry) -> Void
 
     var body: some View {
@@ -249,7 +249,7 @@ struct ClueListSection: View {
             .accessibilityLabel(Text(verbatim: title))
             .accessibilityAddTraits(.isHeader)
         ForEach(rows) { row in
-            ClueListRow(ground: ground, row: row, mark: marks[row.id], hold: hold, onChoose: onChoose)
+            ClueListRow(ground: ground, row: row, mark: marks[row.id], asking: asking, onChoose: onChoose)
         }
     }
 }
@@ -260,7 +260,7 @@ struct ClueListRow: View {
     let ground: GridGround
     let row: ClueBrowserList.Row
     var mark: AskMark? = nil
-    var hold: ClueHold? = nil
+    var asking: ClueAsking? = nil
     let onChoose: (ClueEntry) -> Void
 
     private var asked: String {
@@ -269,7 +269,7 @@ struct ClueListRow: View {
 
     var body: some View {
         Button {
-            if let hold { hold.unlessHeld { onChoose(row.clue) } } else { onChoose(row.clue) }
+            onChoose(row.clue)
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(verbatim: "\(row.clue.number)")
@@ -307,7 +307,7 @@ struct ClueListRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .modifier(HoldsClue(clue: row.clue, hold: hold))
+        .modifier(AsksByName(clue: row.clue, asking: asking))
         .accessibilityLabel(Text(verbatim: ClueSpeech.listRow(row)))
         .accessibilityValue(Text(verbatim: asked))
     }

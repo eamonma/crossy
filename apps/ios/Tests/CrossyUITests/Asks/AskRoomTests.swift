@@ -49,39 +49,42 @@
             await rig.until("its turn has come") { rig.asks.line.showing != nil }
         }
 
-        // MARK: - A4
+        // MARK: - A1, A4
 
-        func test_A4_anOpenMenuCloses_asTheClueIsFilledIn() async {
+        func test_A1_aHeldSquare_movesTheCursorThere_directionUnchanged_andTheMoveGoesOut() async {
             let rig = await AskRoomRig().settled()
-            let clue = empty(rig)
+            let clue = empty(rig, after: 3)
             rig.hold(clue)
-            await rig.until("the menu is up") { !rig.menu.frames.isEmpty }
-            fill(clue, in: rig)
-            await rig.until("the menu has gone") { rig.menu.showing == nil }
+            await rig.until("the cursor is there") { rig.selection.selection.cell == clue.cells[0] }
+            XCTAssertTrue(rig.selection.selection.isAcross)
+            await rig.until("it has gone out") {
+                rig.store.outbox.contains(.moveCursor(.init(cell: clue.cells[0], direction: .across)))
+            }
+            XCTAssertFalse(rig.selection.isRebusActive, "a held square is no rebus")
         }
 
-        func test_A4_anOpenMenuCloses_asTheGameEnds() async {
+        func test_A1_aHeldSquareOfAFilledWord_turnsToTheOneThatCrosses() async throws {
             let rig = await AskRoomRig().settled()
-            rig.hold(empty(rig))
-            await rig.until("the menu is up") { !rig.menu.frames.isEmpty }
-            rig.store.receive(.gameAbandoned(.init(seq: 1, at: AskSample.time(2), by: "me")))
-            await rig.until("the menu has gone") { rig.menu.showing == nil }
+            let filled = Set((0..<rig.puzzle.cellCount).filter { rig.store.renderValue($0) != nil })
+            let across = try XCTUnwrap(
+                rig.clues.across.first { word in
+                    ClueBrowserList.isFilled(word, filled: filled)
+                        && !(rig.clues.clue(at: word.cells[0], isAcross: false)
+                            .map { ClueBrowserList.isFilled($0, filled: filled) } ?? true)
+                })
+            rig.hold(across)
+            await rig.until("the direction has turned") { !rig.selection.selection.isAcross }
+            XCTAssertEqual(rig.selection.selection.cell, across.cells[0])
         }
 
-        // MARK: - A1, A3
-
-        func test_A1_openingTheMenu_movesNoCursor_andStandsEverythingThatCanBePressedOnTheScreen() async {
-            for phone in [FinishedRoomRig.Phone.proMax, .se] {
-                let rig = await AskRoomRig(on: phone).settled()
+        func test_A4_aSpectatorAndAFinishedRoom_haveNoMenu() async throws {
+            for rig in [AskRoomRig(role: .spectator), AskRoomRig(status: .completed)] {
+                _ = await rig.settled()
                 let was = rig.selection.selection
-                rig.hold(empty(rig, after: 3))
-                await rig.until("the menu is up") { rig.menu.frames.count == 6 }
+                rig.chrome.holdSquare(try XCTUnwrap(rig.clues.across.last?.cells[0]), choosing: .person("leon"))
+                _ = await rig.settled()
                 XCTAssertEqual(rig.selection.selection, was)
-                let screen = CGRect(origin: .zero, size: phone.size)
-                for (item, frame) in rig.menu.frames {
-                    XCTAssertTrue(screen.contains(frame), "\(phone.name): \(item) at \(frame)")
-                    XCTAssertGreaterThanOrEqual(frame.height, 44)
-                }
+                XCTAssertEqual(rig.port.asked, [])
             }
         }
 
@@ -119,29 +122,26 @@
 
         // MARK: - A7, A8
 
-        func test_A7_everyone_callsTheHeldClue_andTheCursorStays_andTheCallButtonRestsWithIt() async throws {
+        func test_A7_everyone_callsTheHeldClue_andTheCallButtonRestsWithIt() async {
             let rig = await AskRoomRig().settled()
-            let was = rig.selection.selection
             let clue = empty(rig, after: 4)
-            let first = try XCTUnwrap(clue.cells.first { rig.store.renderValue($0) == nil })
-            rig.chrome.askFromMenu(.everyone, about: clue)
-            let flare = ClientMessage.flare(FlareMessage(cell: first, direction: .across))
+            rig.hold(clue, choosing: .everyone)
+            let flare = ClientMessage.flare(FlareMessage(cell: clue.cells[0], direction: .across))
             await rig.until("called") { rig.store.outbox.contains(flare) }
-            XCTAssertEqual(rig.selection.selection, was)
             guard case .roomCalled(let label, let named, let away)? = rig.notice.current else {
                 return XCTFail("somebody is away, so their faces stand with the line")
             }
             XCTAssertEqual(label, clue.spokenName)
             XCTAssertEqual(named, clue.ref)
             XCTAssertEqual(Set(away.map(\.userId)), ["leon", "mara", "greg", "guest"])
-            rig.chrome.askFromMenu(.everyone, about: clue)
+            rig.hold(clue, choosing: .everyone)
             _ = await rig.settled()
             XCTAssertEqual(rig.store.outbox.filter { $0 == flare }.count, 1, "at rest (F5)")
         }
 
         func test_A8_withNobodyAway_theLineIsTheCallsOwn() async {
             let rig = await AskRoomRig(roster: AskRoomRig.roster(here: Set(AskRoomRig.people.map(\.id)))).settled()
-            rig.chrome.askFromMenu(.everyone, about: empty(rig))
+            rig.hold(empty(rig), choosing: .everyone)
             await rig.until("said") { rig.notice.current != nil }
             XCTAssertEqual(rig.notice.current, .flareSent(label: empty(rig).spokenName))
             XCTAssertEqual(rig.notice.current?.seconds, 2.5)
@@ -152,10 +152,9 @@
         func test_A6_aName_asksOnce_andTheMenuCloses() async {
             let rig = await AskRoomRig().settled()
             let clue = empty(rig)
-            rig.chrome.askFromMenu(.person("leon"), about: clue)
+            rig.hold(clue, choosing: .person("leon"))
             await rig.until("said") { rig.said == ["Asked Leon Fischer about \(clue.spokenName)"] }
             XCTAssertEqual(rig.port.asked, [AskRequest(userId: "leon", clue: clue.ref)])
-            XCTAssertNil(rig.menu.showing)
         }
 
         // MARK: - A15

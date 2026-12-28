@@ -230,17 +230,18 @@ public final class RoomChromeModel {
         roomScriptRequest += 1
     }
 
-    /// A press in a held clue's menu with no finger to hold the clue (design/solve/ASKING.md A6, A7).
-    struct ScriptedAsk: Equatable {
+    /// A square held with no finger, and an item of its menu pressed (design/solve/ASKING.md A1, A6, A7). The
+    /// menu between the two is the system's, and a test has neither.
+    struct ScriptedHold: Equatable {
         let id: Int
-        let item: AskMenuItem
-        let clue: ClueEntry
+        let cell: Int
+        let choice: AskMenu.Choice?
     }
 
-    private(set) var askRequest: ScriptedAsk?
+    private(set) var heldSquare: ScriptedHold?
 
-    func askFromMenu(_ item: AskMenuItem, about clue: ClueEntry) {
-        askRequest = ScriptedAsk(id: (askRequest?.id ?? 0) + 1, item: item, clue: clue)
+    func holdSquare(_ cell: Int, choosing choice: AskMenu.Choice? = nil) {
+        heldSquare = ScriptedHold(id: (heldSquare?.id ?? 0) + 1, cell: cell, choice: choice)
     }
 
     /// Bumped by every scripted deck touch (the demo's `-demoHoldBackspace`; evidence

@@ -60,8 +60,8 @@ struct ClueChrome: View {
     var yieldsToLine: Bool = false
     /// Whoever asked the reader about a clue, by the clue's id (design/solve/ASKING.md A11).
     var marks: [String: AskMark] = [:]
-    /// What holding the clue or a row does. Nil where a clue cannot be asked about.
-    var hold: ClueHold? = nil
+    /// The named action that opens a clue's menu, for VoiceOver (A5). Nil where nobody can be asked.
+    var asking: ClueAsking? = nil
 
     @State private var dragBase: CGFloat = 0
     @State private var isDragActive = false
@@ -239,7 +239,7 @@ struct ClueChrome: View {
         }
         .buttonStyle(.plain)
         .modifier(
-            HoldsClue(clue: current, hold: hold, height: slotSize.height))
+            AsksByName(clue: current, asking: asking))
         .modifier(
             SlotAccessibilityModifier(slot: slotAccessibility, listOpen: open, toggleList: toggle))
     }
@@ -297,7 +297,7 @@ struct ClueChrome: View {
     /// One direction's heading and rows (ClueListSection, shared with the endgame room's
     /// sheet). A row lands the cursor and pours the list back.
     private func section(title: String, rows: [ClueBrowserList.Row]) -> some View {
-        ClueListSection(ground: ground, title: title, rows: rows, marks: marks, hold: hold) { clue in
+        ClueListSection(ground: ground, title: title, rows: rows, marks: marks, asking: asking) { clue in
             onJump(clue)
             settle(open: false)
         }
@@ -314,8 +314,6 @@ struct ClueChrome: View {
         // global is safe under any safe-area or layout inset.
         DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { value in
-                // The finger that held the clue is on its way over the menu (ASKING.md A2).
-                guard isDragActive || hold?.menu.isHeld != true else { return }
                 if !isDragActive {
                     isDragActive = true
                     // A finger catching a settle mid-flight owns progress from
@@ -339,7 +337,6 @@ struct ClueChrome: View {
                 }
             }
             .onEnded { value in
-                guard isDragActive else { return }
                 isDragActive = false
                 chrome.isMeltDragging = false
                 settle(
@@ -371,7 +368,6 @@ struct ClueChrome: View {
         )
         .onChanged { value in
             if !dismissTakeover {
-                guard hold?.menu.isHeld != true else { return }
                 guard
                     PanelDismiss.takes(
                         progress: chrome.meltProgress,
@@ -420,7 +416,6 @@ struct ClueChrome: View {
     }
 
     private func toggle() {
-        if hold?.menu.isHeld == true { return }
         settle(open: chrome.meltProgress < 0.5)
     }
 

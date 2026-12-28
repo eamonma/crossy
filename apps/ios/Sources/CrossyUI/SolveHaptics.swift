@@ -55,8 +55,6 @@ public enum SolveHaptic: Equatable, Sendable {
     /// You called the room (design/solve/FLARE.md F5): one light impact as the call leaves,
     /// the reaction send's weight. Receiving a call plays nothing: it is easily ignored.
     case flareSent
-    /// A held clue opened its menu (design/solve/ASKING.md A1): the platform's own long press, felt.
-    case clueHeld
     /// Somebody was asked (A9): the call's weight.
     case asked
 }
@@ -232,9 +230,6 @@ public final class SolveHaptics {
             case .checkVotePassed:
                 // The vote's own pass, timed to the mark wash: the completion success two-beat.
                 pattern.notificationOccurred(.success)
-            case .clueHeld:
-                medium.impactOccurred()
-                medium.prepare()
             case .flareSent, .asked:
                 tick.impactOccurred(intensity: SolveHapticTuning.flareSentIntensity)
                 tick.prepare()

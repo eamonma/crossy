@@ -345,9 +345,27 @@ enum RosterPuckArt {
     /// The row diameter the retired panel used; menu icons sit comfortably here.
     static let puckDiameter: CGFloat = 26
 
-    private static var cache: [String: Image] = [:]
+    private static var cache: [String: PlatformImage] = [:]
 
     static func image(member: RosterMember, ground: GridGround, avatar: Image?) -> Image {
+        guard let drawn = drawn(member: member, ground: ground, avatar: avatar) else {
+            return Image(systemName: "person.crop.circle.fill")
+        }
+        #if canImport(UIKit)
+            return Image(uiImage: drawn)
+        #else
+            return Image(nsImage: drawn)
+        #endif
+    }
+
+    #if canImport(UIKit)
+        /// The same face for a menu UIKit builds, in its own colours.
+        static func uiImage(member: RosterMember, ground: GridGround, avatar: Image?) -> UIImage? {
+            drawn(member: member, ground: ground, avatar: avatar)?.withRenderingMode(.alwaysOriginal)
+        }
+    #endif
+
+    private static func drawn(member: RosterMember, ground: GridGround, avatar: Image?) -> PlatformImage? {
         let ink = ground.tokens.ink
         // The avatar token: the url when a resolved image is in this snapshot, else
         // empty. Without it the initials-only render would be served under the same key
@@ -372,16 +390,12 @@ enum RosterPuckArt {
                 member: member, ground: ground, diameter: puckDiameter, avatar: avatar)
                 .padding(1))
         renderer.scale = 3
-        var rendered: Image?
         #if canImport(UIKit)
-            rendered = renderer.uiImage.map { Image(uiImage: $0) }
-        #elseif canImport(AppKit)
-            rendered = renderer.nsImage.map { Image(nsImage: $0) }
+            let rendered = renderer.uiImage
+        #else
+            let rendered = renderer.nsImage
         #endif
-        guard let image = rendered else {
-            return Image(systemName: "person.crop.circle.fill")
-        }
-        cache[key] = image
-        return image
+        if let rendered { cache[key] = rendered }
+        return rendered
     }
 }
