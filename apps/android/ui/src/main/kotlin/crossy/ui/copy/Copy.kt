@@ -1107,12 +1107,6 @@ object Copy {
             fun squares(placed: Int, count: Int): String = CopyRuntime.string(R.string.crews_laid_squares, placed, count)
 
             /**
-             * {count, plural, one {# square} other {# squares}}
-             * Note: Last on the back of a puzzle, under its date and who was there, until an app has the back the website has. count is how many squares had a letter.
-             */
-            fun all(count: Int): String = CopyRuntime.plural(R.plurals.crews_laid_all, count, count)
-
-            /**
              * No. {number}
              * Note: On the back of a solved puzzle, in its corner, and last in what is spoken of it. number is its place in the order the crew solved them, from 1. Set in capitals about eight points high, so as short as it can be.
              */
