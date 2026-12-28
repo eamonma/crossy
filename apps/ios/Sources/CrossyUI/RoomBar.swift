@@ -207,7 +207,7 @@ struct RoomBarInputs {
     var headlineSeconds: Int? = nil
     /// The endgame's replay, while it is away from the finished board: the sealed pill shows its
     /// clock (EndgameRoomClock.swift). Nil keeps the room's own time.
-    var replay: EndgameReplayClock? = nil
+    var replay: EndgameReplayReading? = nil
     let members: [RosterMember]
     let backHandedOff: Bool
     let timeHandedOff: Bool
@@ -759,7 +759,7 @@ struct RoomTimePill: View {
     var headlineSeconds: Int? = nil
     /// The endgame's replay while it is away from the finished board: the pill is Paper's clock,
     /// showing the playhead's solve time (EndgameRoomClock.swift). Nil shows the room's own time.
-    var replay: EndgameReplayClock? = nil
+    var replay: EndgameReplayReading? = nil
     let status: RoomStatus
     /// Who solved, for the sealed pill's spoken line (CopyCompany).
     let company: CopyCompany
@@ -790,7 +790,7 @@ struct RoomTimePill: View {
             headlineSeconds: headlineSeconds, firstFillAt: firstFillAt, completedAt: completedAt,
             now: now)
         // The endgame's replay takes the digits while it runs; the label keeps the final time.
-        let shown = EndgameReplayClock.shown(final: time, replay: replay)
+        let shown = EndgameReplayClock.shown(final: time, replay: replay?.now)
         // A finished room's pill is no button (TimePillRegister.speaksAsButton): its tap goes
         // nowhere, to a finger as to VoiceOver.
         return Button(action: { if register.speaksAsButton { onTap() } }) {
@@ -855,7 +855,7 @@ struct RoomTimePill: View {
         )
         // During the endgame's replay the value reads the moment the pill shows: its clock and
         // the squares in place, what Paper's head line used to say.
-        .accessibilityValue(Text(verbatim: EndgameReplayClock.spokenValue(replay) ?? ""))
+        .accessibilityValue(Text(verbatim: EndgameReplayClock.spokenValue(replay?.now) ?? ""))
         .accessibilityRemoveTraits(register.speaksAsButton ? [] : .isButton)
         // The arrival materialize (the self-owned glass, restored 2026-07-13): content
         // and its own glass fade and settle in together on the chrome spring, no frame
