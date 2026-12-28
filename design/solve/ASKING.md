@@ -4,7 +4,7 @@ status: normative
 
 # Asking one person about a clue
 
-Greg is stuck on 36 Down and Leon is away. Greg holds the clue and picks Leon. Leon's phone says "Greg
+Greg is stuck on 36 Down and Leon is away. Greg holds the word and picks Leon. Leon's phone says "Greg
 asked you about 36 Down", with the clue under it. Pressing it opens the room on 36 Down. If the
 notification never comes, Leon finds 36 Down marked with Greg's face when they next open the room, and home
 says so on the room's card. The mark is Leon's alone, and goes when the clue is filled in.
@@ -25,8 +25,8 @@ is about. Two things follow. It is quiet for everybody else, so nobody at the ta
 left. And it is quiet for whoever left it, who hears nothing back, because a note that reports whether it was
 read is a demand.
 
-One rule runs through every screen: hold a thing to see what can be done with that thing. Hold a clue, and
-the menu is about that clue.
+One rule runs through every screen: hold a thing to see what can be done with that thing, in the platform's
+own way of holding. The clue is the thing here, and on an iPhone its squares are where a hand already is.
 
 ## The rules
 
@@ -34,13 +34,24 @@ Each rule is a pass/fail test. A-numbers are stable; cite them in tests and revi
 
 ### Asking
 
-**A1 Hold a clue.** Holding a clue, in the clue bar or on its row in the clue list, for the platform's own
-long press opens a menu for that clue. Its heading is the clue's name and its text, in full. The clue held
-need not be the one the cursor is on, and opening the menu moves no cursor and changes no selection.
+**A1 Hold a square, or a clue.** Holding opens a menu for one clue. Its heading is the clue's name and its
+text, in full.
 
-**A2 What still works.** A tap and a flick on the clue bar, and a tap on a row, do what they did. A flick
-that starts before the hold is a flick. Holding a square of the board still opens a rebus, and holding the
-call button still calls the room (F3).
+- **On an iPhone** a held square of the board opens it, and the whole of the hold and the menu is the system's:
+  the length, the haptic, the lift, sliding on to an item, the submenu and the way out. The word of the clue is
+  what lifts, its squares as they stand. As the menu opens the cursor moves to the held square, its direction
+  unchanged where the square has a word that way. If that word is filled in and the crossing one is not, the
+  menu is about the crossing one and the direction turns to it. Holding a clue, in the clue bar or in the
+  clue list, does nothing of its own.
+- **On the website and Android,** until they follow the iPhone, a held clue opens it: in the clue bar, or on its
+  row in the clue list, for the platform's own long press. The clue held need not be the one the cursor is on,
+  and opening the menu moves no cursor and changes no selection.
+
+**A2 What still works.** On an iPhone a tap, a pan, a pinch and a flick on the board do what they did. A finger
+that moves first pans or flicks, and the menu never opens during a pan or a pinch. A square is no longer held
+for a rebus there: the Rebus key and the keyboard open one (`REBUS.md` R1, R3). On the website and Android a
+tap and a flick on the clue bar and a tap on a row do what they did, a flick that starts before the hold is a
+flick, and holding a square still opens a rebus. Everywhere, holding the call button still calls the room (F3).
 
 **A3 What is in the menu,** in this order, and nothing else of this feature's:
 
@@ -56,15 +67,17 @@ A part with nobody in it is left out, its heading too. People asked into a crew 
 in the list. An app works all of this out from the room's roster and `GET /crews`, and asks the server for
 nothing new.
 
-**A4 Who has it.** A host or a solver, while the game is `ongoing`. For anyone else, and for a clue that is
-filled in, a hold does what it did before this existed. A menu that is open when the game ends or the clue is
-filled in closes.
+**A4 Who has it.** A host or a solver, while the game is `ongoing`, for a clue that is not filled in. On an
+iPhone there is no menu for anyone else, in a finished room, on a black square, or on a square whose words are
+both filled in. On the website and Android a hold then does what it did before this existed. A menu that is
+open when the game ends or the clue is filled in closes.
 
-**A5 Without holding.** A right click on a computer opens the same menu on the same clues. A key opens the
-menu of the current clue, found against the shortcut catalog (`apps/web/src/shortcuts/catalog.ts`) by the
-rules F6 gives: outside the letters and digits, `/`, `?` and `!`, and not the call key. It is listed as
-`asking.menu.shortcut`. A clue has a named action, `asking.menu.ask`, for VoiceOver, TalkBack, Switch Control
-and Voice Control, on the clue bar and on each row. All of these open the menu; none sends.
+**A5 Without holding.** A clue has a named action, `asking.menu.ask`, for VoiceOver, TalkBack, Switch Control
+and Voice Control, on the clue bar and on each row of the clue list. It opens the same choices in the
+platform's own menu, moves no cursor and sends nothing. On a computer a right click opens the menu on the same
+clues, and a key opens the menu of the current clue, found against the shortcut catalog
+(`apps/web/src/shortcuts/catalog.ts`) by the rules F6 gives: outside the letters and digits, `/`, `?` and `!`,
+and not the call key. It is listed as `asking.menu.shortcut`.
 
 **A6 Pressing a name asks.** One press sends `POST /games/{id}/asks` and closes the menu. There is no
 second question and nothing to type.
@@ -178,8 +191,8 @@ fade of 150 ms or less. Nothing here pulses, at any setting.
 
 ## Tests each platform owes
 
-Each platform pins, by A-number, at least: A2 (a tap and a flick are unchanged, and a held square is still a
-rebus), A3 (the parts left out, and who is in each), A4, A7 (the square sent for a clue that is not current),
+Each platform pins, by A-number, at least: A1 (which clue a held square is about, on an iPhone), A2 (a tap and
+a flick are unchanged), A3 (the parts left out, and who is in each), A4, A7 (the square sent for a clue that is not current),
 A8 (the faces, and the longer life only with them), A9 (one request for one press, and one line), A12 and A13
 (join, clear and return), A14 (no cursor moved and a key typed normally), A18 and A19 (each answer of Join), and
 A22 (the asker's screen is the same for every `204`). The wire is the vectors': each platform reads
