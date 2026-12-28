@@ -11,6 +11,7 @@
 // face the home renders per room and per upload.
 import type { Mask } from "@crossy/protocol";
 import { Copy } from "@crossy/copy/web";
+import { noteEnding } from "../domain/ending";
 import type { Bearer } from "../net/authedFetch";
 import { authedFetch } from "../net/authedFetch";
 
@@ -251,6 +252,7 @@ export async function fetchGames(
       games?: GameSummary[];
       nextBefore?: string | null;
     };
+    for (const game of body.games ?? []) noteEnding(game.gameId, game);
     games.push(...(body.games ?? []));
     before = body.nextBefore ?? null;
   } while (before !== null && games.length < asked);

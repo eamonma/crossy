@@ -624,7 +624,7 @@ export function RoomPanel({
   author: string | null;
   status: GameStatus;
   checkCount: number;
-  timer: string;
+  timer: string | null;
   company?: Company;
   shareUrl: string | null;
   inviteCode: string | null;
@@ -661,12 +661,14 @@ export function RoomPanel({
             {Copy.room.facts.byline({ author })}
           </p>
         )}
-        <RecordLine
-          status={status}
-          checkCount={checkCount}
-          timer={timer}
-          company={company}
-        />
+        {timer !== null && (
+          <RecordLine
+            status={status}
+            checkCount={checkCount}
+            timer={timer}
+            company={company}
+          />
+        )}
       </div>
       {(invite || onEnterParty !== undefined) && (
         <>
@@ -1284,7 +1286,8 @@ export function GameToolbar({
   onBack,
 }: {
   title: string;
-  timer: string;
+  /** Null until the room's time is known: its place is held, and says nothing. */
+  timer: string | null;
   /** The room is solved, for surfaces with no room-actions wiring (the demo). */
   done?: boolean;
   members: readonly StackMember[];
@@ -1381,11 +1384,13 @@ export function GameToolbar({
   // Before the first welcome the status is a placeholder, so the slot waits for the real one.
   const slot = sync === "connecting" ? null : phaseSlot(phase);
   const clockLabel =
-    status === "completed"
-      ? Copy.room.clock.solved({ company, time: timer })
-      : status === "abandoned"
-        ? Copy.room.clock.ended({ time: timer })
-        : Copy.room.clock.live({ connection: sync, time: timer });
+    timer === null
+      ? undefined
+      : status === "completed"
+        ? Copy.room.clock.solved({ company, time: timer })
+        : status === "abandoned"
+          ? Copy.room.clock.ended({ time: timer })
+          : Copy.room.clock.live({ connection: sync, time: timer });
 
   return (
     <header className={TOOLBAR_ROW}>
@@ -1470,35 +1475,39 @@ export function GameToolbar({
       </div>
 
       {/* The clock is the game's door. The connection dot and the solved check ride on it. */}
-      <Popover open={door === "game"} onOpenChange={opener("game")}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="secondary"
-            size="sm"
-            data-part="clock"
-            className="hit-target-y"
-            aria-label={clockLabel}
-          >
-            <ClockGlyph mark={clockMark(status, sync)} />
-            <span
-              data-part="time"
-              className="font-mono text-ui text-text-muted tabular-nums"
+      {timer === null ? (
+        <Skeleton className="h-5 w-14" />
+      ) : (
+        <Popover open={door === "game"} onOpenChange={opener("game")}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="secondary"
+              size="sm"
+              data-part="clock"
+              className="hit-target-y"
+              aria-label={clockLabel}
             >
-              {timer}
-            </span>
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-[17rem] gap-3">
-          <ClockPanel
-            timer={timer}
-            actions={roomActions}
-            status={status}
-            company={company}
-            admin={admin}
-            hostHere={hostHere}
-          />
-        </PopoverContent>
-      </Popover>
+              <ClockGlyph mark={clockMark(status, sync)} />
+              <span
+                data-part="time"
+                className="font-mono text-ui text-text-muted tabular-nums"
+              >
+                {timer}
+              </span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-[17rem] gap-3">
+            <ClockPanel
+              timer={timer}
+              actions={roomActions}
+              status={status}
+              company={company}
+              admin={admin}
+              hostHere={hostHere}
+            />
+          </PopoverContent>
+        </Popover>
+      )}
 
       <div data-part="doors" className={TOOLBAR_DOORS}>
         {/* Everyone else's faces are the people's door, for every member. */}

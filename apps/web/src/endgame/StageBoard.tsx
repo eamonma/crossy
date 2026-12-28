@@ -279,7 +279,13 @@ export const StageBoard = memo(
       });
       n.flash = [...svg.querySelectorAll<SVGRectElement>("[data-flash]")];
       n.index = -1;
-      if (log !== null) api.paint(log.count, false);
+      if (log === null) return;
+      // The letters and whose they are come up together, on the board's first frame: a colour fades only
+      // from one moment of the play to the next. Reading the box settles the paint before it can fade.
+      svg.toggleAttribute("data-first", true);
+      api.paint(log.count, false);
+      svg.getBoundingClientRect();
+      svg.toggleAttribute("data-first", false);
     }, [api, puzzle, log]);
 
     useLayoutEffect(() => {

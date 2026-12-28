@@ -31,6 +31,7 @@ import type {
   JoinedWait,
   MakeCrewRequest,
 } from "@crossy/protocol";
+import { noteEnding, noteOngoing } from "../domain/ending";
 import { answersWith, nothing, WAIT_MS } from "../net/answers";
 import type { Answer as AnswerOf, WhyNotOf } from "../net/answers";
 import { authedFetch } from "../net/authedFetch";
@@ -84,6 +85,24 @@ const joinedMaking = (body: unknown): JoinedWait | JoinedGame | null =>
   typeof (body as JoinedWait | null)?.waitingRoomId === "string"
     ? (body as JoinedWait)
     : joinedGame(body);
+
+/** Read an answer, and keep what it says of its games for the page each is opened on. */
+const noting =
+  <T>(read: (body: unknown) => T | null, note: (value: T) => void) =>
+  (body: unknown): T | null => {
+    const value = read(body);
+    if (value !== null) note(value);
+    return value;
+  };
+const noteSolved = (
+  games: readonly { readonly gameId: string; readonly completedAt: string }[],
+): void => {
+  for (const { gameId, completedAt } of games)
+    noteEnding(gameId, { completedAt, abandonedAt: null });
+};
+const notePlaying = (crew: Crew): void => {
+  for (const { gameId } of crew.on) noteOngoing(gameId);
+};
 
 export interface CrewsApi {
   list(): Promise<Answer<readonly Crew[]>>;
@@ -170,19 +189,34 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
   const crew = (id: string): string => `/crews/${encodeURIComponent(id)}`;
   return {
     list: () =>
-      ask("GET", "/crews", (body) => readCrewList(body)?.crews ?? null),
-    page: (id) => ask("GET", crew(id), readCrewPage),
+      ask(
+        "GET",
+        "/crews",
+        noting(
+          (body) => readCrewList(body)?.crews ?? null,
+          (crews) => crews.forEach(notePlaying),
+        ),
+      ),
+    page: (id) =>
+      ask(
+        "GET",
+        crew(id),
+        noting(readCrewPage, (page) => {
+          notePlaying(page.crew);
+          noteSolved(page.games);
+        }),
+      ),
     olderGames: (id, before) =>
       ask(
         "GET",
         `${crew(id)}/games?before=${encodeURIComponent(before)}`,
-        readCrewGames,
+        noting(readCrewGames, ({ games }) => noteSolved(games)),
       ),
     tiles: (id, before) =>
       ask(
         "GET",
         `${crew(id)}/tiles${before === null ? "" : `?before=${before}`}`,
-        readCrewTiles,
+        noting(readCrewTiles, ({ tiles }) => noteSolved(tiles)),
       ),
     make: (request = {}) =>
       leavingFirst(() => ask("POST", "/crews", readCrewAnswer, request)),
@@ -240,7 +274,13 @@ export function crewsApi(apiBase: string, bearer: Bearer): CrewsApi {
       ),
     mark: (id, mark) =>
       ask("PATCH", `/invitations/${encodeURIComponent(id)}`, nothing, { mark }),
-    start: (request) => ask("POST", "/games", startedGame, request),
+    start: (request) =>
+      ask(
+        "POST",
+        "/games",
+        noting(startedGame, ({ gameId }) => noteOngoing(gameId)),
+        request,
+      ),
   };
 }
 
